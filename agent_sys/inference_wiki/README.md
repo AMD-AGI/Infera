@@ -10,6 +10,9 @@ path to decide which change and comparison should come next.
 The [architecture and design principles](DESIGN.md) and [incremental
 maintenance protocol](MAINTENANCE.md) define the agreed contract for the
 Wiki, including solution-owned routing and individual experience ratings.
+The public collection admits experimentally demonstrated effective
+optimizations with applicable correctness evidence and includes their
+necessary controls and successful reusable diagnostic procedures.
 
 | What you need | Where to start |
 | --- | --- |

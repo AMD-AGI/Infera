@@ -1,5 +1,4 @@
 # Pointer: artifacts of the fused-indexer KF campaign not copied here
-
 Repository: Infera, `agent_sys/kernel_registry`, GLM-5.2 catalog (Infera PR #221, open as of 2026-11-02; a redacted
 derivative exists in a follow-up worktree that renames the overlay package to `infera_kernels` and switches to
 `INFERA_KERNEL_*`). Paths below are relative to `catalogs/glm52/`.

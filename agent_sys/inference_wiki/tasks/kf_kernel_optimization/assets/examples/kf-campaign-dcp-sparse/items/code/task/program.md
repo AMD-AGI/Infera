@@ -1,19 +1,14 @@
 # Program: GLM-5.2-MXFP4 DCP4 decode sparse MLA (split-K, owned slots + LSE) on MI355X
-
 (KF `program.md` as given to the campaign, 2026-10-23; only the internal pack-up reference and the node name of the
 baseline measurement were replaced.)
 
 **GPU**: gfx950 (AMD Instinct MI355X, 256 CUs, 256 MB MALL, HBM ~8 TB/s) — **Backend**: triton
-
 ## Objective
-
 Make `dcp_sparse_mla_decode` in `dcp_sparse_kernel.py` faster while staying correct. It is the kernel call of sglang
 93034eba91 (v0.5.22 overlay) `DeepseekSparseAttnBackend._forward_triton_dcp` (dsa_backend.py:3632) = the sparse MLA of
 the **DCP4 decode leg** (TP4 EP4 DP1, `--dcp-size 4`, triton DSA) of the current best GLM-5.2 PD config (ppdc = PP4
 prefill + DCP4 decode). It runs once per layer (78) per TARGET_VERIFY.
-
 ## Shapes (one DCP rank; driver cases)
-
 - DCP decode is DP1: every rank holds ALL running requests. T = 6 x bs_graph verify rows, bs_graph in
   {24, 32, 40, 48, 64} with P = 4.6 / 16 / 26 / 22 / 21 % (running requests of ppdc C56 + C72 snapped to the capture list).
   Scored: T192_bs32, T240_bs40, T288_bs48, T384_bs64 (86 % of the mass); T144_bs24 timed, unscored.
@@ -27,15 +22,11 @@ prefill + DCP4 decode). It runs once per layer (78) per TARGET_VERIFY.
 
 Baseline (this driver, pristine, `<tuning-node>` GPU 1): T144 0.0461, T192 0.0540, T240 0.0583, T288 0.0745,
 T384 0.0946 ms. Per-row work is ~4x smaller than the non-DCP decode (512 instead of 2048 slots) while rows are ~4x more.
-
 ## Correctness
-
 fp32 reference over the owned slots: output SNR >= 30 dB (pristine 35.6) AND |LSE - ref| <= 0.05 (log2 units) on every
 case; a case failing the LSE bound scores -100 dB. Keep `lengths` semantics: only the first lengths[i] indices of a row
 are valid, the rest are -1.
-
 ## Modification rules
-
 - Edit only `dcp_sparse_kernel.py`; keep `dcp_sparse_mla_decode`'s signature and return contract.
 - Must stay CUDA-graph safe (no host sync, no data-dependent host branching on tensor values, allocation shapes depend
   only on input shapes); the driver times it under graph replay over 8 KV shards.

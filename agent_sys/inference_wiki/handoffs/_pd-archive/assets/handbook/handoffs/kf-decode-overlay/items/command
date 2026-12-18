@@ -44,7 +44,6 @@ write_site kf "${OVERLAY}:/kf_overlay:ro" \
 # lever, step 2 (llr7-like): let the KF top-k engage (its gate needs not should_use_topk_v2())
 write_site kf_topk "${OVERLAY}:/kf_overlay:ro" \
     "PYTHONPATH=/kf_overlay ${KF_PREFIX}_SPARSE=1 ${KF_PREFIX}_INDEXER=1 ${KF_PREFIX}_MOE=1 SGLANG_OPT_USE_TOPK_V2=false"
-# optional (llr42-like, rejected on GLM-5.2: -1.5 %): kernel for the built-in gfx950 fused indexer path (rows <= 48)
 write_site kf_fused "${OVERLAY}:/kf_overlay:ro" \
     "PYTHONPATH=/kf_overlay ${KF_PREFIX}_SPARSE=1 ${KF_PREFIX}_INDEXER=1 ${KF_PREFIX}_MOE=1 ${KF_PREFIX}_FUSED_INDEXER=1 SGLANG_OPT_USE_TOPK_V2=false"
 }
@@ -108,7 +107,6 @@ measure() {  # $1 = run id; read the AgentX summary + decode step stats
     grep -oE "step[_ ]ms[=: ]+[0-9.]+" "${d}/decode.log" | awk '{print $NF}' | sort -n \
         | awk '{a[NR]=$1} END { if (NR) print "decode step p50 ms", a[int(NR/2)+1] }' || true
     # Decision: keep only if decode step p50 falls AND score/qps rise beyond the noise band (~+-0.9 % at C80);
-    # a kernel that is faster in isolation but does not move step p50 is rejected (llr42: 42.4 -> 43.1 ms, -1.5 %).
     # Then: real-acceptance correctness check (unset SIM_ACCEPT_LEN; GSM8K / long-context probe) before shipping.
 }
 

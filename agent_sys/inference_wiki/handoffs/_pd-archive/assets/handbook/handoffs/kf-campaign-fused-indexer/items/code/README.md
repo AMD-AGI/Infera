@@ -1,5 +1,4 @@
 # Code items: KF campaign for the gfx950 fused decode indexer
-
 | file | what | why it is here | how to use |
 |---|---|---|---|
 | `task/program.md` | the guidance KF read (objective, the 4 HIP nodes, shapes, baseline, exactness gate, modification rules) | template for a selection-op task with an exact oracle | copy, replace the call path / shapes / baseline for your op |

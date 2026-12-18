@@ -10,7 +10,6 @@ before choosing an experiment. Run these commands from the Infera checkout root.
 python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:task role:diagnostic
 python3 agent_sys/inference_wiki/utils/find.py kind:route stage:d bottleneck:capacity
 python3 agent_sys/inference_wiki/utils/find.py agent_sys_type:handoff model:glm-5-2 attention:dsa main-kernel:sparse-mla
-python3 agent_sys/inference_wiki/utils/find.py unverified_by_experiment
 python3 agent_sys/inference_wiki/utils/find.py --any method:pp method:dcp
 python3 agent_sys/inference_wiki/utils/find.py --list-tags
 ```
@@ -26,6 +25,7 @@ prefill outbound queue.
 | `scope`, `goal`, `workload` | Deployment context, objective and workload | `scope:di`, `goal:max-tput`, `workload:agentic` |
 | `kind` | Entry or relationship type | `kind:prompt`, `kind:workflow`, `kind:route`, `kind:tool`, `kind:task`, `kind:handoff`, `kind:index` |
 | `role` | Reusable Task capability | `role:diagnostic` |
+| `quality` | Validated evidence scope | `quality:operator-validated` |
 | `cause` | Stable cause ID, generated for each relationship | `cause:kernel-hotspot-cost` |
 | `stage` | Leg or control boundary | `stage:p`, `stage:d`, `stage:kv`, `stage:router`, `stage:all` |
 | `bottleneck` | Resource or behavior suggested by evidence | `bottleneck:capacity`, `bottleneck:cpu`, `bottleneck:kernel`, `bottleneck:load-balance`, `bottleneck:kv-transfer`, `bottleneck:communication`, `bottleneck:scheduling`, `bottleneck:correctness` |
@@ -40,6 +40,10 @@ Use `stage:p` for prefill and `stage:d` for decode. `stage:all` denotes
 workflow-wide guidance and is an exact tag in search. Prefer precise stage
 tags on relationships that have a narrower applicability.
 
+Use `quality:operator-validated` for an effective operator change with
+measured operator-level correctness and performance. Serving efficacy
+requires its own applicable end-to-end evidence.
+
 Use `role:diagnostic` on Tasks that supply observations or discriminating
 measurements for Graph relationships. Keep the applicable `main_propose`
 and context tags alongside this capability tag.
@@ -50,10 +54,10 @@ kernels with supporting observations. Repeat a dimension for several
 applicable values. The default query requires every supplied value,
 including multiple values from the same dimension.
 
-Use the literal `unverified_by_experiment` quality marker for a proposed
-solution awaiting supporting experiments. Keep the relevant source and
-verification method. Each rated experience can include its own context tags
-and links to original evidence. Overall ranking is a consumer operation.
+The public Graph contains verified effective solutions. Keep untested
+proposals and their source context in the private review. Each admitted
+positive experience can include its own context tags and links to
+original evidence. Overall ranking is a consumer operation.
 
 ## Evidence labels
 

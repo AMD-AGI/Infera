@@ -10,9 +10,8 @@ engine log that the rows are used, and measure the effect end to end against the
 
 The method is the one used on GLM-5.2 with SGLang + aiter on ROCm (BF16 `a16w16` GEMM tables). There it was a ~1 %
 lever: decode csv #1 (75 shapes, the hot `o_proj` off the `torch` default) gave +0.9 % tok/s/chip (n=1, inside the
-noise band) with the per-rank decode step p50 down 43.2-43.4 -> 41.9-42.2 ms; csv #2 (49 shapes) was neutral; a
 prefill exact-M tune of 5 hot shapes found the default kernel family already (< 0.3 %, second-hand) and was never run
-end to end (`handoff:gemm-retune-decode`, `handoff:gemm-retune-prefill-bucketed`). Those numbers are priors from one
+end to end (`handoff:gemm-retune-decode`). Those numbers are priors from one
 model, not rules: the lever is cheap (one grep, ~1 h of 4 spare GPUs, no engine change) and can be large on a model
 whose hot GEMM sits on a weak default; it can also be nothing. Find out which with cheap analysis before spending GPU
 hours, and stop when the analysis says it is small.
@@ -23,9 +22,9 @@ hours, and stop when the analysis says it is small.
 |---|---|---|
 | `$MODEL_DIR` | the model checkpoint | read `config.json` for hidden size, heads, MoE / MTP: they decide the (N,K) classes |
 | `$IMAGE` | the serving image (SGLang + aiter on ROCm in the GLM-5.2 case; aiter at `/sgl-workspace/aiter` there) | tune AND serve in this image; a different image is a different lookup table and possibly a different tuner |
-| examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (`README.md` + `items/`) | `handoff:gemm-retune-decode` (exact-M decode retune that ran: procedure, code read of aiter merge / lookup / padding, `items/code/harvest_untuned.py`, `items/code/check_tuned_csv.py`, `items/command`, the two tuned csvs, traps) and `handoff:gemm-retune-prefill-bucketed` (prefill: 3,523 exact-M shapes -> 38 padded-M bucket rows, `items/code/bucket_plan.py`, `drop_known_keys.py`, `untuned_parse.py`, `mk_untuned.py`; planned, not run). Read the decode README first, then its `items/watchout`. Below, `<examples>` = `$AGENT_SYS_TASK_PACKAGE/assets/examples` |
+| examples | Task package evidence and current Wiki | Use the retained GEMM configuration harvesting/lookup procedure and independent qualified operator workload examples. The exact tuner and native reference are required for any new gain claim. |
 | other handoffs | `handoff:<id>` not in `assets/examples/` | examples of the sibling kernel packages. Read their canonical Wiki handoff using the source checkout path below |
-| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` | Recorded retune and noise-band discipline for a step-time lever. [aiter-gemm-retune](../../../../handoffs/glm-5-2/aiter-gemm-retune/README.md), [measurement-discipline](../../../../handoffs/glm-5-2/measurement-discipline/README.md), [decode-step-anatomy](../../../../handoffs/glm-5-2/decode-step-anatomy/README.md). |
+| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` | Recorded retune and noise-band discipline for a step-time lever. , [measurement-discipline](../../../../handoffs/glm-5-2/measurement-discipline/README.md), [decode-step-anatomy](../../../../handoffs/glm-5-2/decode-step-anatomy/README.md). |
 | your space | `$AGENT_SYS_MY_WORKSPACE` (`${WORK}` below), `$AGENT_SYS_MY_LOGS` | untuned / tuned csvs, tuner logs, engine logs, A/B notes |
 | your output | `$AGENT_SYS_OUTPUT_GEMM_TUNED_CONFIGS` | one content dir (README.md + `items/`) |
 | GPUs | the ones on the machine you run on | tuning wants ~4 idle GPUs of the SAME model as serving; the A/B wants the deployment's GPUs. Check they are idle (`amd-smi` / `rocm-smi`: no processes, ~0 VRAM) before use; they may be shared |
@@ -132,17 +131,7 @@ of the step is a GEMM on the `torch` default, the run is worth it.
    handoff as analysed, not tuned.
 
 3. **Build the tuner input.** Exact-M leg: the harvested csv minus shapes already tuned (re-run the step-1 harvest
-   with `--exclude <earlier tuned csvs>`). Bucketed leg (scripts in `<examples>/gemm-retune-prefill-bucketed/items/code/`):
-   `python3 -I bucket_plan.py <untuned.csv> --gl 1 --out <bucket.csv>` (the next-power-of-two tier: 38 rows covered
-   3,523 GLM-5.2 prefill shapes; `--gl 0` gave 522), then
-   `python3 -I drop_known_keys.py <bucket.csv> <bucket.new.csv> --gfx <arch> --cu <cu_num> <tuned.csv> [...]` against
-   every tuned csv that will be merged in the same container (a decode csv counts only if it is mounted on this leg
-   too). Before a full bucket tune, spot-check 2-3 hot shapes at M = chunk: tune them and compare the tuned row with
-   the default measured by the same tuner (the `torch` solution-0 candidate in `-o2`, where it is valid), not with a
-   trace time. For a bucket boundary (M just above 2^(k-1)) use the tuner's benchmark-only mode with the bucket csv
-   merged vs not, as described in the prefill example's "Boundary spot-check" (not run on GLM-5.2).
-   **Accept when:** the input csv exists with its row count, and for a bucketed leg the spot-check says the tuned
-   kernel differs from (and beats) the default; if it does not, stop that leg (GLM-5.2 prefill stopped here).
+   with `--exclude <earlier tuned csvs>`). For variable-M workloads, enumerate the effective padded-M keys using the exact backend lookup and deduplicate against the shipped tuned tables. Spot-check representative hot shapes with the incumbent and exact output reference. Accept when the selected candidate improves measured runtime at the applicable numerical gate.
 
 4. **Tune offline, same image, same GPU model, idle GPUs.**
    `python3 csrc/gemm_a16w16/gemm_a16w16_tune.py --input_file <untuned.csv> --tuned_file <name>_bf16_tuned_gemm.csv
@@ -218,7 +207,7 @@ new M), draft precision (the FP8 draft added 49 shapes on two new (N,K)), parall
 - **Bucket rows apply below their M**: a row tuned at 2^k serves (2^(k-1), 2^k]; the kernel best at 8192 may lose at
   4100. Mixed-source comparisons (tuner microbench vs in-trace default) misled once: `o_proj` 1,045 vs 968 us
   (second-hand).
-- **~1 % effects sit inside the noise** (GLM-5.2 replicates ~+-1 %; a garble-free prefill stack drifted -10 % between
+  Measure unchanged replicates on the same hardware before interpreting effects near the noise floor.
   replicates). Read the per-rank step; replicate before claiming.
 - **Shared tuner nodes**: a second 4-GPU tuner job beside a busy half failed with `hipIpcGetMemHandle failed: invalid
   argument` (not investigated). Never tune on GPUs serving a benchmark.

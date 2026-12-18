@@ -1,8 +1,0 @@
-label,source,shape,concurrency,reference,value,delta_pct,decode_step_ms_at6,k_scatter_us_per_call,date,status,evidence,note
-"a4-spf (mode N, fresh decode, round 1)",teammate,2P(TP4/DPA)+1D(TP8/DPA8) 16 GPU,176,-,33793,,48.7,887-3188,2026-10-21,info,second-hand experiment,ITL p50 23.4 ms
-"a4-spf2 (mode N, round 2, warm)",teammate,same,176,-,34862,,37.6,14-183,2026-10-21,info,second-hand experiment,ITL p50 20.0 ms
-"a5-pmtp (prefill MTP, fresh decode)",teammate,same,176,a4-spf 33793 / a4-spf2 34862,34582,+2.3 / -0.8,36.5,19-24,2026-10-21,fixed,second-hand experiment,ITL p50 20.1 ms; prefill KV/rank -6.6 %
-"a5-pmtp2 (round 2, first 17 min)",teammate,same,176,-,,,35.5,16-25,2026-10-21,info,second-hand experiment,job preempted; no score; no drift
-PP4 chunk 8k + prefill MTP,teammate,1P(PP4)+1D(TP8) 12 GPU,64,TP4/DPA cold 23241,27253,+17,41,,2026-10-21,kept,"second-hand experiment, confounded",intvty p90 51.4 -> 66.0
-PP4 chunk 8k + prefill MTP,teammate,1P(PP4)+1D(TP8) 12 GPU,32,TP4/DPA cold 14153,16085,+14,,,2026-10-22,kept,"second-hand experiment, confounded",intvty p90 73.2 -> 106.7
-dcpx8c (prefill MTP + log-only stats),ours,"cross-node 1P1D prefill TP4/DP4 DPA, decode TP4 EP4 DCP4",56,dcpx7b 21302,19997,-6.1,,,2026-10-22,kept,"experiment, bundled",TPOT 16.7 -> 16.9 ms; single A1 run

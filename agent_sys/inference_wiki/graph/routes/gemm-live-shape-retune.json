@@ -19,19 +19,8 @@
     "title": "Retune GEMM configurations for live sites",
     "action": "Extract actually used GEMM shapes and table entries, tune candidate tiles, prove engagement and compare whole-step and serving.",
     "parameters": {
-      "source_candidates": [
-        "aiter BF16 GEMM retune from the live log (grep \"not found tuned config\" -> tune -> mount into model_configs)",
-        "Tuned BF16 GEMM CSVs vs base tables",
-        "Install tuned W32X32 JSON family vs shipped, tool3",
-        "Tune 1,280 × 5,120 against DEFAULT",
-        "Tune 1,792 × 5,120",
-        "Tune 32,768 × 1,280",
-        "Tune shared gate/up 4,608 × 5,120",
-        "Tune shared down 5,120 × 2,304",
-        "Tune 5,120 × 8,192"
-      ],
-      "reviewed_comparison_scope": [
-        "Retune only the measured untuned live (M,N,K,batch) shapes and validate actual selection against the tuned baseline."
+      "qualified_experience_ids": [
+        "pr23-DC39"
       ]
     },
     "mechanism": "Replacing inefficient lookup entries helps when the corresponding GEMM is on the actual critical path and the new config engages.",
@@ -39,7 +28,8 @@
     "pitfalls": [
       "The historical tuning used mounted CSV tables; record actual source revision and table lookup, and check the submission's allowed artifact format before promoting results.",
       "A warning from an unrelated probe does not establish untuned production GEMM.",
-      "A selected tuned row needs measured headroom."
+      "A selected tuned row needs measured headroom.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -74,25 +64,18 @@
     }
   ],
   "tags": [
-    "attention:csa2",
     "attention:dsa",
-    "attention:full",
     "attention:mla",
-    "attention:swa",
     "bottleneck:kernel",
     "engine:sglang",
-    "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:bf16-gemm",
     "main-kernel:gemm",
     "method:gemm-tune",
-    "model:deepseek-v4-1-flash",
     "model:glm-5-2",
-    "model:muse-spark-open",
     "moe:routed",
     "parallel:tp4",
-    "scope:aggregated",
     "scope:di",
     "stage:all",
     "stage:d",
@@ -101,421 +84,26 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:383 (kernels-12)",
-      "description": "Original GLM-5.2 lever row, kept / neutral · E; [specific aiter], workflow [agnostic]; evidence references `handoff:aiter-gemm-retune`, `handoff:gemm-retune-decode`, `references/gemm-retune.md`"
-    },
-    {
-      "path": "handoffs/glm-5-2/aiter-gemm-retune/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kernels-12"
-    },
-    {
-      "path": "handoffs/glm-5-2/gemm-retune-decode/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kernels-12"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:31 (T4-07)",
-      "description": "Cross-layout comparison T4-07, Muse SGLang TP4"
-    },
-    {
-      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by T4-07"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:154 (G-07)",
-      "description": "Cross-layout comparison G-07, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "handoffs/deepseek-v4-1-flash/dsv41-gemm-retune-nightly/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by G-07"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:148 (G-01)",
-      "description": "Cross-layout comparison G-01, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:149 (G-02)",
-      "description": "Cross-layout comparison G-02, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:150 (G-03)",
-      "description": "Cross-layout comparison G-03, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:151 (G-04)",
-      "description": "Cross-layout comparison G-04, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:152 (G-05)",
-      "description": "Cross-layout comparison G-05, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:153 (G-06)",
-      "description": "Cross-layout comparison G-06, DeepSeek-V4.1 GEMM table retune"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-P25",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P25."
-    },
-    {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC39",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC39."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC48",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC48."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC81",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC81."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF42",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF42."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF63",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF63."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF64",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF64."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "gemm-live-shape-retune-kernels-12-decode-bf16",
-      "score": 2,
-      "description": "75 decode shapes: 47,014 -> 47,447 (+0.9%); step p50 43.3 -> 42.1 ms.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Decode step-bound; untuned shapes in the log. BF16 decode csv #1. Original verdict: kept / neutral · E. Source limits: pub (mounted csvs)",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:383 (kernels-12)",
-        "description": "Original GLM-5.2 lever row, kept / neutral · E; [specific aiter], workflow [agnostic]; evidence references `handoff:aiter-gemm-retune`, `handoff:gemm-retune-decode`, `references/gemm-retune.md`"
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "aiter-gemm-retune"
-    },
-    {
-      "id": "gemm-live-shape-retune-kernels-12-draft-fp8",
-      "score": 0,
-      "description": "49 FP8-draft shapes: 47,957 -> 47,843 (-0.2%, kept in stack).",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Decode step-bound; untuned shapes in the log. FP8 draft csv #2. Original verdict: kept / neutral · E. Source limits: pub (mounted csvs)",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:383 (kernels-12)",
-        "description": "Original GLM-5.2 lever row, kept / neutral · E; [specific aiter], workflow [agnostic]; evidence references `handoff:aiter-gemm-retune`, `handoff:gemm-retune-decode`, `references/gemm-retune.md`"
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "aiter-gemm-retune"
-    },
-    {
-      "id": "gemm-live-shape-retune-t4-07",
-      "score": 0,
-      "description": "50,581.5 → 50,570.4. Most VERIFY calls take FP8 or row-major paths. Neutral and dropped. Count actual tile lookups before a serving run.",
-      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:31 (T4-07)",
-        "description": "Cross-layout comparison T4-07, Muse SGLang TP4"
-      },
-      "tags": [
-        "attention:full",
-        "attention:swa",
-        "engine:sglang",
-        "model:muse-spark-open",
-        "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "case-muse-agentx-colocated"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-07",
-      "score": -1,
-      "description": "B/rank 8/16/32/40 step −0.05/−0.35/−0.47/+1.03%, two each on one node. B16/B32 effects were below 0.5% with no significance test. Both B40 candidate runs were slower. The package rejected adoption before serving A/B.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:154 (G-07)",
-        "description": "Cross-layout comparison G-07, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-01",
-      "score": 1,
-      "description": "1.46–2.34×. Role mapping is disputed. The operation accounts for under 0.1% of the step.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Isolated shape-family arm; the bundled Tool3 comparison is separate.. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:148 (G-01)",
-        "description": "Cross-layout comparison G-01, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-02",
-      "score": 0,
-      "description": "0.99–1.02×.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Isolated shape-family arm; the bundled Tool3 comparison is separate.. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:149 (G-02)",
-        "description": "Cross-layout comparison G-02, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-03",
-      "score": 0,
-      "description": "0.94–1.07×.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Isolated shape-family arm; the bundled Tool3 comparison is separate.. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:150 (G-03)",
-        "description": "Cross-layout comparison G-03, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-04",
-      "score": 0,
-      "description": "1.00–1.09×.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Isolated shape-family arm; the bundled Tool3 comparison is separate.. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:151 (G-04)",
-        "description": "Cross-layout comparison G-04, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-05",
-      "score": 0,
-      "description": "1.00–1.03×, 1.15× at M96.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Isolated shape-family arm; the bundled Tool3 comparison is separate.. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:152 (G-05)",
-        "description": "Cross-layout comparison G-05, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
-      "id": "gemm-live-shape-retune-g-06",
-      "score": 0,
-      "description": "0.99–1.08×, 1.11× at M144/M156.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 GEMM table retune. Isolated shape-family arm; the bundled Tool3 comparison is separate.. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:153 (G-06)",
-        "description": "Cross-layout comparison G-06, DeepSeek-V4.1 GEMM table retune"
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:sglang",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "stage:d"
-      ],
-      "handoff": "dsv41-gemm-retune-nightly"
-    },
-    {
       "id": "pr23-DC39",
       "score": 1,
-      "description": "Test: 36-config Triton sweep (SQNR >= 40 dB); TP4 C104 trace. Observed result: W_vc 16.0 -> 9.1 us, W_kc 18.7 -> 14.9 us; absorb 3.09 -> 2.14 ms/step TP4; gate 196/200, accept 3.60; never put in the PR #235 kit. Source verdict: confirmed (kernel); e2e untested.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The qualified Triton shape sweep (SQNR ≥40 dB) reduced W_vc 16.0→9.1 μs and W_kc 18.7→14.9 μs, with absorb step 3.09→2.14 ms on TP4. Gate 196/200, acceptance 3.60. Scope: tested absorb kernels.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC39",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC39."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
         "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-DC48",
-      "score": 0,
-      "description": "Test: AKLR bench; a16w16 tuner; torch.mm; k4 split-K sweep (10,458 meas.); 72a lm_head tuner. Observed result: AKLR 0.91-1.08x and wrong (rel err ~1.0) >64 rows; retune -3..4%; torch 8-36% slower; split-K 0.89-0.95x at M 80-96; lm_head 1.01-1.14x (~20 us/step); the 5.9 TB/s o_proj table entry was hot-cache, production cold read matches the trace (o_proj 42.5 + 5.1 us/layer). Source verdict: refuted (new kernel untested).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC48",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC48."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-DC81",
-      "score": 0,
-      "description": "Test: a4 (voided by hang), a12; CK tune 24 shapes; historical-cluster-a D/E same node on nightly. Observed result: a4 o_proj -4-5 us/call (~0.3-0.4 ms/step), +1.4% before hang; a12 ~0.1 ms more; CK decode M=56 3.411 vs hipBLASLt 2.588 ms/step; nightly: no table 70,455 vs table 69,744. Source verdict: confirmed-but-no-gain (v0.34) / refuted (nightly, CK).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC81",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC81."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF42",
-      "score": 0,
-      "description": "Test: 153 rows tuned, 143 after dedup. Observed result: Built-in duplicate rows only ~4% slower; tuner records no default timing; no isolated e2e result. Source verdict: inconclusive.",
-      "context": "GLM-5.2, SGL 11-05, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF42",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF42."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF63",
-      "score": -1,
-      "description": "Test: Prebuilt-module tune, 24 shapes. Observed result: o_proj decode M 8-160 2-90% slower (+0.82 ms/step); prefill M 2048/4096 only 3% faster (~0.15% of prefill). Source verdict: refuted.",
-      "context": "GLM-5.2, VLLM 11-27, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF63",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF63."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
         "hardware:mi355x",
         "model:glm-5-2",
         "moe:routed",

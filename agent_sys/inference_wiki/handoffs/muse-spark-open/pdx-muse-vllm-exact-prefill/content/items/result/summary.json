@@ -1,270 +1,153 @@
 {
   "schema_version": 1,
   "node_id": "muse-vllm-exact-prefill",
-  "title": "Muse vLLM batch cap and exact AITER host-metadata fix",
-  "parent": "case-muse-agentx-vllm",
+  "title": "Muse vLLM exact host metadata optimizations",
   "children": [],
-  "edges": [
-    "related:prefill",
-    "feeds:muse-vllm-swa-replay",
-    "feeds:muse-vllm-host-tier-stalls"
-  ],
-  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "edges": [],
+  "transferability": "Remeasure under the actual workload and validated output scope.",
   "status": "kept",
   "evidence": "experiment",
-  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "evidence_note": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks. Source confirms exthost bit-exact in its exercised all-SWA path. Original accepted validation true; the 647–651 common simulated adapter invalid events are recorded in raw results.",
   "layout": "aggregated",
   "tags": [
-    "agentx",
-    "muse",
-    "vllm",
-    "mi355x",
     "layout:aggregated",
-    "aggregated",
-    "mix",
-    "prefill",
-    "chunking",
-    "metadata",
-    "aiter"
+    "muse",
+    "agentx",
+    "vllm"
   ],
   "evidence_scope": "historical",
   "correctness_status": "simulation-only",
   "runs": [
     {
-      "id": "r7",
-      "label": "f1-r7-host1024-c58-off",
-      "value": 45529.0,
-      "source": "source-1",
-      "node": "v-a",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "r20",
-      "label": "n3-r20-iter-c58-off",
-      "value": 45627.6,
-      "source": "source-2",
-      "node": "v-c",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "r21",
-      "label": "o2-r21-gemm6-c58-off",
-      "value": 45460.8,
-      "source": "source-3",
-      "node": "v-b",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "r13",
-      "label": "g1-r13-psi24-c58-off",
-      "value": 45932.1,
-      "source": "source-4",
-      "node": "v-d",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "r24-a",
+      "id": "run-1",
       "label": "r1-r24-mnbt8k-c58-off",
       "value": 47471.5,
-      "source": "source-5",
-      "node": "v-b",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "source": "source-1",
+      "node": "paired-node",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     },
     {
-      "id": "r24-b",
+      "id": "run-2",
       "label": "v1-r24-mnbt8k-rep-c58-off",
       "value": 47467.2,
-      "source": "source-6",
-      "node": "v-b",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "source": "source-2",
+      "node": "paired-node",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     },
     {
-      "id": "r28",
+      "id": "run-3",
       "label": "x2-r28-exthost-rep-c58-off",
       "value": 51516.7,
-      "source": "source-7",
-      "node": "v-b",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "source": "source-3",
+      "node": "paired-node",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     },
     {
-      "id": "c40-base",
+      "id": "run-4",
       "label": "m2-r6-base-c40",
       "value": 40804.2,
-      "source": "source-8",
-      "node": "v-b",
-      "regime": "vllm-preview-c40-900",
+      "source": "source-4",
+      "node": "c40-screen-node",
+      "regime": "vLLM preview TP4 C40, 900 s screen",
       "concurrency": 40
     },
     {
-      "id": "c40-exthost-a",
+      "id": "run-5",
       "label": "u1-r26-exthost-c40",
       "value": 42378.6,
-      "source": "source-9",
-      "node": "v-b",
-      "regime": "vllm-preview-c40-900",
+      "source": "source-5",
+      "node": "c40-screen-node",
+      "regime": "vLLM preview TP4 C40, 900 s screen",
       "concurrency": 40
     },
     {
-      "id": "c40-exthost-b",
+      "id": "run-6",
       "label": "u3-r26-exthost-rep-c40",
       "value": 42589.5,
-      "source": "source-10",
-      "node": "v-b",
-      "regime": "vllm-preview-c40-900",
+      "source": "source-6",
+      "node": "c40-screen-node",
+      "regime": "vLLM preview TP4 C40, 900 s screen",
       "concurrency": 40
     }
   ],
   "comparisons": [
     {
-      "id": "r24-batch-cap",
-      "control": [
-        "r7",
-        "r20",
-        "r21",
-        "r13"
-      ],
-      "candidate": [
-        "r24-a",
-        "r24-b"
-      ],
-      "delta_pct": 4.01,
-      "note": "Four-node r7 family includes diagnostic or neutral variants.",
-      "class": "directional"
-    },
-    {
       "id": "r28-metadata",
       "control": [
-        "r24-a",
-        "r24-b"
+        "run-1",
+        "run-2"
       ],
       "candidate": [
-        "r28"
+        "run-3"
       ],
       "delta_pct": 8.53,
-      "note": "C58 on the same node and GPU half; one candidate, two controls.",
-      "class": "matched"
+      "class": "matched",
+      "note": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks."
     },
     {
-      "id": "c40-screen-metadata",
+      "id": "c40-screen-corroboration",
       "control": [
-        "c40-base"
+        "run-4"
       ],
       "candidate": [
-        "c40-exthost-a",
-        "c40-exthost-b"
+        "run-5",
+        "run-6"
       ],
       "delta_pct": 4.12,
-      "note": "Short screens and different GPU halves on one node.",
-      "class": "directional"
+      "class": "directional",
+      "note": "Two short exact exthost screen replicates on same source node; C58 official comparison establishes relative effect separately. Same node, potentially different GPU halves."
     }
   ],
   "sources": [
     {
       "id": "source-1",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "f1-r7-host1024-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-1.json",
+      "locator": "r1-r24-mnbt8k-c58-off",
+      "sha256": "3f4f635da21d49a7b1e5b1369b26ad190ecdf894540853a0e20f4a7e5bcd7636"
     },
     {
       "id": "source-2",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "n3-r20-iter-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-2.json",
+      "locator": "v1-r24-mnbt8k-rep-c58-off",
+      "sha256": "8d71d9dbf3287e157bdcd953fc758bca8a7eeeeec1496392238d01a69cc15a04"
     },
     {
       "id": "source-3",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "o2-r21-gemm6-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-3.json",
+      "locator": "x2-r28-exthost-rep-c58-off",
+      "sha256": "e8eb1b78a084d8aada9a4c928d35ead49d9ff4a32c5d1151e04885dc6d1ae77e"
     },
     {
       "id": "source-4",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "g1-r13-psi24-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-4.json",
+      "locator": "m2-r6-base-c40",
+      "sha256": "10f6ff1e15610667c837cdeae037764fa32b9117f893cf96ccd7a48f5b8aacce"
     },
     {
       "id": "source-5",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "r1-r24-mnbt8k-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-5.json",
+      "locator": "u1-r26-exthost-c40",
+      "sha256": "7c7825bb090ea1ea4500066508c9e0fac191e56fa5f80c10b02607826e0e6813"
     },
     {
       "id": "source-6",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "v1-r24-mnbt8k-rep-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
-    },
-    {
-      "id": "source-7",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "x2-r28-exthost-rep-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
-    },
-    {
-      "id": "source-8",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "m2-r6-base-c40",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
-    },
-    {
-      "id": "source-9",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "u1-r26-exthost-c40",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
-    },
-    {
-      "id": "source-10",
-      "path": "historical-archive/results.csv-a84ea83232d5",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-6.json",
       "locator": "u3-r26-exthost-rep-c40",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
-    },
-    {
-      "id": "source-11",
-      "path": "historical-archive/working_process.md-3d96507fb21a",
-      "locator": "Lines 203-218 for r24, scoped exactness and r28",
-      "sha256": "e24763b5733453ae0d693f26e33da4c5edb0730d607a07676370f4515e8aa73a"
-    },
-    {
-      "id": "source-12",
-      "path": "historical-archive/changes.md-dc994153a69d",
-      "locator": "Section 3.2, exthost patch boundary",
-      "sha256": "a40815665f66df18f89bda4a1bfb2e5f2bb465b4588b6416debd332a90cff0e1"
-    },
-    {
-      "id": "source-13",
-      "path": "historical-archive/reproduce.md-73cca2b43821",
-      "locator": "Pinned deployment and benchmark procedure",
-      "sha256": "a72646846d232eeed837c3d279824c606a8c020e88d4fcbb4258e3ada9752e61"
-    },
-    {
-      "id": "source-14",
-      "path": "historical-archive/environment.md-c41d65ed0669",
-      "locator": "Recorded image, model, software and machine provenance",
-      "sha256": "22cb6649dfb8ee3a45e15130e8ac842f939a63583ff2b9b6d53bc4a84cd47d88"
-    },
-    {
-      "id": "source-15",
-      "path": "historical-archive/exthost.diff-9a2b09777b31",
-      "locator": "Original packup patch digest. The public patch applies the documented portability transform.",
-      "sha256": "2c92bf5855d6cef626e6aded1d1737ac189f6ea6234eb4d2a53bfe6887f3ed25"
+      "sha256": "6ff44a4dadd763813b0430305ad472f6f649f8f8c30fc2340b38319234173544"
     }
   ],
   "headline": {
     "metric": "AgentX total tok/s/GPU",
     "comparison_id": "r28-metadata",
     "value": 51516.7,
-    "shape": "vLLM, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+    "shape": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05"
   },
   "period_utc": {
     "start": "2026-11-19",
     "end": "2026-11-19"
-  }
+  },
+  "parent": "muse-spark-open"
 }

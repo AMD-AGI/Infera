@@ -1,9 +1,7 @@
 # VALIDATION — tasks/indexer (pristine, first-hand)
-
 <tuning-node>, KF container (image lmsysorg/sglang-rocm:v0.5.21-rocm720-mi35x-20261011), HIP_VISIBLE_DEVICES=2, 2026-10-20.
 (Published copy: node, container and scratch paths replaced by placeholders; numbers unchanged.)
 Kernel file md5 d4d115639ca5dbefc5d6ae41d4bc5e4b (= dsa_indexer_kernel.pristine.py). graph_harness.py md5 a86ce366... (= sparse_mla copy).
-
 ## 1. Pristine copy == production (equivalence script ${WORK}/indexer_build/equiv.py)
 Copied gluon kernel + wrapper vs the image's own sglang aiter_paged_mqa_logits / sgl_kernel.fast_topk_transform_fused, same inputs:
 ```
@@ -14,7 +12,6 @@ pool build s 13.5
 12 topk sets equal: True order-identical rerun: False sets rerun: True
 ```
 (run on the file before a docstring-only edit). Top-k output ORDER is not deterministic across calls; sets are. The bench capture guard therefore compares row-sorted outputs.
-
 ## 2. python3 driver.py (DRIVER_EXIT=0)
 ```
 d4d115639ca5dbefc5d6ae41d4bc5e4b  dsa_indexer_kernel.py
@@ -37,7 +34,6 @@ case_snr: T84_bs14_ctx1 143.95
 SNR: 100.00 dB
 allclose: True
 ```
-
 ## 3. python3 driver.py --bench-mode, run A and run B (case/median lines; 30 wall_ms samples per case in ${WORK}/indexer_build/bench.3.txt, bench.4.txt)
 ```
 DRIVER_EXIT=0
@@ -65,7 +61,6 @@ median_ms: 0.432900
 ```
 Spread A vs B: median_ms 0.432564 vs 0.432900 (0.08 %); bs10 0.29 %, bs12 0.05 %. Two earlier runs (docstring-only-different file): median_ms 0.432330 / 0.431912.
 Per-sample min-max within run A: T48_bs8 0.3752-0.3775 (0.6 %); T60_bs10 0.3604-0.3674 (1.9 %); T72_bs12 0.4821-0.4946 (2.6 %); T84_bs14 0.4648-0.4775 (2.7 %).
-
 ## 4. python3 driver.py --profile-run
 DRIVER_EXIT=0, no stdout. rocprofv3 --kernel-trace --stats of a profile run (target kernels; the rest is pool/case setup):
 ```
@@ -73,7 +68,6 @@ DRIVER_EXIT=0, no stdout. rocprofv3 --kernel-trace --stats of a profile run (tar
 "_gluon_deepgemm_fp8_paged_mqa_logits_preshuffle",6,1885933,314322.166667
 "void sgl::dsa_topk::coop_topk_kernel<2048u, 12u, 4096u, 1024u>(...)",6,1117567,186261.166667
 ```
-
 ## 5. Anchor comparison (${WORK}/indexer_build/anchor.py; 4 pools, CUDA graph, per-call µs)
 ```
 bs8 ctx0         mean_L   271.2K max_L   461.9K sumL/6  2.17M | full   377.8 us  logits   287.7  topk   84.2  | anchor 280 us | modes cudagraph,cudagraph,cudagraph
@@ -86,7 +80,6 @@ bs14 ctx0         mean_L   154.9K max_L   429.4K sumL/6  2.17M | full   472.8 us
 bs14 uniform155K  mean_L   155.0K max_L   155.0K sumL/6  2.17M | full   337.8 us  logits   251.5  topk   78.1  | anchor 340 us | modes cudagraph,cudagraph,cudagraph
 ```
 Uniform contexts at the anchors' ISLs reproduce the in-model anchors within 3 %. The workset ctx0 contexts (heterogeneous, max 385–462 K) are slower; the bs12/bs14 top-k doubles (174 vs 87 µs) — mechanism not established.
-
 ## 6. Metric calibration (${WORK}/indexer_build/sens.py, bs12 ctx0, perturbed selections)
 ```
 noise1e-4      SNR   123.65 dB  recall 0.9999

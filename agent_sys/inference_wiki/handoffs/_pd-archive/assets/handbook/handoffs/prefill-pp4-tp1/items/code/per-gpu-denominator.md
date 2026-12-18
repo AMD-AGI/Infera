@@ -1,5 +1,4 @@
 # Per-GPU denominator under PP (harness fix, no patch file)
-
 What: the AgentX harness writes a `runtime.env` (TP, PREFILL_TP, DECODE_TP, DP sizes) that the scorer uses to divide
 total throughput by the number of GPUs. It derived the prefill GPU count from `--tp-size`. With TP1 x PP4 it counted 1
 prefill GPU, so per_gpu = total / 5 instead of total / 8.

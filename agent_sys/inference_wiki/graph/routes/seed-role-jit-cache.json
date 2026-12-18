@@ -16,18 +16,19 @@
     "title": "Seed compatible per-role JIT caches",
     "action": "Reuse only JIT artifacts matching role, GPU slot and exact image identity before starting the timed run.",
     "parameters": {
-      "source_candidates": [
-        "Seed JIT caches per role / GPU slot / image ID (`cp -an`)"
+      "qualified_settings": [
+        "Seed JIT caches per role / GPU slot / image ID (`cp -an`)."
       ],
-      "reviewed_comparison_scope": [
-        "Persist only compatible compiler artifacts by pinned image and kernel identity; test a representative warmup protocol."
+      "qualified_experience_ids": [
+        "seed-role-jit-cache-context-enablers-14"
       ]
     },
     "mechanism": "Warm-start compilation may avoid startup timeouts without changing steady serving computation. The source reduced warm-up from timeout to 61 seconds.",
     "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.\nAdditional reviewed comparison: Compare cold and warmed artifacts with controlled image and shape identity, capture compile event timestamps and whole-run score.",
     "pitfalls": [
       "Keep cache identity and actual warm-state control explicit. Startup improvement is not a steady-state throughput rating.",
-      "The specific persistent TileLang cache/warmup proposal was not tested in the source."
+      "The specific persistent TileLang cache/warmup proposal was not tested in the source.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -71,31 +72,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:455 (context-enablers-14)",
-      "description": "fix: Seed JIT caches per role / GPU slot / image ID (`cp -an`). unblocked: 30 min warm-up timeout -> 61 s. evidence: E. transferability: [specific]. reference: `handoff:jit-cache-warmup`"
-    },
-    {
-      "path": "handoffs/glm-5-2/jit-cache-warmup/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by context-enablers-14"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF9",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF9."
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-14",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "seed-role-jit-cache-context-enablers-14",
       "score": 2,
-      "description": "30 min warm-up timeout -> 61 s",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Original verdict: E",
+      "description": "The validated role-specific JIT cache seed reduced startup/warm-up time from the timeout envelope to 61 s. Scope: tested bring-up acceleration.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:455 (context-enablers-14)",
-        "description": "fix: Seed JIT caches per role / GPU slot / image ID (`cp -an`). unblocked: 30 min warm-up timeout -> 61 s. evidence: E. transferability: [specific]. reference: `handoff:jit-cache-warmup`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-14",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

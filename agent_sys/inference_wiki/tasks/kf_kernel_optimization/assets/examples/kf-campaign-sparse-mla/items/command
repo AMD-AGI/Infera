@@ -61,22 +61,3 @@ docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video -e HIP_VIS
 # kbench: imports the overlay, forces the TARGET_VERIFY mode flag, times the SAME patched entry point under graph
 # replay with FORCE_ORIG=True (production) and False (KF) on the driver's cases; prints prod vs KF ms per case and
 # SNR KF/prod, prod/fp32, KF/fp32
-
-# --- 4. e2e A/B: ONE variable = overlay mount + switch on the decode leg only ---------------------------------
-# reference arm: unchanged decode command. KF arm: add to the decode container
-#   -v ${KIT_DIR}/overlay:/kf_overlay -e PYTHONPATH=/kf_overlay -e INFERA_KERNEL_SPARSE=1 [-e INFERA_KERNEL_CHECK=1]
-# then launch the decode server as usual, e.g. (decode leg of the PD stack):
-#   python3 -m sglang.launch_server --model-path ${MODEL_DIR} --disaggregation-mode decode \
-#     --tp 4 --dp 4 --enable-dp-attention --kv-cache-dtype fp8_e4m3 --dsa-decode-backend triton \
-#     --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 ...
-# dryrun both arms and diff the tokens: the diff must be exactly the mount + PYTHONPATH + switch.
-# Run each arm on each of two nodes (crossed), AgentX C56, A1 fresh + A2 warm.
-
-# --- 5. engagement + served shapes (decode log of the KF arm) -------------------------------------------------
-DLOG=${DLOG:-decode-0.log}
-grep -a -o "\[infera-kernels\] pid=[0-9]* sparse_mla rows=[0-9]*[^>]*-> [A-Za-z]*" "$DLOG" \
-  | sed 's/pid=[0-9]* //; s/ heads=.*->/ ->/' | sort | uniq -c        # which row counts ran KF vs orig
-grep -a "CHECK sparse_mla" "$DLOG" | head                             # KF vs original on the warm-up call (not traffic)
-grep -a "RAISED\|PATCH FAILED" "$DLOG" || echo "no fallback events"
-# per-rank decode batch histogram from the scheduler's decode log lines (#running-req), compare with the scored cases
-grep -a -o "#running-req: [0-9]*" "$DLOG" | awk '{h[$2]++; n++; s+=$2} END {for (k in h) print k, h[k]; print "mean", s/n}' | sort -n

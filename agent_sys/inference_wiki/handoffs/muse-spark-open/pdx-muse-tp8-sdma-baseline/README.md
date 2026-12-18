@@ -1,36 +1,38 @@
-# Muse TP8 runtime baseline recovery with SDMA
+# Muse TP8 SDMA setting removes observed VERIFY slow mode
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:analysis` `main_propose:e2e` `arch:moe` `attention:full` `attention:swa` `bottleneck:runtime` `engine:sglang` `evidence:bundled-packup` `evidence:historical` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `method:experiment-review` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:all` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:analysis` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:sglang` `hardware:mi355x` `evidence:historical` `method:profiling`
 
-**Primary evidence** [Archived record](content/README.md)
+**Primary evidence** [Successful source projection](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [Related Wiki task](../../../tasks/kernel_profiling/README.md).
 
 ## Purpose
 
-Compare slow and restored aggregate TP8 runtime baselines with an SDMA setting change.
+Muse TP8 C96, SGLang 1020, same-node profiler windows under the FOOWW baseline, HSA_ENABLE_SDMA=0 versus 1.
 
 ## Run and environment
 
-[Recorded environment](content/items/env/environment.md) records the 1020 image, model and eight-GPU deployment.
+[Recorded environment](content/items/env/environment.md).
 
 ## Results
 
-The source records two SDMA comparison groups, with +27.48% and +24.98% relative to their own controls. This is recovery of the observed slow runtime regime; the underlying mechanism is unresolved.
+Changing SDMA to 1 reduced mean sampled VERIFY from 66.4 to 48.3 ms. The source observes elimination of the slow mode in the captured comparison.
 
-[Original measurements and comparison boundaries](content/items/result/summary.json)
+Actual bounded profiler captures from all ranks. P1b had 29 fast and 16 slow VERIFY steps at approximately 48.3/102.8 ms; P2b recorded 49/49 fast steps, zero slow.
+
+[Measured rows](content/items/result/summary.json).
 
 ## Reproduction
 
-Run `sh content/items/command` from this handoff with Python and jsonschema. The replay checks the retained statement, arithmetic and source references on CPU. The original deployment inputs remain scoped to the source record.
+Use the recorded config and calibrated/kernel profiling Task to collect equivalent capture windows. Replay checks the source observations and file hashes; the original complete traces are referenced by digest.
 
-Relevant Task: [serving-experiment](../../../tasks/serving-experiment/README.md), [agentx_experiment_review](../../../tasks/agentx_experiment_review/README.md).
+Run `sh content/items/command` to check saved evidence on CPU.
 
 ## Limitations
 
-The original source was sealed. The public projection redacts private working paths and does not carry that original seal. Measurements use simulation-only or otherwise limited acceptance as documented in the [source results](content/items/result/summary.json). The archived data support historical comparisons under their recorded conditions.
+One trace per configuration, nearby but unequal live batch populations. This is measured runtime/profile behavior; the precise mechanism and whole-serving throughput are outside this evidence claim.
 
 ## Evidence
 
-- [Archived source record](content/README.md)
-- [Source revision and file-level digests](SOURCE.json)
+- [Source hashes and publication selection](SOURCE.json)
+- [Measured result](content/items/result/summary.json)

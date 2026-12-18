@@ -4,6 +4,38 @@ This protocol governs the Wiki architecture. The existing source inventory, expe
 
 The maintenance objective is a rigorous, extensible knowledge structure with flexible use by agents. Each revision should improve the preserved evidence, reusable task procedures, or routing knowledge. Contributors should be able to reproduce the review and understand how each accepted claim follows from its source.
 
+## Public release eligibility
+
+Review the full source evidence before assigning a public disposition.
+Admit an optimization only when an executed experiment demonstrates an
+effective improvement in its stated target and satisfies the applicable
+correctness and quality requirements. Check the actual comparator,
+measurement scope, active configuration, repeat coverage and uncertainty.
+An exact operator improvement is qualified at the operator boundary; a
+serving claim requires qualifying serving evidence. An intervention with
+a validated stability or correctness benefit can qualify for that target.
+A simulated-acceptance result retains its actual acceptance contract and
+applicable independent correctness evidence. Record known measurement
+limitations shared by the baseline and candidate, and admit the comparison
+only within its original qualified scope.
+
+Keep proven diagnostic, profiling, tool, reporting and auxiliary executions
+that demonstrate their intended output. Preserve controls needed for an
+admitted comparison. When reviewing bundled experiments, select the
+successful arms and necessary controls, record transformations and source
+digests, and preserve the complete original packup in its source location.
+
+Withhold ineffective, adverse, invalid, neutral, unverified or inconclusive
+optimization actions from the public Wiki. Withhold their standalone
+Handoffs, nonpositive ratings and full experimental artifacts. Existing
+effective actions can retain concise applicability limits and pitfall
+explanations. Record excluded directions and experiments in the temporary
+[release exclusion table](review/excluded-optimizations.zh-CN.md) with
+identity, subject and reason. Keep the complete evidence privately for
+future reconsideration. A contribution from an original authorized
+experiment workspace should be reviewed against the same contract as a
+Knowledge repository contribution.
+
 ## 1. Review the source increment
 
 Start from the latest [adoption ledger](versions.json) entry and its cumulative list of adopted Infera Knowledge PRs. Apply the [source review procedure](workflows/reference/reviewed-evidence.md#find-new-source-material).
@@ -16,9 +48,9 @@ Start from the latest [adoption ledger](versions.json) entry and its cumulative 
 
 ## 2. Preserve the executed evidence
 
-A Handoff is the product of a particular execution of a task. Preserve its original inputs, configurations, interventions, commands, environment, actual outputs, validations, and observed results. Include failures, negative comparisons, and inconclusive measurements with their controls and limitations. A successful execution can establish the quality of a procedure and its output contract even when the candidate consumes more time or lowers throughput.
+A Handoff is the product of a particular execution of a task. Preserve the admitted execution's inputs, configurations, interventions, commands, environment, actual outputs, validations, and observed results. A public optimization Handoff preserves the qualifying successful arms and their required controls. A public diagnostic or auxiliary Handoff establishes the observed execution and output contract of its procedure. Preserve excluded trial artifacts privately and record their review disposition.
 
-Create one Handoff for each independently documented execution. An original packup that combines several experiments may remain one Handoff. Distinguish those experiments within its payload and preserve their individual evidence and outcomes. Split an old packup only when the source supports complete independent records and their attribution.
+Create one Handoff for each independently documented execution. An original packup that combines several experiments may remain one Handoff. Distinguish the retained experiments within its public projection and preserve their individual evidence and outcomes. Split an old packup only when the source supports complete independent records and their attribution.
 
 Identify the producing Task when it is known. A source packup may precede the creation of a formal Wiki Task. Preserve it with the available provenance and associate it with a formal Task when one is later created.
 
@@ -30,7 +62,7 @@ Review public release eligibility, licenses, third-party material, private paths
 
 Check for an existing Task with the same purpose, input contract, procedure, output contract, and validation before creating one. Extend the relevant examples, parameters, or implementation when its existing contract can support the new case. Design deployment Tasks to serve multiple optimization actions through explicit parameters.
 
-Keep the Task instructions procedural. Define how to execute the work, what to produce, and how to verify the resulting artifact. Keep the related and similar Task references, and index every known applicable Handoff. A Tool uses the same Task contract. Supply its worked example when evidence exists, with the documented simple-tool exception.
+Keep the Task instructions procedural. Define how to execute the work, what to produce, and how to verify the resulting artifact. Keep the related and similar Task references, and index every known eligible and applicable Handoff. A Tool uses the same Task contract. Supply its worked example when evidence exists, with the documented simple-tool exception.
 
 Prefer a small set of reusable diagnostic Tasks that collect and interpret the observations needed for many bottleneck investigations. For example, a queue, trace, and residence-time analysis can contribute evidence to several prefill, decode, transfer, capacity, and load-balance diagnoses. Specify what the measurements mean, how to obtain them consistently, and which output evidence is available for further reasoning.
 
@@ -46,7 +78,7 @@ For each solution, retain the observable signatures that discriminate the propos
 
 When the same action addresses two distinct bottlenecks, maintain the two solution relationships with their own diagnostic evidence. Both can refer to the same Task and Handoff where applicable. Reuse an existing solution record when adding relevant evidence about the same action and cause. Record applicability differences with the new evidence, so later users can retrieve each context.
 
-Retain plausible directions derived from code, upstream reports, or research. Apply the `unverified_by_experiment` tag while a solution has no experimental support. Include its source, mechanism, and a practical verification method. Distinguish this quality status from the claims supported by existing experiments.
+Publish only cause/solution relationships with an actual qualifying positive experiment. Keep plausible untested directions derived from code, upstream reports, or research in the private source review. The agent can investigate them during optimization and contribute them after obtaining qualifying evidence.
 
 A route supplies candidates and evidence for the agent's decision. The agent may perform repeated or additional diagnostics, investigate several candidate causes, test multiple solutions, or pursue a new idea. The Workflow governs the resources, stop condition, and qualification of the chosen result.
 
@@ -74,7 +106,7 @@ source locators and Handoff references. Follow the
 [relationship schema](graph/route.schema.json) when adding experiences.
 Keep their IDs unique within the relationship.
 
-Maintain positive, negative, and inconclusive experiences side by side. Check a new score against the specific outcome and conditions. Keep withheld and unverified claims explicit. The Wiki supplies this collection of authored experience data to future scoring and ranking algorithms.
+The shared rating scale remains -3 through 3 for experience assessment. Public relationships include only individually qualifying positive ratings, and each relationship requires at least one. Check the underlying result and correctness before assigning release eligibility. Record excluded, neutral, negative, and unverified attempts in the private review and the concise public review exclusion table. The public Wiki supplies the admitted individual experience data to future scoring and ranking algorithms.
 
 ## 6. Validate and review each increment
 
@@ -83,6 +115,7 @@ Use versioned, machine-readable contracts with stable IDs and declared relations
 The automated merge checks should verify:
 
 - Required entry fields, template headings, allowed tag and rating formats, and unique stable IDs.
+- Every public relationship has qualifying positive experiences. No unverified relationship or nonpositive experience passes the public graph check.
 - Resolution of direct references to Tasks, Workflows, Handoffs, and sources.
 - One primary cause per solution record, resolvable diagnostic and action references, and consistent generated reverse lookups.
 - Complete recording of the source-based dispositions and the applicability of each evidence record.
@@ -91,6 +124,6 @@ The automated merge checks should verify:
 
 From the Wiki directory, run `python3 utils/route.py build-index`, `python3 utils/route.py check`, and `python3 utils/check_wiki.py`. Export each changed native package, inspect and show it through ASTK, and exercise its acceptance contract with representative available evidence. Regenerate model and source coverage indexes from the same canonical data.
 
-Conduct semantic review separately from structural validation. Compare the distilled claims and relationships to original Handoffs, including adverse outcomes and narrow evidence boundaries. Check that the new records match the intended cause and solution, appropriately reuse existing diagnostic procedures, and preserve the original observations. Review all model families through the same contribution protocol.
+Conduct semantic review separately from structural validation. Compare each distilled claim to its original source, including narrow evidence boundaries, excluded arms and correctness requirements. Preserve the evidence for successful actions, necessary controls and concise applicability cautions. Check that the new records match the intended cause and solution, appropriately reuse existing diagnostic procedures, and preserve the original observations. Review all model families through the same contribution protocol.
 
 Keep material that has unresolved classification or publication questions in the review queue and record its source and reason. Complete the review, regenerate derived indexes, and record the source increment in the adoption ledger. The resulting revision should be reviewable against the preceding version and the source evidence.

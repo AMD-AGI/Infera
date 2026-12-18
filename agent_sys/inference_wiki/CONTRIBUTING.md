@@ -6,7 +6,7 @@ the shared routing contract and the experience-rating scale from -3 to 3.
 This guide describes the operational entry points and package conventions.
 
 Use a stable ID for every reusable evidence record and task. Keep the original
-experiment's conditions, controls, uncertainty and failed arms. A later
+admitted experiment's conditions, necessary controls and uncertainty. Keep full excluded arms in the original private evidence. A later
 experiment can narrow an older result's applicability without erasing it.
 Organize the knowledge around decisions a reader or agent can make and link
 those decisions to the evidence that justifies them.
@@ -100,7 +100,7 @@ Tool procedures without a native template run directly from the checkout.
    [incremental review procedure](workflows/reference/reviewed-evidence.md#find-new-source-material).
    Review pending pull requests explicitly. A PR number records adoption of
    selected material and is independent of the PR's merge state.
-2. Keep the original evidence in a handoff and the reusable procedure in a
+2. Select qualifying correct and effective experiments using the [public collection rules](MAINTENANCE.md#public-release-eligibility). Keep their original evidence and necessary controls in a handoff and the reusable procedure in a
    task. Separate native acceptance, forced acceptance, synthetic inputs,
    CPU archive checks and measured serving results. Include exact versions,
    active backend evidence and missing inputs. Audit licenses, site details,
@@ -116,6 +116,6 @@ Tool procedures without a native template run directly from the checkout.
    native template to a fresh workspace path. Run ASTK inspect and show there,
    and exercise acceptance with a real positive artifact and a representative
    rejected case.
-5. Update the coverage audit for intentional holds and prepend the next
+5. Update the temporary exclusion table and coverage audit for withheld material and prepend the next
    timestamp and cumulative adopted PR IDs to `versions.json` after review.
    Preserve older version entries.

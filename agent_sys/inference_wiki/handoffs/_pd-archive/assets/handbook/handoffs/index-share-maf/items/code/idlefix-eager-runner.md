@@ -1,5 +1,4 @@
 # idlefix-eager-runner.patch — EagerRunner idle batch also inits the active forward-context attention backend
-
 - What: in `EagerRunner._execute_idle` (`python/sglang/srt/model_executor/runner/eager_runner.py`), when
   `forward_batch.batch_size > 0`, after `model_runner.attn_backend.init_forward_metadata(forward_batch)`, call
   `init_forward_metadata(forward_batch)` on `get_attn_backend()` too when a forward context is active and its backend

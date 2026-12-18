@@ -1,5 +1,4 @@
 # Code items
-
 | file | what | why | how |
 |---|---|---|---|
 | `graph_visibility_probe.py` | model-free probe: 3-kernel body (bf16 gemm, elementwise chain, reduction) captured into a `torch.cuda.CUDAGraph`, replayed 20x under `torch.profiler` | settles "does per-kernel attribution survive graph replay on this ROCm/torch?" in seconds, before a multi-minute model start | `python3 graph_visibility_probe.py --mode eager` then `--mode graph`; repeat 5x per setting on an idle GPU; compare `num_distinct_gpu_entries` and per-kernel counts (copied unchanged from the pack-up apart from the file name) |

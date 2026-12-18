@@ -78,6 +78,8 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
     for identifier, route in routes.items():
         try:
             validator.validate(route)
+            if not route["experiences"] or QUALITY_TAG in route["tags"]:
+                raise ValueError("public relationship requires experimentally qualified positive evidence")
             cause = route["cause"]
             if cause_titles.setdefault(cause["id"], cause["title"]) != cause["title"]:
                 raise ValueError(f"inconsistent title for cause {cause['id']}")
@@ -102,6 +104,8 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
                 raise ValueError(f"unknown canonical Handoffs {sorted(missing)}")
             experience_ids = set()
             for item in route["experiences"]:
+                if item["score"] <= 0 or QUALITY_TAG in item.get("tags", []):
+                    raise ValueError(f"public experience {item['id']} must be a qualified positive result")
                 if item["id"] in experience_ids:
                     raise ValueError(f"duplicate experience ID {item['id']}")
                 experience_ids.add(item["id"])
@@ -177,8 +181,7 @@ def coverage_text(routes: dict[str, dict], wiki: Path = WIKI) -> str:
         f"| Workflows | {len(entries(wiki, 'workflows'))} |",
         f"| Cause/solution relationships | {len(collected)} |",
         f"| Distinct causes | {len({route['cause']['id'] for route in collected})} |",
-        f"| Individual experience ratings | {len(experiences)} |",
-        f"| Relationships marked `{QUALITY_TAG}` | {sum(QUALITY_TAG in route['tags'] for route in collected)} |", "",
+        f"| Individual admitted positive experience ratings | {len(experiences)} |", "",
         "## Model context", "", "| Model tag | Relationships | Rated experiences |", "| --- | ---: | ---: |",
     ]
     for tag in sorted(route_models.keys() | experience_models.keys()):
@@ -188,7 +191,7 @@ def coverage_text(routes: dict[str, dict], wiki: Path = WIKI) -> str:
         rows = read_json(path)["records"]
         counts = Counter(row["disposition"] for row in rows)
         lines.append(f"| [{path.stem}](source-coverage/{path.name}) | {len(rows)} | {counts['route']} | {counts['observation']} | {counts['duplicate']} | {counts['held']} |")
-    lines.extend(["", "Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance, publication boundaries and adoption decisions. The original record locators remain available in each ledger.", ""])
+    lines.extend(["", "Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance and adoption decisions. The [release exclusion table](../review/excluded-optimizations.zh-CN.md) records the omitted optimization and experiment identities and disposition reasons.", ""])
     return "\n".join(lines)
 
 
@@ -223,9 +226,11 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
     """Check the source-disposition ledger separately from the routing data."""
     total = 0
     seen = set()
+    ledger_records = {}
     for path in sorted((wiki / "graph/source-coverage").glob("*.json")):
         ledger = read_json(path)
         records = ledger["records"]
+        ledger_records[path.relative_to(wiki).as_posix()] = {record["id"]: record for record in records}
         counts = Counter(record["disposition"] for record in records)
         if "disposition_counts" in ledger and ledger["disposition_counts"] != dict(counts):
             raise ValueError(f"{path.name}: stale disposition counts")
@@ -244,4 +249,16 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                 raise ValueError(f"{path.name}: {identifier} refers to unknown routes {sorted(missing)}")
             validate_source(record["source"], wiki)
         total += len(records)
+
+    for identifier, route in routes.items():
+        sources = route["sources"] + [item["source"] for item in route["experiences"]]
+        for source in sources:
+            path = source.get("path")
+            if path not in ledger_records:
+                continue
+            record = ledger_records[path].get(source["locator"])
+            if record is None:
+                raise ValueError(f"{identifier}: unknown source ledger locator {path}#{source['locator']}")
+            if record["disposition"] == "route" and identifier not in record["routes"]:
+                raise ValueError(f"{identifier}: source ledger record {source['locator']} has no matching relationship")
     return total

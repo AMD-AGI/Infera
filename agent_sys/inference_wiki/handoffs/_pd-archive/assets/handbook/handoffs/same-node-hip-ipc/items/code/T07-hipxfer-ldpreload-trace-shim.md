@@ -1,5 +1,4 @@
 # T07 — LD_PRELOAD shim timing Mooncake HIP transport batches (diagnostic, not a lever)
-
 What: a new C file (hipxfer_trace.c) that interposes hipMemcpyAsync (kind hipMemcpyDefault, size >= 64 KiB),
 hipEventRecord and hipEventSynchronize, adds its own GPU events around each copy, and writes one line per batch:
 `ts_ns tid dev n bytes wall_us enq_us gap_us sync_us gpu_span_us gpu_sum_us gpu_max_us streams`.

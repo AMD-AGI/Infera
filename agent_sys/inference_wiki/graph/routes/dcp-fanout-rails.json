@@ -15,14 +15,18 @@
     "title": "Register all DCP receiver rails and post on the pinned HCA",
     "action": "Reproduce the DCP-compatible all-rail fanout and receiver-pinned sender device map.",
     "parameters": {
-      "source_candidates": [
-        "Fan-out rails for a DCP decode (both legs register all 4 NICs; sender posts on the receiver-pinned HCA; rebuilt Mooncake)"
+      "qualified_settings": [
+        "Fan-out rails for a DCP decode (both legs register all 4 NICs; sender posts on the receiver-pinned HCA; rebuilt Mooncake)."
+      ],
+      "qualified_experience_ids": [
+        "dcp-fanout-rails-kv-transfer-16"
       ]
     },
     "mechanism": "A DCP receiver can own multiple rank-local pages; fanout mapping must reach the actual receiver-pinned HCA.",
     "verification": "Verify all implicated ranks, effective rail mapping and transport success before comparing served load. Keep transport errors separate from throughput.",
     "pitfalls": [
-      "Without the patches, auto NIC choice failed with retry errors"
+      "Without the patches, auto NIC choice failed with retry errors",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -61,14 +65,9 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:258 (kv-transfer-16)",
-      "description": "Original GLM-5.2 lever row, kept · E; [agnostic] for fan-out; evidence references `node:dcp-fanout-rails`"
-    },
-    {
-      "path": "handoffs/glm-5-2/kv-transfer/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kv-transfer-16"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-16",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
@@ -76,11 +75,11 @@
       "id": "dcp-fanout-rails-kv-transfer-16",
       "score": 2,
       "description": "0 transfer failures",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. One prefill rank sends to all decode ranks (3 of 4 off-rail). Original verdict: kept · E. Source limits: Without the patches, auto NIC choice failed with retry errors",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. One prefill rank sends to all decode ranks (3 of 4 off-rail). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:258 (kv-transfer-16)",
-        "description": "Original GLM-5.2 lever row, kept · E; [agnostic] for fan-out; evidence references `node:dcp-fanout-rails`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-16",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

@@ -1,232 +1,24 @@
 {
   "node_id": "kernels",
   "title": "Kernels and kernel configs",
-  "parent": "root",
-  "children": [
-    "kf-decode-overlay",
-    "aiter-gemm-retune",
-    "sparse-mla-2gib"
-  ],
-  "inline_subnodes": [
-    "dsa-backend-choice",
-    "moe-kernel-roofline",
-    "triton-config-pitfalls",
-    "kernel-profiling-graphs",
-    "kernel-ab-protocol"
-  ],
-  "edges": [],
-  "subnode_edges": [
-    "triton-config-pitfalls related:correctness-gates",
-    "kernel-ab-protocol related:matched-load-step-time",
-    "kernel-ab-protocol uses:decode-bench-tools"
-  ],
-  "incoming_edges": [
-    "decode-step-anatomy feeds:kf-decode-overlay",
-    "decode-step-anatomy measured-by:kernel-profiling-graphs",
-    "prefill-step-anatomy related:sparse-mla-2gib",
-    "prefill-step-anatomy related:aiter-gemm-retune",
-    "draft-quantization triggers:aiter-gemm-retune",
-    "dcp-step-levers related:kernel-ab-protocol",
-    "model-intake related:moe-kernel-roofline",
-    "decode-bench-tools serves:kernel-ab-protocol",
-    "kernel-overlay-tool used-by:kf-decode-overlay",
-    "case-llrepro-48k exercised:kf-decode-overlay"
-  ],
-  "transferability": "[specific tools, agnostic workflow]",
-  "status": "method",
-  "evidence": "mixed",
-  "evidence_note": "own experiments under simulated acceptance (mostly single runs), code reads, a kernel-team roofline, and teammate results marked second-hand",
-  "headline": {
-    "metric": "AgentX total tok/s per GPU (8 GPUs), simulated acceptance 3.61",
-    "reference": "ppda1 34,288",
-    "value": 40780,
-    "delta_pct": 18.9,
-    "concurrency": 80,
-    "shape": "largest lever of the branch (kf-decode-overlay): PP4xTP1 prefill -> TP4/DP4 DP-attention decode, EAGLE 5/1/6, cross-node 4+4 MI355X"
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kernels/items/result/summary.json",
+    "prior_projection_sha256": "0ac8e46cb3b2f0eed95dbd8330ec05cc446fbc4c6379bce3f9ff454202f36872",
+    "original_node_id": "kernels",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/kernels/items/result/summary.json",
+    "source_sha256": "02e50e76179bd61cff13eba65e93cc32ec7f41eda777cf06f980aad153fa0338"
   },
-  "runs": [
+  "runs": [],
+  "qualified_experiences": [
     {
-      "label": "ppda2 = ppda1 + decode kernel overlay (kf-decode-overlay)",
-      "value": 40780,
-      "reference": "ppda1 34,288",
-      "delta_pct": 18.9,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "C80; TPOT 20.0 -> 14.2 ms; single run; no correctness run"
-    },
-    {
-      "label": "llr5 = llr3 + overlay (kf-decode-overlay)",
-      "value": 40777,
-      "reference": "llr3 37,743",
-      "delta_pct": 8.0,
-      "date": "2026-10-24",
-      "status": "kept",
-      "note": "C80 reproduced teammate kit; decode step p50 70.1 -> 55.3 ms"
-    },
-    {
-      "label": "llr7 = llr6 + decode SGLANG_OPT_USE_TOPK_V2=false (topk-v2-gating)",
-      "value": 41679,
-      "reference": "llr6 40,937",
-      "delta_pct": 1.8,
-      "date": "2026-10-24",
-      "status": "kept",
-      "note": "step p50 52.9 -> 50.5 ms"
-    },
-    {
-      "label": "kdc1 DCP overlay sparse+indexer",
-      "value": "25.6k",
-      "reference": "kda1 27.06k",
-      "delta_pct": -5,
-      "date": "2026-10-23..25",
-      "status": "rejected",
-      "note": "C56 same-node DCP4; selector cap overflow on real inputs"
-    },
-    {
-      "label": "llr42 overlay fused indexer live",
-      "value": 47674,
-      "reference": "C104 mean 48,408",
-      "delta_pct": -1.5,
-      "date": "2026-10-27",
-      "status": "rejected",
-      "note": "1.36x op speedup; step p50 42.4 -> 43.1 ms"
-    },
-    {
-      "label": "llr32 = llr29 + decode BF16 GEMM csv #1 (aiter-gemm-retune)",
-      "value": 47447,
-      "reference": "llr29 47,014",
-      "delta_pct": 0.9,
-      "date": "2026-10-26",
-      "status": "kept",
-      "note": "C96; step p50 43.3 -> 42.1 ms; inside noise"
-    },
-    {
-      "label": "llr35 = llr33 + csv #2 (aiter-gemm-retune)",
-      "value": 47843,
-      "reference": "llr33 47,957",
-      "delta_pct": -0.2,
-      "date": "2026-10-26",
-      "status": "neutral",
-      "note": "C96; kept in stack, removes fallbacks"
-    },
-    {
-      "label": "sparse MLA prefill kernel, 6.2 GB pool (sparse-mla-2gib)",
-      "value": "5.119 ms",
-      "reference": "3.710 ms (0.3 GB pool)",
-      "delta_pct": 38.0,
-      "date": "2026-10-27",
-      "status": "open",
-      "note": "teammate microbench (raw result files read), time increase; fix not implemented"
-    },
-    {
-      "label": "B4 = RB + DSA triton on P and D (dsa-backend-choice)",
-      "value": 22756,
-      "reference": "RB 21,481 (tilelang)",
-      "delta_pct": 5.94,
-      "date": "2026-09-28",
-      "status": "kept",
-      "note": "second-hand teammate P8D8 (16 GPUs, two nodes) C80; TTFT p50 -24.18 %; single run; teammate reports a separate 16-request real-acceptance gate passed"
-    },
-    {
-      "label": "same-node triton + index_share (dsa-backend-choice)",
-      "value": "168,260 total tok/s",
-      "reference": "~149,601 (tilelang, idx=false)",
-      "delta_pct": 12.5,
-      "date": "2026-09-23",
-      "status": "kept",
-      "note": "C40 same-node 1P1D P4D4; joint change; reference self-computed from a partial (89 %) window, split approximate"
-    },
-    {
-      "label": "llr28 = llr24 + per-M MLA bmm Triton configs (triton-config-pitfalls)",
-      "value": 44847,
-      "reference": "llr24 44,432",
-      "delta_pct": 0.9,
-      "date": "2026-10-26",
-      "status": "neutral",
-      "note": "C96; microbench x1.2-2.9; step p50 55.3 -> 55.4 ms; not carried"
-    },
-    {
-      "label": "absorb-bmm hand config at M=256 (triton-config-pitfalls)",
-      "value": "pass with config=None",
-      "reference": "LLVM abort rc 134",
-      "delta_pct": null,
-      "date": "2026-10-09",
-      "status": "fixed",
-      "note": "v0.5.21, Triton 3.7.0; upstream issue #46829"
-    },
-    {
-      "label": "JIT grouped-topk =1 on v0.5.21 (triton-config-pitfalls)",
-      "value": "0/48 known-answer",
-      "reference": "48/48 with =0",
-      "delta_pct": null,
-      "date": "2026-10-12",
-      "status": "fixed",
-      "note": "second-hand: teammate 3P1D known-answer gate; keep =0"
-    },
-    {
-      "label": "llr7r = llr7 + profiling (kernel-profiling-graphs)",
-      "value": 38935,
-      "reference": "llr7 41,679",
-      "delta_pct": -6.6,
-      "date": "2026-10-24",
-      "status": "void",
-      "note": "profiled run is not a score; trace save stalled PP stages ~45 s"
-    },
-    {
-      "label": "llr18 decode graphs disabled for profiling (kernel-profiling-graphs)",
-      "value": "start-up crash",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-25",
-      "status": "void",
-      "note": "topk.hip:184 then memory access fault"
-    },
-    {
-      "label": "llr19 rocprofv3 --attach (kernel-profiling-graphs)",
-      "value": 42659,
-      "reference": "llr14 43,043",
-      "delta_pct": null,
-      "date": "2026-10-25",
-      "status": "void",
-      "note": "no profiler output; score used as a replicate"
+      "id": "mla-absorbed-bmm-table-kernels-15",
+      "relationship": "mla-absorbed-bmm-table",
+      "source_locator": "line:386 (kernels-15)"
     }
   ],
-  "noise": "cross-node C80 replicates about +-0.9 % (3 runs x 2 configs); C96 pair llr35/llr35r +0.2 %; same-node and node-to-node spread about 3 %; most rows single runs",
-  "knobs": [
-    "--dsa-prefill-backend triton / --dsa-decode-backend triton (MI355X MXFP4 TP4; tilelang for TP8 per vendor cookbook)",
-    "--dsa-topk-backend sgl-kernel (default when empty)",
-    "SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0",
-    "decode-only mount of overlay / data files (DECODE_MOUNTS_ADD tsv or DECODE_MOUNT_EXTRA) + DECODE_ENV_EXTRA",
-    "SGLANG_OPT_USE_TOPK_V2=false on the decode (overlay top-k engagement)",
-    "aiter tuned csv mounted into aiter/configs/model_configs/ (AITER_CONFIG_GEMM_BF16 unset)",
-    "_absorb_bmm_config -> None (v0.5.21 LLVM abort workaround)",
-    "POST /start_profile {num_steps} only in diagnostic runs"
-  ],
-  "glm52_specific": [
-    "verify step ranking (graph ON, B=4 per rank, ISL 110k): MoE gemm1 20.6 %, RCCL 13.4 %, sparse MLA split-k 12.4 %, MoE gemm2 10.0 %",
-    "MoE MXFP4 op of the kernel team's kernels (257 experts, top-k 9, hidden 6144) bytes-bound at ~6.7 TB/s, <= 1.10x left",
-    "DSA backend names and availability differ per SGLang image (v0.5.19 nightly: no flydsl, no aiter top-k)",
-    "sparse MLA prefill: 64 heads per rank at TP1 misses the gfx950 FP8 path (8 or 16 heads only); per-layer pool 6.2 GB > 2 GiB",
-    "absorb-bmm LLVM abort at M=256 with the v0.5.21 hand config on Triton 3.7.0 gfx950",
-    "overlay kernels engage only on a non-DCP EP1 decode with TARGET_VERIFY rows <= 128"
-  ],
-  "open_directions": [
-    "DSA triton vs tilelang not isolated on our own stack (joint with index_share or second-hand); sign was concurrency-dependent in a teammate 2P1D sweep",
-    "verify-graph and draft-decode-graph kernel breakdown: no working method (torch 0 records, eager crash, rocprofv3 attach empty)",
-    "bucketed prefill GEMM retune not run; sparse MLA per-segment 2 GiB fix not implemented",
-    "MoE EP1 vs EP4 under DCP not run; v0.5.21 vs v0.5.19 aiter MoE timing not compared; MoE roofline measured only at bs10/bs12",
-    "absorb-bmm LLVM abort trigger option not isolated; JIT grouped-topk never isolated for perf",
-    "why the fused indexer and per-M MLA bmm configs did not move step p50 is not established; real-acceptance gate of the overlay owed",
-    "if kernel levers stall: decode-dpa-vs-dcp, dcp-step-levers, decode-max-running-graph-bs, mtp-depth, shape-pd-ratio-instances, deployment-shape, context-resend-decode-radix, async-cpu-tier",
-    "before a GPU run: read forward_mla_rocm.py / _forward_aiter_extend / tilelang_sparse_fwd / decode_cuda_graph_runner.can_run_graph, search sglang #39517 #46829, Infera PR #209 (ATOM recipe analysis, second-hand), commit 6657f7d8; skip if op < 2 % of step, at streaming ceiling, no fallback lines, pool <= 2 GiB"
-  ],
-  "lessons": [
-    "Observed on GLM-5.2 (a handful of runs): every kept decode-kernel change lowered the decode step p50; changes that did not lower it were neutral or lost regardless of microbench speedups; a lower step p50 alone was not sufficient (csv #2 neutral).",
-    "Order: set up the A/B protocol and graph-mode attribution, take the attention-backend flag and the GEMM fallback harvest first, bound each candidate by its step share and roofline, then write model-specific kernels at the live verify row counts.",
-    "Verify engagement every run: per-rank decision / merge / graph-replay counts, not the flag you passed; silent no-ops were common.",
-    "Gate kernels on forward mode as well as shape; validate on real dumped inputs.",
-    "Validate backend names against the image's own argparse and include long prompts when switching attention backends.",
-    "Profile in separate diagnostic runs, alone on the node, in the deployment's graph mode; check that graph launches actually carry kernels in the trace.",
-    "Sweep Triton configs one process per case with a cold cache and a correctness column; gate new kernels with a GPU compile test.",
-    "Simulated acceptance is not correctness: run a known-answer / real-acceptance gate before shipping non-bit-exact kernels or new kernel env switches."
-  ]
+  "source_metric": "AgentX total tok/s per GPU (8 GPUs), simulated acceptance 3.61"
 }

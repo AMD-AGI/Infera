@@ -1,0 +1,13 @@
+{
+  "proposed_config_stanza": {
+    "staged_write_back_override": {
+      "relative_path": "source/candidates/hicache-coalescing/staged_write_back.cuh",
+      "sha256": "cb615df55eb2f3406c5c2456463a63f7690d917daa1b9da6a161cc78a823c5b2"
+    },
+    "env": {"SGLANG_HICACHE_ROCM_COALESCE_D2H": "1"}
+  },
+  "in_image_target": "/sgl-workspace/sglang/python/sglang/kernels/jit/csrc/kvcacheio/staged_write_back.cuh",
+  "control_arm": "same stack without the override and env (or the override with the env absent: identical per-page path)",
+  "server_launch_change_needed": "none (staged_write_back_override exists, W/scripts/server_launch.py:78-86); the env var must be forwarded to the server container",
+  "notes": ["same file as the existing A02 candidate; no new candidate dir needed"]
+}

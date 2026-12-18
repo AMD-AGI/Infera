@@ -1,7 +1,6 @@
 # POINTER — where the GLM-5.2 decode workset and its code live
 
 ## Original location (team repo)
-
 - Repository: AMD-AGI/Infera, branch `dev/pd_opt/glm_5.2_agentx`, commit `9701acfa`
   ("GLM-5.2 decode-leg operator workset (flashinfer-bench) + handoff").
 - Path: `<owner-dir>/glm52.decode-side-prefill-shapes.<owner>_20261008/phase2-workset/` (a per-owner workspace
@@ -19,9 +18,7 @@
   REPRODUCE / notes) was kept on the shared filesystem of the cluster, not in git. Its `scripts/build_report`,
   `scripts/run_references`, `batch/batch-job`, `batch/verify_point` are not copied here; REPRODUCE commands are
   summarized in `../command`.
-
 ## The bench that produced the profiles
-
 The in-process (scheduler-free) GLM-5.2 decode bench, repo `infera.dev.<owner>.sglang.bench.fast.script`,
 directory `sglang_decode_internal_bench_and_profiling` @ `bce29162`, forked for phase 2 (see handoff:tool-inprocess-step-bench).
 Phase-2 fork changes: (a) no-arg `initialize_*_config()`; (b) `get_model().is_startup_weight_load_overlap`;
@@ -33,9 +30,7 @@ Shipped elsewhere: (a)-(d) via `handoff:profile-decode-side-prefill-shapes` item
 DeviceTimer aggregate, or re-implement them (smoke one point first).
 Its output files carry a per-owner suffix (`config<suffix>.json`, `steps_rank_0<suffix>.jsonl`,
 `profile/device_timer_rank_0<suffix>.json`); `analyze_sweep.py` takes it from `BENCH_FILE_SUFFIX`.
-
 ## Files in this directory
-
 | file | origin | changed? |
 |---|---|---|
 | `gen_workset.py` | phase-2 generator | docstring + one NOTE comment on the wrong MoE quant rule; logic identical (diffed) |
@@ -47,9 +42,7 @@ Its output files carry a per-owner suffix (`config<suffix>.json`, `steps_rank_0<
 | `example_definition_sparse_mla.json` | exported dataset | unchanged |
 | `example_workloads_sparse_mla.head.jsonl` | exported dataset | first 2 lines |
 | `glm52_workload_meta.excerpt.json` | exported dataset | truncated to two workloads |
-
 ## Downstream consumers
-
 KernelForge task directories for sparse_mla, indexer, moe_mxfp4 copied their `data/` blobs from this dataset
 (md5-checked) and their scored cases (T60_bs10, T72_bs12) and unscored cases (T48_bs8, T84_bs14) from its batch
 model; the kernel catalog's `environments/kf-workset.json` records it as the input environment

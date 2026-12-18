@@ -1,62 +1,105 @@
 {
   "node_id": "runtime-patch-delivery",
   "title": "Delivering engine patches: runtime mounts, overlays, kit hooks",
-  "parent": "ops",
-  "children": [],
-  "edges": [],
-  "transferability": "[agnostic] delivery rules (base hash, additive diff check, one source of truth per code tree, mount-list order, idempotent loud appliers, verify in the real runtime); file paths, module names and harness variable names are GLM-5.2 / SGLang-ROCm kit facts",
-  "status": "method",
-  "evidence": "mixed",
-  "headline": null,
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/runtime-patch-delivery/items/result/summary.json",
+    "prior_projection_sha256": "2f16eac9609cb46cad01d7d69a4c69f59a2dc146c743e633219f50e3101aa000",
+    "original_node_id": "runtime-patch-delivery",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
   "runs": [
-    {"label": "v0.5.21 mount: KV-metrics PUSH non-blocking", "value": null, "reference": "debug round R001 (prefill scheduler wedged on a blocking ZMQ send)", "delta_pct": null, "date": "2026-10-09..10-22", "status": "fixed", "note": "experiment: c44a hang -> c44b came up past it; carried in all v0.5.21 runs; later upstream PR #46820 (open, ready for review 10-27, not merged)"},
-    {"label": "v0.5.21 mount: _absorb_bmm_config -> None", "value": null, "reference": "debug round R003 (Triton LLVM abort at M=256 in a prefill rank)", "delta_pct": null, "date": "2026-10-09..10-22", "status": "fixed", "note": "experiment: no crash after; upstream issue #46829, no workaround PR"},
-    {"label": "v0.5.21 mount: Mooncake region diagnostic", "value": "interior=0 in all runs", "reference": "image conn.py", "delta_pct": null, "date": "2026-10-12..10-14", "status": "info", "note": "behaviour-neutral by diff (3 insertion hunks); no throughput A/B"},
-    {"label": "additive-diff audit of 3 mounts", "value": "conn.py 3283 -> 3336 lines, hunks 82a83,133 / 382a434 / 507a560; forward_mla_rocm 158a159,162; kv_events_publisher change hunk 90c95,103", "reference": "image file of image ID 9d755dd6", "delta_pct": null, "date": "2026-10-13", "status": "info", "note": "code-read; the verify pass caught that one 'additive' mount had a change hunk (harmless to the policy under test)"},
-    {"label": "base config re-assigns mount TSV", "value": "base line 80 hard-assigns; image-ID overlay sets it after sourcing (lines 33-36)", "reference": "planned overlay", "delta_pct": null, "date": "2026-10-13", "status": "info", "note": "code-read; found before launch; base CONC:=44 also had to be overridden to 48"},
-    {"label": "DCP branch as whole-tree overlay", "value": "overlay tree 93034eba91 over image sha256:5b6565ef...; image sglang eae134d61f is 90 commits behind overlay base fda84f80b7", "reference": "image in-tree sglang", "delta_pct": null, "date": "2026-10-21/22", "status": "info", "note": "experiment (all DCP PD rounds); exact git archive command not captured; 23 GB image tar docker-loaded per node, image ID per node recorded"},
-    {"label": "merge plan: no single-file mounts on the overlay", "value": "each mount mapped to a branch commit (36bc86517d, 4d1d6a647e, e11f97495d + 6ee35f3617, 5fb03011d6, c9394c114f; #42553 in base; XFER_SHARD=dest = upstream)", "reference": "v0.5.21 single-file mount stack", "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "code-read; a mounted conn.py would drop the DCP relayout"},
-    {"label": "NextN fusion fix: idempotent applier + thin layer", "value": "layer in seconds vs 40-60 min rebuild", "reference": "full image rebuild (would reopen 7 DSA patches)", "delta_pct": null, "date": "2026-09-18", "status": "kept", "note": "fix real but not the garble cause; verified by GPU-container import (docker build has no GPU)"},
-    {"label": "positional DSA patch audit (DP-vote slot 8)", "value": "9 packed elements; index 7 = prefill_cuda_graph_max_prefix_len, index 8 = can_run_draft_cuda_graph", "reference": "bytecode-marker verification (cannot catch slot misalignment)", "delta_pct": null, "date": "2026-09-18", "status": "info", "note": "code-read; verified correct"},
-    {"label": "per-leg reduced model via mounted config.json", "value": null, "reference": "single MODEL path for both legs, router and validator", "delta_pct": null, "date": "2026-10-13", "status": "info", "note": "code-read"},
-    {"label": "kit hooks I07", "value": "DECODE_CUSTOM_AR / DECODE_ENV_EXTRA / PREFILL_ENV_EXTRA / DECODE_MOUNT_EXTRA", "reference": "teammate's unmodified 2P1D kit", "delta_pct": null, "date": "2026-10-24..10-28", "status": "kept", "note": "required by llr37 (best stack, mean of 3 = 48,204 tok/s/chip, simulated acceptance)"},
-    {"label": "public-harness delivery plan", "value": null, "reference": "overlay payload / launcher (disallowed)", "delta_pct": null, "date": "2026-10-28", "status": "open", "note": "second-hand (teammate plan): pinned GitHub-release wheel --no-deps, srt-slurm Draft #630, Infera #222"}
-  ],
-  "knobs": [
-    "mount table TSV (<host file> <TAB> <container path>) rendered as -v src:dst:ro; harness name LOCAL_MOUNTS (set AFTER sourcing the base config)",
-    "PREFILL_MOUNTS_ADD / DECODE_MOUNTS_ADD (role-only mount TSVs)",
-    "PREFILL_EXTRA_ENV / DECODE_EXTRA_ENV, PREFILL_EXTRA_ARGS_ADD / DECODE_EXTRA_ARGS_ADD (per-leg env / CLI)",
-    "patch switches: LOCAL_XFER_LOG, LOCAL_XFER_SHARD=dest|room|mix, LOCAL_NONFINAL_EVENT=orig|launch|off",
-    "whole-tree overlay: git archive <sha> python | tar -x; mount python/sglang over /sgl-workspace/sglang/python/sglang:ro",
-    "per-node image ID pin (node<TAB>image<TAB>id; launcher refuses an unrecorded node)",
-    "kit hooks: DECODE_CUSTOM_AR=1, DECODE_ENV_EXTRA, PREFILL_ENV_EXTRA, DECODE_MOUNT_EXTRA (space-separated src:dst:ro list); also add them to the kit's forwarded-variable list",
-    "LOCAL_OVERRIDES=\"K=V ...\" exported before the config chain is sourced (wins only over ':=' knobs)"
-  ],
-  "glm52_specific": [
-    "v0.5.21 required runtime mounts: kv_events_publisher NOBLOCK and forward_mla_rocm _absorb_bmm_config -> None",
-    "the GLM-5.2 NextN class attribute fused_shared_experts_architecture = \"GlmMoeDsaForCausalLMNextN\"",
-    "DP-sync tensor slots 7/8 in scheduler_components/dp_attn.py (nightly 20260917)",
-    "the 2P1D kit also mounts a patched deepseek_v2.py on the PP prefill (config.hidden_size on non-first PP ranks) and the host libionic.so",
-    "the DCP overlay base fda84f80b7 + PR #44322 merge on a v0.5.22 image with in-tree sglang eae134d61f"
-  ],
-  "lessons": [
-    "Deliver engine changes as small reversible per-leg artifacts: mounted file with recorded base hash, env-switched default-off patch with a log marker, or a commit on an overlay branch",
-    "Diff every mounted file against the file of the exact image ID it covers and classify hunks add / change / delete; re-check on every image bump",
-    "Never mount single files over a whole-branch overlay: it silently reverts branch code; port mounts as commits",
-    "In layered shell configs a plain assignment in the base overwrites an earlier export; set mount lists after sourcing and diff the rendered dryrun",
-    "Positional (slot/offset) patches need a manual absolute-layout audit; automated markers pass while wrong",
-    "Anchor appliers on a syntactic landmark, make them idempotent, and fail loudly if the marker is absent",
-    "Verify in the real runtime (GPU-attached import, log marker per rank, sha256 inside the container), not by source grep",
-    "Record image ID, overlay sha and the rendered launch command at launch; reconstructing them later is error-prone",
-    "Public benchmark harnesses reject inline patching / overwritten container files / rebuilt engine components: plan upstream PRs or pinned public wheels early"
-  ],
-  "open_directions": [
-    "not measured: throughput cost of the mounts themselves (diagnostic mount neutral by diff and interior=0 only)",
-    "not checked: overlay Python (90 commits ahead) vs compiled image parts (sgl-kernel, aiter, triton) symbol compatibility",
-    "open: per-patch 'still needed on an unmodified nightly image?' test (teammate plan, no result)",
-    "open, second-hand: public-harness delivery via pinned wheel --no-deps, srt-slurm Draft #630, Infera #222",
-    "may flip (inference): compiled-code patches need an image layer; harnesses forbidding container overwrites leave only upstream PRs / wheels; newer images may bake the fixes",
-    "structural alternatives if mounts pile up: overlay branch (version-migration), recorded baked image (image-provenance), import-hook overlay (kernel-overlay-tool), upstream PR",
-    "cheap analysis first: read the target function in the extracted image tree (LSP/serena), gh search the symbol/error (GLM-5.2: #46820, #46829, #45483->#45156, #45484, #42553, #44322), read the failing log and per-rank marker; skip the GPU run if the image already has the fix or the marker is absent"
+    {
+      "label": "v0.5.21 mount: KV-metrics PUSH non-blocking",
+      "value": null,
+      "reference": "debug round R001 (prefill scheduler wedged on a blocking ZMQ send)",
+      "delta_pct": null,
+      "date": "2026-10-09..10-22",
+      "status": "fixed",
+      "note": "experiment: c44a hang -> c44b came up past it; carried in all v0.5.21 runs; later upstream PR #46820 (open, ready for review 10-27, not merged)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "v0.5.21 mount: Mooncake region diagnostic",
+      "value": "interior=0 in all runs",
+      "reference": "image conn.py",
+      "delta_pct": null,
+      "date": "2026-10-12..10-14",
+      "status": "info",
+      "note": "behaviour-neutral by diff (3 insertion hunks); no throughput A/B",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "additive-diff audit of 3 mounts",
+      "value": "conn.py 3283 -> 3336 lines, hunks 82a83,133 / 382a434 / 507a560; forward_mla_rocm 158a159,162; kv_events_publisher change hunk 90c95,103",
+      "reference": "image file of image ID 9d755dd6",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "code-read; the verify pass caught that one 'additive' mount had a change hunk (harmless to the policy under test)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "base config re-assigns mount TSV",
+      "value": "base line 80 hard-assigns; image-ID overlay sets it after sourcing (lines 33-36)",
+      "reference": "planned overlay",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "code-read; found before launch; base CONC:=44 also had to be overridden to 48",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DCP branch as whole-tree overlay",
+      "value": "overlay tree 93034eba91 over image sha256:5b6565ef...; image sglang eae134d61f is 90 commits behind overlay base fda84f80b7",
+      "reference": "image in-tree sglang",
+      "delta_pct": null,
+      "date": "2026-10-21/22",
+      "status": "info",
+      "note": "experiment (all DCP PD rounds); exact git archive command not captured; 23 GB image tar docker-loaded per node, image ID per node recorded",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "merge plan: no single-file mounts on the overlay",
+      "value": "each mount mapped to a branch commit (36bc86517d, 4d1d6a647e, e11f97495d + 6ee35f3617, 5fb03011d6, c9394c114f; #42553 in base; XFER_SHARD=dest = upstream)",
+      "reference": "v0.5.21 single-file mount stack",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "code-read; a mounted conn.py would drop the DCP relayout",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "positional DSA patch audit (DP-vote slot 8)",
+      "value": "9 packed elements; index 7 = prefill_cuda_graph_max_prefix_len, index 8 = can_run_draft_cuda_graph",
+      "reference": "bytecode-marker verification (cannot catch slot misalignment)",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "code-read; verified correct",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "per-leg reduced model via mounted config.json",
+      "value": null,
+      "reference": "single MODEL path for both legs, router and validator",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "code-read",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "kit hooks I07",
+      "value": "DECODE_CUSTOM_AR / DECODE_ENV_EXTRA / PREFILL_ENV_EXTRA / DECODE_MOUNT_EXTRA",
+      "reference": "teammate's unmodified 2P1D kit",
+      "delta_pct": null,
+      "date": "2026-10-24..10-28",
+      "status": "kept",
+      "note": "The source required the runtime patch in the recorded overlay configuration. Verify actual patch engagement and applicable quality gate.",
+      "role": "diagnostic-observation"
+    }
   ]
 }

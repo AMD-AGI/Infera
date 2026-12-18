@@ -1,74 +1,16 @@
 {
   "node_id": "decode-bench-tools-overview",
   "title": "Decode bench / profiling tools: which of the three tool families answers which question (overview)",
-  "kind": "decode_bench_tool",
-  "parent": null,
-  "children": [
-    "tool-fake-input-decode",
-    "tool-perop-microbench",
-    "tool-inprocess-step-bench"
-  ],
-  "edges": [
-    "related -> kernel-profiling-overview",
-    "related -> profile-e2e-live-server",
-    "related -> workset-glm52-decode",
-    "related -> pdx:tools",
-    "related -> pdx:model-intake",
-    "related -> pdx:sim-acceptance-waiver"
-  ],
-  "transferability": "agnostic selection rules; arch:MoE|DSA|MLA|MTP porting cost; GLM-5.2 numbers specific",
-  "status": "method",
-  "evidence": "mixed",
-  "headline": {
-    "metric": "tool 3 internal mean TPOT vs tool 1 fake-server mean client TPOT (cross-tool calibration)",
-    "reference": "tool 1 fake-input decode server, TP4/EP4 DPA-off, ISL 70000 / OSL 10000, sim accept 3.61",
-    "value": "C16 10.2861 vs 10.3368 ms; C20 11.6671 vs 11.5842; C24 12.6322 vs 12.5123; C4 6.1505 vs 7.6103; C8 7.9991 vs 9.8014",
-    "delta_pct": "server minus internal: +0.49 / -0.71 / -0.95 % at C16/C20/C24; +23.74 / +22.53 % at C4/C8; mean TPOT only, single run per point; output throughput -6.93 / -7.40 % at C20/C24",
-    "concurrency": "4-24",
-    "shape": "TP4 EP4 DP1, 4x MI355X"
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/decode_bench_tool_build/assets/examples/decode-bench-tools-overview/items/result/summary.json",
+    "prior_projection_sha256": "56da79484016b79e9528f9f7c968d5642c55185c209619a85f290064db160235",
+    "original_node_id": "decode-bench-tools-overview",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `decode-bench-tools-overview` from the original `decode_bench_tool_build` task package (draft, historical)."
   },
-  "tools": [
-    {
-      "id": "tool-fake-input-decode",
-      "question": "serving-stack decode throughput / TPOT and capacity at exact ISL/OSL/C",
-      "run_by_us": true,
-      "cost_per_point": "server bring-up per (topology, C); C256/OSL10000 about 6 min startup + 6 min bench",
-      "profiler": "not profiled per kernel; server-log kernel decline lines, py-spy"
-    },
-    {
-      "id": "tool-perop-microbench",
-      "question": "per-operator cost inside a layer (cold weights) + shape export",
-      "run_by_us": false,
-      "cost_per_point": "one model load per point; wall not recorded",
-      "profiler": "per-op CUDA-graph timing; eager --trace; Kineto kernel_breakdown (DeepSeek-V4 / Kimi-K3 ports)"
-    },
-    {
-      "id": "tool-inprocess-step-bench",
-      "question": "whole speculative iteration cost at batch C, context L; kernel ranking",
-      "run_by_us": true,
-      "cost_per_point": "~6 min (README); TP4 C4 load_pool_capture 823.9 s cold vs 62.2 s warm, decode 62.46 s",
-      "profiler": "torch.profiler graph ON/OFF, DeviceTimer, capture inventory"
-    }
-  ],
   "runs": [
-    {
-      "label": "tool3 vs tool1 C4",
-      "value": "6.1505 ms",
-      "reference": "7.6103 ms",
-      "delta_pct": 23.74,
-      "date": "2026-09-10",
-      "status": "open",
-      "note": "gap root cause open"
-    },
-    {
-      "label": "tool3 vs tool1 C8",
-      "value": "7.9991 ms",
-      "reference": "9.8014 ms",
-      "delta_pct": 22.53,
-      "date": "2026-09-10",
-      "status": "open",
-      "note": "gap root cause open"
-    },
     {
       "label": "tool3 vs tool1 C16",
       "value": "10.2861 ms",
@@ -76,7 +18,8 @@
       "delta_pct": 0.49,
       "date": "2026-09-10",
       "status": "info",
-      "note": "different nodes; between-node noise up to ~1.0 %; output throughput -0.73 %"
+      "note": "different nodes; between-node noise up to ~1.0 %; output throughput -0.73 %",
+      "role": "diagnostic-observation"
     },
     {
       "label": "tool3 vs tool1 C20",
@@ -85,7 +28,8 @@
       "delta_pct": -0.71,
       "date": "2026-09-10",
       "status": "info",
-      "note": "server start overlapped an unrelated workload (KV capacity 3246912 vs 2860160); output throughput -6.93 % (effective client concurrency 18.50); verify rows 120 declined FlyDSL"
+      "note": "server start overlapped an unrelated workload (KV capacity 3246912 vs 2860160); output throughput -6.93 % (effective client concurrency 18.50); verify rows 120 declined FlyDSL",
+      "role": "diagnostic-observation"
     },
     {
       "label": "tool3 vs tool1 C24",
@@ -94,7 +38,8 @@
       "delta_pct": -0.95,
       "date": "2026-09-10",
       "status": "info",
-      "note": "output throughput -7.40 % (effective client concurrency 22.03); verify rows 144 declined FlyDSL"
+      "note": "output throughput -7.40 % (effective client concurrency 22.03); verify rows 144 declined FlyDSL",
+      "role": "diagnostic-observation"
     },
     {
       "label": "tool2 vs server median ITL, ISL 100k",
@@ -103,7 +48,8 @@
       "delta_pct": 5.2,
       "date": "2026-09",
       "status": "info",
-      "note": "second-hand, TP8+DP8 CONC16"
+      "note": "second-hand, TP8+DP8 CONC16",
+      "role": "diagnostic-observation"
     },
     {
       "label": "tool2 vs server median ITL, ISL 1M",
@@ -112,38 +58,9 @@
       "delta_pct": 6.6,
       "date": "2026-09",
       "status": "info",
-      "note": "second-hand, TP8+DP8 CONC16"
-    },
-    {
-      "label": "tool1 vs real PD decode leg",
-      "value": null,
-      "reference": null,
-      "delta_pct": null,
-      "date": null,
-      "status": "open",
-      "note": "no same-shape A/B exists"
+      "note": "second-hand, TP8+DP8 CONC16",
+      "role": "diagnostic-observation"
     }
   ],
-  "knobs": [
-    "SGLANG_SIMULATE_ACC_LEN",
-    "--disaggregation-transfer-backend fake",
-    "--fake-prefill",
-    "AKLR_EXPORT",
-    "--batch-size",
-    "--input-len-spec",
-    "--profile",
-    "--max-running-requests"
-  ],
-  "glm52_specific": [
-    "FlyDSL sparse-MLA decode gate: 1..96 rows and 8 or 16 heads per rank; DP attention (64 heads per rank) always took the fallback",
-    "realized accept 3.6134393063583814 with 2768 iterations at OSL 10000 / accept 3.61 (tool 3 determinism constant)",
-    "draft + draft-extend ~10 % of DeviceTimer GPU time at C256 EP8 (one point)"
-  ],
-  "lessons": [
-    "Pick the tool by the question: serving-stack throughput (fake decode server), per-op cost and shapes (per-op micro-bench), whole-step cost and kernel ranking (in-process step bench).",
-    "Calibrate an inner tool against an outer one at three or more batch sizes and on both TPOT and throughput before trusting its deltas; agreement at high C did not imply agreement at low C.",
-    "Grep requested vs executed kernel backend in every run of every tool; shape gates change kernels between points.",
-    "State which TPOT definition each number uses (client, amortized internal, single step vs median ITL).",
-    "Tools 1 and 3 measure decode only (tool 2 has a second-hand per-chunk prefill micro-bench, profile_prefill.py); none measures KV transfer, TTFT or correctness; confirm every lever on the live stack."
-  ]
+  "source_metric": "tool 3 internal mean TPOT vs tool 1 fake-server mean client TPOT (cross-tool calibration)"
 }

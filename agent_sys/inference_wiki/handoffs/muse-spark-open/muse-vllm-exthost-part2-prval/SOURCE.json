@@ -1,0 +1,68 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/0001-ROCm-Perf-Skip-chunked-context-metadata-in-ROCM_AITE.patch",
+      "source_sha256": "3f04db8e3bcc373a16b56cba1e50239828657433578652a70d16fb0be51fa94b",
+      "source_bytes": 8972,
+      "public_path": "content/items/code/source/0001-ROCm-Perf-Skip-chunked-context-metadata-in-ROCM_AITE.patch",
+      "public_sha256": "3f04db8e3bcc373a16b56cba1e50239828657433578652a70d16fb0be51fa94b"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/upstream.patch",
+      "source_sha256": "69aa7d64a54135632ab46b37d9848c3083a9b23d993c7b4811e08f79d0da63cb",
+      "source_bytes": 9034,
+      "public_path": "content/items/code/source/upstream.patch",
+      "public_sha256": "69aa7d64a54135632ab46b37d9848c3083a9b23d993c7b4811e08f79d0da63cb"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-base-g03.json",
+      "source_sha256": "bcd3e77be89f375bc1439e62352e8768b1bd6b60cc791de7704e6176662598d1",
+      "source_bytes": 2644,
+      "public_path": "content/items/code/source/prval-base-g03.json",
+      "public_sha256": "7e508b1531ee7ba0463228e1f9a9b3a850457b7e9856a077742e0666b6820dc7"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-base-g47.json",
+      "source_sha256": "a198fff76cee830775201afbb73cc32c5988746096a34df79b48ced0d9464977",
+      "source_bytes": 2644,
+      "public_path": "content/items/code/source/prval-base-g47.json",
+      "public_sha256": "cdecc622a6345e96c5eb85f1c3b49be2e6094d18b721882ee36f278e67b10dd9"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-p2-g03.json",
+      "source_sha256": "deb3a952f0ead46d83b0d854e637b770eb2d33828e8143954202d2bb30dc793f",
+      "source_bytes": 2691,
+      "public_path": "content/items/code/source/prval-p2-g03.json",
+      "public_sha256": "dfdead3ad871cada84380209b37a73260113b470d68a8f7cf817c31f5556cf7b"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-p2-g47.json",
+      "source_sha256": "886fce22baa2bf6597ad3d4904215ba780ed97871c977c2b264f8d133b56c4da",
+      "source_bytes": 2691,
+      "public_path": "content/items/code/source/prval-p2-g47.json",
+      "public_sha256": "fb9d754ddcde9fdd22d05734c1f556493188799762eb226170d02c409bab7c43"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/prval/prval_session.sh",
+      "source_sha256": "8ba95af83f250dc8a2c98827e8e82ffd729326155a31b83d82988aad6655f9a3",
+      "source_bytes": 17600,
+      "public_path": "content/items/code/source/prval_session.sh",
+      "public_sha256": "50e59cd6a07b286e18523f98c1869d11dcf59fd2a6f1056618181b48f0587263"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/pr_body.md",
+      "source_sha256": "e25658aaa4c1afdc234def3f1f3399f1acf18724f05ad97dddb89ca9e59e7141",
+      "source_bytes": 5614,
+      "locator": "Actual half-swapped two-pair official A/B and corrected unit tests on exact path.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_vllm_20261118/working_process.md",
+      "source_sha256": "e24763b5733453ae0d693f26e33da4c5edb0730d607a07676370f4515e8aa73a",
+      "source_bytes": 104685,
+      "locator": "2026-11-23 PRVAL pair A/B and U2 corrected validation.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ]
+}

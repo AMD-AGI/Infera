@@ -15,12 +15,16 @@
     "title": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
     "action": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
     "parameters": {
-      "controlled_change": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers."
+      "controlled_change": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
+      "qualified_experience_ids": [
+        "pr21-M11"
+      ]
     },
     "mechanism": "The benefit depends on shared-expert work length and the communication window.",
     "verification": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range.",
     "pitfalls": [
-      "A negative small-shape result may become useful with a different larger shape; maintain both evidence contexts."
+      "A negative small-shape result may become useful with a different larger shape; maintain both evidence contexts.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -59,72 +63,20 @@
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-M7",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M7."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-M10",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M10."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-M11",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M11."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "pr21-M7",
-      "score": 0,
-      "description": "Test: R15 end to end, profile, probe, microbench, AUX_PRIO fix, R19 same-node A/B.. Observed result: R15: overlap never engaged; its +10% P step came from node/co-tenant noise, not CU contention. \"The aux stream is the main stream\" was refuted (stream IDs 3 vs 195). AUX_PRIO moved the GEMMs to another HW queue: 74-77% overlap (the shared-queue mechanism is inferred; the fix is measured). R19: +2.1% end to end, P step -3.5%.. Source verdict: partial (below prediction).",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-M7",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M7."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr21-M10",
-      "score": 0,
-      "description": "Test: k26 2-GPU unit test (-3.44 ms per step; shared-expert window +0.71 ms worse), then E/110 in the engine.. Observed result: Engine P full step unchanged.. Source verdict: refuted.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-M10",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M10."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr21-M11",
       "score": 2,
       "description": "Test: I/035 screen, H/055 formal.. Observed result: P step -1.7%; screen +0.9%, formal +1.5% (841,193); bit-exact.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-M11",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M11."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

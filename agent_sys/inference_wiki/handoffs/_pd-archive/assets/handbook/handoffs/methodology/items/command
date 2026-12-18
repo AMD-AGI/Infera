@@ -19,7 +19,6 @@ child() {   # $1 = child id, rest = arguments of that child's items/command
 }
 
 # ---------------------------------------------------------------- inline helpers (used by every step)
-noise_band() {   # args = scores of unchanged replicates, e.g. 48713 48103 47795 -> mean and half-range in %
     python3 - "$@" <<'PY'
 import sys
 v = [float(x) for x in sys.argv[1:]]
@@ -65,7 +64,6 @@ PY
 step0_intake()      { child model-intake; }                                  # intake card C1-C8
 step1_objective()   { echo "write the phase objective into the brief; correctness gate with SGLANG_SIMULATE_ACC_LEN unset"; \
                       child tuning-flow; }                                    # see correctness_gate in that script
-step2_noise()       { noise_band "$@"; }                                      # GLM-5.2 C104: 48713 48103 47795 -> +-1 %
 step3_reference()   { child tuning-flow; }                                    # write_reference_site: kit verbatim, nodes/NICs only
 step4_sweep()       { child tuning-flow --run; }                              # CONC 64..96 bracket (see concurrency-sweep)
 step5_localize()    { child bottleneck-localization sampler; child bottleneck-localization states; \
@@ -93,7 +91,6 @@ case "${1:-help}" in
     debug)      step8_debug ;;
     packup)     shift; step9_packup "$@" ;;
     requalify)  step10_requalify ;;
-    decide)     shift; decide "$@" ;;          # e.g. decide 48806 48204 1.0 no -> NEUTRAL (llr51)
     summary)    shift; summary_row "$@" ;;
     *) echo "usage: $0 {intake|objective|noise|reference|sweep|localize|rank|run|debug|packup|requalify|decide|summary} ..." ;;
 esac

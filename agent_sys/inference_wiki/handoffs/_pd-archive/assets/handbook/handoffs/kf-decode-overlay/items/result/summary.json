@@ -1,201 +1,24 @@
 {
- "node_id": "kf-decode-overlay",
- "title": "Custom decode kernel overlay (sparse MLA, indexer logits/top-k, MoE)",
- "parent": "kernels",
- "children": [],
- "inline_subnodes": [
-  "topk-v2-gating",
-  "fused-indexer"
- ],
- "edges": [
-  "informed-by:decode-step-anatomy",
-  "uses:kernel-overlay-tool",
-  "verified-by:live-config-verification"
- ],
- "incoming_edges": [
-  "decode-step-anatomy feeds:kf-decode-overlay",
-  "kernel-overlay-tool used-by:kf-decode-overlay",
-  "case-llrepro-48k exercised:kf-decode-overlay"
- ],
- "transferability": "[specific gfx950/GLM-5.2 kernels, agnostic pattern]",
- "status": "kept",
- "status_note": "kept in the best (simulated-acceptance) stack; no end-to-end correctness run with the overlay; fused-indexer and DCP variants rejected",
- "evidence": "mixed",
- "evidence_note": "e2e: own experiments (simulated acceptance, single runs); gating/engagement: code read + live log lines; TOPK_V2=true gain: teammate (second-hand); FUSE_TOPK=0 cost: upstream PR table",
- "headline": {
-  "metric": "AgentX total tok/s per GPU (8 GPUs)",
-  "reference": "ppda1 34,288",
-  "value": 40780,
-  "delta_pct": 18.9,
-  "concurrency": 80,
-  "shape": "PP4xTP1 prefill -> TP4/DP4 DP-attention decode (EAGLE 5/1/6), cross-node 4+4 GPUs, MI355X, sim acceptance 3.61"
- },
- "runs": [
-  {
-   "label": "ppda2 (ppda1 + overlay SPARSE/INDEXER/MOE, TOPK_V2=false)",
-   "value": 40780,
-   "reference": "ppda1 34,288",
-   "delta_pct": 18.9,
-   "date": "2026-10-23",
-   "status": "kept",
-   "note": "C80 cross-node PP4xTP1 -> TP4/DP4 DPA; TPOT 20.0 -> 14.2 ms; qps 2.372 -> 2.684; ISL 114.7k -> 120.6k; single run"
+  "node_id": "kf-decode-overlay",
+  "title": "GLM-5.2 kernel overlay dispatch and qualification procedure",
+  "status": "kept",
+  "publication_scope": "Successful overlay engagement/dispatch and measured operator-gate procedure. Serving timing alone does not establish effective optimization.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/result/summary.json",
+    "prior_projection_sha256": "47affa71ba9e3e8fff4adff67e7c2555d7e81c3c2a38625b03c560746a1f3ac4",
+    "original_node_id": "kf-decode-overlay",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/kf-decode-overlay/items/result/summary.json",
+    "source_sha256": "cb0481ee96809fe7e96e84e75759f475defe25688b4092b84e5977dbad1950fb"
   },
-  {
-   "label": "llr5 (llr3 + overlay, kit TOPK_V2=true)",
-   "value": 40777,
-   "reference": "llr3 37,743",
-   "delta_pct": 8.0,
-   "date": "2026-10-24",
-   "status": "kept",
-   "note": "C80 teammate kit reproduced; step p50 70.1 -> 55.3 ms; TPOT 19.8 -> 16.5 ms; qps +5.2 %; ISL +2.8 %; KF top-k bypassed"
-  },
-  {
-   "label": "llr7 (llr6 + decode SGLANG_OPT_USE_TOPK_V2=false)",
-   "value": 41679,
-   "reference": "llr6 40,937",
-   "delta_pct": 1.8,
-   "date": "2026-10-24",
-   "status": "kept",
-   "note": "sub-item topk-v2-gating; step p50 52.9 -> 50.5 ms; TPOT 15.7 -> 15.4 ms"
-  },
-  {
-   "label": "kfb1/kfb2 vs kfa1/kfa2 (same-node DPA, 4 runs each)",
-   "value": "25,529 / 25,763 / 25,850 / 26,180",
-   "reference": "24,190 / 25,336 / 24,267 / 24,991",
-   "delta_pct": "+1..+8",
-   "date": "2026-10-23",
-   "status": "kept",
-   "note": "C56; TPOT mean 14.7-15.3 -> 11.2-11.3 ms (-24 %), p90 -32 %; TTFT p50 +1.0..1.8 s; kernel-team pack-up"
-  },
-  {
-   "label": "ppdc1 same-node DCP4, overlay on vs off",
-   "value": "27,077 / 27,033",
-   "reference": "27,062 / 27,051",
-   "delta_pct": 0,
-   "date": "2026-10-23",
-   "status": "neutral",
-   "note": "C56; non-DCP kernels not on the DCP path; TPOT 19.38/19.26 vs 19.44/19.26"
-  },
-  {
-   "label": "kdc1 DCP KF sparse+indexer",
-   "value": "25.6k",
-   "reference": "kda1 27.06k",
-   "delta_pct": -5,
-   "date": "2026-10-23..25",
-   "status": "rejected",
-   "note": "C56 same-node DCP4; TPOT 21.33/21.13 vs 19.44/19.26; real inputs overflow the 8,192 selector cap; 1-3 rows differ in 11/24 calls"
-  },
-  {
-   "label": "kde1 DCP KF indexer only",
-   "value": "TPOT 21.51 ms",
-   "reference": "TPOT 19.44 / 19.26 ms",
-   "delta_pct": null,
-   "date": "2026-10-23..25",
-   "status": "rejected",
-   "note": "the indexer is the DCP regression"
-  },
-  {
-   "label": "kdg1 DCP KF sparse only",
-   "value": "TPOT 18.92 / 18.82 ms",
-   "reference": "TPOT 19.44 / 19.26 ms",
-   "delta_pct": null,
-   "date": "2026-10-23..25",
-   "status": "neutral",
-   "note": "-2.5 % TPOT, within node spread (other node)"
-  },
-  {
-   "label": "e2b4 -> e2c built-in gfx950 fused indexer ON (v0.5.21)",
-   "value": 164194,
-   "reference": "162,774 total tok/s",
-   "delta_pct": 0.9,
-   "date": "2026-10-10",
-   "status": "kept",
-   "note": "sub-item fused-indexer; C44 same-node; decode KV cap -0.4 %; single samples"
-  },
-  {
-   "label": "llr22 KF fused indexer (no-op)",
-   "value": 43497,
-   "reference": "llr21r 43,716",
-   "delta_pct": null,
-   "date": "2026-10-25",
-   "status": "void",
-   "note": "hook target module absent in the image; treated as a replicate"
-  },
-  {
-   "label": "kfc1 vs kfb3 KF fused indexer (same-node DPA)",
-   "value": "TPOT 11.25 / 11.25 ms",
-   "reference": "TPOT 11.17 / 11.29 ms",
-   "delta_pct": null,
-   "date": "2026-10-23..25",
-   "status": "neutral",
-   "note": "C56; score 25.2-25.4k vs 25.5-25.6k; no measurable change"
-  },
-  {
-   "label": "llr42 KF fused indexer live (module-path alias)",
-   "value": 47674,
-   "reference": "C104 mean 48,408",
-   "delta_pct": -1.5,
-   "date": "2026-10-27",
-   "status": "rejected",
-   "note": "CHECK 48/48 identical; step p50 42.4 -> 43.1 ms; qps 3.211 -> 3.196; TPOT 15.0 -> 15.2"
-  },
-  {
-   "label": "teammate aggregated TP4 TOPK_V2=true (second-hand)",
-   "value": 34662,
-   "reference": "31,931",
-   "delta_pct": 8.6,
-   "date": "2026-10-20",
-   "status": "open",
-   "note": "not PD; same-node C48; GSM8K 0.980; conflicts with KF top-k"
-  },
-  {
-   "label": "SGLANG_DSA_FUSE_TOPK=0 (upstream PR #36714 table)",
-   "value": "p50 TPOT 23.16 ms",
-   "reference": "fused 7.94 ms",
-   "delta_pct": 192,
-   "date": "2026-09-19",
-   "status": "rejected",
-   "note": "official source, MI355X GLM-5.2 MXFP4 1P1D TP2"
-  }
- ],
- "noise": "C80 cross-node run-to-run ~ +-0.9 % (3 runs x 2 configs); same-node C56 run/node spread ~3 %",
- "knobs": [
-  "decode mount of the overlay dir + PYTHONPATH=<overlay> (first)",
-  "<OWNER>_KF_SPARSE=1",
-  "<OWNER>_KF_INDEXER=1",
-  "<OWNER>_KF_MOE=1",
-  "SGLANG_OPT_USE_TOPK_V2=false (decode; required for the KF top-k)",
-  "<OWNER>_KF_FUSED_INDEXER=1 (optional; rejected e2e)",
-  "<OWNER>_KF_DCP_SPARSE / _DCP_INDEXER (rejected)",
-  "<OWNER>_KF_CHECK=1 (default)"
- ],
- "glm52_specific": [
-  "KF kernels are generated for GLM-5.2 MXFP4 shapes: 64 heads, d_v 512, index top-k 2048, index page 64, hidden 6144, 257 experts top-k 9, MoE M 97..455",
-  "KF indexer cap 128 rows; KF validated on K5 verify rows T = 6 x bs, bs 8-14",
-  "gfx950 built-in fused DSA indexer serves verify rows <= 48 (MAX_ROWS = 48) and pre-empts the patched functions",
-  "gfx950_fused_indexer module moved upstream (693d333); older images keep it in sglang.kernels.ops.attention.dsa.hip_gfx950.fused_decode",
-  "SGLANG_OPT_USE_TOPK_V2 forced False on HIP by the image without an explicit setting; the teammate kit sets it true",
-  "SGLANG_DSA_FUSE_TOPK=0 costs ~2.92x decode TPOT on MI355X (PR #36714)"
- ],
- "lessons": [
-  "Once the decode is step-bound (GPU ~100 % in the verify forward), model-specific kernels for the hot decode ops at the real verify row counts were the largest single lever.",
-  "Deliver kernels as a decode-only runtime overlay: per-kernel env switch, shape + forward-mode gate, one-time CHECK vs original, fail-safe fallback, per-rank per-shape decision log.",
-  "Gate on forward mode, not only shape: the same entry point is reached by decode, target verify and draft extend; an unvalidated mode faulted the GPU.",
-  "Every run: grep installed / patched / rows=N -> KF|orig / CHECK / RAISED per rank, and assert the live env the gates read; otherwise the run may be a silent replicate.",
-  "Map the live batch-size distribution (rows = draft tokens x running) to which kernel serves each bucket before estimating the gain.",
-  "Validate on real dumped inputs, not only synthetic ones (DCP indexer overflowed a cap only on real data).",
-  "A faster exact kernel can still lose e2e; keep only if the decode step p50 falls in the real run.",
-  "Throughput with simulated acceptance is not correctness; run a real-acceptance check before shipping kernels that are not bit-exact."
- ],
- "open_directions": [
-  "per-kernel attribution of the e2e gain not measured (post-KF decode-step profile dropped)",
-  "real-acceptance correctness with the overlay not run; no-KF bisect variant has no result",
-  "re-validate kernels at K3 verify rows (validated on K5, bs 8-14)",
-  "indexer rows > 128 stay original; fused-indexer build B (1.40x) never run e2e",
-  "TOPK_V2=true vs KF top-k not compared on the PD decode",
-  "FlyDSL sparse MLA and AITER fused DSA top-k ports not tried",
-  "flips if decode is not step-bound or uses DCP (kernels bypassed)",
-  "structural alternatives: decode-dpa-vs-dcp, mtp-depth, shape-pd-ratio-instances",
-  "before a GPU run: code-read the fast paths/row caps (Gfx950FusedIndexer MAX_ROWS, _get_topk_paged), search PR #36714 / #30506, map live verify rows to kernel gates"
- ]
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "dsa-topk-v2-gate-kernels-05",
+      "relationship": "dsa-topk-v2-gate",
+      "source_locator": "line:376 (kernels-05)"
+    }
+  ],
+  "source_metric": "AgentX total tok/s per GPU (8 GPUs)"
 }

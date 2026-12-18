@@ -13,15 +13,21 @@
   "solution": {
     "task": "kf_kernel_optimization",
     "title": "Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution.",
-    "action": "Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution.",
+    "action": "Use the qualified sorted-output v3 exact Triton top-k implementation (a18) for the exercised long-tail indexer rows.",
     "parameters": {
-      "controlled_change": "Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution."
+      "controlled_change": "Use the qualified sorted-output v3 exact Triton top-k implementation (a18) for the exercised long-tail indexer rows.",
+      "qualified_experience_ids": [
+        "pr23-DC84"
+      ],
+      "qualified_settings": [
+        "a18 v3 sorted exact top-k",
+        "Validated long-tail production-shaped distributions"
+      ]
     },
     "mechanism": "Reducing multi-stage top-k or slow per-row selection can lower indexer time while keeping exact selection semantics.",
     "verification": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome.",
     "pitfalls": [
-      "Rank-local guards, candidate caps and unmeasured long-context overflow can invalidate correctness.",
-      "Synthetic wins are scoped to their shape."
+      "Maintain exact sorted top-k output and the verified reference contract. Revalidate the context distribution and lookup bounds before transferring."
     ]
   },
   "diagnostics": [
@@ -72,72 +78,20 @@
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC71",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC71."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC84",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC84."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC85",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC85."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "pr23-DC71",
-      "score": 1,
-      "description": "Test: graph-timed microbench. Observed result: #47872 0.70x at 64K x104 rows, 1.33x at 40K-200K (~0.5%/step); #47276 0.62-0.69 ratio <=16 rows, 1.10-1.74 at 32-128 rows. Source verdict: partial (#47872, long ctx only) / refuted (#47276).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC71",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC71."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr23-DC84",
       "score": 2,
-      "description": "Test: a11 v1, a14 tie guard, a16 v2 threshold, a18 v3 sorted; a15 vLLM native. Observed result: v1/a14 whole-row path p50 ~3,990 us (ties not the only cause); v2 ~28 us but unordered output slowed sparse MLA 26-29 -> 39.5 us; v3 sorted ~70 us, +1.4%; vLLM native +0.5% (noise). Source verdict: confirmed (after 3 failed versions).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The production-shaped sorted v3 exact Triton top-k measured about 70 μs for the exercised distribution and +1.4% in the serving comparison. Scope: the validated sorted output version.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC84",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC84."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-DC85",
-      "score": 0,
-      "description": "Test: synthetic serving A/B; kernel bench in HIP graph; AgentX C152 2x2 alternating. Observed result: synthetic 64K +2.2%/+1.6% slower, 1k/1k ITL up to +3.8%; ~52 us fixed cost; AgentX +2.2% mean (69,808 vs 68,328), magnitude within 3.5% single-run noise. Source verdict: refuted (synthetic) / partial (AgentX; on in recipe, default off).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC85",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC85."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

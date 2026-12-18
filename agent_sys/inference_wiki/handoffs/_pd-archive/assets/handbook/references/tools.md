@@ -13,4 +13,4 @@ The [bundled tools](../tools/README.md) contain log parsers, sample probes and s
 
 For current kernel work use the [Forge route](../../forge-migration.md). Measure the end-to-end control separately from the profiler session.
 
-Detailed GLM-5.2 version with commands, values and incidents: [tools.md](../handoffs/glm52-case-study/items/references/tools.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

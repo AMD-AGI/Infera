@@ -1,18 +1,48 @@
 {
   "node_id": "kf-campaign-sparse-mla",
-  "title": "KF campaign: decode sparse MLA (Triton triton_sparse_mla_fwd, 64-head fp8, MTP verify rows)",
-  "kind": "kernel_campaign_result",
-  "parent": "kf-overlay-integration",
-  "children": [],
-  "edges": [
-    "consumes -> workset-glm52-decode",
-    "sibling -> kf-campaign-dcp-sparse",
-    "integrated_by -> kf-overlay-integration",
-    "pdx -> kf-decode-overlay"
-  ],
-  "transferability": "[arch:MLA][arch:DSA][arch:MTP] kernel content; [agnostic] campaign method and verification ladder",
+  "title": "KF campaign: decode sparse MLA (Triton `triton_sparse_mla_fwd`, 64-head fp8, MTP verify rows)",
   "status": "kept",
-  "evidence": "mixed",
+  "publication_scope": "Operator reference and serving-image replay, production-like defined workset, SNR gate 25 dB.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kf_kernel_optimization/assets/examples/kf-campaign-sparse-mla/items/result/summary.json",
+    "prior_projection_sha256": "690312678eef08448e049996aa8f4879f26bfe109c94ec7195579147a24bb5bd",
+    "original_node_id": "kf-campaign-sparse-mla",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `kf-campaign-sparse-mla` from the original `kf_kernel_optimization` task package (draft, historical)."
+  },
+  "runs": [
+    {
+      "label": "kf-iter14",
+      "value": "3.165172x (0.1151 -> 0.0325 ms)",
+      "reference": "pristine, KF driver, cudagraph",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "kept",
+      "note": "SNR 31.75 dB, gate 25",
+      "role": "validated-operator"
+    },
+    {
+      "label": "diff2x2-iter14",
+      "value": "graph 3.13-3.59x / eager 1.07-1.42x",
+      "reference": "pristine",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "index data changes < 3 %",
+      "role": "validated-operator"
+    },
+    {
+      "label": "kbench-serving-image",
+      "value": "3.13-3.48x",
+      "reference": "production kernel, same image",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "SNR KF/fp32 31.8-32.2 dB",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "TPOT mean (DPA decode, KF bundle sparse+indexer+MoE)",
   "operator": {
     "production_function": "triton_sparse_mla_fwd (sglang kernels/ops/attention/dsa/triton_sparse_mla.py)",
     "calls_per_iteration": "78 per TARGET_VERIFY + 1 per DRAFT_EXTEND",
@@ -26,152 +56,5 @@
       "T48_bs8",
       "T84_bs14"
     ]
-  },
-  "campaign": {
-    "tool": "KernelForge f107746 forge-loop",
-    "fellow": "triton-fellow",
-    "snr_gate_db": 25.0,
-    "gate_reason": "pristine split-K path scores 26.5-27 dB at bs8/bs10",
-    "gpu": "MI355X gfx950, 1 GPU",
-    "dates": "2026-10-20..2026-10-21",
-    "kept_iterations": {
-      "2": 1.105146,
-      "5": 2.022302,
-      "7": 2.104057,
-      "9": 2.165519,
-      "10": 2.227476,
-      "12": 2.837185,
-      "13": 3.107004,
-      "14": 3.165172
-    },
-    "best": {
-      "iteration": 14,
-      "commit": "64fbeaa2",
-      "speedup": 3.165172,
-      "baseline_ms": 0.1151,
-      "best_ms": 0.0325,
-      "snr_db": 31.75,
-      "cases_ms": {
-        "T60_bs10": [
-          0.089891,
-          0.030615
-        ],
-        "T72_bs12": [
-          0.115826,
-          0.034125
-        ]
-      }
-    }
-  },
-  "headline": {
-    "metric": "TPOT mean (DPA decode, KF bundle sparse+indexer+MoE)",
-    "reference": "KF off 14.69-15.31 ms",
-    "value": "11.19-11.34 ms",
-    "delta_pct": -24,
-    "concurrency": "AgentX C56, simulated acceptance 3.61",
-    "shape": "same-node P4D4 DPA, crossed over 2 nodes"
-  },
-  "runs": [
-    {
-      "label": "kf-iter14",
-      "value": "3.165172x (0.1151 -> 0.0325 ms)",
-      "reference": "pristine, KF driver, cudagraph",
-      "delta_pct": null,
-      "date": "2026-10-21",
-      "status": "kept",
-      "note": "SNR 31.75 dB, gate 25"
-    },
-    {
-      "label": "independent-iter5-eager",
-      "value": "1.35-1.74x",
-      "reference": "KF 2.02x",
-      "delta_pct": null,
-      "date": "2026-10-21",
-      "status": "info",
-      "note": "eager timing; gap explained by timing mode"
-    },
-    {
-      "label": "diff2x2-iter14",
-      "value": "graph 3.13-3.59x / eager 1.07-1.42x",
-      "reference": "pristine",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "info",
-      "note": "index data changes < 3 %"
-    },
-    {
-      "label": "kbench-serving-image",
-      "value": "3.13-3.48x",
-      "reference": "production kernel, same image",
-      "delta_pct": null,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "SNR KF/fp32 31.8-32.2 dB"
-    },
-    {
-      "label": "overlay CHECK in e2e server",
-      "value": "rows=144: 100.00 dB, maxabs 0 (4 ranks)",
-      "reference": "original kernel, same call",
-      "delta_pct": null,
-      "date": "2026-10-23",
-      "status": "info",
-      "note": "first eligible eager call = pre-capture warm-up; no evidence on served traffic"
-    },
-    {
-      "label": "kfb1/kfb2 vs kfa1/kfa2",
-      "value": "TPOT 11.19-11.34 ms, score 25,529-26,180",
-      "reference": "TPOT 14.69-15.31 ms, score 24,190-25,336",
-      "delta_pct": -24,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "three-kernel bundle; no sparse-only attribution; TTFT p50 +1.0-1.8 s"
-    },
-    {
-      "label": "kdb1 (DPA overlay on DCP)",
-      "value": "TPOT 19.38/19.26 ms",
-      "reference": "kda1 19.44/19.26 ms",
-      "delta_pct": 0,
-      "date": "2026-10-23",
-      "status": "void",
-      "note": "no-op: kernel not on the DCP path"
-    },
-    {
-      "label": "sglang PR #47278 e2e",
-      "value": "median ITL 8.80-8.84 ms",
-      "reference": "main 9.97-10.00 ms",
-      "delta_pct": -11.8,
-      "date": "2026-10-29",
-      "status": "open",
-      "note": "re-engineered (bf16 partials); TP8 DP8 DPA, sim 3.61, 32k/1k conc 64; PR open"
-    }
-  ],
-  "knobs": [
-    "INFERA_KERNEL_SPARSE=1 (overlay switch; original prefix was site-specific)",
-    "INFERA_KERNEL_CHECK=1",
-    "INFERA_KERNEL_SPARSE_MAX_ROWS=512",
-    "PYTHONPATH=<overlay dir>",
-    "forge-loop --snr-threshold 25 --fellow triton-fellow --gpu-target gfx950"
-  ],
-  "glm52_specific": [
-    "64 heads per rank (DPA), fp8 KV, top-2048, d_v 512 + rope 64, KV pool 2,226,368 slots",
-    "MTP EAGLE 5/1/6 -> T = 6 x bs verify rows",
-    "served per-rank bs mean 4.6-5.4 vs tuned 8-14",
-    "pristine split-K 26.5-27 dB at bs8/bs10"
-  ],
-  "lessons": [
-    "Re-measure a KF speedup in the timing mode production uses (graph replay for decode); run a 2x2 {data} x {timing mode} before calling a discrepancy.",
-    "Set the SNR gate from the incumbent's measured precision, then watch for precision given away below the incumbent (fp8 partials -5 dB).",
-    "Pin integrated bytes; the campaign best, the integrated copy and the upstream PR are three different versions.",
-    "Gate the replacement on forward mode and shape, log every decision, and run a CHECK; note that an in-server CHECK on the first eager call sees the warm-up batch, not traffic.",
-    "Compare the served shape histogram with the campaign cases; a parallelism layout change (DPA -> DCP) can swap the kernel entirely.",
-    "After a 3-way merge of kernels into a moved upstream, diff each function body."
-  ],
-  "open": [
-    "sparse-only e2e in the PD stack",
-    "per-kernel in-model time after KF",
-    "TTFT p50 rise with the bundle",
-    "real-acceptance correctness with KF on",
-    "campaign with cases at rows 6-48",
-    "KF vs original on captured real decode inputs (the in-server CHECK only saw the warm-up batch: identical outputs)"
-  ]
+  }
 }

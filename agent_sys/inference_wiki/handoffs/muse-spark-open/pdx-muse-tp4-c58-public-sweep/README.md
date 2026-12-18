@@ -1,30 +1,34 @@
-# Muse public C40 and C58 sweep evidence
+# Muse accepted public C58 recipe bundle
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `arch:moe` `attention:full` `attention:swa` `engine:sglang` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `method:experiment-review` `method:reporting` `method:sweep` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:all` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:sglang` `hardware:mi355x` `goal:max-tput` `method:concurrency-sweep` `evidence:historical`
 
-**Primary evidence** [Archived record](record.md)
+**Primary evidence** [Qualified public comparison](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [AgentX experiment review](../../../tasks/agentx_experiment_review/README.md).
 
 ## Purpose
 
-The recorded sweep reports throughput movement and the associated TTFT and interactivity measurements. C40 to C58 improved total throughput by 19.14% across two sweep runs. Those workloads had different concurrency and some different serving overrides, so the record supports an operating-point comparison. Model quality was unmeasured. The experiment itself used colocated serving. The assessment method transfers to both colocated and PD runs.
+Document the accepted C58 public recipe bundle and its throughput operating point.
 
 ## Run and environment
 
-- [Recorded environment](content/items/env/environment.md)
+Pinned SGLang 1106 model/image, MI355X TP4/EP4 and same published AgentX dataset. C40 and C58 are distinct official workflow runs.
 
 ## Results
 
-- [Recorded result](content/items/result/summary.json)
+48,417.83903→57,685.76332 tok/s/GPU (+19.14%). Both public workflow runs concluded SUCCESS and the C58 recipe PR #5193 merged.
 
 ## Reproduction
 
-- [Archived command](content/items/command)
+Run `sh content/items/command` to verify archived comparison arithmetic and use the merged InferenceX public recipe for a fresh benchmark.
 
 ## Limitations
 
+Measured combined recipe and concurrency point, with the same declared official workflow gate and one common invalid adapter response in each raw row. Interpret the result within its throughput/interactivity contract.
+
 ## Evidence
 
-- [Primary evidence record](record.md)
-- [Related archive copy 1](content/README.md)
+- [Public qualification status](content/items/result/public-qualification.json)
+- [Selected source rows](content/items/result/raw/)
+- [Source hashes](SOURCE.json)
+- [Merged InferenceX PR](https://github.com/SemiAnalysisAI/InferenceX/pull/5193)

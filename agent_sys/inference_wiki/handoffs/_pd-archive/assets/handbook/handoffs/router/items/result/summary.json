@@ -1,98 +1,22 @@
 {
   "node_id": "router",
   "title": "Router and request placement",
-  "parent": "root",
-  "children": ["router-r2-decode-demand"],
-  "inline_subnodes": [
-    "router-kv-aware-recipe",
-    "router-dp-rank-affinity",
-    "router-prefill-session-affinity",
-    "router-r1-guard-release",
-    "router-rejected-scores",
-    "router-ab-method"
-  ],
-  "edges": [],
-  "subnode_edges": {
-    "router-dp-rank-affinity": ["superseded-by:cross-rank-fix", "related:rail-pinning"],
-    "router-prefill-session-affinity": ["trades-off:context-resend-decode-radix"]
-  },
-  "transferability": "agnostic",
   "status": "kept",
-  "evidence": "mixed",
-  "headline": {
-    "metric": "AgentX total tok/s/chip (simulated MTP acceptance 3.61); largest router delta measured on our own stack",
-    "reference": "ppda1 34,288 (our PP4 prefill + DPA4 decode, count-based decode pick)",
-    "value": 36543,
-    "delta_pct": 6.6,
-    "concurrency": 80,
-    "shape": "4+4 cross-node: PP4xTP1 prefill + TP4/DPA4 decode (child router-r2-decode-demand)"
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/router/items/result/summary.json",
+    "prior_projection_sha256": "2f07ea8b40efde7f7bf44ef350d477babf2e25cf769501cc3fa369b50a037635",
+    "original_node_id": "router",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
-  "open_directions": [
-    "first placement of very long new sessions for the 37.04 % instantaneous prefill imbalance (untested)",
-    "prefill overlap weight 40 (proposed, never run)",
-    "R3 tiered cache directory: shadow only (0/1139 decisions changed), no perf run",
-    "six-class miss taxonomy with oracles (planned, not executed)",
-    "R1 drain_prefill_early() one-worker path not read; R1 neutral at 3P1D not isolated",
-    "decode hit credit could pay only with decode KV events and real evictable decode headroom (inference)",
-    "if router levers stall: re-diagnose (decode-bound-diagnosis), then shape-pd-ratio-instances, deployment-shape, decode-dpa-vs-dcp, decode-kv-capacity, prefill-spf, async-cpu-tier",
-    "before a GPU A/B: read policy.rs pick/cost code, count choices per leg, shadow-log candidate picks, compare per-rank pick counts vs KV usage and decode_bootstrap"
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "router-dp-rank-affinity-router-02",
+      "relationship": "router-dp-rank-affinity",
+      "source_locator": "line:143 (router-02)"
+    }
   ],
-  "best_stack_router_recipe": "--router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 --session-affinity prefill (TTL 3600 s) --pd-prefill-guard-release completion --decode-input-demand on; no DP-rank affinity",
-  "runs": [
-    {"label": "R2 ppda3 vs ppda1 (ours, child)", "value": 36543, "reference": 34288, "delta_pct": 6.6, "date": "2026-10-23", "status": "kept",
-     "note": "experiment; C80; single run each; see router-r2-decode-demand"},
-    {"label": "R2 teammate P8D4", "value": 23051, "reference": 21081, "delta_pct": 9.3, "date": "2026-10-10", "status": "kept",
-     "note": "second-hand; C80; node change confounded"},
-    {"label": "R2 teammate P8D8 (output tok/s/GPU)", "value": 154.79, "reference": 156.37, "delta_pct": -1.01, "date": "2026-09-24", "status": "neutral",
-     "note": "second-hand; C80; decode KV slack"},
-    {"label": "prefill session affinity, teammate 3P1D C144", "value": 21639, "reference": 19308, "delta_pct": 12.1, "date": "2026-10-13", "status": "kept",
-     "note": "second-hand; on top of R1; cache share 88 % -> 94 %; prefill new compute -42 %; TTFT p90 48.5 -> 24.4 s; ITL p90 25.2 -> 30.2 ms; single run"},
-    {"label": "prefill session affinity, teammate P8D8 C80 (output tok/s/GPU)", "value": 172.33, "reference": 168.70, "delta_pct": 2.15, "date": "2026-09-28", "status": "kept",
-     "note": "second-hand; TTFT mean 7.579 -> 6.515 s; P queue -25.62 %; miss 4.551 % -> 3.826 %; ITL 13.48 -> 14.38 ms; decode node differed; single run"},
-    {"label": "session affinity off, teammate aggregated TP4 C48", "value": 9694, "reference": 32776, "delta_pct": -70.4, "date": "2026-10-20", "status": "rejected",
-     "note": "second-hand; API hit 77.5 % vs 96.3 %"},
-    {"label": "R1 guard release, teammate P8D8 C80 (total tok/s/GPU)", "value": 21264.18, "reference": 20166.30, "delta_pct": 5.44, "date": "2026-09-23", "status": "kept",
-     "note": "second-hand; same node and engine process, sequential A/B; TTFT mean -23.13 %; P queue mean -44.89 %"},
-    {"label": "R1 guard release, teammate 3P1D C144", "value": 19308, "reference": 19503, "delta_pct": -1.0, "date": "2026-10-13", "status": "kept",
-     "note": "second-hand; noise; TTFT -6 to -8 %; ITL p50 12.4 -> 13.8 ms"},
-    {"label": "decode radix + session affinity both, ours llr12 vs llr11", "value": 40814, "reference": 42506, "delta_pct": -4.0, "date": "2026-10-24", "status": "rejected",
-     "note": "experiment; C80; single run; see context-resend-decode-radix"},
-    {"label": "R4 effective-work prefill score, teammate P8D8 C80 (output tok/s/GPU)", "value": 115.87, "reference": 168.70, "delta_pct": -31.32, "date": "2026-09-24", "status": "rejected",
-     "note": "second-hand; miss 4.55 % -> 10.92 %; P queue 2.68 -> 19.10 s; cross-node vs historical G0"},
-    {"label": "Dynamo-style first-pick prefill score, teammate P8D8 C80 (output tok/s/GPU)", "value": 168.11, "reference": 172.33, "delta_pct": -2.45, "date": "2026-09-28", "status": "rejected",
-     "note": "second-hand; P queue +24.68 %; miss 3.826 % -> 4.138 %; single run"},
-    {"label": "decode hit credit 0.5, teammate P8D4 C80", "value": 22927, "reference": 23051, "delta_pct": -0.5, "date": "2026-10-12", "status": "neutral",
-     "note": "second-hand; decode evictable cache ~5.5 % of decode KV; single run"},
-    {"label": "R3 tiered cache directory, teammate shadow mode", "value": null, "reference": null, "delta_pct": null, "date": "2026-09-24", "status": "open",
-     "note": "second-hand; 0 of 1,139 decisions changed; no performance run"},
-    {"label": "DP-rank affinity + per-GPU NIC pinning, ours 1P1D P4D4 C32/C40", "value": null, "reference": null, "delta_pct": null, "date": "2026-09-18", "status": "fixed",
-     "note": "experiment; 0 affinity 503s, 0 cross-rail failures; C40 20,711.1 tok/s/chip; later superseded by the Mooncake cross-rank fix"}
-  ],
-  "knobs": [
-    "--router-policy kv-aware",
-    "--kv-prefill-overlap-weight 20",
-    "--kv-decode-overlap-weight 2 (inert without decode KV events)",
-    "--session-affinity prefill / INFERA_SESSION_AFFINITY=prefill, INFERA_SESSION_AFFINITY_TTL_SECS=3600",
-    "client: AIPERF_HTTP_X_SESSION_ID_FROM_CORRELATION_ID (x-session-id) or AIPERF_HTTP_X_DYNAMO_SESSION_ID_FROM_CORRELATION_ID=true (older)",
-    "--pd-prefill-guard-release completion / INFERA_PD_PREFILL_GUARD_RELEASE=completion (R1)",
-    "--decode-input-demand on / INFERA_DECODE_INPUT_DEMAND (R2; older env INFERA_R2_DECODE_DEMAND)",
-    "--pd-dp-rank-affinity / INFERA_PD_DP_RANK_AFFINITY=true|false (PD_DP_RANK_AFFINITY=1|0 in the bench wrapper)",
-    "RUST_LOG=info,infera_router::routing_experiments=warn (silence shadow logs in scored runs)"
-  ],
-  "glm52_specific": [
-    "Weights 20/2 were inherited bench defaults, never swept on GLM-5.2.",
-    "Our 1P1D PP4 prefill is one worker, so prefill session affinity and R1 cannot change the pick on our shape (code-read); their measured gains come from multi-worker teammate shapes.",
-    "Decode published no KV events in the measured stacks, so the decode pick was request-count based until R2.",
-    "One extra request on the busiest decode rank ~170-190k tokens of step cost on SGLang v0.5.21 (C176), ~1,046,000 on v0.5.22 (C88)."
-  ],
-  "lessons": [
-    "Prove what each leg's pick can see (KV events, number of candidates) before tuning router weights.",
-    "Pin sessions on the leg where cache reuse pays (prefill); let the KV-capacity-bound leg rebalance per request.",
-    "Fix accounting lifetimes (when a reservation is released) before scoring formulas.",
-    "A balancing policy pays only when the balanced resource binds; check that stage before and after.",
-    "Never trade a large cached prefix for a small queue gain; check miss tokens before accepting a score.",
-    "Rank-affinity rules assume symmetric DP widths; disable them for PP prefill or DCP/DP1 decode.",
-    "Verify a router knob from the startup Config line; env names and features drift between builds.",
-    "Ship router policies with a shadow mode and A/B with one binary and a switch."
-  ]
+  "source_metric": "AgentX total tok/s/chip (simulated MTP acceptance 3.61); largest router delta measured on our own stack"
 }

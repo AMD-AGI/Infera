@@ -1,19 +1,14 @@
 # Program: GLM-5.2-MXFP4 decode DSA top-k indexer (gluon logits + top-2048) on MI355X
-
 **GPU**: gfx950 (AMD Instinct MI355X, 256 CUs, 256 MB MALL). **Backend**: Triton/Gluon (logits)
 plus a compiled sgl-kernel HIP top-k (replaceable).
-
 ## Objective
-
 Make `dsa_indexer_topk_paged` in `dsa_indexer_kernel.py` faster while staying correct. It is
 the computation inside sglang v0.5.21 `Indexer._get_topk_paged` for the TARGET_VERIFY rows of
 the GLM-5.2 decode leg: paged MQA logits over the fp8 index-K cache, then top-2048 selection with
 page transform. It runs 21× per TARGET_VERIFY (layers 0,1,2,6,10,…,74; the other layers reuse
 the top-k via `index_share_for_mtp_iteration`) plus once per DRAFT_EXTEND, and it is **12.4 %**
 of the distribution-weighted decode iteration — the only decode op whose cost grows with context.
-
 ## Production call path (image `lmsysorg/sglang-rocm:v0.5.21-rocm720-mi35x-20261011`)
-
 sglang 11bfd868, aiter e7d2453, triton 3.7.0. Deployment: SGLANG_USE_AITER=1, `--dsa-topk-backend
 sgl-kernel`, SGLANG_DSA_FUSE_TOPK default (true), **SGLANG_OPT_USE_TOPK_V2=false** (set by the
 GLM-5.2 PD recipe `bench/glm5p2_pd/config.sh`; see "Assumptions"), EAGLE 6 draft tokens, page 64.
@@ -43,9 +38,7 @@ four-kernel indexer (GEMV + rope/Hadamard/quant/cache-write + logits_hist + topk
 boundary (code read; the GLM-5.2-MXFP4 indexer weights wk/weights_proj/wq_b are bf16 — excluded from
 Quark quantization in the checkpoint config — so the weight gate passes). This driver times bs8
 through the standard path; bs8 is unscored.
-
 ## Shapes (per attention-DP rank; driver cases)
-
 rows = 6 × bs_graph, bs_graph ∈ {8, 10, 12, 14}, P = 2.0 / 42.3 / 48.7 / 6.9 %.
 - `q_fp8` float8_e4m3fn [rows, 32, 128]; `weights` fp32 [rows, 32]
 - `kv_cache_fp8` uint8 [34,787 pages, 64 × 132]: per page 64×128 fp8 K in the aiter MFMA-16×16
@@ -60,9 +53,7 @@ rows = 6 × bs_graph, bs_graph ∈ {8, 10, 12, 14}, P = 2.0 / 42.3 / 48.7 / 6.9 
 Scored: **T60_bs10, T72_bs12** (91 % of the mass); T48_bs8 / T84_bs14 timed, unscored, must stay
 correct. Timing: CUDA-graph replay of 4 calls over 4 distinct index-K pools (294 MB each, > MALL),
 per-call ms reported; contexts = workset `ctx0` blobs (heterogeneous lognormal contexts).
-
 ## Pristine baseline (this driver, <tuning-node>, GPU 2)
-
 | case | run A ms | run B ms |
 |---|---|---|
 | T48_bs8 (unscored) | 0.376482 | 0.377443 |
@@ -82,9 +73,7 @@ workset ctx0 contexts are heterogeneous (bs12: mean 181 K, max 433 K) and cost m
 308 vs 246 µs, top-k 174 vs 87 µs. Each row is split into a fixed 10 KV chunks, so the longest row
 sets the tail — that is where the work imbalance sits (measured; the top-k doubling mechanism is not
 established).
-
 ## Correctness
-
 Top-k index sets are not SNR-comparable, so the driver (fib DsaTopkIndexer idea) computes fp32
 reference scores `sum_h relu(q·K)·w` from the dequantized cache (workset reference semantics), and per
 row requires validity — exactly min(L, 2048) non-negative slots, no duplicates, every slot among the
@@ -101,9 +90,7 @@ Calibration of the metric (bs12, selection perturbed on purpose): Gaussian noise
 68 dB / recall 0.990; bf16-rounded scores → 74 dB / 0.995; noise 1e-1·σ → 38 dB / 0.905; dropping the
 best 100 tokens → 26 dB; random tokens → -0.2 dB. **A 30 dB gate admits selections with recall ≈ 0.85;**
 keep the scores exact (fp32 accumulate, fp8 inputs as given) — that is what production returns.
-
 ## Modification rules
-
 1. Keep `dsa_indexer_topk_paged(q_fp8, kv_cache_fp8, weights, seqlens_expanded, real_page_table,
    page_table_1, cu_seqlens_q, index_topk=2048)` and its semantics (exact top-2048 of the logits,
    physical slots via the page tables, -1 padding) — it must drop back into sglang `_get_topk_paged`
@@ -115,9 +102,7 @@ keep the scores exact (fp32 accumulate, fp8 inputs as given) — that is what pr
 4. Do NOT edit `driver.py`, `graph_harness.py` or `data/`. No caching across calls, no dependence on
    the driver's fixed inputs (contexts vary per call in serving; the page-table widths are fixed by
    the CUDA graph).
-
 ## Assumptions (labelled)
-
 - SGLANG_OPT_USE_TOPK_V2=false: from the GLM-5.2 PD recipe (`config.sh` default
   `SGLANG_OPT_USE_TOPK_V2="${SGLANG_OPT_USE_TOPK_V2:-false}"`, seen in
   the image recipe of the GLM-5.2 1P1D v0.5.21 AgentX pack-up, 2026-10-12)

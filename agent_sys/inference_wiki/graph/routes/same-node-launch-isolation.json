@@ -15,14 +15,18 @@
     "title": "Align same-node IPC and port allocation",
     "action": "Use consistent IPC mode, separate port ranges and the actual readiness gate between P and D.",
     "parameters": {
-      "source_candidates": [
-        "Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health"
+      "qualified_settings": [
+        "Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health."
+      ],
+      "qualified_experience_ids": [
+        "same-node-launch-isolation-context-enablers-09"
       ]
     },
     "mechanism": "Colliding ports, IPC state or unsynchronized startup can prevent same-node deployment independent of compute or serving capacity.",
     "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -57,26 +61,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:450 (context-enablers-09)",
-      "description": "fix: Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health. unblocked: Same-node co-location. evidence: E. transferability: [specific]. reference: `handoff:same-node-colocation`"
-    },
-    {
-      "path": "handoffs/glm-5-2/same-node-colocation/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by context-enablers-09"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-09",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "same-node-launch-isolation-context-enablers-09",
       "score": 2,
-      "description": "Same-node co-location",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Original verdict: E",
+      "description": "The qualified same-node launch isolation enabled co-location without the reproduced IPC and port identity collisions. Scope: tested deployment enablement.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:450 (context-enablers-09)",
-        "description": "fix: Identical IPC mode on both legs; port stride 256; fixed ports < 30000; start-gate leg 2 on /health. unblocked: Same-node co-location. evidence: E. transferability: [specific]. reference: `handoff:same-node-colocation`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-09",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

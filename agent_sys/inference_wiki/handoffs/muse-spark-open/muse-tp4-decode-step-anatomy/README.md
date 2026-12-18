@@ -1,33 +1,38 @@
-# Muse Spark TP4/EP4 C40 verify-step anatomy (1106 image): VERIFY 42.6 ms at bs 26, MoE at the HBM ceiling
+# Muse TP4/EP4 C40 decode step diagnostic
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `main_propose:analysis` `attention:full` `attention:swa` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:all` `workload:agentic` `main-kernel:routed-moe`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:analysis` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:sglang` `hardware:mi355x` `evidence:historical` `method:profiling`
 
-**Primary evidence** [Archived record](../../_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/README.md)
+**Primary evidence** [Successful source projection](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [Related Wiki task](../../../tasks/kernel_profiling/README.md).
 
 ## Purpose
 
-The original source packup records 12 run records concerning this subject. The recorded comparisons, conditions, and verification scope are preserved in the primary evidence.
+Muse 1106 SGLang TP4/EP4 C40 VERIFY profiling, actual server batch 26 and prefill-inclusive capture; read wall-time split, device counters and collective microbench results.
 
 ## Run and environment
 
-- [Recorded environment](../../_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/env/environment.md)
+[Recorded environment](content/items/env/environment.md).
 
 ## Results
 
-The source headline reports ms per VERIFY step and share, TP0 compute stream: VERIFY 42.62 ms: MoE MXFP4 12.66 (29.7 %, at the 6.3 TB/s read ceiling), full attention 9.72 (22.8 %, 81 % of attainable), dense GEMMs 8.51 (20.0 %, floor ~2.3), all-reduce 6.08 (14.3 %, incl. ~1.39 ms EP-imbalance wait), BF16 MoE layers 0/61 2.53, SWA 1.36, norms ~1.8; DRAFT 2.41. Recorded reference: profile infx1106-tp4-prof-f-v3006p1: 19 VERIFY + 19 DRAFT steps, bs 26 (208 rows), 5.92M context tokens. The linked result retains the individual runs, status and measurement conditions.
+VERIFY 42.62 ms, DRAFT 2.41 ms at observed bs26. The recorded per-kernel device breakdown and successful diagnostic rows are included.
 
-- [Recorded result](../../_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/result/summary.json)
+The successful profiles recorded scoped timing, phase and shape evidence; no optimization verdict is asserted.
+
+[Measured rows](content/items/result/summary.json).
 
 ## Reproduction
 
-- [Archived command](../../_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/command)
+Reproduce through the calibrated profiling and kernel profiling Tasks with the matching server shape and phase window. Replay checks source-selected artifacts on CPU.
+
+Run `sh content/items/command` to check saved evidence on CPU.
 
 ## Limitations
 
-- [Watch out](../../_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/watchout)
+Timing evidence is phase and shape bounded; the complete original trace is external.
 
 ## Evidence
 
-- [Primary evidence record](../../_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/README.md)
+- [Source hashes and publication selection](SOURCE.json)
+- [Measured result](content/items/result/summary.json)

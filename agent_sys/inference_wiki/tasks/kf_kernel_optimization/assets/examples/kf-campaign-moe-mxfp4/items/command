@@ -106,11 +106,3 @@ docker run --rm --network host --ipc=host --device=/dev/kfd --device=/dev/dri --
   -e HIP_VISIBLE_DEVICES="${GPU}" -e INFERA_KERNEL_MOE=1 -e AITER_USE_FLYDSL_MOE_SORTING=1 \
   "${IMAGE}" python3 "${OVERLAY_DIR}/kbench.py" "${KF_WORK}/tasks" "${OVERLAY_DIR}" moe
 # GLM-5.2 (v0.5.22-based image): M192 1.129x, M240 1.089x, M288 1.095x, M336 1.087x; SNR vs prod 46.05-51.45 dB
-
-# ---- 7. e2e: decode leg only, one variable (the overlay); then prove engagement per M ----------------------
-# Decode container additions:  -v ${OVERLAY_DIR}:/kf_overlay  -e PYTHONPATH=/kf_overlay  -e INFERA_KERNEL_MOE=1
-# (bundle run also had INFERA_KERNEL_SPARSE=1 INFERA_KERNEL_INDEXER=1). Cross the A/B over two nodes.
-DECODE_LOG=${DECODE_LOG:-/dev/null}
-grep -o "\[infera-kernels\].*moe M=[0-9]* .*-> \(KF\|orig\)" "${DECODE_LOG}" | sed -E 's/.*moe M=([0-9]+).*-> (KF|orig).*/\1 \2/' | sort -n | uniq -c || true
-grep -E "CHECK moe|RAISED" "${DECODE_LOG}" || true     # live one-shot SNR vs original; RAISED = fell back
-# GLM-5.2: KF for M 120..432; M <= 96 and >= 480 on the original; read the per-rank batch histogram next.

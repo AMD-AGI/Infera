@@ -153,35 +153,16 @@ at a changed operating point.
 
 ## Examples and handoffs
 
-- [GLM-5.2 bottleneck localization](../../handoffs/glm-5-2/bottleneck-localization/README.md).
-  Six retained closure rows from C40/C44, paired queue evolution and
-  busiest-rank matched-load comparisons.
-- [Bottleneck history](../../handoffs/glm-5-2/bottleneck-history/README.md).
-  Evidence at different operating points, including withdrawn readings.
-- [Analysis toolkit](../../handoffs/glm-5-2/analysis-toolkit/README.md).
-  SGLang and AgentX parser procedures.
-- [Capacity probe](../../handoffs/glm-5-2/capacity-probe-truncation/README.md)
-  and [KV transfer](../../handoffs/glm-5-2/kv-transfer/README.md).
-  Controls and observed transfer timing.
-- [DCP pack fix](../../handoffs/glm-5-2/dcp-pack-fix/README.md) and
-  [sender queue sharding](../../handoffs/glm-5-2/sender-queue-shard/README.md).
-  Sender packing and queue evidence.
-- [Router decode demand](../../handoffs/glm-5-2/router-r2-decode-demand/README.md).
-  Rank load imbalance and decode preallocation.
 
-Recompute the client-decode versus queue-residence closure using the
-archived table:
 
-```bash
-wiki=agent_sys/inference_wiki
-python3 -I "$wiki/utils/replay_diagnostics.py" closure \
-    "$wiki/handoffs/_pd-archive/assets/handbook/handoffs/bottleneck-localization/README.md"
-```
 
-The tool reads the retained table, derives E2E minus TTFT and implied
-occupancy for each reported rate, and reports the residual. This verifies
-rounded table arithmetic. The original request and periodic sampler
-inputs are external. Its observed agreement is scoped to that experiment.
+
+- [Per-run analysis toolkit (llsum, bneck, qseries, isl_series, jsonl_score, argdiff, extract_pd_stats)](../../handoffs/glm-5-2/analysis-toolkit/README.md)
+- [How the binding stage moved during the campaign](../../handoffs/glm-5-2/bottleneck-history/README.md)
+- [Locate the binding PD stage (queue states, Little's law)](../../handoffs/glm-5-2/bottleneck-localization/README.md)
+- [Causal capacity probe: synthetic expert truncation on one leg + capped control](../../handoffs/glm-5-2/capacity-probe-truncation/README.md)
+- [DCP pack fix: cached device metadata + priority stream (+23.8 %)](../../handoffs/glm-5-2/dcp-pack-fix/README.md)
+- [KV transfer (Mooncake over RDMA / HIP IPC)](../../handoffs/glm-5-2/kv-transfer/README.md)
 
 ## Similar tasks
 

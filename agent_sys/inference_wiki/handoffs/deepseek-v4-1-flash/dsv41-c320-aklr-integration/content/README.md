@@ -1,40 +1,23 @@
-# DeepSeek-V4.1-Flash C320 AKLR contribution and dispatch
-
-**Tags** `agent_sys_type:handoff` `main_propose:auxiliary` `main_propose:e2e` `main_propose:kernel-forge` `scope:di` `kind:handoff` `stage:d` `model:deepseek-v4-1-flash` `engine:sglang` `hardware:mi355x` `attention:csa2` `attention:swa` `moe:routed` `main-kernel:mhc` `main-kernel:fp8-gemm` `main-kernel:sparse-mla` `main-kernel:routed-moe` `main-kernel:dsa-indexer`
+# DeepSeek-V4.1 Flash C320 AKLR qualified operator workloads
 
 ## Purpose
 
-Connect the five operator contributions to their native workload
-qualification, actual SGLang operating point and historical PR status.
-
-## Schema
-
-[Contribution and serving evidence](items/text.json) retains each
-operator, public PR, recorded head, merge record and kernel/route claims,
-plus the same-node 0.5.23 C320 arm summaries from December 5 and 10.
-The extracts pin the original summary and metric CSV digests.
+Native AKLR publication and qualification of positive workload Points. Each operator retains its public PR and recorded revision.
 
 ## Result
 
-| AKLR contribution | Status on 2026-12-14 | Workloads at or above 1.05× |
-| --- | --- | ---: |
-| [mHC boundary and norm #510](https://github.com/AMD-AGI/AKLR/pull/510) | Open | 21/21 |
-| [MXFP8 linear #511](https://github.com/AMD-AGI/AKLR/pull/511) | Merged | 112/118 |
-| [Sparse MLA #512](https://github.com/AMD-AGI/AKLR/pull/512) | Merged | 83/84 |
-| [EP4 routed MoE #513](https://github.com/AMD-AGI/AKLR/pull/513) | Merged | 2/21 |
-| [Low-ratio indexer #514](https://github.com/AMD-AGI/AKLR/pull/514) | Open | 63/63 |
+- [mHC boundary + norm (deepseek_v4_hc_boundary_norm_mxfp8@1.0) #510](https://github.com/AMD-AGI/AKLR/pull/510) — 21 of 21 workloads meet the 1.05x bar, reviewed head d42d333a2.
+- [MXFP8 linears (mxfp8_linear@1.0, 5 shapes) #511](https://github.com/AMD-AGI/AKLR/pull/511) — 112 of 118 workloads meet the 1.05x bar, reviewed head 678b433a6.
+- [sparse MLA decode (dsv4_sparse_decode@1.0, 4 schemas) #512](https://github.com/AMD-AGI/AKLR/pull/512) — 83 of 84 workloads meet the 1.05x bar, reviewed head a57107bff.
+- [routed MoE experts at EP4 (fused_moe@1.0) #513](https://github.com/AMD-AGI/AKLR/pull/513) — 2 of 21 workloads meet the 1.05x bar, reviewed head 8efcfe21e.
+- [low-ratio DSA indexer (dsv4_indexer_{plain,source,reindex}_verify@1.0) #514](https://github.com/AMD-AGI/AKLR/pull/514) — 63 of 63 workloads meet the 1.05x bar, reviewed head 4021d9978.
 
-The December 10 same-node test recorded local AKLR 8.39 ms versus the
-corrected Forge overlay 8.54 ms TPOT p50, with one scored observation
-per arm and simulated acceptance 3.51. A distinct same-node December 5
-test observed 9.00 → 8.71 ms for the combined AKLR PRs off/on.
-Individual route off/on measurements remain open.
+[Selected measured result](items/text.json).
+
+## Reproduction
+
+Use the recorded configuration and matching Task procedure.
 
 ## Boundary
 
-Native AKLR kernel measurement and the runtime dispatch decision are
-separate. Compare deployed AKLR and SGLang revisions, measure each
-eligible route with the current AKLR harness, and verify native
-workloads and actual `AKLR_TRACE` hits. A reported faster workload can
-still fall back on the target image's dtype, page size or weight
-preshuffle. See the [workflow](../../../../workflows/dsv41-c320-decode-kernels/README.md).
+Use the exact route ABI and numerical contract of qualified Points. Serving integration and end-to-end correctness require separate qualification.

@@ -1,12 +1,9 @@
 # Program: GLM-5.2 gfx950 FUSED decode DSA indexer (TARGET_VERIFY rows 6..48) on MI355X
-
 <!-- Desensitized copy of the KF task's program.md (sha256 9e6071d0... in the original campaign). Changed only:
      a teammate's kit name and the measurement node name. Everything else is as KF read it. -->
 
 **GPU**: gfx950 (AMD Instinct MI355X, 256 CUs, 256 MB MALL, HBM ~8 TB/s) — **Backend**: HIP (sglang JIT, tvm-ffi)
-
 ## Objective
-
 Make `fused_decode_indexer` in `fused_indexer_kernel.py` faster while staying exact. It is sglang's
 `Gfx950FusedIndexer.run` (srt/layers/attention/dsa/gfx950_fused_indexer.py): `Indexer.forward_cuda` routes EVERY
 DECODE / TARGET_VERIFY indexer call with 1 <= rows <= 48 (per-rank decode batch of 1..8 requests x 6 EAGLE tokens)
@@ -22,9 +19,7 @@ production flags; edit them or replace any node):
 3. `logits_hist`: paged fp8 MQA logits over the row's whole context (32 heads x 128, page 64, cache row = 64 x 132 B:
    128 fp8 + fp32 scale) + per-row 12-bit histogram
 4. `topk_transform`: top-2048 + page-table transform to physical slots, guided by the histogram
-
 ## Shapes (driver cases)
-
 rows = 6 x bs, bs in {2, 4, 6, 8} (P = 24 / 31 / 29 / 16 %; all scored). Per request: context L lognormal (median
 180k tokens, sigma 0.9, clipped to [4096, 600k]); its 6 rows have lengths L+1..L+6 and share the page table.
 Index-K pool: 34,787 pages per rank (production writer, preshuffled). Weights bf16 (random, fixed seed).
@@ -32,14 +27,10 @@ Index-K pool: 34,787 pages per rank (production writer, preshuffled). Weights bf
 Baseline (pristine, this driver, on the campaign node): T12 0.0509, T24 0.0869, T36 0.1308, T48 0.1640 ms per call.
 At these contexts node 3 (logits over ~180k tokens per row, 6 rows per request reading the SAME pages) is expected
 to dominate; the 6 sibling rows of a request share their page table (exploitable: load each K page once).
-
 ## Correctness
-
 Compared with the image's own production kernels on the same inputs: every row's top-2048 slot SET must be identical
 (order free) AND the bytes of this step's written K slots must be identical. case_snr = 100 dB only then; gate 60 dB.
-
 ## Modification rules
-
 - Edit only `fused_indexer_kernel.py`; keep `fused_decode_indexer`'s keyword signature, output ([rows, 2048] int32
   slots, -1 padded) and the K write. `Workspace` may change (it is constructed once per case, outside timing).
 - CUDA-graph safe: no host sync, no allocation that depends on data, nothing data-dependent on the host.

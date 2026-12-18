@@ -1,30 +1,34 @@
-# Muse vLLM transfer and phase milestones
+# Muse vLLM CPU host tier at C58
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `arch:moe` `arch:swa` `attention:full` `attention:swa` `bottleneck:capacity` `engine:vllm` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `method:comparability` `method:experiment-review` `method:host-kv` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:p` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:vllm` `hardware:mi355x` `evidence:historical` `goal:max-tput`
 
-**Primary evidence** [Archived record](record.md)
+**Primary evidence** [Selected comparison](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [AgentX experiment review](../../../tasks/agentx_experiment_review/README.md).
 
 ## Purpose
 
-Source ID `pdx-case-muse-agentx-vllm` is a draft-tier historical `agentx_experiment_evidence` handoff. The source record retains its original comparisons, measurement contexts, archive hashes and replay script. Personal storage locators are represented by historical archive IDs. The source's original private data store and launch adapter are unavailable in this copy.
+Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores.
 
 ## Run and environment
 
-- [Recorded environment](content/items/env/environment.md)
+vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05
 
 ## Results
 
-- [Recorded result](content/items/result/summary.json)
+Control 8,726.57 vs candidate 50,171.96 tok/s/GPU (+474.93%).
+
+Independent base probe rc_probe6 passed on both GPU halves; long and short contexts bit-exact 3/3 each against the chunk-grid-matched reference, with branch counters verified. Both source serving sessions report accepted validation under the same benchmark.
 
 ## Reproduction
 
-- [Archived command](content/items/command)
+Use `sh content/items/command` to validate the recorded evidence on CPU; reproduce with the original conditions and saved raw run inputs.
 
 ## Limitations
 
+The historical benchmark used simulated acceptance and recurring invalid-response adapter events in both arms. The changed intervention has the independent correctness evidence described above. The result has a scoped historical comparison boundary.
+
 ## Evidence
 
-- [Primary evidence record](record.md)
-- [Related archive copy 1](content/README.md)
+- [Result](content/items/result/summary.json)
+- [Original source and publication inventory](SOURCE.json)

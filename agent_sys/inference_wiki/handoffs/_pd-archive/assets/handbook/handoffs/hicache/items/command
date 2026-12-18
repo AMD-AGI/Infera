@@ -88,7 +88,6 @@ read_hicache() {  # $1 = output file
 # size:   for HICACHE_GB in 50 250 300 360 450 500; do budget; ...; done   (GLM-5.2: 50 -9.1 %, 360 -2.0 % vs 450;
 #         500 +3.2 % but over budget, 300 no better than 250 with E1)
 # policy: HICACHE_POLICY=write_through vs write_back at the CONC where the prefill queue grows
-#         (teammate +19.3 % at prefill-bound C176; neutral at C56 with slack); write_through_selective rejected
 # then:   if write_back and evictions ~1 per step -> child handoff hicache-evict-headroom (SGLANG_EVICT_HEADROOM_TOKENS)
 
 # ---- 5. P26 (open): HiCache load-back time per PP stage ----------------------------------------------------

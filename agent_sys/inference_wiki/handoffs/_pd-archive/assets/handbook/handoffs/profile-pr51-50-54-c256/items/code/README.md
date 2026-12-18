@@ -1,5 +1,4 @@
 # items/code
-
 `assert_decode_backend.sh` — the 3-state backend gate used on every point of the round.
 
 - What: reads a run's `runtime.log` (or `.gz`) and answers "which DSA decode kernel executed?" with

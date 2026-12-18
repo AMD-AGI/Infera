@@ -1,14 +1,20 @@
-# Custom decode kernel overlay (sparse MLA, indexer logits/top-k, MoE)
+# GLM-5.2 kernel overlay dispatch and qualification procedure
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `attention:dsa` `attention:mla` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:pd-disaggregated` `model:glm-5-2` `moe:routed` `scope:di` `stage:d` `stage:p` `workload:agentic` `main-kernel:sparse-mla` `main-kernel:dsa-indexer` `main-kernel:routed-moe`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `attention:dsa` `attention:mla` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:pd-disaggregated` `model:glm-5-2` `moe:routed` `scope:di` `stage:d` `stage:p` `workload:agentic` `main-kernel:sparse-mla` `main-kernel:dsa-indexer` `main-kernel:routed-moe` `main_propose:analysis` `main_propose:analysis`
 
-**Primary evidence** [Archived record](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/README.md)
+**Primary evidence** [Published evidence projection](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/README.md)
 
 **Producing task** Historical informal task recorded in the primary evidence.
 
 ## Purpose
 
-The original source packup records 14 run records concerning this subject. The recorded comparisons, conditions, and verification scope are preserved in the primary evidence.
+A set of model-specific decode kernels (sparse MLA attention, DSA indexer logits + top-k, MXFP4 MoE) generated with a kernel-generation tool by a kernel team (KF = the kernel team's generated fused decode kernels), dropped into an unmodified SGLang decode server through a **runtime overlay**: a `sitecustomize.py` placed first on `PYTHONPATH` installs a post-import hook that monkey-patches four call sites when their modules are imported. Each kernel has its own env switch, is gated on the shapes and the forward mode it was validated for (everything else calls the original), runs a one-time numeric CHECK against the original, and disables itself (falls back to the original) if it ever raises. Mounted on the **decode leg only**.
+
+It applies when the decode leg is the binding stage and the decode GPU is ~100 % busy inside the step (here: the EAGLE TARGET_VERIFY forward of a DSA + MoE + MTP model on MI355X / gfx950). It does not help when the decode is waiting on KV transfer, admission or the router.
+
+Transferability: **[specific gfx950 / GLM-5.2 kernels, agnostic pattern]**. The kernels themselves do not transfer to a new model; the integration pattern, the engagement checks and the traps do (see the tool node `kernel-overlay-tool`).
+
+Successful overlay engagement/dispatch and measured operator-gate procedure. Serving timing alone does not establish effective optimization.
 
 ## Run and environment
 
@@ -16,18 +22,16 @@ The original source packup records 14 run records concerning this subject. The r
 
 ## Results
 
-The source headline reports AgentX total tok/s per GPU (8 GPUs): 40780. Recorded reference: ppda1 34,288. The linked result retains the individual runs, status and measurement conditions.
-
-- [Recorded result](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/result/summary.json)
+- [Selected measured evidence and source scope](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/result/summary.json)
 
 ## Reproduction
 
-- [Archived command](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/command)
+- [Retained procedure](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/command)
 
 ## Limitations
 
-- [Watch out](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/watchout)
+Successful overlay engagement/dispatch and measured operator-gate procedure. Serving timing alone does not establish effective optimization.
 
 ## Evidence
 
-- [Primary evidence record](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/README.md)
+- [Source projection](../../_pd-archive/assets/handbook/handoffs/kf-decode-overlay/README.md)

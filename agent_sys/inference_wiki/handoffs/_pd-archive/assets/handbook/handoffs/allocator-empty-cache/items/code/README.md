@@ -1,5 +1,4 @@
 # Patches (desensitized copies; base = local SGLang DSA DCP/PD branch at sglang ab7a898b77)
-
 Only change vs the originals: the author tag in the comments was removed (`# gmu:`), and the counter attribute was
 renamed from an author-prefixed name to `_gmu_it`. The code is otherwise byte-identical.
 

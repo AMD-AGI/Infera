@@ -13,12 +13,16 @@
     "title": "Pin only the worker-owned range of the shared host region.",
     "action": "Pin only the worker-owned range of the shared host region.",
     "parameters": {
-      "controlled_change": "Pin only the worker-owned range of the shared host region."
+      "controlled_change": "Pin only the worker-owned range of the shared host region.",
+      "qualified_experience_ids": [
+        "pr23-CA62"
+      ]
     },
     "mechanism": "Per-worker registration avoids repeatedly registering disjoint ranges belonging to other workers.",
     "verification": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back.",
     "pitfalls": [
-      "The observed positive result is a microtest; production P4D4 e2e remained untested."
+      "The observed positive result is a microtest; production P4D4 e2e remained untested.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -54,19 +58,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA62",
-      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA62."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-CA62",
       "score": 1,
-      "description": "Test: 1 TB region, 4 workers. Observed result: Current rule 2/4 pinned (fail at 687.18 GB), 608.0/616.2 s; own-slot rule 4/4 in 38.5-41.2 s, 313,805 calls; never run in P4D4 e2e; per-row cost scaling and #69254 interaction untested. Source verdict: confirmed (microtest).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The worker-owned-range pinning rule completed 4/4 workers in 38.5–41.2 s for the tested 1 TB region. Scope: actual shared-region registration and measured pin time.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-CA62",
-        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA62."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

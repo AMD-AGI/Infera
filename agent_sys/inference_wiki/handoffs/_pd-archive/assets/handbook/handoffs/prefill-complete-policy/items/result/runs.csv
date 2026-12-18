@@ -1,7 +1,0 @@
-run,policy,prefill_hicache_gb,prefill_write_policy,decode_mem,node,conc,stack_state,tok_s_per_chip,qps,mean_isl,ttft_mean_s,ttft_p95_s,tpot_ms,gpu_hit,cpu_hit,ok,err,date
-q1 A3 (ref),early,450,write_through,0.95,node-B,48,warm 3rd run,22305.8,1.220,145303,11.97,38.19,12.08,0.839,0.088,4425,2,2026-10-12
-pc48b A1,prefill_complete,370,write_back,0.96,node-A,48,fresh,18225.5,1.040,139272,17.42,68.59,15.27,0.865,0.062,3773,1,2026-10-13
-pc48b A2,prefill_complete,370,write_back,0.96,node-A,48,warm,20001.6,1.112,142959,16.57,52.70,12.24,0.811,0.101,4027,3,2026-10-13
-pc48e A1,early,370,write_back,0.96,node-A,48,fresh,19313.4,1.107,138615,15.18,52.97,14.89,0.863,0.061,4012,1,2026-10-13
-pc48e A2,early,370,write_back,0.96,node-A,48,warm,19158.4,1.097,138769,17.79,60.45,12.15,0.796,0.107,3980,2,2026-10-13
-pc64 A1,prefill_complete,370,write_back,0.96,node-C,64,fresh,10480,0.664,,82.77,262.94,13.9,0.493,0.341,2409,2,2026-10-14

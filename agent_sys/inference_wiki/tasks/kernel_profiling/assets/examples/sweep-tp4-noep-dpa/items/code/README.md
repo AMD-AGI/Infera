@@ -1,5 +1,4 @@
 # items/code
-
 - `collect_noep_sweep.py` — the gate/collector that produced `items/result/ep1_sweep_summary.csv`
   (desensitized: per-point dir and result-file names generalized; logic unchanged). What: turns per-point
   result json + launch_status.json into a CSV and a pass/fail exit code. Why: a point without the

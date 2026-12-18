@@ -68,14 +68,3 @@ docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video -e HIP_VIS
     INFERA_KERNEL_INDEXER=1 SGLANG_OPT_USE_TOPK_V2=false \
     python3 ${KIT_DIR}/kbench.py ${WORK}/tasks ${KIT_DIR}/overlay indexer
   "   # -> 'indexer T72_bs12: prod 0.4896 ms  KF 0.1340 ms  speedup 3.654x (cudagraph) | identical top-k sets 72/72 rows'
-
-# ---- 4) e2e A/B: one variable = overlay mount + switch on the decode leg (dryrun token diff shows only that)
-#   decode extra env:  PYTHONPATH=/overlay INFERA_KERNEL_INDEXER=1 SGLANG_OPT_USE_TOPK_V2=false
-#   decode extra mount: ${KIT_DIR}/overlay:/overlay:ro
-#   run KF-off and KF-on rounds crossed over two nodes, same bench (AgentX C56, 3600 s), compare TPOT mean/p90 + score.
-
-# ---- 5) engagement: which row counts actually ran the KF path, and the served batch histogram
-DECODE_LOG=${DECODE_LOG:-${WORK}/runs/<round>/decode-0.log}
-grep -a -o "\[infera-kernels\] pid=[0-9]* indexer_[a-z]* rows=[0-9]*[^>]*-> [A-Za-z]*" "${DECODE_LOG}" \
-  | sed 's/pid=[0-9]* //; s/ q=.*->/ ->/' | sort | uniq -c | sort -k3
-grep -a "CHECK indexer" "${DECODE_LOG}" | head    # logits maxabs / exact, top-k identical sets per row

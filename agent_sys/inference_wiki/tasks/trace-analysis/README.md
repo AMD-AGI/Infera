@@ -110,43 +110,19 @@ evidence constrain what can be concluded.
 
 ## Examples and handoffs
 
-- [DeepSeek V4.1 C320 baseline](../../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md)
-  and [load shapes](../../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md).
-  The retained shape summary distinguishes request length caps and
-  evolving context, log sample bins and graph bucket rows.
-- [GLM-5.2 analysis toolkit](../../handoffs/glm-5-2/analysis-toolkit/README.md).
-  Historical request and scheduler log parsing and score checks.
-- [Bottleneck localization](../../handoffs/glm-5-2/bottleneck-localization/README.md)
-  and [gap analysis](../../handoffs/glm-5-2/gap-analysis-vs-reference/README.md).
-  Compare measurements at a similar operating point and preserve
-  inconclusive cause evidence.
-- [Muse prefill pipeline](../../handoffs/muse-spark-open/pdx-muse-tp4-prefill-pipeline/README.md)
-  and [C58 operating point](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md).
-  Distinguish long phase stalls from changes in the actual request mix.
-- [Muse host-tier stalls](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md).
-  Retained CPU evidence and exposed idle spans separate host stalls from
-  overlapped CPU cost and recomputation.
 
-Check the C320 retained shape records on CPU from the Infera checkout:
 
-```bash
-wiki=agent_sys/inference_wiki
-python3 -I "$wiki/utils/replay_diagnostics.py" load-shapes \
-    "$wiki/handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/content/items/text.json"
-```
 
-This replays graph-row derivation and verifies published occupancy shares.
-The retained projection contains no raw client trace or rank log. The Muse
-comparisons can be recomputed with the
-[experiment-review Task](../agentx_experiment_review/README.md) and each
-Handoff's retained command. Their raw timelines remain external.
 
-Additional historical reference Handoffs demonstrate related executed
-operations and recorded comparisons. Their original Task identity and
-measurement limits remain in the source evidence.
-
+- [DeepSeek-V4.1-Flash SGLang PD AgentX C320 baseline](../../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md)
+- [DeepSeek-V4.1-Flash C320 load and workset shapes](../../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md)
+- [Per-run analysis toolkit (llsum, bneck, qseries, isl_series, jsonl_score, argdiff, extract_pd_stats)](../../handoffs/glm-5-2/analysis-toolkit/README.md)
+- [Locate the binding PD stage (queue states, Little's law)](../../handoffs/glm-5-2/bottleneck-localization/README.md)
+- [Reproduce the stronger reference, then gap-analyze stage by stage](../../handoffs/glm-5-2/gap-analysis-vs-reference/README.md)
 - [Workload and concurrency (closed-loop AgentX)](../../handoffs/glm-5-2/workload-concurrency/README.md)
-- [Muse Spark TP4/EP4 C40 verify-step anatomy (1106 image): VERIFY 42.6 ms at bs 26, MoE at the HBM ceiling](../../handoffs/muse-spark-open/muse-tp4-decode-step-anatomy/README.md)
+- [Muse TP4/EP4 C40 decode step diagnostic](../../handoffs/muse-spark-open/muse-tp4-decode-step-anatomy/README.md)
+- [Muse TP4 C56 static EP4 matched comparison](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md)
+- [Muse exact host cache LRU index removes compaction cost](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
 
 ## Similar tasks
 

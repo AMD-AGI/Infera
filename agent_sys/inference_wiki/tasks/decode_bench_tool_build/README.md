@@ -37,17 +37,23 @@ The native leaf produces decode bench tool (`decode_bench_tool`). The original v
 
 ## Examples and handoffs
 
-- [decode-bench-tools-overview](../../handoffs/glm-5-2/decode-bench-tools-overview/README.md). Decode bench / profiling tools: which of the three tool families answers which question (overview). [Package source](assets/examples/decode-bench-tools-overview/README.md).
-- [tool-fake-input-decode](../../handoffs/glm-5-2/tool-fake-input-decode/README.md). Tool 1: fake-input decode through the real SGLang server (fake KV transfer backend + `--fake-prefill` client). [Package source](assets/examples/tool-fake-input-decode/README.md).
-- [tool-inprocess-step-bench](../../handoffs/glm-5-2/tool-inprocess-step-bench/README.md). Tool 3: in-process whole-step decode bench (TpModelWorker + EAGLEWorkerV2, synthetic KV, simulated acceptance). [Package source](assets/examples/tool-inprocess-step-bench/README.md).
-- [tool-perop-microbench](../../handoffs/glm-5-2/tool-perop-microbench/README.md). Tool 2: per-operator decode/prefill micro-bench inside SGLang (a teammate's, AKLR repo) — second-hand, code-read only. [Package source](assets/examples/tool-perop-microbench/README.md).
-- [dsv41-decode-bench-tool-nightly](../../handoffs/deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md). DSv4.1-Flash decode bench tools (tool3 whole-step, tool2 per-op) ported to SGLang 1.0 nightly 5d521f0d2a, MI355X. [Package source](assets/examples/dsv41-decode-bench-tool-nightly/README.md).
 
-See the [source notice](../TOOLS.md#source-and-licenses).
 
-- [dsv41-c320-load-shapes](../../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md). Independent shape and routing evidence across load points.
 
-- Supporting serving handoffs. [model-intake](../../handoffs/glm-5-2/model-intake/README.md), [decode-step-anatomy](../../handoffs/glm-5-2/decode-step-anatomy/README.md), [sim-acceptance-waiver](../../handoffs/glm-5-2/sim-acceptance-waiver/README.md), [measurement-discipline](../../handoffs/glm-5-2/measurement-discipline/README.md), [decode-kv-capacity](../../handoffs/glm-5-2/decode-kv-capacity/README.md), [decode-max-running-graph-bs](../../handoffs/glm-5-2/decode-max-running-graph-bs/README.md), [shell-harness-traps](../../handoffs/glm-5-2/shell-harness-traps/README.md), [jit-cache-warmup](../../handoffs/glm-5-2/jit-cache-warmup/README.md), [node-preflight](../../handoffs/glm-5-2/node-preflight/README.md).
+
+- [DeepSeek-V4.1-Flash C320 load and workset shapes](../../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md)
+- [DeepSeek-V4.1 Flash full speculative decode benchmark tools](../../handoffs/deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md). [Package evidence](assets/examples/dsv41-decode-bench-tool-nightly/README.md)
+- [Decode bench / profiling tools: which of the three tool families answers which question (overview)](../../handoffs/glm-5-2/decode-bench-tools-overview/README.md). [Package evidence](assets/examples/decode-bench-tools-overview/README.md)
+- [Decode step anatomy and operator cost model](../../handoffs/glm-5-2/decode-step-anatomy/README.md)
+- [JIT caches, graph capture time and warm-up hangs](../../handoffs/glm-5-2/jit-cache-warmup/README.md)
+- [Measurement discipline: is a delta real?](../../handoffs/glm-5-2/measurement-discipline/README.md)
+- [Model intake: characterize a new model before tuning (dtype inventory, KV cell, compute budget, feature switches, silent defaults)](../../handoffs/glm-5-2/model-intake/README.md)
+- [Node preflight and health](../../handoffs/glm-5-2/node-preflight/README.md)
+- [Shell and harness traps](../../handoffs/glm-5-2/shell-harness-traps/README.md)
+- [Simulated acceptance waives correctness](../../handoffs/glm-5-2/sim-acceptance-waiver/README.md)
+- [Tool 1: fake-input decode through the real SGLang server (fake KV transfer backend + `--fake-prefill` client)](../../handoffs/glm-5-2/tool-fake-input-decode/README.md). [Package evidence](assets/examples/tool-fake-input-decode/README.md)
+- [Tool 3: in-process whole-step decode bench (TpModelWorker + EAGLEWorkerV2, synthetic KV, simulated acceptance)](../../handoffs/glm-5-2/tool-inprocess-step-bench/README.md). [Package evidence](assets/examples/tool-inprocess-step-bench/README.md)
+- [Tool 2: per-operator decode/prefill micro-bench inside SGLang (a teammate's, AKLR repo) — second-hand, code-read only](../../handoffs/glm-5-2/tool-perop-microbench/README.md). [Package evidence](assets/examples/tool-perop-microbench/README.md)
 
 ## Similar tasks
 

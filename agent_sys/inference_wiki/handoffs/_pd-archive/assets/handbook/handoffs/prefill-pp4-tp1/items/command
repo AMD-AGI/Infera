@@ -84,7 +84,6 @@ check_denominator() {  # $1 = bench dir; per-GPU score must count tp*pp GPUs of 
 }
 
 # ---------------------------------------------------------------- D. follow-up knobs (one per run, same concurrency)
-# chunk:        CHUNK=8192 (kept) | 16384 (-2.2 % ours; teammate 29,071 -> 28,202, -3.0 %) | 4096 (-1.9 % ours, rejected)
 # async depth:  append "--pp-async-batch-depth 1" (+2.5 %; depth 2 -1.5 %). Needs the chunk-wait patch v3 for
 #               correctness (see handoff pp-comm-overlap).
 # comm overlap: prefill env SGLANG_PP_COMM_OVERLAP=1 + chunk-wait patch v3 (handoff pp-comm-overlap).

@@ -1,5 +1,4 @@
 # Code items: allocation and container-lifetime tools
-
 Desensitized copies of the three tools that came out of the allocation/preemption incidents. They are the
 "lever" of this node: they do not change throughput, they stop node time and nodes from being lost.
 

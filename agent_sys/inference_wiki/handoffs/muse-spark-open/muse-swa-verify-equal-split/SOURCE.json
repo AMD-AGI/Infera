@@ -1,0 +1,55 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/gqa_verify_splitkv.py",
+      "source_sha256": "cedf237fb7848c5e1735e7f2ec03c7f04ad851eae5393fffab5c52673fd80990",
+      "source_bytes": 27163,
+      "public_path": "content/items/code/source/gqa_verify_splitkv.py",
+      "public_sha256": "cedf237fb7848c5e1735e7f2ec03c7f04ad851eae5393fffab5c52673fd80990"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/base.diff",
+      "source_sha256": "18dc2cd03a3ebdd853d329f3539b0198d4cb2711c4b2e324c9a9671fe541fa90",
+      "source_bytes": 20358,
+      "public_path": "content/items/code/source/base.diff",
+      "public_sha256": "18dc2cd03a3ebdd853d329f3539b0198d4cb2711c4b2e324c9a9671fe541fa90"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/launch.json",
+      "source_sha256": "1a66e683893629fb4a3f702660201300efd31695b121e362e730264db57121e5",
+      "source_bytes": 747,
+      "public_path": "content/items/code/source/launch.json",
+      "public_sha256": "1a66e683893629fb4a3f702660201300efd31695b121e362e730264db57121e5"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/swa_bench.py",
+      "source_sha256": "2901449c60155f8ef7fdcc74a096c1e10879e353d7a6556c03275238582da816",
+      "source_bytes": 13987,
+      "public_path": "content/items/code/source/swa_bench.py",
+      "public_sha256": "2901449c60155f8ef7fdcc74a096c1e10879e353d7a6556c03275238582da816"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/kernel_ab.csv",
+      "source_sha256": "85eebfe34ccf323ba1ee8cecf5a49f0b5f501635922a6ed61a21d13ac917c4f4",
+      "source_bytes": 484,
+      "public_path": "content/items/result/selected-ab.csv",
+      "public_sha256": "fbd1d069262d63efd129af1c34c6671dd83a54967a7dcac446cae7cd3ca967a3",
+      "source_rows": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "transformation": "Selected rows retained; CSV line endings normalized to LF."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/VALIDATION.md",
+      "source_sha256": "3bb4bbbc22fb5ebb22fb3fa845ea03d2f82740061a4ee375f9bb47b0be81dd14",
+      "source_bytes": 1495,
+      "locator": "36 numerical cases; deterministic 30 repeats per batch size; source correctness gate.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ]
+}

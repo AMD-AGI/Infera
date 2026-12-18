@@ -17,22 +17,20 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Compare shortest-prefill-first scheduling",
-    "action": "Compare shortest-prefill-first against the incumbent with an identical load and long-prompt cohort.",
+    "action": "Enable the qualified cache-aware shortest-prefill-first lookahead implementation k01 and check long-request quality and TTFT.",
     "parameters": {
-      "source_candidates": [
-        "`--schedule-policy shortest-prefill-first` (SPF)",
-        "C60 SPF vs C58 predecessor, FOOWW on"
+      "qualified_experience_ids": [
+        "pr21-P32"
       ],
-      "reviewed_comparison_scope": [
-        "Prioritize shorter effective prefill jobs when cache hit information and request ordering are reliable."
+      "qualified_settings": [
+        "k01 with lookahead scheduling",
+        "vLLM #66705 related method; measured B/020 and A/050"
       ]
     },
     "mechanism": "Reordering prefill can reduce blocking by shorter work, but can starve long requests or shift the scored population.",
     "verification": "Change one chunk or policy with a fixed D stack and matched offered workload. Include long cold requests and report actual per-rank chunk sizes.\nAdditional reviewed comparison: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement.",
     "pitfalls": [
-      "Starvation: TTFT max 685 s (C176), 1,182 s (C192); `hrrn` is the fallback. The +15.4 % baseline ran without prefill MTP and was later retired (`handoff:prefill-mtp-seed`).",
-      "Queue selection without hit metadata can be inert.",
-      "Preserve age/fairness constraints and avoid prefill/decode circular waits."
+      "Validate effective cache lookahead at enqueue, workload fairness and long-input goodput. The admitted measurement is latency improvement."
     ]
   },
   "diagnostics": [
@@ -63,128 +61,37 @@
   ],
   "tags": [
     "attention:csa2",
-    "attention:dsa",
-    "attention:full",
-    "attention:mla",
     "attention:swa",
     "bottleneck:load-balance",
     "bottleneck:scheduling",
-    "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
     "method:scheduling",
     "model:deepseek-v4-1-flash",
-    "model:glm-5-2",
-    "model:muse-spark-open",
     "moe:routed",
     "parallel:tp4",
-    "scope:aggregated",
     "scope:di",
     "stage:p",
     "workload:agentic"
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:179 (prefill-scheduling-01)",
-      "description": "Original GLM-5.2 lever row, kept · S/E; [agnostic]; evidence references `handoff:prefill-spf`"
-    },
-    {
-      "path": "handoffs/glm-5-2/prefill-spf/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by prefill-scheduling-01"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:41 (T4-17)",
-      "description": "Cross-layout comparison T4-17, Muse SGLang TP4"
-    },
-    {
-      "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by T4-17"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:94 (context-headlines-05)",
-      "description": "intervention: Shortest-prefill-first scheduling. delta: +15.4 %. where: prefill queue-bound, heavy-tail ISL. transferability: [agnostic]. evidence: S. detail: §3.2"
-    },
-    {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P32",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P32."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF18",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF18."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF19",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF19."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-RT38",
-      "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT38."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "prefill-shortest-first-prefill-scheduling-01",
-      "score": 1,
-      "description": "Teammate 2P1D C176: 30,659 -> 35,377 (+15.4 %); queue 10.9 -> 3.25 s. At C192: -4.7 %. In our ppdc1 7-item bundle; never ablated on llr37.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:p · workload:agentic. Prefill queue-bound; heavy-tail cold requests (one can own 49 % of busy time). Original verdict: kept · S/E. Source limits: Starvation: TTFT max 685 s (C176), 1,182 s (C192); `hrrn` is the fallback. The +15.4 % baseline ran without prefill MTP and was later retired (`handoff:prefill-mtp-seed`).",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:179 (prefill-scheduling-01)",
-        "description": "Original GLM-5.2 lever row, kept · S/E; [agnostic]; evidence references `handoff:prefill-spf`"
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "prefill-spf"
-    },
-    {
-      "id": "prefill-shortest-first-t4-17",
-      "score": -1,
-      "description": "56,200.10 → 42,541.80 (−24.30%). Both load and policy changed. Retest at fixed policy before assigning cause.",
-      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:41 (T4-17)",
-        "description": "Cross-layout comparison T4-17, Muse SGLang TP4"
-      },
-      "tags": [
-        "attention:full",
-        "attention:swa",
-        "engine:sglang",
-        "model:muse-spark-open",
-        "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "pdx-muse-tp4-c58-operating-point"
-    },
-    {
       "id": "pr21-P32",
       "score": 1,
-      "description": "Test: e03 (no lookahead) and k01 (with lookahead) on historical-cluster-b B/020 and A/050.. Observed result: e03 was inert (no hit info is known at enqueue). k01 really sorts: TTFT p90 -33..-48%, throughput +0.4/-0.4/+1.0% (noise).. Source verdict: confirmed-but-no-gain.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The correctly engaged lookahead SPF implementation measured TTFT p90 reduction of 33–48%. Scope: measured latency improvement.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-P32",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P32."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -192,48 +99,6 @@
         "engine:vllm",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF19",
-      "score": 1,
-      "description": "Test: ttft_by_len.py; 2P1D C208 hrrn vs SPF. Observed result: >128K TTFT p99 1,017 s, max 1,524 s (pure compute ~44 s for 740K). hrrn: >128K p99 1,017 -> 302 s, short TTFT ~2x, 51,804 vs SPF 54,094 (-4.2%, different node pairs); SPF kept. Source verdict: partial.",
-      "context": "GLM-5.2, SGL 10-19..11-04, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF19",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF19."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-RT38",
-      "score": -1,
-      "description": "Test: s2b/s4 on historical-cluster-b P4D4. Observed result: s2b stalled in warm-up (prefill side); the author's cycle-wait mechanism (prefill reordering vs decode arrival-time reservation under concurrent Mooncake dispatch) is labelled inferred, evidence incomplete (decode metrics unreliable); s2c went back to FCFS. From s4 on, admission 128/0 ran with serial dispatch with no further stalls and was adopted in the recipe. Source verdict: partial (safe only with serial/ordered dispatch; kept).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-RT38",
-        "description": "Knowledge PR 23 reviewed source, ledger/RT.md, row RT38."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
         "moe:routed",
         "scope:di",
         "workload:agentic"

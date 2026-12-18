@@ -1,5 +1,4 @@
 # items/code - what each file is
-
 | file | what | why / how to use |
 |---|---|---|
 | `dcp_sparse.kf-iter5-6af13db6.integrated.patch` | KF iterations 1+4+5 cumulative vs the pristine `dcp_sparse_kernel.py` (copy of sglang 93034eba91 `kernels/ops/attention/dsa/triton_sparse_mla_decode.py` + the DCP entry) | the version that ran e2e (kdc1, kdg1). Adds the wide-head DCP path (`_use_dcp_wide_decode`, `_launch_dcp_wide`, `_dcp_overflow_splits`) and the `SPLIT_S / N_FULL / N_ROWS / Q_ONE_LOAD / ROW_SCALE_SELECT` constexprs of `_sparse_mla_fused_kernel`. Verified: applying it to the pristine reproduces commit 6af13db6 exactly. |

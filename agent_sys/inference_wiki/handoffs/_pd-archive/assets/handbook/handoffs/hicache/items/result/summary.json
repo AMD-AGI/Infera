@@ -1,88 +1,22 @@
 {
   "node_id": "hicache",
   "title": "Prefill HiCache (host KV tier)",
-  "parent": "prefill-kv-capacity",
-  "children": ["hicache-evict-headroom"],
-  "inline_subitems": ["hicache-size", "hicache-write-policy", "hicache-host-pool", "async-cpu-tier"],
-  "edges": [
-    "hicache-size: constrained-by -> tuning-flow",
-    "hicache-write-policy: related -> decode-admission-policy",
-    "prefill-complete-policy: requires -> hicache-write-policy (incoming)",
-    "hicache-host-pool: related -> vram-teardown",
-    "hicache-evict-headroom (child): related -> pp-lockstep-bubbles",
-    "hicache-evict-headroom (child): stacks-with -> hicache-size",
-    "decode-admission-policy: related -> hicache-write-policy (incoming)",
-    "pp-lockstep-bubbles: related -> hicache-evict-headroom (incoming)",
-    "case-teammate-campaigns: exercised -> hicache-evict-headroom (incoming)"
-  ],
-  "transferability": "[agnostic] host KV tier sizing, write policy, counters and eviction method for any SGLang HiCache deployment; [specific ROCm/SGLang] host-pool registration and GTT cap; [arch:DSA] indexer host pool adds ~23 % on top of --hicache-size",
-  "status": "method",
-  "evidence": "mixed",
-  "evidence_note": "first-hand experiments (size, policy, IO backend, registration) plus code reads; the write_back +19.3 %, HC500/HC300 and E1 results are a teammate's (second-hand); async CPU tier numbers are another team's kit (second-hand)",
-  "headline": {
-    "metric": "AgentX score tok/s/chip (host tier size 450 -> 50 GB/rank)",
-    "reference": "e2g 22,114 (same-node 1P1D P4D4, HiCache 450 GB/rank, warm A2)",
-    "value": "hc50 20,112",
-    "delta_pct": -9.1,
-    "concurrency": "C40",
-    "shape": "same-node 1P1D P4D4, TP4/DP4 DP-attention both legs, SGLang 0.5.21, simulated acceptance 3.61; node and image build differ between arms"
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/hicache/items/result/summary.json",
+    "prior_projection_sha256": "17a8a60fa5ffba4425acea1cb631456fa6becf256c1a14d878f11169d683d580",
+    "original_node_id": "hicache",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
-  "child_headlines": [
-    {"child": "hicache-evict-headroom", "metric": "AgentX score tok/s/GPU", "reference": "llr37-v3 base 48,360", "value": "49,807 / 49,631", "delta_pct": 2.8, "concurrency": "C104", "status": "kept (teammate)", "evidence": "second-hand"}
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "hicache-host-register-chunks-hierarchical-cache-12",
+      "relationship": "hicache-host-register-chunks",
+      "source_locator": "line:226 (hierarchical-cache-12)"
+    }
   ],
-  "runs": [
-    {"label": "hc50 (--hicache-size 50 vs 450)", "value": 20112, "reference": "e2g 22,114", "delta_pct": -9.1, "date": "2026-10-13", "status": "info", "note": "C40 same-node; computed prompt tokens +21.6 %, host hit 0.021 -> 0.000; node/build/cache location differ; single run"},
-    {"label": "k1 (360 vs 450 GB/rank)", "value": 21342, "reference": "X1 21,773", "delta_pct": -2.0, "date": "2026-10-12", "status": "rejected", "note": "C44 warm A2; qps -1.7 % at equal ISL; X1 has its own extras"},
-    {"label": "HC500 (500 vs 250 GB/rank, teammate)", "value": 49909, "reference": "llr37-v3 base 48,360", "delta_pct": 3.2, "date": "2026-10-27", "status": "rejected", "note": "C104 4+4; gain from host hits, beat unchanged; ~2.46 TB pinned = 1.64x the 1,499 GB InferenceX DRAM budget"},
-    {"label": "HC300+E1 (teammate)", "value": 49583, "reference": "E1 at 250 GB 49,807", "delta_pct": -0.4, "date": "2026-10-28", "status": "neutral", "note": "largest in-budget size; committed config stays 250 GB"},
-    {"label": "HiCache on vs off, P8D8 C80 1200 s (teammate)", "value": 16891.12, "reference": "off 15,518.71", "delta_pct": null, "date": "2026-09-22", "status": "info", "note": "total tok/s/GPU; output +0.99 %, TTFT p90 -25.9 %; unaligned single run, not attributable"},
-    {"label": "8-expert synthetic 154/274/450 GB", "value": 26462, "reference": "154 GB 23,892", "delta_pct": 10.76, "date": "2026-09-24", "status": "info", "note": "v0.5.19, synthetic model, C56; 450 GB 26,071 < 274 GB (not monotonic)"},
-    {"label": "a1-wb write_back vs write_through (teammate)", "value": 30659, "reference": "a1-wt2 25,695", "delta_pct": 19.3, "date": "2026-10-20", "status": "kept", "note": "2P1D C176 prefill-bound, v0.5.21; new compute -21 %, full chunk +13 % slower; single pair, only prefill restarted, mean input +4.5 %"},
-    {"label": "ppdc3 write_through vs ppdc1 write_back", "value": 27457, "reference": "ppdc1 27,426", "delta_pct": 0.1, "date": "2026-10-23", "status": "neutral", "note": "PP4 prefill + DCP4 decode, C56, prefill had slack"},
-    {"label": "wts48 write_through_selective", "value": 21226, "reference": "q1 A3 22,306", "delta_pct": -4.8, "date": "2026-10-14", "status": "rejected", "note": "C48; different node/build; A2 after a partial A1"},
-    {"label": "wts64 write_through_selective at C64", "value": 8681, "reference": "wts48 21,226 (C48)", "delta_pct": -59.1, "date": "2026-10-14", "status": "rejected", "note": "collapse past the knee; TTFT mean 107 s"},
-    {"label": "llr16 io direct / page_first_direct", "value": null, "reference": "llr14 prefill PP0 ~2.0 batch/s", "delta_pct": null, "date": "2026-10-24", "status": "rejected", "note": "prefill PP0 0.21 batch/s, queue 38, stopped early"},
-    {"label": "CHUNK_GB=512 at 450 GB/rank (e2b4/e2c)", "value": null, "reference": "c44d default chunk 256: prefill MAF", "delta_pct": null, "date": "2026-10-10", "status": "fixed", "note": "one registration; pool to ~100 % with MAF 0; no-model repro of the boundary fault"},
-    {"label": "PR #42553 GTT host pool fit", "value": null, "reference": null, "delta_pct": null, "date": "2026-10-10", "status": "info", "note": "GTT 1,477,361,647,616 B = MemTotal/2 node-wide; <= 280 GB/rank fits 4 ranks; later used at 260 GB/rank"},
-    {"label": "P26 HiCache load time per PP stage", "value": null, "reference": null, "delta_pct": null, "date": "2026-10-28", "status": "open", "note": "not run"}
-  ],
-  "knobs": [
-    "--enable-hierarchical-cache (prefill only)",
-    "--hicache-size <GB per rank> (final stack 250 per PP rank; overrides --hicache-ratio)",
-    "--hicache-ratio 1.5",
-    "--hicache-write-policy write_back | write_through | write_through_selective",
-    "--hicache-io-backend kernel (direct rejected on MI355X)",
-    "--hicache-mem-layout page_first (page_first_direct rejected)",
-    "SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 (> per-rank pool in GiB)",
-    "HSA_USERPTR_FOR_PAGED_MEM=0 with PR #42553 (GTT pool, capped at MemTotal/2 node-wide)",
-    "SGLANG_EVICT_HEADROOM_TOKENS=524288 (child hicache-evict-headroom, patch)"
-  ],
-  "noise": "4+4 stacks: 0.4 % (E1 vs E1-r2), 1.9 % (llr37 48,713 / 48,103 / 47,795, mean 48,204), >= 1.6 % (llr14 / llr14r); same-node fresh C40 replicates 19,335-20,371",
-  "glm52_specific": [
-    "host KV 11,520 B per token per PP rank (20 layers x 576 B); 44,928 B per token on a DP-attention rank (78 layers)",
-    "DSA indexer host pool 10,296 B/token, +22.9-23 % on top of --hicache-size",
-    "450 GB/rank = 10,016,064 host tokens/rank; 50 GB = 1,112,896",
-    "host hits only 2-6 % of tokens at C40-C52 on the same-node recipe",
-    "MI355X: io backend direct collapses; GTT = MemTotal/2 = ~1,477 GB on 2.75-2.9 TB nodes"
-  ],
-  "open_directions": [
-    "Clean size effect not isolated: hc50 -9.1 % is node/build confounded; all size rows except E1 are single runs",
-    "P26 HiCache load-back time per PP stage not measured; whether a saturated host pool thrashes is open",
-    "write_back vs write_through on a prefill-bound stack with both legs restarted (the +19.3 % pair drifted)",
-    "PR #37152 JIT widening never A/B-measured; PR #42553 migration-stall gain unverified on our nodes",
-    "E2 (no write fence, child hicache-evict-headroom) prepared, unmeasured; /flush_cache effect on the host tier unchecked",
-    "May flip (inference): larger device pool or smaller KV per token -> host tier may not pay; no DSA indexer -> no +23 % pool; CUDA has a uniform write-back JIT gate and no ROCm registration/GTT traps",
-    "If the lever stalls: async CPU tier in a separate process (async-cpu-tier), decode prefix reuse (context-resend-decode-radix), P:D ratio (shape-pd-ratio-instances), eviction stall (hicache-evict-headroom), PP bubbles (pp-lockstep-bubbles)",
-    "Before a GPU run: read pool_host/{mla,dsa,common,base}.py, memory_pool_host.py, unified_radix_cache.py, _load_back_transfers/evict_for_alloc/writing_check; search sglang #37152 #42553 #28534 #35043; read host used/load_back/evicted counters, computed tokens, beat, scheduler trace"
-  ],
-  "lessons": [
-    "Enable a host KV tier for multi-turn agentic workloads, but verify it is exercised with backup / load-back / evicted / dropped counters and computed-token counts, not hit rate alone.",
-    "Budget every pinned host pool (auxiliary indexer/state pools ride on top of the advertised cache size), per process times ranks, against node RAM, the allocator cap and the benchmark's DRAM rule.",
-    "Read the allocated host-pool size from the server log; record capacity in tokens so runs with different flags compare.",
-    "Size gains saturate and can be non-monotonic: sweep the size at the scoring concurrency instead of maximizing it.",
-    "Test write policy where the prefill is the bottleneck; write_back (exclusive tiers) was a large lever there and neutral elsewhere, and it moves the cost onto eviction.",
-    "Platform-specific IO backends and allocator paths can collapse or fault: A/B per platform and test past every latent boundary (fill the pool in the validation run).",
-    "Decompose a cache gain into less work (computed tokens) vs faster work (beat time); they stack only partly.",
-    "Large pinned host pools cost startup and teardown time; budget it into the round schedule and the benchmark's cleanup timeout."
-  ]
+  "source_metric": "AgentX score tok/s/chip (host tier size 450 -> 50 GB/rank)"
 }

@@ -10,13 +10,11 @@
 | TP8/EP8 DPA C256 workspace (DPA+MTP hang fix, client room fix, raw-data gate) | shared-NFS playground workspace (not in git) | `source/eagle_worker_v2_dpgraph_fix*.py`, `source/serving_fake_room_fix*.py`, `scripts/{launch,bench,gate}*.{sh,py}`, `results/{REPORT,FINDINGS}*.md` |
 | AgentX variable-trace workspace | shared-NFS playground workspace (not in git) | `scripts/replay.sh`, `source/fake_agentx_guard.patch` (AIPerf `openai_chat.py`), `results/summary.json` |
 | Upstream pieces used unmodified | SGLang `--disaggregation-transfer-backend fake` (`srt/disaggregation/fake/conn.py`), `sglang.benchmark.serving --fake-prefill` (`benchmark/serving.py:1988-1991, 2728-2735`), `FAKE_BOOTSTRAP_HOST` (`srt/disaggregation/utils.py`) | line numbers at SGLang `402df1e1` (a teammate's GLM-5.2 dev fork) |
-
 ## Pinned stack (all GLM-5.2 rounds)
 - SGLang `402df1e1e453e1e85ec0f5ac4052d36598cc691a`, AITER `2c71811b32c8ce2e1266aedaec199df7d90f597d`.
 - `${IMAGE}`: a rocm-llm-bench image built on `lmsysorg/sglang:v0.5.18-rocm720-mi35x`, pinned by digest.
 - AgentX client: InferenceX `6d6d296c6d323540e566b005e68c6522c816ed23`, AIPerf `754356e9a39acc6cc6afb242d123bb57c3fb6f75`,
   dataset `semianalysisai/cc-traces-weka-062126` revision `23f152f6f0f9399a85901b89a6458def0ef16729` (train, 393 entries).
-
 ## Copied here (desensitized: paths, hosts, users and personal env-var prefixes replaced; logic kept)
 | File | From | Changes vs original |
 |---|---|---|

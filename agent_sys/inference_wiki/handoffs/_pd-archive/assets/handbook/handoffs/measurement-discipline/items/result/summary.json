@@ -1,79 +1,96 @@
 {
- "node_id": "measurement-discipline",
- "title": "Measurement discipline: is a delta real?",
- "parent": "methodology",
- "children": ["warm-stack-protocol"],
- "inline_subnodes": [
-  "one-variable-discipline",
-  "live-config-verification",
-  "noise-replicates",
-  "judge-beyond-score",
-  "metric-semantics"
- ],
- "edges": [
-  "used-by:tuning-flow",
-  "related:bottleneck-localization",
-  "related:score-anatomy",
-  "judge-beyond-score related:score-anatomy",
-  "metric-semantics related:transfer-metric-semantics"
- ],
- "transferability": "[agnostic] (method); metric names and gauge traps are [agnostic, SGLang / InferenceX examples]; noise numbers are GLM-5.2 on MI355X and must be re-measured",
- "status": "method",
- "evidence": "mixed",
- "headline": {
-  "metric": "same-config replicate spread of AgentX tok/s/chip on the best stack (the noise band that decides keep/reject)",
-  "reference": "mean of 3 = 48,204 (llr37 / llr37r / llr37r2)",
-  "value": "48,713 / 48,103 / 47,795 (+-1 %; qps 3.19-3.21)",
-  "delta_pct": null,
-  "concurrency": 104,
-  "shape": "4+4 cross-node: PP4xTP1 prefill -> DP-attention-4 decode, EAGLE 3/1/4, simulated acceptance 2.99, SGLang v0.5.22-based image, AgentX 3600 s"
- },
- "runs": [
-  {"label": "warm-stack-protocol (child): e2g A2 vs A1, same-node P4D4 C40", "value": 22114, "reference": "e2g A1 19,640", "delta_pct": 12.6, "date": "2026-10-11", "status": "method", "note": "protocol effect, not a lever; see child"},
-  {"label": "llr37 x3 C104 (best stack)", "value": 48204, "reference": "mean of 3", "delta_pct": null, "date": "2026-10-28", "status": "info", "note": "48,713 / 48,103 / 47,795, +-1 %"},
-  {"label": "llr35 / llr35r C96", "value": 47897, "reference": "mean of 2", "delta_pct": null, "date": "2026-10-27", "status": "info", "note": "47,843 / 47,950, +-0.1 %"},
-  {"label": "llr14 config x3 C80 (llr14 / llr14r / llr19)", "value": 42689, "reference": "mean of 3", "delta_pct": null, "date": "2026-10-25", "status": "info", "note": "43,043 / 42,366 / 42,659, -0.8..+0.8 %, 1.6 % pairwise"},
-  {"label": "llr21 config x3 C80 (llr21 / llr21r / llr22)", "value": 43399, "reference": "mean of 3", "delta_pct": null, "date": "2026-10-25", "status": "info", "note": "42,983 / 43,716 / 43,497, about +-0.9 %"},
-  {"label": "same-node v0.5.21 C56 A2 baseline on 3 nodes", "value": 21289, "reference": "mean of 3", "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "21,814 / 21,538 / 20,516, -3.6..+2.5 %"},
-  {"label": "identical argv on two nodes, same-node P4D4 C56 A1", "value": 19746, "reference": "21,766 on the other node", "delta_pct": -9.3, "date": "2026-10-18", "status": "open", "note": "second allocation 19,650; cause unknown"},
-  {"label": "garble-free settings C104 llr45r vs llr45", "value": 37919, "reference": "llr45 42,186", "delta_pct": -10.0, "date": "2026-10-27", "status": "info", "note": "garble-free settings unstable run-to-run"},
-  {"label": "llr2 = llr1 + decode mem 0.95, C80 (judge beyond score)", "value": 35997, "reference": "llr1 37,392", "delta_pct": -3.7, "date": "2026-10-23", "status": "info", "note": "qps +2.4 %, ISL -6.0 %, TTFT p90 6.51 vs 10.14 s; mix-driven, ambiguous"},
-  {"label": "llr51 = llr37 + decode mem 0.96, C104", "value": 48806, "reference": "C104 mean 48,204", "delta_pct": 1.2, "date": "2026-10-28", "status": "open", "note": "qps 3.208 flat, ISL +1.5 %; inside spread; replicate not run"},
-  {"label": "teammate: aggregated v0.5.22 C48, same config on two nodes (second-hand)", "value": 31931, "reference": "33,098", "delta_pct": -3.5, "date": "2026-10-20", "status": "info", "note": "an earlier cross-day cross-image '+3.7 %' had the wrong sign"},
-  {"label": "C32 vs C40 (six variables changed)", "value": 20711, "reference": "C32 12,448", "delta_pct": null, "date": "2026-09-18", "status": "info", "note": "not attributable to concurrency or any single knob"}
- ],
- "knobs": [
-  "AgentX: --scenario inferencex-agentx-mvp --benchmark-duration 3600 --warmup-requests-per-lane 10 --random-seed 42",
-  "score = request_metrics.throughput.per_gpu.total_tput_tps; recompute as total.tokens_per_second / real GPU count",
-  "per-run row: score, qps.mean, tokens.input.mean, ttft p50/p90, tpot mean, gpu/cpu cache hit, records_error_dropped, stage p50/p90 (kv_transfer_latency_ms, prefill_transfer_kv_cache, queue_time_seconds, decode_transferred)",
-  "one site.env per run (PREFILL_EXTRA_ARGS, DECODE_EXTRA_ARGS, PREFILL_ENV_EXTRA, DECODE_ENV_EXTRA, DECODE_MOUNT_EXTRA, CONC, DURATION); header names parent + the only change",
-  "dryrun render + per-leg token diff vs the parent's dryrun before every launch",
-  "live audit: /get_server_info + docker inspect env + router startup Config line + per-rank engagement log lines; census of failure signatures",
-  "SGLANG_SIMULATE_ACC_LEN=3.61 / 2.99 (throughput only)"
- ],
- "glm52_specific": [
-  "the noise numbers (+-0.1..+-1 % on the same node pair of the 4+4 stack, -9.3 % node-to-node, ~5 % fresh / ~2 % warm same-node)",
-  "the no-op env names (<OWNER>_KF_FUSED_INDEXER, TOPK_FORCE_PATH, MC_DISABLE_HIP_TRANSPORT, MOONCAKE_DISABLE_HIP_DMABUF, INFERA_R2_DECODE_DEMAND) on those image builds",
-  "AgentX gpu_hit 0.37-0.50 vs prefill log hit 0.963-0.966 (unexplained)",
-  "v0.5.21 dp_size=1 / attn_dp_size=4 reporting; v0.5.22 hit-counter semantics change"
- ],
- "lessons": [
-  "Measure the noise floor (2-3 unchanged replicates on the same nodes) before the first A/B, and again at each new operating point.",
-  "Fix one run protocol (fresh vs warm, window length) for the campaign; never compare across protocols.",
-  "One variable per run vs a named reference, proven by a token diff of the rendered launch command; a node or image-build change is a second variable.",
-  "A knob in a script is not a knob in the process: audit live server args, container env, component startup config and a positive engagement log line.",
-  "Test overrides in the direction that differs from the default; presence-only env checks make =0 mean on.",
-  "In closed-loop benchmarks the mix is an output: report qps, ISL, TTFT/TPOT, hit parity and stage histograms with every score.",
-  "Know which gauges are dead, event-driven or redefined across versions; recompute per-chip throughput and hit rates from raw totals.",
-  "Keep a gain only if it exceeds the spread and survives a replicate or same-direction non-overlapping secondary metrics; record corrections explicitly."
- ],
- "open_directions": [
-  "node-to-node -9.3 % with identical argv: cause unknown; same-window A/B of the two nodes not run",
-  "AgentX gpu_hit 0.37-0.50 vs prefill log hit 0.963-0.966: open; llr7r prompt_total denominator +23 % not followed up",
-  "llr51 (+1.2 %, inside spread) replicate not run; JSON-override test in the non-default direction not run",
-  "inherited mitigation envs never A/B-tested; double /metrics render (ledger PR-2) not measured",
-  "noise band is per stack, operating point, acceptance mode and window: re-measure on a new model (garble-free-settings pair llr45 vs llr45r -10 %, still simulated acceptance; real acceptance never scored e2e)",
-  "if one-knob runs keep landing in the band: re-locate the binding stage (bottleneck-localization, matched-load-step-time), check the mix (score-anatomy, workload-characterization), revisit structure (tuning-flow)",
-  "before a costly run: grep / code-read that the knob engages and the metric is written (metrics_collector.py, metrics_reporter.py, Mooncake config.cpp, environ.py); search upstream issues/changelog; skip runs whose expected delta is below the band"
- ]
+  "node_id": "measurement-discipline",
+  "title": "Measurement discipline: is a delta real?",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/measurement-discipline/items/result/summary.json",
+    "prior_projection_sha256": "d06ace6d81a70a48304ebbc2cb87ed71d65758d1c825cd6128b7a9be0ab9879b",
+    "original_node_id": "measurement-discipline",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "warm-stack-protocol (child): e2g A2 vs A1, same-node P4D4 C40",
+      "value": 22114,
+      "reference": "e2g A1 19,640",
+      "delta_pct": 12.6,
+      "date": "2026-10-11",
+      "status": "method",
+      "note": "protocol effect, not a lever; see child",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr35 / llr35r C96",
+      "value": 47897,
+      "reference": "mean of 2",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "47,843 / 47,950, +-0.1 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr14 config x3 C80 (llr14 / llr14r / llr19)",
+      "value": 42689,
+      "reference": "mean of 3",
+      "delta_pct": null,
+      "date": "2026-10-25",
+      "status": "info",
+      "note": "43,043 / 42,366 / 42,659, -0.8..+0.8 %, 1.6 % pairwise",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr21 config x3 C80 (llr21 / llr21r / llr22)",
+      "value": 43399,
+      "reference": "mean of 3",
+      "delta_pct": null,
+      "date": "2026-10-25",
+      "status": "info",
+      "note": "42,983 / 43,716 / 43,497, about +-0.9 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "same-node v0.5.21 C56 A2 baseline on 3 nodes",
+      "value": 21289,
+      "reference": "mean of 3",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "21,814 / 21,538 / 20,516, -3.6..+2.5 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr2 = llr1 + decode mem 0.95, C80 (judge beyond score)",
+      "value": 35997,
+      "reference": "llr1 37,392",
+      "delta_pct": -3.7,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "qps +2.4 %, ISL -6.0 %, TTFT p90 6.51 vs 10.14 s; mix-driven, ambiguous",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate: aggregated v0.5.22 C48, same config on two nodes (second-hand)",
+      "value": 31931,
+      "reference": "33,098",
+      "delta_pct": -3.5,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "an earlier cross-day cross-image '+3.7 %' had the wrong sign",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C32 vs C40 (six variables changed)",
+      "value": 20711,
+      "reference": "C32 12,448",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "not attributable to concurrency or any single knob",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "same-config replicate spread of AgentX tok/s/chip on the best stack (the noise band that decides keep/reject)"
 }

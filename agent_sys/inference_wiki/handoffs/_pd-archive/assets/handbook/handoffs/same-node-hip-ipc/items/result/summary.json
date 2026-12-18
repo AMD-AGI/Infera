@@ -1,72 +1,27 @@
 {
   "node_id": "same-node-hip-ipc",
   "title": "Same-node KV over HIP IPC/XGMI and its unexplained slowness",
-  "parent": "kv-transfer",
-  "children": [],
-  "edges": [
-    "motivates:shape-same-vs-cross-node",
-    "related:same-node-colocation",
-    "related:samenode-pid-collision"
-  ],
-  "transferability": "[specific ROCm/Mooncake] knobs and numbers; [agnostic] method (verify the selected transport, bracket production slowness with production-geometry microbench, byte-exact interior-region test)",
-  "status": "open",
-  "evidence": "mixed",
-  "headline": {
-    "metric": "AgentX tok/s/chip, A2, same-node HIP/XGMI KV vs same config split cross-node over RDMA",
-    "reference": "same-node mean of 3 = 21,289 (20,516-21,814)",
-    "value": "cross-node G4 24,362 / 24,896 (g3x1 with extra prefill changes 25,376)",
-    "delta_pct": "+14.4 / +16.9 (+19.2 with OffloaderV2 G3); all confounded by node pair, decode NUMA placement and 4-7 % lower cross-node ISL",
-    "concurrency": 56,
-    "shape": "1P1D P4D4, TP4/DP4 DPA both legs, EAGLE 5/1/6 sim 3.61, OffloaderV2 G4K1, GTT HiCache 260 GB/rank"
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/same-node-hip-ipc/items/result/summary.json",
+    "prior_projection_sha256": "08ed0afebec216c552cc687305e2a84e9e4bbc89781d40c1de7f8bdad7de3f48",
+    "original_node_id": "same-node-hip-ipc",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
-  "runs": [
-    {"label": "idxf1a", "value": 21814, "reference": "same-node baseline replicate", "delta_pct": null, "date": "2026-10-21", "status": "reference", "note": "A2 C56; transfer_kv p50/p90 6.18/19.73 s; TTFT p50 13.80 s"},
-    {"label": "idxf1b", "value": 21538, "reference": "same-node baseline replicate", "delta_pct": null, "date": "2026-10-21", "status": "reference", "note": "A2 C56; transfer_kv 7.53/22.31 s; per call 2.62 GiB/s, queue wait mean 5.43 s (A1)"},
-    {"label": "idxf1c", "value": 20516, "reference": "same-node baseline replicate", "delta_pct": null, "date": "2026-10-21", "status": "reference", "note": "A2 C56; transfer_kv 7.39/22.60 s"},
-    {"label": "g4h1", "value": 21280, "reference": "21,289 same-node mean", "delta_pct": -0.04, "date": "2026-10-21", "status": "neutral", "note": "hipxfer shim run; clean-batch per-copy GPU rate median 4.89 GiB/s, wall/GPU-span median 1.00"},
-    {"label": "g4c1", "value": 23367, "reference": "different concurrency (C52)", "delta_pct": null, "date": "2026-10-21", "status": "info", "note": "same-node C52; transfer_kv p50 4.27 s"},
-    {"label": "g4x1", "value": 24362, "reference": "21,289 same-node mean", "delta_pct": 14.4, "date": "2026-10-21", "status": "kept", "note": "cross-node RDMA rail i<->i; transfer_kv 1.11/2.03 s; per call 20.1 GiB/s, wait 0.34 s; ISL 4-7 % lower"},
-    {"label": "g4x2", "value": 24896, "reference": "21,289 same-node mean", "delta_pct": 16.9, "date": "2026-10-21", "status": "kept", "note": "cross-node second run, same config; n=1 per run"},
-    {"label": "g3x1", "value": 25376, "reference": "21,289 same-node mean", "delta_pct": 19.2, "date": "2026-10-21", "status": "kept", "note": "cross-node + OffloaderV2 G3 (g4x2 with only the offload group changed): confounded"},
-    {"label": "R043 arm c (microbench)", "value": 11.0, "reference": "arm a 200.6 ms", "delta_pct": -94.5, "date": "2026-10-11", "status": "open", "note": "75 x 9 MiB peer copies under a 200 ms source kernel, high-priority streams; never run end to end"},
-    {"label": "R043 arm h (microbench)", "value": 13.4, "reference": "arm a 200.6 ms", "delta_pct": -93.3, "date": "2026-10-11", "status": "open", "note": "GPU_MAX_HW_QUEUES=16 + 8 streams, env-only; never run end to end"},
-    {"label": "Mooncake #4340 pair test", "value": null, "reference": "faae8dd4 misplaced interior region", "delta_pct": null, "date": "2026-10-10", "status": "fixed", "note": "interior region correct; production interior registrations = 0 (latent)"}
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-08",
+      "relationship": "mooncake-samenode-ipc",
+      "source_locator": "line:250 (kv-transfer-08)"
+    },
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-10",
+      "relationship": "mooncake-samenode-ipc",
+      "source_locator": "line:252 (kv-transfer-10)"
+    }
   ],
-  "knobs": [
-    "MC_TE_FILTERS=<non-existent device> (both legs) -> 0 HCAs -> HIP transport",
-    "MC_DISABLE_HIP unset (set -> hip priority 0 -> same-host RDMA, which moves nothing across ionic devices)",
-    "MC_USE_HIP_IPC default (=0 segfaults register_memory)",
-    "MOONCAKE_PROTOCOL default",
-    "HSA_ENABLE_IPC_MODE_LEGACY identical on both legs",
-    "Mooncake with PR #4340 on both legs",
-    "MC_HIP_STREAM_PRIORITY=high (local patch M02 / draft Mooncake #5005 only)",
-    "GPU_MAX_HW_QUEUES=16|40 + MC_HIP_NUM_STREAMS=8 (env-only variant)",
-    "MC_HIP_NUM_STREAMS / MC_HIP_NUM_EVENTS (default 64)",
-    "MC_LOG_LEVEL=TRACE (route trace)"
-  ],
-  "glm52_specific": [
-    "KV per request p50 4.8-5.4 GB re-sent every turn (whole-context KV under EAGLE)",
-    "call geometry 78 layer blocks x ~4.5 MiB = ~351 MiB per Mooncake call",
-    "MI355X + ionic NICs: same-host cross-device RDMA silently fails",
-    "Mooncake faae8dd4 (code-read): MC_DISABLE_HIP_TRANSPORT, MOONCAKE_DISABLE_HIP_DMABUF, MC_HIP_STREAM_PRIORITY are not read (build-dependent: the earlier v0.5.19-image binary did read MOONCAKE_DISABLE_HIP_DMABUF)",
-    "ROCm 7.2.0 CLR: GPU_MAX_HW_QUEUES default 4 normal-priority AQL queues shared by all streams"
-  ],
-  "open_directions": [
-    "Cause of ~4.9 GiB/s per copy in production vs 57-63 GB/s idle is open; no microbench with production geometry plus the full load mix; SDMA vs blit not measured",
-    "M02 high-priority copy streams and GPU_MAX_HW_QUEUES=16 + MC_HIP_NUM_STREAMS=8 are microbench-only; no end-to-end A/B",
-    "Same-node RDMA loopback with identical rails (MC_DISABLE_HIP=1, verified chosen=rdma) and interleaved GPU layout never run",
-    "Cross-node win confounded (node pair, NUMA, ISL 4-7 % lower, n=2); hashed-room sender shard +7.5 % same-node not adopted",
-    "Could flip (inference) with much less KV per request, a decode-bound regime, or copy streams not sharing HW queues with compute",
-    "If stalled: shape-same-vs-cross-node, rail-pinning, sender-queue-shard, shape-pd-ratio-instances, deployment-shape",
-    "Before a GPU run: code-read multi_transport.cpp / hip_transport.cpp / stream_pool.cpp and the SGLang sender queue; search Mooncake #4340 #3548 #5005; read transfer_kv, per-call GiB/s and queue wait; a short rocprofv3 kernel+copy trace of one prefill rank is the cheapest decisive step"
-  ],
-  "lessons": [
-    "Same-node PD is not automatically faster than cross-node: under load the intra-node peer-copy path had a 5.6-6.8x longer per-request transfer stage (transfer_kv p50) than cross-node RDMA; cause not established",
-    "Verify which transport the KV library actually picked (startup log census) before tuning NIC/rail knobs; the NIC may be bypassed",
-    "Check that every env knob exists in the loaded binary; misnamed knobs make results void",
-    "Bracket a production-only slowness with an idle microbench at production geometry plus separate-process loads; in-process Python load threads confound via the GIL",
-    "Transfer engines registering tensor views must export from the allocation base and carry the offset; test with an interior region byte-exactly, rc=0 is not correctness",
-    "On ROCm, copy streams share a small pool of normal-priority HW queues with compute; latency-critical copies can stall behind long kernels; high-priority or few streams avoid it (microbench)",
-    "Compare against a cross-node split of the same config before investing in the same-node copy path"
-  ]
+  "source_metric": "AgentX tok/s/chip, A2, same-node HIP/XGMI KV vs same config split cross-node over RDMA"
 }

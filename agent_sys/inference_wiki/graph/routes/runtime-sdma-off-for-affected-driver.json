@@ -15,14 +15,18 @@
     "title": "Work around affected driver weight-load or debug-agent failure",
     "action": "In the affected 6.16 node/engine regime, verify the recorded SDMA and debug-agent conditions against a healthy loading control.",
     "parameters": {
-      "source_candidates": [
-        "`HSA_ENABLE_SDMA=0` and ROCm debug agent off on amdgpu 6.16 nodes"
+      "qualified_settings": [
+        "`HSA_ENABLE_SDMA=0` and ROCm debug agent off on amdgpu 6.16 nodes."
+      ],
+      "qualified_experience_ids": [
+        "runtime-sdma-off-for-affected-driver-context-enablers-12"
       ]
     },
-    "mechanism": "A driver/runtime combination can hang weight loading or abort in the debugger. This workaround's scope is distinct from the Muse SDMA-on performance comparison.",
+    "mechanism": "The affected amdgpu 6.16 runtime combination required the tested startup workaround. Successful bring-up scope is driver-specific.",
     "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -57,31 +61,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:453 (context-enablers-12)",
-      "description": "fix: `HSA_ENABLE_SDMA=0` and ROCm debug agent off on amdgpu 6.16 nodes. unblocked: Weight-load hang and a debug-agent abort. evidence: E. transferability: [specific]. reference: `handoff:node-preflight`"
-    },
-    {
-      "path": "handoffs/glm-5-2/node-preflight/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by context-enablers-12"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:468 (context-measurement-confounds-06)",
-      "description": "setting: `NCCL_DEBUG=INFO` inherited; ROCm debug agent on. score_effect: ~24k log lines during graph capture; debug agent changed run behaviour. evidence: E. reference: `handoff:shell-harness-traps`, `handoff:node-preflight`"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-12",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "runtime-sdma-off-for-affected-driver-context-enablers-12",
       "score": 2,
-      "description": "Weight-load hang and a debug-agent abort",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Original verdict: E",
+      "description": "The affected driver workaround resolved the reproduced weight-loading and debug-agent failure. Scope: actual qualified runtime startup.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:453 (context-enablers-12)",
-        "description": "fix: `HSA_ENABLE_SDMA=0` and ROCm debug agent off on amdgpu 6.16 nodes. unblocked: Weight-load hang and a debug-agent abort. evidence: E. transferability: [specific]. reference: `handoff:node-preflight`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-12",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

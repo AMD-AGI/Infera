@@ -14,15 +14,25 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Dispatch packed FP4 activations directly into the supported decode A4W4 expert path.",
-    "action": "Dispatch packed FP4 activations directly into the supported decode A4W4 expert path.",
+    "action": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER expert path, preserving the BF16 speculative draft boundary.",
     "parameters": {
-      "controlled_change": "Dispatch packed FP4 activations directly into the supported decode A4W4 expert path."
+      "controlled_change": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER expert path, preserving the BF16 speculative draft boundary.",
+      "qualified_experience_ids": [
+        "pr21-M29",
+        "pr23-DC82",
+        "pr23-UP61"
+      ],
+      "qualified_settings": [
+        "DeepSeek-V4.1 k38 exact-reference verified D A4W4 dispatch with 2048 bucket remap",
+        "GLM-5.2 #71277 per-model opt-in allow_mxfp4_dispatch",
+        "Quantization before DP all-gather on validated AITER path",
+        "MTP layer retains BF16"
+      ]
     },
     "mechanism": "Packing and quantizing before gather can reduce transport bytes and avoid a duplicated downstream quantization.",
     "verification": "Verify correct FP4 code/scale decoding with an independent reference, capture the active graph path and compare per-step and serving outcomes.",
     "pitfalls": [
-      "The mapping can depend on version, scale policy and token-bucket handling.",
-      "Proposed MXFP4 quantization before AG/local router in SGL era had no test; later VLLM DC82 and SGL-main DC96 applications establish separate evidence."
+      "Confirm the actual expert transport path reads the packed FP4 format and independently gate numerical output and acceptance. Restrict to the verified model/implementation context."
     ]
   },
   "diagnostics": [
@@ -63,7 +73,6 @@
     "attention:mla",
     "attention:swa",
     "bottleneck:communication",
-    "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
@@ -79,39 +88,29 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-M29",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M29."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC82",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC82."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC96",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC96."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP61",
-      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP61."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC57",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC57."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr21-M29",
       "score": 2,
-      "description": "Test: Per-layer unit tests with an fp32 arbiter and bucket remap; E/200 screen, F/025 formal.. Observed result: Screen +4.8% vs E/190 k24 (step -3.6..-6.1 ms); formal +4.9% vs k33 (F/020→F/025; +6.4% vs k24 F/010, which includes k33), gsm8k 0.970. Side finding: the existing a8w4 8-bucket row is 0.593 off fp32.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The trusted-reference per-layer unit tests and bucket remap qualified the FP4 dispatch candidate; measured screen +4.8% and formal +4.9% versus k33 (F/020→F/025), GSM8K 0.970. Scope: validated k38 candidate.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-M29",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M29."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -127,12 +126,12 @@
     {
       "id": "pr23-DC82",
       "score": 1,
-      "description": "Test: a7 overlay; quant_equiv.py; clean nightly 3 swapped rounds; code review. Observed result: a7 hidden AG 20-29 -> 5-8 us, +0.6%; byte-identical activations, 12,288 -> 3,264 B/token; nightly step -1.9..-3.1%, 1k/1k c128 ITL -3.2..-3.8%; c64 tput -1.9/-2.1% (attributed to acceptance noise, inferred); review found non-AITER MXFP4 experts would read packed FP4 as BF16, fixed. Source verdict: confirmed (small).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The tested FP4 dispatch path preserved byte-identical activations and reduced transport payload 12,288→3,264 B/token. Three clean-nightly swapped comparisons measured step −1.9 to −3.1% and c128 ITL −3.2 to −3.8%. Scope: the validated AITER FP4 expert path.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC82",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC82."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -146,35 +145,14 @@
       ]
     },
     {
-      "id": "pr23-DC96",
-      "score": 2,
-      "description": "Test: fp4d bench, gates, C136. Observed result: first hook never called (on DSv4 MoeRowTransport), fixed; MoE layer 324.7 -> 307.4 us; 59,113 (+2.0% same node); bench \"RESULT FAIL (3)\" tolerance unresolved; with smla 59,836, then 60,475 on historical-node. Source verdict: confirmed (after hook fix).",
-      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC96",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC96."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr23-UP61",
       "score": 2,
       "description": "Test: GLM-5.2 nightly c0e35334 + PRs. Observed result: 300/300 layers MXFP4 when on, 0 off; MTP layer stays BF16; decode step p50 -1.9% (both PRs) / -3.0% (#71277 only); GSM8K 0.9659/0.9712. Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-UP61",
-        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP61."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

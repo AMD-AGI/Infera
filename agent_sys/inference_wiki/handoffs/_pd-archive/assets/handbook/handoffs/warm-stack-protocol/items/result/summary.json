@@ -1,185 +1,116 @@
 {
- "node_id": "warm-stack-protocol",
- "title": "Fresh vs warm stack protocol (A1 fresh, flush, A2 scored)",
- "parent": "measurement-discipline",
- "children": [],
- "inline_subnodes": [],
- "inline_subitems": [
-  "a1-a2-pair-table",
-  "gap-a-cross-stream-stall",
-  "ruled-out-causes",
-  "time-of-day-wrong-turn",
-  "flush-cache-handling",
-  "client-only-reruns-stack-position",
-  "a1-only-fast-rounds",
-  "inferencex-redeploy-rule",
-  "window-1800-vs-3600"
- ],
- "edges": [
-  "related:prefill-mtp-seed"
- ],
- "transferability": "[agnostic] (protocol and variance check); candidate cause [arch:MTP under PD] (second-hand, not verified for our runs)",
- "status": "method",
- "evidence": "mixed",
- "headline": {
-  "metric": "AgentX tok/s/chip, same stack, 2nd run after /flush_cache vs 1st run on a fresh stack",
-  "reference": "e2g A1 (fresh) 19,640",
-  "value": 22114,
-  "delta_pct": 12.6,
-  "concurrency": 40,
-  "shape": "same-node 1P1D P4D4 (prefill TP4/DPA4, decode TP4/DPA4), SGLang v0.5.21-based image, EAGLE 5/1/6, simulated acceptance 3.61, 3600 s"
- },
- "runs": [
-  {
-   "label": "e2g A2 vs e2g A1 (same stack, warm after flush vs fresh), same-node P4D4 C40",
-   "value": 22114,
-   "reference": "e2g A1 19,640",
-   "delta_pct": 12.6,
-   "date": "2026-10-11",
-   "status": "kept",
-   "note": "protocol effect, not a lever; TPOT 12.1 vs 14.3 ms"
+  "node_id": "warm-stack-protocol",
+  "title": "Fresh vs warm stack protocol (A1 fresh, flush, A2 scored)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/warm-stack-protocol/items/result/summary.json",
+    "prior_projection_sha256": "462c422f8d1ce6f2b277259fcae251c2bc449bf409879203f501ee1d83688fd5",
+    "original_node_id": "warm-stack-protocol",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
-  {
-   "label": "e2i R2 vs R1 (decode debug agent on)",
-   "value": 21921,
-   "reference": "e2i R1 20,371",
-   "delta_pct": 7.6,
-   "date": "2026-10-11",
-   "status": "info",
-   "note": "debug agent did not remove the fresh penalty"
-  },
-  {
-   "label": "e2j R2 vs R1 (host-variant + graph bs 1..16)",
-   "value": 21681,
-   "reference": "e2j R1 19,335",
-   "delta_pct": 12.1,
-   "date": "2026-10-12",
-   "status": "info",
-   "note": "levers gave no measurable warm gain"
-  },
-  {
-   "label": "warm mean of 4 (22,114 / 21,921 / 21,696 / 21,681)",
-   "value": 21853,
-   "reference": "v0.5.19 fresh reference 21,032",
-   "delta_pct": 3.9,
-   "date": "2026-10-12",
-   "status": "info",
-   "note": "spread -0.8..+1.2 %; teammate comparison"
-  },
-  {
-   "label": "e2g A1 (fresh, v0.5.21 target config) vs v0.5.19 fresh reference",
-   "value": 19640,
-   "reference": "21,032",
-   "delta_pct": -6.6,
-   "date": "2026-10-11",
-   "status": "info",
-   "note": "fresh vs fresh: the '22,114 gain' was protocol"
-  },
-  {
-   "label": "e1c (fresh, relaxed config) vs v0.5.19 fresh reference",
-   "value": 21049,
-   "reference": "21,032",
-   "delta_pct": 0.1,
-   "date": "2026-10-10..11",
-   "status": "info",
-   "note": "image change alone gave no gain fresh-vs-fresh"
-  },
-  {
-   "label": "e2d fresh exception (index_share TRUE + seed guard + debug agent)",
-   "value": 21383,
-   "reference": "v0.5.19 21,032",
-   "delta_pct": 1.7,
-   "date": "2026-10-10..11",
-   "status": "info",
-   "note": "only fresh run without the penalty; cause not established"
-  },
-  {
-   "label": "same-node A1->A2 pairs, 10-11..10-21",
-   "value": null,
-   "reference": "A1 of the same stack",
-   "delta_pct": null,
-   "date": "2026-10-11..21",
-   "status": "info",
-   "note": "27 of 29 pairs A2 > A1, range -3.6 % (idxf1c) .. +13.4 % (hc50); A2 < A1 also pc48e -0.8 %; pairs from the pack-up summary tables checked, not exhaustive"
-  },
-  {
-   "label": "cross-node A1->A2 pairs g4x1 / g4x2 / g3x1, C56",
-   "value": 25376,
-   "reference": "g3x1 A1 25,524",
-   "delta_pct": -0.6,
-   "date": "2026-10-21",
-   "status": "info",
-   "note": "mixed order: -2.5 %, +2.0 %, -0.6 %"
-  },
-  {
-   "label": "llr37 x3 fresh A1-only, C104 (best stack)",
-   "value": 48204,
-   "reference": "mean of 3",
-   "delta_pct": null,
-   "date": "2026-10-28",
-   "status": "info",
-   "note": "48,713 / 48,103 / 47,795, spread +-1 %; stacks carry prefill MTP"
-  },
-  {
-   "label": "llr35 / llr35r fresh A1-only, C96",
-   "value": 47897,
-   "reference": "mean of 2",
-   "delta_pct": null,
-   "date": "2026-10-27",
-   "status": "info",
-   "note": "47,843 / 47,950, spread +-0.1 %"
-  },
-  {
-   "label": "teammate: same decode round 1 vs round 2, no prefill MTP (second-hand)",
-   "value": 33793,
-   "reference": "round 2 34,862",
-   "delta_pct": -3.1,
-   "date": "2026-10-21",
-   "status": "info",
-   "note": "with prefill MTP fresh round 34,582 (-0.8 % vs warm; different node pair, node spread about +-1.5 %, includes prefill MTP cost)"
-  },
-  {
-   "label": "teammate: first 1800 s vs full 3600 s of one run (second-hand)",
-   "value": 32485,
-   "reference": "34,635",
-   "delta_pct": -6.2,
-   "date": "2026-10-21",
-   "status": "info",
-   "note": "second run -6.5 %; p90 interactivity unchanged"
-  }
- ],
- "knobs": [
-  "POST /flush_cache: decode first, then prefill; prefill 400 while requests pending -> retry every 10 s up to 60 times",
-  "AgentX: --scenario inferencex-agentx-mvp --benchmark-duration 3600 --warmup-requests-per-lane 10 --random-seed 42 --use-server-token-count",
-  "score = request_metrics.throughput.per_gpu.total_tput_tps (PD: total / all GPUs)",
-  "cold check after flush: first 'Prefill batch' lines show '#cached-token: 0'",
-  "candidate decode env levers for the cross-stream stall (never run): GPU_MAX_HW_QUEUES=1|2|16, ROC_CPU_WAIT_FOR_SIGNAL=0, HSA_ENABLE_INTERRUPT=0",
-  "SGLANG_LOG_DECODE_SEQ_LENS=1 (our DCP branch) when a client-only rerun must combine variables"
- ],
- "glm52_specific": [
-  "the size of the cold penalty (+7-12 % decode step, 19.3-20.4k vs 21.7-22.1k at C40)",
-  "gap A 8.5-10 ms/step on gfx950 HWS with 4 compute HW queues per decode process",
-  "e2d (index_share TRUE) had no fresh penalty",
-  "cross-node pairs showed no consistent A1/A2 order",
-  "the teammate's k_scatter tie slowdown on zero draft K (DSA draft indexer)"
- ],
- "lessons": [
-  "Measure the run-order effect of the full stack (fresh A1, flush, A2, restart, A1) before the first A/B.",
-  "Fix one protocol per campaign and label every number with run position since restart, window, concurrency and node.",
-  "Never compare a warm number with a fresh one, A2 with A3, or 1800 s with 3600 s windows.",
-  "A state effect that survives cache flush but resets on restart lives in process state (pools, allocator, draft KV); look for it rather than tuning around it.",
-  "Leaderboard AgentX redeploys per concurrency point and scores the cold state: remove the cold penalty (e.g. prefill MTP) and quote fresh numbers.",
-  "Rule out external factors (clocks, power, NUMA, JIT, I/O, time of day) with recorded telemetry before chasing engine internals; lower power at equal load means idle gaps.",
-  "Client-only variables (concurrency) can share a live stack; server-side variables cannot.",
-  "Once A1 ~= A2, run fresh single runs to steer and replicate only the best candidates."
- ],
- "open_directions": [
-  "mechanism of the e2-series cold penalty open; warm kineto trace never taken",
-  "decode env levers GPU_MAX_HW_QUEUES=1|2|16, ROC_CPU_WAIT_FOR_SIGNAL=0, HSA_ENABLE_INTERRUPT=0 prepared, never run",
-  "why e2d (index_share TRUE) had no fresh penalty is unexplained",
-  "no A1/A2 pair on the prefill-MTP 4+4 stacks; 'penalty gone' is an inference from +-1 % replicates",
-  "may not appear without speculative decoding, with a seeded prefill, off-ROCm, or when decode is not binding (inference)",
-  "if it stalls: prefill-mtp-seed, noise-replicates, matched-load-step-time, bottleneck-localization, kernel-profiling-graphs",
-  "before a GPU run: read verify-prep seq_lens.max().item() sync, forward_stream.wait_stream(schedule_stream), draft KV init under PD; bin existing fresh/warm step times at matched load"
- ]
+  "runs": [
+    {
+      "label": "e2i R2 vs R1 (decode debug agent on)",
+      "value": 21921,
+      "reference": "e2i R1 20,371",
+      "delta_pct": 7.6,
+      "date": "2026-10-11",
+      "status": "info",
+      "note": "debug agent did not remove the fresh penalty",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e2j R2 vs R1 (host-variant + graph bs 1..16)",
+      "value": 21681,
+      "reference": "e2j R1 19,335",
+      "delta_pct": 12.1,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "levers gave no measurable warm gain",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "warm mean of 4 (22,114 / 21,921 / 21,696 / 21,681)",
+      "value": 21853,
+      "reference": "v0.5.19 fresh reference 21,032",
+      "delta_pct": 3.9,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "spread -0.8..+1.2 %; teammate comparison",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e2g A1 (fresh, v0.5.21 target config) vs v0.5.19 fresh reference",
+      "value": 19640,
+      "reference": "21,032",
+      "delta_pct": -6.6,
+      "date": "2026-10-11",
+      "status": "info",
+      "note": "fresh vs fresh: the '22,114 gain' was protocol",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e2d fresh exception (index_share TRUE + seed guard + debug agent)",
+      "value": 21383,
+      "reference": "v0.5.19 21,032",
+      "delta_pct": 1.7,
+      "date": "2026-10-10..11",
+      "status": "info",
+      "note": "only fresh run without the penalty; cause not established",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "same-node A1->A2 pairs, 10-11..10-21",
+      "value": null,
+      "reference": "A1 of the same stack",
+      "delta_pct": null,
+      "date": "2026-10-11..21",
+      "status": "info",
+      "note": "27 of 29 pairs A2 > A1, range -3.6 % (idxf1c) .. +13.4 % (hc50); A2 < A1 also pc48e -0.8 %; pairs from the pack-up summary tables checked, not exhaustive",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "cross-node A1->A2 pairs g4x1 / g4x2 / g3x1, C56",
+      "value": 25376,
+      "reference": "g3x1 A1 25,524",
+      "delta_pct": -0.6,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "mixed order: -2.5 %, +2.0 %, -0.6 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr35 / llr35r fresh A1-only, C96",
+      "value": 47897,
+      "reference": "mean of 2",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "47,843 / 47,950, spread +-0.1 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate: same decode round 1 vs round 2, no prefill MTP (second-hand)",
+      "value": 33793,
+      "reference": "round 2 34,862",
+      "delta_pct": -3.1,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "with prefill MTP fresh round 34,582 (-0.8 % vs warm; different node pair, node spread about +-1.5 %, includes prefill MTP cost)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate: first 1800 s vs full 3600 s of one run (second-hand)",
+      "value": 32485,
+      "reference": "34,635",
+      "delta_pct": -6.2,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "second run -6.5 %; p90 interactivity unchanged",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip, same stack, 2nd run after /flush_cache vs 1st run on a fresh stack"
 }

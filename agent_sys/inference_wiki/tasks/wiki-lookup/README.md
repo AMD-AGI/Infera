@@ -41,10 +41,11 @@ supporting diagnostics are established in the actual deployment.
 
 ## Examples and handoffs
 
-**Simple tool**. Lookup commands report links to existing evidence. The
-[GLM-5.2 case study](../../handoffs/glm-5-2/glm52-case-study/README.md) and
-[DeepSeek C320 workflow](../../workflows/dsv41-c320-decode-kernels/README.md)
-are representative entry points.
+
+
+
+
+**Simple tool**. Resolve the current [Graph](../../graph/README.md) and [qualified Handoff catalog](../../handoffs/INDEX.md).
 
 ## Similar tasks
 

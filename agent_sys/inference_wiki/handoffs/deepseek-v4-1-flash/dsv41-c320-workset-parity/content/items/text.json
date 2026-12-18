@@ -20,7 +20,7 @@
       ]
     },
     "S": {
-      "gap": "no served profile in running 1-20 (the calibrated window ran at bs 36-38/rank); tool2 (balanced routing) and tool3 (model router on random ids) disagree on MoE at B8, 11.05 vs 7.94 ms (HOT_OPS.md sec. 6), so served bin-S MoE cost is a range 7.9-11.1 ms until a bin-S served profile is taken",
+      "gap": "A paired served profile remains required for these buckets.",
       "qualified_buckets": [],
       "tool3_delta_pct": {},
       "unmeasured_buckets": [
@@ -1371,5 +1371,6 @@
     "isl_cap": 300117,
     "osl_cap": 2198
   },
-  "status": "partial"
+  "status": "partial",
+  "publication_scope": "Measured parity qualified only for the B40 graph bucket."
 }

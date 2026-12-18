@@ -1,5 +1,4 @@
 # Call-site top-k guard (diagnostic pattern, not a fix)
-
 The guard that finally caught the bad call (v2/v3 of a kit-local mount over the `sgl_kernel` top-k Python wrapper).
 Shown as a pattern; env/log names are renamed to neutral ones here (`TOPK_GUARD`, `SKGUARD`).
 
@@ -37,7 +36,6 @@ def _guard(fn_name, score, lengths, row_starts):
             return torch.minimum(lengths, width - row_starts.to(lengths.dtype)).clamp_min(0)
         return lengths.clamp(0, width)
     return lengths
-
 # in each wrapper, before the op:
 lengths = _guard("fast_topk_transform_fused", score, lengths, row_starts)
 ```

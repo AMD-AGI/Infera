@@ -15,14 +15,18 @@
     "title": "Initialize attention backend on idle speculative batches",
     "action": "Check the documented idle-batch initialization fix before enabling MTP index sharing.",
     "parameters": {
-      "source_candidates": [
-        "Idle-batch attention-backend init (sglang PR #45483; upstream #45156)"
+      "qualified_settings": [
+        "Idle-batch attention-backend init (sglang PR #45483; upstream #45156)."
+      ],
+      "qualified_experience_ids": [
+        "mtp-index-share-idle-backend-context-enablers-04"
       ]
     },
     "mechanism": "Initialize the backend state required by an idle speculative iteration so index-share does not access invalid memory.",
     "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
     "pitfalls": [
-      "An historical three-node no-fault check supports the tested runtime scope. Native output qualification remains relevant."
+      "An historical three-node no-fault check supports the tested runtime scope. Native output qualification remains relevant.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -58,14 +62,9 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:445 (context-enablers-04)",
-      "description": "fix: Idle-batch attention-backend init (sglang PR #45483; upstream #45156). unblocked: `index_share_for_mtp_iteration=true` without decode faults. evidence: E. transferability: [arch:DSA+MTP]. reference: `handoff:index-share-maf`"
-    },
-    {
-      "path": "handoffs/glm-5-2/index-share-maf/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by context-enablers-04"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-04",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
@@ -73,11 +72,11 @@
       "id": "mtp-index-share-idle-backend-context-enablers-04",
       "score": 2,
       "description": "`index_share_for_mtp_iteration=true` without decode faults",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [arch:DSA+MTP]. Original verdict: E",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [arch:DSA+MTP]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:445 (context-enablers-04)",
-        "description": "fix: Idle-batch attention-backend init (sglang PR #45483; upstream #45156). unblocked: `index_share_for_mtp_iteration=true` without decode faults. evidence: E. transferability: [arch:DSA+MTP]. reference: `handoff:index-share-maf`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-04",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

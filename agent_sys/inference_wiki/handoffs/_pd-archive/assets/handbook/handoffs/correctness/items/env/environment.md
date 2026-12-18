@@ -20,7 +20,6 @@ they map onto the sets below. Child handoffs carry the exact per-run environment
 | 2026-09-18 .. 09-23 | `${IMAGE}` = SGLang `0.5.19.dev20260917+ga9fb1c3238`-based ROCm image + DSA patch set | custom-AR garble bisect R01-R07, first real-acceptance run, P4D4/P8D8 sweeps, index_share workaround |
 | 2026-10-09 .. 10-22 | `${IMAGE}` = SGLang v0.5.21-based (`0.5.21.dev20261008+g11b1fb21de`; sglang HEAD `9f5d8712` + image-local diff) + runtime overlays | index_share MAF localization and fix, prefill MAF R005, x128p errors |
 | 2026-10-21 .. 10-23 | SGLang v0.5.22-based overlay `93034eba91` on a ROCm image with a Mooncake port (adopted DCP kit) | DP2 x DCP2 padding bugs, cancel-hang fix `c4eda0343e`, debug-agent abort, DP2 x DCP2 graph-mode garble |
-| 2026-10-23 .. 10-28 | `${IMAGE}` = SGLang `0.5.22.dev20261018+g8dee3f6bdb`-based ROCm image + local patches (teammate 4+4 kit) | best-stack garble, overlap-off price runs llr44-llr48 |
 | teammate runs | SGLang v0.5.19 / v0.5.20 / v0.5.22 upstream images and v0.5.21 / v0.5.22-based images | aggregated custom-AR root cause, QuickReduce hang, JIT grouped top-k gate, prefill MAF rate |
 
 ## Diagnostics

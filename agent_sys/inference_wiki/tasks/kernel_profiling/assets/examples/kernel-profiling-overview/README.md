@@ -1,53 +1,30 @@
 # Kernel profiling overview: where to profile (bench vs live), graph-mode attribution via an eager twin, per-phase split, communication share, and what each ROCm profiler can see — decision guide and index
 
-**Tags** `scope:di` `goal:max-tput` `kind:handoff` `stage:d` `bottleneck:kernel` `method:profiling` `model:glm-5-2` `engine:sglang` `hardware:mi355x`
+Completed diagnostic/reproduction procedure and selected observed outputs.
 
-**Source** Infera Knowledge handoff `kernel-profiling-overview` from the original `kernel_profiling` task package (draft, historical).
+What this is: the parent node of the `kernel_profiling` task package. It does not report one new profile; it gives the **method** for profiling a new model's decode (and prefill) at kernel/operator level on ROCm, a **decision guide** (which tool and profiler answers which question), a **comparison table** of the instruments and of what each can and cannot see under HIP graphs, and an **index** of the GLM-5.2 profiling instances and decode-bench sweeps written as child handoffs. Read a child for the full commands and numbers; this page only carries what is needed to choose between them and to read their results correctly.
 
-## Purpose
+Audience: an engineer or an AI agent who must produce, for a NEW model, the ranked kernel/operator table that feeds operator extraction (handoff:workset-glm52-decode), KernelForge campaigns (handoff:kf-campaign-moe-mxfp4 and siblings) and GEMM retune (handoff:gemm-retune-decode).
 
-What this is: the parent node of the `kernel_profiling` task package. It does not report one new profile; it gives
-the **method** for profiling a new model's decode (and prefill) at kernel/operator level on ROCm, a **decision guide**
-(which tool and profiler answers which question), a **comparison table** of the instruments and of what each can and
-cannot see under HIP graphs, and an **index** of the GLM-5.2 profiling instances and decode-bench sweeps written as
-child handoffs. Read a child for the full commands and numbers; this page only carries what is needed to choose
-between them and to read their results correctly.
+Transferability: [agnostic] for the decision guide, the attribution method (time from graph ON, identity/shapes from an eager twin, per-launch kernel counting) and the traps; [arch:MTP] for the draft / target-verify / draft-extend phase split; [arch:DSA|MLA|MoE] for the GLM-5.2 op categories; [specific] for every GLM-5.2 number (priors, not rules).
 
-Audience: an engineer or an AI agent who must produce, for a NEW model, the ranked kernel/operator table that feeds
-operator extraction (handoff:workset-glm52-decode), KernelForge campaigns (handoff:kf-campaign-moe-mxfp4 and siblings)
-and GEMM retune (handoff:gemm-retune-decode).
+## Source and conditions
 
-Transferability: [agnostic] for the decision guide, the attribution method (time from graph ON, identity/shapes from
-an eager twin, per-launch kernel counting) and the traps; [arch:MTP] for the draft / target-verify / draft-extend
-phase split; [arch:DSA|MLA|MoE] for the GLM-5.2 op categories; [specific] for every GLM-5.2 number (priors, not rules).
+Original recorded handoff: `kernel-profiling-overview`. The selected records are in [summary.json](items/result/summary.json). The source locator and digest identify the prior evidence projection.
 
-Takeaway for a new model, in one paragraph: decide first **where** the question lives — kernel cost at a fixed
-batch and context belongs to an offline bench (minutes per point, exact shapes, deterministic gates), while "what
-does the serving stack spend per step under real load" belongs to the live server (expensive, perturbing, and on
-this ROCm stack partly blind inside HIP graphs). In both places, **time comes from graph-ON runs (kernel rows only),
-identity and shapes from a graph-OFF (eager) twin at the same batch and context, joined on (phase, kernel name)**;
-eager time is never a cost model (verify 1.56x slower eager on GLM-5.2). Before reading any share, **count kernels per
-`hipGraphLaunch`**: GLM-5.2 had a whole phase missing from traces in both the offline bench (draft-decode graph) and
-the live server (target-verify graph, 0 kernel records for the whole campaign until a teammate profiled with
-`DEBUG_CLR_GRAPH_PACKET_CAPTURE=0`, second-hand). Measure the live batch distribution and profile at it, report the
-communication share as its own line (it is not a kernel a kernel optimizer can take), and never quote a profiled run
-as throughput (-6.6 % on the one live replicate that was scored).
+- [Recorded environment](items/env/environment.md)
+- [Recorded procedure](items/command)
 
-## Tree position
+## Selected measured result
 
-- Parent: none inside this package (top node of `kernel_profiling`); in the PD-AgentX tree it hangs under
-  pdx:kernels and uses pdx:tools / pdx:decode-step-anatomy.
-- Child handoffs, profiles (`kernel_profile`): handoff:profile-ep8-c256-decode, handoff:profile-pr51-50-54-c256,
-  handoff:profile-decode-side-prefill-shapes, handoff:profile-e2e-live-server.
-- Child handoffs, sweeps (`decode_bench_sweep`): handoff:sweep-tp4-ep4-dpa, handoff:sweep-tp4-noep-dpa,
-  handoff:sweep-tp4-highconc-ep, handoff:sweep-tp8-ep8-vs-ep1, handoff:sweep-isl-300k-fraction-c64,
-  handoff:sweep-isl-500k-fraction-c48, handoff:sweep-heterogeneous-isl-batch.
-- Sub-items covered inline: decision guide; instrument comparison; ROCm profiler visibility; per-phase split;
-  communication share; validity gates.
-- Cross-links: `uses -> decode-bench-tools-overview` (tool selection), `feeds -> workset-glm52-decode`,
-  `feeds -> gemm-retune-decode`, `feeds -> kf-overlay-integration`.
+| Recorded label | Observation | Recorded reference |
+| --- | --- | --- |
+| eager vs graph-ON verify | 51,738.2 us/iter | 33,079.6 us/iter |
+| graph OFF vs ON wall, C256 EP8 | 135.306 ms | 95.070 ms |
+| profiling beside another job: DP all-gather | 62,159.6 us/iter | 4,386.1 us/iter alone |
+| packet capture off, live verify kernels per step (teammate) | 1,937 (40/40 steps) | 0 with defaults |
 
-## How to run
+## Procedure
 
 The commands with placeholders are in `items/command` (a decision-guide script: cheap reads, visibility checks, the
 graph-ON / eager-twin pair, the live window). The traps are in `items/watchout`.
@@ -64,7 +41,7 @@ graph-ON / eager-twin pair, the live window). The traps are in `items/watchout`.
 | How does step cost scale with C, layout, ISL mix? | offline bench sweeps | the seven sweep children (table in Result) | throughput-level, not kernel-level |
 | What does the real serving stack spend per step under load (scheduler, graphs, MTP, comm)? | live server, collection-only run | SGLang `POST /start_profile` window (handoff:profile-e2e-live-server) | the only place host syncs, idle gaps and real batch mix show |
 | Serving-stack decode capacity at exact ISL/OSL/C without prefill noise | fake-input decode server | handoff:tool-fake-input-decode | real scheduler + graphs; never kernel-profiled in our work |
-| Which GEMM shapes fall back to untuned configs at the operating point? | live log grep | aiter `not found tuned config` harvest (handoff:gemm-retune-decode, handoff:gemm-retune-prefill-bucketed) | a log is already a shape profile |
+| Which GEMM shapes fall back to untuned configs at the operating point? | live log grep | aiter `not found tuned config` harvest (handoff:gemm-retune-decode) | a log is already a shape profile |
 | Which kernel actually ran (backend, overlay)? | logs of the profiled run | backend engagement / decline lines, graph replay counters (handoff:kf-overlay-integration) | a flag accepted is not a backend that ran |
 
 Rule of thumb from the GLM-5.2 work: localize with cheap counters first, then instrument a boundary, then pay for a
@@ -147,163 +124,6 @@ distribution (see "Operating point" in Watch out).
 - Prefer an offline graph-ON table at the **live batch** over a live trace with an invisible phase; prefer a live
   trace with all graphs visible over any offline table.
 
-## Result
+## Applicability
 
-All numbers below are copied from the child handoffs and their sources; status and evidence class per row. GLM-5.2
-throughput numbers used simulated MTP acceptance (speed only, never correctness).
-
-### Profiling instances (children)
-
-| child | where / tool | operating point | phase split | communication share | top items | invisible / caveat | status, evidence |
-|---|---|---|---|---|---|---|---|
-| handoff:profile-ep8-c256-decode | in-process bench, torch.profiler + DeviceTimer, graph ON + OFF twin | TP8 / EP8 / DPA, C=256, ISL 70k / OSL 10k, rank 0, iterations 1384-1394 | target_verify 90.1 %, eagle_draft 6.0 %, eagle_draft_extend 4.0 % | 23.6 % (`ncclDevKernel_Generic_1` 12.8 % + cross-device reduce 8.5 % + allgather 2.3 %) | DSA sparse attention (`main_kernel`) 24.4 %; categories attention 31.0 / comm 23.6 / MoE 14.2 / dense GEMM 8.0 % | GPU-bound: 97.7 % of wall inside DeviceTimer; graph OFF wall +42.3 % with kernel time -2.4 % | info, experiment |
-| handoff:profile-pr51-50-54-c256 | same bench, graph ON, ABBA n=3 | TP8 / EP1 / DPA, C=256 | target_verify 91.16 %, draft 4.95 %, draft_extend 3.90 % | cross-device reduce 16.64 % + allgather 2.33 % (RCCL generic gone at EP1) | `main_kernel` 25.18 %; fork PR #51 -0.96 % TPOT (95 % CI [0.49, 1.43] %); #50 ceiling 0.31 %; #54 aborts at capture | requested `flydsl` actually ran TileLang | method, experiment |
-| handoff:profile-decode-side-prefill-shapes | ported bench + shape recorder, graph ON time joined with eager shapes | PD decode leg TP4 / attn-DP4 / EP1, B=4/rank, ISL 110K | TARGET_VERIFY 33.1 ms/iter; DRAFT_EXTEND_V2 1.52 ms/iter | RCCL all-gather / reduce-scatter 13.4 % of verify (158 calls) | MoE gemm1 a4w4 20.6 %, sparse-MLA split-K 12.4 %, MoE gemm2 10.0 %, o_proj 8.4 % | draft-decode graph 0 kernels in graph-ON traces; eager verify 1.56x slower | method, experiment |
-| handoff:profile-e2e-live-server | live PD server, `/start_profile`, py-spy, probes, boundary timers | 4+4 PD, decode TP4/DPA4 + MTP, C80-C104 | live step p50 50.93 ms: verify <= 42.3, draft 4.12, draft_extend 2.21, idle ~0.86 ms (leader, verify interior invisible); teammate C104 with packet capture off: 55.6 ms step | teammate: comm 8.0 ms (14 %) of a 55.6 ms step (second-hand); DCP4 verify RCCL 17.8 ms of 70.6 ms (25.2 %) | teammate: verify MoE GEMM 17.0 ms (31 %), dense GEMM 8.0, sparse MLA 7.0, indexer 3.6 ms | verify graph 0 records with defaults; profiled replicate -6.6 % (38,935 vs 41,679) | method, mixed |
-
-The operator workset built from these profiles reports communication separately: 13.7 % at bs 4 and 17.1 %
-distribution-weighted (handoff:workset-glm52-decode); no kernel definition recovers it.
-
-### Graph-visibility observations (they disagree; keep both)
-
-| where | graph | kernels recorded | setting | evidence |
-|---|---|---|---|---|
-| model-free probe | 3-kernel graph (linearity / `max_streams` not read off the system; capture engagement unknown), 20 replays | 7 entries per replay set, 15/15 identical (19 of 20 gemm replays counted) | flag unset / 0 / 1, queues 4 | experiment |
-| offline bench (EP1 C256; decode-side stack) | target verify, draft_extend | visible | defaults | experiment |
-| offline bench | draft decode | 0 (1580 vs 1660 `main_kernel`) | defaults | experiment |
-| live server (leader, C80 replicate) | target verify | 0 on all ranks | defaults | experiment |
-| live server (teammate 10-30 07:04) | draft / verify / draft_extend | 94 / 0 / 57-58 per step, 40 steps, 4 ranks | defaults | second-hand |
-| live server (teammate 10-30 16:40) | target verify | 1,937 per step, 40/40 steps | `DEBUG_CLR_GRAPH_PACKET_CAPTURE=0` | second-hand |
-| live DCP4 decode (leader) | target verify | 1 of 20 launches carried kernels | defaults | experiment |
-
-Mechanism of the per-graph difference: not established. The teammate's reading (second-hand, citing
-ROCm/rocm-systems #13882 / #14586 and a public SGLang-on-ROCm PR that went from 1/127 to 128/128 graph launches with
-records): with packet capture on, roctracer emits kernel records for only some replays. Our CLR source read covers only
-the flag's parser and the `max_streams_ == 1` precondition. The offline decode-bench README rule "Do not set
-`DEBUG_CLR_GRAPH_PACKET_CAPTURE`" was derived from the probe at default queues, where it is not known that capture was
-ever engaged (the `max_streams` readout printed nothing), so it does not contradict the teammate's live result so much
-as fail to test it; on a new stack, test rather than inherit either.
-
-### Method-level measurements that set the rules
-
-| measurement | value | reference | evidence |
-|---|---|---|---|
-| eager vs graph ON, TARGET_VERIFY (B=4/rank, ISL 110K) | 51,738.2 vs 33,079.6 us/iter (1.56x); draft glue 2,843.4 vs 36.6 us | same point, eager pair ran concurrently (absolute eager times contaminated) | experiment |
-| graph ON vs OFF, C256 EP8 | wall 95.070 vs 135.306 ms (+42.3 %); kernel time 88.779 vs 86.685 ms; host runtime calls 205 vs 5392 per iteration | same accept length | experiment |
-| profiled live replicate | 38,935 vs 41,679 tok/s/chip (-6.6 %); prefill trace save stalled PP stages ~45-49 s | unprofiled run of the same config | experiment (gap attribution ~82 % is inference) |
-| profiling beside another job | DP all-gather 62,159.6 vs 4,386.1 us/iter (45.3 % vs 8.5 % of verify) | same op alone | experiment |
-| window position (C256) | moving context 70,072 -> 75,000 moved only the DSA logits kernel (+7.0 %); kernel sum +0.35 % | short vs mid window | experiment |
-| trace parser validation | 23.57 vs 23.58 ms/step (step breakdown vs GPU-annotation cross-check) | local trace | experiment |
-
-### Decode-bench sweeps (children; throughput-level, not kernel-level)
-
-| child | question | headline | status |
-|---|---|---|---|
-| handoff:sweep-tp4-ep4-dpa | TP4/EP4: DP attention off vs on, C 4-24 | DPA off -14.57 % TPOT at C4 -> +2.90 % at C24 | info |
-| handoff:sweep-tp4-noep-dpa | TP4/DPA: EP1 vs same-node EP4, C 4-48 | EP1 -13.32 % at C4 (6.2456 ms) | kept |
-| handoff:sweep-tp4-highconc-ep | TP4/DPA EP off vs on at C 64/96/128, C >= 160 feasibility | EP off faster 6/6 pairs (-0.490 .. -2.547 %) | info |
-| handoff:sweep-tp8-ep8-vs-ep1 | TP8/DPA EP8 vs EP1, C 48-320 | EP1 faster at 9/10 points (-12.62 % at C48 -> -1.17 % at C320) | open |
-| handoff:sweep-isl-300k-fraction-c64 | share of 300K-ISL requests at C64 | 0 % -> 100 %: 11.9839 -> 12.7757 ms (+6.61 %) | open |
-| handoff:sweep-isl-500k-fraction-c48 | share of 500K-ISL requests at C48 | 0 % -> 100 %: 10.4832 -> 11.6401 ms (+11.04 %) | info |
-| handoff:sweep-heterogeneous-isl-batch | ragged ISL batches in the bench (feature + verification) | accept gate bit-equal between ragged and uniform | kept |
-
-Sweep design rules carried by all of them: shuffled point order (ascending order makes drift collinear with the
-effect), deterministic accept gate per point, same-node pairs for small contrasts, noise floor ~0.2 % within a node.
-
-## Environment
-
-Placeholder form; full per-child environments are in each child's `items/env/`.
-
-| item | value |
-|---|---|
-| hardware | 8x AMD MI355X (gfx950, 288 GiB HBM) per node; <decode-node>, <prefill-node>, <bench-node> |
-| model | GLM-5.2 MXFP4 at `${MODEL_DIR}` (MoE 257 experts top-8 + 1 fused shared, DSA sparse MLA, MTP/EAGLE draft) |
-| engine | `${IMAGE}` = SGLang-based ROCm images (commit 402df1e1 for the offline bench; v0.5.19 / v0.5.21 / v0.5.22-based images + local patches for the live server) |
-| ROCm / torch | ROCm 7.2.0 (`libamdhip64.so` 7.2), torch 2.9.1+rocm7.2.0, Kineto via roctracer; rocprofiler-sdk / rocprofv3 1.1.0; `rocpd` and `roctx` Python packages present outside the venv path |
-| profilers | torch.profiler (direct in the bench; SGLang `/start_profile` on the server), SGLang DeviceTimer, py-spy, ROCm debug agent |
-| acceptance | simulated (`SGLANG_SIMULATE_ACC_LEN` 3.61 or 2.99) in all perf and profile runs |
-
-## Watch out
-
-1. **A whole phase can be missing from a trace with no error** (offline draft decode, live target verify, DCP4
-   verify 1 of 20). Count kernels per `hipGraphLaunch` before reading any GPU-busy % or share.
-2. **Eager timing is not graph timing** (verify 1.56x; graph OFF wall +42.3 % at C256). Eager is for identity and
-   shapes only, at the same (B, context) as the graph-ON run.
-3. **Annotation rows double-count**; rank with device-kernel rows only.
-4. **Generic kernel names are aggregates** (TileLang `main_kernel`, `ncclDevKernel_Generic_1`); decompose by launch
-   signature before categorizing — here it flipped "communication is largest" to "attention is largest".
-5. **Regex bucketing misattributes** (teammate: `coop_topk_kernel` -> MoE via `topk_`, `fp8_mqa_logits` ->
-   sampling); print the uncategorized and the top kernels of each bucket.
-6. **ROCm late end timestamps** can fake stalls (teammate: a 64 KB HtoD "200 ms"); clip each kernel end to the next
-   op on the same stream; check one stream's kernel sum <= window.
-7. **Collective time is waiting time on pipeline stages** and is the first thing contamination inflates; profile
-   alone on the node (`rocm-smi --showpids`; orphaned `docker exec` processes count as tenants).
-8. **Operating point**: an offline table at B=4/rank is not the live decode at ~10-12/rank; a workset assumed ~9/rank
-   where a later stack served 4.6-5.4/rank. Re-take the table at the measured live batch.
-9. **Profiling perturbs**: a profiled live run is void as a score; profiler stop in one PP stage stalls the pipeline.
-10. **Debug tooling in perf runs**: ROCm debug agent aborted a prefill scheduler on amdgpu 6.16; inherited
-    `NCCL_DEBUG=INFO` flooded capture; `rocprofv3 --attach` wrote nothing; check output files exist.
-11. **A requested backend is not the backend that ran**; prove activation (engagement/decline lines, kernel histogram)
-    before attributing a delta.
-12. **`DEBUG_CLR_GRAPH_PACKET_CAPTURE=TRUE` disables** packet capture (case-sensitive parse); set it before process
-    start; it changes launch cost, so collection-only.
-
-## Open directions
-
-- **Not obtained on the leader's stack**: a graph-ON, production-batch kernel table of the live verify graph; the
-  teammate's packet-capture-off trace (C104) is the only one and is second-hand, not re-derived, and its perturbation
-  was not A/B'd (teammate: low-load step 30.3 ms "consistent with the model", not a controlled comparison).
-- **Mechanism of graph invisibility not established**. Cheap analysis first: read `GraphExec::Init` / `Run` in the
-  CLR tag that ships with the image (`hip_graph_internal.cpp`, packet capture under `max_streams_ == 1`), read
-  ROCm/rocm-systems #13882 / #14586 and sgl-project/sglang #31545 (kernels deferred past the last step marker;
-  `gh issue view 31545 -R sgl-project/sglang`, `gh search issues "GRAPH_PACKET_CAPTURE" --owner ROCm`), then one run
-  with `AMD_LOG_LEVEL=4 AMD_LOG_MASK=0x4000` to read `max_streams` per graph — first make the line appear at all (it
-  printed nothing on our probe at queues 4 and 1; check the log mask / level against the CLR source of the image). If
-  the invisible graph is the linear one, the flag result is explained and the experiment set is decided. Also unrun:
-  the probe cell `DEBUG_HIP_FORCE_GRAPH_QUEUES=1` + capture on (forces a linear graph), the one cell that exercises
-  packet capture on a model-free graph.
-- **rocprofv3 under graph replay** on ROCm 7.2 is unknown (attach wrote nothing once); a non-attach launch
-  (`DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 rocprofv3 --kernel-trace -- <bench>`, collection-only) on the offline bench is the
-  cheap test and an independent cross-check of the torch ranking. Keep the `=0`: rocprofiler-sdk 1.1.0 kernel tracing
-  SIGSEGVs HIP graph replays on ROCm 7.2.0 with packet capture on (ROCm/rocm-systems#14586, issue read).
-- **Batch sweep at graph ON** (bs 8/10/12/14 on the PD decode leg) was planned and never run; on a new model, run
-  the support points of the measured live batch distribution instead of one point.
-- **Unexplained gaps**: kernel sum vs DeviceTimer (4.9 %); 48.62 ms non-kernel time in graph OFF; ~9 ms/step
-  cross-stream GPU-idle gap on a fresh v0.5.21 stack (env levers prepared, never run); host `.item()` / sequence-
-  length syncs (0.86 ms/step idle and up to 65-76 % of the decode main thread in py-spy) never fixed.
-- **Flip conditions for a new model**: a decode that is host-bound (outside-bracket time large) makes kernel tables
-  secondary — read py-spy and the idle gaps first; a model without MTP has one graph per step (simpler split); a
-  model whose attention grows with context needs the window at the mean context (on GLM-5.2 only the DSA logits
-  kernel tracked context in 70k-80k).
-- **Structural alternatives if live profiling stays blind**: per-op micro-bench calibrated to a graph full-step
-  time (handoff:tool-perop-microbench), or log-only step models plus offline tables at the live batch.
-
-## Related
-
-- Profiles: handoff:profile-ep8-c256-decode, handoff:profile-pr51-50-54-c256,
-  handoff:profile-decode-side-prefill-shapes, handoff:profile-e2e-live-server
-- Sweeps: handoff:sweep-tp4-ep4-dpa, handoff:sweep-tp4-noep-dpa, handoff:sweep-tp4-highconc-ep,
-  handoff:sweep-tp8-ep8-vs-ep1, handoff:sweep-isl-300k-fraction-c64, handoff:sweep-isl-500k-fraction-c48,
-  handoff:sweep-heterogeneous-isl-batch
-- Tools: handoff:decode-bench-tools-overview, handoff:tool-inprocess-step-bench, handoff:tool-fake-input-decode,
-  handoff:tool-perop-microbench
-- Downstream: handoff:workset-glm52-decode, handoff:kf-overlay-integration, handoff:kf-campaign-moe-mxfp4,
-  handoff:kf-campaign-sparse-mla, handoff:kf-campaign-indexer, handoff:gemm-retune-decode,
-  handoff:gemm-retune-prefill-bucketed
-- PD-AgentX: pdx:kernels, pdx:tools, pdx:decode-step-anatomy, pdx:analysis-toolkit, pdx:bottleneck-localization,
-  pdx:measurement-discipline, pdx:dcp-step-levers, pdx:kf-decode-overlay, pdx:aiter-gemm-retune
-
-## Sources
-
-- Research groups T4 (profiling instances), T8 (e2e profiling methods), T3 (in-process decode bench) notes and atoms,
-  2026-11-02.
-- Decode-profiling pack-up (2026-09-15): research note on the ROCm 7.2 / torch 2.9.1 profiling environment (CLR source
-  read at tag rocm-7.2.0: flag parser, packet-capture preconditions, tooling comparison), graph-visibility probe
-  results, top-10 analysis (graph ON vs OFF).
-- PR #51/#50/#54 evaluation pack-up (2026-09-15); EP8-vs-EP1 and TP4 EP1-vs-EP4 root reports (2026-09-15).
-- Decode-side prefill-shapes pack-up (2026-10-08) and its phase-2 workset handoff (2026-10-15).
-- Live-server analysis of the llr7r replicate (2026-10-24; llr7 = the 41,679 reference config of the 4+4 reproduction
-  kit) and the llr18 / llr19 diagnostic scripts; DCP4 load-triggered profile tools (2026-10-21).
-- A teammate's prefill-optimization notes, 10-30 sections (packet-capture-off decode profile, per-launch kernel
-  counts, communication microbenchmark) — second-hand.
-- Child handoffs listed in Related (numbers cross-checked against them).
+Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.

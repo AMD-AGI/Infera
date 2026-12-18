@@ -32,7 +32,6 @@ grep -c "gmu: release" "${OVERLAY}/sglang/srt/disaggregation/decode.py"   # expe
 #   S2i  : S2e + PYTORCH_HIP_ALLOC_CONF=garbage_collection_threshold:0.9 -> abort
 #   S2k  : S2e + release at the TP0-only log point (patch 02)           -> abort on ranks 1-2
 #   S2n  : 0.88 + all-rank release (patch 03)  -> completed 27,685
-#   S2m  : 0.92 + all-rank release             -> completed 22,540 (slower, open)
 DECODE_MEM=${DECODE_MEM:-0.88}
 DECODE_ENV=(
   -e SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 -e SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1

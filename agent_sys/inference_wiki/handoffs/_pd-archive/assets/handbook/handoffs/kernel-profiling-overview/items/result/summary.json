@@ -1,81 +1,15 @@
 {
   "node_id": "kernel-profiling-overview",
-  "title": "Kernel profiling overview: where to profile (bench vs live), graph-mode attribution via an eager twin, per-phase split, communication share, ROCm profiler visibility",
-  "kind": "kernel_profile",
-  "package": "kernel_profiling",
-  "parent": null,
-  "children": [
-    "profile-ep8-c256-decode",
-    "profile-pr51-50-54-c256",
-    "profile-decode-side-prefill-shapes",
-    "profile-e2e-live-server",
-    "sweep-tp4-ep4-dpa",
-    "sweep-tp4-noep-dpa",
-    "sweep-tp4-highconc-ep",
-    "sweep-tp8-ep8-vs-ep1",
-    "sweep-isl-300k-fraction-c64",
-    "sweep-isl-500k-fraction-c48",
-    "sweep-heterogeneous-isl-batch"
-  ],
-  "edges": [
-    "uses -> decode-bench-tools-overview",
-    "feeds -> workset-glm52-decode",
-    "feeds -> gemm-retune-decode",
-    "feeds -> kf-overlay-integration",
-    "child_of -> pdx:kernels",
-    "uses -> pdx:tools",
-    "uses -> pdx:decode-step-anatomy"
-  ],
-  "transferability": "[agnostic] decision guide, graph-ON time + eager-twin shapes, per-launch kernel counting, traps; [arch:MTP] draft/verify/draft_extend split; [arch:DSA|MLA|MoE] op categories; [specific] GLM-5.2 numbers",
-  "status": "method",
-  "evidence": "mixed",
-  "tool": "decision guide over: in-process step bench (torch.profiler window + DeviceTimer + capture inventory + shape recorder), live SGLang /start_profile, py-spy, node probes, rocprofv3 (attach failed), teammate per-op micro-bench (second-hand)",
-  "operating_point": "GLM-5.2 MXFP4 decode on MI355X: offline TP8 C256 and TP4/DPA4 B=4/rank ISL 110K; live 4+4 PD decode TP4/DPA4 + MTP at C80-C104",
-  "headline": {
-    "metric": "TARGET_VERIFY per-iteration kernel time, eager vs graph ON (same point)",
-    "reference": "graph ON 33,079.6 us/iter",
-    "value": "eager 51,738.2 us/iter (1.56x)",
-    "delta_pct": 56.4,
-    "concurrency": "B=4 per DP rank (offline bench)",
-    "shape": "PD decode leg TP4 / attn-DP4 / EP1, ISL 110K, EAGLE MTP"
+  "title": "Kernel profiling overview: where to profile (bench vs live), graph-mode attribution via an eager twin, per-phase split, communication share, and what each ROCm profiler can see — decision guide and index",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kernel-profiling-overview/items/result/summary.json",
+    "prior_projection_sha256": "2da8d60cf9c28fb97fc701b0c2323ee27a5666d5d7f237796c5b9a283067ae6d",
+    "original_node_id": "kernel-profiling-overview",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
-  "phase_shares": [
-    {
-      "instance": "profile-ep8-c256-decode",
-      "target_verify_pct": 90.1,
-      "draft_pct": 6.0,
-      "draft_extend_pct": 4.0,
-      "comm_pct": 23.6
-    },
-    {
-      "instance": "profile-pr51-50-54-c256",
-      "target_verify_pct": 91.16,
-      "draft_pct": 4.95,
-      "draft_extend_pct": 3.9,
-      "comm_pct": "16.64 cross-device reduce + 2.33 allgather"
-    },
-    {
-      "instance": "profile-decode-side-prefill-shapes",
-      "target_verify_ms": 33.1,
-      "draft_extend_ms": 1.52,
-      "comm_pct_of_verify": 13.4
-    },
-    {
-      "instance": "profile-e2e-live-server (teammate, packet capture off, second-hand)",
-      "step_ms": 55.6,
-      "verify_moe_gemm_ms": 17.0,
-      "comm_ms": 8.0,
-      "draft_plus_extend_ms": 4.7,
-      "idle_ms": 3.0
-    }
-  ],
-  "not_visible": [
-    "offline bench graph ON: draft-decode graph kernels (1580 vs 1660 main_kernel)",
-    "live server defaults: target-verify graph 0 kernel records (leader llr7r; teammate draft 94 / verify 0 / draft_extend 57-58 per step)",
-    "live DCP4: 1 of 20 verify launches carried kernels",
-    "graph ON: no CPU-op layer, no grid/block, no Input Dims",
-    "rocprofv3 1.1.0 attach: no output files (one attempt)"
-  ],
   "runs": [
     {
       "label": "eager vs graph-ON verify",
@@ -84,7 +18,8 @@
       "delta_pct": 56.4,
       "date": "2026-10-08",
       "status": "info",
-      "note": "eager pair ran concurrently on one node; ratio indicative"
+      "note": "eager pair ran concurrently on one node; ratio indicative",
+      "role": "diagnostic-observation"
     },
     {
       "label": "graph OFF vs ON wall, C256 EP8",
@@ -93,16 +28,8 @@
       "delta_pct": 42.3,
       "date": "2026-09-15",
       "status": "info",
-      "note": "kernel time 86.685 vs 88.779 ms"
-    },
-    {
-      "label": "llr7r profiled live replicate",
-      "value": "38,935 tok/s/chip",
-      "reference": "llr7 41,679",
-      "delta_pct": -6.6,
-      "date": "2026-10-24",
-      "status": "void",
-      "note": "profiled run is not a score"
+      "note": "kernel time 86.685 vs 88.779 ms",
+      "role": "diagnostic-observation"
     },
     {
       "label": "profiling beside another job: DP all-gather",
@@ -111,7 +38,8 @@
       "delta_pct": null,
       "date": "2026-10-08",
       "status": "info",
-      "note": "45.3 % vs 8.5 % of verify"
+      "note": "45.3 % vs 8.5 % of verify",
+      "role": "diagnostic-observation"
     },
     {
       "label": "packet capture off, live verify kernels per step (teammate)",
@@ -120,36 +48,9 @@
       "delta_pct": null,
       "date": "2026-10-30",
       "status": "fixed",
-      "note": "second-hand; perturbation not A/B'd"
+      "note": "second-hand; perturbation not A/B'd",
+      "role": "diagnostic-observation"
     }
   ],
-  "targets_suggested": [
-    "routed MoE GEMMs (largest verify item in every decode profile)",
-    "sparse MLA / DSA attention",
-    "communication (all-gather / reduce-scatter / all-reduce): not a kernel definition; microbenchmark alternatives at trace row counts",
-    "o_proj and other dense GEMMs (GEMM retune)",
-    "DSA indexer logits + top-k (context-dependent)"
-  ],
-  "knobs": [
-    "profile_decode.py --profile --profile-start-step N --profile-num-steps K --profile-ranks 0",
-    "--disable-cuda-graph --shape-capture-step N (eager twin)",
-    "--profile-with-stack (2 iterations, identity only)",
-    "POST /start_profile {num_steps, activities}",
-    "DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 (collection-only, before process start)",
-    "AMD_LOG_LEVEL=4 AMD_LOG_MASK=0x4000 (read GraphExec::Run max_streams; printed nothing on the GLM-5.2 probe, readout unverified)"
-  ],
-  "glm52_specific": [
-    "verify is ~90 % of decode iteration kernel time with EAGLE MTP (5/6/1)",
-    "TileLang main_kernel = two sparse-MLA launches per DSA layer",
-    "only the DSA paged-MQA logits kernel tracks context in 70k-80k",
-    "requested flydsl attention backend actually ran TileLang at 64 heads"
-  ],
-  "lessons": [
-    "Decide where the question lives: offline bench for kernel cost and shapes at fixed batch, live server for what the serving stack spends under load.",
-    "Time from graph ON (device-kernel rows only), identity and shapes from an eager twin at the same batch and context, joined on (phase, kernel name).",
-    "Count kernels per hipGraphLaunch before reading any share; a whole phase can be missing without error.",
-    "Profile at the measured live batch distribution, not an assumed one.",
-    "Report communication as its own line; check it is not waiting or contamination.",
-    "A profiled run is never a throughput number."
-  ]
+  "source_metric": "TARGET_VERIFY per-iteration kernel time, eager vs graph ON (same point)"
 }

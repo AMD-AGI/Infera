@@ -13,35 +13,38 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Optimize exact vLLM exthost metadata construction",
-    "action": "Compare the exact exthost metadata construction path with scoped all-SWA behavior and matched controls.",
+    "action": "Apply the independently validated combined exact exthost path under the recorded vLLM preview runtime.",
     "parameters": {
-      "source_candidates": [
-        "Exact exthost metadata r28 vs r24, C58",
-        "Exthost metadata vs C40 screen control"
+      "qualified_settings": [
+        "Exact r28 combined exthost source patch vs r24 comparator."
+      ],
+      "qualified_experience_ids": [
+        "muse-vllm-exact-metadata-v-03"
       ]
     },
-    "mechanism": "An exact metadata implementation can reduce exposed bookkeeping while preserving cache-window equivalence.",
-    "verification": "Measure actual metadata path, repeat identical load, preserve cache and quality scopes and report independent comparator windows.",
+    "mechanism": "Reduce unused host work in the all-SWA metadata path while retaining exact computation.",
+    "verification": "Run independent exact output checks, match host-tier/load and measured metadata path, compare relative qualified benchmark.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
     ]
   },
   "diagnostics": [
     {
       "task": "trace-analysis",
       "observations": [
-        "Metadata builder spans",
-        "Touched host KV",
-        "Exact versus approximate path markers"
+        "Host spans correlate with device idle",
+        "Metadata builder costs grow with cached history",
+        "Touched host KV differs despite similar workload"
       ],
-      "discriminate": "Separate metadata cost from lost reuse or physical cache capacity."
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
     },
     {
-      "task": "calibprof_server_profile",
+      "task": "agentx_experiment_review",
       "observations": [
-        "Host critical path and GPU idle"
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
       ],
-      "discriminate": "Measure exposed time across the affected routine."
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
     }
   ],
   "tags": [
@@ -50,76 +53,50 @@
     "bottleneck:cpu",
     "engine:vllm",
     "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
     "model:muse-spark-open",
     "moe:routed",
-    "parallel:tp4",
     "scope:aggregated",
-    "stage:all"
+    "stage:p"
   ],
   "sources": [
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:75 (V-03)",
-      "description": "Cross-layout comparison V-03, Muse vLLM"
-    },
-    {
       "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by V-03"
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
     },
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:76 (V-04)",
-      "description": "Cross-layout comparison V-04, Muse vLLM"
-    },
-    {
-      "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by V-04"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "V-03",
+      "description": "Admitted source provenance for the explicitly qualified positive experience."
     }
   ],
   "experiences": [
     {
       "id": "muse-vllm-exact-metadata-v-03",
       "score": 2,
-      "description": "47,469.35 → 51,516.70 (+8.53%, two controls, one candidate on same GPU half). Exactness is scoped to the exercised all-SWA builder path.",
-      "context": "engine:vllm · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse vLLM. Original verdict: source comparison",
+      "handoff": "pdx-muse-vllm-exact-prefill",
+      "description": "Exact r28 vs two r24 controls: 47,469.35→51,516.70 tok/s/GPU (+8.53%) in C58. Source reports bit-exact exthost and accepted native benchmark validation; common adapter drops disclosed.",
+      "context": "Muse vLLM TP4 C58, 1TiB host tier, simulated AL4.05 historical official 3600 s. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:75 (V-03)",
-        "description": "Cross-layout comparison V-03, Muse vLLM"
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
       },
       "tags": [
         "attention:full",
         "attention:swa",
+        "bottleneck:cpu",
         "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
         "model:muse-spark-open",
         "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "pdx-muse-vllm-exact-prefill"
-    },
-    {
-      "id": "muse-vllm-exact-metadata-v-04",
-      "score": 1,
-      "description": "40,804.20 → 42,484.05 (+4.12%, one vs two). Short screens on different GPU halves.",
-      "context": "engine:vllm · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse vLLM. Original verdict: source comparison",
-      "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:76 (V-04)",
-        "description": "Cross-layout comparison V-04, Muse vLLM"
-      },
-      "tags": [
-        "attention:full",
-        "attention:swa",
-        "engine:vllm",
-        "model:muse-spark-open",
-        "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "pdx-muse-vllm-exact-prefill"
+        "scope:aggregated",
+        "stage:p"
+      ]
     }
   ]
 }

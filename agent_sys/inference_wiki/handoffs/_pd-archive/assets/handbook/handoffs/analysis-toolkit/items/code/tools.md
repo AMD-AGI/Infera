@@ -1,5 +1,4 @@
 # items/code - the analysis tools (desensitized copies)
-
 What: stdlib-only Python 3 scripts used on every GLM-5.2 PD AgentX run 2026-10-19 .. 2026-10-28. Why: one comparable
 row per run, per-rank queue distributions, time series of queues and workload, an independent re-scorer and an
 effective-args differ - without a profiler. How: `python3 -I <tool> ...` on a run directory (see README "Sub-items"

@@ -1,14 +1,1 @@
-Traps from the TP8/EP8 C=256 decode profiling (details in README "Watch out"):
-1. record_function spans appear as CUDA rows and overlap kernels: rank device_kernel rows only (is_user_annotation).
-2. Generic kernel names (TileLang main_kernel, ncclDevKernel_Generic_1, quant, CK MoE) aggregate several kernels: decompose by launch grid in graph OFF.
-3. record_shapes cannot see kernels launched outside the aten dispatcher: use a 2-iteration with_stack run.
-4. DeviceTimer category names change with graph mode; graph-OFF "decode" is the draft runner.
-5. Graph-ON traces missed the draft-decode graph's kernels (1580 vs 1660 main_kernel); take that phase from DeviceTimer or graph OFF.
-6. GPU contention, including orphaned in-container processes after a killed docker exec, corrupts event counts: profile on an idle host.
-7. --enable-profile-cuda-graph writes a pickle into the CWD: EPERM under docker exec -w / as non-root.
-8. Profiler stop must latch; one DeviceTimer per runner; synchronize before stop.
-9. DEBUG_CLR_GRAPH_PACKET_CAPTURE=TRUE disables (atoi); leave unset (rule from the model-free probe at default queues only; on a live stack where a graph shows 0 kernels per launch, a teammate's `=0` collection-only run made the verify graph visible (second-hand): see handoff:kernel-profiling-overview "Graph-visibility observations" and pd-agentx-tuning references/kernel-profiling-and-optimization.md section 2.4; never score a run with it set).
-10. --max-running-requests C is mandatory under DP attention (default 48 // dp 8 = 6 slots).
-11. MAX_STEPS=0 means full OSL; a shell guard that rejected it idled the GPUs 25 min. Write a launch marker first.
-12. Profiled TPOT is not a performance number (CLR source read: the profiler adds per-packet completion signals to graph replay; magnitude unmeasured); simulated acceptance is not correctness.
-13. All numbers are one GLM-5.2 point (TP8/EP8/DPA C256, single runs): re-measure on a new model, do not transfer.
+Preserve the published measurement, hardware, workload and acceptance scope. Revalidate accuracy, engagement and the matched control when changing the deployment or operator.

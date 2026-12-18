@@ -1,11 +1,8 @@
 # Best candidate (KF iter 14, commit 9cd51e60): what changed, as documented in its own comment blocks
-
 The full iter-14 patch (`forge.patch`, ~64 KB, single file `moe_mxfp4_kernel.py`) is not copied here; see
 `POINTER.md`. Below: the design notes KF wrote into the kernel file (quoted, node names replaced), in the order
 they appear, plus one code excerpt. All measurements are KF's own (driver shapes, MI355X).
-
 ## 1. Tuned-config key for the decode leg (from iter 2, +4.2 %)
-
 > aiter keys its tuned 2-stage MoE table on get_padded_M(M) = nextPow2(M) (fused_moe.py:1857); the value is
 > used for nothing but that lookup ... For our M = 24*bs in [192, 336] that lands on the token=256 / token=512
 > rows, which select the block_m=32 flydsl_moe1_afp4_wfp4_bf16_t32x64x256_w3_fp4 + t32x{128,256}x{256,128}
@@ -36,16 +33,12 @@ def _install_decode_cfg_key():
 
 Transferable point: the same lever is available without KF — check which tuned_fmoe row your decode M buckets
 hit and A/B the neighbouring rows (pdx:aiter-gemm-retune).
-
 ## 2. Fused prologue sort (iter 6)
-
 > _aux_uses_opus picks Opus as soon as routed_rows >= num_experts ... That crossover was measured on a much
 > larger MoE (NE=896, topk=16); for this layer routed_rows is only 2160-3024, and the single-CTA scan is cheaper
 > than 257 CTAs each scanning the full id list: rocprofv3, bs12, 6 calls: Opus P0_v2 5.77 us + P23 5.06 us =
 > 10.83 us vs fused 8.89 us (one launch). Both GEMMs are byte-identical across the two paths.
-
 ## 3. Multi-CTA HIP sort + zero fill, one launch (iter 8, then refined in iter 14)
-
 > aiter's fused sort ... runs the whole sort in CTA 0 of a 128-CTA launch ... All ~16k scattered dword stores
 > leave through that one CU. Measured: 8.2-8.9 us cold-L2, 7.0-7.5 us warm.
 > Replacement, same buffers and the same output contract: ceil(NE/EPC) sort CTAs of 1024 threads ... Each expert
@@ -56,9 +49,7 @@ hit and A/B the neighbouring rows (pdx:aiter-gemm-retune).
 
 Iter-14 refinements (each measured on rocprofv3 graph traces, sub-0.3 us): 512 threads per CTA, one returning LDS
 atomic, zero fill done by the pre-quant CTAs (78 instead of ~258 CTAs at bs10), non-temporal zero stores.
-
 ## 4. Output buffer in whole 4 MiB blocks (iter 14; fixes gemm2 "slow mode")
-
 > gemm2 accumulates the 9 weighted expert outputs of every token into moe_buf with bf16 atomics. In the driver's
 > graph (4 calls per replay, the previous call's output still alive) a plain torch.empty puts consecutive calls'
 > 2.4-4.1 MB outputs at alternating offsets of the caching allocator's 20 MiB segments, and the calls whose buffer
@@ -68,9 +59,7 @@ atomic, zero fill done by the pre-quant CTAs (78 instead of ~258 CTAs at bs10), 
 > call slow (73.4-79.6 us). The mechanism (which physical property of the placement the atomics depend on) is not
 > established. Interleaved driver A/B (4 reps): mean case speedup 1.0905 -> 1.0965.
 > GLM52_MOE_MOEBUF_ROUND_MIB=0 restores the plain allocation.
-
 ## 5. gemm1 with the shared expert's tiles spread over the XCDs + pre-quantized activations (iter 14)
-
 > aiter's mapping hands every XCD a contiguous run of total_m_blocks tiles. The fused shared expert (id 256,
 > every token, sorted last) owns the final S = ceil(M/16) m-blocks, so all of its 8*S tiles land on XCD 7. Here
 > XCD xc (= workgroup id % 8, verified with HW_REG_XCC_ID) first runs the S shared m-blocks of n-block xc ... The
@@ -89,9 +78,7 @@ atomic, zero fill done by the pre-quant CTAs (78 instead of ~258 CTAs at bs10), 
 > order (+7..10 us).
 > GLM52_MOE_G1: 0 = aiter's own launcher, 1 = local copy with aiter's mapping (control), 2 = spread,
 > 3 = spread + pre-quantized activations (default).
-
 ## 6. gemm2 BK 256 instead of BK 128 (iter 14)
-
 > K of gemm2 is only I = 512, so a BK-128 tile runs four short K steps per 16x128 output tile; the t16x128x256
 > instance of the same aiter kernel ... runs two. Measured, driver --bench-mode, 5 interleaved reps on top of the
 > gemm1 change: mean case speedup 1.0918 -> 1.0981 (every case faster, -0.4 .. -1.8 us). Tried with it, not

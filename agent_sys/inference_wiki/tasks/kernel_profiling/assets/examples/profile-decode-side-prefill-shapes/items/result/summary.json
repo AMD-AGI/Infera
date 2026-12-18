@@ -1,82 +1,96 @@
 {
   "node_id": "profile-decode-side-prefill-shapes",
-  "title": "Decode-side prefill (TARGET_VERIFY / DRAFT_EXTEND_V2) operator shapes on the PD decode leg: shape recorder, graph-ON x eager join, replay-gate fix, phase-2 handoff",
-  "kind": "kernel_profile",
-  "task_package": "kernel_profiling",
-  "parent": "kernel-profiling-overview",
-  "children": [],
-  "edges": ["feeds:workset-glm52-decode", "uses-tool:tool-inprocess-step-bench", "related:pdx:decode-step-anatomy", "related:profile-ep8-c256-decode"],
-  "transferability": "[arch:MTP+DSA+MoE+attention-DP] procedure model-agnostic; shapes/numbers GLM-5.2-MXFP4 on MI355X",
-  "status": "method",
-  "evidence": "mixed",
-  "evidence_note": "experiment (7 bench runs + 1 void run, 2026-10-08; phase-2 sweep 2026-10-15/19) + code-read (sglang a9fb1c3238 dispatch and replay gate). Profiled single runs, rank 0, profiler on: is_performance_measurement=false.",
-  "is_performance_measurement": false,
-  "tool": "in-process decode bench (tool 3: drives TpModelWorker + EAGLEWorkerV2, synthetic KV, simulated acceptance 3.61) + torch.profiler window + SGLang DeviceTimer + shape recorder (module hooks, attention-backend wrappers, Triton JITFunction.run, named helper wrappers)",
-  "operating_point": {
-    "model": "GLM-5.2-MXFP4 (78 layers + 1 MTP layer)",
-    "decode_layout": "TP4 / attention-DP4 / EP1, moe_a2a none, EAGLE steps 5 / draft tokens 6 / topk 1, fp8_e4m3 KV page 64, DSA triton prefill+decode, sgl-kernel top-k, index_share_for_mtp_iteration, speculative_attention_mode=prefill, --disable-custom-all-reduce",
-    "batch": "B=4 per rank (global 16) = live p50 running requests per DP rank; variant B=6 (p90)",
-    "context": "ISL 110,000 (live request p50) -> C=110,080 padded to page 64; variant 240,000",
-    "rows": "T=6B=24 tokens per rank in verify / draft-extend; MoE rows G=4T=96 after DP all-gather"
+  "title": "Decode-side \"prefill\" shapes: operator shapes and hot-op ranking of TARGET_VERIFY / DRAFT_EXTEND_V2 on the PD decode leg (GLM-5.2)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kernel_profiling/assets/examples/profile-decode-side-prefill-shapes/items/result/summary.json",
+    "prior_projection_sha256": "57abaf3028971400ceed88cd1f32db240f0b1b6b8d540ca62cfd537253fd9fd4",
+    "original_node_id": "profile-decode-side-prefill-shapes",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `profile-decode-side-prefill-shapes` from the original `kernel_profiling` task package (draft, historical)."
   },
-  "headline": {
-    "metric": "TARGET_VERIFY graph-ON kernel time per iteration and its top operators (rank 0)",
-    "reference": "deployment ITL p50 13.3 ms (live decode leg being matched)",
-    "value": "verify 33.1 ms/iter (33,080 us): MoE gemm1 a4w4 20.6 %, RCCL gather/scatter 13.4 %, sparse MLA split-K 12.4 %, MoE gemm2 10.0 %, o_proj hipBLASLt 8.4 % (+1.6 % GSU tail); DRAFT_EXTEND_V2 1.52 ms/iter (draft MoE bf16 CK 25.1 + 12.1 %)",
-    "delta_pct": null,
-    "concurrency": null,
-    "shape": "B=4/rank, T=24, G=96, C=110,080"
-  },
-  "phases": {
-    "phase1_bs4_iteration_kernel_ms": 38.4,
-    "target_verify_ms": 33.1,
-    "draft_decode_x4_ms_devicetimer_min": 3.6,
-    "draft_extend_ms": 1.5,
-    "note": "draft-decode graph kernels invisible in graph-ON traces; its time from DeviceTimer (min, not median)"
-  },
-  "communication_share": {"phase1_bs4_pct": 13.7, "phase2_weighted_pct": 17.1, "note": "RCCL all-gather / reduce-scatter under attention-DP with custom all-reduce disabled; not a kernel definition"},
   "runs": [
-    {"label": "smoke1", "value": "exit 0; one iteration captured: draft DECODE x4 (bs4/4 tok) -> TARGET_VERIFY (bs4/24 tok) -> DRAFT_EXTEND_V2 (bs4/24 tok)", "reference": "", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "graph off, 4 steps, shape step 2; port check"},
-    {"label": "p1_bs16_isl110k_off", "value": "graph-OFF trace with Input Dims (profiler steps 8-9) + module shapes (step 12)", "reference": "", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "ran concurrently with p2 on the other GPU half: no timing used"},
-    {"label": "p1g_bs16_isl110k_on_NOGRAPH", "value": "graph_execution_counts target 0 / draft 0 / draft_extend 0; elapsed 4.51 s for 30 iterations; effective token latency 39.22 ms/user", "reference": "p1g2 (same flags after the gate fix): 30/30/30, 2.37 s, 20.59 ms/user", "delta_pct": null, "date": "2026-10-08", "status": "void", "note": "flag said graph ON, engine ran eager; exit 0; both runs profiler-on, n=1"},
-    {"label": "p1g2_bs16_isl110k_on", "value": "TARGET_VERIFY 33,080 us/iter; DRAFT_EXTEND_V2 1,518 us/iter", "reference": "deployment ITL p50 13.3 ms", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "ranking source; 30/30 replays; 5 profiled iterations (15-19); rank 0; draft-decode graph kernels absent from trace"},
-    {"label": "p2_bs16_isl240k_off", "value": "indexer logits f32[24,240064], block table i32[24,3751]; all other shapes identical to p1", "reference": "p1: f32[24,110080], i32[24,1720]", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "context dependence"},
-    {"label": "p3_bs16_isl110k_off_triton", "value": "Triton launch args + module params; draft MTP MoE bf16 w13 [257,1024,6144]", "reference": "", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": ""},
-    {"label": "p4_bs24_isl110k_off_triton", "value": "T=36, G=144; indexer out i32[36,2048]", "reference": "p3 T=24 G=96", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "batch dependence (p90 batch)"},
-    {"label": "p5_bs16_isl110k_off_fn", "value": "aiter_paged_mqa_logits q fp8[24,32,128], weights f32[24,32], block table i32[24,1720], out f32[24,110080]", "reference": "", "delta_pct": null, "date": "2026-10-08", "status": "info", "note": "helper-function wrappers"},
-    {"label": "phase-2 sweep bs_graph 8/10/12/14 (s8..s14) + c12 context control", "value": "t_iter median 52.55 / 56.64 / 61.46 / 63.18 ms; E[t_iter] 59.36 ms -> TPOT 16.44 ms at 3.61 (assumed batch model)", "reference": "phase-1 bs4 iteration 38.4 ms kernel time", "delta_pct": null, "date": "2026-10-15..19", "status": "info", "note": "one profiled run per point; repeat pair c12 vs smk_c12: t_iter 58.53 vs 58.72 ms (0.3 %)"}
+    {
+      "label": "smoke1",
+      "value": "exit 0; one iteration captured: draft DECODE x4 (bs4/4 tok) -> TARGET_VERIFY (bs4/24 tok) -> DRAFT_EXTEND_V2 (bs4/24 tok)",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "graph off, 4 steps, shape step 2; port check",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p1_bs16_isl110k_off",
+      "value": "graph-OFF trace with Input Dims (profiler steps 8-9) + module shapes (step 12)",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "ran concurrently with p2 on the other GPU half: no timing used",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p1g2_bs16_isl110k_on",
+      "value": "TARGET_VERIFY 33,080 us/iter; DRAFT_EXTEND_V2 1,518 us/iter",
+      "reference": "deployment ITL p50 13.3 ms",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "ranking source; 30/30 replays; 5 profiled iterations (15-19); rank 0; draft-decode graph kernels absent from trace",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p2_bs16_isl240k_off",
+      "value": "indexer logits f32[24,240064], block table i32[24,3751]; all other shapes identical to p1",
+      "reference": "p1: f32[24,110080], i32[24,1720]",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "context dependence",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p3_bs16_isl110k_off_triton",
+      "value": "Triton launch args + module params; draft MTP MoE bf16 w13 [257,1024,6144]",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p4_bs24_isl110k_off_triton",
+      "value": "T=36, G=144; indexer out i32[36,2048]",
+      "reference": "p3 T=24 G=96",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "batch dependence (p90 batch)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p5_bs16_isl110k_off_fn",
+      "value": "aiter_paged_mqa_logits q fp8[24,32,128], weights f32[24,32], block table i32[24,1720], out f32[24,110080]",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "helper-function wrappers",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "phase-2 sweep bs_graph 8/10/12/14 (s8..s14) + c12 context control",
+      "value": "t_iter median 52.55 / 56.64 / 61.46 / 63.18 ms; E[t_iter] 59.36 ms -> TPOT 16.44 ms at 3.61 (assumed batch model)",
+      "reference": "phase-1 bs4 iteration 38.4 ms kernel time",
+      "delta_pct": null,
+      "date": "2026-10-15..19",
+      "status": "info",
+      "note": "one profiled run per point; repeat pair c12 vs smk_c12: t_iter 58.53 vs 58.72 ms (0.3 %)",
+      "role": "diagnostic-observation"
+    }
   ],
-  "knobs": [
-    "--shape-capture-step N --shape-capture-ranks 0 (graph OFF only)",
-    "--disable-cuda-graph (eager shape twin at the same B and C)",
-    "--profile --profile-start-step N --profile-num-steps K --profile-ranks 0 --profile-top-n 40",
-    "--eager-window START NUM (phase 2: eager window inside the graph-ON run)",
-    "bench topology: batch.can_run_decode_cuda_graph = batch.can_run_dp_cuda_graph (sglang a9fb1c3238 replay gate)",
-    "gate: rank_0 result graph_execution_counts == verify iterations for target/draft/draft_extend"
-  ],
-  "targets_suggested": [
-    "MXFP4 routed MoE (gemm1 + gemm2 + sort/quant) in verify: 27.4 % at bs4, 24.6 % weighted",
-    "sparse MLA split-K + reduce: 12.5 % / 13.8 %",
-    "DSA indexer logits + top-k (only context-dependent op): 5.1 % at bs4/110K, 12.4 % weighted at 155-230K",
-    "o_proj bf16 GEMM N6144 K16384 (hipBLASLt + GSU tail): 9.1 % / 6.8 %",
-    "communication 13.7 % / 17.1 % is NOT a kernel target (layout / all-reduce choice)"
-  ],
-  "glm52_specific": [
-    "speculative_attention_mode=prefill routes TARGET_VERIFY and DRAFT_EXTEND_V2 through the prefill DSA backend (triton)",
-    "indexer on 21 of 78 layers (0,1,2,6,10,...,74); other layers reuse prev_topk_indices",
-    "MoE topk 9 = 8 routed + 1 fused shared over 257 experts; per-rank intermediate 512 at MoE TP4",
-    "target routed experts MXFP4 a4w4; draft MTP MoE bf16 (CK 2-stage); attention linears/indexer/router/dense MLP bf16; MLA absorb fp8",
-    "verify passes q as one fp8[T,64,576]; draft extend passes q_nope [T,64,512] + q_rope [T,64,64] separately",
-    "sparse MLA triton split-K, KV_SPLITS 2, grid [24,4,2]"
-  ],
-  "lessons": [
-    "With MTP, the decode leg's dominant forward is extend-shaped (draft_tokens x B rows); check which attention backend verify/extend dispatch to before profiling decode kernels.",
-    "Rank time in the deployment graph mode, take shapes from an eager twin at the same B and C, and join on (phase, kernel name).",
-    "record_shapes only sees dispatcher ops: add module hooks, attention-backend wrappers, a Triton JITFunction.run recorder and named-helper wrappers.",
-    "Prove graph replay with the engine's own counters; a renamed gate made 'graph ON' run eager with exit 0.",
-    "Count kernels per phase against the expected structure; a whole graph (draft decode) can be missing from a trace.",
-    "Vary one axis per capture (batch, context) to learn which shapes depend on which axis; only the indexer depended on context here.",
-    "Measure the live batch distribution before generating a workset; the assumed N(9,5/3) per rank did not match live 4.6-5.4.",
-    "State the communication share explicitly; it bounds what kernel work can recover."
-  ]
+  "source_metric": "TARGET_VERIFY graph-ON kernel time per iteration and its top operators (rank 0)"
 }

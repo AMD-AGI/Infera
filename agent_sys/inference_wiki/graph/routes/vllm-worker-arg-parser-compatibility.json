@@ -13,13 +13,15 @@
     "title": "Update runtime worker parser import compatibility",
     "action": "Use the worker adapter compatible with the installed vLLM argument-parser module layout.",
     "parameters": {
-      "controlled_change": "Use the worker adapter compatible with the installed vLLM argument-parser module layout."
+      "controlled_change": "Use the worker adapter compatible with the installed vLLM argument-parser module layout.",
+      "qualified_experience_ids": [
+        "pr23-UP46"
+      ]
     },
     "mechanism": "A relocated argument parser breaks worker startup before serving; matching the adapter to the installed runtime restores initialization.",
     "verification": "Compare worker initialization and smoke serving with the compatible adapter on the pinned image.",
     "pitfalls": [
-      "The source reported three of three failures on main and three of three successes on the branch; no inference throughput claim.",
-      "Original reviewed verdict: confirmed. Infera main 3/3 fail (`ModuleNotFoundError`), branch 3/3 pass (U7)"
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -56,19 +58,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP46",
-      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP46."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-UP46",
       "score": 2,
-      "description": "Test: `test_disagg_allow_tcp_args.py` in v0.34.0 container. Observed result: Infera main 3/3 fail (`ModuleNotFoundError`), branch 3/3 pass (U7). Source verdict: confirmed.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "description": "The corrected worker parser import passed all three direct TCP argument compatibility tests in the v0.34.0 container. Scope: tested worker startup compatibility.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-UP46",
-        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP46."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

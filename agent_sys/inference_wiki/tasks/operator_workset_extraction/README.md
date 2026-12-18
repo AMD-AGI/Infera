@@ -37,14 +37,19 @@ The native leaf produces operator workset (`operator_workset`). The original val
 
 ## Examples and handoffs
 
-- [workset-glm52-decode](../../handoffs/glm-5-2/workset-glm52-decode/README.md). GLM-5.2 decode operator workset (phase 2): profile -> distribution-weighted operator workset. [Package source](assets/examples/workset-glm52-decode/README.md).
-- [dsv41-decode-worksets-kfcap](../../handoffs/deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md). DSv4.1-Flash decode operator worksets (5 ops, real-routing / real-indexer capture kfcap_v3121), SGLang 1.0 nightly PD D engine, MI355X. [Package source](assets/examples/dsv41-decode-worksets-kfcap/README.md).
 
-See the [source notice](../TOOLS.md#source-and-licenses).
 
-- [dsv41-c320-workset-parity](../../handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/README.md). Independent real and synthetic case parity evidence.
 
-- Supporting serving handoffs. [decode-step-anatomy](../../handoffs/glm-5-2/decode-step-anatomy/README.md), [custom-ar-garble](../../handoffs/glm-5-2/custom-ar-garble/README.md), [kernels](../../handoffs/glm-5-2/kernels/README.md), [sim-acceptance-waiver](../../handoffs/glm-5-2/sim-acceptance-waiver/README.md), [kf-decode-overlay](../../handoffs/glm-5-2/kf-decode-overlay/README.md), [kf-campaign-fused-indexer](../../handoffs/glm-5-2/kf-campaign-fused-indexer/README.md).
+
+- [DeepSeek-V4.1 Flash C320 qualified workset parity](../../handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/README.md)
+- [DeepSeek-V4.1 actual decode workset input capture](../../handoffs/deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md). [Package evidence](assets/examples/dsv41-decode-worksets-kfcap/README.md)
+- [Correct capture-copy-in path for custom all-reduce](../../handoffs/glm-5-2/custom-ar-garble/README.md)
+- [Decode step anatomy and operator cost model](../../handoffs/glm-5-2/decode-step-anatomy/README.md)
+- [Kernels and kernel configs](../../handoffs/glm-5-2/kernels/README.md)
+- [GLM-5.2 fused indexer validated operator benchmark](../../handoffs/glm-5-2/kf-campaign-fused-indexer/README.md)
+- [GLM-5.2 kernel overlay dispatch and qualification procedure](../../handoffs/glm-5-2/kf-decode-overlay/README.md)
+- [Simulated acceptance waives correctness](../../handoffs/glm-5-2/sim-acceptance-waiver/README.md)
+- [GLM-5.2 decode operator workset (phase 2): profile -> distribution-weighted operator workset](../../handoffs/glm-5-2/workset-glm52-decode/README.md). [Package evidence](assets/examples/workset-glm52-decode/README.md)
 
 ## Similar tasks
 

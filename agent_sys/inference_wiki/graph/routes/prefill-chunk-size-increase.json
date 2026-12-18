@@ -13,16 +13,22 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Sweep a larger prefill token budget or chunk size while keeping the other scheduler and memory settings fixed.",
-    "action": "Sweep a larger prefill token budget or chunk size while keeping the other scheduler and memory settings fixed.",
+    "title": "Apply the qualified k39 prefill headroom bundle",
+    "action": "Use the tested k39 bundle on the corrected DeepSeek-V4.1 vLLM stack: 32k prefill step plus prefill GPU-memory utilization 0.93, then sweep the admitted higher-concurrency points.",
     "parameters": {
-      "controlled_change": "Sweep a larger prefill token budget or chunk size while keeping the other scheduler and memory settings fixed."
+      "controlled_change": "Use the tested k39 bundle on the corrected DeepSeek-V4.1 vLLM stack: 32k prefill step plus prefill GPU-memory utilization 0.93, then sweep the admitted higher-concurrency points.",
+      "qualified_experience_ids": [
+        "pr21-P12"
+      ],
+      "qualified_settings": [
+        "k39: 32k prefill step + prefill GMU 0.93",
+        "E/210 at C960; C1024–C1152 follow-up sweep on the measured stack"
+      ]
     },
-    "mechanism": "Larger chunks can amortize per-step overhead and raise prefill capacity when the device has sufficient work.",
+    "mechanism": "The tested additional prefill headroom and larger step budget together expanded the usable load envelope; source measurements do not isolate their individual contributions.",
     "verification": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
     "pitfalls": [
-      "A larger chunk can increase head-of-line wait, reduce KV capacity or worsen decode-bound runs.",
-      "Coupled memory changes need distinct arms."
+      "Treat the prefill step and memory-budget adjustment as a combined intervention. Verify usable KV, native quality and load frontier after changing either."
     ]
   },
   "diagnostics": [
@@ -49,11 +55,8 @@
   ],
   "tags": [
     "attention:csa2",
-    "attention:dsa",
-    "attention:mla",
     "attention:swa",
     "bottleneck:scheduling",
-    "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
@@ -61,7 +64,6 @@
     "method:scheduler",
     "method:sweep",
     "model:deepseek-v4-1-flash",
-    "model:glm-5-2",
     "moe:routed",
     "scope:di",
     "stage:p",
@@ -70,87 +72,20 @@
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-P10",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P10."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-P11",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P11."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P12",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P12."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-P13",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P13."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF5",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF5."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF60",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF60."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "pr21-P10",
-      "score": 0,
-      "description": "Test: R12 (confounded by a 28.8% UMBP outage) and R22 end to end.. Observed result: R22: -0.6% end to end; P compute rate only +1.3%, P KV -19%, single-request prefill +72%.. Source verdict: refuted.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P10",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P10."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr21-P11",
-      "score": 0,
-      "description": "Test: E/130 and E/140.. Observed result: Cost per token 16.0 to 14.8 to 13.7 us (-15%), no OOM, but -0.3% throughput because the system was D-bound. Contrast with P10: R22 had changed two variables at once.. Source verdict: confirmed-but-no-gain.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P11",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P11."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr21-P12",
       "score": 2,
-      "description": "Test: E/210 at c960, then a sweep from c1024 to c1152.. Observed result: c960 +0.2-0.9%, c1024 +3.1%, c1152 827,487.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The qualified k39 bundle (32k prefill step plus prefill GMU 0.93) was tested on E/210 at C960 and in the C1024–C1152 sweep. At C1024 the reported gain was +3.1%; the accepted higher-load point at C1152 measured 827,487. Scope: the combined headroom and load envelope, rather than either individual knob.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-P12",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P12."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -158,69 +93,6 @@
         "engine:vllm",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr21-P13",
-      "score": -1,
-      "description": "Test: I/020 and I/030 screens.. Observed result: Cost per token -5%, but the 688 ms step adds queueing: k42 -0.7%, k44 -2.7%.. Source verdict: refuted.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P13",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P13."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF5",
-      "score": -1,
-      "description": "Test: 8K C80, then same-node 4K control. Observed result: Total -4.47%, output -2.74%, TTFT p50 +25.19%, P forward envelope +47.88% (single same-node sequential run, no repeat; author: does not show 8K is slower in general); long-miss chunks 19.49 -> 10.15 but per-chunk envelope 1.019 -> 2.042 s. Later, chunk 8192 -> 16384 (review author llr38, topology not stated in source) -2.2%. Source verdict: refuted.",
-      "context": "GLM-5.2, SGL 09-23, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF5",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF5."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF60",
-      "score": -2,
-      "description": "Test: a51 B (historical-node); also carried to the historical-cluster-a plan. Observed result: 70,164 vs a49 71,061 (-1.3%); prefill 30.4k vs 30.2k tok/s; per-request prefill compute 0.81 -> 1.04 s; a52 (16384) cancelled. Source verdict: refuted.",
-      "context": "GLM-5.2, VLLM 11-26, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF60",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF60."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
         "moe:routed",
         "scope:di",
         "workload:agentic"

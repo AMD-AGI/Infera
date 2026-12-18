@@ -1,5 +1,4 @@
 # verify_image_markers.py - what / why / how
-
 What: a GPU-free verifier that proves a patched engine image will execute the patched code. For every patched file
 it compiles the installed source to fresh bytecode outside the tree, checks the patch markers in the compiled code
 (module-wide or inside a named function scope), and checks that any `__pycache__` entry the image carries for that

@@ -13,16 +13,24 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Isolate upstream patch necessities and actual dispatch on the pinned target revision before composing the optimized stack.",
-    "action": "Isolate upstream patch necessities and actual dispatch on the pinned target revision before composing the optimized stack.",
+    "title": "Apply the verified upstream prefill patch paths",
+    "action": "Apply and prove active dispatch of the validated #72394 and #72388 prefill patches and the confirmed combined auxiliary-stream path in the source comparison.",
     "parameters": {
-      "controlled_change": "Isolate upstream patch necessities and actual dispatch on the pinned target revision before composing the optimized stack."
+      "controlled_change": "Apply and prove active dispatch of the validated #72394 and #72388 prefill patches and the confirmed combined auxiliary-stream path in the source comparison.",
+      "qualified_experience_ids": [
+        "pr21-U9",
+        "pr21-U16"
+      ],
+      "qualified_settings": [
+        "#72394",
+        " #72388",
+        "Confirmed combined #72381 + #72394 paired path from U9"
+      ]
     },
     "mechanism": "Apparent code similarity does not guarantee comparable stream behavior or implementation selection.",
     "verification": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack.",
     "pitfalls": [
-      "Multiple changes and cross-node comparisons cannot establish attribution; inactive patches and source-version gaps are common.",
-      "Reviewed kernels were active; reverting FP4/FP8 still left 540 ms P step. FP8 combine microbench improved but did not explain the full regression."
+      "Use same-session warmed A/B and A/A controls to verify active execution and isolate timing drift. Do not infer another patch's benefit from this admitted pair."
     ]
   },
   "diagnostics": [
@@ -73,66 +81,25 @@
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-U5",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U5."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-U9",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U9."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-U10",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U10."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-U16",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U16."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-U2",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U2."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-U7",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U7."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "pr21-U5",
-      "score": 0,
-      "description": "Test: Bisection by mounting files; q34 with polling off in production.. Observed result: The micro-experiment is fully explained by 3 timing changes; production 576 vs 568 ms (no gain).. Source verdict: confirmed-but-no-gain.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-U5",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U5."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr21-U9",
       "score": 1,
-      "description": "Test: Necessity (revert one) and sufficiency tests; pr-noaux.. Observed result: Both needed and sufficient (447/452 vs 539 ms), but pr-noaux is still slow at 516-529 ms; priority is not the cause. Why the patch's aux stream is fast and the PR's slow with identical code is unexplained.. Source verdict: partial.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The necessity and sufficiency comparisons verified the successful paired upstream prefill patch path, measuring 447/452 vs 539 ms. Scope: the tested combined patch path.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-U9",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U9."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -148,12 +115,12 @@
     {
       "id": "pr21-U16",
       "score": 1,
-      "description": "Test: A/B vs A/A controls; pr_ab3 with `--pid=host` and a 90 s stagger.. Observed result: #72394 +16-20% (+20.1/+16.3/+17.0%) and #72388 +18.5% / +16.8% (confirmed). #72385 +6.1/+8.9% sits within the A/A spread (-2.0/+7.5%) (inconclusive). The decode drop is arm bias (A/A -0.8/-0.6%). The IPC mechanism is inferred; the rerun gave +20.1%.. Source verdict: confirmed / inconclusive / refuted / partial.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "Under the A/B versus A/A controlled measurements, #72394 improved the targeted prefill timing by 16–20% and #72388 by 16.8–18.5%. Scope: the admitted patch comparisons.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-U16",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U16."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

@@ -1,0 +1,33 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "knowledge-source/handoffs/_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/result/verify_tp4_bs26.csv",
+      "source_sha256": "82c8474f33ae8221279398e4ae9cf9367cd5207004f0fd7d6eafe343255810af",
+      "source_bytes": 2245,
+      "public_path": "content/items/result/verify_tp4_bs26.csv",
+      "public_sha256": "82c8474f33ae8221279398e4ae9cf9367cd5207004f0fd7d6eafe343255810af"
+    },
+    {
+      "source_path": "knowledge-source/handoffs/_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/result/summary.json",
+      "source_sha256": "95825f0aa20045aa74897b4c8db86108f412c9e68ae9d2ea66247a730df1adc4",
+      "source_bytes": 9094,
+      "locator": "Successful diagnostic rows 0–5 and headline; ineffective experiment rows excluded.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "knowledge-source/handoffs/_pd-archive/assets/handbook/handoffs/muse-tp4-decode-step-anatomy/items/result/summary.json",
+      "source_sha256": "95825f0aa20045aa74897b4c8db86108f412c9e68ae9d2ea66247a730df1adc4",
+      "source_bytes": 9094,
+      "public_path": "content/items/result/selected-diagnostic.json",
+      "public_sha256": "6747f4600bdbcad6ae36fbf5cf723db299423a0f1771789e283b648719fdb797"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-prof-f-load-v3139p2/inferencex_result.json",
+      "source_sha256": "0ed79d35f75d6162cb5d1d8d631e60d175a0bef631fcd2e3c33fb475942e2ea4",
+      "public_path": "content/items/result/source/infx1106-tp4-prof-f-load-v3139p2-diagnostic.json",
+      "public_sha256": "67924eebf9976a7baf03496b245dc9bedee27eacac651fb352dfbf216a766197",
+      "disposition": "Successful diagnostic/runtime observation metadata only"
+    }
+  ]
+}

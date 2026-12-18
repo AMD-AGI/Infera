@@ -26,15 +26,51 @@ and evidence that can grow through independent contributions.
   procedure when its execution and output contracts remain applicable.
   Derive reverse indexes from authoritative records. New models, engines,
   architectures, methods and diagnoses can enter through the same protocol.
-- **Evidence fidelity.** Preserve original conditions, measurements, controls,
-  results, failed arms, source identity and uncertainty. Each distilled claim
-  can be traced back to its supporting evidence. The precision of a claim
-  follows the precision of its source.
-- **Evidence-backed decisions.** Record the applicability, benefits, risks
-  and uncertain points of a solution. Support independent positive, negative
-  and inconclusive experiences. An untested proposal can enter the graph
-  with the explicit `unverified_by_experiment` quality tag and its proposed
-  diagnostic and verification procedure.
+- **Evidence fidelity.** Preserve the source identity, measurement contract,
+  verified result, relevant control, conditions and uncertainty of every
+  admitted claim. The precision of a claim follows the precision of its source.
+  The original experimental archive remains available for internal review.
+- **Effective and correct public knowledge.** Publish optimization actions
+  with actual experimentally demonstrated benefit and correctness under the
+  applicable acceptance contract. Select only the scoped successful
+  experiments, including the controls needed to substantiate the result.
+  A positive author rating, proposed mechanism or theoretical advantage is
+  insufficient by itself.
+- **Applicability and review.** Preserve necessary conditions, coupled settings,
+  known limitations and concise pitfall explanations for admitted actions.
+  Keep complete unsuccessful, neutral, negative, invalid and unverified
+  optimization experiments in the original private evidence collection. The
+  temporary [release exclusion table](review/excluded-optimizations.zh-CN.md)
+  records their identities and concise reasons for exclusion.
+
+## Public collection eligibility
+
+The public Wiki is a curated collection of effective, correctness-qualified
+optimization knowledge and successful reusable procedures. Admission requires
+a real executed experiment, an intelligible measurement boundary and
+comparator, a demonstrated improvement in the stated target, and evidence
+that the applicable quality and correctness requirements were met.
+
+The target may be serving throughput, latency, capacity, a verified
+correctness or stability repair, or an exact operator-level improvement.
+An operator test supports the measured operator scope. A historical
+simulated-acceptance benchmark supplies evidence within its explicitly
+recorded regime when the original agreed gate and applicable independent
+correctness checks passed. Preserve known limitations common to the control
+and candidate as part of that comparison's scope. When acceptance failed,
+the intervention was untested, the effect was neutral or adverse, the outcome
+was confounded, or the improvement remains inconclusive, withhold the
+optimization claim pending qualifying evidence.
+
+A successful diagnostic, profiling, auxiliary, or reporting task can be
+admitted for its verified operation and output; an accepted experiment's
+necessary controls are part of its evidence. An original bundled packup may
+be projected to its successful arms and necessary controls with provenance
+and transformation recorded. Trial selection never changes the original
+source archive. Preserve concise applicability conditions and pitfall
+explanations in an admitted solution, even when another configuration
+performed poorly. The review table records excluded optimization directions
+and experiments by identifier, subject and reason.
 
 ## Knowledge types
 
@@ -49,8 +85,9 @@ An example and a handoff are the same knowledge type. Each is the product
 of a formal Task or a practical operation whose Task has yet to be formalized.
 Use the producing Task reference whenever it is known. Record the actual
 operation and output contract when a corresponding formal Task is absent.
-Handoffs can show successful execution, valid negative comparisons and
-observed diagnostic conclusions within their measured conditions. Their
+Published Handoffs show eligible successful experiments, their required
+controls, or verified diagnostic and auxiliary execution within their
+measured conditions. Their
 outputs demonstrate what execution and acceptance look like in practice.
 Use the Graph and Workflow for transferable optimization reasoning.
 
@@ -107,7 +144,7 @@ The following fields define the information contract. The versioned
 | Applicability and tags | The relevant workload, model, engine, architecture, layout, stage, device, goal and operating regime. |
 | Verification and limitations | Controls and readout needed to verify the solution, coupled settings, known pitfalls, important alternatives and applicability limits. |
 | Evidence | Original Handoff references or source-qualified experience records with measurements, conditions and verdicts. |
-| Quality | Individual empirical ratings and the unverified-experiment marker when applicable. |
+| Quality | Individual positive empirical ratings admitted through the public collection eligibility rule. The underlying rating format remains an integer from -3 to 3. |
 
 The solution owns its cause relationship. Record the details of the
 applicability and verification alongside that relationship, using references
@@ -116,11 +153,10 @@ of causes, diagnostic methods and candidate solutions as a generated view
 over the authoring records. New contributions use the same relationship
 contract across all models and serving layouts.
 
-A historical experiment row retains its place in the evidence of the
-corresponding Handoff and can be referenced precisely from a graph entry.
-Preserve trial identifiers and source locators when a source packup combines
-multiple arms. The historical record serves as evidence for the associated
-optimization decision.
+Every admitted experiment retains its original identity and source locator.
+When a source packup combines arms, the public projection preserves the
+successful arms and required controls. The private record preserves the
+complete historical experiment, and the review table records withheld arms.
 
 ## Optimization loop
 
@@ -171,12 +207,15 @@ the same integer score remain distinct records.
 | -3 | Strongly discouraged in the observed context. |
 
 Use the sign for recommendation direction and the magnitude for strength.
-Retain the factual observation and the reasons for the assessment. A
-positive operator-level result and an unfavorable serving result can both
-be recorded at their respective scopes. An untested idea carries the
-`unverified_by_experiment` tag. Record its origin, applicability hypothesis
-and verification procedure. Update the quality marker as experimental
-evidence is acquired.
+This scale is the shared experience-data protocol, including internal
+working records and source review. Public Graph relationships require at
+least one qualifying positive experience and publish positive experiences
+only. A score of 1 can represent a measured, correctness-qualified effect
+with narrow scope or limited repeat coverage; the release decision considers
+the underlying measurements and uncertainty independently of the score.
+An untested idea or a nonpositive experience remains in the private source
+review. The public Graph keeps concise applicable pitfalls and exclusions
+are identified in the review table.
 
 The Wiki's data-provider contract stores individual ratings and their
 supporting evidence. Algorithms that compute an overall rating, rank

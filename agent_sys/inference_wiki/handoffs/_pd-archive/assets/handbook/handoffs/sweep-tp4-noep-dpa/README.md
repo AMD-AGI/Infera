@@ -1,42 +1,34 @@
 # TP4 / EP1 (no expert parallel) / DP-attention decode sweep, C=4..48, with a same-node EP4 control (GLM-5.2, in-process bench)
 
-## Purpose
+Completed diagnostic/reproduction procedure and selected observed outputs.
 
-A concurrency sweep of the decode loop of GLM-5.2-MXFP4 on 4 MI355X GPUs with **expert parallelism
-off** (`--ep-size 1`, i.e. TP-sharded MoE, `--moe-a2a-backend none`) and **DP attention on**
-(`--enable-dp-attention`, `dp_size = tp_size = 4`), global concurrency C = 4, 8, 16, 20, 24, 32, 40, 48,
-ISL 70000 / OSL 10000, EAGLE 5/6/1 with simulated acceptance 3.61. It was measured with the in-process,
-scheduler-free decode bench (`bench/profile_decode.py`, see handoff:tool-inprocess-step-bench). A second
-arm, **EP4 on the same node, same container, same allocation**, was run at C = 4/16/24/32/40/48 so the
-EP1-vs-EP4 comparison is single-variable.
+A concurrency sweep of the decode loop of GLM-5.2-MXFP4 on 4 MI355X GPUs with **expert parallelism off** (`--ep-size 1`, i.e. TP-sharded MoE, `--moe-a2a-backend none`) and **DP attention on** (`--enable-dp-attention`, `dp_size = tp_size = 4`), global concurrency C = 4, 8, 16, 20, 24, 32, 40, 48, ISL 70000 / OSL 10000, EAGLE 5/6/1 with simulated acceptance 3.61. It was measured with the in-process, scheduler-free decode bench (`bench/profile_decode.py`, see handoff:tool-inprocess-step-bench). A second arm, **EP4 on the same node, same container, same allocation**, was run at C = 4/16/24/32/40/48 so the EP1-vs-EP4 comparison is single-variable.
 
-Questions it answers:
-1. What is the decode operating curve (TPOT and tok/s vs C) at TP4 + DPA with EP off?
-2. Is EP off faster than EP4 at small per-rank batches, and how does the gap move with C?
-3. Does EP1 + DPA need any code change in the bench? (No: it ran on the first attempt.)
+Questions it answers: 1. What is the decode operating curve (TPOT and tok/s vs C) at TP4 + DPA with EP off? 2. Is EP off faster than EP4 at small per-rank batches, and how does the gap move with C? 3. Does EP1 + DPA need any code change in the bench? (No: it ran on the first attempt.)
 
-Transferability: [arch:MoE] for the EP question (any MoE model whose expert weights fit TP-sharded on
-the node); [agnostic] for the sweep design (per-point provenance, deterministic validity gate, same-node
-control arm, prediction-before-run memory arithmetic); [specific] for the numbers.
+Transferability: [arch:MoE] for the EP question (any MoE model whose expert weights fit TP-sharded on the node); [agnostic] for the sweep design (per-point provenance, deterministic validity gate, same-node control arm, prediction-before-run memory arithmetic); [specific] for the numbers.
 
-Takeaway for a new model: on a small node (TP4) with DP attention and a small local batch (1..12
-requests per rank), turning EP off was faster at every measured point (-13.32 % TPOT at C=4 down to
--4.78 %..-6.09 % at C=32..48, single runs). The sign is the robust part; the magnitude shrinks with C
-and, in the later high-concurrency sweep (handoff:sweep-tp4-highconc-ep), fell to 0.5-2.5 % at
-C=64..128, comparable to the between-node spread. Check EP off as a cheap first lever whenever the
-local batch is small; do not carry the magnitude across models or batch sizes.
+## Source and conditions
 
-## Tree position
+Original recorded handoff: `sweep-tp4-noep-dpa`. The selected records are in [summary.json](items/result/summary.json). The source locator and digest identify the prior evidence projection.
 
-- Parent: handoff:kernel-profiling-overview (profiling method; links the sweeps).
-- Siblings in the same TP4 series: handoff:sweep-tp4-ep4-dpa (the 09-10 EP4 DPA off/on sweep this one
-  is compared against), handoff:sweep-tp4-highconc-ep (C=64/96/128 continuation that removed the
-  48-request cap).
-- Tool used: handoff:tool-inprocess-step-bench.
-- Children: none. Sub-items covered inline: same-node EP4 control, KV-headroom arithmetic,
-  cold-first-point timing, orphan C=24 run, FlyDSL sparse-MLA fallback census.
+- [Recorded environment](items/env/environment.md)
+- [Recorded procedure](items/command)
 
-## How to run
+## Selected measured result
+
+| Recorded label | Observation | Recorded reference |
+| --- | --- | --- |
+| ep1_c4 | 6.245638818759471 | 7.205778215173632 |
+| ep1_c8 | 7.814737337362021 |  |
+| ep1_c16 | 9.821627188567073 | 10.968558615352958 |
+| ep1_c20 | 10.714399154949934 |  |
+| ep1_c24 | 11.361972574423998 | 12.321297877002507 |
+| ep1_c32 | 12.757144562341272 | 13.397673799656332 |
+| ep1_c40 | 14.3613898829557 | 15.2487355905585 |
+| ep1_c48 | 15.429530137684196 | 16.43082824163139 |
+
+## Procedure
 
 The script `items/command` is a desensitized, placeholder version of the exact driver, launcher and
 collector that ran (`items/code/` holds the driver and collector).
@@ -103,199 +95,6 @@ Cheap analysis before spending GPU time on this sweep for a new model:
   and compare the model's local Q-head count with what the kernel accepts; under DPA with attn_tp=1 each
   rank holds all heads, so the requested kernel may not be the one that runs.
 
-## Result
+## Applicability
 
-Environment of the measurement: one node, 4 x MI355X, one container, one allocation, 2026-09-11
-08:00Z-10:56Z. All 8 EP1 points and all 6 EP4 control points pass the gate; collector exit 0.
-
-### EP1 operating curve (TP4 / EP1 / DPA on, ISL 70000, OSL 10000, accept 3.61)
-
-| C | local batch | TPOT ms | output tok/s | tok/s per GPU | decode window s | launch wall s | status |
-|---:|---:|---:|---:|---:|---:|---:|---|
-| 4 | 1 | 6.245638818759471 | 640.4468967986998 | 160.11 | 62.456 | 958 (cold) | pass |
-| 8 | 2 | 7.814737337362021 | 1023.7068316745905 | 255.93 | 78.147 | 171 | pass |
-| 16 | 4 | 9.821627188567073 | 1629.0579649189801 | 407.3 | 98.216 | 190 | pass |
-| 20 | 5 | 10.714399154949934 | 1866.6469029913098 | 466.7 | 107.144 | 196 | pass |
-| 24 | 6 | 11.361972574423998 | 2112.309270489213 | 528.1 | 113.620 | 203 | pass |
-| 32 | 8 | 12.757144562341272 | 2508.3983209270114 | 627.1 | 127.571 | 219 | pass |
-| 40 | 10 | 14.3613898829557 | 2785.24574055834 | 696.3 | 143.614 | 237 | pass |
-| 48 | 12 | 15.429530137684196 | 3110.9178031784368 | 777.73 | 154.295 | 259 | pass |
-
-Every row: `realized_accept_length` 3.6134393063583814, `verify_iterations` 2768, evidence class
-experiment, single run. C=4 -> C=48: 12x concurrency, 4.86x throughput, TPOT x2.47. Derived (inference,
-arithmetic only): decode window / 2768 iterations = 22.56 ms per speculative iteration at C=4 and
-55.74 ms at C=48 (one iteration = draft + verify + bookkeeping for the local batch on each rank).
-
-### EP1 vs EP4, same node / container / allocation (single variable)
-
-| C | local batch | EP1 TPOT ms | EP4 TPOT ms | TPOT delta | EP1 tok/s | EP4 tok/s | tok/s delta |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| 4 | 1 | 6.245639 | 7.205778 | -13.32 % | 640.45 | 555.11 | +15.37 % |
-| 16 | 4 | 9.821627 | 10.968559 | -10.46 % | 1629.06 | 1458.71 | +11.68 % |
-| 24 | 6 | 11.361973 | 12.321298 | -7.79 % | 2112.31 | 1947.85 | +8.44 % |
-| 32 | 8 | 12.757145 | 13.397674 | -4.78 % | 2508.40 | 2388.47 | +5.02 % |
-| 40 | 10 | 14.361390 | 15.248736 | -5.82 % | 2785.25 | 2623.17 | +6.18 % |
-| 48 | 12 | 15.429530 | 16.430828 | -6.09 % | 3110.92 | 2921.34 | +6.49 % |
-
-C=8 and C=20 have no same-node EP4 partner (only the earlier cross-node EP4 sweep covers them), so they
-are not paired. EP off was faster at all 6 pairs. Status: EP off kept as the default for the later TP4
-and TP8 sweeps (handoff:sweep-tp4-highconc-ep, handoff:sweep-tp8-ep8-vs-ep1).
-
-The trend from C=32 (-4.78 %) to C=48 (-6.09 %) widened by 1.3 points. The 09-11 report left it
-"unexplained"; the consolidated TP4 report (09-15) downgraded it to "most plausibly noise, not proven",
-because the between-node spread measured later reached 1.025 % and within-node repeats 0.157-0.266 %,
-and no repeats were taken at C=32/40/48.
-
-### Control: the same-node EP4 arm reproduces the earlier cross-node EP4 sweep
-
-| C | same-node EP4 TPOT ms | 09-10 cross-node EP4 TPOT ms | delta |
-|---:|---:|---:|---:|
-| 4 | 7.205778 | 7.199074 | +0.09 % |
-| 16 | 10.968559 | 10.980900 | -0.11 % |
-| 24 | 12.321298 | 12.276800 | +0.36 % |
-
-So the node change between the 09-10 EP4 sweep and this one does not explain the EP1 gap.
-
-### KV headroom (computed before C=32/40/48 were launched, then confirmed)
-
-| Quantity | Value |
-|---|---|
-| KV pool per rank (`#tokens`) | 2,436,864, constant across C (set by mem-fraction 0.85) |
-| `target_initialized_bytes` / `draft_initialized_bytes` per rank | 108.26 GB / 1.61 GB |
-| Reserved tokens per request | 80,064 (`reserved_tokens = (C/4) * 80064` per rank) |
-| C=48 worst case | 12 * 80064 = 960,768 tokens = 39 % of the pool |
-| `Memory pool end. avail mem` at C=24 | ~41.6 GB |
-| `max_memory_allocated_bytes` (C=4, 8, 48) | 254,654,069,760 (237.17 GiB) |
-
-### Kernel identity (counted from each point's runtime.log, all 15 point dirs incl. the orphan)
-
-| Point | `FlyDSL sparse MLA decode declined` | declined q shapes |
-|---|---:|---|
-| every EP1 and EP4 point | 8 | `(C/4, 64, 576)` and `(6*C/4, 64, 576)`, e.g. C=48: `(12, 64, 576)`, `(72, 64, 576)` |
-
-With DPA the attention TP size per rank is 1, so each rank carries all 64 Q heads; FlyDSL declines both
-the decode shape and the verify shape (6 draft tokens per request) at every point (8 lines per point).
-Which fallback kernel ran was not logged. TileLang is inferred from the dispatch code (flydsl is a
-try-then-fall-back selector routed into the tilelang branch) and was proven only at TP8/DPA C256 by a
-with_stack trace (handoff:profile-ep8-c256-decode). `Loading tilelang libs` (4 per point, one per rank)
-is printed by every rank at startup whatever backend is used and is not a marker. Both arms take the same
-fallback path, so it does not differentiate EP1 from EP4, but the requested
-`--dsa-decode-backend flydsl` is not the executed backend in this configuration.
-
-### Setup-time phases (from `phase_seconds` in result json)
-
-| Point | load_pool_capture s | bootstrap s | warmup_and_reset s | decode s |
-|---|---:|---:|---:|---:|
-| C=4 (first, cold) | 823.86 | 18.14 | 6.22 | 62.46 |
-| C=8 | 62.18 | 1.94 | 2.20 | 78.15 |
-| C=48 | 74.34 | 0.64 | 2.51 | 154.30 |
-
-The cold first point is cold AITER JIT cache + page cache, not a different configuration:
-`verify_iterations` stayed 2768 and decode time stayed monotone in C.
-
-### Orphan C=24
-
-A first C=24 run lost its local driver shell (host memory pressure from `tail` on a multi-MB single-line
-tqdm log). The in-container run finished with a valid result (TPOT 11.3441 ms, 2115.63 tok/s) but no
-`launch_status.json`; it was kept as evidence, excluded from the tables, and C=24 rerun cleanly
-(11.361973 ms). The two agree to 0.157 %, which is one of the few within-node repeat measurements of
-this harness.
-
-Noise band: single runs everywhere; within-node repeat 0.157 % (this sweep), 0.205-0.266 % (later
-allocator control), between-node 0.093-0.362 % at C<=24 (EP4 control vs 09-10) and up to 1.025 % at
-C=128 (later). Verification single-reviewer.
-
-## Environment
-
-See `items/env/environment.md`. Summary: 1 node, 4 of 8 AMD Instinct MI355X (gfx950), ROCm driver
-6.14.14, Ubuntu 24.04.4, kernel 6.8.0-107; `${IMAGE}` = an SGLang ROCm image pinned by digest, base
-`lmsysorg/sglang:v0.5.18-rocm720-mi35x`, SGLang `402df1e1e453e1e85ec0f5ac4052d36598cc691a`, AITER
-`2c71811b32c8ce2e1266aedaec199df7d90f597d`, torch `2.9.1+rocm7.2.0`, Triton `3.7.0+amd.rocm7.2.0`,
-FlyDSL `0.3.2`, transformers `5.12.1` (the image-content versions are carried over from the 09-10 packup
-of the same digest, not re-probed for this sweep). Model `${MODEL_DIR}` = GLM-5.2-MXFP4. Bench repo
-HEAD `4b2b3bc39cc019a9c651c1bfdfd35eb6e63dcbae`, sweep pack-up committed as `c960f73e`.
-
-## Watch out
-
-- **Scope.** `scheduler_used: false`, `synthetic_prefix: true`, `simulated_acceptance: true`
-  (`real_model_weights: true`, `real_moe_routing: true`). These are decode-loop numbers under simulated
-  acceptance: not a serving benchmark and not a correctness statement. They are comparable only to other
-  runs of the same harness.
-- **TPOT and tok/s are one number.** Do not report "latency fell and throughput rose" as two findings.
-- **The C=48 ceiling was not memory.** The pinned SGLang resets `max_running_requests` to 48 under
-  speculative decoding and sizes the per-rank request pool as `48 // attn_dp_size` = 12 slots at dp4.
-  This sweep stopped at C=48 for that reason; it was found in the next campaign. Pass
-  `--max-running-requests C` (global; unknown flags pass through the bench's `server_cli` to SGLang) for
-  C > 48. At C = 48 the default equals the explicit value and below 48 the cap is not binding, so these
-  numbers stay comparable with later runs that pass the flag (not re-measured).
-- **Requested kernel != executed kernel.** FlyDSL sparse MLA declined every decode and verify shape
-  (64 local Q heads under DPA); which fallback ran was not logged (TileLang is an inference from the
-  dispatch code, proven only at TP8/DPA C256 in handoff:profile-ep8-c256-decode). Count the decline line
-  per point; `Loading tilelang libs` is printed by every rank in every run and is not a marker.
-- **Same-node pairs only.** C=8 and C=20 were deliberately left unpaired because their only EP4 partner
-  ran on a different node.
-- **Single runs.** No repeats; the C>=40 widening is within the later-measured noise. Repeats at the
-  points you will quote are the cheapest confidence gain.
-- **Cold first point.** ~824 s `load_pool_capture` on a cold node vs ~62-74 s warm; CUDA-graph capture is
-  silent, do not kill a quiet point before ~30 min.
-- **Do not `tail` runtime.log.** Multi-MB single-line tqdm bars; run drivers as
-  `setsid nohup ... > driver.log 2>&1 &`, monitor by file size or `grep -c`.
-- **Shared/stale tenants.** A foreign container holding VRAM would have invalidated every number; check
-  `docker ps` and VRAM before the first point. `docker stop` may print "did not receive an exit event"
-  while succeeding: verify with `docker ps`.
-- **Container env matters.** `SGLANG_OPT_USE_TOPK_V2=false`, `AITER_USE_FLYDSL_MOE_SORTING=1`,
-  `SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1` were set for both arms; changing them changes the measured
-  configuration.
-- **Mechanism not established.** The shrinking EP1 advantage is consistent with a roughly fixed per-step
-  expert-dispatch cost amortised over a larger local batch, but no per-stage attribution was taken; this
-  is a hypothesis.
-
-## Open directions
-
-- **Not isolated:** where the EP1 advantage comes from (MoE dispatch/combine vs expert GEMM shapes vs
-  all-reduce). A per-stage profile of one EP1 and one EP4 point at C=4 (largest gap) would test the
-  amortised-dispatch hypothesis; see handoff:kernel-profiling-overview for graph-mode attribution.
-- **Not tried:** repeats (3 per arm) at the quoted points; DPA off with EP1 (the DPA crossover in
-  handoff:sweep-tp4-ep4-dpa was measured only with EP4); a native FlyDSL-eligible config (attn_tp > 1)
-  to separate the fallback-kernel cost from the EP effect; other EAGLE step counts or acceptance
-  lengths; other ISLs.
-- **Flip conditions on a new model (inference, untested):** larger local batches (the gap shrank to 0.5-2.5 % at C=64..128),
-  more experts per token or larger expert count per GPU (TP-sharded MoE GEMMs get skinnier with TP), an
-  MoE that does not fit TP-sharded per GPU, a different all-reduce/a2a backend (e.g. a DeepEP-style a2a
-  instead of `none`), or a node size of 8 (see handoff:sweep-tp8-ep8-vs-ep1, where EP1 also won 9/10
-  points but with a sign flip at C=224).
-- **Structural alternatives if EP on/off stalls:** change the attention layout (DPA off at small C, DCP),
-  change TP size (TP8 halves per-rank weights and batch), or attack the hot kernels directly (sparse MLA,
-  indexer, MoE; see pdx:kernels and the kf-campaign handoffs).
-- **Cheap analysis first:** read the MoE path for `ep_size == 1` vs `> 1` in the pinned SGLang
-  (`moe_a2a_backend none`, the fused-MoE runner chosen by `moe_runner_backend auto`) with LSP/serena to see
-  which collectives and GEMM shapes each arm issues. Concrete starting points in the pinned SGLang tree:
-  `grep -rn "FlyDSL sparse MLA decode declined" python/sglang/srt/` (the head-count condition),
-  `grep -rn "reset to 48 for speculative" python/sglang/srt/` plus the per-rank ReqToTokenPool sizing in
-  `kv_cache_configurator.py` (around lines 1880-1883 at 402df1e1, from a code read in the next campaign),
-  and in the bench `bench/topology.py` (`moe_ep_rank` / `moe_ep_size` derivation) and
-  `bench/profile_decode.py:server_cli`. Upstream searches: `gh search issues --repo sgl-project/sglang
-  "ep-size 1" "dp attention"`, `gh search prs --repo sgl-project/sglang "sparse mla" flydsl`,
-  `gh search prs --repo ROCm/aiter "sparse mla" heads`. In an existing trace (the bench's per-rank
-  `steps_rank_*.jsonl` hold only per-iteration wall seconds and a graph flag, no per-kernel split; the
-  bench's `--profile` mode (current bench HEAD; confirm it exists in your checkout) opens a torch-profiler window and marks the run as not a performance measurement), sum the MoE
-  dispatch/combine and all-reduce time per step. If that time at local batch 1 is far below the 13 %
-  gap, the hypothesis is wrong and the GPU A/B is not the next step.
-
-## Related
-
-- handoff:tool-inprocess-step-bench (the bench), handoff:decode-bench-tools-overview
-- handoff:sweep-tp4-ep4-dpa (09-10 EP4 DPA off/on baseline), handoff:sweep-tp4-highconc-ep (C=64..128,
-  48-cap fix, C=160 infeasible), handoff:sweep-tp8-ep8-vs-ep1
-- handoff:kernel-profiling-overview, handoff:profile-ep8-c256-decode
-- pdx:decode-step-anatomy, pdx:kernels, pdx:tools
-
-## Sources
-
-- Pack-up "TP4 no-EP DPA sweep" (2026-09-11): README, notes, REPRODUCE, environment, results/report.md,
-  results/summary csv, results/ep1-vs-ep4 same-node csv, scripts (driver, EP4 control, waiter, launcher,
-  collector, container), spec, per-point result/launch_status json and runtime logs.
-- Consolidated TP4 EP1-vs-EP4 C=4..128 report (2026-09-15), sections 1, 4, 5, 6.
-- Research atoms T7-sweeps-tp4-ep1-dpa-sweep, -validity-gate, -flydsl-64head-fallback,
-  -max-running-requests-cap, -cold-first-point, -noise-floor, -same-node-pairs, -ops-traps,
-  -run-decode-launcher, -consolidated-tp4-report.
+Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.

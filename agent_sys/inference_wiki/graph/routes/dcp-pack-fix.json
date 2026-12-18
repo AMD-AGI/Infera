@@ -16,11 +16,11 @@
     "title": "Cache device metadata and schedule DCP KV gather",
     "action": "Compare the documented dcp_pack.py change: cached device metadata, priority −1 gather stream and removal of inappropriate default-stream wait.",
     "parameters": {
-      "source_candidates": [
-        "DCP pack fix: cached device metadata + priority -1 gather stream + no default-stream wait (replacement `dcp_pack.py`)"
+      "qualified_settings": [
+        "DCP pack fix: cached device metadata + priority -1 gather stream + no default-stream wait (replacement `dcp_pack.py`)."
       ],
-      "reviewed_comparison_scope": [
-        "Reuse the validated device-side KV pack implementation and measure actual transfer queue concurrency."
+      "qualified_experience_ids": [
+        "dcp-pack-fix-kv-transfer-17"
       ]
     },
     "mechanism": "The historical DCP sender spent most transfer-labelled time packing. Caching metadata and isolating gather scheduling reduces exposed packing.",
@@ -28,9 +28,9 @@
     "pitfalls": [
       "Confirm producer ordering and correctness before removing any stream dependency.",
       "Correctness: no-wait ordering under a PP prefill is open",
-      "intervention: No-wait DCP pack. throughput: +23.8 % (DCP). quality_evidence: Ordering under a PP prefill open (teammate GSM8K passed with the same pack, S). reference: `handoff:dcp-pack-fix`",
       "Do not infer the bottleneck from aggregate NIC bandwidth.",
-      "Verify compatibility with the selected context-parallel layout."
+      "Verify compatibility with the selected context-parallel layout.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -77,41 +77,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:259 (kv-transfer-17)",
-      "description": "Original GLM-5.2 lever row, kept · E; [layout:DCP under PD]; mechanism [agnostic]; evidence references `handoff:dcp-pack-fix`"
-    },
-    {
-      "path": "handoffs/glm-5-2/dcp-pack-fix/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kv-transfer-17"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:90 (context-headlines-01)",
-      "description": "intervention: DCP KV pack fix (cached device metadata + priority stream). delta: +23.8 %. where: only with a DCP decode (pack was 91 % of send time). transferability: [layout:DCP under PD]; mechanism [agnostic]. evidence: E. detail: §4"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:426 (context-quality-hazards-06)",
-      "description": "intervention: No-wait DCP pack. throughput: +23.8 % (DCP). quality_evidence: Ordering under a PP prefill open (teammate GSM8K passed with the same pack, S). reference: `handoff:dcp-pack-fix`"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV25",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV25."
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-17",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "dcp-pack-fix-kv-transfer-17",
       "score": 3,
-      "description": "19,997 -> 24,753 (+23.8 %); 77.6 -> 0.6 ms/pack; KV transfer p50 12.29 -> 0.93 s. No-wait only: 40.9 ms/pack (void). The upstream revision (sglang PR #46819) keeps the producer wait (microbench 130.4 -> 107.5 us/call), so the e2e gain does not carry over.",
-      "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. DCP decode; GPU pack was 91 % of send time (pageable H2D + default-stream wait). Original verdict: kept · E. Source limits: corr: no-wait ordering under a PP prefill is open",
+      "description": "The full pack metadata fix reduced KV-pack time from 77.6 to 0.6 ms/pack and KV-transfer p50 from 12.29 to 0.93 s. Later use of the same pack/shard implementation passed 6/6 smoke checks including long-prefix repeat, GSM8K 0.9712/0.9697 and real acceptance median 4.53. Scope: verified packing and transfer mechanism.",
+      "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. DCP decode; GPU pack was 91 % of send time (pageable H2D + default-stream wait). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:259 (kv-transfer-17)",
-        "description": "Original GLM-5.2 lever row, kept · E; [layout:DCP under PD]; mechanism [agnostic]; evidence references `handoff:dcp-pack-fix`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-17",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

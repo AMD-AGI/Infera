@@ -1,8 +1,6 @@
 # Code items: the two PD-enablement commits for a ROCm DCP decode (SGLang)
-
 Both apply on SGLang main `fda84f80b7` + the PR #44322 merge (they are commits 10 and 11 of the local 31-commit
 DCP-PD branch; mail headers stripped). Upstream drafts: #46824 (relayout) and #46826 (guard, depends on #44322 + #46824).
-
 ## sharded-draft-relayout.patch (local commit a6bdc7894d)
 - What: the DCP1 -> DCP-N KV relayout treats the MTP (NextN) draft KV as a target entry when the decode stripes the
   draft like the target (ROCm DSA after #44322). Adds `dcp_draft_sharded` to the Mooncake registration info, a
@@ -19,7 +17,6 @@ DCP-PD branch; mail headers stripped). Upstream drafts: #46824 (relayout) and #4
 - GPU evidence: none for this path. pdBe-r1 (eager) and pdBe-r5g (graph) passed math + passkey 8K/34K/96K, 5 requests
   each, but both ran mode N (prefill without EAGLE, 0 draft entries), which does not reach the sharded-draft code
   (runbook code read). They validate the target-latent + index-K relayout and the guard, not this commit's draft path.
-
 ## pd-guard-rocm-dcp-decode.patch (local commit 228263d116)
 - What: `_dsa_dcp_overrides` no longer raises for `disaggregation_mode == "decode"` on HIP; every other PD
   combination raises "DSA DCP with PD disaggregation is supported only as a DCP1 prefill feeding a ROCm DCP decode."

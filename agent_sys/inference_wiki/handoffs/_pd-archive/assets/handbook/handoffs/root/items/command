@@ -125,8 +125,6 @@ main() {
     # GLM-5.2 example: at C96 the 4+4 stack was decode-bound (decode GPU 100 %, prealloc waits 0.57-0.61 of samples)
     # shellcheck disable=SC2046
     lessons $(area_for_stage decode_step)
-    # GLM-5.2 example numbers: best stack replicates 48713 48103 47795 (band about +-1 %)
-    decide 48806 48204 1.0 no
     if [ -n "${RUN_DIR:-}" ] && [ -f "${RUN_DIR}/agentx_result.json" ]; then
         summary_row "${RUN_DIR}/agentx_result.json"
     fi

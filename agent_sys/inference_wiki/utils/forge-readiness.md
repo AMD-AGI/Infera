@@ -16,8 +16,8 @@ a rerunnable CPU report and a GPU execution kit support different claims.
 | 4. Complete real P and D forward reproduction with MTP | Partial | Tool 3 runs the real weights, model routing and complete configured speculative **decode iteration**, including draft, verify, accept/commit and graph replay. The DeepSeek grid used simulated acceptance, synthetic prefix KV before the final 2,048-token prefill and direct worker calls. Tool 2 performs real prefix forward at ISL 4,096 with balanced MoE routing and simulated acceptance. Its 32k prefill bootstrap hit the SWA pool limit. Full real prompt prefill and native MTP acceptance across both production PD legs remain outside the in-process validation scope. [Exact forward and validation boundaries](../tasks/decode_bench_tool_build/assets/examples/dsv41-decode-bench-tool-nightly/README.md#boundary) |
 | 5. Extract and cross-check a workset | Method and original comparisons, partial independent replay | [DeepSeek case contracts](../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/README.md) preserve five operator families, cases, anchors, counterexamples and the actual relationship to Tool 2, Tool 3 and the live profile. The [GLM-5.2 case](../tasks/operator_workset_extraction/assets/examples/workset-glm52-decode/README.md) preserves a separate 13-definition, 80-workload exercise and the reference correction. Sealed factories, some value-sensitive tensors and about 56 GB of DeepSeek indexer captures remain outside the extract. [Three-way corroboration](#deepseek-v41-validation-chain) |
 | 6. SGLang and DeepSeek-V4.1 Flash Forge example | Worked results with the maintained entrypoint | [December 6 evidence archive](../tasks/kf_kernel_optimization/assets/examples/dsv41-decode-kf-campaign/README.md) has three Forge rounds, five op families and exact source-version and qualification boundaries. Use [the maintained Infera Forge skill](../../tools/skill/agent-sys-kernel-forge/SKILL.md) with a compatible workset. The archived campaign factories and old environment are external. The later measurements below continue the case. |
-| 7. Forge result into real serving | Measured end-to-end and integration procedure | The [C320 serving records](../tasks/kf_kernel_optimization/assets/examples/dsv41-decode-kf-campaign/README.md#progress-over-time-updated-2026-12-06) preserve D-only overlay activation, reported engagement and same-node arms. A rerun requires a new authorized deployment with matching engine image, workload, candidate source, staged overlay and client dependencies. The original wrapper expects a separate deployment chain. Its timing used forced acceptance. |
-| 8. AKLR integration | Actual integration, proposed kernels and measured dispatch | The [AKLR integration record](../tasks/kf_kernel_optimization/assets/examples/dsv41-decode-kf-campaign/README.md#aklr-integration-2026-12-02---2026-12-05) covers contracts, workload qualification and actual SGLang serving coverage. Use [the maintained native adapter](../../tools/skill/agent-sys-kernel-forge/references/aklr.md) with the chosen image and native AKLR harness. Open proposals and a locally staged serving arm have separate release status. [December 10 follow-up](#december-10-aklr-follow-up) |
+| 7. Forge result into real serving | Integration procedure and qualification boundary | Follow the [C320 workflow](../workflows/dsv41-c320-decode-kernels/README.md) reintegration step after independent workset qualification. Confirm active dispatch, graph buckets, routing and model correctness, then perform a matched serving comparison under the mission's quality gates. |
+| 8. AKLR integration | Native operator qualification and integration procedure | Use the [KernelForge Task](../tasks/kf_kernel_optimization/README.md) and [C320 workflow](../workflows/dsv41-c320-decode-kernels/README.md) to qualify exact operator results in the native AKLR harness, capture active dispatch and test serving integration separately. |
 
 ## DeepSeek V4.1 validation chain
 
@@ -70,48 +70,29 @@ phase, and confirm expected output and the measured serving boundary.
 The documented Tool 1, Tool 2 and Tool 3 trials isolate portions of that
 chain, and keep their own eligibility gates. [Serving measurements and evidence](../workflows/reference/evidence.md)
 
-## December 5 accuracy correction
+## Serving reintegration and accuracy gates
 
-The original December 5 six-arm table includes Forge p50 TPOT of 8.03 and
-8.05 ms on the 0.5.23 image. The later routing audit invalidated both rows
-for promotion. The MX_QK overlay collapsed expert routing and recorded a
-routing L1 near 0.81. Preserve the original figures as timings of the invalid
-arm. On the separate nightly 9.93 to 8.68 ms result, the exact compared arms
-still lack the later routing guard. Use the corrected arms and their
-comparison boundary when deciding which overlay to qualify.
-[Reintegration handoff](../handoffs/deepseek-v4-1-flash/dsv41-c320-reintegration/README.md)
+Check numerical and routing behavior alongside kernel timing on the exact
+engine overlay, graph shape and backend that will serve the workload.
+Expert-route corruption can make an incorrect implementation appear
+faster. Check the actual expert assignments and representative tensor
+outputs, then validate graph replay and the end-to-end serving comparison.
+The [C320 workflow](../workflows/dsv41-c320-decode-kernels/README.md)
+defines the in-process and serving qualification sequence. Keep completed
+independent operator gains scoped to their verified workloads until the
+serving qualification gate has passed.
 
-## December 10 AKLR follow-up
+## AKLR qualification
 
-**Tags** `scope:di` `goal:max-tput` `kind:example` `stage:d` `engine:sglang` `model:deepseek-v4-1-flash` `attention:csa2` `attention:swa` `moe:routed` `main-kernel:sparse-mla` `method:ab-testing`
-
-The promoted [December 6 campaign](../tasks/kf_kernel_optimization/assets/examples/dsv41-decode-kf-campaign/README.md)
-is the main worked example. A later December 10 source packup records
-three sequential arms on one MI355X node with the
-`lmsysorg/sglang:v0.5.23-rocm10-mi35x` image, C320 AgentX, 2P1D and
-D TP4/DPA4/EP4. The run used simulated
-acceptance 3.51 and one scored observation per arm.
-
-| Arm | TPOT p50 | Decode step in the 21–40 running-bin |
-| --- | ---: | ---: |
-| Locally staged AKLR with updated sparse MLA qualification | 8.39 ms | 29.08 ms |
-| Forge direct overlay with the MX_QK accuracy correction | 8.54 ms | 29.73 ms |
-| Older AKLR serving reference | 8.68 ms | 30.27 ms |
-
-The updated arm combined AKLR core base `a50c68485`, a sparse MLA
-one-launch variant and coverage for page-size 256. The older serving arm
-used a different AKLR base and the direct overlay kept its own active
-component set. Attribute the outcome to the measured package of changes.
-The 9.94 ms native reference ran on another node and has a separate
-comparison boundary.
-The qualified sparse MLA measurements were used in a local serving
-overlay. Publication of [the PR series](#aklr-proposals) and acceptance
-of the workload in its native harness are separate events.
-
-Source is the December 10 Infera packup, part 29, which records the
-same-node serving table and sparse MLA update. This summary retains the
-method and scores. The exact site launcher, measured registry directory
-and deployment inputs require separate release review.
+The [December 6 operator evidence](../tasks/kf_kernel_optimization/README.md)
+provides independently qualified kernel workloads. The
+[KernelForge procedure](kernel-forge.md) and C320 workflow describe
+integrating a qualified kernel and confirming active registered dispatch.
+Verify numerical and performance acceptance in the native harness and
+record the exact package revision. A change to the registry base,
+implementation set or supported page-size range requires its own
+comparison. Publish only qualification results that establish an
+effective improvement under the tested conditions.
 
 ### AKLR proposals
 
@@ -120,10 +101,8 @@ mHC, MXFP8 GEMM, sparse MLA, EP4 routed MoE and the indexer. At the December 14 
 #511, #512, #513 and the separate preshuffle-related #515 were merged.
 #510 and #514 were open. Use the matching ABI and workload
 schema, run native `aklr validate`, and verify `AKLR_TRACE` shows actual
-hits and expected fallbacks in the target SGLang image. The historical
-record measured the proposals as a locally integrated bundle. For example,
-the older C320 arm registered GEMM but served zero GEMM points after a
-preshuffle path changed eligibility.
+hits and expected fallbacks in the target SGLang image. Check that registration reaches the intended dispatch and that
+preshuffling or an implementation change preserves eligibility.
 [mHC #510](https://github.com/AMD-AGI/AKLR/pull/510) · [MXFP8 GEMM #511](https://github.com/AMD-AGI/AKLR/pull/511) · [Sparse MLA #512](https://github.com/AMD-AGI/AKLR/pull/512) · [EP4 MoE #513](https://github.com/AMD-AGI/AKLR/pull/513) · [Indexer #514](https://github.com/AMD-AGI/AKLR/pull/514) · [Preshuffle path #515](https://github.com/AMD-AGI/AKLR/pull/515)
 
 ## Check what you can run

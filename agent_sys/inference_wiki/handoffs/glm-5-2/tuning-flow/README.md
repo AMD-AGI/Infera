@@ -1,14 +1,14 @@
-# PD-AgentX tuning flow for a new model (ordered), incl. the objective per phase
+# PD-AgentX tuning flow for a new model
 
 **Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `main_propose:analysis` `attention:dsa` `attention:mla` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:pd-disaggregated` `model:glm-5-2` `moe:routed` `scope:di` `stage:all` `workload:agentic`
 
-**Primary evidence** [Archived record](../../_pd-archive/assets/handbook/handoffs/tuning-flow/README.md)
+**Primary evidence** [Published evidence projection](../../_pd-archive/assets/handbook/handoffs/tuning-flow/README.md)
 
 **Producing task** Historical informal task recorded in the primary evidence.
 
 ## Purpose
 
-The original source packup records 12 run records concerning this subject. The recorded comparisons, conditions, and verification scope are preserved in the primary evidence.
+Reproduce an admissible baseline and identify the binding stage with measured queue and runtime observations. Evaluate eligible one-variable changes within their validated measurement and correctness scope. The current serving workflow provides reusable experiment and validation procedures.
 
 ## Run and environment
 
@@ -16,18 +16,16 @@ The original source packup records 12 run records concerning this subject. The r
 
 ## Results
 
-The source headline reports AgentX tok/s/chip (total tok/s per GPU over all P+D GPUs), simulated MTP acceptance: llr37 stack at C104, mean of 3 = 48,204 (48,713 / 48,103 / 47,795). Recorded reference: llr1 = the teammate's 4+4 kit reproduced on our nodes, C80, 37,392 (teammate 37,310). The linked result retains the individual runs, status and measurement conditions.
-
-- [Recorded result](../../_pd-archive/assets/handbook/handoffs/tuning-flow/items/result/summary.json)
+See the retained procedural [source projection](../../_pd-archive/assets/handbook/handoffs/tuning-flow/README.md) and the current [serving workflow](../../../workflows/serving-optimization/README.md).
 
 ## Reproduction
 
-- [Archived command](../../_pd-archive/assets/handbook/handoffs/tuning-flow/items/command)
+- [Retained procedure](../../_pd-archive/assets/handbook/handoffs/tuning-flow/items/command)
 
 ## Limitations
 
-- [Watch out](../../_pd-archive/assets/handbook/handoffs/tuning-flow/items/watchout)
+Historical evidence is limited to the recorded configuration, measurement method and validated scope. A new deployment or workload requires its own applicable validation.
 
 ## Evidence
 
-- [Primary evidence record](../../_pd-archive/assets/handbook/handoffs/tuning-flow/README.md)
+- [Source projection](../../_pd-archive/assets/handbook/handoffs/tuning-flow/README.md)

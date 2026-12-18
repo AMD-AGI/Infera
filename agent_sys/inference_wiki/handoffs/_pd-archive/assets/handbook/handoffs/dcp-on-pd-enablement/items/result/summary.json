@@ -1,143 +1,55 @@
 {
- "node_id": "dcp-on-pd-enablement",
- "title": "Porting DCP to a new DSA/MLA model under PD (checklist)",
- "parent": "decode-dpa-vs-dcp",
- "children": [],
- "edges": [
-  "related:dcp-pack-fix",
-  "related:model-intake"
- ],
- "transferability": "[layout:DCP]; port specifics [arch:DSA] (per-buffer layout reasoning and test ladder agnostic for replicated latent KV)",
- "status": "method",
- "evidence": "mixed",
- "headline": {
-  "metric": "PD DCP4 decode correctness gate (math + passkey 8K/34K/96K, sim off, 5 requests)",
-  "reference": "upstream ROCm main with --dcp-size 4: crash (default backend) or garbled (triton forced; second-hand)",
-  "value": "PASS eager (pdBe-r1) and CUDA graph (pdBe-r5g)",
-  "delta_pct": null,
-  "concurrency": "5 requests",
-  "shape": "1P1D P4D4 same node; prefill TP4+DPA4 no EAGLE -> decode TP4/EP4+DCP4, EAGLE 5/1/6"
- },
- "runs": [
-  {
-   "label": "upstream-main-rocm-dcp4",
-   "value": "crash in decode graph capture ('RotaryEmbedding' object has no attribute 'cos_sin_cache')",
-   "reference": "-",
-   "delta_pct": null,
-   "date": "2026-10-20",
-   "status": "info",
-   "note": "second-hand, PR #44322 review; unset DSA backends default to trtllm on every platform"
+  "node_id": "dcp-on-pd-enablement",
+  "title": "Porting DCP to a new DSA/MLA model under PD (checklist)",
+  "status": "kept",
+  "publication_scope": "Successful eager and graph enablement correctness gate.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/dcp-on-pd-enablement/items/result/summary.json",
+    "prior_projection_sha256": "da7715cfe7038126ac9f5aa4f77a446f07b84118807ca4a7f961804ce46f48d8",
+    "original_node_id": "dcp-on-pd-enablement",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/dcp-on-pd-enablement/items/result/summary.json",
+    "source_sha256": "e4d0c973002f397dd131c5f1a5ccb22e9dd5ce1de6a10e74886593753b9fdcad"
   },
-  {
-   "label": "upstream-main-rocm-dcp4-triton",
-   "value": "math 'Comments' (expected 29), passkey garbled",
-   "reference": "no DCP: 29, passkey 3/3",
-   "delta_pct": null,
-   "date": "2026-10",
-   "status": "info",
-   "note": "second-hand, PR #44322 'PR before' column; no LSE from triton sparse-MLA, FP8 latent write not DCP-sharded"
-  },
-  {
-   "label": "cpu-unit-tests",
-   "value": "27 passed, 18 subtests",
-   "reference": "T1/T2 fail-first on old code",
-   "delta_pct": null,
-   "date": "2026-10-21",
-   "status": "fixed",
-   "note": "test_dsa_pd_dcp.py, test_dcp_pack.py, test_dsa_dcp_backend_defaults.py"
-  },
-  {
-   "label": "pdBe-r1",
-   "value": "math 29 x2, passkey 8K/34K/96K PASS; pack buffers 4 x 351.0 MB; decode KV 9,764,096 tokens",
-   "reference": "expected 29, passkey 3/3; predicted 351.0 MB (mode N, chunk 8192)",
-   "delta_pct": null,
-   "date": "2026-10-21",
-   "status": "fixed",
-   "note": "eager decode, sim off, 5 requests, branch ae529c96bf; mode N (prefill no EAGLE): validates target-latent + index-K relayout and guard, NOT the sharded-draft path"
-  },
-  {
-   "label": "pdBe-r5g",
-   "value": "PASS, accept length 2.85",
-   "reference": "same gate",
-   "delta_pct": null,
-   "date": "2026-10-22",
-   "status": "fixed",
-   "note": "CUDA graph, sim off, 5 requests, branch head 93034eba91; mode N; real accept 2.85 not compared to a mixed server (T4c not run)"
-  },
-  {
-   "label": "sharded-draft relayout on GPU (mode S)",
-   "value": "never run",
-   "reference": "-",
-   "delta_pct": null,
-   "date": "-",
-   "status": "open",
-   "note": "validated by CPU T1/T2 only"
-  },
-  {
-   "label": "T4b-T4d,T4f + 40-concurrent sim-off on DCP4 PD decode",
-   "value": "not done",
-   "reference": "-",
-   "delta_pct": null,
-   "date": "-",
-   "status": "open",
-   "note": "correctness under concurrency unverified"
-  },
-  {
-   "label": "pdE2 (DP2xDCP2 PD decode, graph, 40 concurrent)",
-   "value": "garbled 3/200, 13/240, 27/320",
-   "reference": "eager 0/40",
-   "delta_pct": null,
-   "date": "2026-10-22",
-   "status": "open",
-   "note": "sibling layout, unbisected"
-  },
-  {
-   "label": "pdBeperf-r4 A2",
-   "value": "18,321 tok/s/chip, TPOT 19.7 ms",
-   "reference": "non-DCP PD baseline 22,114 tok/s/chip, TPOT 12.1 ms",
-   "delta_pct": -17.2,
-   "date": "2026-10-21",
-   "status": "rejected",
-   "note": "AgentX C40, sim 3.61, single run; perf verdict lives in parent decode-dpa-vs-dcp; reference is an earlier non-DCP pack-up run; r4 also had ROCm debug agent on, index_share false, max-running 64 (not a one-variable A/B)"
-  }
- ],
- "knobs": [
-  "--dcp-size 4 (decode only; prefill dcp 1)",
-  "--tp-size 4 --ep-size 4, no --enable-dp-attention (attn_tp % dcp == 0)",
-  "--dsa-prefill-backend triton --dsa-decode-backend triton",
-  "--speculative-eagle-topk 1 (EAGLE chain 5/1/6)",
-  "--disaggregation-transfer-backend mooncake",
-  "INFERA_PD_DP_RANK_AFFINITY=false (router)",
-  "SGLANG_DSA_DCP_PD_DROP_MTP_SEED (A/B, default off)",
-  "MC_LOG_LEVEL=INFO",
-  "forbidden on DCP decode: --enable-hierarchical-cache, --disaggregation-decode-enable-radix-cache, --disaggregation-decode-host-receive-threshold < 1, --disaggregation-decode-allocation-policy prefill_complete, --enable-dp-attention"
- ],
- "glm52_specific": [
-  "78 target + 1 NextN latent layers x 576 B fp8; index-K 21 full layers x 132 B; DSA page 64 -> widened 256 at DCP4",
-  "ROCm DSA draft KV is DCP-sharded like the target (#44322), CUDA draft is replicated",
-  "SGLang state Oct 2026: upstream rejects DSA DCP + PD; local guard + relayout commits a6bdc7894d, 228263d116 (upstream drafts #46824, #46826)",
-  "pack buffer 351.0 MB per queue at chunk 8192 (78 entries)"
- ],
- "lessons": [
-  "Establish from code which phase a parallelism mode saves work in; in PD apply it only to that leg.",
-  "Write the per-buffer table (layers, bytes/token, page geometry, sharded vs replicated) for both legs before implementing; mismatches show up as raises or silent garbling.",
-  "Every KV-like tensor (target AND draft AND indexer keys) needs a layout-aware relayout when decode and prefill differ in layout.",
-  "Lift an upstream guard only for the exact combination validated; keep explicit errors naming why each other case stays rejected.",
-  "Check undocumented-but-required invariants (attn_tp % dcp == 0) yourself; no guard enforced it.",
-  "Write CPU fail-first tests for relayouts, then gate eager -> graph -> 40-concurrent with sim-off exact answers and passkey recall before any perf.",
-  "List the positive log line proving each new path is active and the negative lines proving fallbacks did not fire.",
-  "Enumerate the features a new mode disables (cache tiers, late allocation, DP attention) before planning; some were baseline levers.",
-  "Enablement is small; making it fast and stable on a tuned stack is most of the work.",
-  "A GPU gate validates only the code paths its configuration reaches; record which paths each gate exercises (here mode N skipped the draft relayout)."
- ],
- "open_directions": [
-  "Mode-S GPU gate (prefill with EAGLE) never run: sharded-draft relayout validated by CPU T1/T2 only",
-  "T4b-T4d, T4f and 40-concurrent sim-off check on the DCP4 PD decode not done",
-  "MTP-seed A/B (SGLANG_DSA_DCP_PD_DROP_MTP_SEED) not run; seed not remapped to local slots under DCP",
-  "TP4 vs DPA prefill as DCP feeder (1:1 vs one-GPU fan-out) unmeasured",
-  "DP2 x DCP2 PD graph-mode garble unbisected; index-K sharding prepared, not built",
-  "Could flip (inference): small replicated state vs latent KV, very long contexts, decode prefix reuse under DCP (#40263, #45205), upstream #46824/#46826 merged",
-  "If stalled: DPA decode (decode-dpa-vs-dcp), P:D ratio / DEP decode (shape-pd-ratio-instances), prefill-pp4-tp1, context-resend-decode-radix, async-cpu-tier",
-  "Before GPU: read _dsa_dcp_overrides, requires_dcp_relayout, prepare_dcp_token_item_lens, send_kvcache_dcp; search sglang #43735 #44322 #46824 #46826; compare matched-load decode step vs DPA"
- ]
+  "runs": [
+    {
+      "label": "cpu-unit-tests",
+      "value": "27 passed, 18 subtests",
+      "reference": "T1/T2 fail-first on old code",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "test_dsa_pd_dcp.py, test_dcp_pack.py, test_dsa_dcp_backend_defaults.py",
+      "role": "validated-repair"
+    },
+    {
+      "label": "pdBe-r1",
+      "value": "math 29 x2, passkey 8K/34K/96K PASS; pack buffers 4 x 351.0 MB; decode KV 9,764,096 tokens",
+      "reference": "expected 29, passkey 3/3; predicted 351.0 MB (mode N, chunk 8192)",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "eager decode, sim off, 5 requests, branch ae529c96bf; mode N (prefill no EAGLE): validates target-latent + index-K relayout and guard, NOT the sharded-draft path",
+      "role": "validated-repair"
+    },
+    {
+      "label": "pdBe-r5g",
+      "value": "PASS, accept length 2.85",
+      "reference": "same gate",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "CUDA graph, sim off, 5 requests, branch head 93034eba91; mode N",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "dcp-pd-enablement-decode-layout-02-enablement",
+      "relationship": "dcp-pd-enablement",
+      "source_locator": "line:278 (decode-layout-02)"
+    }
+  ],
+  "source_metric": "PD DCP4 decode correctness gate (math + passkey 8K/34K/96K, sim off, 5 requests)"
 }

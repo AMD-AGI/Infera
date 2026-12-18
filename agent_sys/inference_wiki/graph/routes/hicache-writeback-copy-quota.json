@@ -11,15 +11,24 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Increase write-back copy-kernel block quota after verifying runtime support and output identity.",
-    "action": "Increase write-back copy-kernel block quota after verifying runtime support and output identity.",
+    "action": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
     "parameters": {
-      "controlled_change": "Increase write-back copy-kernel block quota after verifying runtime support and output identity."
+      "controlled_change": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
+      "qualified_experience_ids": [
+        "pr23-CA43"
+      ],
+      "qualified_settings": [
+        "block_quota=16",
+        "6.5 GB byte-identical copy",
+        "Equivalent main-image unit check"
+      ]
     },
     "mechanism": "A wider copy launch can increase transfer bandwidth, shortening the exposed eviction fence.",
     "verification": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs.",
     "pitfalls": [
       "Additional CUs may contend with compute.",
-      "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path."
+      "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -56,19 +65,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA43",
-      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA43."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-CA43",
       "score": 2,
-      "description": "Test: Microbench quota 1..64; gate; C104; later MI355X unit test on main. Observed result: 6.5 GB copy 278 -> 125 ms (~49 GB/s), byte-identical; 49,719 -> 51,374 (+3.3%); evict means PP0-3 358/195/259/225 ms vs predicted ~360/180/240/210; main: 126.6 vs 265.4 ms. Source verdict: confirmed (sglang#48042).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The tested copy-quota patch improved byte-identical host copy of 6.5 GB from 278 to 125 ms. The equivalent main-image unit check measured 126.6 ms. Scope: exact operator copy performance.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-CA43",
-        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA43."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

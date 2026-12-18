@@ -1,0 +1,40 @@
+{
+  "workflows": [
+    {
+      "run_id": 42879019953,
+      "url": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/42879019953",
+      "status": {
+        "conclusion": "success",
+        "event": "pull_request",
+        "headSha": "4caa8fbd6ab1269d022e901dd730f587e259e823",
+        "status": "completed"
+      },
+      "raw_evidence_sha256": "878fa3daa51b83ad18575e780b05fd3d03740e7437cc0ddefb1ac571f3a4cb22",
+      "concurrency": 40,
+      "dropped_error_records": 1,
+      "profiled_requests": 4571
+    },
+    {
+      "run_id": 45324251770,
+      "url": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/45324251770",
+      "status": {
+        "conclusion": "success",
+        "event": "pull_request",
+        "headSha": "ae7cc6575c6f056b9ff1fe62a1dc8a3d10c76e42",
+        "status": "completed"
+      },
+      "raw_evidence_sha256": "607a263c93ce70e4ee1a19d06c255e687559c3c5bb5834f8d5221638a9f5080b",
+      "concurrency": 58,
+      "dropped_error_records": 1,
+      "profiled_requests": 6148
+    }
+  ],
+  "recipe_pr": {
+    "mergeCommit": {
+      "oid": "90afb0275685b413980787a49ef31e1a6ca497e6"
+    },
+    "mergedAt": "2026-11-26T06:55:24Z",
+    "state": "MERGED",
+    "url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5193"
+  }
+}

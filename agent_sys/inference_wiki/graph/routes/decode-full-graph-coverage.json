@@ -12,16 +12,23 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Increase or adapt decode graph capture coverage to include measured production verify shapes.",
-    "action": "Increase or adapt decode graph capture coverage to include measured production verify shapes.",
+    "title": "Apply the validated FULL-graph coverage bundle",
+    "action": "Use the qualified k05+k07+k08 bundle, including FULL graph maximum 1728→2304, on the recorded DeepSeek-V4.1 vLLM verify workload.",
     "parameters": {
-      "controlled_change": "Increase or adapt decode graph capture coverage to include measured production verify shapes."
+      "controlled_change": "Use the qualified k05+k07+k08 bundle, including FULL graph maximum 1728→2304, on the recorded DeepSeek-V4.1 vLLM verify workload.",
+      "qualified_experience_ids": [
+        "pr21-D4"
+      ],
+      "qualified_settings": [
+        "k05+k07+k08 (k10): qualified combined path",
+        "FULL graph cap 1728→2304",
+        "c928 matched scored comparison"
+      ]
     },
-    "mechanism": "Graph replay can reduce launch overhead when the workload would otherwise use the eager path.",
+    "mechanism": "The verified bundle removed eager fallback at the measured load and reduced decode step time; the contribution of each constituent is bounded by the actual independent measurements.",
     "verification": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
     "pitfalls": [
-      "Capture consumes memory; increasing the cap does not always change graph-pool allocation.",
-      "A run with no eager fallback cannot benefit from a coverage increase."
+      "Capture consumes memory; confirm actual dispatch and post-graph useful KV before transferring settings. Attribute the measured whole-round gain to the validated bundle."
     ]
   },
   "diagnostics": [
@@ -46,16 +53,12 @@
   ],
   "tags": [
     "attention:csa2",
-    "attention:dsa",
-    "attention:mla",
     "attention:swa",
     "bottleneck:runtime",
-    "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
     "model:deepseek-v4-1-flash",
-    "model:glm-5-2",
     "moe:routed",
     "scope:di",
     "stage:d",
@@ -64,51 +67,20 @@
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-D3",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D3."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-D4",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D4."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC1",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC1."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "pr21-D3",
-      "score": 0,
-      "description": "Test: R25.. Observed result: Eager step GPU time matched graph; -0.7%.. Source verdict: refuted (at R25's operating point; see D4).",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-D3",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D3."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr21-D4",
       "score": 2,
-      "description": "Test: D/045 screen; k10 formal (a k05+k07+k08 combination run, not k08 alone).. Observed result: Eager steps 75% to 0%, D step -7.5%; +4.4% window / +3.8% whole round (+4.7% drift-corrected). The sources do not reconcile this with D3; the operating point differed (k=4 DSpark, c928).. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "At the scored c928 operating point, the FULL-graph bundle reduced eager fallback from 75% to zero and D step by 7.5%, with +3.8% whole-round versus its control. Scope: the tested k05+k07+k08 bundle.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-D4",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D4."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

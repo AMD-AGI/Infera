@@ -1,59 +1,116 @@
 {
   "node_id": "sweep-tp8-ep8-vs-ep1",
   "title": "TP8 DP-attention decode sweep: EP8 vs EP1 at C=48..320, and its link to the C=256 kernel profiles",
-  "kind": "decode_bench_sweep",
-  "package": "kernel_profiling",
-  "parent": "kernel-profiling-overview",
-  "transferability": "[agnostic] method; [arch:MoE MXFP4 + DSA + EAGLE/MTP] numbers",
-  "status": "open",
-  "evidence": "experiment",
-  "question": "At TP8 with DP-attention on, is decode TPOT lower with expert parallelism (EP8) or plain TP MoE (EP1), across C=48..320?",
-  "design": {
-    "variable": "--ep-size 8 vs --ep-size 1",
-    "fixed": "TP8, DP8, DPA on, --moe-a2a-backend none, ISL 70000, OSL 10000, EAGLE 5/6/1, accept 3.61 simulated, FP8 KV, mem-fraction-static 0.85, max-running-requests C, warmup 10",
-    "pairing": "same node, same container, same image, EP8 block then EP1 block (not interleaved)",
-    "gate": "complete; useful_output_tokens == C*10000; verify_iterations == 2768; realized_accept_length == 3.6134393063583814; tp/dp/dpa/ep/local batch/moe_a2a_backend as requested; exit 0",
-    "replicates": 1
-  },
-  "headline": {
-    "metric": "decode TPOT ms (EP1 vs EP8)",
-    "reference": "EP8 12.083191 ms at C=48",
-    "value": "EP1 10.558471 ms at C=48",
-    "delta_pct": -12.62,
-    "concurrency": "48",
-    "shape": "TP8 DP8 DPA, ISL 70000 OSL 10000, local batch 6"
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kernel_profiling/assets/examples/sweep-tp8-ep8-vs-ep1/items/result/summary.json",
+    "prior_projection_sha256": "2ddaebb6a72de800d0ff0d88d2c99afa18b5117eb0046104f779a2f422a428c3",
+    "original_node_id": "sweep-tp8-ep8-vs-ep1",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `sweep-tp8-ep8-vs-ep1` from the original `kernel_profiling` task package (draft, historical)."
   },
   "runs": [
-    {"label": "C48", "value": 10.558470914000646, "reference": 12.083191042300314, "delta_pct": -12.62, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C64", "value": 11.97458934430033, "reference": 13.142841791105457, "delta_pct": -8.89, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C96", "value": 14.912221134098946, "reference": 16.237883286201395, "delta_pct": -8.16, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C128", "value": 17.323120285704498, "reference": 17.847756853699686, "delta_pct": -2.94, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C160", "value": 19.727783564303536, "reference": 20.842523304204224, "delta_pct": -5.35, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C192", "value": 21.995037140295608, "reference": 22.725100385496624, "delta_pct": -3.21, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C224", "value": 24.26225534059922, "reference": 24.21575831020018, "delta_pct": 0.19, "date": "2026-09-14", "status": "pass", "note": "single run; only sign flip, open"},
-    {"label": "C256", "value": 25.674006026703864, "reference": 26.251939422101714, "delta_pct": -2.20, "date": "2026-09-14", "status": "pass", "note": "single run; profiled point"},
-    {"label": "C288", "value": 28.373165712103948, "reference": 28.91812167810276, "delta_pct": -1.88, "date": "2026-09-14", "status": "pass", "note": "single run"},
-    {"label": "C320", "value": 30.410779193398774, "reference": 30.771934552298625, "delta_pct": -1.17, "date": "2026-09-14", "status": "pass", "note": "single run; 92.9 % of EP8 KV pool reserved"}
+    {
+      "label": "C48",
+      "value": 10.558470914000646,
+      "reference": 12.083191042300314,
+      "delta_pct": -12.62,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C64",
+      "value": 11.97458934430033,
+      "reference": 13.142841791105457,
+      "delta_pct": -8.89,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C96",
+      "value": 14.912221134098946,
+      "reference": 16.237883286201395,
+      "delta_pct": -8.16,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C128",
+      "value": 17.323120285704498,
+      "reference": 17.847756853699686,
+      "delta_pct": -2.94,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C160",
+      "value": 19.727783564303536,
+      "reference": 20.842523304204224,
+      "delta_pct": -5.35,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C192",
+      "value": 21.995037140295608,
+      "reference": 22.725100385496624,
+      "delta_pct": -3.21,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C224",
+      "value": 24.26225534059922,
+      "reference": 24.21575831020018,
+      "delta_pct": 0.19,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run; only sign flip, open",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C256",
+      "value": 25.674006026703864,
+      "reference": 26.251939422101714,
+      "delta_pct": -2.2,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run; profiled point",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C288",
+      "value": 28.373165712103948,
+      "reference": 28.91812167810276,
+      "delta_pct": -1.88,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C320",
+      "value": 30.410779193398774,
+      "reference": 30.771934552298625,
+      "delta_pct": -1.17,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run; 92.9 % of EP8 KV pool reserved",
+      "role": "diagnostic-observation"
+    }
   ],
-  "profile_link_c256": {
-    "ep8": {"device_kernel_ms_10iter": 887.79, "phases_pct": {"target_verify": 90.1, "eagle_draft": 6.0, "eagle_draft_extend": 4.0}, "top": {"main_kernel": 24.4, "ncclDevKernel_Generic_1": 12.8, "cross_device_reduce_2stage": 8.5, "allgather_vec": 2.3}, "same_node_as_sweep": true},
-    "ep1": {"device_kernel_ms_10iter": 883.282, "phases_pct": {"target_verify": 91.16, "eagle_draft": 4.95, "eagle_draft_extend": 3.90}, "top": {"main_kernel": 25.18, "ncclDevKernel_Generic_1": 0.0, "cross_device_reduce_2stage": 16.64, "allgather_vec": 2.33}, "same_node_as_sweep": false, "note": "different node and image, PR #51 PTPC draft MoE on"},
-    "comparable": false
-  },
-  "capacity": {"kv_pool_tokens_per_rank": {"ep8": 3448128, "ep1": 3471936}, "reserved_tokens_per_request": 80064, "c320_reserved": 3202560, "c352_would_need": 3522816},
-  "knobs": ["--ep-size 8|1", "--enable-dp-attention", "--tp-size 8", "--moe-a2a-backend none", "--max-running-requests C", "--batch-size C (global)", "--mem-fraction-static 0.85"],
-  "glm52_specific": [
-    "EP1 faster at 9/10 points, -12.62 % (C48) to -1.17 % (C320), C224 +0.19 %",
-    "FlyDSL sparse MLA declines 64 local Q heads under DPA; TileLang main_kernel ran in the C=256 profiles (resolved by with_stack, handoff:profile-ep8-c256-decode); other points: inferred from the dispatch code",
-    "EP1 KV pool 3,471,936 vs EP8 3,448,128 tokens per rank, unexplained",
-    "verify_iterations 2768 and realized_accept_length 3.6134393063583814 at OSL 10000 / accept 3.61"
-  ],
-  "lessons": [
-    "Run the two layout arms in the same container back to back with every other flag byte-identical; better, interleave them per point (ABBA).",
-    "Gate every point on deterministic invariants of the work done (iterations, accept length, output tokens, topology).",
-    "Resolve hidden caps (speculative max_running_requests reset to 48, per-rank slot table) and KV reservation arithmetic CPU-only before the sweep.",
-    "tok/s = C*1000/TPOT in a closed-loop fixed-C harness: one measurement, not two.",
-    "Link a sweep point to a kernel profile of both arms at the same point; a profile pair from different nodes or images points at rows that move but does not attribute the delta.",
-    "Keep curves of different TP sizes separate."
-  ]
+  "source_metric": "decode TPOT ms (EP1 vs EP8)"
 }

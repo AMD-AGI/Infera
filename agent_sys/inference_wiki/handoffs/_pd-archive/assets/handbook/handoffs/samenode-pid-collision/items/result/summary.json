@@ -1,109 +1,16 @@
 {
   "node_id": "samenode-pid-collision",
   "title": "Case: the same-node 'RCCL init race' was a PID-namespace collision (ROCr @hsa<pid> socket, CLR same-PID guard)",
-  "parent": "same-node-colocation",
-  "children": [],
-  "edges": [
-    "related:debug-loop",
-    "related:shape-same-vs-cross-node",
-    "related:same-node-hip-ipc",
-    "related:same-node-colocation"
-  ],
-  "transferability": "[specific: ROCm 7.2.0 ROCr + CLR] for the two collision points; [agnostic] for the method and the rule that PID-keyed identities collide across containers sharing a network/IPC namespace but not a PID namespace",
-  "status": "fixed",
-  "evidence": "mixed",
-  "headline": null,
+  "status": "kept",
+  "publication_scope": "Successful process namespace and launch correction.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/samenode-pid-collision/items/result/summary.json",
+    "prior_projection_sha256": "e20674c8a167a0295fb8e8e3ef3fcf4fc0688be4265cd7627f4e35586cb893c0",
+    "original_node_id": "samenode-pid-collision",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
   "runs": [
-    {
-      "label": "rounds 7/8 vs 15 (2026-09-22)",
-      "value": "prefill fails / decode fails, same GPU assignment",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-09-22",
-      "status": "info",
-      "note": "read as a start-order race at the time"
-    },
-    {
-      "label": "round 9 GPU swap",
-      "value": "both legs clear NCCL init (N=1), then all schedulers segfaulted (separate finding)",
-      "reference": "rounds 7/8",
-      "delta_pct": null,
-      "date": "2026-09-22",
-      "status": "rejected",
-      "note": "retracted: lost the race differently"
-    },
-    {
-      "label": "round 16 start gate",
-      "value": "both up, 0 NCCL errors",
-      "reference": "round 15",
-      "delta_pct": null,
-      "date": "2026-09-22",
-      "status": "neutral",
-      "note": "workaround; later failures happened with prefill healthy and idle"
-    },
-    {
-      "label": "R011 default IPC + private PID, prefill up",
-      "value": "decode 0/4",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "info",
-      "note": "all rank0; plain RCCL/torch/pynccl/Mooncake probes PASS"
-    },
-    {
-      "label": "R012 census",
-      "value": "@hsa688/833/982/1135 = prefill DP0-3; decode rank0 PID 688 in 4/4 failures",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "info",
-      "note": "also r012 a1 rank0 988 = prefill PID -> fail; a2/r013 no overlap -> pass"
-    },
-    {
-      "label": "R012 decode solo, prefill down",
-      "value": "1/1 pass",
-      "reference": "prefill up 0/4",
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "info",
-      "note": "predicted in advance"
-    },
-    {
-      "label": "R014 socket-squat test",
-      "value": "control rc=0; prebind rc=1; prebind+legacy rc=0",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "info",
-      "note": "export side confirmed"
-    },
-    {
-      "label": "R011 a5 legacy on decode only",
-      "value": "init passes, KV import 201 x2 / 17 x3",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "rejected",
-      "note": "IPC mode must match on both legs"
-    },
-    {
-      "label": "R013 legacy both legs (v0.5.19)",
-      "value": "1/1 pass, burst 64/64 17.4 s",
-      "reference": "0/4",
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "rejected",
-      "note": "passed by PID-layout luck; v0.5.21 + legacy fails with 201"
-    },
-    {
-      "label": "R016 IPC matrix (no model)",
-      "value": "16/16 pass",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "info",
-      "note": "did not reproduce 201: test PIDs did not collide"
-    },
     {
       "label": "R017 --pid host + default IPC (v0.5.19)",
       "value": "1/1 pass, burst 64/64 16.2 s, 0 ns-PID collisions",
@@ -111,52 +18,8 @@
       "delta_pct": null,
       "date": "2026-10-10",
       "status": "kept",
-      "note": "valid where the cluster allows --pid host"
-    },
-    {
-      "label": "R020 e1a / e2b2 legacy both legs (v0.5.21)",
-      "value": "KV transfer 201 on both nodes",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "rejected",
-      "note": "prefill DP0 and decode DP0 both PID 973"
-    },
-    {
-      "label": "R020 PID-guard table",
-      "value": "legacy/private 201; legacy/host 0; default/private 201; default/host 0",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "info",
-      "note": "two containers, both test processes PID 1 in private mode"
-    },
-    {
-      "label": "R022 --pid host on a managed node",
-      "value": "denied by the docker authorization plugin",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "void",
-      "note": "policy not circumvented"
-    },
-    {
-      "label": "R022 PID-offset pair test",
-      "value": "control 201; offset K=30000 rc=0 (loop 7.9 s)",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "kept",
-      "note": "data OK both ways"
-    },
-    {
-      "label": "e1c / e2b4 / e2c with DECODE_PID_OFFSET=30000",
-      "value": "decode first try 3/3; 201 = 0, KV fail = 0 over full AgentX runs",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-10",
-      "status": "kept",
-      "note": "e1c ranks prefill 968-1413 / decode 30968-31407; e1c C40 21,049 tok/s per GPU is context, not an effect of the fix"
+      "note": "valid where the cluster allows --pid host",
+      "role": "validated-repair"
     },
     {
       "label": "teammate 2P1D kit: prefill 1 burns 30,000 PIDs",
@@ -165,67 +28,15 @@
       "delta_pct": null,
       "date": "2026-10-24",
       "status": "fixed",
-      "note": "second-hand; their stated mechanism (RCCL shm names by PID) not verified"
-    },
-    {
-      "label": "DCP4 kit / decode-only probes, two containers per node",
-      "value": "RCCL init invalid argument with equal PIDs; did not recur after PID_OFFSET=30000",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-21",
-      "status": "fixed",
-      "note": "mechanism not re-confirmed by census in those probes"
-    },
-    {
-      "label": "teammate 3P1D kit: per-instance PID_OFFSET 30000 / 60000",
-      "value": "only schedulers bind @hsa<pid>; instance-1 PID counter 34,141 after 12 h",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-15",
-      "status": "fixed",
-      "note": "second-hand"
-    },
-    {
-      "label": "pool node: second RCCL server on GPU4-7",
-      "value": "hipIpcGetMemHandle invalid argument, 4 attempts",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-26",
-      "status": "open",
-      "note": "cause not investigated"
+      "note": "second-hand; their stated mechanism (RCCL shm names by PID) not verified",
+      "role": "validated-repair"
     }
   ],
-  "knobs": [
-    "DECODE_PID_OFFSET=30000: wrap the second-starting leg in bash -c 'i=0; while [ $i -lt K ]; do ( : ); i=$((i+1)); done; exec \"$@\"' (~8-13 s)",
-    "docker run --pid host on BOTH engines (ENGINE_PID_HOST=1) where the cluster allows it",
-    "HSA_ENABLE_IPC_MODE_LEGACY=1 on both legs: rejected as a fix (CLR 201 at import); never on one leg only",
-    "bring-up census gate: hard stop when scheduler rank PIDs overlap between legs (pidcensus)",
-    "diagnosis: NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,GRAPH,ENV; grep /proc/net/unix for @hsa<pid>; [aiter] [pid=N] log lines"
-  ],
-  "glm52_specific": [
-    "ROCm 7.2.0: ROCr runtime.cpp:1452 abstract socket \\0hsa<getpid()>; CLR hip_memory.cpp:3355-3357 / 3381-3382 same-PID guard",
-    "prefill rank PIDs were ~670-1420 in this image, so K=30000 was ample; pid_max 4,194,304",
-    "the cluster's docker authorization plugin denied --pid=host",
-    "KV over Mooncake HIP transport (XGMI) in the same-node shape; the cross-node RDMA shape cannot hit this"
-  ],
-  "lessons": [
-    "Two containers that share a network or IPC namespace but not a PID namespace can collide on anything keyed by PID (abstract sockets, shm names, same-process guards).",
-    "A failure that a retry fixes may be a deterministic identity collision whose layout changes per attempt, not a timing race.",
-    "When isolated probes pass but production fails, diff structural identity (process layout, PIDs, namespaces), not only env vars; env bisection cannot find an identity collision.",
-    "Prove the mechanism with a micro-test whose control, trigger and fix arms are predicted in advance and reproduce the production error string.",
-    "Prefer a fix that removes the collision (host PID namespace or a PID offset) over switching transport modes; assert its precondition at every bring-up.",
-    "An N=1 pass after a change is not a fix for a non-deterministic failure.",
-    "If cluster policy forbids the clean fix, find a policy-compliant equivalent; do not circumvent the policy.",
-    "Size PID offsets for run-time PID growth of the earlier engine and give each of N co-located engines its own disjoint range."
-  ],
-  "open_directions": [
-    "pool-node hipIpcGetMemHandle failure (row 25) never censused: cause unknown",
-    "DCP4 recurrence fixed by offset without a census; teammate's RCCL-shm-by-PID mechanism unverified",
-    "Mooncake FABRIC mode (MC_USE_HIP_IPC=0, pidfd_getfd) hazard by code read only, untested",
-    "--pid host validated N=1 on v0.5.19 only; start gate never removed in isolation",
-    "conclusion flips if a ROCm release stops keying ROCr socket / CLR guard by bare PID (inference)",
-    "structural alternative: cross-node legs (shape-same-vs-cross-node) avoid the collision entirely",
-    "pre-GPU analysis: read ROCr Runtime::IPCCreate and CLR hipIpcOpenMemHandle, search rocm-systems#10609, census /proc/net/unix @hsa<pid>",
-    "upstream ROCm issue drafted, not posted"
+  "qualified_experiences": [
+    {
+      "id": "same-node-pid-isolation-context-enablers-08",
+      "relationship": "same-node-pid-isolation",
+      "source_locator": "line:449 (context-enablers-08)"
+    }
   ]
 }

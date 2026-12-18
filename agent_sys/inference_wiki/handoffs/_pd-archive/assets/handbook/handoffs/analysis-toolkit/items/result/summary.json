@@ -1,16 +1,15 @@
 {
   "node_id": "analysis-toolkit",
   "title": "Per-run analysis toolkit (llsum, bneck, qseries, isl_series, jsonl_score, argdiff, extract_pd_stats)",
-  "parent": "tools",
-  "children": [],
-  "edges": [
-    "serves:bottleneck-localization",
-    "serves:judge-beyond-score"
-  ],
-  "transferability": "[agnostic] method and output layout; regexes are SGLang scheduler-line and aiperf-export specific",
-  "status": "method",
-  "evidence": "mixed",
-  "headline": null,
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/analysis-toolkit/items/result/summary.json",
+    "prior_projection_sha256": "108afb61e19bd5e21b65f2d1c8c746c97f82e46c50dd95459a5849ae84c9ea2c",
+    "original_node_id": "analysis-toolkit",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
   "runs": [
     {
       "label": "jsonl_score validation",
@@ -19,7 +18,8 @@
       "delta_pct": 0.0,
       "date": "2026-10-25",
       "status": "validated",
-      "note": "reproduced both exactly"
+      "note": "reproduced both exactly",
+      "role": "diagnostic-observation"
     },
     {
       "label": "jsonl_score on llr21 (result JSON lost to disk quota)",
@@ -28,7 +28,8 @@
       "delta_pct": null,
       "date": "2026-10-25",
       "status": "used",
-      "note": "10,186 records, ISL 121,537, TTFT p50/p90 3.17/6.81 s; llr21 kept as base"
+      "note": "10,186 records, ISL 121,537, TTFT p50/p90 3.17/6.81 s; llr21 kept as base",
+      "role": "diagnostic-observation"
     },
     {
       "label": "NUL-line-dropped reprocessing (no re-scorer yet)",
@@ -37,7 +38,8 @@
       "delta_pct": null,
       "date": "2026-10-18",
       "status": "info",
-      "note": "UNOFFICIAL 16,905 / 17,693 tok/s/GPU, not like-for-like"
+      "note": "UNOFFICIAL 16,905 / 17,693 tok/s/GPU, not like-for-like",
+      "role": "diagnostic-observation"
     },
     {
       "label": "decode_stats_dcp validation (e2gA1)",
@@ -46,7 +48,8 @@
       "delta_pct": 0.0,
       "date": "2026-10-22",
       "status": "validated",
-      "note": "lines 7653, ms/step 47.6, run 3.81, gen/DP 293.4, imb 1.427, pf_batches 5024 exact"
+      "note": "lines 7653, ms/step 47.6, run 3.81, gen/DP 293.4, imb 1.427, pf_batches 5024 exact",
+      "role": "diagnostic-observation"
     },
     {
       "label": "trace_step_breakdown validation",
@@ -55,7 +58,8 @@
       "delta_pct": null,
       "date": "2026-10-22",
       "status": "validated",
-      "note": "GLM/DSA kernel regexes untested at writing"
+      "note": "GLM/DSA kernel regexes untested at writing",
+      "role": "diagnostic-observation"
     },
     {
       "label": "llr24 C96 bneck/qseries/isl_series",
@@ -64,7 +68,8 @@
       "delta_pct": null,
       "date": "2026-10-26",
       "status": "used",
-      "note": "decode prealloc>0 57-61 % of lines, KV usage 0.90-0.91, step p50 55.0-55.6 ms; within-run running 66.5 -> 36.1 while ISL mean ~99-117k (first 40 min) -> 166k (last bucket)"
+      "note": "decode prealloc>0 57-61 % of lines, KV usage 0.90-0.91, step p50 55.0-55.6 ms; within-run running 66.5 -> 36.1 while ISL mean ~99-117k (first 40 min) -> 166k (last bucket)",
+      "role": "diagnostic-observation"
     },
     {
       "label": "argdiff ppda3 vs teammate llr7",
@@ -73,16 +78,8 @@
       "delta_pct": null,
       "date": "2026-10-24",
       "status": "used",
-      "note": "extra_slots 48 vs 0, graph max bs 64 vs 256, max_running 96 vs 256, mem 0.95 vs 0.92, HiCache 260 vs 250"
-    },
-    {
-      "label": "llsum rows C104 llr37r2/llr50/llr51/llr52",
-      "value": 48806,
-      "reference": "llr50 48,010",
-      "delta_pct": 1.7,
-      "date": "2026-10-28",
-      "status": "illustration",
-      "note": "llr51 qps 3.208 vs 3.209 and ISL +1.8 %; unreplicated"
+      "note": "extra_slots 48 vs 0, graph max bs 64 vs 256, max_running 96 vs 256, mem 0.95 vs 0.92, HiCache 260 vs 250",
+      "role": "diagnostic-observation"
     },
     {
       "label": "PD queue readout under DCP4 decode (C40 -> C52)",
@@ -91,41 +88,8 @@
       "delta_pct": null,
       "date": "2026-10-22",
       "status": "used",
-      "note": "decode running flat ~18.5-19.4; decode transfer-in 4.9 -> 18.2; prefill in-flight 1.8 -> 3.6 per rank; transfer-bound pattern per the method, not confirmed by transfer timing"
+      "note": "decode running flat ~18.5-19.4; decode transfer-in 4.9 -> 18.2; prefill in-flight 1.8 -> 3.6 per rank; transfer-bound pattern per the method, not confirmed by transfer timing",
+      "role": "diagnostic-observation"
     }
-  ],
-  "knobs": [
-    "--decode-log-interval (tools assume 40; --interval on decode_stats_dcp/step_quantiles)",
-    "aiperf server-metrics scrape -> server_metrics_export.csv (needed by llsum/hist)",
-    "SGLANG_LOG_DECODE_SEQ_LENS=1 (branch diagnostic: rows/sum/max context per decode line)",
-    "MC_TE_METRIC=1 (Mooncake throughput lines for extract_pd_stats)",
-    "bneck skip_min=10 tail_min=3 (window from first #running-req>=8 line)",
-    "qseries bucket 10 min from the profiling start",
-    "extract_pd_stats --rank <tag> --run-min <n> (default DP0 / 15)",
-    "jsonl_score n_gpus = all GPUs of both legs (8 for 4+4)"
-  ],
-  "glm52_specific": [
-    "log names logs/decode.log and logs/prefill0.log, prefill PP4 (PP0 lines), decode DPA4 (qseries hard-codes 4 ranks)",
-    "AgentX ISL mean 95k-120k per 10-min bucket in the first 40 min vs 142k-169k in the last 20 min of a 3600 s run",
-    "all scores use simulated MTP acceptance; accept len in decode lines is the forced value"
-  ],
-  "lessons": [
-    "Emit one summary row per run with score, qps, ISL, TTFT/TPOT, cache hits and per-stage histogram percentiles, so runs diff term by term",
-    "Parse scheduler status lines into steady-window per-rank queue distributions; it is the cheapest PD bottleneck locator",
-    "Read queue and ISL time series, not only run means: closed-loop agentic runs drift as contexts grow",
-    "Keep an independent re-scorer from raw per-request exports, validated against an intact run; result files are the first casualty of disk-full events",
-    "Diff effective server_args from logs (defaults included) and container env when reproducing a reference recipe",
-    "Validate every parser against a known answer before trusting it; know which step-time definition each tool uses",
-    "Filter warm-up/drain and server_args echo lines before averaging queue gauges; set thresholds per rank"
-  ],
-  "open_directions": [
-    "trace_step_breakdown GLM/DSA kernel regexes untested",
-    "kv_transfer_total_mb per-sample meaning under DCP unchecked",
-    "DCP4 transfer-bound queue readout not confirmed by transfer timing",
-    "ISL/running within-run drift is a correlation, mechanism untested",
-    "OSL under simulated vs real acceptance unchecked; llr51 (+1.2 % vs the C104 mean 48,204; +1.7 % vs sibling llr50) unreplicated",
-    "re-validate parsers after engine/client upgrade, other DP size (qseries hard-codes 4) or PP/DCP rank tags",
-    "if one-knob runs stay in the noise band: request-tracing, node-probes, transfer-instrumentation, matched-load-step-time, gap-analysis-vs-reference, then shape (deployment-shape, shape-pd-ratio-instances, decode-dpa-vs-dcp)",
-    "before a GPU run: locate the status-line and stage-histogram producers in the engine source (LSP/serena), search upstream for format/metric changes, read llsum/bneck on the current best run"
   ]
 }

@@ -28,4 +28,4 @@ Compute `100 * (mean(candidate)/mean(control)-1)` over comparable arms. Keep his
 
 Recompute cache and request counts over the actual scored window. Check if each counter is a delta, gauge, all-call statistic, admitted request count, or token count. Avoid combining nested time spans. Join by conversation and turn with a fixed population when comparing equivalent work. A failed matched run remains visible. Report the effect with and without a suspect sample only where the excluded result has an evidence-based invalidation or separately identified regime.
 
-Detailed GLM-5.2 version with commands, values and incidents: [measurement.md](../handoffs/glm52-case-study/items/references/measurement.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

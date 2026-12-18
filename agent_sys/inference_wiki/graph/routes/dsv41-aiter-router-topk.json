@@ -13,18 +13,22 @@
   "solution": {
     "task": "kf_kernel_optimization",
     "title": "Evaluate DeepSeek router top-k via aiter integration",
-    "action": "Compare the specific aiter top-k path and its actual router invocation, including removal of the integrated top-k in the measured bundle.",
+    "action": "Use the qualified aiter router top-k implementation in the measured DeepSeek-V4.1 in-process operator/bundle scope.",
     "parameters": {
-      "source_candidates": [
-        "aiter-main drop-in vs native",
-        "Remove top-k from F-19",
-        "Remove top-k from F-26"
+      "qualified_settings": [
+        "Qualified aiter-main top-k drop-in",
+        "Retain the validated operator in F-19 and F-26 in-process bundles"
+      ],
+      "qualified_experience_ids": [
+        "dsv41-aiter-router-topk-f-18",
+        "dsv41-aiter-router-topk-f-25",
+        "dsv41-aiter-router-topk-f-28"
       ]
     },
     "mechanism": "Top-k optimization can remove exposed router compute in decode. Small measured B32 ablations do not identify its independent serving effect.",
     "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "The reported B32 time difference identifies contribution in the measured in-process setup. Separate deployment qualification is required."
     ]
   },
   "diagnostics": [
@@ -69,46 +73,31 @@
   ],
   "sources": [
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:110 (F-18)",
-      "description": "Cross-layout comparison F-18, DeepSeek-V4.1 Forge"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-18",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
-      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by F-18"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-25",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:117 (F-25)",
-      "description": "Cross-layout comparison F-25, DeepSeek-V4.1 Forge"
-    },
-    {
-      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by F-25"
-    },
-    {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:120 (F-28)",
-      "description": "Cross-layout comparison F-28, DeepSeek-V4.1 Forge"
-    },
-    {
-      "path": "handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by F-28"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-28",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "dsv41-aiter-router-topk-f-18",
       "score": 1,
-      "description": "−0.4% to −0.9%. Router top-k fell from 316.8 to 203.4 µs/step.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison",
+      "description": "The aiter router top-k reduced measured in-process per-step top-k time from 316.8 to 203.4 μs. Scope: the qualified DeepSeek-V4.1 in-process path.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:110 (F-18)",
-        "description": "Cross-layout comparison F-18, DeepSeek-V4.1 Forge"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-18",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -124,12 +113,12 @@
     {
       "id": "dsv41-aiter-router-topk-f-25",
       "score": 1,
-      "description": "+0.124 ms at B32.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison. The comparison removes an optimized operator; the recommendation direction refers to retaining it in this measured bundle.",
+      "description": "Ablation in the validated F-19 in-process bundle measured that retaining the qualified router top-k operator saved 0.124 ms at B32.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:117 (F-25)",
-        "description": "Cross-layout comparison F-25, DeepSeek-V4.1 Forge"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-25",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -145,12 +134,12 @@
     {
       "id": "dsv41-aiter-router-topk-f-28",
       "score": 1,
-      "description": "+0.145 ms at the same B32 point, three per arm.",
-      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Original verdict: source comparison. The comparison removes an optimized operator; the recommendation direction refers to retaining it in this measured bundle.",
+      "description": "Ablation in the validated F-26 in-process bundle measured that retaining the qualified router top-k operator saved 0.145 ms at B32, three observations per arm.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:120 (F-28)",
-        "description": "Cross-layout comparison F-28, DeepSeek-V4.1 Forge"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-28",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

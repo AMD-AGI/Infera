@@ -1,0 +1,112 @@
+--- tasks/dflash_draft/extend_attention.pristine.py	2026-11-02 14:38:17.446760600 +0000
++++ handoff/kf2-draftattn-r1/extend_attention.py	2026-11-02 14:49:37.033432000 +0000
+@@ -45,6 +45,51 @@
+ _use_dflash_block_splitkv = _is_gfx95 and envs.SGLANG_MUSE_DFLASH_SPLITKV.get()
+ _dflash_block_splitkv_logged: set = set()
+ 
++# KF2 (yihou, 2026-11-02): DFlash draft block attention at batch sizes > 8 (default off; SGLANG_YIHOU_KF2_DFLASH_DRAFT=1).
++# Production sends batch_size <= 8 to dflash_block_splitkv (BM 16, 16 splits) and larger batches to the generic
++# `_fwd_kernel` (one program per (request, head), BLOCK_M 64 with 8 real rows, FP8 Q.K / FP8 P.V, the 2048-token window
++# re-read once per head). This branch runs the same dflash_block_splitkv partials + reduce kernels with all 8 rows x
++# 8 heads of a request in one program (BM 64, KV read once per request), BN 64, 2 pipeline stages, and a split count
++# chosen from the batch size (BF16 P.V as in the existing small-batch path). Same envelope as the existing dispatch
++# except batch_size > 8. One log line per (batch_size, splits) per process (at graph capture for captured sizes); an
++# exception logs once, disables the branch for the process and falls through to the original code.
++import os as _kf2_os  # noqa: E402
++
++from sglang.kernels.ops.attention import dflash_block_splitkv as _kf2_dbs  # noqa: E402
++
++_KF2_DRAFT_ON = _kf2_os.environ.get("SGLANG_YIHOU_KF2_DFLASH_DRAFT", "0") == "1"
++_kf2_draft_state = {"disabled": False, "logged": set()}
++
++
++def _kf2_draft_splits(batch_size):
++    if batch_size <= 16:
++        return 16
++    if batch_size <= 32:
++        return 8
++    return 4
++
++
++def _kf2_dflash_gqa(q, ke, ve, kb, vb, cuq, cuk, ids, kscale, vscale, softmax_scale, out, window_left):
++    bs = cuq.numel() - 1
++    splits = _kf2_draft_splits(bs)
++    rows = q.shape[0] * 8
++    part = torch.empty((rows, splits, 128), device=q.device, dtype=torch.float32)
++    maximum = torch.empty((rows, splits), device=q.device, dtype=torch.float32)
++    denom = torch.empty_like(maximum)
++    _kf2_dbs._partials[(1, bs, splits)](
++        q, ke, ve, kb, vb, cuq, cuk, ids, part, maximum, denom,
++        q.stride(0), q.stride(1), ke.stride(0), ve.stride(0), kb.stride(0), vb.stride(0),
++        kscale, vscale, softmax_scale, splits, True, window_left, 64, 64,
++        num_warps=4, num_stages=2, matrix_instr_nonkdim=16,
++    )
++    _kf2_dbs._reduce[(rows,)](part, maximum, denom, out, splits, num_warps=4)
++    key = (bs, splits)
++    if key not in _kf2_draft_state["logged"]:
++        _kf2_draft_state["logged"].add(key)
++        msg = "[kf2-draft] DFlash GQA split-KV -> KF2 bs=%d splits=%d window=%d" % (bs, splits, window_left)
++        logger.warning(msg)
++        print(msg, flush=True)
++
+ try:
+     _triton_version_parts = tuple(
+         int(part) for part in triton.__version__.split(".")[:2]
+@@ -975,6 +1020,48 @@
+     sm_scale = sm_scale or 1.0 / (Lq**0.5)
+     batch_size, head_num = qo_indptr.shape[0] - 1, q_extend.shape[1]
+ 
++    if (
++        _KF2_DRAFT_ON
++        and not _kf2_draft_state["disabled"]
++        and _use_dflash_block_splitkv
++        and batch_size > 8
++        and Lq == Lk == Lv == 128
++        and head_num == 8
++        and k_extend.shape[1] == 1
++        and max_len_extend == 8
++        and q_extend.shape[0] == batch_size * 8
++        and not is_causal
++        and (sliding_window_size < 0 or sliding_window_size >= 8)
++        and q_extend.dtype == k_extend.dtype == v_extend.dtype == torch.bfloat16
++        and k_buffer.dtype == v_buffer.dtype == torch.float8_e4m3fn
++        and k_buffer.ndim == v_buffer.ndim == 3
++        and k_buffer.shape[1:] == v_buffer.shape[1:] == (1, 128)
++        and o_extend.is_contiguous()
++        and o_extend.shape == q_extend.shape
++        and o_extend.dtype == torch.bfloat16
++        and ke_ve_ok(k_extend, v_extend, q_extend)
++        and all(t.stride(-1) == 1 for t in (q_extend, k_extend, v_extend, k_buffer, v_buffer))
++        and custom_mask is None
++        and sinks is None
++        and logit_cap <= 0
++        and xai_temperature_len <= 0
++        and score_mod is None
++        and aux_tensors is None
++        and lse_extend is None
++        and not skip_prefix
++        and not skip_extend
++        and not identity_kv_indices
++    ):
++        try:
++            _kf2_dflash_gqa(q_extend, k_extend, v_extend, k_buffer, v_buffer, qo_indptr, kv_indptr, kv_indices,
++                            k_scale, v_scale, sm_scale, o_extend, sliding_window_size)
++            return
++        except Exception as e:  # noqa: BLE001
++            _kf2_draft_state["disabled"] = True
++            msg = "[kf2-draft] DFlash GQA split-KV RAISED %r; original path for the rest of the process" % (e,)
++            logger.warning(msg)
++            print(msg, flush=True)
++
+     # DFlash draft block: up to 8 requests x 8 query rows, 8 heads on one KV
+     # head, head_dim 128, non-causal, against an FP8 prefix cache. The generic
+     # kernel walks the whole window prefix in one program per (block, head);
+@@ -2279,3 +2366,8 @@
+         num_stages=num_stages,
+         **extra_kargs,
+     )
++
++
++def ke_ve_ok(k_extend, v_extend, q_extend):
++    """KF2 draft branch: block K/V are [rows, 1, 128] like the query rows."""
++    return k_extend.shape == v_extend.shape == (q_extend.shape[0], 1, 128)

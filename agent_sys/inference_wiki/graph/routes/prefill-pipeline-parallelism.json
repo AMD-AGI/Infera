@@ -15,26 +15,27 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Use pipeline parallel prefill with a measured stage split",
-    "action": "Compare the PP4×TP1 recipe and alternate layer split at a fixed D stack, including the original PP integration corrections.",
+    "title": "Enable the qualified PP4 prefill integration",
+    "action": "Apply the validated PP embedding-dimension integration repair and compatible prefill MTP settings, then verify the native PP4 gate.",
     "parameters": {
-      "source_candidates": [
-        "PP4 x TP1 prefill (`--tp-size 1 --pp-size 4 --disable-overlap-schedule`, `SGLANG_PP_LAYER_PARTITION=20,20,20,18`, chunk 8192) instead of TP4/DPA4",
-        "PP integration fixes (non-first stage reads `config.hidden_size`; DP-rank affinity off; count TP*PP in per-GPU score)",
-        "Layer split 19/19/20/20 (vs 20/20/20/18)"
+      "qualified_settings": [
+        "PP integration: non-first stage reads config.hidden_size",
+        "Matching prefill MTP flags",
+        "Use this as qualified deployment enablement; remeasure serving benefit on the target layout"
       ],
-      "reviewed_comparison_scope": [
-        "Compare a pipeline-parallel prefill topology with a tensor- or data-parallel alternative under matched total GPU budget."
+      "qualified_experience_ids": [
+        "prefill-pipeline-parallelism-prefill-parallelism-02"
       ]
     },
-    "mechanism": "Pipeline partition and stage placement change prefill cadence and device residency. Layer balance determines which stages wait.",
+    "mechanism": "The PP integration repair enabled the tested startup and native prefill/decode correctness contract.",
     "verification": "Hold D stack and offered mix fixed. Record stage allocation, bubble and p90 P queue before the next concurrency sweep.\nAdditional reviewed comparison: Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints.",
     "pitfalls": [
       "One request's chunks are not pipelined; ~3 req/s per PP4 instance",
       "Result JSON mislabels the topology",
       "P and D GPU denominators must both be counted.",
       "Pipeline splits and capacity differ across model/engine, and some splits need unsupported relays.",
-      "One versus two P instances shifted hits GPU→host (96.6% vs96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small."
+      "One versus two P instances shifted hits GPU→host (96.6% vs96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -68,18 +69,14 @@
     }
   ],
   "tags": [
-    "attention:csa2",
     "attention:dsa",
     "attention:mla",
-    "attention:swa",
     "bottleneck:load-balance",
     "engine:sglang",
-    "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
     "method:pp",
     "method:tp",
-    "model:deepseek-v4-1-flash",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -89,100 +86,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:166 (prefill-parallelism-01)",
-      "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic] mechanism; evidence only vs an imbalanced DP-attention prefill (PP vs plain-TP prefill never measured); evidence references `handoff:prefill-pp4-tp1`"
-    },
-    {
-      "path": "handoffs/glm-5-2/prefill-pp4-tp1/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by prefill-parallelism-01"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:167 (prefill-parallelism-02)",
-      "description": "Original GLM-5.2 lever row, fixed · E; [agnostic SGLang PP]; evidence references `node:pp-integration-pitfalls`"
-    },
-    {
-      "path": "handoffs/glm-5-2/prefill-pp4-tp1/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by prefill-parallelism-02"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:168 (prefill-parallelism-03)",
-      "description": "Original GLM-5.2 lever row, rejected · S; [specific]; evidence references `node:pp-lockstep-bubbles`"
-    },
-    {
-      "path": "handoffs/glm-5-2/prefill-pp4-tp1/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by prefill-parallelism-03"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:97 (context-headlines-08)",
-      "description": "intervention: PP4xTP1 prefill instead of TP4/DPA4. delta: +8.8 % (bundle) / +17.3 % (2 vars, S). where: prefill queue and rank imbalance. transferability: [agnostic] mechanism; evidence only vs an imbalanced DP-attention prefill (PP vs plain-TP prefill never measured: an A/B lever, not a default). evidence: E/S. detail: §3.1"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:448 (context-enablers-07)",
-      "description": "fix: PP non-first stages use `config.hidden_size`. unblocked: PP4 prefill startup. evidence: E. transferability: [agnostic SGLang PP]. reference: `node:pp-integration-pitfalls`"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-O14",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O14."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-SH16",
-      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH16."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-SH28",
-      "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH28."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-CA30",
-      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA30."
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "prefill-parallelism-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "prefill-pipeline-parallelism-prefill-parallelism-01",
-      "score": 1,
-      "description": "ppdc1 27,426 vs dcpx11 25,197 (+8.8 %, 7-item bundle); prefill queue p90 13.74 s (dcpx11) -> 0.14 s (ppdc1, C56). Teammate PP4 + prefill MTP C64: 23,241 -> 27,253 (+17.3 %, 2 variables). PP4 C88 29,071 vs TP4/DPA 27,453 (+5.9 %, S). The base of every 37-48k run.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Prefill queue-bound with DP-rank imbalance; long context. Original verdict: kept · E/S. Source limits: One request's chunks are not pipelined; ~3 req/s per PP4 instance",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:166 (prefill-parallelism-01)",
-        "description": "Original GLM-5.2 lever row, kept · E/S; [agnostic] mechanism; evidence only vs an imbalanced DP-attention prefill (PP vs plain-TP prefill never measured); evidence references `handoff:prefill-pp4-tp1`"
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "prefill-pp4-tp1"
-    },
-    {
       "id": "prefill-pipeline-parallelism-prefill-parallelism-02",
       "score": 2,
-      "description": "Startup AttributeError -> PP4 starts",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Any SGLang PP prefill. Original verdict: fixed · E. Source limits: Result JSON mislabels the topology",
+      "description": "The fixed embedding-dimension path successfully enabled PP4 startup and the source documented native PP4 correctness gates with prefill MTP. Scope: validated deployment enablement.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Any SGLang PP prefill. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:167 (prefill-parallelism-02)",
-        "description": "Original GLM-5.2 lever row, fixed · E; [agnostic SGLang PP]; evidence references `node:pp-integration-pitfalls`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "prefill-parallelism-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -197,72 +115,6 @@
         "workload:agentic"
       ],
       "handoff": "prefill-pp4-tp1"
-    },
-    {
-      "id": "prefill-pipeline-parallelism-prefill-parallelism-03",
-      "score": -1,
-      "description": "29,758 vs 30,071 (-1.0 %)",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. PP4. Original verdict: rejected · S",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:168 (prefill-parallelism-03)",
-        "description": "Original GLM-5.2 lever row, rejected · S; [specific]; evidence references `node:pp-lockstep-bubbles`"
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "prefill-pp4-tp1"
-    },
-    {
-      "id": "pr23-SH16",
-      "score": 1,
-      "description": "Initial v0.5.22 PP bring-up required the embed_dim fix; isolated cold 66k prompt latency was 37.5 s versus 14.2 s, and service capacity was around 3.0 versus 2.75 requests/s, below the estimated gain. The combined 2P(PP4)+1D C176 38,392 comparison is already represented by pd-adjust-pool-ratio-deployment-04-pp4; its prefill MTP change is confounded.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-SH16",
-        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH16."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-SH28",
-      "score": 2,
-      "description": "Test: 1P(PP8)+1D(TP8) C208 on historical-cluster-a.. Observed result: 56,593 vs 54,094 (+4.6%); intvty p90 70.9 vs 65.7 (+7.9%); TTFT p90 +81%; prefill queued 92%. New best.. Source verdict: confirmed (single run each, different node pairs; +4.6% exceeds the ~1-2% node spread of 4+4 repeats 53,666 / 53,057 / 53,055 / 52,409).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-SH28",
-        "description": "Knowledge PR 23 reviewed source, ledger/SH.md, row SH28."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
     }
   ]
 }

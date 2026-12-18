@@ -1,81 +1,96 @@
 {
   "node_id": "sweep-isl-500k-fraction-c48",
   "title": "500K-ISL fraction sweep at C=48 (TP8 / EP1 / DP-attention) with the in-process decode bench",
-  "kind": "decode_bench_sweep",
-  "parent": "kernel-profiling-overview",
-  "children": [],
-  "edges": [
-    "sibling -> sweep-isl-300k-fraction-c64 (not comparable: node, C, long ISL changed)",
-    "uses -> sweep-heterogeneous-isl-batch",
-    "uses -> tool-inprocess-step-bench"
-  ],
-  "transferability": "agnostic (design); arch:DSA/MLA+MTP (numbers)",
-  "status": "info",
-  "evidence": "experiment",
-  "headline": {
-    "metric": "TPOT ms (effective_token_latency_ms_per_user)",
-    "reference": "0 % 500K share, 10.4832 ms",
-    "value": "100 % 500K share, 11.6401 ms",
-    "delta_pct": 11.04,
-    "concurrency": 48,
-    "shape": "TP8 EP1 DPA, local batch 6, ISL 70000/500000 mix, OSL 10000, EAGLE 5/6/1, accept 3.61 simulated, FP8 KV, graph on"
-  },
-  "design": {
-    "run_order": ["50", "0", "83.3", "33.3", "100", "16.7", "66.7"],
-    "chance_monotone": "1/5040",
-    "grid": "1/6 per attention-DP rank (C=48 / dp 8), every share exact",
-    "gate": {
-      "complete": true,
-      "useful_output_tokens": 480000,
-      "verify_iterations": 2768,
-      "realized_accept_length": 3.6134393063583814
-    },
-    "capacity": {
-      "reserved_tokens_per_request_500k": 510016,
-      "reserved_tokens_per_request_70k": 80064,
-      "formula": "ceil64(ISL + OSL + speculative_reserve 12), uniform-max per rank batch",
-      "reserved_worst_case": 3060096,
-      "reserved_0pct": 480384,
-      "kv_pool_tokens": 3471936,
-      "occupancy_worst_case": 0.881
-    }
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/sweep-isl-500k-fraction-c48/items/result/summary.json",
+    "prior_projection_sha256": "50bb6ddd40c06a1ffb96818b07d55bc143c79988a9849f7a6eb1857ef9657e81",
+    "original_node_id": "sweep-isl-500k-fraction-c48",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
   "runs": [
-    {"label": "0 % (order 2)", "value": 10.4832, "reference": 10.4832, "delta_pct": 0.0, "date": "2026-09-16", "status": "info", "note": "reserved 480,384 tok/rank"},
-    {"label": "16.7 % (order 6)", "value": 10.7262, "reference": 10.4832, "delta_pct": 2.32, "date": "2026-09-16", "status": "info", "note": "reserved 3,060,096"},
-    {"label": "33.3 % (order 4)", "value": 10.8161, "reference": 10.4832, "delta_pct": 3.18, "date": "2026-09-16", "status": "info", "note": ""},
-    {"label": "50 % (order 1)", "value": 11.0756, "reference": 10.4832, "delta_pct": 5.65, "date": "2026-09-16", "status": "info", "note": ""},
-    {"label": "66.7 % (order 7)", "value": 11.2255, "reference": 10.4832, "delta_pct": 7.08, "date": "2026-09-16", "status": "info", "note": ""},
-    {"label": "83.3 % (order 3)", "value": 11.3175, "reference": 10.4832, "delta_pct": 7.96, "date": "2026-09-16", "status": "info", "note": ""},
-    {"label": "100 % (order 5)", "value": 11.6401, "reference": 10.4832, "delta_pct": 11.04, "date": "2026-09-16", "status": "info", "note": "vs 16.7 %: +8.52 %"},
-    {"label": "warm-up repeat of 100 % (discarded, cold JIT)", "value": 11.6257, "reference": 11.6401, "delta_pct": -0.124, "date": "2026-09-16", "status": "info", "note": "zero differing config keys; sanity datum, not in table"}
+    {
+      "label": "0 % (order 2)",
+      "value": 10.4832,
+      "reference": 10.4832,
+      "delta_pct": 0.0,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "reserved 480,384 tok/rank",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "16.7 % (order 6)",
+      "value": 10.7262,
+      "reference": 10.4832,
+      "delta_pct": 2.32,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "reserved 3,060,096",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "33.3 % (order 4)",
+      "value": 10.8161,
+      "reference": 10.4832,
+      "delta_pct": 3.18,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "50 % (order 1)",
+      "value": 11.0756,
+      "reference": 10.4832,
+      "delta_pct": 5.65,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "66.7 % (order 7)",
+      "value": 11.2255,
+      "reference": 10.4832,
+      "delta_pct": 7.08,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "83.3 % (order 3)",
+      "value": 11.3175,
+      "reference": 10.4832,
+      "delta_pct": 7.96,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "100 % (order 5)",
+      "value": 11.6401,
+      "reference": 10.4832,
+      "delta_pct": 11.04,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "vs 16.7 %: +8.52 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "warm-up repeat of 100 % (discarded, cold JIT)",
+      "value": 11.6257,
+      "reference": 11.6401,
+      "delta_pct": -0.124,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "zero differing config keys; sanity datum, not in table",
+      "role": "diagnostic-observation"
+    }
   ],
-  "knobs": [
-    "--input-len-spec list:<per-rank lengths>",
-    "--input-len 70000 | 500000",
-    "--tp-size 8 --ep-size 1 --enable-dp-attention",
-    "--batch-size 48 --max-running-requests 48",
-    "--output-len 10000 --accept-length 3.61 --warmup-steps 10",
-    "--enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope --mem-fraction-static 0.85"
-  ],
-  "glm52_specific": [
-    "FlyDSL sparse MLA declines 64 local q heads under DPA at every point; which fallback ran was not logged (TileLang inferred from dispatch code, proven at TP8/DPA C256 by with_stack, handoff:profile-ep8-c256-decode); 'Loading tilelang libs' is not a marker",
-    "index_topk 2048; both ISLs above it",
-    "max_position_embeddings 1048576 makes ISL 500000 legal",
-    "KV pool 3,471,936 tokens per rank at mem 0.85"
-  ],
-  "lessons": [
-    "Shuffle run order for monotone factors; a monotone shuffled series establishes ordering, not magnitudes.",
-    "Gate each point on deterministic invariants of the work done (iterations, realized acceptance, useful tokens).",
-    "Choose batch size so every factor share is exact on the per-rank grid.",
-    "Do the capacity arithmetic (reservation vs pool) before launching; note uniform-max allocation confounds.",
-    "Block on GPU tenancy before every point and check stale JIT locks at series start on shared hosts.",
-    "Pay cold JIT in a discarded warm-up at the worst-case config.",
-    "Do not compare series run on different nodes / C / ISL; measure the host noise floor before quoting deltas."
-  ],
-  "open": [
-    "noise floor (3-4 repeats of one point)",
-    "kernel attribution of the long-ISL cost (not profiled)",
-    "reservation confound at the 0 % end"
-  ]
+  "source_metric": "TPOT ms (effective_token_latency_ms_per_user)"
 }

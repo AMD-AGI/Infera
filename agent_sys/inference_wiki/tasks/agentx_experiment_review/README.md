@@ -25,41 +25,23 @@ contract and source-specific validation limits.
 
 ## Examples and handoffs
 
-The [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md) demonstrates a colocated operating-point comparison. From the checkout root:
 
-```sh
-wiki="$PWD/agent_sys/inference_wiki"
-package=$(python3 "$wiki/utils/export_package.py" agentx_experiment_review "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/agentx_experiment_review")
-content="$wiki/handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/content"
-python3 agent_sys/tools/skill/lib/astk.py check --package "${package:?export the task first}" \
-  --kind agentx_experiment_evidence --content "$content" \
-  --var "evidence_dir=$content" --var "experiment_question=Compare the public C40 and C58 operating points"
-```
 
-The [C58 operating-point note](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md) covers the associated host and topology signals.
 
-Additional recorded comparison examples:
-
-- [Muse vLLM aggregate case](../../handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md)
-- [Exact prefill](../../handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md)
-- [SWA replay](../../handoffs/muse-spark-open/pdx-muse-vllm-swa-replay/README.md)
-- [Host-tier stalls](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
-- [TP4 pipeline](../../handoffs/muse-spark-open/pdx-muse-tp4-prefill-pipeline/README.md)
-- [TP8 kernel composition](../../handoffs/muse-spark-open/pdx-muse-tp8-kernel-composition/README.md)
-- [TP8 capacity and topology](../../handoffs/muse-spark-open/pdx-muse-tp8-kv-topology/README.md)
-- [TP8 runtime recovery](../../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md)
-
-Additional historical reference Handoffs demonstrate related executed
-operations and recorded comparisons. Their original Task identity and
-measurement limits remain in the source evidence.
 
 - [Real vs simulated acceptance; measuring acceptance](../../handoffs/glm-5-2/acceptance-measurement/README.md)
 - [Campaign process: idea ranking ledger, adversarial research, debug loop, agent teams, pack-up and upstream](../../handoffs/glm-5-2/campaign-process/README.md)
-- [Parallel teammate campaigns (09-21..10-28, second-hand)](../../handoffs/glm-5-2/case-teammate-campaigns/README.md)
 - [Correctness under performance tuning](../../handoffs/glm-5-2/correctness/README.md)
 - [Methodology: tuning flow, measurement discipline, bottleneck localization](../../handoffs/glm-5-2/methodology/README.md)
-- [PD-disaggregated AgentX throughput tuning knowledge tree (distilled from GLM-5.2 on MI355X, SGLang + Mooncake RDMA: 20.7k -> 48.2k tok/s/chip)](../../handoffs/glm-5-2/root/README.md)
-- [PD-AgentX tuning flow for a new model (ordered), incl. the objective per phase](../../handoffs/glm-5-2/tuning-flow/README.md)
+- [PD-disaggregated serving diagnosis and workflow reference](../../handoffs/glm-5-2/root/README.md)
+- [PD-AgentX tuning flow for a new model](../../handoffs/glm-5-2/tuning-flow/README.md)
+- [Muse vLLM skip unused all-SWA chunked-context metadata](../../handoffs/muse-spark-open/muse-vllm-exthost-part2-prval/README.md)
+- [Muse vLLM CPU host tier at C58](../../handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md)
+- [Muse TP4 C56 static EP4 matched comparison](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md)
+- [Muse accepted public C58 recipe bundle](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
+- [Muse TP8 SDMA setting removes observed VERIFY slow mode](../../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md)
+- [Muse vLLM exact host metadata optimizations](../../handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md)
+- [Muse exact host cache LRU index removes compaction cost](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
 
 ## Similar tasks
 

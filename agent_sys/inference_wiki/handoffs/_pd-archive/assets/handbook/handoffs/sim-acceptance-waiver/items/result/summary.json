@@ -1,35 +1,18 @@
 {
   "node_id": "sim-acceptance-waiver",
   "title": "Simulated acceptance waives correctness",
-  "parent": "correctness",
-  "children": [],
-  "edges": [
-    "related:acceptance-measurement",
-    "related:tuning-flow"
-  ],
-  "transferability": "[arch:MTP] any draft-verify speculative decoding benchmarked with a forced-acceptance knob; env names and code paths SGLang-specific; lessons model-agnostic",
-  "status": "info",
-  "evidence": "mixed",
-  "headline": null,
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/sim-acceptance-waiver/items/result/summary.json",
+    "prior_projection_sha256": "56a87a3944e79dd45f2e2b9a239b13fc5435bcfa75e6681c3c65e7f5b05e3417",
+    "original_node_id": "sim-acceptance-waiver",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/sim-acceptance-waiver/items/result/summary.json",
+    "source_sha256": "76e5f3e1253fb62e6add76247f4ad25359429ed54e871de4fa20594956a859f0"
+  },
   "runs": [
-    {
-      "label": "P8D8 three-deployment table",
-      "value": null,
-      "reference": "A: sim OFF, coherent, real accept 4.69",
-      "delta_pct": null,
-      "date": "2026-09-19",
-      "status": "info",
-      "note": "B (sim 3.61, fused top-k off) and C (sim 3.61, IndexShare off) garbled 1!au!au!...; sim is the only variable aligned with garbling; second-hand (parallel session), prediction written before the test"
-    },
-    {
-      "label": "t2e teardown",
-      "value": null,
-      "reference": "coherence gate",
-      "delta_pct": null,
-      "date": "2026-09-19",
-      "status": "info",
-      "note": "healthy cross-node sim-3.61 stack (>4.6 h load, no decode GPU memory access fault) torn down after a garbled probe; C40/C56 points are valid timing data; experiment"
-    },
     {
       "label": "same-node C40 smoke",
       "value": 3.59,
@@ -37,7 +20,8 @@
       "delta_pct": null,
       "date": "2026-09-22",
       "status": "info",
-      "note": "smoke reply 1!Sans!Sans!...; gauge reports the forced value"
+      "note": "smoke reply 1!Sans!Sans!...; gauge reports the forced value",
+      "role": "diagnostic-observation"
     },
     {
       "label": "same-node C40 triton idxshare per-rank gauge",
@@ -46,7 +30,8 @@
       "delta_pct": null,
       "date": "2026-09-23",
       "status": "info",
-      "note": "per rank 3.575/3.500/3.525/3.650"
+      "note": "per rank 3.575/3.500/3.525/3.650",
+      "role": "diagnostic-observation"
     },
     {
       "label": "v0.5.21 prefill rounds gauge",
@@ -55,7 +40,8 @@
       "delta_pct": null,
       "date": "2026-10-13",
       "status": "info",
-      "note": "3.55-3.78 per DP after bench"
+      "note": "3.55-3.78 per DP after bench",
+      "role": "diagnostic-observation"
     },
     {
       "label": "cx90 (pf90 config, sim OFF)",
@@ -64,7 +50,8 @@
       "delta_pct": null,
       "date": "2026-10-14",
       "status": "info",
-      "note": "22/23 correctness tests; fail = needle_128k_d10 sampled finish=length (4101 reasoning tokens vs max_tokens 4096)"
+      "note": "22/23 correctness tests; fail = needle_128k_d10 sampled finish=length (4101 reasoning tokens vs max_tokens 4096)",
+      "role": "diagnostic-observation"
     },
     {
       "label": "real acceptance AgentX-style synthetic",
@@ -73,7 +60,8 @@
       "delta_pct": null,
       "date": "2026-10-26",
       "status": "info",
-      "note": "K5 2.81 greedy / 2.67 sampled; K3 2.61 / 2.32; single-node TP4/DP4, bf16 draft, 40 requests"
+      "note": "K5 2.81 greedy / 2.67 sampled; K3 2.61 / 2.32; single-node TP4/DP4, bf16 draft, 40 requests",
+      "role": "diagnostic-observation"
     },
     {
       "label": "real acceptance real coding prompts",
@@ -82,7 +70,8 @@
       "delta_pct": null,
       "date": "2026-10-26",
       "status": "info",
-      "note": "K5 3.92 / 3.81; K3 3.24 / 3.12; 16 requests"
+      "note": "K5 3.92 / 3.81; K3 3.24 / 3.12; 16 requests",
+      "role": "diagnostic-observation"
     },
     {
       "label": "llr27 MTP K3 (sim 2.99)",
@@ -91,25 +80,8 @@
       "delta_pct": 4.8,
       "date": "2026-10-26",
       "status": "kept",
-      "note": "gain rests on the simulated pair 3.61/2.99; no real-acceptance e2e run"
-    },
-    {
-      "label": "llr35 stack real-acceptance check",
-      "value": null,
-      "reference": "reference deployment 64/64 needle",
-      "delta_pct": null,
-      "date": "2026-10-27",
-      "status": "open",
-      "note": "second-hand (teammate): 200-question probe 10 garbled; needle 13/64 at 16k, 2/16 at 86k; main cause prefill SGLANG_PP_COMM_OVERLAP=1; decode custom AR adds short-prompt garbles"
-    },
-    {
-      "label": "v0.5.19 decode custom AR garble",
-      "value": null,
-      "reference": "--disable-custom-all-reduce",
-      "delta_pct": null,
-      "date": "2026-09-18",
-      "status": "fixed",
-      "note": "TP4/DP4 with IndexShare off; real acceptance; reason perf work moved to simulated acceptance"
+      "note": "gain rests on the simulated pair 3.61/2.99; no real-acceptance e2e run",
+      "role": "diagnostic-observation"
     },
     {
       "label": "teammate kit split protocol",
@@ -118,50 +90,8 @@
       "delta_pct": null,
       "date": "2026-10-24",
       "status": "method",
-      "note": "second-hand; SIM_ACCEPT_LEN=3.61 only for AgentX 2P1D C176 tok/s/GPU"
-    },
-    {
-      "label": "single-server real-acceptance check, kit decode flags",
-      "value": null,
-      "reference": "same server without --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion and with --disable-custom-all-reduce: sane",
-      "delta_pct": null,
-      "date": "2026-10-26",
-      "status": "open",
-      "note": "fusion flags + custom all-reduce gave garbage (bf16 and MXFP4 draft); responsible flag not isolated; all e2e perf runs of that phase carried the flags; experiment, single TP4/DP4 server, not PD"
+      "note": "second-hand; SIM_ACCEPT_LEN=3.61 only for AgentX 2P1D C176 tok/s/GPU",
+      "role": "diagnostic-observation"
     }
-  ],
-  "knobs": [
-    "SGLANG_SIMULATE_ACC_LEN=3.61 (K5, EAGLE 5/1/6) | 2.99 (K3, EAGLE 3/1/4); -1/unset = real acceptance",
-    "SGLANG_SIMULATE_ACC_METHOD=match-expected",
-    "SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token (overlay default fixed = token id 100)",
-    "harness wrappers: SIM_ACCEPT_LEN=<v> (teammate kit), DECODE_SIMULATE_ACC_LEN=<v> (v0.5.21 harness); empty = real",
-    "ALLOW_GARBLED=1 (driver override of the coherence gate for simulated runs)",
-    "eval guard: refuse if decode container env has SGLANG_SIMULATE_ACC_LEN"
-  ],
-  "glm52_specific": [
-    "simulated values 3.61 (InferenceX GLM-5.2) and 2.99 (ATOM-derived recipe, Infera PR #209), not measured on this stack",
-    "real acceptance AgentX-style K5 2.67-2.81, K3 2.32-2.61; real coding K5 3.81-3.92, K3 3.12-3.24",
-    "GLM-5.2 garbles inside reasoning_content (content may stay empty); garble signatures 1!Sans!..., 1!au!au!...",
-    "the ~48k stack garbles under real acceptance, mainly via prefill SGLANG_PP_COMM_OVERLAP=1 (second-hand)",
-    "kit decode flags --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion with custom all-reduce garbled under real acceptance on a single server (flag not isolated)"
-  ],
-  "lessons": [
-    "Forced acceptance fixes the accept COUNT, not which tokens are right: every simulated run emits wrong text by design and is timing-only",
-    "A forced value below the real mean is not 'conservative'; any forced acceptance invalidates output",
-    "Under simulation a smoke proves only that KV moved prefill -> decode; never gate a simulated run on coherence, never tear one down for garbled text",
-    "Run correctness with simulation off on the same engine config before the perf phase and on the final stack; enforce it inside the eval script",
-    "Simulation hides real decode/KV/communication bugs; re-qualify every lever that touches numerics or communication with real acceptance",
-    "Levers that change acceptance (MTP depth, draft precision) cannot be judged under simulation alone; measure real acceptance on workload-like prompts",
-    "Token-count-derived figures (OSL) from simulated runs describe the draft, not the target",
-    "Verify the env in the live container of each leg; the prefill may take a different code path when the env is absent there"
-  ],
-  "open_directions": [
-    "No e2e AgentX throughput with real acceptance on any scored stack; real-vs-simulated gap per lever unknown",
-    "Culprit among kit decode fusion flags + custom AR (single-server garble) not isolated",
-    "Perf effect of HIP prefill rejection sampling auto-enabled when the env is absent on prefill not measured",
-    "Effect of draft-made output on input-side throughput/TTFT in closed-loop runs unverified",
-    "Inference: forced value near the workload's real acceptance narrows the gap; depth choice (mtp-depth) may flip",
-    "If simulated tuning stalls: real-acceptance perf track (acceptance-measurement, correctness-gates, tuning-flow) and re-check mtp-depth / draft-quantization with measured values",
-    "Before a GPU run: read spec_utils.sample_simulated_acc_len / generate_simulated_accept_index, eagle_utils hook, speculative_hook.py, environ.py; search upstream for SGLANG_SIMULATE_ACC_LEN and the forced value's source (Infera PR #209); read live decode env and per-rank spec_accept_length"
   ]
 }

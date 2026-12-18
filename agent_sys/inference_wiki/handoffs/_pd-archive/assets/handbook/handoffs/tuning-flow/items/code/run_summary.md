@@ -1,5 +1,4 @@
 # run_summary.py - one comparable row per run
-
 What: prints score (tok/s/chip), qps, mean ISL, TTFT p50/p90, TPOT, GPU/CPU prefix-hit rate and dropped-error count
 from an AgentX/AIPerf result json, one row per run directory.
 

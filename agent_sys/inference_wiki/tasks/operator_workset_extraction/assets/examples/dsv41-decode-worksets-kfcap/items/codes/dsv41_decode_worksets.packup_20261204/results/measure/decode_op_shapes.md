@@ -1,5 +1,4 @@
 # DSv4.1-Flash decode step on SGLang 5d521f0d2a (MI355X, D = TP4 / attn-DP4 / EP4, DSPARK block 5): op shapes
-
 Date 2026-12-02. Read-only code reading, no GPU run. Paths are relative to
 `research/sgl5d5/python/sglang/` (a `git archive 5d521f0d2a` extract of `python/sglang/{srt,kernels}`).
 Evidence: [FH] code read / log read; [LOG] the nightly decode log
@@ -10,7 +9,6 @@ Deploy env assumed (kit `s3_pd_lib8.sh:102-111`, used by that run): `SGLANG_USE_
 SGLANG_HIP_DSV41_INDEX_K_PAGE8=1 SGLANG_OPT_HIP_FLYDSL_MXFP8=1 SGLANG_SHARED_EXPERT_TP1=1 SGLANG_DP_SHARED_EXPERT_LOCAL=1
 SGLANG_DP_USE_GATHERV=1 SGLANG_DP_USE_REDUCE_SCATTER=1 ROCM_QUICK_REDUCE_QUANTIZATION=INT8 SGLANG_SIMULATE_ACC_LEN=3.51`.
 Without these, several dispatch answers below change (SGLANG_USE_AITER defaults False, environ.py:1131).
-
 ## 0. Notation and the step
 - B = running requests on this DP rank (1..40 here), L = per-request context length (grows by accepted tokens; OSL acts only through L).
 - One step = (a) DSpark draft forward, (b) target verify forward, (c) eager accept + draft-KV inject. [FH, worker `speculative/dspark_components/dspark_worker_v2.py:1033-1432`]
@@ -21,7 +19,6 @@ Without these, several dispatch answers below change (SGLANG_USE_AITER defaults 
   **Tp = max over the 4 DP ranks of T, padded to the graph bucket**, global buffer 4*Tp rows. So MoE cost depends on the
   *largest* B among the 4 ranks, not on this rank's B. Pad rows are routed and computed (`token_dispatcher/standard.py:251-258`).
 - Attention TP = tp/attn_dp = 1: every rank holds all 64 heads, wq_b/wo_a/wo_b are unsharded, no attention all-reduce.
-
 ## 1. Graphs [LOG + FH]
 - Verify graph (backend FULL) and draft graph captured for bs = 1-8, 10..32 step 2, 40..64 step 4, 72..256 step 8 (51 buckets;
   `arg_groups/cuda_graph_hook.py:614-628`). Verify graph tokens = bs*6, draft graph = bs*5. Prefill graph disabled.
@@ -33,9 +30,7 @@ Without these, several dispatch answers below change (SGLANG_USE_AITER defaults 
 - Eager (outside graphs): accept/sampling (attn-DP disables DSPARK static mode, worker:476-480), Engram history update
   (worker:1323-1335), draft KV inject `commit_hidden` (main_proj + 3 wkv + store; dspark_verify.py:379-425), forward
   metadata prep (page tables, topk lengths).
-
 ## 2. Per-layer ops of the verify forward (rows T = 6B unless marked 4Tp). Class: B = shape depends on B only; L = on L; B,L = both.
-
 Layer map (config): ratio 0 = layers 0,1 (SWA only); ratio 2 = 2-19 (full: 2,8,14; reuse others); ratio 1 = 20-39
 (20 full + candidate source; 24,28,32,36 reindex; others reuse); Engram on 1, 14.
 
@@ -71,7 +66,6 @@ Per step (once): input-ids gather [Tp]->[4Tp] (RCCL int, `models/deepseek_v4.py:
 (`:3960-3965`) + hc broadcast to [T,4,5120]; final `mhc_combine` + norm (`:4790-4800`); lm_head bf16 aiter `tgemm.mm`
 T x 129280 x 5120, full vocab per rank, no gather (dp-lm-head with attn-TP1; `layers/logits_processor.py:552-557,1426-1500`)
 -> logits [6B,129280]. Aux hidden of layers 37-39 captured for DSpark (FULL capture mode).
-
 ## 3. Draft forward (3 DSpark layers 40-42, Td = 5B rows, in graph) and eager epilogue
 | Op | Kernel | Shape | Class |
 |---|---|---|---|
@@ -83,7 +77,6 @@ T x 129280 x 5120, full vocab per rank, no gather (dp-lm-head with attn-TP1; `la
 | confidence head (if config enables) | Linear | 5B x 1 x 5376 | B |
 | eager accept (greedy/sampling) | `AcceptGreedy` / `AcceptSampling` (`dspark_verify.py:1326-1413`) | [6B,129280] logits | B |
 | eager KV inject: main_proj + norm, 3 x wkv, fused norm+rope store | `dspark.py:843-904`, `dspark_kv_inject.py:172-280` | 6B x 5120 x 15360; 3 x 6B x 512 x 5120 | B |
-
 ## 4. Which shapes ISL/OSL affect
 - **Depend on L (and B)**: only the DSA indexer scan: logits + top-k on layers 2,8,14 (width L/2), layer 20 (width L, plus
   L/8 block scores when max L > 16384), and layers 24-36 only while L <= 16384 (above that they score a fixed 16384
@@ -93,7 +86,6 @@ T x 129280 x 5120, full vocab per rank, no gather (dp-lm-head with attn-TP1; `la
 - **Everything else depends on B only** (or on max B over the 4 DP ranks for MoE/collectives/Engram): attention core is
   fixed 128 SWA + 512 sparse slots per row once L >= 1024; all GEMMs, mHC, MoE, lm_head, DSpark draft are L-independent.
 - ISL matters only through initial L; OSL only through L growing during decode. Engram/SWA/compressor are L-independent.
-
 ## 5. Open (ND)
 aiter-internal kernel inside `fused_moe` / `tgemm.mm`; aiter custom all-gather max size; whether the image has the aiter
 wo_a mxscale batched GEMM (fp8 vs bf16 wo_a); indexer wq_b dtype as loaded; draft SWA KV layout; `num_hash_layers`;

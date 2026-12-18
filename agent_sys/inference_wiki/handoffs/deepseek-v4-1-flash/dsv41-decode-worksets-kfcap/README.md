@@ -1,27 +1,33 @@
-# DSv4.1-Flash decode operator worksets (5 ops, real-routing / real-indexer capture kfcap_v3121), SGLang 1.0 nightly PD D engine, MI355X
+# DeepSeek-V4.1 actual decode workset input capture
 
 **Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:kernel-forge` `attention:csa2` `attention:swa` `bottleneck:kernel` `engine:sglang` `evidence:historical` `goal:max-tput` `hardware:mi355x` `method:kernel-forge` `method:workset` `method:workset-extraction` `model:deepseek-v4-1-flash` `moe:routed` `scope:di` `stage:d`
 
-**Primary evidence** [Archived record](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/README.md)
+**Primary evidence** [Published evidence projection](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/README.md)
 
 **Producing task** [operator_workset_extraction](../../../tasks/operator_workset_extraction/README.md)
 
 ## Purpose
 
-The extract retains case contracts and weighted/live shape evidence for five operators, the production timing anchors and final remeasurement records. The original real-routing tensor and approximately 56 GB of real index captures are external. Preserve those dependencies when comparing exact outputs. The public tables support review of workload coverage and the selection decision.
+Actual served decode input capture and workset extraction for the measured C320 operating point. Preserves live batch distributions, tensor layouts, route and operator input provenance.
 
 ## Run and environment
 
+The source records the actual configuration and measurement conditions.
+
 ## Results
 
-- [Recorded result](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/items/result/summary.json)
+The source capture recorded 71 files and 63 indexer chains. Live rank occupancy and operator shapes establish sampled case scope; the source lists reference methods and numerical gates per operator.
+
+[Selected measured evidence](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/items/result/summary.json).
 
 ## Reproduction
 
-- [Archived command](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/items/command)
+Use [the recorded procedure](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/items/command) in the recorded environment.
 
 ## Limitations
 
+The shipped worksets are staged inputs. Run independent reference and seal checks before claiming qualified optimization workloads; external captured tensors are identified by source provenance.
+
 ## Evidence
 
-- [Primary evidence record](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/README.md)
+- [Source projection](../../../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/README.md)

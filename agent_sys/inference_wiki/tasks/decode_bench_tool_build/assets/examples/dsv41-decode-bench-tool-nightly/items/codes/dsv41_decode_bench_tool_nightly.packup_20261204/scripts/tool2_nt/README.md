@@ -1,5 +1,4 @@
 # Tool 2 — per-operator decode/prefill micro-bench, DeepSeek-V4.1-Flash on SGLang (MI355X)
-
 Port of the teammate's AKLR per-operator micro-bench (`aklr/benchmarks/models/{glm52,deepseekv4}` @ 33689332,
 read-only local copies, not shipped) to DeepSeek-V4.1-Flash on the pinned image
 `lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111` (sglang 6be0d75ae). Feature set = the GLM-5.2 port's,
@@ -14,9 +13,7 @@ multiplies one representative per layer kind by the kind's layer count, and chec
 against a full forward: `ratio = roll-up / full forward`. Near 1 means the totals agree — not that every
 operator was covered or that the split inside a layer is right. All inputs are synthetic (random token ids,
 random KV bytes, seeded balanced routing): performance measurements, never correctness evidence.
-
 ## Layout
-
 | file | holds |
 |---|---|
 | `dsv41/profile_decode.py` | decode entry: per-op graph timing, roll-up, report; `--CONC` sweep, `--full-step N`, `--trace`, `--export-only`, `--no-kernels`; MTP (DSPARK) when `--speculative-algorithm DSPARK` |
@@ -30,9 +27,7 @@ random KV bytes, seeded balanced routing): performance measurements, never corre
 | `presets/dsv41_tp4.args` | plain TP4 flags (the #5034 preset minus attention DP / EP) |
 | `scripts/run_t2.sh` | one point in the kit container with provenance (command/env/versions/kit hashes/inspect, redacted) |
 | `tests/test_tool2_cpu.py` | CPU-only tests of the pure logic |
-
 ## Usage
-
 Container: `../scripts/create_container.sh` (env `CONTAINER=${OWNER_TAG}-inproc-t2 GPUS=4,5,6,7 KIT_DIR=<copy the
 docker daemon can read> MODEL_DIR WORK_DIR CACHE_DIR`). Then, from `scripts/` on the node:
 
@@ -74,9 +69,7 @@ Bench-own flags:
 | `--prefix-cache-hit` | 0 | prefill | fraction of `--ISL` already cached |
 | `--kv-fill` | random | both | `prefill`: decode context written by one real prefill forward instead of random bytes |
 | `--routing` | balanced | both | `native`: keep the model's router (diagnostic for server comparison; not the bench's design) |
-
 ## Reading a report
-
 Rows are `kind|op`, summed as per-layer cost x layer count; global rows run once per forward.
 
 | row | contents |
@@ -108,16 +101,12 @@ DSv4.1-specific adaptations (details in `PARITY_tool2.md`): on gfx950 the model 
 `forward_layer_fused_boundary(model, i, HcState)` and never calls `layer(...)`, so the `layer` row is recorded
 by wrapping that call site; recorded inputs are snapshotted (tensors inside `HcState` included) before the
 layer mutates them; every scoped forward flag and the active `ForwardContext` are replayed with each op.
-
 ## Validation
-
 See `PARITY_tool2.md` ("GPU evidence") for the points run on node B, GPUs 4-7 (point dirs with
 provenance under `${LOCAL_SCRATCH}/inproc_bench_20261125/work_t2/iterations/` on that node). The markdown reports of
 the passing points are copied to `results_20261125/`. Code changes after a point ran (draft-table share column,
 Coverage pointing compressor/indexer at `attn.sources`) are cosmetic and were not re-run for every point.
-
 ## Open
-
 - Decode C64 (TP4 DPA4 EP4): the per-op pass's full forward (one graph of `model.forward`, built under the
   forced `--disable-cuda-graph` config) is 15.80 ms at ISL 1024 and 15.93 ms at ISL 8192, while `--full-step`
   (sglang's own decode graph) is 13.71 / 13.80 ms; at C16 they agree (9.91 vs 9.92 ms). Balanced vs native

@@ -1,30 +1,34 @@
-# Muse SGLang cache recovery moves the concurrency knee
+# Muse TP4 C56 static EP4 matched comparison
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `arch:moe` `arch:swa` `attention:full` `attention:swa` `bottleneck:capacity` `bottleneck:scheduling` `engine:sglang` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `method:concurrency-sweep` `method:experiment-review` `method:fooww` `method:prefix-reuse` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:p` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:sglang` `hardware:mi355x` `evidence:historical` `goal:max-tput`
 
-**Primary evidence** [Archived record](record.md)
+**Primary evidence** [Selected comparison](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [AgentX experiment review](../../../tasks/agentx_experiment_review/README.md).
 
 ## Purpose
 
-Source ID `pdx-muse-tp4-c58-operating-point` is a draft-tier historical `agentx_experiment_evidence` handoff. The source record retains its original comparisons, measurement contexts, archive hashes and replay script. Personal storage locators are represented by historical archive IDs. The source's original private data store and launch adapter are unavailable in this copy.
+Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls.
 
 ## Run and environment
 
-- [Recorded environment](content/items/env/environment.md)
+SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05
 
 ## Results
 
-- [Recorded result](content/items/result/summary.json)
+Control 56,093.58 vs candidate 56,898.62 tok/s/GPU (+1.44%).
+
+Independent EP4 overlay test: ALL_OK; 4 emulated ranks, local per-token/slot outputs bitwise in eager and graph; finalized BF16 relative max error 0.0031–0.0040.
 
 ## Reproduction
 
-- [Archived command](content/items/command)
+Use `sh content/items/command` to validate the recorded evidence on CPU; reproduce with the original conditions and saved raw run inputs.
 
 ## Limitations
 
+The historical benchmark used simulated acceptance and recurring invalid-response adapter events in both arms. The changed intervention has the independent correctness evidence described above. The result has a scoped historical comparison boundary.
+
 ## Evidence
 
-- [Primary evidence record](record.md)
-- [Related archive copy 1](content/README.md)
+- [Result](content/items/result/summary.json)
+- [Original source and publication inventory](SOURCE.json)

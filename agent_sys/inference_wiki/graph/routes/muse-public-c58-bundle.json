@@ -1,49 +1,49 @@
 {
   "id": "muse-public-c58-bundle",
   "cause": {
-    "id": "load-exceeds-service-frontier",
-    "title": "Offered concurrency exceeds sustainable service capacity",
-    "description": "Closed-loop lane count exceeds the capacity of the current bottleneck and shifts the completed-work population.",
+    "id": "serving-operating-point-underutilization",
+    "title": "Serving recipe and offered load leave achievable throughput unused",
+    "description": "The existing configuration and concurrency select a lower-throughput operating point than a compatible qualified recipe. Additional matched measurements can determine the resource mechanism and the sustainable concurrency of the new recipe.",
     "signals": [
-      "Growing prefill or decode wait as lanes increase",
-      "Throughput falls while survivor TPOT may improve",
-      "Long requests time out or cache hit collapses"
+      "A higher-concurrency qualified recipe delivers greater total throughput under the agreed benchmark contract.",
+      "Track completed-request mix, latency, quality, and rank load across the tested operating points."
     ]
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Evaluate the public Muse C58 recipe as a bundle",
-    "action": "Reproduce the public C58 recipe in its exact image, FOOWW and scratch configuration and compare the measured frontier.",
+    "title": "Use public Muse C58 recipe as validated throughput operating point",
+    "action": "Compare the complete published TP4/EP4 C58 recipe to the previous public C40 using the declared benchmark.",
     "parameters": {
-      "source_candidates": [
-        "Submitted public C58 vs published C40"
+      "qualified_settings": [
+        "PR #5193 merged C58 recipe, complete config bundle, not isolated FOOWW effect."
+      ],
+      "qualified_experience_ids": [
+        "muse-public-c58-bundle-t4-18"
       ]
     },
-    "mechanism": "The source's operating-point improvement combines load and configuration changes. It establishes a reference for that bundle, not individual knob attribution.",
-    "verification": "Bracket the new knee with unprofiled, repeated, same-stack runs. Keep warm state, acceptance, work mix and scored windows explicit.",
+    "mechanism": "Select a higher-throughput operating point while preserving the measured recipe and workload contract.",
+    "verification": "Repeat public workflow with the pinned recipe and compare throughput and interactivity under the target mission quality constraint.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "The accepted public workflow measures the complete operating-point recipe. Individual knob attribution and independent native-generation correctness require their own validation.",
+      "Preserve the declared benchmark, image, trace, and common adapter-response measurement boundary."
     ]
   },
   "diagnostics": [
     {
-      "task": "queue-residence",
+      "task": "trace-analysis",
       "observations": [
-        "Per-stage residence",
-        "Requests/s",
-        "Queue growth"
+        "Actual offered concurrency and completed-request throughput",
+        "TTFT, interactivity, actual context distributions and quality-gate outcomes"
       ],
-      "discriminate": "Localize the first growing queue and check downstream load."
+      "discriminate": "Compare the complete published recipe bundles and their operating-point observations. Use additional controlled changes to distinguish individual performance mechanisms."
     },
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Turns/s",
-        "Scored ISL and OSL",
-        "Dropped requests",
-        "TTFT and TPOT"
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
       ],
-      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee."
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
     }
   ],
   "tags": [
@@ -52,45 +52,47 @@
     "bottleneck:capacity",
     "engine:sglang",
     "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "method:sweep",
     "model:muse-spark-open",
     "moe:routed",
-    "parallel:tp4",
     "scope:aggregated",
-    "stage:all"
+    "stage:d"
   ],
   "sources": [
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:42 (T4-18)",
-      "description": "Cross-layout comparison T4-18, Muse SGLang TP4"
-    },
-    {
       "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by T4-18"
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
     }
   ],
   "experiences": [
     {
       "id": "muse-public-c58-bundle-t4-18",
-      "score": 1,
-      "description": "48,417.84 → 57,685.76 (+19.14%) and p90 interactivity 37.04 → 23.44. Separate public sweeps with changed load, FOOWW and scratch reclaim.",
-      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "score": 2,
+      "handoff": "pdx-muse-tp4-c58-public-sweep",
+      "description": "Official InferenceX CI sweep accepted C40 48,417.83903 and C58 57,685.76332 (+19.14%), identical image/model/trace and one common invalid adapter response each. Both workflows concluded success; PR #5193 merged. This is a configuration bundle and operating-point result.",
+      "context": "Muse SGLang 1106 TP4/EP4, public InferenceX CI workflow 42879019953 and 45324251770, benchmark accepted by its declared gate. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:42 (T4-18)",
-        "description": "Cross-layout comparison T4-18, Muse SGLang TP4"
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
       },
       "tags": [
         "attention:full",
         "attention:swa",
+        "bottleneck:capacity",
         "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "method:sweep",
         "model:muse-spark-open",
         "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "pdx-muse-tp4-c58-public-sweep"
+        "scope:aggregated",
+        "stage:d"
+      ]
     }
   ]
 }

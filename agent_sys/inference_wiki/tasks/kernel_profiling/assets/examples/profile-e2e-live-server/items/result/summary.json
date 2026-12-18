@@ -1,65 +1,66 @@
 {
   "node_id": "profile-e2e-live-server",
   "title": "E2E profiling on the live PD server: torch/kineto windows, stack sampling, node probes, boundary shims, fault tools, and the verify-graph visibility problem",
-  "kind": "kernel_profile",
-  "package": "kernel_profiling",
-  "parent": "kernel-profiling-overview",
-  "children": [],
-  "edges": ["complements -> profile-ep8-c256-decode", "feeds -> workset-glm52-decode", "feeds -> gemm-retune-decode", "uses -> pdx:tools", "uses -> pdx:analysis-toolkit", "uses -> pdx:bottleneck-localization"],
-  "transferability": "[agnostic] layer order, probes, traps; [arch:MTP] draft/verify/draft_extend graph split; [specific] GLM-5.2 numbers",
-  "status": "method",
-  "evidence": "mixed",
-  "tool": "SGLang POST /start_profile (torch.profiler / kineto via roctracer), py-spy, node probes, /metrics sampler, log-only boundary timers, LD_PRELOAD HIP shim, ROCm debug agent, rocprofv3 attach (failed)",
-  "operating_point": "GLM-5.2 MXFP4, 4+4 GPU PD, decode TP4/DPA4 + EAGLE (or DCP4), AgentX C80-C104, simulated acceptance 3.61 / 2.99",
-  "headline": {
-    "metric": "verify-graph kernels recorded per decode step (live server)",
-    "reference": "0 with ROCm defaults (llr7r; teammate 10-30 07:04 trace)",
-    "value": "1,937 per step, 40/40 steps with DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 (teammate, second-hand)",
-    "delta_pct": null,
-    "concurrency": "C104",
-    "shape": "decode TP4/DPA4 + EAGLE, 55.6 ms step"
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kernel_profiling/assets/examples/profile-e2e-live-server/items/result/summary.json",
+    "prior_projection_sha256": "e6d07319f5ae887b3aa4cfc7cd4342bf297f4aa523bf70356fc3311ac3d59465",
+    "original_node_id": "profile-e2e-live-server",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `profile-e2e-live-server` from the original `kernel_profiling` task package (draft, historical)."
   },
-  "phase_shares": {
-    "source": "teammate 10-30 packet-capture-off trace, C104, second-hand",
-    "step_ms": 55.6,
-    "verify_moe_gemm_ms": 17.0,
-    "verify_dense_gemm_ms": 8.0,
-    "verify_comm_ms": 8.0,
-    "verify_sparse_mla_ms": 7.0,
-    "verify_indexer_ms": 3.6,
-    "verify_other_ms": 3.5,
-    "draft_plus_draft_extend_ms": 4.7,
-    "eager_ms": 0.9,
-    "gpu_idle_ms": 3.0
-  },
-  "not_visible": [
-    "live target-verify HIP graph with ROCm defaults: 0 kernel records (leader llr7r, teammate 07:04 trace); DCP4 trace 1 of 20 verify launches",
-    "offline bench draft-decode graph: 0 kernels",
-    "production-batch verify interior on the leader's stack: never obtained (eager twin crashed llr18, rocprofv3 attach empty llr19)"
-  ],
   "runs": [
-    {"label": "llr7r", "value": "38,935 tok/s/chip", "reference": "llr7 41,679", "delta_pct": -6.6, "date": "2026-10-24", "status": "void", "note": "profiled replicate; profiling is not free; step p50 50.93 ms, verify <= 42.3 ms (84 %), verify 0 kernel records"},
-    {"label": "llr18", "value": "no trace", "reference": "", "delta_pct": null, "date": "2026-10-25", "status": "void", "note": "eager decode diagnostic; start-up crash topk.hip:184 then MAF"},
-    {"label": "llr19", "value": "no output files", "reference": "", "delta_pct": null, "date": "2026-10-25", "status": "void", "note": "rocprofv3 --attach 3000 ms to decode DP0/DP2; reported success, wrote nothing; score 42,659 used as a replicate"},
-    {"label": "teammate E10 packet capture off", "value": "1,937 verify kernels/step, 40/40", "reference": "0 before", "delta_pct": null, "date": "2026-10-30", "status": "info", "note": "second-hand; collection only; low-load step 30.3 ms, not an A/B"},
-    {"label": "DCP4 verify trace", "value": "70.6 ms verify step", "reference": "", "delta_pct": null, "date": "2026-10-22", "status": "info", "note": "RCCL 17.8, indexer logits 15.6, MoE 10.3, top-k 9.3; 1 of 20 verify launches had kernels"},
-    {"label": "dcpx6 py-spy transfer probe", "value": "21,302", "reference": "19,691", "delta_pct": 8.2, "date": "2026-10-22", "status": "kept", "note": "1 active transfer worker per DP -> hashed room shard"},
-    {"label": "send-boundary timers (DCP pack)", "value": "24,753", "reference": "19,997", "delta_pct": 23.8, "date": "2026-10-23", "status": "kept", "note": "pack 91 % of send time, 77.6 ms vs 0.66 ms isolated -> cached metadata + priority stream"},
-    {"label": "GEMM fallback harvest", "value": "47,447", "reference": "47,014", "delta_pct": 0.9, "date": "2026-10-27", "status": "kept", "note": "75-row decode csv; step p50 43.3 -> 42.1 ms"}
+    {
+      "label": "teammate E10 packet capture off",
+      "value": "1,937 verify kernels/step, 40/40",
+      "reference": "0 before",
+      "delta_pct": null,
+      "date": "2026-10-30",
+      "status": "info",
+      "note": "second-hand; collection only; low-load step 30.3 ms, not an A/B",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DCP4 verify trace",
+      "value": "70.6 ms verify step",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "RCCL 17.8, indexer logits 15.6, MoE 10.3, top-k 9.3; 1 of 20 verify launches had kernels",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dcpx6 py-spy transfer probe",
+      "value": "21,302",
+      "reference": "19,691",
+      "delta_pct": 8.2,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "1 active transfer worker per DP -> hashed room shard",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "send-boundary timers (DCP pack)",
+      "value": "24,753",
+      "reference": "19,997",
+      "delta_pct": 23.8,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "pack 91 % of send time, 77.6 ms vs 0.66 ms isolated -> cached metadata + priority stream",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "GEMM fallback harvest",
+      "value": "47,447",
+      "reference": "47,014",
+      "delta_pct": 0.9,
+      "date": "2026-10-27",
+      "status": "kept",
+      "note": "75-row decode csv; step p50 43.3 -> 42.1 ms",
+      "role": "diagnostic-observation"
+    }
   ],
-  "targets_suggested": [
-    "post-MoE combine as aiter reduce-scatter (teammate microbench 22.7 vs 39.5 us at 64 rows/rank; est. -1.3..-2.4 ms/step; not run e2e)",
-    "per-step blocking .item() in EAGLE verify prep (>= 0.86 ms/step GPU idle; open)",
-    "MoE GEMM bandwidth (17.0 ms, KF kernels already deep-tuned)",
-    "untuned GEMM shapes from aiter fallback lines"
-  ],
-  "knobs": ["POST /start_profile num_steps/activities/with_stack/record_shapes", "DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 (collection only)", "HSA_TOOLS_LIB=librocm-debug-agent.so.2 HSA_ENABLE_DEBUG=1 ROCM_DEBUG_AGENT_OPTIONS=--disable-linux-signals", "AMD_SERIALIZE_KERNEL=3", "NCCL_DEBUG=INFO (check run only)", "XFER_LOG / XFER_STATS (patched conn.py)", "LD_PRELOAD libhipxfer.so"],
-  "glm52_specific": ["three graph launches per step (draft / verify / draft_extend)", "verify-only invisibility with packet capture on", "kernel-name categories (a4w4 MoE, coop_topk, fp8_mqa_logits)"],
-  "lessons": [
-    "Cheap counters first, boundary instrumentation second, traces last, in collection-only runs.",
-    "Count kernels per hipGraphLaunch before reading any share.",
-    "Establish a working graph-interior profiling path at bring-up of a new model.",
-    "Validate every parser and every instrument against a known answer; record its caps.",
-    "Two independent evidences before naming a bottleneck."
-  ]
+  "source_metric": "verify-graph kernels recorded per decode step (live server)"
 }

@@ -10,4 +10,4 @@ Test representations, not just names. Tune for a padded size only if the runtime
 
 [Kernel method](kernel-profiling-and-optimization.md) · [Tool entrypoints and worked cases](knowledge-map.md)
 
-Detailed GLM-5.2 version with commands, values and incidents: [gemm-retune.md](../handoffs/glm52-case-study/items/references/gemm-retune.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

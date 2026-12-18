@@ -1,5 +1,4 @@
 # items/code
-
 | file | what | why | how |
 |---|---|---|---|
 | `harvest_untuned.py` | parses aiter's BF16 fallback lines (and fused-MoE "2stage default" lines) from engine logs into the tuner's untuned csv; `--exclude` drops shapes already in earlier tuned csvs | the fallback log is the cheapest exact list of shapes the engine hits without a tuned row | `python3 -I harvest_untuned.py <log> --out <dir> [--exclude a.csv b.csv]`; derived from the GLM-5.2 harvest scripts; on the llr32 fallback extract it reproduces the csv #2 input exactly (49 rows) |

@@ -1,5 +1,4 @@
 # Mooncake patches for lossless cross-rank KV transfer
-
 These are the three user-space Mooncake patches from the teammate's cross-rank RCA. They are written against upstream
 Mooncake `faae8dd4` and must be applied in numeric order: each later diff's index line assumes the earlier ones are in
 place.

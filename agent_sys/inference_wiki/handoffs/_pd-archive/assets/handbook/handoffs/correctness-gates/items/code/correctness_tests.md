@@ -1,5 +1,4 @@
 # correctness_tests.py — the 23-test long-context correctness suite (ours)
-
 What: a dependency-free Python client that hits a live PD stack through the router's OpenAI API
 (`/v1/chat/completions`, server-side chat template) and runs 23 deterministic probes:
 - smoke x 6: 17*23 = 391, first five primes, capital of France; each greedy (T=0) and sampled (T=1.0, top_p=0.95);

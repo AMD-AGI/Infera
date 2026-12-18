@@ -28,4 +28,4 @@ Apply the narrowest effective integration. Preserve a clean fallback and ensure 
 
 Use the [knowledge map](knowledge-map.md) to find the profiler, workset, operator campaign and GEMM task packages. Historical campaign records identify their own tools and revisions.
 
-Detailed GLM-5.2 version with commands, values and incidents: [kernel-profiling-and-optimization.md](../handoffs/glm52-case-study/items/references/kernel-profiling-and-optimization.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

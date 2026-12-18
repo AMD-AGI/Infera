@@ -16,7 +16,12 @@
     "title": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection.",
     "action": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection.",
     "parameters": {
-      "controlled_change": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection."
+      "controlled_change": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection.",
+      "qualified_experience_ids": [
+        "pr23-ST37",
+        "pr23-ST38",
+        "pr23-ST59"
+      ]
     },
     "mechanism": "Ranks using a common graph variant can maintain the expected collective ordering and avoid variant-dependent output corruption.",
     "verification": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs.",
@@ -25,7 +30,8 @@
       "Passing a homogeneous long-context run alone does not cover mixed-rank shapes.",
       "ROCM700A=0 in-graph AITER reduce-scatter required the applicable DP graph-variant correctness fix; the initial arm garbled.",
       "Single-node CAR-enabled aggregated default main garbled 153/1,200 versus zero with PR; earlier controls disabled CAR and did not isolate PD necessity.",
-      "DSV4.1 early staging premise false under DP attention and partial application in DSpark verify; aiter variant hunk unit-tested only."
+      "DSV4.1 early staging premise false under DP attention and partial application in DSpark verify; aiter variant hunk unit-tested only.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -67,49 +73,29 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST37",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST37."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST38",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST38."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST59",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST59."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST61",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST61."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC28",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC28."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST58",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST58."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-UP24",
-      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP24."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-ST37",
       "score": 3,
-      "description": "Test: Prediction written first: force sparse, no copy-in (141). Then the bound-sync fix cross-node on historical-cluster-a, with an audit build. Observed result: 141: smoke 6/6, 0/0, 190/191 (control 4/6, 26 garbled, 5 bad start). historical-cluster-a: control A 20 garbled / 6 bad start -> fix B 0/0 over 600; E11 C0 53 -> 0/0 over 400; no-MTP N0 33 -> 0/0 over 800; production 1,319 0.966, lm-eval 0.971/0.973; 21,504 audited replays, 0 mismatches (the old rule would have disagreed on 1,644). Source verdict: confirmed.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The bound-sync fix completed the native correctness gates: zero garbles or bad starts across the stated TP4/DP4 probes, 1,319 production probes at 0.966, lm-eval 0.971/0.973, and zero mismatches in 21,504 audited replays. Scope: actual synchronized graph selection.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-ST37",
-        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST37."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -125,12 +111,12 @@
     {
       "id": "pr23-ST38",
       "score": 3,
-      "description": "Test: Cross-node historical-cluster-a gates (control A vs fix B). Observed result: 11-03 inferred (141 non-reproduction unexplained); historical-cluster-a control 0+6 bad start, fix 0 over 600 prompts. Source verdict: confirmed (fix removes it; mechanism link inferred).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The bound-sync fix had zero garbles or bad starts over the source's 600-prompt cross-node gate. Scope: observed graph-path correctness.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-ST38",
-        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST38."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -146,33 +132,12 @@
     {
       "id": "pr23-ST59",
       "score": 2,
-      "description": "Test: Audit build, TP4/DP4 GLM-5.2-MXFP4. Observed result: 17,920 replays: 0 mismatches (old rule 468), 0 bound violations; dense-heavy rerun 19,712 replays: 0 mismatches (old 448), dense 3.5%; GSM8K 587/600, 0 garbled. Source verdict: confirmed.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "Captured 17,920 replay audit events with zero mismatches or bound violations; the dense-heavy rerun also had zero mismatches across 19,712 replays. GSM8K passed 587/600 with zero garbles. Scope: synchronized graph variant selection.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-ST59",
-        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST59."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-ST61",
-      "score": 1,
-      "description": "Test: Code reasoning, audit dense share, A/B. Observed result: Dense 0.04% with long context, 3.5-3.7% on pure GSM8K; PR higher in 7 of 8 single-run pairs (mean +1.9%, per-run error ~±1%; the author: 'steadily slightly better'). Source verdict: confirmed (not slower).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST61",
-        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST61."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

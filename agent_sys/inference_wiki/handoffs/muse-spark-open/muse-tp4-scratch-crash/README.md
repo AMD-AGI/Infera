@@ -1,33 +1,38 @@
-# Muse TP4 mid-run abort `HSA_STATUS_ERROR_OUT_OF_RESOURCES` (4/6 runs on one node): scratch allocation at ~0.2 GB free; `HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0` runs clean
+# Muse TP4 scratch allocation runtime stability fix
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `attention:full` `attention:swa` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:all` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:auxiliary` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:sglang` `hardware:mi355x` `evidence:historical`
 
-**Primary evidence** [Archived record](../../_pd-archive/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md)
+**Primary evidence** [Successful source projection](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [Related Wiki task](../../../tasks/tooling-preflight/README.md).
 
 ## Purpose
 
-The original source packup records 9 run records concerning this subject. The recorded comparisons, conditions, and verification scope are preserved in the primary evidence.
+SGLang Muse TP4/EP4 1106, C40, same-node runtime scratch issue. Set HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0.
 
 ## Run and environment
 
-- [Recorded environment](../../_pd-archive/assets/handbook/handoffs/muse-tp4-scratch-crash/items/env/environment.md)
+[Recorded environment](content/items/env/environment.md).
 
 ## Results
 
-The source headline reports run completion of the InferenceX #4881 TP4 C40 recipe (official 3600 s) and per-GPU total tok/s: o139nr with HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0: completed, 47,995.1, 4,550 req, 3,625 qps samples, 0 crash lines; TP1 free VRAM min 185 MB, below 1,000 MB for ~61 min. Recorded reference: same recipe without the env on the same node: 4 of 6 runs aborted on TP1 (free mem in abort lines 956 / 1062 / 1006 MB); clean control o139r1a 48,011.1. The linked result retains the individual runs, status and measurement conditions.
+The source records repeated scratch-allocation interruptions before the setting and a completed full window after it on the affected node. A second node completed the setting-enabled test.
 
-- [Recorded result](../../_pd-archive/assets/handbook/handoffs/muse-tp4-scratch-crash/items/result/summary.json)
+Successful runtime window, 4,550 completed requests and 3,625 QPS samples, zero observed crash lines; TP1 VRAM stabilized at 185–199 MB free for more than one hour.
+
+[Measured rows](content/items/result/summary.json).
 
 ## Reproduction
 
-- [Archived command](../../_pd-archive/assets/handbook/handoffs/muse-tp4-scratch-crash/items/command)
+Take a matching server runtime config and apply the environment flag before starting workers. Check complete measurement windows and error logs on the affected device. Reproduce with the original deployment prerequisites.
+
+Run `sh content/items/command` to check saved evidence on CPU.
 
 ## Limitations
 
-- [Watch out](../../_pd-archive/assets/handbook/handoffs/muse-tp4-scratch-crash/items/watchout)
+Observed successful runtime recovery. One clean complete source observation on the affected node; exact scratch mechanism is not fully established. No serving throughput or output correctness claim follows from stability alone.
 
 ## Evidence
 
-- [Primary evidence record](../../_pd-archive/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md)
+- [Source hashes and publication selection](SOURCE.json)
+- [Measured result](content/items/result/summary.json)

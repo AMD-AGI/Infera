@@ -1,10 +1,8 @@
 # PORTING: tool3 / tool2 from sglang 6be0d75ae (v0.5.23 11-11 image) to the nightly 5d521f0d2a (v1.0.0-rocm10-mi35x-20261201)
-
 Sources: originals `yihou/inproc_bench_20261125/sglang_inproc/{tool3_spec_step,tool2_perop}` and `common/` (untouched),
 copies here `tool3_nt/`, `tool2_nt/`, `common/`. Engine source read: `../aklr_e2e/src_5d5/python/sglang` (5d521f0d2a).
 Node layout built by `scripts/sync_kit_nt.sh` (KIT/{common,sglang_inproc/{tool3_spec_step,tool2_perop,presets}}).
 Every change below is marked in code with a `5d521f0d2a` comment. [S] = static (code read), [G] = needed after a GPU run.
-
 ## Engine construction (tool3 bench/profile_decode.py Engine, tool2 dsv41/spec_dspark.py Spec) - scheduler.py:600-700, 1100-1320
 1. [S] `TpModelWorker.get_memory_pool()` returns 3 values (+ `SamplingParamsPool`); DSPARK `alloc_memory_pool(..., sampling_params_pool=)`.
 2. [S] After graph capture: `kv_cache_builder.prepare_hicache_staging(...)` when `token_to_kv_pool.post_capture_active`

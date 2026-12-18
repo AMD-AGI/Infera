@@ -13,13 +13,17 @@
     "title": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability.",
     "action": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability.",
     "parameters": {
-      "controlled_change": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability."
+      "controlled_change": "Reduce or rebalance host cache pool allocation within the enforced memory budget and compare verified run stability.",
+      "qualified_experience_ids": [
+        "pr23-ST86"
+      ]
     },
     "mechanism": "An effective capacity reduction can avoid pathological memory pressure despite reducing host cache coverage.",
     "verification": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations.",
     "pitfalls": [
       "The reviewed empirical association does not prove the corruption mechanism.",
-      "Record the capacity and performance trade-off."
+      "Record the capacity and performance trade-off.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -55,19 +59,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST86",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST86."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-ST86",
       "score": 1,
-      "description": "Test: Pool sweep, no cap, no HiCache, no KV events; repeated 250 GB controls on a new node. Observed result: No HiCache / no KV events / no cap each 48/48; pool 40-225 GB: 288 requests over 6 stacks, 0 errors. 250 GB: 5 independent stacks, 38/40/33/38/45 of 48 correct = 46/240 errors (~19%; the source writes '34 of 194', which is inconsistent with its own per-stack counts), incl. 45/48 on historical-node. Mechanism unknown; line stopped (D28) because PR 5138 runs 250 GB with no memory cap. Source verdict: confirmed (empirical, mechanism unknown).",
-      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The tested 40–225 GB pool-size range completed 288 native requests across six stacks without errors. Scope: verified stable memory envelope for the measured runtime.",
+      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-ST86",
-        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST86."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

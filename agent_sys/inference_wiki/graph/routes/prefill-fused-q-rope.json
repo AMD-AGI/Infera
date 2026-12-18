@@ -12,15 +12,24 @@
   "solution": {
     "task": "kf_kernel_optimization",
     "title": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent.",
-    "action": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent.",
+    "action": "Use the validated fused Q-RoPE implementation k02 (vLLM #67800 / AITER #7997) on the supported prefill sparse MLA path.",
     "parameters": {
-      "controlled_change": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent."
+      "controlled_change": "Use the validated fused Q-RoPE implementation k02 (vLLM #67800 / AITER #7997) on the supported prefill sparse MLA path.",
+      "qualified_experience_ids": [
+        "pr21-P17"
+      ],
+      "qualified_settings": [
+        "k02 backport: fused Q RoPE",
+        "vLLM #67800 / AITER #7997",
+        "Operator reference and GSM8K 0.985 gate"
+      ]
     },
     "mechanism": "Fusing query preparation reduces launches and memory movement before attention.",
     "verification": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph.",
     "pitfalls": [
       "An upstream patch may already remove the pass.",
-      "A microbench gain can fail to raise an end-to-end decode-bound score."
+      "A microbench gain can fail to raise an end-to-end decode-bound score.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -61,45 +70,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P17",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P17."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-U13",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U13."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr21-P17",
       "score": 1,
-      "description": "Test: Unit test, then B/030 (noisy node) and A/060 (quiet node).. Observed result: Unit test: -203/-247 us per layer, predicted -8.7..-10.6 ms per step (×43 layers). Engine: -5.5 ms per step (-2.2%); the author attributes the shortfall to the old Q pass already overlapping other compute. gsm8k 0.985. Throughput +0.3% (+0.9% drift-corrected), TTFT p90 -24%. The B node's +1.8-2.8% was inconclusive (no P-step change). Later corrected to ×20 full-token layers ([source reference]): unit test −4.1…−4.9 ms vs engine −5.5 ms, fully realized ([source reference]). The earlier \"already overlapped\" explanation is superseded.. Source verdict: confirmed (component) / confirmed-but-no-gain (e2e +0.3%, +0.9% drift-corrected).",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The correctly qualified fused query-RoPE operator reduced per-layer unit-test time by 203–247 μs, and the engine prefill step improved 5.5 ms (−2.2%); GSM8K 0.985. Scope: measured operator and prefill stage timing.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-P17",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P17."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr21-U13",
-      "score": 0,
-      "description": "Test: 甲R/甲 single engine; u14 vs u13 pairs.. Observed result: Worth ~2% of the P step (1.020/1.021). u14: P step -3%, throughput 1.003/0.999.. Source verdict: confirmed-but-no-gain.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-U13",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row U13."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

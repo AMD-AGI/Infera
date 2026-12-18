@@ -2,17 +2,13 @@
   "schema_version": 1,
   "node_id": "muse-tp4-c58-public-sweep",
   "title": "Muse configuration-only InferenceX C58 sweep",
-  "parent": "case-muse-agentx-colocated",
+  "parent": "muse-spark-open",
   "children": [],
-  "edges": [
-    "related:muse-tp4-c58-operating-point",
-    "related:muse-ep4-expert-placement",
-    "related:measurement-discipline"
-  ],
+  "edges": [],
   "transferability": "Re-measure the lever on the effective software and serving shape.",
-  "status": "info",
+  "status": "kept",
   "evidence": "experiment",
-  "evidence_note": "Historical experiment evidence extracted from attributed sources. Public workflow links identify the measured runs. Historical archive locators identify unavailable supporting material. Measurements and causal limits appear in the README.",
+  "evidence_note": "Both public InferenceX sweep workflow runs concluded success; C58 recipe PR #5193 merged. The raw selected rows use the same image, model, TP4/EP4 and workload with one common adapter invalid-response drop each. Scoped measured public recipe bundle and operating point.",
   "layout": "aggregated",
   "tags": [
     "agentx",
@@ -28,7 +24,7 @@
     "interactivity"
   ],
   "evidence_scope": "historical",
-  "correctness_status": "unmeasured",
+  "correctness_status": "simulation-only",
   "runs": [
     {
       "id": "c40",
@@ -59,7 +55,7 @@
         "c58"
       ],
       "delta_pct": 19.14,
-      "note": "Different sweep runs; same public image and TP4/EP4 trace.",
+      "note": "Public accepted workflow results, identical image/model/trace; distinct concurrency and bundled recipe. Both raw rows report one common invalid-response adapter drop; both workflows concluded SUCCESS.",
       "class": "operating-point"
     }
   ],
@@ -75,42 +71,6 @@
       "path": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/45324251770",
       "locator": "conc=58, request_metrics.throughput.per_gpu.total_tput_tps",
       "sha256": "607a263c93ce70e4ee1a19d06c255e687559c3c5bb5834f8d5221638a9f5080b"
-    },
-    {
-      "id": "source-3",
-      "path": "historical-archive/evidence-rows",
-      "locator": "Local C40 reproductions, fixed-C FOOWW and no-permutation C58",
-      "sha256": "9a9b4fe02a24b383cf011a7275ef1da264014a360f099068df0548bc0a8daaec"
-    },
-    {
-      "id": "source-4",
-      "path": "https://github.com/SemiAnalysisAI/InferenceX/pull/5193",
-      "locator": "Submitted public recipe and official sweep evidence",
-      "sha256": "66f81eab9622b1ce3fea6599a57e27f4442e185bc244fa01e6735cab29f44cc5"
-    },
-    {
-      "id": "source-5",
-      "path": "historical-archive/deployment-procedure",
-      "locator": "Pinned deployment and benchmark procedure",
-      "sha256": "fe63e398795cfc8ba3173e0e307a5faf53c4e17754d7272c518ae199d570f12d"
-    },
-    {
-      "id": "source-6",
-      "path": "historical-archive/environment",
-      "locator": "Recorded image, model, software and machine provenance",
-      "sha256": "9758ca68a44a49ba4de93811b3aac63ad584016a09cb742c30eefb6aff46f575"
-    },
-    {
-      "id": "source-7",
-      "path": "SemiAnalysisAI/InferenceX@ae7cc6575c6f056b9ff1fe62a1dc8a3d10c76e42/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/musespark/sglang/mi355x-fp4-mtp/agentic.yaml",
-      "locator": "Exact sweep source recipe including override_tp4_c58",
-      "sha256": "ec64e4457ff41ed4223200600e49775bed56bfe2f1588a83f27d5729e2b1cef3"
-    },
-    {
-      "id": "source-8",
-      "path": "SemiAnalysisAI/InferenceX@4caa8fbd6ab1269d022e901dd730f587e259e823/inferencex-e2e/benchmarks/single_node/srt-slurm-recipes/musespark/sglang/mi355x-fp4-mtp/agentic.yaml",
-      "locator": "Exact published C40 benchmark recipe at the workflow head",
-      "sha256": "1b714d450aab62954baa8f5d5fa8c0a27f139f5426104f36b04de58ba0090134"
     }
   ],
   "headline": {

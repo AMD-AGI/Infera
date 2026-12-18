@@ -1,0 +1,82 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/model.py",
+      "source_sha256": "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4",
+      "source_bytes": 93528,
+      "public_path": "content/items/code/source/model.py",
+      "public_sha256": "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/model.py.1106",
+      "source_sha256": "4db441d29bbb985805db4a5d67e377c481f8cdb2b8a151e9d7e28493be224ed1",
+      "source_bytes": 90657,
+      "public_path": "content/items/code/source/model.py.1106",
+      "public_sha256": "4db441d29bbb985805db4a5d67e377c481f8cdb2b8a151e9d7e28493be224ed1"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/vs_1106.diff",
+      "source_sha256": "f0bb088cace9f7abf238acfb3dff199b28c8459225b900400dd07088d431a121",
+      "source_bytes": 5074,
+      "public_path": "content/items/code/source/vs_1106.diff",
+      "public_sha256": "f0bb088cace9f7abf238acfb3dff199b28c8459225b900400dd07088d431a121"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/identity_perm_ep4.json",
+      "source_sha256": "61cb5385b087042b45c7719055965fbb82203bae76c98a64456c2be1b83a5b78",
+      "source_bytes": 70671,
+      "public_path": "content/items/code/source/identity_perm_ep4.json",
+      "public_sha256": "61cb5385b087042b45c7719055965fbb82203bae76c98a64456c2be1b83a5b78"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/perm_ep4.json",
+      "source_sha256": "0b024c86b6fcaa86be1b8f71257aae05240dc97a9bea8b3c6db5a9a5d67d8b39",
+      "source_bytes": 70672,
+      "public_path": "content/items/code/source/perm_ep4.json",
+      "public_sha256": "0b024c86b6fcaa86be1b8f71257aae05240dc97a9bea8b3c6db5a9a5d67d8b39"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/test_epperm_ep4.py",
+      "source_sha256": "11ee3174b31e489eab8a5f86a8441cec79e75b35b10931333ff2797521349ab7",
+      "source_bytes": 5982,
+      "public_path": "content/items/code/source/test_epperm_ep4.py",
+      "public_sha256": "11ee3174b31e489eab8a5f86a8441cec79e75b35b10931333ff2797521349ab7"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/run_ep.sh",
+      "source_sha256": "b296457b99fc6209a7d323285a41f33d794fab7877dfa6e1f786d0dc656efc58",
+      "source_bytes": 2326,
+      "public_path": "content/items/code/source/run_ep.sh",
+      "public_sha256": "4e2fcbbd577fa134090389cead6edd40d62f4a3828174baa1728035663c99996"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/README.md",
+      "source_sha256": "7d14b8a5df531e00b2c664b7146da01b95297e0d927db3cc0606d489048a895f",
+      "source_bytes": 2621,
+      "locator": "Explicit ALL_OK independent loader, per-token/per-slot bitwise and finalized tolerance checks.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "knowledge-source/handoffs/_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/items/result/summary.json",
+      "source_sha256": "cf1ca2fb3ea403ffd48f97eed42193d8d26866338bce2af3466dfef3a70c0785",
+      "source_bytes": 6502,
+      "locator": "runs[4]: in-server profile identity versus permuted placement, historical source.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-a4hist-c40-v003h2-c40/inferencex_result.json",
+      "source_sha256": "76e90b2fe629366f11e56b3a154b4de3bf75c7d16062b72432a1ef047884d711",
+      "public_path": "content/items/result/source/infx1106-tp4-a4hist-c40-v003h2-c40-diagnostic.json",
+      "public_sha256": "6dc43dfa1f583a44a05c35d546295d38e321147cf5250cee06b4e50627e5b187",
+      "disposition": "Successful diagnostic/runtime observation metadata only"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-a4hist-c40-v026h1-c40/inferencex_result.json",
+      "source_sha256": "0b66854838bba0e4045c3504f6da11a3dd94a678dfc4157b5c271b182d202a56",
+      "public_path": "content/items/result/source/infx1106-tp4-a4hist-c40-v026h1-c40-diagnostic.json",
+      "public_sha256": "74ab5fd4efccf0e4538b5e6d4de9123e93dcba322e5e2ec0b37c96269aeebbd4",
+      "disposition": "Successful diagnostic/runtime observation metadata only"
+    }
+  ]
+}

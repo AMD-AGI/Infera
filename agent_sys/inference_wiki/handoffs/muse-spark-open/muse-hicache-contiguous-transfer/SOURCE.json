@@ -1,0 +1,89 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/a02_test.py",
+      "source_sha256": "e1701c3b0764b83cba6e7903ba4585f66d053989aad2e151563a6a8ba5d04ea3",
+      "source_bytes": 8745,
+      "public_path": "content/items/code/source/a02_test.py",
+      "public_sha256": "e1701c3b0764b83cba6e7903ba4585f66d053989aad2e151563a6a8ba5d04ea3"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/base.diff",
+      "source_sha256": "9584d04f7dbd41bb5ba24d4beb9036fc81cb1d3924bd3128abb2913e64aef9c9",
+      "source_bytes": 2688,
+      "public_path": "content/items/code/source/base.diff",
+      "public_sha256": "9584d04f7dbd41bb5ba24d4beb9036fc81cb1d3924bd3128abb2913e64aef9c9"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/launch.json",
+      "source_sha256": "6bd18eb113eb78278c98fa3c672a8c09eb3b594e5366f13dd394a181c212db9f",
+      "source_bytes": 785,
+      "public_path": "content/items/code/source/launch.json",
+      "public_sha256": "6bd18eb113eb78278c98fa3c672a8c09eb3b594e5366f13dd394a181c212db9f"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/provenance.json",
+      "source_sha256": "655bacadb6526abde0158b54332fc1530ccf774144b5ebeff7bbe5fdccd065c3",
+      "source_bytes": 766,
+      "public_path": "content/items/code/source/provenance.json",
+      "public_sha256": "eb8cb423cd0bf7f8760b879b006b3ff4e59915ebd646db8174a5df7e7f94d80f",
+      "disposition": "Selected source projection with site node labels redacted."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/staged_write_back.cuh",
+      "source_sha256": "cb615df55eb2f3406c5c2456463a63f7690d917daa1b9da6a161cc78a823c5b2",
+      "source_bytes": 17141,
+      "public_path": "content/items/code/source/staged_write_back.cuh",
+      "public_sha256": "cb615df55eb2f3406c5c2456463a63f7690d917daa1b9da6a161cc78a823c5b2"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/README.md",
+      "source_sha256": "df32d472ff1758c04c63d43bb00ffe211f16c7733984048e9316cc45ee5587ef",
+      "source_bytes": 2668,
+      "locator": "Successful one-GPU contiguous page backup controls and candidates, production HiCache transfer entry.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/VALIDATION.md",
+      "source_sha256": "cd2553f996bc761a175e042d360e0bb261fe47cfad223e247643210e87ae9b6b",
+      "source_bytes": 1991,
+      "locator": "Exactness checks",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/kernel_ab.csv",
+      "source_sha256": "ae86e285716d4bc479ebd54420d25936a6f0b92d2a0fe4caf3aaacbfbe1a19a1",
+      "source_bytes": 7986,
+      "public_path": "content/items/result/selected-ab.csv",
+      "public_sha256": "2e38a70f53d8be0c55bc0db2d9b226018d7d4fd9858bb6ada4ec6bb1761edee6",
+      "source_rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "transformation": "Selected rows retained; CSV line endings normalized to LF."
+    }
+  ]
+}

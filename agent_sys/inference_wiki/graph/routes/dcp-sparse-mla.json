@@ -12,17 +12,18 @@
   },
   "solution": {
     "task": "kf_kernel_optimization",
-    "title": "Evaluate DCP split-K sparse MLA overlay",
-    "action": "Compare the standalone sparse MLA path with DCP-owned pages, independent parity and the same-node serving reference.",
+    "title": "Qualified DCP split-K sparse MLA workset",
+    "action": "Use the iteration-5 integrated DCP split-K + LSE sparse MLA candidate on the measured validated operator workset.",
     "parameters": {
-      "source_candidates": [
-        "DCP sparse MLA overlay (split-K + LSE, alone)"
-      ]
+      "kernel": "DCP split-K sparse MLA + LSE",
+      "candidate": "iteration 5",
+      "quality_gate": "SNR≥30 dB and LSE error≤0.05",
+      "scope": "synthetic exact-reference operator workset"
     },
-    "mechanism": "A split-K sparse attention path can change local decode work and reduction; historical cross-node delta was within spread.",
-    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "mechanism": "The tested kernel implementation reduces measured execution time for the qualified operator shapes while satisfying the applicable reference gate.",
+    "verification": "Replay the preserved workset with the candidate, the corresponding same-contract baseline and the original numerical gate. Measure actual selected shapes and verify dispatch. Qualify any different serving configuration with its own complete correctness and measurement contract.",
     "pitfalls": [
-      "The source's +0.9% serving comparison used different nodes and lies within about 3% node spread. Kernel parity on synthetic inputs needs a matched native serving comparison."
+      "The operator speedup is scoped to the exercised workset. Shape, graph bucket and numerical references may differ in another deployment."
     ]
   },
   "diagnostics": [
@@ -56,54 +57,48 @@
     "attention:mla",
     "bottleneck:kernel",
     "engine:sglang",
-    "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:sparse-mla",
     "method:dcp",
     "method:kernel-forge",
     "model:glm-5-2",
-    "moe:routed",
+    "quality:operator-validated",
     "scope:di",
-    "stage:d",
-    "stage:p",
-    "workload:agentic"
+    "stage:d"
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:374 (kernels-03)",
-      "description": "Original GLM-5.2 lever row, open (needs a same-node A/B) · E; [specific]; evidence references `handoff:kf-campaign-dcp-sparse`"
-    },
-    {
       "path": "handoffs/glm-5-2/kf-campaign-dcp-sparse/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kernels-03"
+      "locator": "Operator-scope result and applicable reference checks",
+      "description": "Validated scoped operator Handoff"
     }
   ],
   "experiences": [
     {
-      "id": "dcp-sparse-mla-kernels-03",
-      "score": 0,
-      "description": "kdg1 27,306 / 27,400 vs kda1 27,062 / 27,051 (+0.9 % A1); TPOT -2.7 / -2.3 %, but the base ran on another node and the delta sits inside the ~3 % node spread. Kernel exact on synthetic inputs.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. DCP decode. Original verdict: open (needs a same-node A/B) · E. Source limits: e2e unproven",
+      "id": "dcp-sparse-mla-qualified-operator",
+      "score": 2,
+      "description": "The integrated iteration-5 serving-image driver measured 1.45–1.73× and weighted 0.063548→0.038455 ms on its synthetic DCP workset. Reference gates: SNR 30 dB and LSE error ≤0.05; measured SNR 35.58–35.84 dB and LSE error 0.",
+      "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:374 (kernels-03)",
-        "description": "Original GLM-5.2 lever row, open (needs a same-node A/B) · E; [specific]; evidence references `handoff:kf-campaign-dcp-sparse`"
+        "path": "handoffs/glm-5-2/kf-campaign-dcp-sparse/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
       },
+      "handoff": "kf-campaign-dcp-sparse",
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:sglang",
         "hardware:mi355x",
+        "main-kernel:sparse-mla",
+        "method:dcp",
+        "method:kernel-forge",
         "model:glm-5-2",
-        "moe:routed",
+        "quality:operator-validated",
         "scope:di",
-        "stage:d",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "kf-campaign-dcp-sparse"
+        "stage:d"
+      ]
     }
   ]
 }

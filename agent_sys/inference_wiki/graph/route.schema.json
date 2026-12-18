@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Inference Wiki cause and solution relationship",
-  "description": "Version 1. A solution-owned relationship between a performance-limiting cause, the tasks that diagnose it, and an executable action.",
+  "description": "Version 1. The shared relationship and experience-data format. Public admission additionally requires qualifying positive experiences, enforced by the Wiki release validator.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "cause", "solution", "diagnostics", "tags", "sources", "experiences"],

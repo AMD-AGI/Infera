@@ -1,39 +1,14 @@
 {
   "node_id": "workset-glm52-decode",
   "title": "GLM-5.2 decode operator workset (phase 2): profile -> distribution-weighted operator workset",
-  "kind": "operator_workset",
-  "parent": "kernel-profiling-overview",
-  "children": [],
-  "edges": [
-    "input_from -> profile-decode-side-prefill-shapes",
-    "measured_with -> tool-inprocess-step-bench",
-    "consumed_by -> kf-campaign-sparse-mla",
-    "consumed_by -> kf-campaign-indexer",
-    "consumed_by -> kf-campaign-moe-mxfp4",
-    "related -> kf-campaign-fused-indexer",
-    "related -> pdx:decode-step-anatomy",
-    "related -> pdx:kf-decode-overlay"
-  ],
-  "transferability": "[agnostic] recipe and traps; [arch:MTP] iteration structure; [arch:DSA] indexer/sparse-MLA definitions; [arch:MoE] MXFP4 reference; numbers [specific]",
-  "status": "method",
-  "evidence": "mixed",
-  "headline": {
-    "metric": "expected decode iteration (distribution-weighted, profiled)",
-    "reference": "assumed per-rank batch N(9, 5/3) clamped [4, 14] -> bs_graph 8/10/12/14 = 2.0/42.3/48.7/6.9 %",
-    "value": "59.36 ms (TPOT 16.44 ms at accept 3.61)",
-    "delta_pct": null,
-    "concurrency": "per-rank bs_graph 8-14 (global bs 32-56), TP4/attn-DP4/EP1",
-    "shape": "ISL 155K-230K per point, OSL 300, 36 measured iterations"
-  },
-  "dataset": {
-    "format": "FlashInfer-Trace (flashinfer-bench 15618a67)",
-    "definitions": 13,
-    "workloads": 80,
-    "exported_coverage_pct": 75.1,
-    "structural_validation": "13/13 ok, 80 workloads valid, warning: no baseline solution",
-    "references_executed": "80/80 ok, max 11.6 s / 54 GB per workload",
-    "generator_seed": 20261015,
-    "regeneration": "56 files byte-identical"
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/operator_workset_extraction/assets/examples/workset-glm52-decode/items/result/summary.json",
+    "prior_projection_sha256": "7474e5fc92ce8c662ae63638e6bba7be9925a488251597dbd532c4d49af87b5b",
+    "original_node_id": "workset-glm52-decode",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `workset-glm52-decode` from the original `operator_workset_extraction` task package (draft, historical)."
   },
   "runs": [
     {
@@ -43,7 +18,8 @@
       "delta_pct": null,
       "date": "2026-10-19",
       "status": "info",
-      "note": "profiled single run, rank 0"
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
     },
     {
       "label": "s10_isl210k",
@@ -52,7 +28,8 @@
       "delta_pct": null,
       "date": "2026-10-19",
       "status": "info",
-      "note": "profiled single run, rank 0"
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
     },
     {
       "label": "s12_isl180k",
@@ -61,7 +38,8 @@
       "delta_pct": null,
       "date": "2026-10-19",
       "status": "info",
-      "note": "profiled single run, rank 0"
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
     },
     {
       "label": "s14_isl155k",
@@ -70,7 +48,8 @@
       "delta_pct": null,
       "date": "2026-10-19",
       "status": "info",
-      "note": "profiled single run, rank 0"
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
     },
     {
       "label": "c12_isl110k",
@@ -79,7 +58,8 @@
       "delta_pct": -4.8,
       "date": "2026-10-19",
       "status": "info",
-      "note": "context control: indexer +2784 us/iter explains the difference"
+      "note": "context control: indexer +2784 us/iter explains the difference",
+      "role": "diagnostic-observation"
     },
     {
       "label": "smk_c12_isl110k",
@@ -88,7 +68,8 @@
       "delta_pct": 0.3,
       "date": "2026-10-19",
       "status": "info",
-      "note": "only repeat pair; communication 10.0 vs 11.0 ms"
+      "note": "only repeat pair; communication 10.0 vs 11.0 ms",
+      "role": "diagnostic-observation"
     },
     {
       "label": "live kfa1 (KF off)",
@@ -97,7 +78,8 @@
       "delta_pct": null,
       "date": "2026-10-23",
       "status": "info",
-      "note": "later stack (sglang 0.5.22, C56); workset never regenerated"
+      "note": "later stack (sglang 0.5.22, C56); workset never regenerated",
+      "role": "diagnostic-observation"
     },
     {
       "label": "live kfb2 (KF on)",
@@ -106,7 +88,8 @@
       "delta_pct": null,
       "date": "2026-10-23",
       "status": "info",
-      "note": "later stack (sglang 0.5.22, C56)"
+      "note": "later stack (sglang 0.5.22, C56)",
+      "role": "diagnostic-observation"
     },
     {
       "label": "MoE workset reference vs production",
@@ -115,50 +98,9 @@
       "delta_pct": null,
       "date": "2026-10-20",
       "status": "fixed",
-      "note": "activation quant rule: 2^ceil(log2(amax/6)) + RNE, bit-exact on 1,769,472 elements; production = aiter a4w4 path of the later v0.5.21 image (sglang 11bfd868, aiter e7d2453)"
+      "note": "activation quant rule: 2^ceil(log2(amax/6)) + RNE, bit-exact on 1,769,472 elements; production = aiter a4w4 path of the later v0.5.21 image (sglang 11bfd868, aiter e7d2453)",
+      "role": "diagnostic-observation"
     }
   ],
-  "shares_weighted_pct": {
-    "moe_mxfp4_routed_topk9_e257_h6144_i512": 24.6,
-    "communication_rccl_not_exported": 17.1,
-    "dsa_sparse_mla_fp8_h64_ckv512_kpe64_topk2048_ps64": 13.8,
-    "dsa_topk_indexer_fp8_h32_d128_topk2048_ps64": 12.4,
-    "gemm_bf16_n6144_k16384_o_proj": 6.8,
-    "mla_absorb_bmm_fp8w_h64": 4.2,
-    "glue_not_exported": 3.7,
-    "gemm_bf16_n16384_k2048_q_b_proj": 3.2,
-    "moe_bf16_routed_topk9_e257_h6144_i512": 3.1,
-    "gemm_bf16_n2624_k6144_qkv_a": 2.2,
-    "gemm_bf16_n256_k6144_router": 1.4,
-    "rope_qknorm_kvwrite_not_exported": 1.4,
-    "fused_add_rmsnorm_h6144": 1.3,
-    "indexer_prologue_not_exported": 1.2,
-    "moe_routing_sigmoid_bias_topk8_e256_shared1": 1.2,
-    "indexer_projections_not_exported": 1.0,
-    "gemm_bf16_n38720_k6144_lm_head": 0.7,
-    "dense_mlp_0_2_not_exported": 0.4,
-    "draft_eh_proj_not_exported": 0.2
-  },
-  "knobs": [
-    "gen_workset.py --mu --sigma --lo --hi --min-prob --ctx-samples --seed",
-    "bench point: BS (global) ISL GRAPH=on SHAPE_STEP PROFILE=1 EAGER='22 2' OSL=300 MAX_STEPS=36 WARMUP=5 PSTART=12 PNUM=3",
-    "analyze_sweep.py RUN_DIR --json; BENCH_FILE_SUFFIX"
-  ],
-  "glm52_specific": [
-    "iteration = draft DECODE x4 + TARGET_VERIFY (6 tok/req) + DRAFT_EXTEND_V2 (6 tok/req); verify/extend on the prefill attention path",
-    "MoE rows G = 4 x T after the attention-DP all-gather (EP1)",
-    "indexer on 21 of 78 layers; the only context-dependent op",
-    "draft MTP layer MoE is bf16 (CK), target MoE MXFP4 a4w4 (aiter)",
-    "communication through RCCL because the matched deployment ran --disable-custom-all-reduce",
-    "indexer rows <= 48 take the fused gfx950 indexer in the later images (upstream v0.5.21 ROCm image, 0.5.22 overlay; code read), not the workset's paged definition"
-  ],
-  "lessons": [
-    "Time weights from graph-ON profiles, shapes from an eager twin in the same run, shape probabilities from the LIVE batch distribution at the target concurrency.",
-    "An assumed batch model can be far off: assumed ~9 per rank, live 4.6-5.4 with bs<=8 in 88-93 %; much of the e2e gain must have come from unscored shapes (inference; no in-model per-kernel attribution).",
-    "A reference that executes is not a reference that is right: prove pristine == production on real tensors (MoE reference 13 dB vs production).",
-    "State non-kernel shares (communication 17.1 %) so kernel work is not expected to recover them.",
-    "Shares measured at one batch size do not transfer (indexer 5.1 % at bs 4 vs 12.4 % weighted over bs 8-14): measure each support point.",
-    "Gate every profiled point on graph_execution_counts, not on the graph flag.",
-    "Definitions are image-version specific: re-check the dispatch path per engine version and split definitions at kernel-switch thresholds."
-  ]
+  "source_metric": "expected decode iteration (distribution-weighted, profiled)"
 }

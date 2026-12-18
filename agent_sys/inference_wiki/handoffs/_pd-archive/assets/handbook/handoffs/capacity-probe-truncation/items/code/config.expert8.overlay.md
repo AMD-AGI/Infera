@@ -1,5 +1,4 @@
 # Overlay config.json key diffs (model config.json -> overlay), GLM-5.2-MXFP4
-
 expert8 (mounted over ${MODEL_DIR}/config.json on the reduced leg only):
 
     ep_size : 1 -> 4

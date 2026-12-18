@@ -1,5 +1,4 @@
 # Tool 3 (DeepSeek-V4.1): SGLang internal DSPARK speculative-decode bench & profiling
-
 Port of the GLM-5.2 "tool 3" (`sglang_decode_internal_bench_and_profiling`, KB handoff
 `kbk-tool-inprocess-step-bench`) to **DeepSeek-V4.1-Flash on MI355X**, image
 `lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111` (sha256:6a0b7952..., sglang `6be0d75ae`).
@@ -18,9 +17,7 @@ scripts/    runners and gates (create_container, sync_kit, run_decode, run_profi
 presets/    dsv41_ix5034.args: the #5034 engine flags the bench does not own
 tests/      CPU unit tests (python3 -m pytest tests -q)
 ```
-
 ## What it does, and what it does not
-
 | | |
 |---|---|
 | real model weights, real MoE routing (EP4 / DPA4), real attention / MoE / GEMM / comm kernels | |
@@ -31,9 +28,7 @@ tests/      CPU unit tests (python3 -m pytest tests -q)
 | no scheduler, no batching policy, no request arrival, no overlap schedule, no radix cache | |
 
 It measures **steady-state decode cost at a fixed batch and context**, not end-to-end serving.
-
 ## Quick start (on the GPU node; containers are named `${OWNER_TAG}-inproc-*`, label owner=${OWNER_TAG})
-
 ```bash
 KIT=${LOCAL_SCRATCH}/inproc_bench_20261125/kit_t3                    # local copy (the docker daemon cannot read NFS homes)
 bash <repo>/sglang_inproc/tool3_spec_step/scripts/sync_kit.sh <node>:$KIT     # from the workstation
@@ -56,9 +51,7 @@ bash $S/sweeps/run_tp4_ep4_dpa.sh 16 32 64 ; python3 $S/collect_sweep.py $WORK_D
 `runtime.log` carries long single-line progress bars: never pipe it through `tail`; use `grep -a`.
 CUDA-graph capture and JIT print little for minutes; a silent run is not a hung run (cold start measured
 ~4 min here with a warm JIT cache).
-
 ## Outputs (`$WORK_DIR/iterations/<name>/`)
-
 ```
 result_yihou.json          aggregated result (rank 0)          rank_{0..3}_yihou.json   per-rank summary
 steps_yihou.jsonl          per-iteration trace (rank 0)        steps_rank_N_yihou.jsonl per-rank traces
@@ -79,18 +72,14 @@ inventory and tree cache kind), `target_backend` / `draft_backend`, `dspark_veri
 Metric identities: `TPOT_ms = elapsed * 1000 * C / useful`, `tok/s = useful / elapsed`; elapsed = max over
 ranks; under DPA one representative per DP replica is summed. Internal TPOT is not the client TPOT
 `(latency - TTFT) / (OSL - 1)` of a serving benchmark (see `scripts/server_tpot.py`).
-
 ## Heterogeneous input lengths
-
 As in the GLM-5.2 tool: `--input-len-spec` (`uniform:N`, `bimodal:A,B,ratio`, `normal:mean,std[,lo,hi]`,
 `list:a,b,...`, `list:@file`), mutually exclusive with `--input-len`, describing ONE attention-DP rank's local
 batch (C/dp values), resolved once in the parent and shipped to every rank. `input_len` is `null` for a mixed
 run; `verify_point.py --expect-heterogeneous` gates it. Difference from GLM-5.2: the prefix is a real prefill
 of each request's own length, so a short request is not sized for the longest one in the pool rows it
 prefills (decode headroom is allocated by the engine's own `prepare_for_decode`).
-
 ## Profiling (opt-in, off by default)
-
 Same three mechanisms and outputs as GLM-5.2 (`--profile --profile-start-step --profile-num-steps
 --profile-ranks --profile-activities --profile-top-n --profile-with-stack --[no-]profile-record-shapes
 --[no-]device-timer --profile-graph-capture-trace`, plus `--enable-profile-cuda-graph` passed through).
@@ -98,9 +87,7 @@ Rules carried over: rank kernels with `top_by_self_device_time_device_kernels_on
 performance measurement; attribute in the graph mode you care about; never profile while anything else uses
 the GPUs. DeviceTimer categories here are the decode-graph runner's `forward_mode.name.lower()` per runner
 (`by_runner.target` / `by_runner.draft`), not EAGLE's `eagle_draft` / `eagle_draft_extend`.
-
 ## Traps (carried over, and new ones found in this port)
-
 - `--max-running-requests <C>` is mandatory (GLM-5.2 trap #1; DSPARK also resolves a default when unset).
 - The bench owns `--tp/--ep/--dp-size` (and the `--tensor/--expert/--data-parallel-size` aliases),
   `--enable-dp-attention`, `--moe-a2a-backend`, `--cuda-graph-bs-decode`, `--cuda-graph-max-bs-decode`.
@@ -112,9 +99,7 @@ the GPUs. DeviceTimer categories here are the decode-graph runner's `forward_mod
 - Simulated acceptance is drawn from a private generator seeded from `--random-seed`
   (`spec_utils.simulated_acc_len_generator`), not the process RNG: the bench re-creates it before the
   measured loop so `realized_accept_length` does not depend on the number of warmup steps.
-
 ## Verifying a result before you believe it
-
 ```bash
 python3 scripts/verify_point.py <point> [--expect-accept <constant>] ; echo exit=$?
 python3 scripts/collect_sweep.py <iterations> --output summary.csv --prefix tp4_ep4_dpa_on_c ; echo exit=$?

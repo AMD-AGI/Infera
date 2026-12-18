@@ -1,0 +1,422 @@
+{
+  "description": "Accepted original Muse run identities. Positive arm and necessary controls support separately rated qualified relationships; successful diagnostic observations preserve the source output scope.",
+  "records": [
+    {
+      "id": "muse-original-sglang-infx1106-tp4-a4hist-c40-v003h2-c40",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-ep4-expert-placement/content/items/result/source/infx1106-tp4-a4hist-c40-v003h2-c40-diagnostic.json",
+        "locator": "infx1106-tp4-a4hist-c40-v003h2-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Successful routing histogram acquisition used by actual checked permutation; no throughput claim.",
+      "provenance": {
+        "run_id": "infx1106-tp4-a4hist-c40-v003h2-c40",
+        "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-a4hist-c40-v003h2-c40/inferencex_result.json",
+        "source_sha256": "76e90b2fe629366f11e56b3a154b4de3bf75c7d16062b72432a1ef047884d711",
+        "packup": "muse_agentx_opt_20261027.packup_20261112",
+        "role": "diagnostic"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-a4hist-c40-v026h1-c40",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-ep4-expert-placement/content/items/result/source/infx1106-tp4-a4hist-c40-v026h1-c40-diagnostic.json",
+        "locator": "infx1106-tp4-a4hist-c40-v026h1-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Successful routing histogram acquisition used by actual checked permutation; no throughput claim.",
+      "provenance": {
+        "run_id": "infx1106-tp4-a4hist-c40-v026h1-c40",
+        "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-a4hist-c40-v026h1-c40/inferencex_result.json",
+        "source_sha256": "0b66854838bba0e4045c3504f6da11a3dd94a678dfc4157b5c271b182d202a56",
+        "packup": "muse_agentx_opt_20261027.packup_20261112",
+        "role": "diagnostic"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-c40-b06a1-c40",
+      "disposition": "observation",
+      "routes": [
+        "muse-runtime-async-reclaim"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/content/items/result/source/infx1106-tp4-c40-b06a1-c40-diagnostic.json",
+        "locator": "infx1106-tp4-c40-b06a1-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Second node completed reclaim-disabled runtime",
+      "provenance": {
+        "run_id": "infx1106-tp4-c40-b06a1-c40",
+        "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-c40-b06a1-c40/inferencex_result.json",
+        "source_sha256": "470120ff1dc72087be6707c90d7d20396d5091383f0086d76a2021a59f78d1b1",
+        "packup": "muse_agentx_opt_20261027.packup_20261112",
+        "role": "diagnostic"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-c40-o139nr-c40",
+      "disposition": "observation",
+      "routes": [
+        "muse-runtime-async-reclaim"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/content/items/result/source/infx1106-tp4-c40-o139nr-c40-diagnostic.json",
+        "locator": "infx1106-tp4-c40-o139nr-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Complete window, zero observed runtime crash lines",
+      "provenance": {
+        "run_id": "infx1106-tp4-c40-o139nr-c40",
+        "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-c40-o139nr-c40/inferencex_result.json",
+        "source_sha256": "d8b200611c820d6c52a5c3ef0fb0994db52fdf464d5ba377d880c7576917e97b",
+        "packup": "muse_agentx_opt_20261027.packup_20261112",
+        "role": "diagnostic"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-prof-f-load-v3139p2",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-tp4-decode-step-anatomy/content/items/result/source/infx1106-tp4-prof-f-load-v3139p2-diagnostic.json",
+        "locator": "infx1106-tp4-prof-f-load-v3139p2",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Successful profile load to locate verified source profiling window; no throughput claim.",
+      "provenance": {
+        "run_id": "infx1106-tp4-prof-f-load-v3139p2",
+        "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-prof-f-load-v3139p2/inferencex_result.json",
+        "source_sha256": "0ed79d35f75d6162cb5d1d8d631e60d175a0bef631fcd2e3c33fb475942e2ea4",
+        "packup": "muse_agentx_opt_20261027.packup_20261112",
+        "role": "diagnostic"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-nb-c56-h1-c56",
+      "disposition": "observation",
+      "routes": [
+        "muse-static-expert-placement"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/content/items/result/raw/run-1.json",
+        "locator": "infx1106-tp4-nb-c56-h1-c56",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls.",
+      "provenance": {
+        "run_id": "infx1106-tp4-nb-c56-h1-c56",
+        "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-c56-h1-c56/inferencex_result.json",
+        "source_sha256": "8131e767b008831c83516c3cfadacb2c89225677ca973ca1165525422722635b",
+        "packup": "muse_agentx_opt_20261027.packup_20261116",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-nb-c56-h2-c56",
+      "disposition": "observation",
+      "routes": [
+        "muse-static-expert-placement"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/content/items/result/raw/run-2.json",
+        "locator": "infx1106-tp4-nb-c56-h2-c56",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls.",
+      "provenance": {
+        "run_id": "infx1106-tp4-nb-c56-h2-c56",
+        "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-c56-h2-c56/inferencex_result.json",
+        "source_sha256": "028610f42d48af75c59766dda970d99d3328e7da7d6b85bf64e2ea3d8ff8e82a",
+        "packup": "muse_agentx_opt_20261027.packup_20261116",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-nb-ep4perm-c56-c56",
+      "disposition": "observation",
+      "routes": [
+        "muse-static-expert-placement"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/content/items/result/raw/run-3.json",
+        "locator": "infx1106-tp4-nb-ep4perm-c56-c56",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls.",
+      "provenance": {
+        "run_id": "infx1106-tp4-nb-ep4perm-c56-c56",
+        "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-ep4perm-c56-c56/inferencex_result.json",
+        "source_sha256": "0d322aede54678c2b5b0d6eeaabd14da4eb7acd678b781f43283ed17a3b3d285",
+        "packup": "muse_agentx_opt_20261027.packup_20261116",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-sglang-infx1106-tp4-nb-ep4perm-c56-r2-c56",
+      "disposition": "observation",
+      "routes": [
+        "muse-static-expert-placement"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/content/items/result/raw/run-4.json",
+        "locator": "infx1106-tp4-nb-ep4perm-c56-r2-c56",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls.",
+      "provenance": {
+        "run_id": "infx1106-tp4-nb-ep4perm-c56-r2-c56",
+        "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-ep4perm-c56-r2-c56/inferencex_result.json",
+        "source_sha256": "ebff37e7e57b52d157aeb693fca588034d6879e44e295365966198a9c1b70cfe",
+        "packup": "muse_agentx_opt_20261027.packup_20261116",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-vllm-m2-r6-base-c40",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/run-4.json",
+        "locator": "m2-r6-base-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Short matched-source screen corroborating the independently checked exact exthost intervention; C58 official positive evidence is recorded separately.",
+      "provenance": {
+        "run_id": "m2-r6-base-c40",
+        "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/m2-r6-base-c40/inferencex_result.json",
+        "source_sha256": "10f6ff1e15610667c837cdeae037764fa32b9117f893cf96ccd7a48f5b8aacce",
+        "packup": "muse_vllm_mi355x.packup_20261119",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-vllm-r1-r24-mnbt8k-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/run-1.json",
+        "locator": "r1-r24-mnbt8k-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks.",
+      "provenance": {
+        "run_id": "r1-r24-mnbt8k-c58-off",
+        "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/r1-r24-mnbt8k-c58-off/inferencex_result.json",
+        "source_sha256": "3f4f635da21d49a7b1e5b1369b26ad190ecdf894540853a0e20f4a7e5bcd7636",
+        "packup": "muse_vllm_mi355x.packup_20261119",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-vllm-u1-r26-exthost-c40",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/run-5.json",
+        "locator": "u1-r26-exthost-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Short matched-source screen corroborating the independently checked exact exthost intervention; C58 official positive evidence is recorded separately.",
+      "provenance": {
+        "run_id": "u1-r26-exthost-c40",
+        "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/u1-r26-exthost-c40/inferencex_result.json",
+        "source_sha256": "7c7825bb090ea1ea4500066508c9e0fac191e56fa5f80c10b02607826e0e6813",
+        "packup": "muse_vllm_mi355x.packup_20261119",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-vllm-u3-r26-exthost-rep-c40",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/run-6.json",
+        "locator": "u3-r26-exthost-rep-c40",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Short matched-source screen corroborating the independently checked exact exthost intervention; C58 official positive evidence is recorded separately.",
+      "provenance": {
+        "run_id": "u3-r26-exthost-rep-c40",
+        "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/u3-r26-exthost-rep-c40/inferencex_result.json",
+        "source_sha256": "6ff44a4dadd763813b0430305ad472f6f649f8f8c30fc2340b38319234173544",
+        "packup": "muse_vllm_mi355x.packup_20261119",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-vllm-v1-r24-mnbt8k-rep-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/run-2.json",
+        "locator": "v1-r24-mnbt8k-rep-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks.",
+      "provenance": {
+        "run_id": "v1-r24-mnbt8k-rep-c58-off",
+        "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/v1-r24-mnbt8k-rep-c58-off/inferencex_result.json",
+        "source_sha256": "8d71d9dbf3287e157bdcd953fc758bca8a7eeeeec1496392238d01a69cc15a04",
+        "packup": "muse_vllm_mi355x.packup_20261119",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-vllm-x2-r28-exthost-rep-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/run-3.json",
+        "locator": "x2-r28-exthost-rep-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks.",
+      "provenance": {
+        "run_id": "x2-r28-exthost-rep-c58-off",
+        "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/x2-r28-exthost-rep-c58-off/inferencex_result.json",
+        "source_sha256": "e8eb1b78a084d8aada9a4c928d35ead49d9ff4a32c5d1151e04885dc6d1ae77e",
+        "packup": "muse_vllm_mi355x.packup_20261119",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-vllm-a1-r30-c1diag-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/supporting-r28-2.json",
+        "locator": "a1-r30-c1diag-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Source r28 exact-regime corroborating replicate; no independent matched gain assigned and instrumentation scope retained.",
+      "provenance": {
+        "run_id": "a1-r30-c1diag-c58-off",
+        "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/a1-r30-c1diag-c58-off/inferencex_result.json",
+        "source_sha256": "7139fb647a55b1c76b3aa37052381958f9f44f168ef203563a004108a30bf8bf",
+        "packup": "muse_vllm_mi355x.packup_20261123",
+        "role": "supporting"
+      }
+    },
+    {
+      "id": "muse-original-vllm-hd2-nohost-g47-1122t0900-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-cpu-kv-tier"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/content/items/result/raw/run-1.json",
+        "locator": "hd2-nohost-g47-1122t0900-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores.",
+      "provenance": {
+        "run_id": "hd2-nohost-g47-1122t0900-c58-off",
+        "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag2_1122t0900/results/hd2-nohost-g47-1122t0900-c58-off/inferencex_result.json",
+        "source_sha256": "a9ba1e5380d4e5a6a1c2a99bd9274aca1ee08e09ca900636ee567ef230ea22c6",
+        "packup": "muse_vllm_mi355x.packup_20261123",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-vllm-hd2-r28-g03-1122t0900-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-cpu-kv-tier"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/content/items/result/raw/run-3.json",
+        "locator": "hd2-r28-g03-1122t0900-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores.",
+      "provenance": {
+        "run_id": "hd2-r28-g03-1122t0900-c58-off",
+        "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag2_1122t0900/results/hd2-r28-g03-1122t0900-c58-off/inferencex_result.json",
+        "source_sha256": "e2517c4602f7a68a6570c4dd91cfb439e3d9fe383b16a47184bd15fd1d609e3f",
+        "packup": "muse_vllm_mi355x.packup_20261123",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-vllm-hd3-nohost-g47-1122t1141-a-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-cpu-kv-tier"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/content/items/result/raw/run-2.json",
+        "locator": "hd3-nohost-g47-1122t1141-a-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores.",
+      "provenance": {
+        "run_id": "hd3-nohost-g47-1122t1141-a-c58-off",
+        "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag3_1122t1141/results/hd3-nohost-g47-1122t1141-a-c58-off/inferencex_result.json",
+        "source_sha256": "7846ab5433dd63e654f2e4bee83e25d690354acb13190bfc64d418559ca4ea30",
+        "packup": "muse_vllm_mi355x.packup_20261123",
+        "role": "control"
+      }
+    },
+    {
+      "id": "muse-original-vllm-hd3-r28-base-g03-1122t1141-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-cpu-kv-tier"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/content/items/result/raw/run-4.json",
+        "locator": "hd3-r28-base-g03-1122t1141-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores.",
+      "provenance": {
+        "run_id": "hd3-r28-base-g03-1122t1141-c58-off",
+        "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag3_1122t1141/results/hd3-r28-base-g03-1122t1141-c58-off/inferencex_result.json",
+        "source_sha256": "2ebe97da06e7a44fbc80e383aef90b2e2bbf4421e6c11d2a0ce25684a215fdac",
+        "packup": "muse_vllm_mi355x.packup_20261123",
+        "role": "eligible"
+      }
+    },
+    {
+      "id": "muse-original-vllm-y1-r28-exthost-rep3-c58-off",
+      "disposition": "observation",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/content/items/result/raw/supporting-r28-1.json",
+        "locator": "y1-r28-exthost-rep3-c58-off",
+        "description": "Qualified source run/control or documented successful diagnostic."
+      },
+      "description": "Source r28 exact-regime corroborating replicate; no independent matched gain assigned and instrumentation scope retained.",
+      "provenance": {
+        "run_id": "y1-r28-exthost-rep3-c58-off",
+        "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/y1-r28-exthost-rep3-c58-off/inferencex_result.json",
+        "source_sha256": "dec00713d49cc414d50f25d87db408751879578485afdadbb879ae80d1cb98da",
+        "packup": "muse_vllm_mi355x.packup_20261123",
+        "role": "supporting"
+      }
+    }
+  ],
+  "disposition_counts": {
+    "observation": 21
+  }
+}

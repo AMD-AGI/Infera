@@ -38,8 +38,12 @@ The `web_report` handoff contains HTML, the source sweep, structured evidence, e
 
 ## Examples and handoffs
 
-- [Muse Web report handoff](../../handoffs/muse-spark-open/muse-web-report/README.md). Complete CPU-generated report content, source data, reproduction script and native validator result.
-- [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md). The evidence handoff supplies the numbers and is reviewed separately.
+
+
+
+
+- [Muse Spark AgentX Web report](../../handoffs/muse-spark-open/muse-web-report/README.md)
+- [Muse accepted public C58 recipe bundle](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
 
 ## Similar tasks
 

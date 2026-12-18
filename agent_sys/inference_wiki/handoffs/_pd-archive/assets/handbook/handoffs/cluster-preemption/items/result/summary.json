@@ -1,21 +1,14 @@
 {
   "node_id": "cluster-preemption",
   "title": "Cluster allocation and preemption",
-  "parent": "ops",
-  "children": [],
-  "edges": [
-    "skill:machine-pool"
-  ],
-  "transferability": "[cluster specific] QoS names, 20-min exempt window, 24 h MaxWall, controller errors; [agnostic] rules: read the preemption config first, size the experiment unit to allocation lifetime, hold = batch script lifetime, bind container lifetime to the job, trust per-engine health not container state, run drivers on the compute node",
-  "status": "info",
-  "evidence": "mixed",
-  "headline": {
-    "metric": "rounds lost to preemption / cancellation (OffloaderV2 burst campaign)",
-    "reference": "34 rounds started 2026-10-16..19",
-    "value": "26 of 34 lost; 0 benches on the partition with PreemptExemptTime=1200",
-    "delta_pct": null,
-    "concurrency": "C56 / C64 (short rounds, one concurrency per allocation)",
-    "shape": "same-node 1P1D P4D4 (prefill GPU0-3, decode GPU4-7) on one preemptible node"
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/cluster-preemption/items/result/summary.json",
+    "prior_projection_sha256": "c855e9b75cde4010df7347f8083f870bf474d86f7bfd993cec4a6a8c57870f91",
+    "original_node_id": "cluster-preemption",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
   "runs": [
     {
@@ -25,7 +18,8 @@
       "delta_pct": null,
       "date": "2026-10-08/10",
       "status": "fixed",
-      "note": "3 jobs"
+      "note": "3 jobs",
+      "role": "diagnostic-observation"
     },
     {
       "label": "burst-cancel-20min",
@@ -34,7 +28,8 @@
       "delta_pct": null,
       "date": "2026-10-12",
       "status": "info",
-      "note": "preemptible QoS priority 110, PreemptMode cancel; also 2 jobs preempted at ~20 min on 2026-10-10 before any engine launched"
+      "note": "preemptible QoS priority 110, PreemptMode cancel; also 2 jobs preempted at ~20 min on 2026-10-10 before any engine launched",
+      "role": "diagnostic-observation"
     },
     {
       "label": "c44e (R006)",
@@ -43,7 +38,8 @@
       "delta_pct": null,
       "date": "2026-10-09",
       "status": "fixed",
-      "note": "exec sleep infinity"
+      "note": "exec sleep infinity",
+      "role": "diagnostic-observation"
     },
     {
       "label": "pf92 A2",
@@ -52,7 +48,8 @@
       "delta_pct": null,
       "date": "2026-10-14",
       "status": "info",
-      "note": "24 h QoS MaxWall inferred, no scheduler message"
+      "note": "24 h QoS MaxWall inferred, no scheduler message",
+      "role": "diagnostic-observation"
     },
     {
       "label": "pf88",
@@ -61,7 +58,8 @@
       "delta_pct": null,
       "date": "2026-10-14",
       "status": "info",
-      "note": "replacement holds looped in JobLaunchFailure; sbatch controller errors"
+      "note": "replacement holds looped in JobLaunchFailure; sbatch controller errors",
+      "role": "diagnostic-observation"
     },
     {
       "label": "hold-wrapper-HOLD_SECONDS",
@@ -70,7 +68,8 @@
       "delta_pct": null,
       "date": "2026-10-15",
       "status": "fixed",
-      "note": "HOLD_SECONDS=86400 with --export=ALL"
+      "note": "HOLD_SECONDS=86400 with --export=ALL",
+      "role": "diagnostic-observation"
     },
     {
       "label": "offloaderv2-burst-campaign",
@@ -79,7 +78,8 @@
       "delta_pct": null,
       "date": "2026-10-16..19",
       "status": "info",
-      "note": "PreemptMode=CANCEL PreemptExemptTime=1200 read first-hand; partition B lifetimes 20 min..19.5 h"
+      "note": "PreemptMode=CANCEL PreemptExemptTime=1200 read first-hand; partition B lifetimes 20 min..19.5 h",
+      "role": "diagnostic-observation"
     },
     {
       "label": "partition-B-2026-10-16",
@@ -88,34 +88,8 @@
       "delta_pct": null,
       "date": "2026-10-16",
       "status": "info",
-      "note": ""
-    },
-    {
-      "label": "ofg2h9-reuse",
-      "value": "containers Up, router /health 200, prefill/decode /health silent, detok heartbeat stopped at preemption second",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-16",
-      "status": "info",
-      "note": "reuse failed; fresh bring-up always"
-    },
-    {
-      "label": "g4tune",
-      "value": "6 rounds lost (bring-up, warm-up, 7 / 22 / 66 min into A1)",
-      "reference": "3600 s bench ~86-90 min wall",
-      "delta_pct": null,
-      "date": "2026-10-19",
-      "status": "info",
-      "note": "one granted node had docker.service failed"
-    },
-    {
-      "label": "orphan-containers-node",
-      "value": "node killed every job launched on it after containers outlived a job",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-21",
-      "status": "open",
-      "note": "cause not established"
+      "note": "",
+      "role": "diagnostic-observation"
     },
     {
       "label": "dcp-night",
@@ -124,16 +98,8 @@
       "delta_pct": null,
       "date": "2026-10-22",
       "status": "info",
-      "note": ""
-    },
-    {
-      "label": "cluster-wide-end",
-      "value": "3 jobs incl. a non-preemptible one ended within 30 s at ~07:18Z",
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "open",
-      "note": "cause not confirmed"
+      "note": "",
+      "role": "diagnostic-observation"
     },
     {
       "label": "job-container-guard-v4",
@@ -142,7 +108,8 @@
       "delta_pct": null,
       "date": "2026-10-22",
       "status": "fixed",
-      "note": "distroless containers cannot be guarded"
+      "note": "distroless containers cannot be guarded",
+      "role": "diagnostic-observation"
     },
     {
       "label": "teammate-cluster",
@@ -151,42 +118,9 @@
       "delta_pct": null,
       "date": "2026-09-24",
       "status": "info",
-      "note": "second-hand"
+      "note": "second-hand",
+      "role": "diagnostic-observation"
     }
   ],
-  "knobs": [
-    "sbatch --gres=gpu:<gpu-type>:8 -c 160 (explicit GPUs on the preemptible QoS)",
-    "hold batch script: exec sleep infinity",
-    "sbatch -t 24:00:00; scontrol update JobId=<id> TimeLimit=...; --dependency=afterany:<job>",
-    "HOLD_SECONDS=86400 with sbatch --export=ALL (shared hold wrapper)",
-    "docker run --init + task-owned name prefix",
-    "job_container_guard.sh start <JOB> <NK> (HB_SEC=30, STALE_SEC=90, CHECK_SEC=10)",
-    "stop_before_maxwall.sh <key> <HH:MM UTC>",
-    "sbatch --exclude=<bad-node>",
-    "short rounds: chain_cap2 <env> C C (A1 fresh + A2 scored at one concurrency per allocation)"
-  ],
-  "glm52_specific": [
-    "PreemptExemptTime=1200 / PreemptMode=CANCEL on the preemptible partition and the inferred 24 h MaxWall belong to that cluster",
-    "bring-up 25-35 min (up to ~55 min) and ~3.5 h per round are this model/stack (large MoE weights, JIT warm-up, 2 x 3600 s benches)",
-    "the specific controller errors (raft propose failed, gpu/resource allocation mismatch) are that cluster's scheduler"
-  ],
-  "lessons": [
-    "Read PreemptMode / PreemptExemptTime / MaxWall of every queue before planning; a pool whose window is shorter than bring-up yields nothing.",
-    "Size the experiment unit to the expected allocation lifetime; keep a persistent queue and rerun lost rounds under new names.",
-    "A Slurm hold lives as long as its batch script: use exec sleep infinity; TimeLimit raises do not beat a fixed sleep or the QoS MaxWall.",
-    "Request GPUs explicitly and verify visible devices before launching.",
-    "After any preemption, health-check every engine endpoint; container 'Up' and router health are not evidence.",
-    "Bind container lifetime to the allocation (job-bound guard, stop before MaxWall); never leave GPU-holding orphans.",
-    "Run long drivers on the compute node so controller and login-host outages do not kill them.",
-    "Mark preemption-interrupted windows invalid; persist JIT caches across nodes to shorten bring-up."
-  ],
-  "open_directions": [
-    "Cause not established: node with orphaned containers killed every later job (2026-10-21)",
-    "Cause not confirmed: cluster-wide job end incl. a reserved job at 2026-10-22 07:18Z",
-    "24 h reserved MaxWall inferred from one NODE_FAIL; read it from sacctmgr",
-    "Not tried: cut bring-up below the 20-min exempt window (JIT .so bundle, weight pre-read; see jit-cache-warmup)",
-    "Could flip on a smaller model / cached bring-up, or a cluster with REQUEUE + notice and longer protection",
-    "Structural: pool manager standing targets (skill:machine-pool), A1-only fast rounds (warm-stack-protocol)",
-    "Cheap analysis first: partition/QoS config + past sacct lifetimes + bring-up from a startup log decide placement without GPU time"
-  ]
+  "source_metric": "rounds lost to preemption / cancellation (OffloaderV2 burst campaign)"
 }

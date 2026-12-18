@@ -1,54 +1,43 @@
-# Muse TP8 runtime baseline recovery with SDMA
+# Muse TP8 SDMA setting removes observed VERIFY slow mode
 
 ## Purpose
 
-Record a runtime-default recovery and its impact on the experiment baseline.
+Muse TP8 C96, SGLang 1020, same-node profiler windows under the FOOWW baseline, HSA_ENABLE_SDMA=0 versus 1.
 
 ## Tree position
 
-- Parent: `case-muse-agentx-colocated`.
-- Children: None.
-- Edges: `related:measurement-discipline`, `enables:muse-tp8-kernel-composition`.
-- Tags: `agentx`, `muse`, `sglang`, `mi355x`, `layout:aggregated`, `aggregated`, `mix`, `sdma`, `runtime`, `baseline-recovery`.
+Original independent operator or diagnostic packup from the Muse experiment workspace.
 
 ## Propose reason
 
-A profile showed VERIFY time modes near 49 and 103 ms. The effective config diff found that the newer run chain inherited SDMA=0. Interleave on/off arms to distinguish a runtime setting from host or thermal variance.
+Use a measured control and candidate at the specified input and serving environment. The retained result addresses the scoped bottleneck.
 
 ## How to run
 
-Run `./items/command` from this content directory using Python with `jsonschema`. It validates the record and recomputes the CPU-side evidence. For the historical GPU procedure, use `historical-archive/source-path` and the run IDs cited in the summary. Pin the image and harness before allocating a node.
+Use the recorded config and calibrated/kernel profiling Task to collect equivalent capture windows. Replay checks the source observations and file hashes; the original complete traces are referenced by digest.
 
-Inspect the effective in-container HSA environment. On the archived C96 FOOWW configuration, alternate SDMA=1 and SDMA=0 with the same node and warmup/score protocol.
+Run `sh items/command` from this content directory to verify selected projection hashes and arithmetic on CPU.
 
 ## Result
 
-Restoring SDMA gave a 27.48% increase in the main interleaved comparison and about 25% on a second node.
+Changing SDMA to 1 reduced mean sampled VERIFY from 66.4 to 48.3 ms. The source observes elimination of the slow mode in the captured comparison.
 
-The table uses AgentX total tok/s/GPU. The selected rows and source locators are in `items/result/summary.json`.
+Correctness evidence: Actual bounded profiler captures from all ranks. P1b had 29 fast and 16 slow VERIFY steps at approximately 48.3/102.8 ms; P2b recorded 49/49 fast steps, zero slow.
 
-| Comparison | Control mean (n) | Candidate mean (n) | Delta | Evidence class | Boundary |
-|---|---:|---:|---:|---|---|
-| `sdma-interleaved` | 33,278.60 (2) | 42,424.20 (2) | +27.48% | matched | C96, two warmups per lane, interleaved on one node. |
-| `sdma-second-node` | 34,430.60 (1) | 43,032.10 (1) | +24.98% | matched | C96 single pair on a second node. |
+[Measured rows](items/result/summary.json).
 
 ## Environment
 
-See [recorded environment](items/env/environment.md) for image, workload and topology. Run regimes distinguish screen and official measurement, including legacy two-warmup data where relevant.
+[Source measurement environment](items/env/environment.md).
 
 ## Watch out
 
-The scored hour used two warmups per lane. The comparison quantifies recovery from SDMA=0, with no isolated gain relative to the original official stack.
+One trace per configuration, nearby but unequal live batch populations. This is measured runtime/profile behavior; the precise mechanism and whole-serving throughput are outside this evidence claim.
 
 ## Feed back
 
-Carry the restored runtime into C112 and the kernel re-test. Keep the effect in a recovery ledger. A fresh baseline should record effective device runtime settings before allocating campaign time.
+Reuse the measured operating conditions and recorded output checks when applying the method to another workload.
 
 ## Sources
 
-The original files below are relative to the experiment worktree. Each source locator and the source file SHA-256 are recorded in `items/result/summary.json`.
-
-- `historical-archive/source-path`
-- `historical-archive/source-path`
-- `historical-archive/source-path`
-- `historical-archive/source-path`
+[Source file hashes and selection](../SOURCE.json).

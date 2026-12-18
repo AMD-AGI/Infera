@@ -50,7 +50,7 @@ is a minimum bar; polishing past it is wasted effort.
 
 ## Examples shipped with this package
 
-Copied at build time to `assets/examples/<id>/` (`README.md` + `items/`); published as `kbk-<id>`. All are GLM-5.2-MXFP4
+Selected validated operator examples in `assets/examples/<id>/` (`README.md` + `items/`); published as `kbk-<id>`. All are GLM-5.2-MXFP4
 decode on MI355X (gfx950), SGLang, simulated MTP acceptance in every e2e number.
 
 | example | operator / role | outcome |
@@ -61,7 +61,6 @@ decode on MI355X (gfx950), SGLang, simulated MTP acceptance in every e2e number.
 | `kf-campaign-moe-mxfp4` | MXFP4 MoE, EP1 | 1.105x; oracle fixed first; roofline bound <= ~1.10x over iter 8 (not consumed); kept (bundle) |
 | `kf-campaign-fused-indexer` | fused small-row indexer | exact 1.36x op, -1.5 % e2e; neutral |
 | `kf-campaign-dcp-sparse` | DCP split-K sparse MLA + LSE | 1.691x KF; e2e inside node spread; open |
-| `kf-campaign-dcp-indexer` | DCP split indexer | 2.39x synthetic, slower in-model (selector cap on real inputs); rejected |
 
 ## How this package links to the others
 

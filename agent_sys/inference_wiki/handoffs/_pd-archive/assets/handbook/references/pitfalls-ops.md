@@ -14,4 +14,4 @@ Check enough capacity for both variants and for the data written by the collecto
 
 For Git and image migration, compare source, mounted overrides and entrypoint defaults on each engine. A tag, artifact label or launch flag is weaker evidence than a digest and observed runtime behavior.
 
-Detailed GLM-5.2 version with commands, values and incidents: [pitfalls-ops.md](../handoffs/glm52-case-study/items/references/pitfalls-ops.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

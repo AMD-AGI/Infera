@@ -89,11 +89,9 @@ evidence with the existing handoff skill.
 
 ## Examples and handoffs
 
-- [GLM-5.2 serving optimization](../../handoffs/glm-5-2/glm52-case-study/README.md)
   preserves the original paths, evidence and plateau criteria.
 - [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
   shows a bounded operating-point comparison and its replayable result.
-- [GLM-5.2 real-acceptance failure](../../handoffs/glm-5-2/best-stack-garble/README.md)
   illustrates why a promising timing result can fail final qualification.
 
 ## Similar workflows

@@ -135,7 +135,6 @@ PY
 }
 
 # ---- 7. noise band from unchanged replicates -----------------------------------------------------------------------
-noise_band() {      # args = scores of unchanged replicates, e.g. 48713 48103 47795
   python3 -I -c '
 import sys, statistics as s
 v = [float(x) for x in sys.argv[1:]]; m = s.mean(v)
@@ -153,7 +152,6 @@ if abs(d) <= sp:
 else:
     print("%+.1f%% outside +-%.1f%%: CANDIDATE -> replicate, and check qps / ISL / TTFT / hit parity / stage histograms" % (d, sp))
 ' "$1" "$2" "$3"
-  # e.g. decide 48806 48204 1.0  (llr51: +1.2 %, qps flat, ISL +1.5 % -> candidate, replicate never run)
 }
 
 case "${1:-help}" in

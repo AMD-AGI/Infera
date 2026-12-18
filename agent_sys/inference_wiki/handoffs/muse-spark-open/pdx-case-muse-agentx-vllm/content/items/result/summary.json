@@ -1,168 +1,111 @@
 {
   "schema_version": 1,
   "node_id": "case-muse-agentx-vllm",
-  "title": "Muse aggregated vLLM AgentX port and exact versus approximate milestones",
-  "parent": "root",
-  "children": [
-    "muse-vllm-exact-prefill",
-    "muse-vllm-swa-replay",
-    "muse-vllm-host-tier-stalls"
-  ],
-  "edges": [
-    "analogue-of:case-muse-agentx-colocated",
-    "related:gap-analysis-vs-reference"
-  ],
-  "transferability": "Re-measure the lever on the effective software and serving shape.",
-  "status": "info",
+  "title": "Muse vLLM CPU host tier at C58",
+  "children": [],
+  "edges": [],
+  "transferability": "Remeasure under the actual workload and validated output scope.",
+  "status": "kept",
   "evidence": "experiment",
-  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "evidence_note": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores. Independent base probe rc_probe6 passed on both GPU halves; long and short contexts bit-exact 3/3 each against the chunk-grid-matched reference, with branch counters verified. Both source serving sessions report accepted validation under the same benchmark.",
   "layout": "aggregated",
   "tags": [
-    "agentx",
-    "muse",
-    "vllm",
-    "mi355x",
     "layout:aggregated",
-    "aggregated",
-    "mix",
-    "vllm-port",
-    "host-kv",
-    "agentx-case"
+    "muse",
+    "agentx",
+    "vllm"
   ],
   "evidence_scope": "historical",
-  "correctness_status": "mixed",
+  "correctness_status": "simulation-only",
   "runs": [
     {
-      "id": "nohost",
-      "label": "f1-r6-nohost-c58-off",
-      "value": 7901.0,
+      "id": "run-1",
+      "label": "hd2-nohost-g47-1122t0900-c58-off",
+      "value": 8583.86,
       "source": "source-1",
-      "node": "v-a",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "node": "session-a",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     },
     {
-      "id": "host",
-      "label": "f1-r7-host1024-c58-off",
-      "value": 45529.0,
+      "id": "run-2",
+      "label": "hd3-nohost-g47-1122t1141-a-c58-off",
+      "value": 8869.28,
       "source": "source-2",
-      "node": "v-a",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "node": "session-b",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     },
     {
-      "id": "r28",
-      "label": "x2-r28-exthost-rep-c58-off",
-      "value": 51516.7,
+      "id": "run-3",
+      "label": "hd2-r28-g03-1122t0900-c58-off",
+      "value": 50847.86,
       "source": "source-3",
-      "node": "v-b",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "node": "session-a",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     },
     {
-      "id": "replay-s3",
-      "label": "rcr-on-1121t1357-c58-off",
-      "value": 53161.93,
+      "id": "run-4",
+      "label": "hd3-r28-base-g03-1122t1141-c58-off",
+      "value": 49496.07,
       "source": "source-4",
-      "node": "v-c",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "replay-s4",
-      "label": "rcr-on-1121t1835-c58-off",
-      "value": 54845.41,
-      "source": "source-5",
-      "node": "v-c",
-      "regime": "vllm-preview-tp4-agentx-3600-w10-sim405",
+      "node": "session-b",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
       "concurrency": 58
     }
   ],
   "comparisons": [
     {
-      "id": "one-tib-host-tier",
+      "id": "cpu-tier-two-sessions",
       "control": [
-        "nohost"
+        "run-1",
+        "run-2"
       ],
       "candidate": [
-        "host"
+        "run-3",
+        "run-4"
       ],
-      "delta_pct": 476.24,
-      "note": "Same node, same C58 contract, opposite GPU halves.",
-      "class": "directional"
-    },
-    {
-      "id": "exact-to-approximate-milestones",
-      "control": [
-        "r28"
-      ],
-      "candidate": [
-        "replay-s3",
-        "replay-s4"
-      ],
-      "delta_pct": 4.83,
-      "note": "Cross-node and different correctness boundaries; for phase context only.",
-      "class": "historical"
+      "delta_pct": 474.93,
+      "class": "directional",
+      "note": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores."
     }
   ],
   "sources": [
     {
       "id": "source-1",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "f1-r6-nohost-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-1.json",
+      "locator": "hd2-nohost-g47-1122t0900-c58-off",
+      "sha256": "a9ba1e5380d4e5a6a1c2a99bd9274aca1ee08e09ca900636ee567ef230ea22c6"
     },
     {
       "id": "source-2",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "f1-r7-host1024-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-2.json",
+      "locator": "hd3-nohost-g47-1122t1141-a-c58-off",
+      "sha256": "7846ab5433dd63e654f2e4bee83e25d690354acb13190bfc64d418559ca4ea30"
     },
     {
       "id": "source-3",
-      "path": "historical-archive/results.csv-a84ea83232d5",
-      "locator": "x2-r28-exthost-rep-c58-off",
-      "sha256": "5ed5ea49a2c0ebbe6d72b561a0f0be4fe5445a7aff33200b66df0ad0ffa726b8"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-3.json",
+      "locator": "hd2-r28-g03-1122t0900-c58-off",
+      "sha256": "e2517c4602f7a68a6570c4dd91cfb439e3d9fe383b16a47184bd15fd1d609e3f"
     },
     {
       "id": "source-4",
-      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
-      "locator": "rcr-on-1121t1357-c58-off",
-      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
-    },
-    {
-      "id": "source-5",
-      "path": "historical-archive/results.csv-d3a8bfc6bbd9",
-      "locator": "rcr-on-1121t1835-c58-off",
-      "sha256": "997479cb786752411863ccdda5e837cab4ed08331a2b801223c29354b4ceb613"
-    },
-    {
-      "id": "source-6",
-      "path": "historical-archive/history.md-043af1132bef",
-      "locator": "November 18-23 bring-up and milestone decisions",
-      "sha256": "8b3296930dd45fc8972a450b67184c3d8cda4a75289fc3361cf6c53227575f11"
-    },
-    {
-      "id": "source-7",
-      "path": "historical-archive/reproduce.md-84d3beba6f28",
-      "locator": "Pinned deployment and benchmark procedure",
-      "sha256": "5ed39b14e238af92ce5c7df27fd46b74b74d55fcd3e6cee5e49bb6f44d2caddc"
-    },
-    {
-      "id": "source-8",
-      "path": "historical-archive/environment.md-7e90218a5143",
-      "locator": "Recorded image, model, software and machine provenance",
-      "sha256": "cbc8efe128929eeb9d82f8c567f588e6c387156f50909b4f403661d9a35ea97e"
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-4.json",
+      "locator": "hd3-r28-base-g03-1122t1141-c58-off",
+      "sha256": "2ebe97da06e7a44fbc80e383aef90b2e2bbf4421e6c11d2a0ce25684a215fdac"
     }
   ],
   "headline": {
     "metric": "AgentX total tok/s/GPU",
-    "comparison_id": "one-tib-host-tier",
-    "value": 45529.0,
-    "shape": "vLLM, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+    "comparison_id": "cpu-tier-two-sessions",
+    "value": 50171.965,
+    "shape": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05"
   },
   "period_utc": {
-    "start": "2026-11-18",
-    "end": "2026-11-23"
-  }
+    "start": "2026-11-22",
+    "end": "2026-11-22"
+  },
+  "parent": "muse-spark-open"
 }

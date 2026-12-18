@@ -15,13 +15,18 @@
     "title": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping.",
     "action": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping.",
     "parameters": {
-      "controlled_change": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping."
+      "controlled_change": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping.",
+      "qualified_experience_ids": [
+        "pr23-KV53",
+        "pr23-ST68"
+      ]
     },
     "mechanism": "VMM import can preserve usable device identity and support the batched-copy primitive's memory assumptions.",
     "verification": "Verify allocation/device identity, batch-copy correctness and active host-tier and transport runtime path.",
     "pitfalls": [
       "Correctness depends on driver, engine and copy implementation.",
-      "Small descriptor splits alone do not correct an invalid device identity."
+      "Small descriptor splits alone do not correct an invalid device identity.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -48,7 +53,6 @@
     "attention:dsa",
     "attention:mla",
     "bottleneck:correctness",
-    "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
@@ -62,34 +66,24 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV53",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV53."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST68",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST68."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV63",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV63."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST55",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST55."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-KV53",
       "score": 2,
-      "description": "Test: swap_perf_test; #5584 diff read. Observed result: VMM: 51.0/51.7 GB/s (= plain 50.8), KFD accounting unchanged, P4D4 gate + 1800 s pass; single copies 3.3-4.3 GB/s; #5584 workaround bypassed by vLLM offload calling hipMemcpyBatchAsync directly. Source verdict: confirmed (VMM); refuted (alternatives).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The HIP VMM batch-copy path restored 51.0–51.7 GB/s against plain-copy 50.8 GB/s while leaving KFD accounting unchanged. P4D4 gate and 1,800 s service check passed. Scope: actual working VMM copy grouping.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-KV53",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV53."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -105,38 +99,17 @@
     {
       "id": "pr23-ST68",
       "score": 2,
-      "description": "Test: `swap_dev_test` matrix; minimal C repro without GEM; clr source read. Observed result: Imported memory on device 1/3 always faults (`GPU index: 0`); device 0, `hipMalloc` and single `hipMemcpyAsync` are fine; VMM import fixes all cases. The alternative suspects are excluded. Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "VMM import fixed the reproduced cross-device external-memory faults in the swap device test matrix. Scope: device-index and import correctness.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-ST68",
-        "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST68."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
         "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-KV63",
-      "score": 2,
-      "description": "Test: Plan + #5584 tests. Observed result: Required stack: Mooncake main >= `87b2f53c` + #5584 with VMM import, SGLang #50938, no host libionic, `MC_DISABLE_HIP=1` etc.. Source verdict: confirmed (requirement).",
-      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV63",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV63."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
         "hardware:mi355x",
         "model:glm-5-2",
         "moe:routed",

@@ -63,15 +63,14 @@ python3 "$astk" check --package "$package" --kind calibprof_server_profile \
 
 ## Examples and handoffs
 
-- [dsv41-calibprof-c320-decode](../../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md). dsv41-calibprof-c320-decode: calibrated rocprofiler window of the DeepSeek-V4.1-Flash SGLang 1.0 PD D engine at AgentX c320 (MI355X). [Package source](assets/examples/dsv41-calibprof-c320-decode/README.md).
 
-See the [source notice](../TOOLS.md#source-and-licenses).
 
-- [dsv41-c320-baseline](../../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md). Source-backed C320 anchors and separate profile collection arm.
 
-- [Muse TP4 calibrated profile](../../handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p1/README.md).
-  Four captured VERIFY windows with retained aggregate analysis and
-  CPU replay. Original traces and site dependencies are external.
+
+- [DeepSeek-V4.1-Flash SGLang PD AgentX C320 baseline](../../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md)
+- [DeepSeek-V4.1 Flash C320 calibrated served GPU profile](../../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md). [Package evidence](assets/examples/dsv41-calibprof-c320-decode/README.md)
+- [Muse TP4 C40 calibrated live VERIFY profiling window](../../handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p1/README.md)
+- [Muse TP4 C40 calibrated capture-to-replay attribution](../../handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p3-capture/README.md)
 
 ## Similar tasks
 

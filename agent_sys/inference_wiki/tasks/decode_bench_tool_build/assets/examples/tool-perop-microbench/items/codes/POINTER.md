@@ -1,5 +1,4 @@
 # Pointer: tool 2 (per-operator micro-bench) code
-
 Owner: a teammate's team repo; we did not author or run it (second-hand, code-read).
 
 | item | value |
@@ -9,9 +8,7 @@ Owner: a teammate's team repo; we did not author or run it (second-hand, code-re
 | main at clone time | `82dd439d` (2026-09-09), path `sikl/benchmarks/models/glm52/` (single-model `common.py` era) |
 | remote main check | `gh api repos/AMD-AGI/SIKL/contents/aklr/benchmarks/models?ref=main` lists `glm52`, `kimi_k3`, `deepseekv4`, `muse_spark`; old `sikl/benchmarks/models/glm52` returns 404 |
 | deleted on the remote | the teammate feature branches that first carried the tool (decode bench, real weights, EP, harness); stale `origin/*` refs remain in an older clone |
-
 ## Version history (commit, date, change)
-
 | commit | date | change |
 |---|---|---|
 | b238e6fc | 2026-08-26 | GLM-5.2 per-operator decode micro-bench (README, common.py 694 lines, profile_decode.py) |
@@ -25,9 +22,7 @@ Owner: a teammate's team repo; we did not author or run it (second-hand, code-re
 | 65b2f2925 / f8e51bedd / d40a303a7 | 2026-10-17..19 | proxy SGLang routed entry points for export; DeepSeek-V4-Pro decode sweep + top-kernel ranking; V4-Flash top-5 definitions |
 | 79c421825 | 2026-10-21 | `--export-only` (one eager forward per CONC) |
 | 0cef4f2e3 (#117) | 2026-10-28 | rename SIKL -> AKLR |
-
 ## Files in this directory
-
 | file | what | provenance |
 |---|---|---|
 | `sglang_bench.key.py` | graph timing (`bench`, `_capture`), eager timing, seeded balanced routing, lockstep checks, `prepare_decode` | verbatim excerpt of `aklr/benchmarks/models/sglang_bench.py` @33689332 (Apache-2.0, AMD copyright header kept) |

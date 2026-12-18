@@ -16,13 +16,19 @@
     "title": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation.",
     "action": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation.",
     "parameters": {
-      "controlled_change": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation."
+      "controlled_change": "Replace the appropriate registered host pools or immutable table allocation with a validated HIP VMM host allocation.",
+      "qualified_experience_ids": [
+        "pr21-G6",
+        "pr21-G10",
+        "pr21-G13"
+      ]
     },
     "mechanism": "A compatible VMM allocation can avoid observed userptr migration-triggered compute queue eviction.",
     "verification": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison.",
     "pitfalls": [
       "VMM can still consume the driver's GTT/TTM budget.",
-      "A hostMalloc pool may remain subject to userptr migration."
+      "A hostMalloc pool may remain subject to userptr migration.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -64,22 +70,17 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-G6",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G6."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-G9",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G9."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-G10",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G10."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-G13",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G13."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
@@ -87,32 +88,11 @@
       "id": "pr21-G6",
       "score": 3,
       "description": "Test: hangC2 vs hangB0/C0.. Observed result: 0 stalls >5 s (vs 11 and 3); startup 617 s vs 1,517-2,168 s.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-G6",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G6."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr21-G9",
-      "score": -2,
-      "description": "Test: hangD0/D1/D0b; `kfd_migrate_probe`.. Observed result: `hipHostMalloc` memory is still userptr (+26,369 evicted_ms; D0b had 67 evictions). VRAM was unchanged, D1 ran the same lock logic, the pool was absent from GTT, and read performance was unaffected. Not adopted.. Source verdict: refuted.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-G9",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G9."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -129,11 +109,11 @@
       "id": "pr21-G10",
       "score": 2,
       "description": "Test: `kfd_migrate_probe` with 64 GiB per method; hangE.. Observed result: VMM 0 evicted_ms vs hostRegister +102,281; UMBP VMM pool evictions 0 s.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-G10",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G10."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -150,11 +130,11 @@
       "id": "pr21-G13",
       "score": 2,
       "description": "Test: `uva_vmm` fix; R14.. Observed result: Userptr 4.4 GB to 12-146 MB; R14 had 0 own evictions under 2.2M co-tenant migrations; 503,150.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-G13",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row G13."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

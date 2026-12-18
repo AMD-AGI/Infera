@@ -1,20 +1,15 @@
 # Program: GLM-5.2-MXFP4 decode routed MoE (a4w4 MXFP4, aiter FlyDSL) on MI355X
-
 (Copy of the KF task's program.md, desensitized: image tag -> ${IMAGE_KF}, node name and local cache path
 replaced. Content otherwise as given to KernelForge on 2026-10-20.)
 
 **GPU**: gfx950 (AMD Instinct MI355X, 256 CUs, 256 MB MALL, HBM ~8 TB/s) — **Backend**: aiter FlyDSL
 (the production GEMMs are FlyDSL kernels; HIP/Triton/CK replacements are allowed, see rules).
-
 ## Objective
-
 Make `glm52_moe_mxfp4` in `moe_mxfp4_kernel.py` faster for the GLM-5.2 decode leg while staying
 correct. It reproduces sglang v0.5.21's production MoE for this deployment (Quark MXFP4 scheme ->
 aiter runner -> `aiter.fused_moe`), called 75x per TARGET_VERIFY (one per MoE layer). It is the
 largest decode kernel: **24.6 %** of the distribution-weighted decode iteration.
-
 ## Shapes (per rank; driver cases)
-
 TP4 / attention-DP4 / EP1. MoE rows per rank after the DP all-gather: M = 4 x 6 x bs_graph =
 24*bs, bs_graph in {8, 10, 12, 14} (P = 2 / 42 / 49 / 7 %) -> M = 192 / 240 / 288 / 336.
 
@@ -35,9 +30,7 @@ expert set: 257 x (3,145,728 + 196,608 + 1,572,864 + 98,304) B = **1.288 GB per 
 Scored cases: **T60_bs10 and T72_bs12** (91 % of the mass). T48_bs8 and T84_bs14 are timed and must
 stay correct but are unscored. Each graph replay runs the op over 4 distinct weight sets (5.2 GB);
 case_ms = replay / 4.
-
 ## Production call path (image ${IMAGE_KF}: upstream SGLang v0.5.21 ROCm 7.2 MI35x)
-
 sglang 11bfd868, aiter e7d2453. Files (md5): `quark_w4a4_mxfp4_moe.py` dc08c0e3...,
 `moe_runner/aiter.py` f8a239d0..., `kernels/ops/moe/moe_sorting_small.py` dc8a07d7...,
 `aiter/fused_moe.py` b948cc86....
@@ -88,9 +81,7 @@ parameter, the Quark MXFP4 scheme file does not define `fuse_routed_scaling_fact
 `deepseek_v2.py:1165-1170` skips `final_hidden_states *= routed_scaling_factor` when `_use_aiter`.
 Where the factor ends up on the aiter path (routing weights vs. elsewhere) is outside this op and
 was not established here; the driver feeds the workset blob weights unchanged.
-
 ## Pristine baseline (this driver, <kf-node>, GPU 1, 2026-10-20)
-
 | case | run 1 | run 2 | in-model anchor (older v0519 image) |
 |---|---|---|---|
 | T48_bs8 (unscored) | 0.2363 ms | 0.2359 ms | ~0.179 ms |
@@ -110,15 +101,11 @@ the measurement that would answer it is the per-kernel breakdown of that profile
 run inside that image. Note the shape of the difference: the anchors grow with bs (179->203 us),
 the pristine kernel is flat (~235 us) — the current op is bandwidth-bound on the 1.29 GB weight
 stream at all four sizes.
-
 ## Correctness
-
 Gate: SNR >= **30 dB** vs the fp32 oracle (min over 4 cases x 2 activation seeds). Pristine:
 46.29-46.30 dB (bs8/bs10, padded-M 256 config), 50.55-50.71 dB (bs12/bs14). The output is not
 bitwise reproducible (bf16 atomics in gemm2; run-to-run SNR 55-56 dB).
-
 ### Oracle adaptations (fixed in the oracle, not the kernel) — each measured first-hand
-
 Starting point: the workset reference `moe_mxfp4_routed_topk9_e257_h6144_i512.json`.
 
 1. **Activation quant scale rule.** The reference uses `scale = 2^(floor(log2 amax) - 2)` with
@@ -138,9 +125,7 @@ Starting point: the workset reference `moe_mxfp4_routed_topk9_e257_h6144_i512.js
 4. **Weights:** the checkpoint quantizer is Quark `scale_calculation_mode: even`. aiter's
    `dynamic_mxfp4_quant` (used to build the weights) matches Quark even-round scale + RNE bit-exactly
    on 1,769,472 elements, including a grid-midpoint stress set (`_src/probe_quant.py`).
-
 ## Modification rules
-
 1. Keep `glm52_moe_mxfp4(hidden_states, w13, w2, w13_scale, w2_scale, topk_weights, topk_ids)`
    and its semantics/return (bf16 [M, 6144], a4w4 numerics: MXFP4 activations into both GEMMs).
    It must stay droppable into sglang's aiter MoE runner / aiter `fused_moe`.
@@ -153,9 +138,7 @@ Starting point: the workset reference `moe_mxfp4_routed_topk9_e257_h6144_i512.js
    no dependence on the driver's fixed inputs (routing, weights).
 5. Do not modify `/sgl-workspace` in the container; copy aiter/FlyDSL kernel source into the
    kernel file (or next to it) if you need to change it.
-
 ## Environment notes
-
 The driver sets (before importing aiter): `SGLANG_USE_AITER=1`, `AITER_USE_FLYDSL_MOE_SORTING=1`,
 `AITER_CONFIG_FMOE=/tmp/aiter_configs/tuned_fmoe.csv` (container runs non-root: aiter's runtime
 re-merge into root-owned `/tmp/aiter_configs` fails; the image's pre-merged copy has the same 2870

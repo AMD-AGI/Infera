@@ -30,4 +30,4 @@
 
 [Workload and comparison protocol](measurement.md) · [Evidence contract](evidence-contract.md)
 
-Detailed GLM-5.2 version with commands, values and incidents: [correctness.md](../handoffs/glm52-case-study/items/references/correctness.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

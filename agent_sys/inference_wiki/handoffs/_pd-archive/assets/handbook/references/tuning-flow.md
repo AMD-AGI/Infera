@@ -32,4 +32,4 @@ Re-diagnose after any structural win and after repeated neutral small changes. C
 
 [Measurement](measurement.md) · [Bottleneck diagnosis](bottleneck-diagnosis.md) · [Evidence contract](evidence-contract.md)
 
-Detailed GLM-5.2 version with commands, values and incidents: [tuning-flow.md](../handoffs/glm52-case-study/items/references/tuning-flow.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

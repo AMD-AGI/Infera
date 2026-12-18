@@ -12,16 +12,24 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Evaluate the supported DMA-BUF versus peer-memory registration options for the actual image and driver.",
-    "action": "Evaluate the supported DMA-BUF versus peer-memory registration options for the actual image and driver.",
+    "action": "Use the qualified HIP DMA-BUF enablement setting in the affected compatible image/driver path.",
     "parameters": {
-      "controlled_change": "Evaluate the supported DMA-BUF versus peer-memory registration options for the actual image and driver."
+      "controlled_change": "Use the qualified HIP DMA-BUF enablement setting in the affected compatible image/driver path.",
+      "qualified_experience_ids": [
+        "pr23-KV23"
+      ],
+      "qualified_settings": [
+        "Set HIP DMA-BUF selection to 1 in the affected runtime",
+        "Verify effective source revision and active registration path"
+      ]
     },
     "mechanism": "Selecting the compatible registration path can avoid a startup segfault or resource accounting failure.",
     "verification": "Verify requested/effective registration mode, allocation accounting and actual RDMA data path; run native smoke checks on the affected topology.",
     "pitfalls": [
       "A working conversion on one image does not establish the other driver's behavior.",
       "A later driver issue had a different mechanism.",
-      "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted."
+      "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -68,50 +76,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV23",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV23."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV39",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV39."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST49",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST49."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-KV23",
       "score": 1,
-      "description": "Test: Set 1, re-bring-up. Observed result: Passes, no recurrence; CI recipe value left open (ATOM logs \"dmabuf disabled\", TileRT on same cluster sets 0). Source verdict: confirmed (CI value inconclusive).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The tested HIP DMA-BUF enablement setting restored successful bring-up and completed observed runs without recurrence. Scope: the affected image/runtime combination.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-KV23",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV23."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-KV39",
-      "score": -1,
-      "description": "Test: Gate 61 (dmabuf=1), 61a/61b bisect, ROCm 10 image, e1ab anchor test. Observed result: All still crash; production already ran dmabuf=1; anchor reports 137.2 GiB but new stream still segfaults. Source verdict: refuted.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV39",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV39."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

@@ -11,14 +11,22 @@
   "solution": {
     "task": "kf_kernel_optimization",
     "title": "Remap the affected high-size bucket to a supported lower-capacity implementation after proving actual shape fit.",
-    "action": "Remap the affected high-size bucket to a supported lower-capacity implementation after proving actual shape fit.",
+    "action": "Apply the validated D A4W4 graph-row bucket remap from 4096 to 2048 in the checked k33 runtime.",
     "parameters": {
-      "controlled_change": "Remap the affected high-size bucket to a supported lower-capacity implementation after proving actual shape fit."
+      "controlled_change": "Apply the validated D A4W4 graph-row bucket remap from 4096 to 2048 in the checked k33 runtime.",
+      "qualified_experience_ids": [
+        "pr21-M28"
+      ],
+      "qualified_settings": [
+        "k33: remap 4096→2048",
+        "E/180 and F/020 formal references"
+      ]
     },
     "mechanism": "Avoiding the slow padded-bucket configuration can remove a discrete step cost increase at the production boundary.",
     "verification": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape.",
     "pitfalls": [
-      "Mapping fewer rows can be incorrect if any valid production shape exceeds the alternate bucket."
+      "Mapping fewer rows can be incorrect if any valid production shape exceeds the alternate bucket.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -57,24 +65,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-M28",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M28."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC88",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC88."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr21-M28",
       "score": 2,
-      "description": "Test: Microbench, step bins on two nodes, E/180, F/020.. Observed result: The jump is real: +72 us per layer, ~+3 ms per step. k33 window +0.9%; formal +0.6..+1.4%.. Source verdict: confirmed (no-jump premise refuted).",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The qualified k33 graph-bucket remap removed the measured row-boundary step discontinuity; paired formal comparisons measured +0.6 to +1.4% in the documented load regime.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-M28",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row M28."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

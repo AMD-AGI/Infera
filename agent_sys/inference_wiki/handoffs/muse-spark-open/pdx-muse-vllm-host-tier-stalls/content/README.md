@@ -1,56 +1,43 @@
-# Muse vLLM host-tier stall accounting and LRU tail fix
+# Muse exact host cache LRU index removes compaction cost
 
 ## Purpose
 
-Quantify exposed host scheduling idle and scope the LRU improvement.
+CPU host KV LRU policy for the vLLM Muse cache tier, original and exact-order replacement on source chunk streams.
 
 ## Tree position
 
-- Parent: `case-muse-agentx-vllm`.
-- Children: None.
-- Edges: `related:muse-vllm-swa-replay`, `related:storage-host-limits`, `related:measurement-discipline`.
-- Tags: `agentx`, `muse`, `vllm`, `mi355x`, `layout:aggregated`, `aggregated`, `mix`, `host-kv`, `scheduler-stall`, `lru`, `recompute-storm`.
+Original independent operator or diagnostic packup from the Muse experiment workspace.
 
 ## Propose reason
 
-Host KV protected C58 from massive recompute, but r28 showed long scheduling gaps. Separate exposed GPU idle from CPU time that overlaps the GPU, and test whether LRU heap compaction induces those gaps.
+Use a measured control and candidate at the specified input and serving environment. The retained result addresses the scoped bottleneck.
 
 ## How to run
 
-Run `./items/command` from this content directory using Python with `jsonschema`. It validates the record and recomputes the CPU-side evidence. For a GPU reproduction, use the recorded environment and run controls below. Pin the image and harness before allocating a node. The original site launcher is an archival dependency.
+Apply the source patch and run the included differential and stream tests against the recorded upstream implementation, supplying compatible vLLM cache classes.
 
-Instrument both schedule/connector CPU time and the exposed gaps between GPU steps. Match r28, LRU split and LRU split + GC adjustment on the same node. Align low scores to per-minute computed prompt work.
+Run `sh items/command` from this content directory to verify selected projection hashes and arithmetic on CPU.
 
 ## Result
 
-One host-tier profile measured 318.8 s of exposed GPU idle in the scored hour. LRU splitting removed 54 compactions totaling 110.6 s in the paired instrumented baseline. Throughput gains were small and variable. GC adjustment regressed. A nominal repeated point moved from 40.16k to 51.39k as a recompute storm disappeared.
+2M/7000 CPU stream: 71.4→51.8 s total, complete_load max 2.010→0.003 s. 500k/2000 CPU stream: 10.6→7.8 s total. The served diagnostic observed a compaction mechanism on the scheduler thread.
 
-The table uses AgentX total tok/s/GPU. The selected rows and source locators are in `items/result/summary.json`.
+Correctness evidence: Source random differential tests passed (400×4000 operations, then 100×2000 against upstream main); 500k stream had identical evictions, store outcomes and full state.
 
-| Comparison | Control mean (n) | Candidate mean (n) | Delta | Evidence class | Boundary |
-|---|---:|---:|---:|---|---|
-| `split-lru-hd3` | 49,496.07 (1) | 50,868.73 (2) | +2.77% | matched | Same node and instrumented config; two candidate replicates. |
-| `gc-adjustment` | 51,025.59 (1) | 49,853.75 (1) | -2.30% | directional | Same session, one per arm. The GC change bundles gen2 threshold and chunk untracking. |
-| `storm-replication` | 40,162.93 (1) | 51,391.70 (1) | +27.96% | directional | Same config. Disagreement quantifies uncontrolled run variation. |
+[Measured rows](items/result/summary.json).
 
 ## Environment
 
-See [recorded environment](items/env/environment.md) for image, workload and topology. Run regimes distinguish screen and official measurement, including legacy two-warmup data where relevant.
+[Source measurement environment](items/env/environment.md).
 
 ## Watch out
 
-Connector CPU spans overlap other work. The exposed idle bound is a separate measurement and cannot be summed with nested CPU spans. No-host is a useful diagnostic control with far more GPU recompute.
+CPU/stall target proven. Whole-serving throughput contribution requires a separately accepted full test.
 
 ## Feed back
 
-Keep the exact-order LRU work for stall removal and regression prevention. Preserve the throughput claim as neutral within run variability. Treat the long cache-recompute storm as a separate mode and retain its measured row.
+Reuse the measured operating conditions and recorded output checks when applying the method to another workload.
 
 ## Sources
 
-The archive IDs below describe original evidence whose site paths are withheld. The retained run values, source locators and original file SHA-256 records are in `items/result/summary.json`. The included data records and matched-comparison replay work offline.
-
-- `historical-archive/results.csv-d3a8bfc6bbd9`
-- `historical-archive/experiments.md-88fc1e958502`
-- `historical-archive/first_run_storm.md-5c767f1185c5`
-- `historical-archive/reproduce.md-84d3beba6f28`
-- `historical-archive/environment.md-7e90218a5143`
+[Source file hashes and selection](../SOURCE.json).

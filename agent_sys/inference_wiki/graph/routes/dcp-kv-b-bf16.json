@@ -15,14 +15,18 @@
     "title": "Keep DCP q-projection KV-B in BF16",
     "action": "Reproduce the recorded DCP KV-B BF16 replication option against the same DCP step.",
     "parameters": {
-      "source_candidates": [
-        "`SGLANG_DSA_DCP_KEEP_KV_B_BF16=1` (q-proj replication)"
+      "qualified_settings": [
+        "`SGLANG_DSA_DCP_KEEP_KV_B_BF16=1` (q-proj replication)."
+      ],
+      "qualified_experience_ids": [
+        "dcp-kv-b-bf16-decode-layout-04"
       ]
     },
     "mechanism": "The replicated q projection changes the communication and compute path; its transferability is limited by DCP layout.",
     "verification": "Compare matched decode steps and real dispatch under a serving A/B. Check rank synchronization correctness and memory overhead.",
     "pitfalls": [
-      "Replicated BF16 KV-B increased weight memory by 0.34 GB/GPU. Match usable KV and verify the long-context step gain survives the serving workload."
+      "Replicated BF16 KV-B increased weight memory by 0.34 GB/GPU. Match usable KV and verify the long-context step gain survives the serving workload.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -63,26 +67,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:280 (decode-layout-04)",
-      "description": "Original GLM-5.2 lever row, kept · E; [layout:DCP]; GLM numbers MLA/DSA; evidence references `handoff:dcp-step-levers`"
-    },
-    {
-      "path": "handoffs/glm-5-2/dcp-step-levers/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by decode-layout-04"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "decode-layout-04",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "dcp-kv-b-bf16-decode-layout-04",
       "score": 2,
-      "description": "-1.6..-1.7 ms/step at N >= 16; weights +0.34 GB/GPU; mixed AgentX 26,152 vs 26,277 (neutral)",
-      "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. DCP decode. Original verdict: kept · E. Source limits: mem",
+      "description": "At N ≥16 the BF16 KV-B path reduced the measured DCP decode step by 1.6–1.7 ms. The additional replicated weight allocation was 0.34 GB/GPU. Scope: decode-step timing under the DCP correctness-tested path.",
+      "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. DCP decode. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:280 (decode-layout-04)",
-        "description": "Original GLM-5.2 lever row, kept · E; [layout:DCP]; GLM numbers MLA/DSA; evidence references `handoff:dcp-step-levers`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-layout-04",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

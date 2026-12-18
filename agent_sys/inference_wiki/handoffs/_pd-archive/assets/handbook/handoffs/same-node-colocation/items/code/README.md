@@ -1,7 +1,6 @@
 # items/code
 
 ## samenode-harness.patch
-
 What: the three harness diffs that made a cross-node PD bench harness launch both legs on one node
 (2026-09-22). Paths are relative to the harness root (`launch.sh`, `tools/topology.py`, `tools/agentx_env.py`).
 

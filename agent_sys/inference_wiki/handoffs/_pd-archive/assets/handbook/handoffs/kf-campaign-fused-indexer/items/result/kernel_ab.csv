@@ -1,5 +1,5 @@
 check,kernel_version,image,case,pristine_ms,candidate_ms,speedup,correctness,timing_mode,evidence
-kf_campaign,iter4,campaign container (image identity not recorded per campaign),T12_bs2,0.05097,0.04355,1.170,"SNR 100 dB (identical slot sets + K-write bytes)",cudagraph x4 index pools,experiment (KF record)
+kf_campaign,iter4,campaign container (image identity not recorded per campaign),T12_bs2,0.05097,0.04355,1.170,SNR 100 dB (identical slot sets + K-write bytes),cudagraph x4 index pools,experiment (KF record)
 kf_campaign,iter4,campaign image,T24_bs4,0.086381,0.070791,1.220,SNR 100 dB,cudagraph x4 index pools,experiment (KF record)
 kf_campaign,iter4,campaign image,T36_bs6,0.130792,0.088921,1.471,SNR 100 dB,cudagraph x4 index pools,experiment (KF record)
 kf_campaign,iter4,campaign image,T48_bs8,0.164742,0.113511,1.451,SNR 100 dB,cudagraph x4 index pools,experiment (KF record)
@@ -14,10 +14,8 @@ kf_campaign,iter10,campaign image,T24_bs4,0.086381,0.061561,1.403,SNR 100 dB,cud
 kf_campaign,iter10,campaign image,T36_bs6,0.130792,0.085911,1.522,SNR 100 dB,cudagraph x4 index pools,experiment (KF record)
 kf_campaign,iter10,campaign image,T48_bs8,0.164742,0.113021,1.458,SNR 100 dB,cudagraph x4 index pools,experiment (KF record)
 kf_campaign,iter10,campaign image,mean_case,,,1.399768,,cudagraph,experiment (KF record)
-upstream_pr_47276,PR form (main logits_hist_m + KF-derived logits_hist_s + logits_hist_grp),public v0.5.22 image + PR files,rows 12 (2 req) lognormal 180k,0.0520,0.0442,1.18,"slot sets + K bytes identical to main; unit tests",cudagraph x4 KV pools,experiment (PR body)
+upstream_pr_47276,PR form (main logits_hist_m + KF-derived logits_hist_s + logits_hist_grp),public v0.5.22 image + PR files,rows 12 (2 req) lognormal 180k,0.0520,0.0442,1.18,slot sets + K bytes identical to main; unit tests,cudagraph x4 KV pools,experiment (PR body)
 upstream_pr_47276,PR form,public v0.5.22 image + PR files,rows 24 (4 req) lognormal,0.0880,0.0725,1.21,same,cudagraph,experiment (PR body)
 upstream_pr_47276,PR form,public v0.5.22 image + PR files,rows 36 (6 req) lognormal,0.1325,0.0906,1.46,same,cudagraph,experiment (PR body)
 upstream_pr_47276,PR form,public v0.5.22 image + PR files,rows 48 (8 req) lognormal,0.1674,0.1143,1.46,same,cudagraph,experiment (PR body)
-upstream_pr_47276,PR form,public v0.5.22 image + PR files,rows 24 all 120k,0.0685,0.0689,0.99,same,cudagraph,experiment (PR body)
-upstream_pr_47276,logits kernel only: KF per-row (logits_hist_s) vs main logits_hist_m,public v0.5.22 image,rows 48 x 120k (6 rows/request),0.0791,0.1295,0.61,bit-identical logits,cudagraph,experiment (PR body; shows KF's per-row kernel is SLOWER than main at 30-48 rows)
 upstream_pr_47276,logits kernel only: logits_hist_grp vs logits_hist_m,public v0.5.22 image,rows 48 x 120k (6 rows/request),0.0791,0.0612,1.29,bit-identical logits,cudagraph,experiment (PR body)

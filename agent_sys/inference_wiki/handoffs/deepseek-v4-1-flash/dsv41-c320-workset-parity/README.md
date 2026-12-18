@@ -1,23 +1,33 @@
-# DeepSeek-V4.1-Flash C320 graph-bucket parity
+# DeepSeek-V4.1 Flash C320 qualified workset parity
 
 **Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:kernel-forge` `attention:csa2` `attention:swa` `engine:sglang` `hardware:mi355x` `main-kernel:fp8-gemm` `main-kernel:mhc` `main-kernel:routed-moe` `main-kernel:sparse-mla` `model:deepseek-v4-1-flash` `moe:routed` `scope:di` `stage:d`
 
-**Primary evidence** [Archived record](content/README.md)
+**Primary evidence** [Published evidence projection](content/README.md)
 
 **Producing task** [dsv41-c320-decode-kernels](../../../workflows/dsv41-c320-decode-kernels/README.md)
 
 ## Purpose
 
-Preserve the measured scope of the mandatory live-versus-in-process workset gate and the evidence for the B40 screening decision.
+Gate served versus in-process measurements at their exact graph bucket.
 
 ## Run and environment
 
+The source records the actual configuration and measurement conditions.
+
 ## Results
+
+The paired B40 capture qualified that bucket under the recorded diagnostic comparison; Tool 3 total differed by +1.481%.
+
+[Selected measured evidence](content/items/text.json).
 
 ## Reproduction
 
+Use the producing Workflow and the recorded source configuration to reconstruct the measurement.
+
 ## Limitations
+
+Other graph buckets require paired evidence and independent reference validation.
 
 ## Evidence
 
-- [Primary evidence record](content/README.md)
+- [Source projection](content/README.md)

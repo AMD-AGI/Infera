@@ -1,32 +1,16 @@
 {
   "node_id": "gap-analysis-vs-reference",
   "title": "Reproduce the stronger reference, then gap-analyze stage by stage",
-  "parent": "bottleneck-localization",
-  "children": [],
-  "edges": [
-    "found:router-r2-decode-demand"
-  ],
-  "transferability": "agnostic",
-  "status": "method",
-  "evidence": "mixed",
-  "headline": {
-    "metric": "AgentX total tok/s/chip (simulated MTP acceptance 3.61), verbatim reproduction of the reference kit",
-    "reference": "teammate 4+4 C80 kit, 37,310",
-    "value": 37392,
-    "delta_pct": 0.2,
-    "concurrency": 80,
-    "shape": "4+4 cross-node: PP4xTP1 prefill + TP4/DPA4 decode"
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/gap-analysis-vs-reference/items/result/summary.json",
+    "prior_projection_sha256": "0b119ecd144f6493db9826109c0652f7b1b07489604b2e27f17018b1197651c9",
+    "original_node_id": "gap-analysis-vs-reference",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
   "runs": [
-    {
-      "label": "llr1 = teammate kit unchanged on our nodes",
-      "value": 37392,
-      "reference": 37310,
-      "delta_pct": 0.2,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "rebuilt image from the same Dockerfile/commit; qps 2.557 vs 2.553; ISL 116.0k vs 115.9k; TTFT p90 10.14 vs 10.83 s; single run each; base of all later llr runs"
-    },
     {
       "label": "ppda1 (our own 4+4 stack) vs the reference",
       "value": 34288,
@@ -34,16 +18,8 @@
       "delta_pct": -8.1,
       "date": "2026-10-23",
       "status": "info",
-      "note": "completed requests 8,605 vs 9,264; TTFT mean 9.10 vs 5.53 s; e2e-TTFT 19.36 vs 19.31 s; decode_bootstrap per DP rank 3.69/7.45/5.20/3.60 vs 1.19/0.96/1.65/1.22 s; requests per rank 2,379 x 4 vs 2,708/2,923/2,152/2,418"
-    },
-    {
-      "label": "ppda3 = ppda1 + router R2 (lever found by the gap analysis)",
-      "value": 36543,
-      "reference": 34288,
-      "delta_pct": 6.6,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "router env only; single run; router log confirmed demand mode engaged (8,437 of 10,056 picks changed); detail in router-r2-decode-demand"
+      "note": "completed requests 8,605 vs 9,264; TTFT mean 9.10 vs 5.53 s; e2e-TTFT 19.36 vs 19.31 s; decode_bootstrap per DP rank 3.69/7.45/5.20/3.60 vs 1.19/0.96/1.65/1.22 s; requests per rank 2,379 x 4 vs 2,708/2,923/2,152/2,418",
+      "role": "diagnostic-observation"
     },
     {
       "label": "teammate cross-cluster P8D8 C80, aligned vs our C80",
@@ -52,7 +28,8 @@
       "delta_pct": 5.14,
       "date": "2026-09-22",
       "status": "info",
-      "note": "second-hand; 3600 s window, 10 warm-up/lane, P/D caps 256, grouped-topk 1; single run; several settings differ (image nightly, cluster, DMABUF, cross-rank)"
+      "note": "second-hand; 3600 s window, 10 warm-up/lane, P/D caps 256, grouped-topk 1; single run; several settings differ (image nightly, cluster, DMABUF, cross-rank)",
+      "role": "diagnostic-observation"
     },
     {
       "label": "teammate aligned vs its own unaligned 1200 s run",
@@ -61,7 +38,8 @@
       "delta_pct": 21.47,
       "date": "2026-09-22",
       "status": "info",
-      "note": "second-hand, single run; window 1200 -> 3600 s and warm-up aligned together with P/D caps 256 and the grouped-topk kernel switch (no tuning lever under test, several settings at once); effective concurrency 43.55 -> 61.63"
+      "note": "second-hand, single run; window 1200 -> 3600 s and warm-up aligned together with P/D caps 256 and the grouped-topk kernel switch (no tuning lever under test, several settings at once); effective concurrency 43.55 -> 61.63",
+      "role": "diagnostic-observation"
     },
     {
       "label": "teammate B4 recipe reproduced on our cluster (output tok/s/GPU)",
@@ -70,7 +48,8 @@
       "delta_pct": -0.3,
       "date": "2026-10-09",
       "status": "info",
-      "note": "second-hand; total tok/s/GPU -1.03 %; TTFT p90 +8.2 %; differences concentrated in decode (40 vs 3 KV-budget-blocked requests); one run each"
+      "note": "second-hand; total tok/s/GPU -1.03 %; TTFT p90 +8.2 %; differences concentrated in decode (40 vs 3 KV-budget-blocked requests); one run each",
+      "role": "diagnostic-observation"
     },
     {
       "label": "audit of our items vs llr7 (reproduced kit + KF + custom AR + TOPK_V2=false, 41,679)",
@@ -79,43 +58,9 @@
       "delta_pct": null,
       "date": "2026-10-24",
       "status": "info",
-      "note": "code-read + logs: no own item is cleanly (measured gain, absent, applicable); verifiers corrected R2 attribution and ppda3 custom-AR state"
+      "note": "code-read + logs: no own item is cleanly (measured gain, absent, applicable); verifiers corrected R2 attribution and ppda3 custom-AR state",
+      "role": "diagnostic-observation"
     }
   ],
-  "knobs": [
-    "AGENTX_DURATION / DURATION=3600 (scoring window), identical on both sides",
-    "AGENTX_WARMUP_REQUESTS_PER_LANE / WARMUP_PER_LANE=10",
-    "same InferenceX client commit (918524ff) and trace set",
-    "SGLANG_SIMULATE_ACC_LEN=3.61 on both sides",
-    "score denominator = all P and D GPUs (TP x PP counted)",
-    "image rebuilt from the reference Dockerfile at the same commit, image ID compared on both nodes",
-    "per-stage histograms: sglang:per_stage_req_latency_seconds{stage,dp_rank} (decode_bootstrap, decode_transferred, prefill transfer/queue)",
-    "num_decode_prealloc_queue_reqs, token_usage, num_running_reqs per DP rank sampled every 5 s"
-  ],
-  "glm52_specific": [
-    "The located stage (decode_bootstrap / KV pre-allocation wait from count-based DP picks) is specific to this 4+4 C80 point with ~116k mean ISL; another model can show its gap in another stage",
-    "Absolute scores use simulated MTP acceptance 3.61 on GLM-5.2 MXFP4 / MI355X",
-    "llr1 is the base of the chain that reached 48,204 (llr37, mean of 3)"
-  ],
-  "lessons": [
-    "When a reference beats you, reproduce it verbatim on your nodes first; it separates environment from configuration and becomes the differential reference",
-    "Align measurement knobs (window, warm-up, client commit, caps, denominator) before comparing; in one second-hand case aligning window/warm-up plus caps and a kernel switch moved a run by +21.47 %",
-    "Decompose the gap: score ratio vs completed-request ratio, TTFT vs time after first token, then per-stage and per-DP-rank histograms and per-rank request counts",
-    "Rule out every equal stage with data, then diff configs only for the stage that differs; emit one-variable experiments with expected direction, confirming metric and risk",
-    "Judge with qps, TTFT/TPOT, stage histograms and the ISL change, not the score alone",
-    "Verify feature switches in the running binary (startup config, per-decision logs), not from the env you passed",
-    "Use independent readers plus an adversarial critic for diff analyses; label claims VERIFIED / INFERRED / unknown"
-  ],
-  "noise_band": "about +/-3.5 % per run, second-hand from a teammate's repeats on a different (same-node mixed C48) setup; not measured for this shape; closed-loop mean ISL moved up to 6 % between runs",
-  "replicates": 1,
-  "open_directions": [
-    "Image difference between our stack and the reference never isolated (ppda3 -2.1 % vs reference, images differ)",
-    "decode fake_output stage 58 vs 0.5 ms: cause unknown",
-    "Run-to-run noise of the 4+4 C80 shape not measured (single runs; +/-3.5 % is second-hand)",
-    "Ranked candidates E2-E6 and audit class (c) items have no isolated result",
-    "prefill_bootstrap equal-wait reading and count-based-pick mechanism not checked in code (inference)",
-    "Verdict may flip with short/uniform contexts or non-KV-full decode (R2 0 % at P8D8) (inference)",
-    "If the gap does not localize: check environment (image-provenance, rail-pinning, kv-transfer), then structural options (shape-pd-ratio-instances, decode-dpa-vs-dcp, prefill-pp4-tp1)",
-    "Before a GPU run: read existing per-stage/per-rank histograms, prealloc gauge, router Config line; Infera PR #188/#213 as upstream examples"
-  ]
+  "source_metric": "AgentX total tok/s/chip (simulated MTP acceptance 3.61), verbatim reproduction of the reference kit"
 }

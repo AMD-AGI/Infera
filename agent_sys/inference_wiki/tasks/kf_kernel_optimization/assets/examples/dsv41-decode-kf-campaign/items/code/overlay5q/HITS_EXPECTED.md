@@ -1,8 +1,6 @@
 # overlay5 hit counts vs architecture (tool3 absm5_b{8,32,40}, per D rank), 2026-12-04
-
 Read-only derivation. Paths: S = research/sgl5d5/python/sglang/srt, T3 = measure/tool3_nt/bench/profile_decode.py.
 [FH] code read / given data; [INF] arithmetic fit, not proven; UNVERIFIED = neither code nor data shows it.
-
 ## Counted forward invocations (Python-side counters: eager + capture warmup + capture, never replays)
 - capture_one = 2 warmup + 1 capture forward (S/model_executor/runner_backend/full_cuda_graph_backend.py:180-189,221) [FH].
 - Verify: 2 graph variants (candidate_unfiltered/filtered) x 3 = **6 verify forwards**; draft: 1 x 3 = **3 draft forwards**.
@@ -15,7 +13,6 @@ Read-only derivation. Paths: S = research/sgl5d5/python/sglang/srt, T3 = measure
 - Eager per decode step outside graphs: DSpark commit KV = main_proj + stacked wkv GEMM (S/models/deepseek_v4_dspark.py:843-868,
   kernels/ops/speculative/dspark/dspark_draft_model.py:259-275) on 6B rows. Steps = 3 warmup + ~9 measured (OSL 32 / acc 3.51;
   exact count UNVERIFIED: read verify_iterations in result_yihou.json).
-
 ## Table (B8 / B32 / B40)
 | key | measured | expected | gap | explanation |
 |---|---|---|---|---|
@@ -34,12 +31,10 @@ Read-only derivation. Paths: S = research/sgl5d5/python/sglang/srt, T3 = measure
 | smla_orig_is_commit | 1/process | 1 | 0 | install-time probe (_ov_smla.py:311-313); the 5th process is the launcher importing sglang. |
 
 No measured key deviates from the derived total; the only non-code-proven parts are the gemm split and the measured step count.
-
 ## Not covered by any hit key (decode step)
 mHC: 6/80 verify boundaries+norms (silent orig), all draft mHC, final mhc_combine. GEMM: wo_a (aiter batched mxscale / draft bf16),
 compressor bf16, index wk tiny_gemm, weights_proj GEMV, router GEMM, lm_head (verify + draft), Markov/confidence heads.
 Attention: draft + layers 0,1 (orig). MoE/topk: draft (orig). Engram gather/collectives, accept, metadata: not hooked.
-
 ## Commit-path share per step in GRAPH REPLAY (calls, from the per-forward derivation; time share UNVERIFIED)
 | op | verify fwd | draft fwd | eager | per step |
 |---|---|---|---|---|

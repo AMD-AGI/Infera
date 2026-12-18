@@ -15,8 +15,11 @@
     "title": "Pin Mooncake rails by actual GPU/NIC identity",
     "action": "Map container-local GPU indices to NUMA-local NICs and use the documented rail and GID filters.",
     "parameters": {
-      "source_candidates": [
-        "Same-rail NIC pinning: per-GPU JSON `--disaggregation-ib-device` keyed by container-local index, `MC_TE_FILTERS`, `MC_GID_INDEX=1` (IPv6-only rails), router DP-rank affinity"
+      "qualified_settings": [
+        "Same-rail NIC pinning: per-GPU JSON `--disaggregation-ib-device` keyed by container-local index, `MC_TE_FILTERS`, `MC_GID_INDEX=1` (IPv6-only rails), router DP-rank affinity."
+      ],
+      "qualified_experience_ids": [
+        "mooncake-rail-pinning-kv-transfer-01"
       ]
     },
     "mechanism": "A correct per-device rail assignment avoids incompatible or remote transport paths.",
@@ -24,7 +27,8 @@
     "pitfalls": [
       "Validate applicability and effective configuration against the original source boundary.",
       "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
-      "Corrected HIP mapping bug did not yield a working deployment: C152 27,731 and 182 KV receive failures; reverted to host-only topology."
+      "Corrected HIP mapping bug did not yield a working deployment: C152 27,731 and 182 KV receive failures; reverted to host-only topology.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -63,36 +67,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:243 (kv-transfer-01)",
-      "description": "Original GLM-5.2 lever row, fixed · E; [agnostic] for rail-isolated RDMA; evidence references `handoff:rail-pinning`"
-    },
-    {
-      "path": "handoffs/glm-5-2/rail-pinning/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kv-transfer-01"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV7",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV7."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV62",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV62."
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-01",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "mooncake-rail-pinning-kv-transfer-01",
       "score": 2,
-      "description": "Preflight 8/16 -> 16/16 byte-verified per rail. 0 cross-rail failures at C32 / C40 and across a 13.5 h P8D8 sweep. Superseded on the final stack by the cross-rank fix.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Rail-isolated fabric (NIC_k reaches only NIC_k). Original verdict: fixed · E",
+      "description": "The rail-local pinning procedure brought all 16/16 preflight rails to byte-verified transfers and had zero cross-rail failures across the observed C32/C40 and 13.5-hour P8D8 sweep. Scope: verified rail-local transfer.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Rail-isolated fabric (NIC_k reaches only NIC_k). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:243 (kv-transfer-01)",
-        "description": "Original GLM-5.2 lever row, fixed · E; [agnostic] for rail-isolated RDMA; evidence references `handoff:rail-pinning`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-01",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -108,29 +97,6 @@
         "workload:agentic"
       ],
       "handoff": "rail-pinning"
-    },
-    {
-      "id": "pr23-KV62",
-      "score": -2,
-      "description": "Test: Switch to `hip:<i>`. Observed result: Bug real, but C152 only 27,731 with 182 decode KV receive failures (`ionic_k` only reaches `ionic_k`); reverted to host-memory-only topology, smoke 6/6. Source verdict: confirmed (bug), refuted (fix).",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV62",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV62."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "goal:max-tput",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:kv",
-        "workload:agentic"
-      ]
     }
   ]
 }

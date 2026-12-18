@@ -40,7 +40,6 @@ check_basics() {
   local n="$1"
   "${SSH[@]}" "$n" true || { fail "$n ssh"; return; }
   "${SSH[@]}" "$n" "systemctl is-active docker; docker info >/dev/null && echo docker-ok" || fail "$n docker"
-  # a rebooted node once had docker.service failed and the nvme docker root unmounted (/ 93 % full)
   "${SSH[@]}" "$n" "findmnt -n ${DOCKER_ROOT} || echo DOCKER_ROOT_NOT_MOUNTED; df -h / ${DOCKER_ROOT}"
   local free_gb
   free_gb=$("${SSH[@]}" "$n" "df -BG --output=avail ${DOCKER_ROOT} | tail -1 | tr -dc 0-9")

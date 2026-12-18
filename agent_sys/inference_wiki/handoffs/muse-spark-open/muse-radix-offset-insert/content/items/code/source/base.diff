@@ -1,0 +1,86 @@
+--- tasks/radix_ckpt/unified_tree_core.pristine.py	2026-11-03 04:45:58.372286700 +0000
++++ handoff/kf2-radixwalk-r1/unified_tree_core.py	2026-11-03 04:57:35.548484200 +0000
+@@ -17,6 +17,7 @@
+ from __future__ import annotations
+ 
+ import logging
++import os
+ import sys
+ from array import array
+ from collections import defaultdict
+@@ -390,6 +391,14 @@
+ 
+ 
+ # WALK (one node per step) -> COMMIT (leaf + commit hooks) -> TAIL (refresh + backup).
++# KF2 (SGLANG_YIHOU_KF2_RADIX_OFFSET=1): the insert walk advances an offset into the key (as _match_prefix_helper
++# does) instead of slicing the remaining key at every node; each slice copies the rest of the token array, so a long
++# request deep in the tree paid O(prefix x path depth) per insert. The remainder is materialized once, at commit.
++# Non-bigram keys only (DFlash / no speculative EAGLE); bigram keys keep the original walk.
++_KF2_RADIX_OFFSET = os.environ.get("SGLANG_YIHOU_KF2_RADIX_OFFSET", "0") == "1"
++_kf2_radix_logged = False
++
++
+ class _InsertPhase(Enum):
+     WALK = auto()
+     COMMIT = auto()
+@@ -407,6 +416,8 @@
+     priority: int
+     result: InsertResult
+     total_prefix_length: int = 0
++    # KF2: logical units of `key` already consumed by the walk (always 0 with the switch off)
++    key_offset: int = 0
+     is_new_leaf: bool = False
+     target_node: Optional[UnifiedTreeNode] = None
+     # Emitted actions awaiting the next barrier flush (or the final step).
+@@ -1275,14 +1286,25 @@
+     def _insert_walk_step(self, state: _InsertWalkState) -> None:
+         """Process one walked node, appending its barrier actions to the state."""
+         key = state.key
+-        child_key = key.child_key(self.page_size) if len(key) else None
++        offset = state.key_offset
++        # bigram (EAGLE) keys keep the original per-node slicing
++        use_offset = _KF2_RADIX_OFFSET and not key.is_bigram
++        if use_offset:
++            child_key = (
++                key.child_key_at(offset, self.page_size) if len(key) > offset else None
++            )
++        else:
++            child_key = key.child_key(self.page_size) if len(key) else None
+         if child_key not in state.node.children:
+             state.phase = _InsertPhase.COMMIT
+             return
+         step_actions = state.pending_actions
+         node = state.node.children[child_key]
+         self._touch_node(node)
+-        prefix_len = node.key.match(key, page_size=self.page_size)
++        if use_offset:
++            prefix_len = node.key.match_at(key, offset, page_size=self.page_size)
++        else:
++            prefix_len = node.key.match(key, page_size=self.page_size)
+         if prefix_len < len(node.key):
+             node, action = self._split_node(node.key, node, prefix_len)
+             if action is not None:
+@@ -1354,11 +1376,22 @@
+             step_actions.append(self._build_backup_kv_action(node))
+         state.node = node
+         state.total_prefix_length += prefix_len
+-        state.key = key[prefix_len:]
++        if use_offset:
++            state.key_offset = offset + prefix_len
++        else:
++            state.key = key[prefix_len:]
+         state.value = state.value[prefix_len:]
+ 
+     def _insert_commit_step(self, state: _InsertWalkState) -> None:
+         """Create the tail leaf and run the component commit hooks."""
++        if state.key_offset:
++            # KF2: materialize the walk's remainder once (identical to the per-node slices it replaces)
++            global _kf2_radix_logged
++            if not _kf2_radix_logged:
++                _kf2_radix_logged = True
++                logger.info("[kf2-radix-offset] insert walk uses key offsets (no per-node key slicing)")
++            state.key = state.key[state.key_offset :]
++            state.key_offset = 0
+         # Create new leaf for remaining suffix. A leaf survives on its Full
+         # value alone; auxiliary components (SWA, Mamba) may legitimately hold
+         # only a tombstone for this span (e.g. the whole leaf is outside the SWA

@@ -1,272 +1,111 @@
 {
   "schema_version": 1,
   "node_id": "muse-tp4-c58-operating-point",
-  "title": "Muse TP4 cache-by-concurrency interaction and C58 operating point",
-  "parent": "case-muse-agentx-colocated",
+  "title": "Muse TP4 C56 static EP4 matched comparison",
   "children": [],
-  "edges": [
-    "depends-on:muse-fooww-prefix-reuse",
-    "related:muse-ep4-expert-placement",
-    "feeds:muse-tp4-prefill-pipeline",
-    "feeds:muse-tp4-c58-public-sweep"
-  ],
-  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "edges": [],
+  "transferability": "Remeasure under the actual workload and validated output scope.",
   "status": "kept",
   "evidence": "experiment",
-  "evidence_note": "Historical experiment evidence extracted from identified worktree sources. Measurements and causal limits appear in the README.",
+  "evidence_note": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls. Independent EP4 overlay test: ALL_OK; 4 emulated ranks, local per-token/slot outputs bitwise in eager and graph; finalized BF16 relative max error 0.0031–0.0040.",
   "layout": "aggregated",
   "tags": [
-    "agentx",
-    "muse",
-    "sglang",
-    "mi355x",
     "layout:aggregated",
-    "aggregated",
-    "mix",
-    "concurrency",
-    "swa",
-    "prefill",
-    "scheduler"
+    "muse",
+    "agentx",
+    "sglang"
   ],
   "evidence_scope": "historical",
   "correctness_status": "simulation-only",
   "runs": [
     {
-      "id": "c40-off",
-      "label": "o139nr 1106 TP4 C40 + reclaim0",
-      "value": 47995.1,
+      "id": "run-1",
+      "label": "infx1106-tp4-nb-c56-h1-c56",
+      "value": 56200.0929,
       "source": "source-1",
-      "node": "tp4-a",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 40
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
+      "concurrency": 56
     },
     {
-      "id": "c56-off",
-      "label": "o139nr56 base C56 (no FOOWW)",
-      "value": 45528.0,
+      "id": "run-2",
+      "label": "infx1106-tp4-nb-c56-h2-c56",
+      "value": 55987.06422,
       "source": "source-2",
-      "node": "tp4-a",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
       "concurrency": 56
     },
     {
-      "id": "c56-screen-off",
-      "label": "m0 C56 no FOOWW + match stats",
-      "value": 34316.6,
+      "id": "run-3",
+      "label": "infx1106-tp4-nb-ep4perm-c56-c56",
+      "value": 56989.68266,
       "source": "source-3",
-      "node": "tp4-b",
-      "regime": "sglang-1106-tp4-agentx-900-w2",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
       "concurrency": 56
     },
     {
-      "id": "c56-screen-on",
-      "label": "m1 C56 FOOWW + match stats",
-      "value": 51685.6,
+      "id": "run-4",
+      "label": "infx1106-tp4-nb-ep4perm-c56-r2-c56",
+      "value": 56807.55266,
       "source": "source-4",
-      "node": "tp4-b",
-      "regime": "sglang-1106-tp4-agentx-900-w2",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
       "concurrency": 56
-    },
-    {
-      "id": "c56-h1",
-      "label": "c56-h1 new base C56",
-      "value": 56200.1,
-      "source": "source-5",
-      "node": "tp4-b",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 56
-    },
-    {
-      "id": "c56-h2",
-      "label": "c56-h2 (base replicate)",
-      "value": 55987.1,
-      "source": "source-6",
-      "node": "tp4-b",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 56
-    },
-    {
-      "id": "c56-perm",
-      "label": "ep-c56-h1 (v3-039 calibration)",
-      "value": 56669.8,
-      "source": "source-7",
-      "node": "tp4-c",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 56
-    },
-    {
-      "id": "c58-h1",
-      "label": "ep-c58-h1",
-      "value": 57632.1,
-      "source": "source-8",
-      "node": "tp4-c",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "c58-h2",
-      "label": "ep-c58-h2",
-      "value": 57511.5,
-      "source": "source-9",
-      "node": "tp4-c",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 58
-    },
-    {
-      "id": "c60",
-      "label": "c60-h1 new base C60 (SPF)",
-      "value": 42541.8,
-      "source": "source-10",
-      "node": "tp4-b",
-      "regime": "sglang-1106-tp4-agentx-3600-w10-sim405",
-      "concurrency": 60
     }
   ],
   "comparisons": [
     {
-      "id": "c40-to-c56-no-fooww",
+      "id": "ep4-c56",
       "control": [
-        "c40-off"
+        "run-1",
+        "run-2"
       ],
       "candidate": [
-        "c56-off"
+        "run-3",
+        "run-4"
       ],
-      "delta_pct": -5.14,
-      "note": "No FOOWW at either point.",
-      "class": "operating-point"
-    },
-    {
-      "id": "fooww-c56-screen",
-      "control": [
-        "c56-screen-off"
-      ],
-      "candidate": [
-        "c56-screen-on"
-      ],
-      "delta_pct": 50.61,
-      "note": "Same-node 900 s match-stats pair, two warmups per lane.",
-      "class": "directional"
-    },
-    {
-      "id": "c56-to-c58-with-perm",
-      "control": [
-        "c56-perm"
-      ],
-      "candidate": [
-        "c58-h1",
-        "c58-h2"
-      ],
-      "delta_pct": 1.59,
-      "note": "Same node; C56 one run, C58 two runs.",
-      "class": "operating-point"
-    },
-    {
-      "id": "c60-spf-knee",
-      "control": [
-        "c56-h1"
-      ],
-      "candidate": [
-        "c60"
-      ],
-      "delta_pct": -24.3,
-      "note": "Same node, FOOWW on, SPF and no perm.",
-      "class": "operating-point"
+      "delta_pct": 1.44,
+      "class": "matched",
+      "note": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls."
     }
   ],
   "sources": [
     {
       "id": "source-1",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "o139nr 1106 TP4 C40 + reclaim0",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-1.json",
+      "locator": "infx1106-tp4-nb-c56-h1-c56",
+      "sha256": "8131e767b008831c83516c3cfadacb2c89225677ca973ca1165525422722635b"
     },
     {
       "id": "source-2",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "o139nr56 base C56 (no FOOWW)",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-2.json",
+      "locator": "infx1106-tp4-nb-c56-h2-c56",
+      "sha256": "028610f42d48af75c59766dda970d99d3328e7da7d6b85bf64e2ea3d8ff8e82a"
     },
     {
       "id": "source-3",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "m0 C56 no FOOWW + match stats",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-3.json",
+      "locator": "infx1106-tp4-nb-ep4perm-c56-c56",
+      "sha256": "0d322aede54678c2b5b0d6eeaabd14da4eb7acd678b781f43283ed17a3b3d285"
     },
     {
       "id": "source-4",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "m1 C56 FOOWW + match stats",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-5",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "c56-h1 new base C56",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-6",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "c56-h2 (base replicate)",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-7",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "ep-c56-h1 (v3-039 calibration)",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-8",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "ep-c58-h1",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-9",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "ep-c58-h2",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-10",
-      "path": "historical-archive/progress_points.csv-fdf732a463da",
-      "locator": "c60-h1 new base C60 (SPF)",
-      "sha256": "24a2f566738efc06544309e134be58972d06de503e25c1782319567541e4e890"
-    },
-    {
-      "id": "source-11",
-      "path": "historical-archive/working_process.md-ff3c08fa4933",
-      "locator": "Lines 1859, 2005-2013, 2026, 2044 and 2094",
-      "sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b"
-    },
-    {
-      "id": "source-12",
-      "path": "historical-archive/reproduce.md-3d55d0932a8c",
-      "locator": "Pinned deployment and benchmark procedure",
-      "sha256": "fe63e398795cfc8ba3173e0e307a5faf53c4e17754d7272c518ae199d570f12d"
-    },
-    {
-      "id": "source-13",
-      "path": "historical-archive/environment.md-5547ae11304f",
-      "locator": "Recorded image, model, software and machine provenance",
-      "sha256": "9758ca68a44a49ba4de93811b3aac63ad584016a09cb742c30eefb6aff46f575"
-    },
-    {
-      "id": "source-14",
-      "path": "historical-archive/q_hc1.txt-a6525c68eb8b",
-      "locator": "Lines 4-5, WARM=2 and DUR=900 for both screen arms",
-      "sha256": "b05956beaec14a8de167c7b4ad4d407ebd4b4fc002297a998cb12cdf986e4852"
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-4.json",
+      "locator": "infx1106-tp4-nb-ep4perm-c56-r2-c56",
+      "sha256": "ebff37e7e57b52d157aeb693fca588034d6879e44e295365966198a9c1b70cfe"
     }
   ],
   "headline": {
     "metric": "AgentX total tok/s/GPU",
-    "comparison_id": "c56-to-c58-with-perm",
-    "value": 57571.8,
-    "shape": "SGLang, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+    "comparison_id": "ep4-c56",
+    "value": 56898.61766,
+    "shape": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05"
   },
   "period_utc": {
-    "start": "2026-11-10",
-    "end": "2026-11-17"
-  }
+    "start": "2026-11-14",
+    "end": "2026-11-14"
+  },
+  "parent": "muse-spark-open"
 }

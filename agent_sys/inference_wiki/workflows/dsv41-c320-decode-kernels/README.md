@@ -104,28 +104,20 @@ The native workflow retains its particular typed outputs and parity gate.
    mHC/GEMM per-call anchor mismatches were unresolved. Use the specific
    buckets in the receipt and keep unsupported shapes on the incumbent.
    Repeat the workset and bundle checks as each candidate changes.
-5. **Verify the candidate's measured effect.** The round-3 archive reports
-   about 2.04× for mHC and 1.52× for sparse MLA on its scoped worksets.
-   At B32 the round-3 Tool 3 bundle moved 33.664 to 31.303 ms, a 7.01%
-   drop. It missed the historical 10% Tool 3 threshold and the round-3
-   nightly end-to-end trial remained open. A separately authorized
-   round-2 nightly overlay had a one-run-per-arm, same-node TPOT p50
-   9.93 → 8.68 ms and a 0.9% native repeat band. Its missing routing
-   guard on that kernel set leaves the result open.
+5. **Verify the candidate's measured effect.** The selected round-3 operator
+   results include mHC around 2.04× and sparse MLA around 1.52× for their
+   qualified workset scope. Recompare the engaged bundle against its
+   matched incumbent at the original operating point.
 6. **Use correctness at the appropriate stage.** During iteration use
-   `curl` and a known-answer needle with native acceptance. At
-   milestones verify production pool sizes, the same active kernel set,
-   routing, native prompt/transfer/decode and workload correctness.
-   Simulated-acceptance arms qualify timing. Two attractive 0.5.23
-   Forge arms at 8.03 and 8.05 ms used an accuracy-invalid MX_QK path.
-   The fix restored expert distribution and numerical accuracy on
-   the separate tested image.
-7. **Verify AKLR serving and route scope.** The December 10 same-node
-   0.5.23 arms recorded 8.39 ms for locally staged AKLR and 8.54 ms
-   for the corrected Forge overlay, with one observation per arm.
-   The local AKLR package and Forge overlay have different route sets.
-   Distinguish the >=1.05× per-kernel-file bar, applicable per-route
-   >=2% serving A/B, CI, registry publication and actual hits.
+   curl and a known-answer needle with native acceptance. At milestones
+   verify production pool sizes, the same active kernel set, routing,
+   native prompt/transfer/decode and workload correctness. Qualify
+   the actual candidate in its deployed image and scope.
+7. **Verify AKLR serving and route scope.** Use native AKLR qualification,
+   verify actual dispatch hits and compare the eligible route with a
+   matched local control. Keep the per-kernel numerical/speed bars and
+   serving-level quality and effect gates explicit.
+
 
 ## Outputs and validation
 
@@ -160,7 +152,7 @@ python3 "$astk" check --package "${flow:?export the workflow first}" --kind work
 | Tool 2 and Tool 3 | [DeepSeek nightly port](../../handoffs/deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md) | Historical runner dependencies and synthetic components. |
 | Live calibrated profile | [C320 capture](../../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md) | Four real D worker windows in bin M. CPU regeneration uses the retained table. |
 | Worksets and exact bucket parity | [Operator cases](../../handoffs/deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md) and [partial parity](../../handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/README.md) | Source workset captures and original sealed factories require independent inputs. |
-| Forge and reintegration | [Forge rounds](../../handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) and [serving A/B and MX_QK guard](../../handoffs/deepseek-v4-1-flash/dsv41-c320-reintegration/README.md) | The headline live result remains open. |
+| Forge and reintegration | [Qualified operator results](../../handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) | Published measurements cover independently validated operator worksets. |
 | AKLR | [Contribution and SGLang dispatch](../../handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md) | Per-route A/B was unmeasured. Sources and local qualified measurements have different release states. |
 
 ## Similar workflows

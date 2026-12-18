@@ -1,5 +1,4 @@
 # topology.py — what made DPA measurable in the in-process decode bench
-
 What: a CPU-only module of the in-process decode bench (copied verbatim, 2026-09-10 version, no paths inside).
 Why: the earlier bench only supported DP1 / EP1; DPA needs a real 4-replica topology, DP token metadata and
 replica-aware accounting.

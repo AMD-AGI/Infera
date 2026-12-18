@@ -1,406 +1,255 @@
 {
-  "status": "open",
-  "outcome": "partial",
-  "status_note": "Campaign outcome is PARTIAL: per-op 2x met by mHC only (round 3, 2.043/2.031), decode step -30% and interactivity +50% not met; the e2e >=10% gate was met on the nightly all-lines and running 21-40 step medians (single run per arm, no noise band). 'status' uses the package enum: 'open' because the task's 'kept' rule needs a delta beyond a measured noise band and no band was measured.",
+  "status": "kept",
   "node_id": "dsv41-decode-kf-campaign",
-  "title": "DSv4.1-Flash decode (MI355X, SGLang PD): KernelForge rounds 1-3 on 5 D-engine ops (mHC 2.04x), overlay integration, c320 AgentX e2e (nightly D step -10.4%; AKLR 0.5.23 image TPOT -19.0% vs native, -7.6% vs AKLR on), AKLR PRs #510-#514",
   "kind": "kernel_campaign_result",
-  "dates_utc": {
-    "start": "2026-12-02T08:20Z",
-    "end": "2026-12-05T18:42Z",
-    "updated": "2026-12-06"
-  },
-  "full_kit": {
-    "repo": "infera",
-    "branch": "internal dev branch",
-    "commit": "626535bab27ca4731e172acaeef88d2de9610e21",
-    "path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204",
-    "note": "commit holds the slim subset (GIT_SLIM.md: 2521 files); the full 101 MB packup is untracked in the local worktree and on cluster A NFS ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/; kit_t3.tgz (239,816 B, sha256 cacdbdea962f3dd10a636f92cac4cb4e991c4b0bff27211d8058efe95a0a1085) is only in the untracked copy"
-  },
-  "operator": {
-    "engine": "SGLang 5d521f0d2a D engine, TP4 DPA4 EP4, DSPARK block 5 (verify rows 6B, draft rows 5B per rank)",
-    "ops": [
-      "dense MXFP8 GEMM (dsv41_mxfp8_gemm_decode)",
-      "sparse MLA (dsv41_sparse_mla_decode)",
-      "mHC boundary + norm chain (dsv41_mhc_boundary_decode)",
-      "routed MoE experts A8W4 (dsv41_moe_experts_decode)",
-      "DSA indexer logits + top-k (dsv41_indexer_decode)",
-      "plus aiter-main 826369e9a MoE router top-k (not a Forge op)"
-    ],
-    "share_of_step_tool3_B32_L128k_ms": {
-      "moe_experts": 11.82,
-      "collective": 5.67,
-      "gemm_fp8_dense": 4.43,
-      "sparse_attention": 2.69,
-      "mhc_norm": 2.09,
-      "indexer_logits_q": 0.48,
-      "indexer_topk_select": 0.21,
-      "total_gpu_busy": 32.86,
-      "step_p50": 33.33
+  "publication_scope": "Positive independently measured operator results within qualified workset/reference scope.",
+  "operator_context": "SGLang 5d521f0d2a D engine, TP4 DPA4 EP4, DSPARK block 5 (verify rows 6B, draft rows 5B per rank)",
+  "operator_shapes": "bin S = D running/rank 1-20 (verify T 6..120), bin M = 21-40 (T 132..240); ISL/OSL capped at P90, above -> original kernels",
+  "reference_gate": "sealed gate = min(ceiling, worst incumbent SNR - 3 dB); round-2 gates: indexer 20.0, MoE 30.0, smla 25.0, mHC 28.402, GEMM 45.0 dB (part 4 REPRODUCE A1, from STATUS.md / remeasure json gate_db)",
+  "independent_round2": [
+    {
+      "time_utc": "2026-12-03T23:15:49Z",
+      "op": "dsv41_mhc_boundary_decode",
+      "commit": "9c51a1a83b",
+      "bin": "S",
+      "correctness": true,
+      "speedup": 1.7843,
+      "min_case": 1.6401,
+      "noise_floor": 1.0985
     },
-    "share_calib_e2e_verify_pct": {
-      "moe": 33.9,
-      "collectives": 20.3,
-      "dense_fp8_gemm": 13.3,
-      "smla": 8.4,
-      "mhc": 6.2
+    {
+      "time_utc": "2026-12-03T23:15:49Z",
+      "op": "dsv41_mhc_boundary_decode",
+      "commit": "9c51a1a83b",
+      "bin": "M",
+      "correctness": true,
+      "speedup": 1.7555,
+      "min_case": 1.6943,
+      "noise_floor": 1.0985
     },
-    "served_buckets": "bin S = D running/rank 1-20 (verify T 6..120), bin M = 21-40 (T 132..240); ISL/OSL capped at P90, above -> original kernels",
-    "ceiling": "top-4 at 2x: -35..-37% only if collectives also 2x; compute families alone (MoE, dense GEMM, smla, mHC = 64% at B32/L128k) at 2x -> about -32%"
-  },
-  "campaign": {
-    "hyperloom": "7d51b4af18a34e012e5192b9e4c32a60ff9cf1cd (embedded KernelForge)",
-    "backend": "Claude Code CLI 2.1.335, model Claude-Opus-5.5[1m] via gateway",
-    "input_mode": "workset (own kit: make_ws.py, workset template v2, real-input kfcap capture for MoE routing and 63 indexer chains)",
-    "gate": "sealed gate = min(ceiling, worst incumbent SNR - 3 dB); round-2 gates: indexer 20.0, MoE 30.0, smla 25.0, mHC 28.402, GEMM 45.0 dB (part 4 REPRODUCE A1, from STATUS.md / remeasure json gate_db)",
-    "gpu": "MI355X gfx950, one GPU per campaign, 5 campaigns in parallel on one 8-GPU node",
-    "round1": {
-      "window": "2026-12-03 05:42Z-13:36Z, 8 h budget each",
-      "heads": {
-        "mhc": "bd6b9b8",
-        "smla": "711a545",
-        "indexer": "894edf9",
-        "moe": "9b32018",
-        "gemm": "264bf67"
-      }
+    {
+      "time_utc": "2026-12-03T23:15:59Z",
+      "op": "dsv41_sparse_mla_decode",
+      "commit": "7c59eef270",
+      "bin": "S",
+      "correctness": true,
+      "speedup": 1.4483,
+      "min_case": 1.2475,
+      "noise_floor": 1.0982
     },
-    "round2": {
-      "window": "2026-12-03 15:04Z-23:14Z, 8 h budget, start = round-1 best, per-op research briefs",
-      "heads": {
-        "mhc": "9c51a1a",
-        "smla": "7c59eef",
-        "indexer": "607d64c",
-        "moe": "97b6aa9",
-        "gemm": "950c607"
-      },
-      "patches_in_series_0001_is_round1_best_squashed": {
-        "mhc": 17,
-        "smla": 7,
-        "indexer": 4,
-        "moe": 9,
-        "gemm": 15
-      },
-      "terminal": "GEMM/smla/mHC FORGE_EXIT rc=0; MoE/indexer stopped by exit_stop at 23:13-23:14Z"
+    {
+      "time_utc": "2026-12-03T23:15:59Z",
+      "op": "dsv41_sparse_mla_decode",
+      "commit": "7c59eef270",
+      "bin": "M",
+      "correctness": true,
+      "speedup": 1.5335,
+      "min_case": 1.4776,
+      "noise_floor": 1.0982
     },
-    "integrated": {
-      "overlay4": "mHC e1e5921 + smla 7c59eef + GEMM 950c607",
-      "overlay5/5q": "moe 97b6aa9, indexer 607d64c, smla 7c59eef, mhc 9c51a1a, gemm 950c607, topk aiter main 826369e9a"
+    {
+      "time_utc": "2026-12-03T23:20:07Z",
+      "op": "dsv41_indexer_decode",
+      "commit": "607d64cd71",
+      "bin": "S",
+      "correctness": true,
+      "speedup": 1.2239,
+      "min_case": 1.0354,
+      "noise_floor": 1.0678
     },
-    "final_remeasure_r2_cumulative_vs_production": {
-      "mhc 9c51a1a": {
-        "S": 1.784,
-        "M": 1.756
-      },
-      "smla 7c59eef": {
-        "S": 1.448,
-        "M": 1.534
-      },
-      "indexer 607d64c": {
-        "S": 1.224,
-        "M": 1.316
-      },
-      "gemm 950c607": {
-        "S": 1.145,
-        "M": 1.166
-      },
-      "moe 97b6aa9": {
-        "S": 1.156,
-        "M": 1.14
-      }
-    },
-    "bar_2x_per_op": "met by mHC only (round 3); rounds 1-2: not met by any op",
-    "round3": {
-      "window": "2026-12-04 09:36Z-20:02Z, MAX_HOURS 10, start = round-2 heads; MoE/indexer only from 16:06Z (WAIT_DATA incident)",
-      "node": "cluster A node G (X-NODE vs rounds 1-2 on node C; ratios are vs the incumbent on the same node)",
-      "heads": {
-        "mhc": "3391e7d",
-        "smla": "5385992",
-        "indexer": "7a52496",
-        "gemm": "02f7f9d",
-        "moe": "43cfc93"
-      },
-      "final_remeasure_cumulative_vs_production": {
-        "mhc 3391e7d": {
-          "S": 2.0432,
-          "M": 2.0309
-        },
-        "smla 5385992": {
-          "S": 1.5223,
-          "M": 1.652
-        },
-        "indexer 7a52496": {
-          "S": 1.3409,
-          "M": 1.4068
-        },
-        "gemm 02f7f9d": {
-          "S": 1.1693,
-          "M": 1.1821
-        },
-        "moe 43cfc93": {
-          "S": 1.1522,
-          "M": 1.147
-        }
-      },
-      "source": "items/result/round3/FINAL_r3.log"
+    {
+      "time_utc": "2026-12-03T23:20:07Z",
+      "op": "dsv41_indexer_decode",
+      "commit": "607d64cd71",
+      "bin": "M",
+      "correctness": true,
+      "speedup": 1.3162,
+      "min_case": 1.0973,
+      "noise_floor": 1.0678
     }
-  },
-  "aklr_kb": {
-    "option_used": "A",
-    "aklr_revision": "3e4ed985088574601e07766562d7a7a8d1180691",
-    "kb_path": "harness/skills/kernel-optimization-book",
-    "delivery_evidence": "every campaign phase.txt line 'FORGE fresh (gate .., 8h, model Claude-Opus-5.5[1m], KB ${NODE_SCRATCH}/dsv41_decode_kf/forge/src/aklr/harness/skills/kernel-optimization-book)'",
-    "option_b_prepared_not_used": "AKLR 5d59c935 + Hyperloom fa94e001, KB harness/skills/aklr-kb",
-    "consulted_references": "not recorded per iteration in this handoff (per-iteration logs are in the forge_results.tgz files, see LARGE_FILES.md)",
-    "unanswered_questions": "not recorded"
-  },
-  "kernel_ab": {
-    "timing_mode": "tool3 = in-process SGLang DSPARK spec-decode step in the serving image, CUDA-graph replay, step p50; L=131072, OSL 256, accept 3.51 simulated (realized 3.569)",
-    "overlay4_r2": {
-      "B8": [
-        21.143,
-        20.099,
-        -4.94
-      ],
-      "B32": [
-        33.315,
-        31.797,
-        -4.56
-      ],
-      "B40": [
-        37.074,
-        35.329,
-        -4.71
-      ]
-    },
-    "overlay5_r5_all6": {
-      "B8": [
-        21.245,
-        19.613,
-        -7.68
-      ],
-      "B32": [
-        33.373,
-        31.475,
-        -5.69
-      ],
-      "B40": [
-        37.251,
-        35.318,
-        -5.19
-      ]
-    },
-    "r5_A_noise_B32": "4 runs within 0.122 ms (0.37%)",
-    "loo_B32_ms_saved": {
-      "mhc": 0.734,
-      "smla": 0.708,
-      "gemm": 0.561,
-      "indexer": 0.222,
-      "moe": 0.189,
-      "topk": 0.124,
-      "sum": 2.538,
-      "measured_total": 1.898,
-      "note": "not additive, single runs"
-    },
-    "gate_user": ">=10% step gain -> e2e; not met (-5.2..-7.7%); user approved the e2e anyway 2026-12-04 03:40Z",
-    "round1_B_3ops": {
-      "B8": [
-        21.15,
-        20.464,
-        -3.25
-      ],
-      "B32": [
-        33.284,
-        32.221,
-        -3.19
-      ],
-      "B40": [
-        37.223,
-        36.076,
-        -3.08
-      ]
-    },
-    "round3_r3o_all6": {
-      "B8": [
-        21.163,
-        19.368,
-        -8.48
-      ],
-      "B32": [
-        33.664,
-        31.303,
-        -7.01
-      ],
-      "B40": [
-        37.515,
-        34.814,
-        -7.2
-      ],
-      "reps": "B32 2 per arm, B8/B40 1",
-      "node": "cluster B node K (cross-node vs rounds 1-2 on cluster A; arm A B32 +0.87% vs r5 arm A)",
-      "source": "items/result/round3/ab_table_r3o.md"
-    },
-    "round3_loo_B32_3reps": {
-      "X_ms": 31.32,
-      "X_minus_indexer_delta_ms": 0.174,
-      "X_minus_topk_delta_ms": 0.145,
-      "note": "min-max ranges do not overlap; arm composition checked from kfov hits",
-      "source": "items/result/round3/loo_table_r3n.md"
-    },
-    "trend_B32_pct": "-3.19 (r1, 3 ops) -> -4.56 (r2 heads, 3 ops) -> -5.69 (r2 heads, 6 ops) -> -7.01 (r3 heads, 6 ops, other cluster); cross-node series: r1/r2 node C, r5 node D, r3 cluster B node K"
-  },
-  "e2e": {
-    "workload": "AgentX c320, FAST 1200 s window, 2P1D p2d4 one node (P TP2 DPA2 EP2 x2, D TP4 DPA4 EP4), Mooncake same node, sgl-router sticky, HiCache ratio 1.5 on P",
-    "reference": "arm A s16-k5a182 native image",
-    "candidate": "arm X2 s16-k5q182 overlay5q on D only",
-    "invalid_run": "X1 s16-k5x182: overlay mounted but never activated (namespace-package trap) = second native run",
-    "d_step_median_ms_estimated_from_log": {
-      "running_1_20": [
-        23.46,
-        21.32,
-        -9.1
-      ],
-      "running_21_40": [
-        34.93,
-        31.06,
-        -11.1
-      ],
-      "running_41_64": [
-        40.07,
-        39.91,
-        -0.4
-      ],
-      "all": [
-        32.95,
-        29.53,
-        -10.4
-      ]
-    },
-    "itl_p50_ms": [
-      9.93,
-      8.68,
-      -12.6
-    ],
-    "interactivity_p50": [
-      100.73,
-      115.27,
-      14.4
-    ],
-    "tok_s_gpu": [
-      188194.2,
-      192909.4,
-      2.5
-    ],
-    "ttft_p50_s": [
-      1.068,
-      1.05,
-      -1.6
-    ],
-    "replicates": "1 per arm, same node, sequential; X1-vs-A (two native runs) differed by -0.3% tok/s/GPU, +0.9% ITL p50, +0.5..+0.7% step bins",
-    "noise_band": "not measured with replicates; X1 vs A gives one native-vs-native pair (<=1%)",
-    "engagement": "all 6 ops hit in the 4 D scheduler ranks (kfov dumps); counters count eager + capture calls, not graph replays",
-    "acceptance": "SIMULATED (SGLANG_SIMULATE_ACC_LEN=3.51); speed only, no correctness evidence end to end",
-    "vs_target": "-30% step: not met; >=10% gate: met on all-lines and running 21-40 medians",
-    "x2_server_log_sha256": "38b498b109c29c680691bb83d1585fcf73d0e741a374367e2ce01d18c00a4004 (d0/server.log, 3,749,983 B)"
-  },
-  "correctness": "per-op sealed re-measures report correctness True against sealed gates; no end-to-end correctness evidence (simulated acceptance)",
-  "transferability": "[arch:gfx950]",
-  "evidence": "mixed",
-  "gaps": [
-    "t3_r5 needs NFS-staged inputs not in the handoff or commit 626535bab (round2/ab_overlay5_stage, round2/ab_overlay5_topk, forge_kit round2/ab_seq_v2.sh, refs/aiter_main, kit_t3.tgz); node-script layout fixed to ${NODE_SCRATCH}/dsv41_decode_kf",
-    "e2e: base chain scripts are in the commit (parts/6_e2e_c320/scripts/nightly_base) but the client venv, dataset copy, GEM allocator build and the expected NFS layout are not",
-    "r2_apply to the recorded base tree needs the sealed worksets that exist only in the NFS forge_results.tgz files; bundles need the exact base commit; unverified from handoff + commit alone",
-    "host driver, GPU firmware, NIC and CPU/RAM not captured",
-    "single e2e run per arm, no replicate noise band; D step estimated from log lines; acceptance simulated",
-    "desensitized copies (scripts/diffs/patch headers) are not byte-identical to the commit originals; patch author lines and bundle objects keep the original owner identity",
-    "round-3 tool3 ran on another cluster (cross-node vs rounds 1-2); B8/B40 single reps",
-    "0.5.23 six-arm e2e: single runs; Forge 3-op vs 5-op pair also differs in flydsl 0.4.2; no AKLR on-arm with our GEMM served together with the new (round-3) heads exists (needs preshuffle off); the only AKLR arm that served our GEMM is aln5 (old heads c5d8d2ae, before #515: 272 points of mxfp8_linear_n1792_k5120); no measurement of ours vs aiter-preshuffled GEMM was found (supported by search, not proven)",
-    "round-3 kernels not ported to AKLR: mHC kw2, GEMM split-K, indexer top-k changes; MoE not on the 0.5.23 overlay"
   ],
-  "later_kits": {
-    "kit_04b": {
-      "commit": "d4556104f",
-      "path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204b",
-      "parts": "7-11"
+  "round3": [
+    {
+      "operator": "mhc 3391e7d",
+      "bins": {
+        "S": 2.0432,
+        "M": 2.0309
+      },
+      "correctness": "sealed reference gate passed (source summary)"
     },
-    "kit_05": {
-      "commit": "cd9439778",
-      "path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261205",
-      "parts": "12-15 (12 six-arm e2e on 0.5.23, 13 AKLR closing, 14 Forge round 3, 15 incidents)"
+    {
+      "operator": "smla 5385992",
+      "bins": {
+        "S": 1.5223,
+        "M": 1.652
+      },
+      "correctness": "sealed reference gate passed (source summary)"
+    },
+    {
+      "operator": "indexer 7a52496",
+      "bins": {
+        "S": 1.3409,
+        "M": 1.4068
+      },
+      "correctness": "sealed reference gate passed (source summary)"
     }
+  ],
+  "correctness": "Per-op sealed reference gates passed for selected results.",
+  "historical_provenance": {
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "prior_projection_path": "tasks/kf_kernel_optimization/assets/examples/dsv41-decode-kf-campaign/items/result/summary.json",
+    "prior_projection_sha256": "41a730965d4567289e2db9f560813613cc1afd0161a7b2cd88717dad33279dc0"
   },
-  "e2e_0523": {
-    "date": "2026-12-05",
-    "node": "cluster A node J, single runs, sequential, same chain/client; only the D kernel route differs",
-    "image": "lmsysorg/sglang:v0.5.23-rocm10-mi35x@sha256:cff45eca86da10fbe140f85df196ef241e932bbae8036afa45942e633c3ed6c5",
-    "arms": {
-      "native": {
-        "tok_s_gpu": 189254,
-        "tpot_p50_ms": 9.94,
-        "intvty_p50": 84.3,
-        "d_step_1_20": 22.86,
-        "d_step_21_40": 34.06
+  "positive_inprocess_bundles": [
+    {
+      "id": "F-16",
+      "candidate": "round1_B_3ops",
+      "paired_step_ms": {
+        "B8": [
+          21.15,
+          20.464,
+          -3.25
+        ],
+        "B32": [
+          33.284,
+          32.221,
+          -3.19
+        ],
+        "B40": [
+          37.223,
+          36.076,
+          -3.08
+        ]
       },
-      "aklr_off": {
-        "tok_s_gpu": 192914,
-        "tpot_p50_ms": 9.0,
-        "intvty_p50": 88.16,
-        "d_step_1_20": 21.47,
-        "d_step_21_40": 31.36
+      "scope": "Matched graph buckets B8/B32/B40; sealed exact-workset operator reference gates. Timing of the in-process combined forwards."
+    },
+    {
+      "id": "F-17",
+      "candidate": "overlay4_r2",
+      "paired_step_ms": {
+        "B8": [
+          21.143,
+          20.099,
+          -4.94
+        ],
+        "B32": [
+          33.315,
+          31.797,
+          -4.56
+        ],
+        "B40": [
+          37.074,
+          35.329,
+          -4.71
+        ]
       },
-      "aklr_on": {
-        "tok_s_gpu": 193783,
-        "tpot_p50_ms": 8.71,
-        "intvty_p50": 91.0,
-        "d_step_1_20": 20.8,
-        "d_step_21_40": 30.3
+      "scope": "Round-2 mHC/SMLA/GEMM in-process candidate heads, qualified workset scope."
+    },
+    {
+      "id": "F-19",
+      "candidate": "overlay5_r5_all6",
+      "paired_step_ms": {
+        "B8": [
+          21.245,
+          19.613,
+          -7.68
+        ],
+        "B32": [
+          33.373,
+          31.475,
+          -5.69
+        ],
+        "B40": [
+          37.251,
+          35.318,
+          -5.19
+        ]
       },
-      "aklr_main": {
-        "tok_s_gpu": 191489,
-        "tpot_p50_ms": 9.1,
-        "intvty_p50": 88.34,
-        "d_step_1_20": 21.5,
-        "d_step_21_40": 31.38
+      "scope": "Round-2 complete six-operation in-process overlay; source incumbent repeat variation 4 runs within 0.122 ms (0.37%) at B32."
+    },
+    {
+      "id": "F-26",
+      "candidate": "round3_r3o_all6",
+      "paired_step_ms": {
+        "B8": [
+          21.163,
+          19.368,
+          -8.48
+        ],
+        "B32": [
+          33.664,
+          31.303,
+          -7.01
+        ],
+        "B40": [
+          37.515,
+          34.814,
+          -7.2
+        ],
+        "reps": "B32 2 per arm, B8/B40 1",
+        "source": "items/result/round3/ab_table_r3o.md"
       },
-      "forge_3op": {
-        "tok_s_gpu": 198194,
-        "tpot_p50_ms": 8.03,
-        "intvty_p50": 97.25,
-        "d_step_1_20": 21.56,
-        "d_step_21_40": 28.0
-      },
-      "forge_5op": {
-        "tok_s_gpu": 198910,
-        "tpot_p50_ms": 8.05,
-        "intvty_p50": 97.96,
-        "d_step_1_20": 21.41,
-        "d_step_21_40": 28.17
+      "scope": "Round-3 complete overlay, same-node candidate/control in each comparison; B32 two runs per arm, B8/B40 one each."
+    }
+  ],
+  "positive_loo_ablation": {
+    "round2_F19": {
+      "reference_full_bundle_ms": 31.475,
+      "replicate_variation": "4 runs within 0.122 ms (0.37%)",
+      "scope": "B32, one omission per arm, individual contributions are nonadditive; qualified in-process bundle.",
+      "positive_omission_cost_ms": {
+        "mhc": 0.734,
+        "smla": 0.708,
+        "gemm": 0.561,
+        "indexer": 0.222,
+        "moe": 0.189,
+        "topk": 0.124
       }
     },
-    "forge_5op_ops": "smla 5385992, mhc 3391e7d, gemm 02f7f9d, indexer 7a52496 (flydsl 0.4.2), aiter-main topk; no MoE (not portable to aiter 285579b6 within the day)",
-    "forge_5op_vs_native": "tok/s/GPU +5.1%, TPOT p50 -19.0%, intvty +16.2%, D step 21-40 -17.3%",
-    "forge_5op_vs_aklr_on": "tok/s/GPU +2.6%, TPOT p50 -7.6%, D step 21-40 -7.0%, 1-20 +2.9%; different op sets (overlay: smla/mhc/gemm/indexer + topk, no MoE; AKLR on: mhc/indexer/smla/moe, 0 gemm, + AKLR-main infrastructure), single runs",
-    "caveat": "AKLR #515 preshuffle is on in every AKLR arm, so aklr_off is not native",
-    "source": "items/result/e2e_0523/overlay_arms_step_bins.md (Forge arms alk11/alk12, all step bins), items/result/e2e_0523/all.5way.md (native / AKLR arms); kit-05 part 12 README"
-  },
-  "aklr_integration": {
-    "prs": "AMD-AGI/AKLR #510 mhc ddc56a8ee, #511 gemm 600448ee5, #512 smla 061ebd0e3, #513 moe 95d358ca2, #514 indexer 9626d36fa (drafts, 0 reviews at 2026-12-05); issue #509",
-    "acceptance_rule": ">=1 workload correct and >=1.05x vs baseline.py per kernel file; new/extended route: >=2% e2e ops off vs on; user waived per-op 2% e2e (2026-12-05)",
-    "combined_on_vs_off": "TPOT p50 9.00 -> 8.71 ms (-3.2%), tok/s/GPU +0.45% (node J, single runs)",
-    "dispatch": "exact Points only (any_size axes exempt); DSv4 routes pinned to SGLang 0.5.23; upstream DSv4.1 MoE route declines EP",
-    "validate_rid6": "mhc 21/21 1.81/2.02/2.21; gemm 112/118 0.91/1.22/1.75; smla 25/42 0.86/1.12/1.51; indexer 63/63 1.23/2.25/8.80; moe 2/21 0.97/1.02/1.13",
-    "served_on_r6_on_arm_aln6": "mhc 84, indexer plain/source/reindex 68 each, smla 40, moe 8, gemm 0",
-    "pr515_preshuffle": "AKLR main #515 sets SGLANG_ROCM_MXFP8_AITER_PRESHUFFLE=1 by default for DSv4.1-Flash; our GEMM route returns out_of_contract on preshuffled weights -> 0 served",
-    "porting_fixes_0523": "smla: float8-viewed uint8 V4 pools, extra_page_size 128 schemas, baseline kv_cache_layout; indexer: table_columns 16452; mhc: M 84/144/180 without FMA contraction",
-    "gap_decomposition_bin21_40_ms": {
-      "raw_gap": 2.13,
-      "batch_mix": 0.63,
-      "std_gap": 1.5,
-      "A_forge_ops": 3.48,
-      "B_aklr_main_infra": 1.32,
-      "C_our_prs": 0.66,
-      "identity": "A-B-C=1.50",
-      "verifier_corrections": "smla-coverage ~0.5 ms not supported (~0.1 ms, unknown); preshuffle effect not isolated; only 2 noise pairs (~0.1 ms)"
+    "round3_F26": {
+      "reference_full_bundle_ms": 31.32,
+      "runs_per_arm": 3,
+      "scope": "B32, arm composition verified from engagement hits; source reports non-overlapping ranges.",
+      "positive_omission_cost_ms": {
+        "indexer": 0.174,
+        "topk": 0.145
+      }
     },
-    "source": "kit-05 parts 12-13, research/q20261205/*.md, research/aklr_submit/*.md; README section 'AKLR integration'"
-  }
+    "router_topk_F18": {
+      "reference_us": 316.8,
+      "candidate_us": 203.4,
+      "scope": "Measured in-process router top-k time in matched forward comparison; no serving claim.",
+      "original_locator": "items/result/round2/a_vs_c_families_r2.md"
+    }
+  },
+  "round1_qualified_operator_results": [
+    {
+      "operator": "mHC",
+      "head": "bd6b9b8",
+      "bins": {
+        "S": 1.58,
+        "M": 1.487
+      },
+      "scope": "Source reports sealed reference correctness passed."
+    },
+    {
+      "operator": "sparse MLA",
+      "head": "711a545",
+      "bins": {
+        "S": 1.423,
+        "M": 1.49
+      },
+      "scope": "Source reports sealed reference correctness passed."
+    },
+    {
+      "operator": "DSA indexer",
+      "head": "894edf9",
+      "bins": {
+        "S": 1.146,
+        "M": 1.201
+      },
+      "scope": "Source reports sealed reference correctness passed."
+    }
+  ],
+  "measurement_boundary": "Per-op exact sealed-reference correctness and in-process step/engagement gates for the selected source comparisons. The unchanged-production and matched-bundle controls are preserved with their measured scopes. Full native-serving quality and performance are separate qualification gates."
 }

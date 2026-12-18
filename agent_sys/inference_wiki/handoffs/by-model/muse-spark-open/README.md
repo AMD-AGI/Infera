@@ -4,7 +4,10 @@
 
 - [All Muse Handoffs](../../INDEX.md#muse-spark-open)
 - [SGLang TP4/EP4 public C40 and C58 measurements](../../muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
-- [TP8 KV capacity and topology](../../muse-spark-open/pdx-muse-tp8-kv-topology/README.md)
+- [TP8 VERIFY full-attention operator improvement](../../muse-spark-open/muse-length-aware-verify-worklist/README.md)
+- [TP4 static expert-placement comparison](../../muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md)
+- [Successful calibrated capture example](../../muse-spark-open/muse-calibprof-tp4-c40-v180p3-capture/README.md)
+- [Qualified vLLM metadata change](../../muse-spark-open/muse-vllm-exthost-part2-prval/README.md)
 - [vLLM host-tier stalls](../../muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
 - [Validated Web report output](../../muse-spark-open/muse-web-report/README.md)
 

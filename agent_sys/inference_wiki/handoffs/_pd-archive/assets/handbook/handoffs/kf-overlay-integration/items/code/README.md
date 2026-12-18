@@ -1,5 +1,4 @@
 # items/code
-
 | file | what | why / how |
 |---|---|---|
 | `overlay/sitecustomize.py` | 15-line entry point placed first on `PYTHONPATH` in the decode container | execs the distribution's sitecustomize it shadows, then installs the overlay only if a switch is on |

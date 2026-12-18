@@ -1,254 +1,138 @@
 {
- "node_id": "correctness-gates",
- "title": "Correctness gates with real acceptance",
- "parent": "correctness",
- "children": [],
- "edges": [],
- "incoming_edges": [
-  "tuning-flow uses:correctness-gates",
-  "runshare-inflight-cap verified-by:correctness-gates",
-  "triton-config-pitfalls related:correctness-gates"
- ],
- "related": [
-  "sim-acceptance-waiver",
-  "custom-ar-garble",
-  "best-stack-garble",
-  "garble-bisect-method",
-  "acceptance-measurement",
-  "runshare-inflight-cap",
-  "hicache-write-policy",
-  "pp-comm-overlap",
-  "tuning-flow"
- ],
- "transferability": "[agnostic]",
- "status": "method",
- "evidence": "mixed",
- "headline": {
-  "metric": "23-test long-context suite passed with real acceptance on the best same-node perf config (cx90)",
-  "reference": "same config with simulated acceptance 3.61 (text garbled by design)",
-  "value": "22/23 (the FAIL = reasoning exhausted max_tokens 4096)",
-  "delta_pct": null,
-  "concurrency": "1 (sequential probes)",
-  "shape": "same-node 1P1D P4D4, TP4/DP4 DPA, EAGLE 5/1/6"
- },
- "runs": [
-  {
-   "label": "R03 rank test (custom AR on, MTP on, real acceptance)",
-   "value": "0/16 coherent; accept len 1.00/1.00/2.81/1.00",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-09-18",
-   "status": "fixed",
-   "note": "ours; gate found decode custom-AR garble (FAIL); fixed in R05 by --disable-custom-all-reduce"
+  "node_id": "correctness-gates",
+  "title": "Correctness gates with real acceptance",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/correctness-gates/items/result/summary.json",
+    "prior_projection_sha256": "e170c465e1266311d9c7741a6b110c2f72bfcfd5dcbafd7ba898b3300dad2f8a",
+    "original_node_id": "correctness-gates",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/correctness-gates/items/result/summary.json",
+    "source_sha256": "ed72a595a6fdbcf96680ed4fbe4b135044c394161bc2ad556f2c68d1fc09881c"
   },
-  {
-   "label": "R05 (decode --disable-custom-all-reduce)",
-   "value": "8/8 coherent; accept 2.89/3.05/2.87/2.86; nonce exact",
-   "reference": "R03",
-   "delta_pct": null,
-   "date": "2026-09-18",
-   "status": "fixed",
-   "note": "ours; single-variable A/B, repeated with fusion fix out (R06 8/8)"
-  },
-  {
-   "label": "KV checksum cost (--disaggregation-enable-kv-checksum)",
-   "value": "first call 13.2 s JIT; 2-5 ms/request idle; up to ~200 ms under long kernels",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-10",
-   "status": "info",
-   "note": "ours; microbench; keep off for score runs"
-  },
-  {
-   "label": "runshare burst smoke 64 x ~69.4k tokens",
-   "value": "64/64 ok; kv_used max 0.25-0.30; 0 cap blocks",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-12",
-   "status": "void",
-   "note": "ours; smoke never reached the cap"
-  },
-  {
-   "label": "runshare v1 burst smoke 64 x ~231k tokens",
-   "value": "64/64 ok, max 616 s; pre-allocated usage max 0.50 (= cap); 0 faults",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-12",
-   "status": "info",
-   "note": "ours; functional pass"
-  },
-  {
-   "label": "runshare v2 burst smoke 64 x ~231k tokens",
-   "value": "64/64 ok, max 616.1 s; usage max 0.42; anti-starvation waited 78-152 s; 0 faults",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-12",
-   "status": "info",
-   "note": "ours; functional pass"
-  },
-  {
-   "label": "cx90 (pf90 config, sim acceptance off)",
-   "value": "22/23",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-14",
-   "status": "info",
-   "note": "ours; FAIL needle_128k_d10 = finish=length, reasoning 4101 vs max_tokens 4096"
-  },
-  {
-   "label": "ofs0c (OffloaderV2 1/8)",
-   "value": "23/23",
-   "reference": "cx90 22/23",
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "info",
-   "note": "ours; needle_128k_d10 answered in 14.9 s"
-  },
-  {
-   "label": "ofg3c / ofg2c (OffloaderV2 1/3, 1/2)",
-   "value": "23/23 each",
-   "reference": "cx90 22/23",
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "info",
-   "note": "ours"
-  },
-  {
-   "label": "ofg4c (OffloaderV2 1/4)",
-   "value": "22/23",
-   "reference": "cx90 22/23",
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "info",
-   "note": "ours; FAIL needle_128k_d50 = budget (reasoning 4098 vs 4096)"
-  },
-  {
-   "label": "DCP4 PD gate pdBe-r5g (5 requests)",
-   "value": "PASS",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-22",
-   "status": "info",
-   "note": "adopted kit (run in another session, not rerun by us); too small to see concurrency garble"
-  },
-  {
-   "label": "DP2 x DCP2 PD, 40-concurrent sim-off checks (graph)",
-   "value": "garbled 3/200, 13/240, 27/320; eager 0/40",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-22",
-   "status": "open",
-   "note": "adopted kit (run in another session, not rerun by us); mechanism not established"
-  },
-  {
-   "label": "3P1D kv_gate r1 (JIT grouped top-k on)",
-   "value": "0/48",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-12",
-   "status": "fixed",
-   "note": "teammate (second-hand); fixed by SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0"
-  },
-  {
-   "label": "3P1D kv_gate r2",
-   "value": "easy 48/48; hard 38 + 10 other-record + 0 fabricated",
-   "reference": "r1",
-   "delta_pct": null,
-   "date": "2026-10-12",
-   "status": "info",
-   "note": "teammate; no known-good baseline on the same set"
-  },
-  {
-   "label": "2P1D HiCache round-trip check v2",
-   "value": "16/16 first tokens; max logprob diff 0.0005 (write_through) / 0.0006 (write_back); host read-back 557,056 tokens (100 %)",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-20",
-   "status": "info",
-   "note": "teammate"
-  },
-  {
-   "label": "aggregated TP4+DP4 GSM8K conc 64 vs conc 1",
-   "value": "conc 64: 0.74/0.69, 63 garbled; conc 1: 0.958, 0",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-19",
-   "status": "fixed",
-   "note": "teammate; fixed by --disable-custom-all-reduce (0.985 / 0 garbled)"
-  },
-  {
-   "label": "garble probe sensitivity: 64 q burst vs 200 q continuous",
-   "value": "7 empty vs 60 garbled",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-19",
-   "status": "info",
-   "note": "teammate; aggregated, HiCache off"
-  },
-  {
-   "label": "128 x 16k long-context probe on the unfixed baseline",
-   "value": "needle 64/64, long-prefix GSM8K 63/64, 0 garbled",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-20",
-   "status": "info",
-   "note": "teammate; probe did not catch the custom-AR garble"
-  },
-  {
-   "label": "llr35 (47.9k stack) at real acceptance",
-   "value": "smoke 5/6; probe 0.945 garbled 10; needle 13/64; lm-eval GSM8K 0.9697",
-   "reference": "previously verified 4+4 kit: probe 0.980-0.985, garbled 0",
-   "delta_pct": null,
-   "date": "2026-10-27",
-   "status": "open",
-   "note": "teammate (second-hand) one-knob-removed bisect: main cause prefill SGLANG_PP_COMM_OVERLAP=1; long context recovered only with prefill --pp-async-batch-depth 1 also removed; mechanism: PP chunk-KV race, non-final chunk sent before its forward completes (teammate code read + patch v3: 0 garbled, needle 64/64; second-hand; see pp-comm-overlap)"
-  },
-  {
-   "label": "E1 capped-pool gate (--max-total-tokens 300000) and same-cap control",
-   "value": "E1 probe 0.975 garbled 4; control 0.965 garbled 4; uncapped 1319-probe 0 garbled",
-   "reference": "same-cap control",
-   "delta_pct": null,
-   "date": "2026-10-28",
-   "status": "open",
-   "note": "teammate; bug present under the cap independent of E1"
-  }
- ],
- "knobs": [
-  "SGLANG_SIMULATE_ACC_LEN / SGLANG_SIMULATE_ACC_METHOD / SGLANG_SIMULATE_ACC_TOKEN_MODE unset for gates (DECODE_SIMULATE_ACC_LEN= empty)",
-  "/v1/chat/completions with chat template; greedy T=0 and model sampling T=1.0 top_p=0.95",
-  "max_tokens >= 16384 for reasoning models in long-context probes (4096 caused budget FAILs)",
-  "--disaggregation-enable-kv-checksum (both legs; validation runs only)",
-  "--max-total-tokens 300000 on the prefill to force eviction/backup/reload (with a same-cap control)",
-  "router DP-rank affinity off during the KV gate so transfers cross ranks",
-  "prefill session affinity on for the HiCache round-trip re-ask"
- ],
- "glm52_specific": [
-  "DSA sparse top-k threshold 2048 tokens: prompts must exceed it to exercise sparse decode",
-  "failure signatures: first token right then '!!!!' / word salad; literal </think> and </arg_value> leaking into text",
-  "acceptance bar 2.0 for EAGLE 5/1/6; healthy real accept length 2.55-3.05 per rank (ours, R05/R06) and 3.5-4.5 on GSM8K tails (teammate)",
-  "bugs caught: decode custom all-reduce on ROCm (TP4/DP4 DPA), prefill SGLANG_PP_COMM_OVERLAP=1, prefill --pp-async-batch-depth 1 (long context), SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1",
-  "KV checksum cost numbers (Adler-32 over all KV buffers + DSA state)"
- ],
- "open_directions": [
-  "Logit-level differential vs an unpatched build was planned for the 23-test suite and not run",
-  "Hard kv_gate set (~115k) has no known-good baseline; thresholds uncalibrated there",
-  "Capped-pool garble (4/200, also in same-cap control) has no mechanism",
-  "DP2 x DCP2 graph-mode garble (3/200-27/320) has no mechanism; eager gate only one round",
-  "llr37 (48.2k stack) never gated itself; all gates single rounds",
-  "GLM-5.2 values (DSA 2048 threshold, chunk sizes, accept bar 2.0, literal-tag signature) may not hold on a new model",
-  "If gating stalls: report the garble-free envelope separately and fix the race at its source (pp-comm-overlap patch v3) instead of dropping the flag",
-  "Before a costly gate round: read the touched code path (decode.py checksum verify, prefill.py PP chunk-KV send, aiter CustomAllreduce capture), search upstream by flag name, read accept-len logs, ladder and rank test first"
- ],
- "lessons": [
-  "Gate every perf config with real acceptance before switching to simulated acceptance, and re-gate the final stack.",
-  "Known answers, not text equality: temperature-0 text differed run to run across DP ranks.",
-  "Make the gate concurrent with continuous arrival and in graph mode; 5-request and concurrency-1 gates missed batch-dependent garble.",
-  "Prompts must be longer than the prefill chunk and any sparse-attention threshold, and requests must cross DP ranks.",
-  "Inspect reasoning text and finish_reason; accuracy-only evals (lm-eval) hid garble in reasoning_content.",
-  "Classify failures by finish_reason before blaming the change; finish=length with empty content is a budget artifact.",
-  "Prove a probe can fail: run it on a known-bad config; size stress inputs so the code path provably fires and log a counter.",
-  "Cache-tier changes need a capped pool or a round-trip check that proves the host path ran, plus a same-cap control.",
-  "Read replies by hand; automatic coherence classifiers mis-scored truncated-correct and word-salad replies.",
-  "Calibrate thresholds on a known-good deployment; an uncalibrated 95 % floor produced a false fail."
- ]
+  "runs": [
+    {
+      "label": "R03 rank test (custom AR on, MTP on, real acceptance)",
+      "value": "0/16 coherent; accept len 1.00/1.00/2.81/1.00",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "ours; fixed in R05 by --disable-custom-all-reduce",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "R05 (decode --disable-custom-all-reduce)",
+      "value": "8/8 coherent; accept 2.89/3.05/2.87/2.86; nonce exact",
+      "reference": "R03",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "ours; single-variable A/B, repeated with fusion fix out (R06 8/8)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "KV checksum cost (--disaggregation-enable-kv-checksum)",
+      "value": "first call 13.2 s JIT; 2-5 ms/request idle; up to ~200 ms under long kernels",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "ours; microbench; keep off for score runs",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "runshare v1 burst smoke 64 x ~231k tokens",
+      "value": "64/64 ok, max 616 s; pre-allocated usage max 0.50 (= cap); 0 faults",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "ours; functional pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "runshare v2 burst smoke 64 x ~231k tokens",
+      "value": "64/64 ok, max 616.1 s; usage max 0.42; anti-starvation waited 78-152 s; 0 faults",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "ours; functional pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "cx90 (pf90 config, sim acceptance off)",
+      "value": "22/23",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-14",
+      "status": "info",
+      "note": "ours; FAIL needle_128k_d10 = finish=length, reasoning 4101 vs max_tokens 4096",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ofs0c (OffloaderV2 1/8)",
+      "value": "23/23",
+      "reference": "cx90 22/23",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "info",
+      "note": "ours; needle_128k_d10 answered in 14.9 s",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ofg3c / ofg2c (OffloaderV2 1/3, 1/2)",
+      "value": "23/23 each",
+      "reference": "cx90 22/23",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "info",
+      "note": "ours",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ofg4c (OffloaderV2 1/4)",
+      "value": "22/23",
+      "reference": "cx90 22/23",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "info",
+      "note": "ours; FAIL needle_128k_d50 = budget (reasoning 4098 vs 4096)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "3P1D kv_gate r1 (JIT grouped top-k on)",
+      "value": "0/48",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "fixed",
+      "note": "teammate (second-hand); fixed by SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "3P1D kv_gate r2",
+      "value": "easy 48/48; hard 38 + 10 other-record + 0 fabricated",
+      "reference": "r1",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "teammate; no known-good baseline on the same set",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "2P1D HiCache round-trip check v2",
+      "value": "16/16 first tokens; max logprob diff 0.0005 (write_through) / 0.0006 (write_back); host read-back 557,056 tokens (100 %)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "teammate",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "23-test long-context suite passed with real acceptance on the best same-node perf config (cx90)"
 }

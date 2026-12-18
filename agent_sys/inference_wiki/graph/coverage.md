@@ -4,22 +4,21 @@ Generated from the published relationship records and source-disposition ledgers
 
 | Record | Count |
 | --- | ---: |
-| Canonical Handoffs | 138 |
+| Canonical Handoffs | 101 |
 | Native Tasks | 10 |
 | Tool Tasks | 6 |
 | Workflows | 2 |
-| Cause/solution relationships | 267 |
-| Distinct causes | 102 |
-| Individual experience ratings | 489 |
-| Relationships marked `unverified_by_experiment` | 36 |
+| Cause/solution relationships | 103 |
+| Distinct causes | 58 |
+| Individual admitted positive experience ratings | 137 |
 
 ## Model context
 
 | Model tag | Relationships | Rated experiences |
 | --- | ---: | ---: |
-| `model:deepseek-v4-1-flash` | 87 | 141 |
-| `model:glm-5-2` | 185 | 312 |
-| `model:muse-spark-open` | 24 | 36 |
+| `model:deepseek-v4-1-flash` | 31 | 49 |
+| `model:glm-5-2` | 60 | 72 |
+| `model:muse-spark-open` | 16 | 16 |
 
 A relationship or experience can cover multiple model contexts. The per-model counts can therefore overlap. Each score refers to one recorded practice.
 
@@ -27,8 +26,10 @@ A relationship or experience can cover multiple model contexts. The per-model co
 
 | Ledger | Records | Connected to routes | Diagnostic or supporting observations | Duplicate evidence | Held |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [legacy-corpus](source-coverage/legacy-corpus.json) | 381 | 259 | 70 | 52 | 0 |
-| [new-reviews](source-coverage/new-reviews.json) | 861 | 320 | 496 | 42 | 3 |
-| [previously-held](source-coverage/previously-held.json) | 7 | 0 | 4 | 1 | 2 |
+| [legacy-corpus](source-coverage/legacy-corpus.json) | 51 | 51 | 0 | 0 | 0 |
+| [muse-accepted-runs](source-coverage/muse-accepted-runs.json) | 21 | 0 | 21 | 0 | 0 |
+| [muse-qualified-original](source-coverage/muse-qualified-original.json) | 18 | 16 | 2 | 0 | 0 |
+| [new-reviews](source-coverage/new-reviews.json) | 66 | 66 | 0 | 0 | 0 |
+| [qualified-operator-evidence](source-coverage/qualified-operator-evidence.json) | 5 | 5 | 0 | 0 | 0 |
 
-Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance, publication boundaries and adoption decisions. The original record locators remain available in each ledger.
+Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance and adoption decisions. The [release exclusion table](../review/excluded-optimizations.zh-CN.md) records the omitted optimization and experiment identities and disposition reasons.

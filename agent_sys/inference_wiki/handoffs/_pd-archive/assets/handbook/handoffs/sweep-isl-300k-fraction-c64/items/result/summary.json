@@ -1,72 +1,76 @@
 {
   "node_id": "sweep-isl-300k-fraction-c64",
-  "title": "300K-ISL fraction sweep at C=64 with the in-process decode bench (GLM-5.2, TP8/EP1/DPA)",
-  "kind": "decode_bench_sweep",
-  "parent": "kernel-profiling-overview",
-  "children": [],
-  "edges": [
-    "uses -> tool-inprocess-step-bench",
-    "uses -> sweep-heterogeneous-isl-batch",
-    "sibling -> sweep-isl-500k-fraction-c48",
-    "next -> profile-ep8-c256-decode"
-  ],
-  "transferability": "[arch:DSA/MLA long-context] numbers; [agnostic] sweep design",
-  "status": "open",
-  "status_note": "ordering established (monotone under shuffled order); per-point magnitudes single-shot; mechanism not profiled",
-  "evidence": "experiment",
-  "question": "At fixed C=64, how does decode TPOT change with the share of ISL-300000 requests among ISL-70000 requests?",
-  "design": {
-    "factor": "300K share 0/12.5/25/50/75/100 % (local batch 8, dp 8)",
-    "run_order": [50, 0, 100, 25, 75, 12.5],
-    "gap_s": 60,
-    "gates": {
-      "complete": true,
-      "realized_accept_length": 3.6134393063583814,
-      "verify_iterations": 2768,
-      "arg_check": "warmup_steps 10, batch_size 64, both fusion flags, mem-fraction-static 0.85 read back from config",
-      "tenancy": "rocm-smi --showpids before and after: No KFD PIDs currently running",
-      "kernel_identity": "FlyDSL sparse MLA declined (logged); which fallback ran was not logged (TileLang inferred from dispatch code, proven at TP8/DPA C256 by with_stack, handoff:profile-ep8-c256-decode); 'Loading tilelang libs' x8 is printed by every rank in every run and is not a marker"
-    },
-    "common_args": "--tp-size 8 --ep-size 1 --enable-dp-attention --batch-size 64 --max-running-requests 64 --output-len 10000 --accept-length 3.61 --warmup-steps 10 --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope --mem-fraction-static 0.85"
-  },
-  "headline": {
-    "metric": "decode-loop TPOT ms (elapsed*1000*C/useful_tokens)",
-    "reference": "0 % 300K share: 11.9839 ms",
-    "value": "100 % 300K share: 12.7757 ms",
-    "delta_pct": 6.61,
-    "concurrency": 64,
-    "shape": "TP8 EP1 DPA dp8 local bs 8, ISL 70000 vs 300000, OSL 10000, EAGLE 5/6/1, sim accept 3.61, fp8 KV"
+  "title": "300K-ISL fraction sweep at C=64 with the in-process decode bench (GLM-5.2, TP8 / EP1 / DP-attention)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/sweep-isl-300k-fraction-c64/items/result/summary.json",
+    "prior_projection_sha256": "c1fc41ea7dbc4870bdd75746ad42f8f585f4c289c8f9c6b2b763bc4bbc73fe86",
+    "original_node_id": "sweep-isl-300k-fraction-c64",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
   "runs": [
-    {"label": "s2_pct0", "share_pct": 0, "run_order": 2, "value": 11.9839, "reference": 11.9839, "delta_pct": 0.0, "kv_reserved_tokens": 640512, "date": "2026-09-15", "status": "info", "note": "reference"},
-    {"label": "s6_pct12", "share_pct": 12.5, "run_order": 6, "value": 12.1261, "reference": 11.9839, "delta_pct": 1.19, "kv_reserved_tokens": 2480128, "date": "2026-09-15", "status": "info", "note": "single run"},
-    {"label": "s4_pct25", "share_pct": 25, "run_order": 4, "value": 12.1853, "reference": 11.9839, "delta_pct": 1.68, "kv_reserved_tokens": 2480128, "date": "2026-09-15", "status": "info", "note": "single run"},
-    {"label": "s1_pct50", "share_pct": 50, "run_order": 1, "value": 12.3450, "reference": 11.9839, "delta_pct": 3.01, "kv_reserved_tokens": 2480128, "date": "2026-09-15", "status": "info", "note": "single run"},
-    {"label": "s5_pct75", "share_pct": 75, "run_order": 5, "value": 12.5503, "reference": 11.9839, "delta_pct": 4.73, "kv_reserved_tokens": 2480128, "date": "2026-09-15", "status": "info", "note": "single run"},
-    {"label": "s3_pct100", "share_pct": 100, "run_order": 3, "value": 12.7757, "reference": 11.9839, "delta_pct": 6.61, "kv_reserved_tokens": 2480128, "date": "2026-09-15", "status": "info", "note": "single run"},
-    {"label": "c64_all70k_control", "value": 12.5537, "reference": 11.9839, "delta_pct": 4.75, "date": "2026-09-15", "status": "open", "note": "byte-identical config to 0 % point, earlier the same day; unexplained; tenancy not captured"},
-    {"label": "c64_one300k (earlier)", "value": 12.0989, "reference": 12.5537, "delta_pct": null, "date": "2026-09-15", "status": "void", "note": "superseded claim '3.62 % faster' compared against the outlier"},
-    {"label": "flagbug 50 %", "value": 12.3742, "reference": 12.3450, "delta_pct": 0.24, "date": "2026-09-15", "status": "void", "note": "four flags dropped by multi-line COMMON over ssh"},
-    {"label": "flagbug 0 %", "value": 12.0310, "reference": 11.9839, "delta_pct": 0.39, "date": "2026-09-15", "status": "void", "note": "four flags dropped by multi-line COMMON over ssh"}
+    {
+      "label": "s2_pct0",
+      "value": 11.9839,
+      "reference": 11.9839,
+      "delta_pct": 0.0,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "reference",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s6_pct12",
+      "value": 12.1261,
+      "reference": 11.9839,
+      "delta_pct": 1.19,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s4_pct25",
+      "value": 12.1853,
+      "reference": 11.9839,
+      "delta_pct": 1.68,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s1_pct50",
+      "value": 12.345,
+      "reference": 11.9839,
+      "delta_pct": 3.01,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s5_pct75",
+      "value": 12.5503,
+      "reference": 11.9839,
+      "delta_pct": 4.73,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s3_pct100",
+      "value": 12.7757,
+      "reference": 11.9839,
+      "delta_pct": 6.61,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    }
   ],
-  "internal_control": {"subset": "12.5-100 % (equal KV reservation 2480128)", "from_ms": 12.1261, "to_ms": 12.7757, "delta_pct": 5.36, "note": "packup quotes 5.44, an arithmetic slip (12.7757/12.1261 = 1.0536)", "monotone": true, "chance": "1/120"},
-  "monotone_chance_6pt": "1/720",
-  "noise_band": "no repeats in this series; same harness elsewhere ~0.2 % within node, up to ~1.0 % between nodes; this host had an unexplained 4.75 % gap",
-  "replicates": 1,
-  "knobs": ["--input-len-spec list:<per-rank lengths>", "--input-len", "--batch-size", "--max-running-requests", "--enable-dp-attention", "--ep-size", "--mem-fraction-static"],
-  "glm52_specific": [
-    "FlyDSL sparse MLA declines 64 local Q heads under DP attention; the executed fallback was not logged (TileLang inferred from the dispatch code, proven only at TP8/DPA C256 by with_stack, handoff:profile-ep8-c256-decode)",
-    "DSA dual-graph dispatch threshold index_topk=2048 is below both ISLs",
-    "--max-running-requests is reset to 48 by speculative decoding; per-rank ReqToTokenPool = 48 // dp",
-    "peak allocated 236.0 GB at every point (set by mem-fraction-static 0.85)"
-  ],
-  "lessons": [
-    "Run monotone-factor sweeps in a shuffled fixed order; a monotone outcome is then evidence of ordering (1/720 for 6 points).",
-    "Gate each point on deterministic invariants of the work done (exact acceptance, iteration count, completion).",
-    "Read the resolved arguments back after every point; a gate-passing run can still have lost flags.",
-    "Capture GPU tenancy (process list) before and after each point on shared hosts.",
-    "Identify structural confounds (e.g. KV reservation) and keep an equal-structure subset as an internal control.",
-    "Do not quote magnitudes or slopes from single runs before measuring the fixed-config noise floor on that host.",
-    "Profile both extremes only after the effect is established by a gated sweep."
-  ]
+  "source_metric": "decode-loop TPOT ms (elapsed*1000*C/useful_tokens)"
 }

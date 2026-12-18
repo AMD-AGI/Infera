@@ -1,5 +1,4 @@
 # items/code — what each file is, why it matters, how to use it
-
 | file | what | why | how |
 |---|---|---|---|
 | `task/program.md` | KF program for the MoE task: objective, shapes, production call path with file:line, kernel breakdown, pristine baseline vs anchors, oracle adaptations, modification rules, env notes | the agent's only description of the problem; the quality of this file bounded what KF could find | adapt section by section for a new MoE; keep "what is NOT taken and why" and the oracle evidence |

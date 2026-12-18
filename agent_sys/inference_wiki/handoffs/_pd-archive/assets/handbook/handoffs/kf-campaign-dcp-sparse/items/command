@@ -73,31 +73,3 @@ docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video -e HIP_VIS
     python3 /kf/scripts/dcp_sparse_allrows.py                                                    # prod vs KF per row count'
 # (dcp_sparse_allrows.py: imports driver + graph_harness, loads kf_cand.py, times both entry points under graph replay
 #  for rows in 1 2 4 8 12 16 24 32 40 48 64 80 96 144 192 240 288 384 480 576 and prints "rows N: prod X ms kf Y ms xR")
-
-# --- 4. e2e A/B: ONE variable = overlay mount + switch on the decode leg only ------------------------------------
-# reference arm: unchanged decode command. KF arm: add to the decode container
-#   -v ${KIT_DIR}/overlay:/kf_overlay:ro -e PYTHONPATH=/kf_overlay -e INFERA_KERNEL_DCP_SPARSE=1 [-e INFERA_KERNEL_CHECK=1]
-# decode leg as run (DCP4, DP1):
-#   python3 -m sglang.launch_server --model-path ${MODEL_DIR} --disaggregation-mode decode \
-#     --tp-size 4 --ep-size 4 --dcp-size 4 --dsa-decode-backend triton --kv-cache-dtype fp8_e4m3 \
-#     --mem-fraction-static 0.88 --max-running-requests 96 --cuda-graph-max-bs-decode 96 \
-#     --cuda-graph-bs-decode 1 2 4 8 12 16 24 32 40 48 64 80 96 \
-#     --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 \
-#     --json-model-override-args '{"index_share_for_mtp_iteration":true}' ...
-#   env: SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1 SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1 SGLANG_SIMULATE_ACC_LEN=3.61
-# dryrun both arms and diff the tokens: the diff must be exactly the mount + PYTHONPATH + switch.
-# Run both arms on the SAME node (kdg1 ran on another node than its base and could not be separated from node spread),
-# AgentX C56, A1 fresh + A2 warm; replicate if the expected gain is near the spread.
-
-# --- 5. engagement read-out (decode log of the KF arm) ---------------------------------------------------------
-DLOG=${DLOG:-decode-0.log}
-grep -a -o "\[kf-overlay\] pid=[0-9]* dcp_sparse rows=[0-9]*[^>]*-> [A-Za-z]*" "$DLOG" \
-  | sed 's/pid=[0-9]* //; s/ heads=.*->/ ->/' | sort | uniq -c       # "-> KF" for every row count; the KF wide path
-                                                                      # itself runs only for rows >= 128 (code gate)
-grep -a "CHECK dcp_sparse" "$DLOG" | head                            # warm-up (dummy-input) comparison, weak evidence
-grep -a "RAISED\|PATCH FAILED" "$DLOG" || echo "no fallback events"
-
-# --- 6. (recommended next, not done for this kernel) real-input replay -------------------------------------------
-# capture real (q, indices, lengths) of the DCP sparse call from a live decode with the overlay's capture hook
-# (the indexer variant was INFERA_KERNEL_DUMP_DCP_IDX=<dir> + --disable-cuda-graph, because Python hooks do not run
-# under graph replay), then time prod vs KF per captured call and compare outputs/LSE per row.

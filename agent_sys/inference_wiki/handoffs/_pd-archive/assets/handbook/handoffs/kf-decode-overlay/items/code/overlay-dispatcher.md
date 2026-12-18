@@ -9,7 +9,6 @@
   `Gfx950FusedIndexer` in `sglang.kernels.ops.attention.dsa.hip_gfx950.fused_decode` (upstream moved it to
   `sglang.srt.layers.attention.dsa.gfx950_fused_indexer` in 693d333), plus a guard so the class is patched once when
   both layouts exist.
-
 ## Why
 - No SGLang source edits and no image rebuild: one read-only mount + `PYTHONPATH` + env switches on the decode leg,
   each kernel independently switchable for one-variable A/B runs.
@@ -17,7 +16,6 @@
   forward-mode gate exists because a non-verify call faulted the GPU.
 - The guard and the `PATCH FAILED` path keep the server up if a candidate or a patch breaks; the per-shape log lines
   are the only proof a kernel ran.
-
 ## How (for a new model)
 1. Write one patch function per hot op, wrapping the exact symbol the caller looks up at call time (module attribute
    vs class method; a `from x import f` binding taken before the patch is not affected).

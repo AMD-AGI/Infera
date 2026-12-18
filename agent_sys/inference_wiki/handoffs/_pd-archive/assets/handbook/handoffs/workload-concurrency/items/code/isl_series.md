@@ -1,5 +1,4 @@
 # isl_series.py - time-bucketed ISL / OSL of the scored (profiling) requests
-
 What: reads AIPerf's per-request export (`profile_export.jsonl` of an AgentX run), keeps records with
 `metadata.benchmark_phase == "profiling"`, buckets them by request start (default 10 min) and prints count, mean ISL,
 p90 ISL, mean output tokens and the sum of ISL started per bucket.

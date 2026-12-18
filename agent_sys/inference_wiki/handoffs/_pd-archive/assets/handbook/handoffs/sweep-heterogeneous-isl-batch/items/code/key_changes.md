@@ -1,5 +1,4 @@
 # Heterogeneous-ISL support in the in-process decode bench: the code that IS the change
-
 What: the minimal set of edits that let the in-process decode bench (handoff:tool-inprocess-step-bench,
 `bench/profile_decode.py` + `bench/topology.py` + `bench/batch_state.py` + `scripts/verify_point.py`)
 decode a batch whose requests have different input lengths. Bench commit bce29162; footprint per the
@@ -15,18 +14,7 @@ bench's own bookkeeping assumed a uniform batch.
 
 File names below drop the bench's personal result-file suffix: `config_<suffix>.json`,
 `result_<suffix>.json`.
-
-## 1. The assertion that rejected a ragged batch (topology.py, before)
-
-```python
-valid = valid and len(set(accept_lens)) == 1 and len(set(previous_lens)) == 1
-```
-
-Two clauses that look symmetric and are not. The `accept_lens` half is true by upstream construction
-(F2) and is KEPT. Only the `previous_lens` half is removed.
-
 ## 2. Cross-rank progress signature (topology.py, after)
-
 ```python
 _DIGEST_MOD = (1 << 61) - 1
 
@@ -65,9 +53,7 @@ def rank_progress_signature(iteration, previous_lens, accept_lens, new_lens, fin
   batch each request finishes at `isl_i + output_len`, hence `final_lens` (a list).
 - `aggregate_rank_summaries` equality tuple: `"input_len"` replaced by `"input_lens"` and
   `"input_len_uniform"` added (stronger equality, same check).
-
 ## 3. Worker progress check (batch_state.py) - UNCHANGED (F4)
-
 ```python
 def validate_worker_progress(previous_lens, accept_lens, new_lens):
     if not (len(previous_lens) == len(accept_lens) == len(new_lens)):
@@ -80,9 +66,7 @@ def validate_worker_progress(previous_lens, accept_lens, new_lens):
 Called every measured iteration with `accounting.seq_lens` (bookkeeping = `input_lens + emitted`) and
 `result.new_seq_lens.cpu().tolist()` (the worker's actual lengths read off the GPU). It was already
 elementwise, so it reconciles a ragged batch per request with no change.
-
 ## 4. Accounting (batch_state.py) - the only change in that file
-
 ```python
 @dataclass
 class DecodeAccounting:
@@ -106,13 +90,14 @@ run", and any single number (mean, max, first) would be a false statement in the
 
 `required_token_capacity(batch_size, input_len, output_len, page_size, reserve)` stays scalar
 (`batch_size * ceil_page(input_len + output_len + reserve)`); the caller passes `max(input_lens)` (F3).
-
 ## 5. Allocation and bootstrap (profile_decode.py)
-
 ```python
 # Allocation is uniform-max on purpose. prepare_for_extend() below runs before the
+
 # per-request truncation, so every row is sized for the longest request and shorter ones
+
 # simply over-reserve. Consequence worth knowing: a mixed batch costs the same KV as an
+
 # all-max batch, so heterogeneity buys capacity headroom nowhere.
 max_input_len = max(args.input_lens)
 num_tokens = required_token_capacity(local_batch_size, max_input_len, args.output_len, page_size, reserve)
@@ -133,9 +118,7 @@ index `req_to_token[req_pool_indices, columns]` instead of one shared column.
 `run_rank`: `final_lens = [length + args.output_len for length in args.input_lens]` passed at both
 `check_rank_progress` call sites (warm-up and measured); the progress log prints
 `context_min=... context_max=...` instead of `seq_lens[0]`.
-
 ## 6. Resolve once in the parent
-
 ```python
 def resolve_input_lens(args):
     """Resolve the ISL spec ONCE in the parent, then ship the vector to every rank."""
@@ -153,9 +136,7 @@ def resolve_input_lens(args):
 Runs before `mp.spawn`; the list is pickled to all ranks, so rank agreement holds by construction, and a
 malformed spec fails in about a second instead of after model load + graph capture. `--input-len` and
 `--input-len-spec` together -> `Pass either --input-len or --input-len-spec, not both`.
-
 ## 7. Result-file and gate changes
-
 - `config_<suffix>.json` gains `input_len_spec_resolved` (= `describe()`) and `input_lens_realized` only
   when a spec was given, so a uniform run stays byte-compatible with older result files.
 - `compare_server.py` (server-equivalence check) builds `seq_lens` from the scalar and now rejects
@@ -163,9 +144,7 @@ malformed spec fails in about a second instead of after model load + graph captu
 - `verify_point.py`: `--expect-heterogeneous` (requires `input_len_uniform == False` and
   `len(input_lens) == C`), `--expect-output-len`, and `--expect-accept` (was a module constant tied to
   OSL 10000; `realized_accept_length` depends on the iteration count, not on `--accept-length` alone).
-
 ## 8. Tests (CPU only)
-
 `python3 -m pytest tests -q` -> `60 passed, 40 subtests passed` (26 before the change). Cases that matter:
 heterogeneous-but-identical ranks PASS; one rank differing in a NON-ZERO position FAILS (what the old
 element-0 check missed); same multiset in a different order FAILS; non-uniform `accept_lens` still FAILS;

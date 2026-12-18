@@ -1,70 +1,26 @@
 {
   "node_id": "profile-pr51-50-54-c256",
-  "title": "Kernel profile: TP8/EP1/DPA C=256 decode with candidate kernel PRs #51/#50/#54 - backend gate, ceiling, deltas",
-  "kind": "kernel_profile",
-  "parent": "kernel-profiling-overview",
-  "children": [],
-  "edges": ["compares -> profile-ep8-c256-decode", "uses -> tool-inprocess-step-bench", "related -> sweep-tp8-ep8-vs-ep1"],
-  "transferability": "[agnostic] method (backend gate, ceiling, ABBA); [arch:DSA/MLA+DPA] shape facts",
-  "status": "method",
-  "evidence": "experiment",
-  "date": "2026-09-15",
-  "operating_point": {
-    "model": "GLM-5.2-MXFP4",
-    "tp": 8, "ep": 1, "dp_attention": 8, "moe_a2a_backend": "none",
-    "concurrency": 256, "local_batch_per_rank": 32,
-    "isl": 70000, "osl": 10000, "accept_length_simulated": 3.61,
-    "eagle": "5 steps / 6 draft tokens / topk 1", "kv_cache_dtype": "fp8_e4m3",
-    "cuda_graph": "on", "mem_fraction_static": 0.85
-  },
-  "tool": "in-process decode bench (profile_decode.py) + torch.profiler window (rank 0, iters 1384-1394) + DeviceTimer per runner",
-  "headline": {
-    "metric": "TPOT (effective_token_latency_ms_per_user)",
-    "reference": "PR #51 PTPC=0 arm mean 25.7468 ms",
-    "value": 25.5004,
-    "delta_pct": -0.96,
-    "concurrency": 256,
-    "shape": "TP8 EP1 DPA8, ISL 70000 OSL 10000"
+  "title": "Kernel profile: TP8 / EP1 / DP-attention / C=256 decode with three candidate kernel PRs (#51, #50, #54) — backend gate, ceiling, deltas",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/profile-pr51-50-54-c256/items/result/summary.json",
+    "prior_projection_sha256": "c56f89cdc1ddd0944938765ad4cc0ee738970c7822bd264ccfeb54f19c687ecd",
+    "original_node_id": "profile-pr51-50-54-c256",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
   "runs": [
-    {"label": "PR #51 PTPC=1 vs 0 (ABBA n=3/arm)", "value": 25.5004, "reference": 25.7468, "delta_pct": -0.957, "date": "2026-09-15", "status": "kept", "note": "95 % CI [0.49 %, 1.43 %] Welch; activation proven both sides"},
-    {"label": "PR #50 triton sparse MLA (p3, single run)", "value": 25.4002, "reference": 25.5004, "delta_pct": -0.39, "date": "2026-09-15", "status": "rejected", "note": "ceiling 0.31 % of device-kernel time; measured delta exceeds ceiling -> noise"},
-    {"label": "PR #54 AITER ASM MLA decode (b1)", "value": null, "reference": null, "delta_pct": null, "date": "2026-09-15", "status": "void", "note": "abort on 8 ranks at 172 s, get_heuristic_kernel_mla q bf16 kv fp8 gqa 64"},
-    {"label": "p0 node control vs published point", "value": 25.7508, "reference": 25.674, "delta_pct": 0.30, "date": "2026-09-15", "status": "info", "note": "single runs; below resolution"}
+    {
+      "label": "PR #51 PTPC=1 vs 0 (ABBA n=3/arm)",
+      "value": 25.5004,
+      "reference": 25.7468,
+      "delta_pct": -0.957,
+      "date": "2026-09-15",
+      "status": "kept",
+      "note": "95 % CI [0.49 %, 1.43 %] Welch; activation proven both sides",
+      "role": "diagnostic-observation"
+    }
   ],
-  "profile": {
-    "run": "p5 (flydsl requested, TileLang ran, PTPC=1), graph ON, rank 0, 10 iterations",
-    "device_kernel_total_ms": 883.282,
-    "top": [
-      {"kernel": "main_kernel (TileLang sparse MLA)", "calls": 1580, "ms": 222.432, "pct": 25.18},
-      {"kernel": "aiter::cross_device_reduce_2stage<bf16,8>", "calls": 1600, "ms": 146.945, "pct": 16.64},
-      {"kernel": "mfma_moe1_..._fp4q_sort_async_xcd4", "calls": 750, "ms": 72.208, "pct": 8.17},
-      {"kernel": "gemm2_a4w4_port_..._persist_cu256", "calls": 750, "ms": 62.057, "pct": 7.03},
-      {"kernel": "_gluon_deepgemm_fp8_paged_mqa_logits_preshuffle", "calls": 220, "ms": 57.867, "pct": 6.55},
-      {"kernel": "hgemm_bf16_128x192x64x3_SPK4", "calls": 790, "ms": 52.44, "pct": 5.94},
-      {"kernel": "_fused_fp8_bmm_rope_cat_and_cache_mla_kernel", "calls": 780, "ms": 37.721, "pct": 4.27},
-      {"kernel": "moe_reduction_kernel_0", "calls": 750, "ms": 20.847, "pct": 2.36},
-      {"kernel": "aiter::allgather_vec<bf16,8>", "calls": 20, "ms": 20.546, "pct": 2.33},
-      {"kernel": "hgemm_bf16_128x128x64x5_SPK1", "calls": 790, "ms": 20.502, "pct": 2.32}
-    ],
-    "phase_share_device_timer": {"target_verify": 0.9116, "eagle_draft": 0.0495, "eagle_draft_extend": 0.0390},
-    "communication_share_top10_pct": 18.97,
-    "invisible": "draft-decode graph kernels under graph ON (main_kernel 1580 graph ON vs 1660 graph OFF)",
-    "is_performance_measurement": false
-  },
-  "ceiling_pr50": {"reachable_ms": 2.745, "device_kernel_total_ms": 880.316, "ceiling_pct": 0.31, "note": "EP8 graph-OFF numerator, EP1 denominator; one significant digit"},
-  "knobs": ["SGLANG_GLM_NEXTN_MOE_PTPC=1", "--dsa-decode-backend {flydsl,triton,aiter}", "--dsa-prefill-backend (same value)", "--profile --profile-start-step 1384 --profile-num-steps 10 --profile-ranks 0", "--max-running-requests 256"],
-  "glm52_specific": [
-    "64 q heads per rank under DPA (attn_tp_size = 8 // 8 // 1 = 1)",
-    "verify T = 32 x 6 = 192 tokens per rank",
-    "main_kernel = two TileLang launches per DSA layer (partial ~263 us + combine ~12 us)",
-    "draft phases are 8.85 % of the DeviceTimer decode window at EP1 (wall share of graph replays)"
-  ],
-  "lessons": [
-    "Prove the backend that ran from run output (log line or kernel-count change); keep NO EVIDENCE distinct from PROVEN OTHER.",
-    "Compute the reachable ceiling from a profile before reading a sub-1 % delta; an effect larger than its ceiling is noise.",
-    "Interleave A/B arms (ABBA) with repeats when within-run drift is the size of the effect; quote the wider CI.",
-    "A profiled run is not a performance measurement; graph-ON traces can miss whole graphs.",
-    "One shape can produce three failure modes (silent fallback, logged fallback, abort); read the dispatch gate first."
-  ]
+  "source_metric": "TPOT (effective_token_latency_ms_per_user)"
 }

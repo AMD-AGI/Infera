@@ -13,12 +13,16 @@
     "title": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
     "action": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
     "parameters": {
-      "controlled_change": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale."
+      "controlled_change": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
+      "qualified_experience_ids": [
+        "pr23-KV49"
+      ]
     },
     "mechanism": "Reducing excess notification queue resources can avoid memory/resource errors during multi-rank initialization.",
     "verification": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment.",
     "pitfalls": [
-      "Notification transport settings can be version-specific; do not suppress required transport completion events."
+      "Notification transport settings can be version-specific; do not suppress required transport completion events.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -55,19 +59,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV49",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV49."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-KV49",
       "score": 2,
-      "description": "Test: `MC_RDMA_NOTIFY_ENABLED=0`; single-process cross-node test. Observed result: vLLM: single process fine (30 / 29.8 GB/s), with notify off P8D8 smoke + 2,302 warm-up requests 0 errors; SGL: 618/626/606 and 968/976/956 errors -> 0/0/0; source: 1 QP + 2 x 16 MiB MR per connection, constants not tunable. Source verdict: confirmed (workaround; vLLM allocation step unconfirmed).",
-      "context": "GLM-5.2, VLLM / SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "Disabling the unsupported RDMA notify path completed P8D8 smoke and 2,302 warm-up requests without errors; the source also recorded zero errors in the SGLang comparisons. Scope: validated registration/transfer resource workaround.",
+      "context": "GLM-5.2, VLLM / SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-KV49",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV49."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

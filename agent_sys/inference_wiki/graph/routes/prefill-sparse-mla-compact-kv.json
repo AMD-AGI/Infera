@@ -15,12 +15,16 @@
     "title": "Evaluate compact or ragged KV views for prefill sparse MLA.",
     "action": "Evaluate compact or ragged KV views for prefill sparse MLA.",
     "parameters": {
-      "controlled_change": "Evaluate compact or ragged KV views for prefill sparse MLA."
+      "controlled_change": "Evaluate compact or ragged KV views for prefill sparse MLA.",
+      "qualified_experience_ids": [
+        "pr23-PF72"
+      ]
     },
     "mechanism": "Reducing the effective tensor extent can permit the faster addressed memory-access path on supported kernels.",
     "verification": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs.",
     "pitfalls": [
-      "The earlier generic Triton configuration changes were ineffective; actual memory access path needs confirmation."
+      "The earlier generic Triton configuration changes were ineffective; actual memory access path needs confirmation.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -61,77 +65,20 @@
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF34",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF34."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF36",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF36."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-PF72",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF72."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF68",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF68."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "pr23-PF34",
-      "score": 0,
-      "description": "Test: bench_sparse_mla.py, 24 + 84 configs. Observed result: Production path 3.73 ms already fastest on a small pool. Source verdict: refuted.",
-      "context": "GLM-5.2, SGL 10-27, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF34",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF34."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF36",
-      "score": -1,
-      "description": "Test: Microbench. Observed result: Segments 5.98 ms (slower); tile base wrong (max diff 0.28); bucketed 4.80-5.46 ms vs 5.12 (~6%), torch bucketing 1.48 ms net loss; paused, e2e est. <1%. Source verdict: refuted.",
-      "context": "GLM-5.2, SGL 10-27/28, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF36",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF36."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr23-PF72",
       "score": 2,
-      "description": "Test: smla-prefill bench (500k ctx, 8192 tokens); smla C136 same node. Observed result: prod 5.85 ms vs ragged 4.53 ms (-22.5%), max diff 0.002; the second shape (4 x 131k) aborted at the reference check on a script shape bug (rc=139) [source reference]; 59,633 vs tk 57,953 (+2.9%), prefill new tokens +8.1%. Source verdict: confirmed.",
-      "context": "GLM-5.2, SGL-main 12-08, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The compact-KV sparse MLA test at 500k context and 8,192 tokens reduced operator time from 5.85 to 4.53 ms (−22.5%) with maximum difference 0.002. Scope: verified exercised operator shape.",
+      "context": "GLM-5.2, SGL-main 12-08, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-PF72",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF72."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

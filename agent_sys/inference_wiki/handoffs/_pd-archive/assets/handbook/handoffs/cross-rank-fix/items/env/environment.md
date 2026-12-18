@@ -33,6 +33,5 @@
 - HiCache off on both legs.
 - Shared 8-HCA list on both legs (`--disaggregation-ib-device` and `MC_TE_FILTERS` = `ionic_0,...,ionic_7`).
 - `MC_ENABLE_DEST_DEVICE_AFFINITY=1`, `MC_GID_INDEX=1`, `MC_DISABLE_HIP_TRANSPORT=1`.
-- Failed-session probe on, 30 s interval.
 - Router `PD_DP_RANK_AFFINITY=0`.
 - Simulated MTP acceptance (throughput study; not a correctness check).

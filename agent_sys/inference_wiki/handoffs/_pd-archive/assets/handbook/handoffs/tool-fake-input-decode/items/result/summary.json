@@ -1,54 +1,78 @@
 {
   "node_id": "tool-fake-input-decode",
-  "title": "Tool 1: fake-input decode through the real SGLang server (fake KV transfer backend + --fake-prefill client)",
-  "kind": "decode_bench_tool",
-  "package": "decode_bench_tool_build",
-  "parent": "decode-bench-tools-overview",
-  "status": "method",
-  "evidence": "experiment",
-  "transferability": "[agnostic] mechanism; [arch:DSA|MTP] for the three fake-only patches and the DPA+MTP fix",
-  "headline": null,
+  "title": "Tool 1: fake-input decode through the real SGLang server (fake KV transfer backend + `--fake-prefill` client)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/tool-fake-input-decode/items/result/summary.json",
+    "prior_projection_sha256": "1b3eaffdb59d20ad65d008810e5d1f31c62d95d2e0f5514e6da279ef14fd634f",
+    "original_node_id": "tool-fake-input-decode",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
   "runs": [
-    {"label": "02 r09", "topology": "TP8/EP1, 8 GPU", "isl": 289652, "osl": 774, "concurrency": 16, "requests": 128,
-     "output_tok_s": 989.501, "output_tok_s_per_gpu": 123.688, "tpot_p50_ms": 15.198, "tpot_p90_ms": 16.284,
-     "accept_length": 3.60137, "date": "2026-09-09", "status": "info", "note": "sim 3.61, mem 0.96; batch 16 in 173/176 log samples"},
-    {"label": "03 c16", "topology": "TP4/EP4, 4 GPU", "isl": 10000, "osl": 500, "concurrency": 16, "requests": 128,
-     "output_tok_s": 1803.145482, "output_tok_s_per_gpu": 450.78637, "tpot_p50_ms": 8.775409, "tpot_p90_ms": 8.911237,
-     "accept_length": 3.597335, "date": "2026-09-10", "status": "info", "note": "sim 3.61, mem 0.85"},
-    {"label": "03 c32", "topology": "TP4/EP4, 4 GPU", "isl": 10000, "osl": 500, "concurrency": 32, "requests": 128,
-     "output_tok_s": 2569.09792, "output_tok_s_per_gpu": 642.27448, "tpot_p50_ms": 11.632978, "tpot_p90_ms": 13.871815,
-     "accept_length": 3.61801, "date": "2026-09-10", "status": "info", "note": "verify 192 rows exceeds FlyDSL 96-row gate -> fallback for that shape"},
-    {"label": "DPA-off control", "topology": "TP8/EP8, 8 GPU, no DPA", "isl": 10000, "osl": 500, "concurrency": 32, "requests": 64,
-     "output_tok_s": 2118.80, "tpot_p50_ms": 13.38, "accept_length": 3.60, "date": "2026-09-15", "status": "info"},
-    {"label": "r21", "topology": "TP8/EP8 DPA8, seedoff", "isl": 10000, "osl": 500, "concurrency": 64, "requests": 128,
-     "output_tok_s": 3420.72, "tpot_p50_ms": 17.41, "tpot_p90_ms": 18.95, "accept_length": 3.66, "date": "2026-09-15",
-     "status": "info", "note": "IndexShare off; gate 10/10"},
-    {"label": "r22 control", "topology": "TP8/EP8 DPA8, fix off", "isl": 10000, "osl": 500, "concurrency": 64,
-     "date": "2026-09-15", "status": "void", "note": "hang: single /generate no response in 180 s, 0 tracebacks"},
-    {"label": "r23", "topology": "TP8/EP8 DPA8, seedoff", "isl": 70000, "osl": 10000, "concurrency": 64, "requests": 128,
-     "output_tok_s": 4110.28, "tpot_p50_ms": 15.52, "accept_length": 3.62, "date": "2026-09-15", "status": "info", "note": "gate 10/10"},
-    {"label": "r24/r25", "topology": "TP8/EP8 DPA8", "isl": 70000, "osl": 10000, "concurrency": 256,
-     "date": "2026-09-15", "status": "void", "note": "only 160 requests: 160-entry dataset silently capped --num-prompts"},
-    {"label": "r26", "topology": "TP8/EP8 DPA8, seedoff", "isl": 70000, "osl": 10000, "concurrency": 256, "requests": 256,
-     "output_tok_s": 8616.55, "tpot_p50_ms": 29.45, "accept_length": 3.61, "date": "2026-09-15", "status": "info",
-     "note": "gate 10/10; FlyDSL sparse-MLA declined on 64 heads/rank at every captured shape, as in r21/r23 (raw logs re-read 2026-11-02), so the source's 'different kernel than C=64' reason does not hold"},
-    {"label": "AgentX trace r04", "topology": "TP4/EP4/DP1", "concurrency": 1, "output_tok_s_per_node": 13.541239,
-     "output_tok_s_per_gpu": 3.38531, "tpot_p50_ms": 58.251378, "date": "2026-09-10", "status": "info",
-     "note": "unforced acceptance; 12 complete, 1 cancelled; implementation validation only"}
-  ],
-  "knobs": ["--disaggregation-mode decode", "--disaggregation-transfer-backend fake", "--fake-prefill",
-            "SGLANG_SIMULATE_ACC_LEN=3.61", "SGLANG_SIMULATE_ACC_METHOD=match-expected",
-            "SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token", "--skip-server-warmup (DPA)",
-            "--disable-custom-all-reduce (DPA rounds)", "DPA_MTP_FIX=seedoff", "FAKE_DP_SIZE"],
-  "glm52_specific": [
-    "fake_proposal / fake_index_elision / fake_topk_domain patches (EAGLE rejection sampling, DSA index-K sharing, gfx950 fused top-k)",
-    "DPA+MTP draft-graph veto fires because dsa_topk_indices is None in the fake handoff",
-    "FlyDSL sparse-MLA decode gate seq 1..96 rows and 8 or 16 heads per rank (always declined under DP attention)"
-  ],
-  "lessons": [
-    "A fake-KV decode server measures decode throughput/TPOT of the full serving stack at exact ISL/OSL/concurrency without prefill; it measures nothing about prefill, transfer or output quality.",
-    "Every field the fake handoff leaves empty (draft probs, indexer top-k, index-K) is a potential fake-only crash or a divergence from real PD; list them by code read before the first GPU run.",
-    "Gate every headline on raw per-request data and server logs (batch occupancy, retractions, cuda graph flag), not the console summary.",
-    "Under DP attention, request routing and rank-local graph decisions must be balanced across ranks or the DP group wedges."
+    {
+      "label": "02 r09",
+      "date": "2026-09-09",
+      "status": "info",
+      "note": "sim 3.61, mem 0.96; batch 16 in 173/176 log samples",
+      "concurrency": 16,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "03 c16",
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "sim 3.61, mem 0.85",
+      "concurrency": 16,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "03 c32",
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "verify 192 rows exceeds FlyDSL 96-row gate -> fallback for that shape",
+      "concurrency": 32,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DPA-off control",
+      "date": "2026-09-15",
+      "status": "info",
+      "concurrency": 32,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "r21",
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "IndexShare off; gate 10/10",
+      "concurrency": 64,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "r23",
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "gate 10/10",
+      "concurrency": 64,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "r26",
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "gate 10/10; FlyDSL sparse-MLA declined on 64 heads/rank at every captured shape, as in r21/r23 (raw logs re-read 2026-11-02), so the source's 'different kernel than C=64' reason does not hold",
+      "concurrency": 256,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "AgentX trace r04",
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "unforced acceptance; 12 complete, 1 cancelled; implementation validation only",
+      "concurrency": 1,
+      "role": "diagnostic-observation"
+    }
   ]
 }

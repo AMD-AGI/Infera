@@ -1,33 +1,38 @@
-# Static per-layer EP4 expert placement from expert-hit histograms (Muse Spark, TP4/EP4 C40): EP wait 1.39 -> 0.72 ms/step in-server, e2e 51,003.4 vs 50,485.2 (+1.0 %, one run)
+# Muse static EP4 expert permutation reduces measured peer wait
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `attention:full` `attention:swa` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:aggregated` `model:muse-spark-open` `moe:routed` `scope:aggregated` `stage:all` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:inprocess` `scope:aggregated` `layout:aggregated` `model:muse-spark-open` `moe:routed` `attention:swa` `attention:full` `engine:sglang` `hardware:mi355x` `evidence:historical` `bottleneck:kernel` `stage:d` `main-kernel:routed-moe`
 
-**Primary evidence** [Archived record](../../_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/README.md)
+**Primary evidence** [Successful source projection](content/README.md)
 
-**Producing task** Historical informal task recorded in the primary evidence.
+**Producing task** [Related Wiki task](../../../tasks/kernel_profiling/README.md).
 
 ## Purpose
 
-The original source packup records 6 run records concerning this subject. The recorded comparisons, conditions, and verification scope are preserved in the primary evidence.
+1106 SGLang Muse TP4/EP4, static permutation on the 60 MXFP4 layers. Independent four-rank emulation and scoped server profile.
 
 ## Run and environment
 
-- [Recorded environment](../../_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/items/env/environment.md)
+[Recorded environment](content/items/env/environment.md).
 
 ## Results
 
-The source headline reports InferenceX AgentX per-GPU total tok/s (official 3600 s, 10 warmups/lane); in-server EP wait ms per verify step: 51,003.4 (e1); in-server EP wait 1.39 -> 0.72 ms/step, per-layer rank spread 43.9 -> 23.2 us. Recorded reference: same-node new base m1 50,485.2. The linked result retains the individual runs, status and measurement conditions.
+Bounded server profile measured peer wait 1.39→0.72 ms/step and peer spread 43.9→23.2 µs/layer. These are measured profile targets.
 
-- [Recorded result](../../_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/items/result/summary.json)
+The loader mapping agreed on four ranks; per-token/per-slot results bitwise in eager and graph mode at M112/208. BF16 finalized relative max difference 0.0031–0.0040 due to different summation grouping.
+
+[Measured rows](content/items/result/summary.json).
 
 ## Reproduction
 
-- [Archived command](../../_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/items/command)
+Use the supplied overlay, actual permutation and test_epperm_ep4.py in the pinned serving image. Apply the permutation only to the MXFP4 layers and verify engagement.
+
+Run `sh content/items/command` to check saved evidence on CPU.
 
 ## Limitations
 
-- [Watch out](../../_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/items/watchout)
+Validated operator/profile scope. Full serving throughput requires its own accepted benchmark and output scope.
 
 ## Evidence
 
-- [Primary evidence record](../../_pd-archive/assets/handbook/handoffs/muse-ep4-expert-placement/README.md)
+- [Source hashes and publication selection](SOURCE.json)
+- [Measured result](content/items/result/summary.json)

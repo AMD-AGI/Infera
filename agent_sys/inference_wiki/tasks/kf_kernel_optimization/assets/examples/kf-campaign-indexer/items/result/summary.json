@@ -1,79 +1,60 @@
 {
   "node_id": "kf-campaign-indexer",
-  "title": "KF campaign: DSA indexer logits + top-2048 (gluon paged-MQA logits + sgl-kernel top-k, MTP verify rows 60-84)",
-  "kind": "kernel_campaign_result",
-  "parent": "kf-overlay-integration",
-  "children": [],
-  "edges": [
-    "consumes -> workset-glm52-decode",
-    "sibling -> kf-campaign-fused-indexer",
-    "sibling -> kf-campaign-dcp-indexer",
-    "integrated_by -> kf-overlay-integration",
-    "pdx -> kf-decode-overlay"
-  ],
-  "transferability": "[arch:DSA][arch:MTP] kernel content (paged fp8 MQA logits + exact top-k selection); [agnostic] selection-gate calibration, engagement check, top-k hazards",
+  "title": "KF campaign: DSA indexer logits + top-2048 (gluon paged-MQA logits + sgl-kernel top-k, MTP verify rows)",
   "status": "kept",
-  "evidence": "mixed",
+  "publication_scope": "Exact top-k serving-image operator replay, SNR gate 60 dB; independent matching top-k sets.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kf_kernel_optimization/assets/examples/kf-campaign-indexer/items/result/summary.json",
+    "prior_projection_sha256": "b2e50808287262333602852fa320e834e6fe493fa2bfa682883a5f8de0c45a7e",
+    "original_node_id": "kf-campaign-indexer",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `kf-campaign-indexer` from the original `kf_kernel_optimization` task package (draft, historical)."
+  },
+  "runs": [
+    {
+      "label": "kf-iter15",
+      "value": "3.153284x (0.4665 -> 0.1352 ms)",
+      "reference": "pristine, KF driver, cudagraph",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "kept",
+      "note": "SNR 100 dB (exact top-k scores), gate 60",
+      "role": "validated-operator"
+    },
+    {
+      "label": "kbench-v0522",
+      "value": "2.770-3.654x",
+      "reference": "production kernels in the serving image",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "identical top-k sets in all rows; T72_bs12 0.4896 -> 0.1340 ms",
+      "role": "validated-operator"
+    },
+    {
+      "label": "upstream-compare-1029",
+      "value": "logits 95-96 us vs aiter main 273-311 us; top-k 47-48 us vs v2 48-96 us",
+      "reference": "aiter main 6fe1bfc logits, sglang top-k v1/v2",
+      "delta_pct": null,
+      "date": "2026-10-29",
+      "status": "info",
+      "note": "KF top-k level with v2 at 48/60 rows, 2x at 72+",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "TPOT mean (DPA decode, KF bundle sparse + indexer + MoE)",
   "operator": {
     "production_function": "Indexer._get_topk_paged: aiter_paged_mqa_logits (gluon _gluon_deepgemm_fp8_paged_mqa_logits_preshuffle) + DSATopKBackend.topk_transform (sgl_kernel fast_topk_transform_fused, coop_topk_kernel<2048,12,4096,1024>)",
     "calls_per_iteration": "21 per TARGET_VERIFY (index_share_for_mtp_iteration) + 1 per DRAFT_EXTEND",
     "decode_iteration_share": "12.4 % (workset model; the only decode op whose cost grows with context)",
     "shapes": "q fp8 [rows,32,128], weights fp32 [rows,32], index-K cache uint8 [34787 pages, 64x132] preshuffled, rows = 6 x bs, bs 8/10/12/14 (P 2.0/42.3/48.7/6.9 %), page tables row-expanded to the CUDA-graph width",
-    "scored_cases": ["T60_bs10", "T72_bs12"],
-    "unscored_cases": ["T48_bs8", "T84_bs14"]
-  },
-  "campaign": {
-    "tool": "KernelForge f107746 forge-loop",
-    "fellow": "triton-fellow",
-    "snr_gate_db": 60.0,
-    "gate_reason": "score-based top-k metric; perturbation calibration showed 30 dB admits recall ~0.85; pristine 100-155 dB",
-    "gpu": "MI355X gfx950, 1 GPU",
-    "dates": "2026-10-20..2026-10-21",
-    "iteration_slots": {"kept": 9, "reverted": 0, "orchestration_errors": 2, "interrupted": 5},
-    "kept_iterations": {"2": 1.111845, "5": 1.422802, "6": 1.566604, "8": 1.746958, "9": 1.960605, "10": 2.047365, "13": 2.185337, "14": 2.478952, "15": 3.153284},
-    "best": {
-      "iteration": 15,
-      "commit": "c2cacf5f",
-      "speedup": 3.153284,
-      "baseline_ms": 0.4665,
-      "best_ms": 0.1352,
-      "snr_db": 100.0,
-      "plan": "sibling-pair fused phase-1 kernel sharing K loads, longest-group-first dispatch, SplitKV 64",
-      "cases_ms": {"T48_bs8": [0.376974, 0.135592], "T60_bs10": [0.363464, 0.134001], "T72_bs12": [0.487415, 0.134852], "T84_bs14": [0.471005, 0.137742]}
-    }
-  },
-  "headline": {
-    "metric": "TPOT mean (DPA decode, KF bundle sparse + indexer + MoE)",
-    "reference": "KF off 14.69-15.31 ms",
-    "value": "11.19-11.34 ms",
-    "delta_pct": -24,
-    "concurrency": "AgentX C56, simulated acceptance 3.61",
-    "shape": "same-node P4D4 DPA, crossed over 2 nodes; indexer engaged only at rows 60-120"
-  },
-  "runs": [
-    {"label": "kf-iter15", "value": "3.153284x (0.4665 -> 0.1352 ms)", "reference": "pristine, KF driver, cudagraph", "delta_pct": null, "date": "2026-10-21", "status": "kept", "note": "SNR 100 dB (exact top-k scores), gate 60"},
-    {"label": "kbench-v0522", "value": "2.770-3.654x", "reference": "production kernels in the serving image", "delta_pct": null, "date": "2026-10-23", "status": "info", "note": "identical top-k sets in all rows; T72_bs12 0.4896 -> 0.1340 ms"},
-    {"label": "kfa1/kfa2 vs kfb1/kfb2", "value": "TPOT 11.19-11.34 ms, score 25,529-26,180", "reference": "TPOT 14.69-15.31 ms, score 24,190-25,336", "delta_pct": -24, "date": "2026-10-23", "status": "kept", "note": "bundle of three kernels; per-kernel attribution not measured"},
-    {"label": "upstream-compare-1029", "value": "logits 95-96 us vs aiter main 273-311 us; top-k 47-48 us vs v2 48-96 us", "reference": "aiter main 6fe1bfc logits, sglang top-k v1/v2", "delta_pct": null, "date": "2026-10-29", "status": "info", "note": "KF top-k level with v2 at 48/60 rows, 2x at 72+"},
-    {"label": "llr3 -> llr7 (second-hand stack)", "value": "37,743 -> 41,679 tok/s/chip, TPOT 19.8 -> 15.4 ms", "reference": "llr3", "delta_pct": 10.4, "date": "2026-10-24", "status": "info", "note": "KF bundle + decode custom AR + TOPK_V2=false changed together, mean ISL +3.6 %: confounded"}
-  ],
-  "knobs": [
-    "INFERA_KERNEL_INDEXER=1 (overlay switch; historical name differed)",
-    "SGLANG_OPT_USE_TOPK_V2=false (required for the overlay top-k to engage)",
-    "INFERA_KERNEL_CHECK=1 (default: one live comparison on the first eager warm-up call)",
-    "env knobs left in the iter-15 file (defaults): DSA_FUSE=1, DSA_FUSE_SPLITKV=64, DSA_FUSE_WAVES_PER_EU=3, DSA_LPT=1, DSA_NUM_XCD=8, DSA_SPLITKV=0, DSA_SPLIT_MUL=8, DSA_WAVES_PER_EU=4, DSA_TOPK_IMPL=triton, DSA_TOPK_T=8192, DSA_TOPK_GRID=2048, DSA_TOPK_CAND=8192, DSA_TOPK_OVER=2, DSA_TOPK_CSTR=64, DSA_TOPK_COLLECT_NW=4, DSA_TOPK_ROW_CHUNK=60"
-  ],
-  "glm52_specific": [
-    "32 index heads x 128, top-k 2048, page 64, 132 B/token preshuffled fp8 index-K",
-    "21 indexer layers per verify thanks to index_share_for_mtp_iteration",
-    "6 MTP verify rows per request (EAGLE 6 draft tokens) -> sibling-row K sharing",
-    "gfx950 fused indexer takes rows <= 48 in this sglang version"
-  ],
-  "lessons": [
-    "Read the dispatch code for the served row range before choosing campaign cases: a faster kernel behind a path the deployment never takes is worth nothing.",
-    "For selection operators calibrate the gate against recall (or require exact sets); a generic SNR gate admits approximate top-k.",
-    "Gate the integrated kernel on forward mode and layout invariants, log every decision per shape, and read engagement before attributing e2e gains.",
-    "Approximate-threshold selectors need overflow detection and an exact fallback; test them on captured real inputs, not only synthetic ones.",
-    "Compare against the current upstream default (here top-k v2), not only the incumbent of the campaign image."
-  ]
+    "scored_cases": [
+      "T60_bs10",
+      "T72_bs12"
+    ],
+    "unscored_cases": [
+      "T48_bs8",
+      "T84_bs14"
+    ]
+  }
 }

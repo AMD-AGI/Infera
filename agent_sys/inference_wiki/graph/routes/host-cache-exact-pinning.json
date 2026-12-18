@@ -13,7 +13,10 @@
     "title": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
     "action": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
     "parameters": {
-      "controlled_change": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer."
+      "controlled_change": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
+      "qualified_experience_ids": [
+        "pr23-CA59"
+      ]
     },
     "mechanism": "Avoiding allocator power-of-two rounding can make the intended host tier fit within the actual host budget.",
     "verification": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch.",
@@ -21,7 +24,8 @@
       "A memory capacity improvement is distinct from a throughput gain.",
       "Respect actual global and per-device host-memory registration limits.",
       "Reviewed recipe retains exact hipHostMalloc; main-line shared-host registration route remains untested.",
-      "Two clean runs insufficient to attribute earlier crashes to reserve; later 0.95 runs and 3,600 s controls completed. Alternative exact-pin path and weight activation confounded."
+      "Two clean runs insufficient to attribute earlier crashes to reserve; later 0.95 runs and 3,600 s controls completed. Alternative exact-pin path and weight activation confounded.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -57,29 +61,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA59",
-      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA59."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-CA72",
-      "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA72."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST72",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST72."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-CA59",
       "score": 2,
-      "description": "Test: 2 x 20 GB test; P4D4 3600 s. Observed result: +37.25 GiB / 7.8 s vs torch +64.0 GiB / 13.5 s; 1.9 TB: PP0..3 474.85/474.53/474.53/474.51 GB = 1,898.4 GB, no OOM; throughput not attributed. Source verdict: confirmed (memory).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The exact-size pinning arm measured +37.25 GiB committed over 7.8 s in the two-buffer test; the tested P4D4 1,898.4 GB host region completed allocation without OOM across four workers. Scope: actual host allocation behavior.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-CA59",
-        "description": "Knowledge PR 23 reviewed source, ledger/CA.md, row CA59."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

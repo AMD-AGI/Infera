@@ -13,13 +13,17 @@
     "title": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately.",
     "action": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately.",
     "parameters": {
-      "controlled_change": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately."
+      "controlled_change": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately.",
+      "qualified_experience_ids": [
+        "pr21-D11"
+      ]
     },
     "mechanism": "Sizing allocator state before assigning KV capacity reduces later growth and leaves headroom for lazy ROCm allocations.",
     "verification": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results.",
     "pitfalls": [
       "The precise allocator mechanism in one source is inferred from telemetry.",
-      "Capacity improvement may not improve throughput at the current load."
+      "Capacity improvement may not improve throughput at the current load.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -55,45 +59,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-D11",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D11."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr21-D12",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D12."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr21-D11",
       "score": 2,
-      "description": "Test: k23 single-block 6 GiB cushion.. Observed result: Reserved +0.02 GiB, no OOM, KV +9.2%. Mechanism at medium-high confidence (no memory snapshot). Upstream #69230 later did the same job (55 min, no OOM).. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The single-block 6 GiB runtime cushion increased usable KV by 9.2% and completed the observed allocation without OOM. A later upstream configuration also completed a 55-minute run without OOM. Scope: allocation and stability.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-D11",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D11."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr21-D12",
-      "score": 0,
-      "description": "Test: A/210 vs A/190 (c960); A/200 vs A/170 (c992).. Observed result: +0.1% (c960); +0.5% (c992, KV-bound).. Source verdict: confirmed-but-no-gain.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-D12",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row D12."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

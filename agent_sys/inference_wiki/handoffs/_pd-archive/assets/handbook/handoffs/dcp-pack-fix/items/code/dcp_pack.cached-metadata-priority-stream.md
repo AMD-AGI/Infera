@@ -1,5 +1,4 @@
 # dcp_pack.cached-metadata-priority-stream.patch
-
 What: the prefill-side change to SGLang `python/sglang/srt/disaggregation/common/dcp_pack.py`
 (`try_pack_dcp_src`) at overlay commit 93034eba91 that ran as dcpx9 (mode 1) and dcpx10 (mode 2).
 

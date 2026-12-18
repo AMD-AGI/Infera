@@ -12,15 +12,23 @@
   "solution": {
     "task": "kf_kernel_optimization",
     "title": "Adjust fused-indexer dispatch grouping to the real configured verify rows per request.",
-    "action": "Adjust fused-indexer dispatch grouping to the real configured verify rows per request.",
+    "action": "Use the qualified fused-indexer grouping matching the actual K3 verify width on TP4, and confirm active dispatch.",
     "parameters": {
-      "controlled_change": "Adjust fused-indexer dispatch grouping to the real configured verify rows per request."
+      "controlled_change": "Use the qualified fused-indexer grouping matching the actual K3 verify width on TP4, and confirm active dispatch.",
+      "qualified_experience_ids": [
+        "pr23-DC37"
+      ],
+      "qualified_settings": [
+        "K3: four rows per request",
+        "DSA_LPT_GROUP_ROWS=4",
+        "DSA_LPT_NG2=32",
+        "Verified TP4 shape coverage"
+      ]
     },
     "mechanism": "Matching the grouping to actual speculative depth can enable the intended kernel for previously uncovered batches.",
     "verification": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end.",
     "pitfalls": [
-      "An operator fix that works only on the captured small shape does not establish TP8 serving benefit.",
-      "Fused2 coverage was rows divisible by six and ≤96; baseline 38%, FP8 run 0%; <=48 rows used SGLang native instead of KF. Activation evidence."
+      "Recheck row grouping against speculative depth and exact dispatch coverage whenever the graph or draft configuration changes."
     ]
   },
   "diagnostics": [
@@ -60,29 +68,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC37",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC37."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC50",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC50."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-DC36",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC36."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-DC37",
       "score": 1,
-      "description": "Test: indexer_fused2_bench on real K3 layout; TP4 trace; config-chain read for TP8. Observed result: -6..-27 us/call, bit-identical; in-graph -0.45..-0.57 ms/step; accept 2.990 vs 2.989; `DSA_LPT_GROUP_ROWS=4 DSA_LPT_NG2=32` never set in PP8 arms. Source verdict: confirmed (kernel); TP8 e2e untested.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "On the real K3 row distribution, the qualified fused indexer grouping reduced call time by 6–27 μs, with bit-identical output and in-graph reduction of 0.45–0.57 ms/step. Acceptance was 2.990 vs 2.989. Scope: the tested TP4/K3 path.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC37",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC37."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

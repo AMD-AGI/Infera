@@ -1,203 +1,56 @@
 {
- "node_id": "profile-ep8-c256-decode",
- "title": "Kernel profile: GLM-5.2 decode TP8/EP8/DPA C=256 ISL70k/OSL10k (in-process bench)",
- "kind": "kernel_profile",
- "parent": "kernel-profiling-overview",
- "children": [],
- "edges": [
-  "sibling -> profile-pr51-50-54-c256",
-  "sibling -> profile-decode-side-prefill-shapes",
-  "uses -> tool-inprocess-step-bench",
-  "part_of -> sweep-tp8-ep8-vs-ep1",
-  "feeds -> workset-glm52-decode"
- ],
- "transferability": "[agnostic] method; [arch:MoE+DSA+MLA+MTP] numbers",
- "status": "info",
- "evidence": "experiment",
- "tool": "in-process scheduler-free decode bench + opt-in profiling module (torch.profiler window + SGLang DeviceTimer + optional graph-capture inventory)",
- "profiler": "torch.profiler (Kineto/roctracer), rank 0, 10-iteration window; DeviceTimer whole run",
- "operating_point": {
-  "model": "GLM-5.2-MXFP4",
-  "gpus": "8x MI355X",
-  "tp": 8,
-  "ep": 8,
-  "dp_attention": true,
-  "local_batch": 32,
-  "concurrency": 256,
-  "isl": 70000,
-  "osl": 10000,
-  "accept_length_sim": 3.61,
-  "window": "iterations 1384-1394, context ~75000",
-  "cuda_graph": "on (record), off (twin)"
- },
- "headline": {
-  "metric": "top category share of device-kernel time (graph ON)",
-  "reference": "887.79 ms kernel time over 10 iterations",
-  "value": "attention 31.0 %, communication 23.6 %, MoE 14.2 %, dense GEMM 8.0 %, MLA/RoPE/KV 4.0 %",
-  "delta_pct": null,
-  "concurrency": 256,
-  "shape": "TP8/EP8/DPA ISL70k OSL10k"
- },
- "top10_graph_on": [
-  {
-   "rank": 1,
-   "kernel": "main_kernel (DSA sparse attention, TileLang)",
-   "ms": 216.96,
-   "pct": 24.4,
-   "n": 1580
+  "node_id": "profile-ep8-c256-decode",
+  "title": "Kernel profile: GLM-5.2 decode, TP8 / EP8 / DP-attention, C=256, ISL 70k / OSL 10k (in-process bench)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kernel_profiling/assets/examples/profile-ep8-c256-decode/items/result/summary.json",
+    "prior_projection_sha256": "3080204c69942eb99d95f03f7eb84157f8e71ffdaedd520a588c4dc30301dc9d",
+    "original_node_id": "profile-ep8-c256-decode",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `profile-ep8-c256-decode` from the original `kernel_profiling` task package (draft, historical)."
   },
-  {
-   "rank": 2,
-   "kernel": "ncclDevKernel_Generic_1 (TP all-reduce)",
-   "ms": 113.74,
-   "pct": 12.8,
-   "n": 791
-  },
-  {
-   "rank": 3,
-   "kernel": "mfma_moe1_silu_mul_afp4_wfp4_bf16_t64x128x256",
-   "ms": 75.58,
-   "pct": 8.5,
-   "n": 750
-  },
-  {
-   "rank": 4,
-   "kernel": "aiter::cross_device_reduce_2stage<bf16,8>",
-   "ms": 75.45,
-   "pct": 8.5,
-   "n": 810
-  },
-  {
-   "rank": 5,
-   "kernel": "_gluon_deepgemm_fp8_paged_mqa_logits_preshuffle",
-   "ms": 58.75,
-   "pct": 6.6,
-   "n": 220
-  },
-  {
-   "rank": 6,
-   "kernel": "hgemm_bf16_128x192x64x3_SPK4",
-   "ms": 52.24,
-   "pct": 5.9,
-   "n": 790
-  },
-  {
-   "rank": 7,
-   "kernel": "mfma_moe2_afp4_wfp4_bf16_cshuffle",
-   "ms": 50.32,
-   "pct": 5.7,
-   "n": 750
-  },
-  {
-   "rank": 8,
-   "kernel": "_fused_fp8_bmm_rope_cat_and_cache_mla_BLOCK_M_64",
-   "ms": 35.21,
-   "pct": 4.0,
-   "n": 780
-  },
-  {
-   "rank": 9,
-   "kernel": "aiter::allgather_vec<bf16,8>",
-   "ms": 20.56,
-   "pct": 2.3,
-   "n": 20
-  },
-  {
-   "rank": 10,
-   "kernel": "hgemm_bf16_128x128x64x5_SPK1",
-   "ms": 18.92,
-   "pct": 2.1,
-   "n": 790
-  }
- ],
- "phases_devicetimer_graph_on": {
-  "target_verify": 0.901,
-  "eagle_draft": 0.06,
-  "eagle_draft_extend": 0.04
- },
- "budget_ms_per_iter": {
-  "wall": 95.07,
-  "devicetimer_gpu": 92.856,
-  "kernel_self": 88.779,
-  "outside_brackets": 2.214
- },
- "runs": [
-  {
-   "label": "p1b graph ON profiled TPOT",
-   "value": "26.3154 ms",
-   "reference": "non-profiled 26.2519 ms",
-   "delta_pct": 0.24,
-   "date": "2026-09-14",
-   "status": "info",
-   "note": "sanity only, not a performance number"
-  },
-  {
-   "label": "p0b graph OFF profiled TPOT",
-   "value": "37.4528 ms",
-   "reference": "p1b 26.3154 ms",
-   "delta_pct": 42.3,
-   "date": "2026-09-14",
-   "status": "info",
-   "note": "wall +42.3 %, kernel self time -2.4 % (86.685 vs 88.779 ms/iter)"
-  },
-  {
-   "label": "graph-visibility probe",
-   "value": "graph mode 7 per-kernel entries, 15/15 identical",
-   "reference": "eager 9 entries",
-   "delta_pct": null,
-   "date": "2026-09-14",
-   "status": "info",
-   "note": "stock ROCm 7.2 settings; QUEUES=1 cells not a result"
-  },
-  {
-   "label": "window position short vs mid",
-   "value": "kernel sum 88.47 -> 88.78 ms/iter",
-   "reference": "short window ctx ~70072",
-   "delta_pct": 0.35,
-   "date": "2026-09-14",
-   "status": "info",
-   "note": "only DSA indexer logits +7.0 %"
-  }
- ],
- "knobs": [
-  "--profile",
-  "--profile-start-step",
-  "--profile-num-steps",
-  "--profile-ranks",
-  "--profile-with-stack",
-  "--[no-]profile-record-shapes",
-  "--[no-]device-timer",
-  "--profile-top-n",
-  "--profile-graph-capture-trace",
-  "--enable-profile-cuda-graph",
-  "--disable-cuda-graph",
-  "--max-running-requests"
- ],
- "not_visible": [
-  "graph ON: CPU ops, step[...] spans, launch grid/block (0/1580 main_kernel events)",
-  "graph ON: draft-decode graph kernels missing (main_kernel 1580 vs 1660)",
-  "record_shapes: kernels launched outside the aten dispatcher (TileLang)",
-  "4.9 % in-bracket non-kernel time unexplained"
- ],
- "targets_suggested": [
-  "DSA sparse attention (main_kernel, verify-shaped forward_extend)",
-  "TP communication (all-reduce per layer; EP1 / fusion alternatives)",
-  "MXFP4 MoE gemm1/gemm2",
-  "DSA indexer logits (only context-tracking kernel)"
- ],
- "glm52_specific": [
-  "main_kernel = TileLang tilelang_sparse_fwd, 2 launches per DSA layer x 78 layers",
-  "accept length 3.6134393063583814 and 2768 verify iterations are this harness+point's identity",
-  "EAGLE draft = 4 eager draft forwards per iteration in graph OFF"
- ],
- "lessons": [
-  "Run a model-free probe of a feared profiler limitation before designing around it",
-  "Rank device-kernel rows only; record_function spans double-count",
-  "Graph ON for time, graph OFF for identity/shapes; kernel time differed by 2.4 % between modes at this point, wall by 42.3 % (re-check on a new stack)",
-  "Decompose generic kernel names by launch signature and match counts to model structure",
-  "Use with_stack (short window) for dispatcher-bypassing kernels; record_shapes cannot see them",
-  "Phase shares under graphs come from CUDA-event brackets (DeviceTimer), not trace spans",
-  "Gate every run on deterministic outputs before reading timings",
-  "A profiled run is never a performance number"
- ]
+  "runs": [
+    {
+      "label": "p1b graph ON profiled TPOT",
+      "value": "26.3154 ms",
+      "reference": "non-profiled 26.2519 ms",
+      "delta_pct": 0.24,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "sanity only, not a performance number",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p0b graph OFF profiled TPOT",
+      "value": "37.4528 ms",
+      "reference": "p1b 26.3154 ms",
+      "delta_pct": 42.3,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "wall +42.3 %, kernel self time -2.4 % (86.685 vs 88.779 ms/iter)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "graph-visibility probe",
+      "value": "graph mode 7 per-kernel entries, 15/15 identical",
+      "reference": "eager 9 entries",
+      "delta_pct": null,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "stock ROCm 7.2 settings; QUEUES=1 cells not a result",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "window position short vs mid",
+      "value": "kernel sum 88.47 -> 88.78 ms/iter",
+      "reference": "short window ctx ~70072",
+      "delta_pct": 0.35,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "only DSA indexer logits +7.0 %",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "top category share of device-kernel time (graph ON)"
 }

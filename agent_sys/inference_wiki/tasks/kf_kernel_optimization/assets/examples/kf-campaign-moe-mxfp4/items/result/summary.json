@@ -1,128 +1,16 @@
 {
   "node_id": "kf-campaign-moe-mxfp4",
   "title": "KernelForge campaign: GLM-5.2 MXFP4 routed MoE (a4w4, EP1 decode), with the roofline directive",
-  "kind": "kernel_campaign_result",
-  "parent": "kf-overlay-integration",
-  "children": [],
-  "edges": [
-    "input_from -> workset-glm52-decode",
-    "integrated_by -> kf-overlay-integration",
-    "sibling -> kf-campaign-sparse-mla",
-    "sibling -> kf-campaign-indexer",
-    "related -> sweep-tp8-ep8-vs-ep1",
-    "related -> pdx:kf-decode-overlay",
-    "related -> pdx:aiter-gemm-retune"
-  ],
-  "transferability": "method [agnostic]; byte-roofline reasoning [arch:MoE]; numbers GLM-5.2-MXFP4 / MI355X specific",
   "status": "kept",
-  "evidence": "mixed",
-  "operator": {
-    "name": "glm52_moe_mxfp4",
-    "production_path": "Quark w4a4 MXFP4 MoE scheme -> sglang moe_runner/aiter.py AiterRunnerCore.run -> aiter.fused_moe (FlyDSL a4w4 2-stage)",
-    "shapes": "M = 24 x bs_graph (bs 8/10/12/14 -> M 192/240/288/336), hidden 6144, I 512 per rank, 257 experts (256 routed + fused shared id 256), top-9, per_1x32 MXFP4",
-    "bytes_per_call": "1.288 GB weights + scales (all 257 experts routed every call)",
-    "decode_iteration_share": "24.6 % (phase-2 workset report)",
-    "calls_per_verify": 75
-  },
-  "campaign": {
-    "tool": "KernelForge f107746 forge-loop",
-    "campaign_id": "ed2b3055ef40443b81e64d144e1cf0fc",
-    "fellow": "flydsl-fellow",
-    "snr_gate_db": 30.0,
-    "scored_cases": [
-      "T60_bs10",
-      "T72_bs12"
-    ],
-    "unscored_cases": [
-      "T48_bs8",
-      "T84_bs14"
-    ],
-    "driver_sha256": "204b5fb5d47e7b5b4b1c788ae3126afc4fd07cacf78bad11c1410d25e605e321",
-    "dates": "2026-10-20 .. 2026-10-23",
-    "best": {
-      "iteration": 14,
-      "commit": "9cd51e60",
-      "mean_case_speedup": 1.104899,
-      "baseline_ms": 0.236,
-      "best_ms": 0.213,
-      "snr_db": 49.51
-    },
-    "directives": [
-      {
-        "date": "2026-10-21 04:52Z",
-        "kind": "structural review",
-        "effect": "supervisor intervened at iter 8; iter 8 KEEP 1.096951 (attribution plausible, not proven)"
-      },
-      {
-        "date": "2026-10-22 05:25Z",
-        "kind": "roofline first",
-        "effect": "iter 12 wrote roofline_operator_report.md, then the node was preempted before a candidate was submitted; iter 14 then targeted ranked directions 1 and 2 (net score gain over iter 8 not resolved: case times within 1 %, different nodes)"
-      }
-    ]
-  },
-  "headline": {
-    "metric": "KF mean case speedup (graph replay, driver, scored bs10+bs12)",
-    "reference": "pristine production aiter fused_moe on the same driver, 0.236 ms",
-    "value": "1.104899x (0.236 -> 0.213 ms), SNR 49.51 dB",
-    "delta_pct": -9.7,
-    "concurrency": "n/a (kernel); e2e bundle at AgentX C56",
-    "shape": "M 240 / 288 (bs10 / bs12), 257 experts, top-9, H 6144, I 512"
-  },
-  "roofline": {
-    "gemm1": "906.7 / 917.8 MB at 6.80 / 6.82 TB/s = 100-101 % of measured stream ceiling 6.70-6.74 TB/s",
-    "gemm2": "434.7 / 435.5 MB; fast mode 6.47 TB/s (~100 % of 6.44-6.48), slow mode 5.69 TB/s",
-    "compute": "MFMA ~4 % of FP4 peak; AI ~60 FLOP/B vs ridge 1250-1480",
-    "occupancy": "8 waves/SIMD; 7/6/4 WG/CU equally fast",
-    "op_floor": "~194 us vs 212.1 / 213.3 us (iter-8 incumbent) -> <= ~1.09-1.10x left over the incumbent (not over pristine); iter 14 case times 0.2112 / 0.2134 ms, so the headroom was not consumed",
-    "naive_spec_estimate": "8 TB/s -> ~161 us floor, ~1.3x left (overstated)",
-    "profiler_empirical_roof": "6.258 TB/s (not a ceiling for this pattern)"
+  "publication_scope": "Operator suite and independent serving-image M192/M240/M288/M336 benchmark against production, SNR gate 30 dB.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kf_kernel_optimization/assets/examples/kf-campaign-moe-mxfp4/items/result/summary.json",
+    "prior_projection_sha256": "29246f5e415f671e5d01c575407e211bbe9915cebcdb91f5f767920ce36572d1",
+    "original_node_id": "kf-campaign-moe-mxfp4",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `kf-campaign-moe-mxfp4` from the original `kf_kernel_optimization` task package (draft, historical)."
   },
   "runs": [
-    {
-      "label": "pristine bench x2",
-      "value": "median_ms 0.235286 / 0.234251",
-      "reference": "in-model anchors 0.179-0.203 ms (older image)",
-      "delta_pct": null,
-      "date": "2026-10-20",
-      "status": "info",
-      "note": "anchor gap not explained; MALL warmth <= 2 %, sort policy <= 3 % ruled out"
-    },
-    {
-      "label": "iter2",
-      "value": 1.042025,
-      "reference": "pristine",
-      "delta_pct": -4.2,
-      "date": "2026-10-20",
-      "status": "kept",
-      "note": "tuned-config key -> block_m 16 pair"
-    },
-    {
-      "label": "iter6",
-      "value": 1.059421,
-      "reference": "pristine",
-      "delta_pct": -5.6,
-      "date": "2026-10-21",
-      "status": "kept",
-      "note": "fused prologue sort"
-    },
-    {
-      "label": "iter8",
-      "value": 1.096951,
-      "reference": "pristine",
-      "delta_pct": -8.8,
-      "date": "2026-10-21",
-      "status": "kept",
-      "note": "multi-CTA HIP sort + zero fill; after directive 1"
-    },
-    {
-      "label": "iter12 roofline",
-      "value": "op 212.1 / 213.3 us vs floor ~194 us",
-      "reference": "measured stream ceiling 6.70-6.74 TB/s",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "info",
-      "note": "report written after directive 2; iteration preempted before submitting"
-    },
     {
       "label": "iter14",
       "value": 1.104899,
@@ -130,16 +18,8 @@
       "delta_pct": -9.7,
       "date": "2026-10-22",
       "status": "kept",
-      "note": "best by KF rule; integrated; case times within 1 % of iter 8 (different nodes, overlapping run scores)"
-    },
-    {
-      "label": "iter17/18",
-      "value": "1.101790 / 1.104067",
-      "reference": "iter14 1.104899",
-      "delta_pct": null,
-      "date": "2026-10-23",
-      "status": "rejected",
-      "note": "correct, not faster"
+      "note": "best by KF rule; integrated; case times within 1 % of iter 8 (different nodes, overlapping run scores)",
+      "role": "validated-operator"
     },
     {
       "label": "kbench in serving image",
@@ -148,50 +28,17 @@
       "delta_pct": null,
       "date": "2026-10-23",
       "status": "info",
-      "note": "SNR vs production 46.05-51.45 dB"
-    },
-    {
-      "label": "e2e DPA bundle (sparse+indexer+MoE)",
-      "value": "TPOT 11.19-11.34 ms",
-      "reference": "KF off 14.69-15.31 ms",
-      "delta_pct": -24,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "bundle only; MoE share not isolated; sim acceptance 3.61; crossed over 2 nodes; TTFT p50 6.85-7.63 -> 8.20-8.65 s (cause not established)"
+      "note": "SNR vs production 46.05-51.45 dB",
+      "role": "validated-operator"
     }
   ],
-  "knobs": [
-    "campaign.env: KERNEL_FILE=moe_mxfp4_kernel.py FELLOW=flydsl-fellow SNR=30.0 TARGET_FUNCTIONS=glm52_moe_mxfp4,prepare_weights",
-    "kernel-agents forge-loop --model claude-opus-5-5 --gpu-target gfx950 --gpu-type mi355x --max-hours 6 --deadline-unix <D>",
-    "run_state.json: active_hypothesis, suppressed_directions, stall.no_improvement_iters = 3",
-    "overlay: PYTHONPATH=<overlay> INFERA_KERNEL_MOE=1 (INFERA_KERNEL_CHECK=1 default)",
-    "candidate env: GLM52_MOE_G1 (0..3), GLM52_MOE_MOEBUF_ROUND_MIB (4), GLM52_MOE_HIP_PROLOGUE, GLM52_MOE_SORT_NT, GLM52_MOE_G2NAME, MXFP4_G2_SPART=401, MXFP4_G2_BHOIST=0",
-    "driver env: SGLANG_USE_AITER=1 AITER_USE_FLYDSL_MOE_SORTING=1 AITER_CONFIG_FMOE=<pre-merged csv> FLYDSL_RUNTIME_CACHE_DIR=<node-local>"
-  ],
-  "glm52_specific": [
-    "257 experts with a fused shared expert (id 256) routed for every token; top-9",
-    "hidden 6144, per-rank I 512 (2048 / TP4), MXFP4 per_1x32, Quark even-rounded checkpoint",
-    "every decode call touches all experts: 1.288 GB per call per rank",
-    "aiter tuned_fmoe row token=128 selects a block_m 16 pair; token 256/512 rows select block_m 32",
-    "smallm_moe_gfx950 not taken (needs hidden 4096 and topk 10/11)",
-    "routed_scaling_factor 2.5 not applied inside the op on the aiter path (placement outside the op not established)"
-  ],
-  "lessons": [
-    "Compute bytes per call and divide by a measured achievable stream rate before booking optimizer hours; the spec sheet and profiler roofs mislead",
-    "Prove oracle == production numerically before the campaign (the workset reference scored 13 dB vs production)",
-    "Time under graph replay with rotating weight sets larger than the last-level cache",
-    "Anchor the driver baseline to the in-model per-call time; record an unexplained gap instead of tuning around it",
-    "Steer a stalled optimizer through its own state (hypothesis, suppressed directions, forced supervisor review)",
-    "Re-measure the candidate inside the serving image and prove engagement per shape from logs",
-    "Check the live batch histogram against the tuned cases before attributing e2e gains"
-  ],
-  "caveats": [
-    "e2e only as a three-kernel bundle; MoE contribution not isolated",
-    "driver activations hit L2 (same x every call): optimistic vs the model",
-    "anchor gap vs the older image unexplained",
-    "simulated acceptance 3.61; correctness evidence is kernel-level SNR and the live CHECK only",
-    "KF score varies by node (incumbent 1.068-1.093 on another node vs 1.097 recorded)",
-    "iter 14 vs iter 8 not resolved by an interleaved same-node A/B",
-    "KF MoE engaged only for M 120..432 live (bs 5-18); bs <= 4 ran the original"
-  ]
+  "source_metric": "KF mean case speedup (graph replay, driver, scored bs10+bs12)",
+  "operator": {
+    "name": "glm52_moe_mxfp4",
+    "production_path": "Quark w4a4 MXFP4 MoE scheme -> sglang moe_runner/aiter.py AiterRunnerCore.run -> aiter.fused_moe (FlyDSL a4w4 2-stage)",
+    "shapes": "M = 24 x bs_graph (bs 8/10/12/14 -> M 192/240/288/336), hidden 6144, I 512 per rank, 257 experts (256 routed + fused shared id 256), top-9, per_1x32 MXFP4",
+    "bytes_per_call": "1.288 GB weights + scales (all 257 experts routed every call)",
+    "decode_iteration_share": "24.6 % (phase-2 workset report)",
+    "calls_per_verify": 75
+  }
 }

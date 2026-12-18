@@ -1,5 +1,4 @@
 # items/code - what each file is, why it exists, how to use it
-
 Desensitized copies of scripts that ran in the GLM-5.2 campaign (paths, hosts and user tags removed; logic unchanged).
 
 | file | origin | what | how |

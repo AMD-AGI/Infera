@@ -1,5 +1,4 @@
 # Code items (desensitized)
-
 | file | what | why | how |
 |---|---|---|---|
 | `kv-events-metrics-send-noblock.v0521.patch` | SGLang v0.5.21 `kv_events_publisher.py`: auxiliary KV-metrics ZMQ PUSH sent with `flags=zmq.NOBLOCK`; on `zmq.Again` drop and warn once | debug round R001: a blocking send to an endpoint nothing binds stalled the prefill scheduler once the queue filled | delivered as a full-file read-only mount on both legs (v0.5.21); later baked into the image recipe; upstream PR #46820 (open, ready for review 10-27). Marker string in the log: `LOCAL: auxiliary KV metrics receiver unavailable` (original marker renamed) |

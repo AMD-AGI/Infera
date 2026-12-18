@@ -1,8 +1,0 @@
-iteration,kf_mean_case_speedup,catalog_version_id,T12_bs2_ms,T24_bs4_ms,T36_bs6_ms,T48_bs8_ms,P_weighted_ms_derived,plan_or_lesson,status
-0,1.000000,original,0.05097,0.086381,0.130792,0.164742,0.1033,"pristine = production gfx950 fused indexer (4 HIP kernels); KF-measured baseline in the campaign image",baseline
-1,1.179556,kf-iter1-9c6094f8,0.044801,0.071721,0.109941,0.138851,0.0871,"n3 (logits) prefetch-pipelined page loop, longest rows first, permlane swap reduction, 32 blocks/row; lesson: n3 now issue-bound",kept
-2,1.214210,kf-iter2-dfe25166,0.04358,0.071101,0.102551,0.137632,0.0843,"n4 (top-k) blocks per row 64 -> 48 (KF lesson field holds a safety-classifier message, not a lesson)",kept
-3,1.277483,kf-iter3-0efc8c19,0.043451,0.070591,0.096511,0.121312,0.0797,"sibling-group n3 for rows >= 36 (each K page loaded once per 6-row request group, page-balanced persistent grid); T36/T48 n3 73->65 / 98->78 us, T12/T24 regress with grouping so they stay per-row; KF also logged a DENIED write to a protected measurement file",kept
-4,1.328203,kf-iter4-1748c11c,0.04355,0.070791,0.088921,0.113511,0.0763,"grouped n3 raised to 16 waves (queries in LDS) + block-gated fine-histogram flush: T36/T48 -7/-9 us; INTEGRATED in the overlay",integrated
-8,1.360513,kf-iter8-7e345e35,0.04332,0.063541,0.089801,0.113651,0.0743,"2-D 3-row sibling-group n3 for rows 18..30 (multiples of 6): T24 70.1 -> 63.7 us",candidate
-10,1.399768,kf-iter10-8dcc5a11,0.041921,0.061561,0.085911,0.113021,0.0721,"barrier-free wave-ballot top-k rank, cursor zeroed in n2: T12/T24/T36 -1.5..2.5 us; campaign best, NOT integrated",candidate

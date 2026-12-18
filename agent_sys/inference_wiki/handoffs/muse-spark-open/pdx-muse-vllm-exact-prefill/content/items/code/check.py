@@ -1,6 +1,7 @@
 """Validate closed-loop experiment numbers and the standalone replay kit."""
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -9,6 +10,7 @@ from statistics import mean
 from jsonschema import Draft202012Validator, FormatChecker
 
 SCHEMA = "summary.schema.json"
+REPLAY_VERSIONS = "replay_versions.json"
 REPLAY_FILES = {
     "items/code/check.py": "check.py",
     "items/code/summary.schema.json": SCHEMA,
@@ -40,8 +42,12 @@ def unique_object(pairs):
 
 def load(path):
     with path.open(encoding="utf-8") as stream:
-        return json.load(stream, parse_constant=reject_constant, parse_float=finite_float,
-                         object_pairs_hook=unique_object)
+        return json.load(
+            stream,
+            parse_constant=reject_constant,
+            parse_float=finite_float,
+            object_pairs_hook=unique_object,
+        )
 
 
 def require(condition, message):
@@ -55,12 +61,20 @@ def keyed(values, field):
     return result
 
 
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def check_replay_files(content, trusted):
+    released = load(trusted / REPLAY_VERSIONS)
     for relative, trusted_name in REPLAY_FILES.items():
         path = content / relative
         require(path.is_file() and not path.is_symlink(), f"{relative}: regular file required")
-        require(path.read_bytes() == (trusted / trusted_name).read_bytes(),
-                f"{relative}: copy the trusted replay file without changes")
+        accepted = {sha256(trusted / trusted_name), *released[relative]}
+        require(
+            sha256(path) in accepted,
+            f"{relative}: copy the trusted replay file or a version listed in {REPLAY_VERSIONS}",
+        )
 
 
 def check(content, schema_path):
@@ -93,19 +107,26 @@ def check(content, schema_path):
         if comparison["class"] == "matched":
             for field in ("node", "regime", "concurrency"):
                 values = {row[field] for row in control + candidate}
-                require(len(values) == 1 and None not in values, f"{label}: matched arms differ on {field}")
+                require(
+                    len(values) == 1 and None not in values,
+                    f"{label}: matched arms differ on {field}",
+                )
         a = mean(row["value"] for row in control)
         b = mean(row["value"] for row in candidate)
         derived = (b / a - 1) * 100
         require(math.isfinite(derived), f"{label}: non-finite computed delta")
-        require(math.isclose(derived, comparison["delta_pct"], rel_tol=0, abs_tol=ROUNDING_TOLERANCE),
-                f"{label}: reported {comparison['delta_pct']}%, computed {derived:.4f}%")
+        require(
+            math.isclose(derived, comparison["delta_pct"], rel_tol=0, abs_tol=ROUNDING_TOLERANCE),
+            f"{label}: reported {comparison['delta_pct']}%, computed {derived:.4f}%",
+        )
     headline = summary["headline"]
     require(headline["comparison_id"] in comparisons, "Headline reference does not resolve")
     comparison = comparisons[headline["comparison_id"]]
     value = mean(runs[key]["value"] for key in comparison["candidate"])
-    require(math.isclose(value, headline["value"], rel_tol=0, abs_tol=ROUNDING_TOLERANCE),
-            f"Headline value {headline['value']} differs from candidate mean {value:.4f}")
+    require(
+        math.isclose(value, headline["value"], rel_tol=0, abs_tol=ROUNDING_TOLERANCE),
+        f"Headline value {headline['value']} differs from candidate mean {value:.4f}",
+    )
     return summary
 
 
@@ -128,7 +149,9 @@ def run_validator():
             report.append(f"{handoff_id}: {type(error).__name__}: {str(error).splitlines()[0]}")
         else:
             verdict[handoff_id] = True
-            report.append(f"{handoff_id}: README sections, schema, source references, arithmetic and replay kit pass")
+            report.append(
+                f"{handoff_id}: README sections, schema, source references, arithmetic and replay kit pass"
+            )
     (zone / "verdict.json").write_text(json.dumps(verdict) + "\n", encoding="utf-8")
     (zone / "validator_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
 

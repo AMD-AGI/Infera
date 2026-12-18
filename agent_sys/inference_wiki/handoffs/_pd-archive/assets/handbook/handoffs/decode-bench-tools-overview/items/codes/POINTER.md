@@ -1,5 +1,4 @@
 # Pointer: code of the three decode tool families
-
 This overview carries no code of its own. Each tool's code (desensitized copy or repo@commit pointer plus key files)
 is inside its own handoff; this table says where.
 

@@ -15,14 +15,18 @@
     "title": "Isolate same-node P/D ROCr/CLR process identities",
     "action": "Use the recorded decode PID offset or consistent host-process namespace where supported by the launch.",
     "parameters": {
-      "source_candidates": [
-        "Decode PID offset 30000 (or `--pid host` on both legs)"
+      "qualified_settings": [
+        "Decode PID offset 30000 (or `--pid host` on both legs)."
+      ],
+      "qualified_experience_ids": [
+        "same-node-pid-isolation-context-enablers-08"
       ]
     },
     "mechanism": "ROCr PID socket and CLR guard identities can collide across PID namespaces when both roles share a host.",
     "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
     "pitfalls": [
-      "Confirm ownership and container isolation before changing namespaces. Never terminate unrelated processes."
+      "Confirm ownership and container isolation before changing namespaces. Never terminate unrelated processes.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -57,26 +61,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:449 (context-enablers-08)",
-      "description": "fix: Decode PID offset 30000 (or `--pid host` on both legs). unblocked: Same-node P and D legs (ROCr `@hsa<pid>` socket and CLR same-PID guard collisions). evidence: E. transferability: [specific ROCm]. reference: `handoff:samenode-pid-collision`"
-    },
-    {
-      "path": "handoffs/glm-5-2/samenode-pid-collision/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by context-enablers-08"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-08",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "same-node-pid-isolation-context-enablers-08",
       "score": 2,
-      "description": "Same-node P and D legs (ROCr `@hsa<pid>` socket and CLR same-PID guard collisions)",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific ROCm]. Original verdict: E",
+      "description": "The verified ROCr/CLR process identity isolation resolved the same-node startup collision between P and D legs. Scope: tested runtime enablement.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific ROCm]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:449 (context-enablers-08)",
-        "description": "fix: Decode PID offset 30000 (or `--pid host` on both legs). unblocked: Same-node P and D legs (ROCr `@hsa<pid>` socket and CLR same-PID guard collisions). evidence: E. transferability: [specific ROCm]. reference: `handoff:samenode-pid-collision`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-08",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

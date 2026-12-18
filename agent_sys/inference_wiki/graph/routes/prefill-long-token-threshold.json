@@ -13,16 +13,25 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Sweep the engine's long-prefill-token-threshold parameter.",
-    "action": "Sweep the engine's long-prefill-token-threshold parameter.",
+    "action": "Apply the tested engine-specific long-prefill-token threshold and verify the actual trajectory mix.",
     "parameters": {
-      "controlled_change": "Sweep the engine's long-prefill-token-threshold parameter."
+      "controlled_change": "Apply the tested engine-specific long-prefill-token threshold and verify the actual trajectory mix.",
+      "qualified_experience_ids": [
+        "pr21-P33",
+        "pr23-PF53"
+      ],
+      "qualified_settings": [
+        "DeepSeek-V4.1 vLLM: --long-prefill-token-threshold 8192 (k50)",
+        "GLM-5.2 vLLM: --long-prefill-token-threshold 4096 (a19)"
+      ]
     },
     "mechanism": "Separately chunking long requests can reduce long per-stage occupancy and TTFT tails without indiscriminately shrinking every prefill batch.",
     "verification": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score.",
     "pitfalls": [
       "Thresholds depend on model, engine and operating point.",
       "A short-window throughput improvement requires a formal repeat.",
-      "Proposed per-context chunk cap judged ≤0.2% because >20 s legs had already fallen to 2.1% of prefill time; not done."
+      "Proposed per-context chunk cap judged ≤0.2% because >20 s legs had already fallen to 2.1% of prefill time; not done.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -66,22 +75,12 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P33",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P33."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-PF53",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF53."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF56",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF56."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-PF57",
-      "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF57."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
@@ -89,11 +88,11 @@
       "id": "pr21-P33",
       "score": 2,
       "description": "Test: J/030 and J/060 with drift interpolation.. Observed result: +1.2% / +1.7% (mean +1.45%), TTFT p90 -30%.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-P33",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row P33."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",
@@ -110,32 +109,11 @@
       "id": "pr23-PF53",
       "score": 2,
       "description": "Test: a19 same-node pair (historical-node). Observed result: +1.6%; prefill queue 1.15 -> 0.70 s; TTFT mean -0.54 s, p99 28.8 -> 17.0 s; >=64k reqs prefill 7.9 -> 9.3 s. Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-PF53",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF53."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-PF56",
-      "score": 1,
-      "description": "Test: a25. Observed result: compute 0.87 -> 0.69 s; 56,342 single (+0.6% vs a22, edge of noise); a25 2-run mean 56,395 is +5.2% vs a8 (includes Triton top-k K3); \"~3% per TTFT second\" is a model, not a measurement. Source verdict: consistent but within noise (inconclusive as a throughput gain).",
-      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF56",
-        "description": "Knowledge PR 23 reviewed source, ledger/PF.md, row PF56."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

@@ -1,7 +1,6 @@
 # Pointer: in-process whole-step decode bench (tool 3)
 
 ## Origin
-
 - Repository: an internal SGLang bench-script repository (personal development branch), tool
   directory `sglang_decode_internal_bench_and_profiling/`.
 - Commits: `4d982fa0` (code first in git, 2026-09-10), `23f472d2` (profiling), `fd063cab`
@@ -12,9 +11,7 @@
   ROCm 7.2, MI355X (gfx950).
 - Port: forked at `bce29162` on 2026-10-08 and ported to SGLang `a9fb1c3238` (v0.5.19-based tree);
   API hunks in `patches/port_sglang_a9fb1c3238.patch`.
-
 ## What is copied here (`sglang_decode_internal_bench/`)
-
 Logic unchanged; only names and host-specific values rewritten for desensitization.
 
 | copy | original | role |
@@ -37,9 +34,7 @@ Logic unchanged; only names and host-specific values rewritten for desensitizati
 Not copied: the 10-08 port's `bench/shape_capture.py` (251 lines; opt-in capture of module args,
 attention backend, Triton launches and DSA indexer helpers at one measured step), DeviceTimer per-call
 `samples`, and `--eager-window START NUM` (a second, eager profiler window). See the port patch header.
-
 ## Rewrites applied in the copy
-
 | original | copy |
 |---|---|
 | personal suffix on output files (`result_<suffix>.json`, `rank_N_<suffix>.json`, ...) | `_kb` (`result_kb.json`, ...) |
@@ -50,9 +45,7 @@ attention backend, Triton launches and DSA indexer helpers at one measured step)
 | in-container HOME / JIT / HF dirs with a personal prefix | `/tmp/kb-...` |
 | cluster job-exec / node-guard comments | generic wording |
 | `collect_sweep.py` import of the pre-rename module `verify_point_<suffix>` (ImportError as committed) | `from verify_point import check` |
-
 ## Hygiene note
-
 `sglang_decode_internal_bench/bench/__pycache__/` holds four EMPTY `.pyc` files created when the unit
 tests were re-run on this copy (a test spawns a child interpreter without `-B`). They carry no content;
 delete that directory before publishing.

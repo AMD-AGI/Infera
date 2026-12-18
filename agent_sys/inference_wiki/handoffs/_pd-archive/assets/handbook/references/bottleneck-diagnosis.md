@@ -21,4 +21,4 @@ Treat delay, queue buildup and modeled service time as hypotheses until the caus
 
 [Profiling method](kernel-profiling-and-optimization.md) · [Lever catalog](levers-catalog.md)
 
-Detailed GLM-5.2 version with commands, values and incidents: [bottleneck-diagnosis.md](../handoffs/glm52-case-study/items/references/bottleneck-diagnosis.md).
+Detailed GLM-5.2 version with commands, values and incidents: the applicable retained example.

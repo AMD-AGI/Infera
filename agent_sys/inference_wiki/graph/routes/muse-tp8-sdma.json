@@ -12,35 +12,39 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Restore the effective TP8 SDMA transfer setting",
-    "action": "Check the runtime's actual SDMA setting and compare on/off with same-node interleaved warm runs.",
+    "title": "Use SDMA and verify runtime slow-mode behavior",
+    "action": "Enable HSA_ENABLE_SDMA=1 on the tested runtime and measure profile slow-mode incidence.",
     "parameters": {
-      "source_candidates": [
-        "HSA_ENABLE_SDMA=1 vs SDMA-off control, 1020"
+      "qualified_settings": [
+        "HSA_ENABLE_SDMA=1."
+      ],
+      "qualified_experience_ids": [
+        "muse-tp8-sdma-qualified-original"
       ]
     },
-    "mechanism": "The source tracked two performance modes related to SDMA configuration; re-enabling the intended runtime path recovered service performance.",
-    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "mechanism": "Observed runtime profile no longer showed periodic uniform VERIFY slowdown.",
+    "verification": "Capture comparable role/rank windows, examine phase and batch, verify no introduced runtime issue.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
     ]
   },
   "diagnostics": [
     {
-      "task": "tooling-preflight",
+      "task": "trace-analysis",
       "observations": [
-        "Node and device identity",
-        "Effective runtime flags and engine revision"
+        "Repeatable abort, hang or two performance modes",
+        "Runtime flags differ between healthy and failed controls",
+        "Measured window is incomplete"
       ],
-      "discriminate": "Check actual compatibility and environment."
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
     },
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Complete-window flags and failures",
-        "Healthy same-stack comparator"
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
       ],
-      "discriminate": "Isolate the failing condition before scoring throughput."
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
     }
   ],
   "tags": [
@@ -48,52 +52,44 @@
     "attention:swa",
     "bottleneck:runtime",
     "engine:sglang",
-    "goal:max-tput",
-    "method:tp",
+    "hardware:mi355x",
+    "layout:aggregated",
     "model:muse-spark-open",
     "moe:routed",
-    "parallel:tp8",
     "scope:aggregated",
-    "stage:all"
+    "stage:d"
   ],
   "sources": [
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:58 (T8-05)",
-      "description": "Cross-layout comparison T8-05, Muse SGLang TP8"
-    },
-    {
-      "path": "handoffs/muse-spark-open/case-muse-agentx-colocated/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by T8-05"
-    },
-    {
-      "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/content/items/result/summary.json",
-      "locator": "comparisons:sdma-interleaved;sdma-second-node",
-      "description": "Original sealed-source projection: two controls and two candidates (+27.48%); a separate second-node pair (+24.98%)."
+      "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
     }
   ],
   "experiences": [
     {
-      "id": "muse-tp8-sdma-t8-05",
-      "score": 3,
-      "description": "Same-node interleaved 42,342–42,507 vs 33,065/33,493 (+27.5%). Record effective runtime flags and preserve the warmup regime. The direct pack also records +24.98% on a second node, with its own C96 control; underlying slow-regime mechanism remains unresolved.",
-      "context": "engine:sglang · model:muse-spark-open · parallel:tp8 · scope:aggregated. Muse SGLang TP8. Original verdict: source comparison",
+      "id": "muse-tp8-sdma-qualified-original",
+      "score": 1,
+      "handoff": "pdx-muse-tp8-sdma-baseline",
+      "description": "Same-node bounded profile mean VERIFY 66.4→48.3 ms; 16 observed slow steps among 45 vs zero among 49. Source measured actual runtime behavior with SDMA=1; no full-serving claim.",
+      "context": "Muse SGLang 1020 TP8, two same-node 60-step captures at nearby batch populations, runtime-profile scope. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:58 (T8-05)",
-        "description": "Cross-layout comparison T8-05, Muse SGLang TP8"
+        "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
       },
       "tags": [
         "attention:full",
         "attention:swa",
+        "bottleneck:runtime",
         "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
         "model:muse-spark-open",
         "moe:routed",
-        "parallel:tp8",
-        "scope:aggregated"
-      ],
-      "handoff": "pdx-muse-tp8-sdma-baseline"
+        "scope:aggregated",
+        "stage:d"
+      ]
     }
   ]
 }

@@ -1,10 +1,8 @@
 # HOT_OPS: DSv4.1-Flash decode (D engine, TP4 attn-DP4 EP4, DSPARK block 5) on SGLang 5d521f0d2a, MI355X
-
 Date 2026-12-02. Node node-C (cluster-1, job JOB-1), image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201
 (ROCm 10.0.0, id sha256:324984b577c0). Evidence: [M] measured on GPU here; [C] code/log read; [I] my arithmetic.
 Per-step = one DSPARK iteration on one D rank (draft forward + verify forward + eager accept/commit). B = running requests on
 the rank; verify rows T = 6B, draft rows 5B (decode_op_shapes.md).
-
 ## 0. Bottom line [M]
 - The decode step is GPU-bound: summed kernel time per iteration equals the step time to within ~1 ms (tool3: busy 32.9 ms vs
   step 33.3 ms at B32/L128k; calib e2e: VERIFY 33.5 + DRAFT 2.7 = 36.2 ms GPU vs D-log step 37.3 ms at running ~37). There are
@@ -19,7 +17,6 @@ the rank; verify rows T = 6B, draft rows 5B (decode_op_shapes.md).
   (B32/L128k) -> 2x gives -32%, just under the bar.
 - Only the DSA indexer depends on L: indexer logits+top-k grow from 0.3 ms (L 32k) to 1.4 ms (L 300k) at B40. Every other family
   is flat in L to within noise.
-
 ## 1. Sources
 | source | what | point(s) | where |
 |---|---|---|---|
@@ -32,7 +29,6 @@ the rank; verify rows T = 6B, draft rows 5B (decode_op_shapes.md).
 Parity (tool3 vs e2e D log, raw step ms) [M]: B32: tool3 33.3 (L128k) / 34.1 (L300k) vs D log 34.6 at running 31.8, ctx ~195k
 (-2 to -4%). B~12: tool3 interpolated B8 21.2 / B16 25.8 -> ~23.5 vs D log 23.6. TPOT = step/accept (tool3 accept 3.57 over 72
 iterations; serving 3.50).
-
 ## 2. Per-family GPU ms per iteration [M]
 tool3 (mean of 4 ranks, 5 iterations; families = scripts/kernel_table.py rules, checked against the kernel names):
 
@@ -54,7 +50,6 @@ tool3 (mean of 4 ranks, 5 iterations; families = scripts/kernel_table.py rules, 
 
 Full 15-point table: results/t3_grid_families.md. Phase split (VERIFY / DRAFT / outside): t3_grid_families.md bottom rows;
 calib: results/calib_v200c2/calib_families.md.
-
 ## 3. Top-4 hot ops, shapes per bin [M + C]
 Bins: S = B 1-20 (verify T 6..120; graph buckets 1-8, 10..20 step 2), M = B 21-40 (T 132..192 at buckets 22..32, 240 at 40).
 MoE/collectives see Tp = max T over the 4 DP ranks (padded to bucket), global 4*Tp rows. L bins only matter for the indexer.
@@ -84,7 +79,6 @@ Fusable chains (adjacent kernels in the same layer, all in graph) [M kernel sequ
 - Activation quant into the next GEMM: `_mxfp8_quant` (42/step), `dynamic_per_group_scaled_quant` (40), `_silu_and_mul_clamp`
   (shared expert, 40) -> ~0.7 ms/step.
 - wo_a: `inverse_rope_group_quant` (40) + `bmm_a8w8_mxscale` (40) -> 0.95 ms/step.
-
 ## 4. Where the sources disagree, and why [M]
 - Kernel variants depend on the graph bucket: tool3 B32 runs `_sparse_mla_BLOCK_M_16` and `bmm_a8w8_mxscale_t96x64x256`; calib at
   bs 36-38 (bucket 40) runs BLOCK_M_32 and `t128x64x128`. Compare at equal buckets (tool3 B40 ~ calib): totals 36.7 vs 36.1 ms.
@@ -95,13 +89,11 @@ Fusable chains (adjacent kernels in the same layer, all in graph) [M kernel sequ
   families above re-map the same kernels with scripts/kernel_table.py rules (calib_families.md).
 - Earlier prep question "where do the unattributed ~14.6 ms of the 33.3 ms step go": there is no unattributed time in either profile;
   the GPU is busy for ~99% of the step (section 0).
-
 ## 5. Caveats
 - tool3 uses synthetic random-byte prefixes (prefix-hit path) + a 2048-token real tail, uniform B and L on all ranks, balanced
   shapes; e2e ranks differ in B and L. The calib window ran with the profiler loaded (overhead not measured, not a score).
 - tool3 per-point profiles are 5 iterations (torch.profiler, record_shapes); step time is from unprofiled iterations.
 - t3p_b32_l128k (34.96 ms) ran while the profiler fork was compiling with 48 jobs on the host; t3g_b32_l128k (33.33 ms) did not.
-
 ## 6. tool2 (per-op roll-up) [M]
 Run t2m4_l4k: ISL 4096 (L only moves the indexer; at L 32k the MTP real-prefill bootstrap ran out of SWA on 5d521f0d2a, PORTING
 18 + t2m2/t2m3 logs), CONC 32..160 (B 8..40), balanced routing, per-op graph replay, rank max. Reports: results/t2/t2m4_l4k/*.md,

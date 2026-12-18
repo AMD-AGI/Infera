@@ -1,51 +1,97 @@
 {
   "node_id": "tool-perop-microbench",
-  "title": "Tool 2: per-operator decode/prefill micro-bench inside SGLang (a teammate's, AKLR repo)",
-  "kind": "decode_bench_tool",
-  "package": "decode_bench_tool_build",
-  "parent": "decode-bench-tools-overview",
-  "status": "info",
-  "evidence": "second-hand",
-  "transferability": "agnostic method; arch:MoE|DSA|MLA|MTP|hybrid-linear for the per-model parts",
-  "tool": {
-    "repo": "AMD-AGI/SIKL (renamed AKLR 2026-10-28, PR #117)",
-    "commit_newest_read": "33689332",
-    "path": "aklr/benchmarks/models/{glm52,kimi_k3,deepseekv4,muse_spark}",
-    "models_ported": ["GLM-5.2", "Kimi-K3", "DeepSeek-V4-Flash", "DeepSeek-V4-Pro"],
-    "run_by_us": false
-  },
-  "headline": {
-    "metric": "bench step time vs bench_serving median ITL",
-    "reference": "bench_serving median ITL, same shape",
-    "value": "GLM-5.2 TP8+DP8 CONC16: ISL100k 16.435 vs 17.29 ms; ISL1M 18.046 vs 19.24 ms",
-    "delta_pct": "+5.2 / +6.6 (median ITL above the bench step)",
-    "concurrency": 16,
-    "shape": "TP8+DP8, fp8_e4m3 KV, real weights"
+  "title": "Tool 2: per-operator decode/prefill micro-bench inside SGLang (a teammate's, AKLR repo) — second-hand, code-read only",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/tool-perop-microbench/items/result/summary.json",
+    "prior_projection_sha256": "d7434969fab686c453c153ec0e39bfba6cf545dfdd7d2a2388278c6d284132ae",
+    "original_node_id": "tool-perop-microbench",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
   },
   "runs": [
-    {"label": "decode ISL4096 CONC8 TP4 DP4", "value": "step 17.321 ms, roll-up 16.259 ms", "reference": "full forward", "ratio": 0.939, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "decode ISL4096 CONC8 TP4", "value": "step 15.852 ms, roll-up 15.349 ms", "reference": "full forward", "ratio": 0.968, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "decode ISL4096 CONC8 TP8 DP8", "value": "step 14.776 ms, roll-up 13.877 ms", "reference": "full forward", "ratio": 0.939, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "decode ISL4096 CONC8 TP8", "value": "step 13.404 ms, roll-up 12.570 ms", "reference": "full forward", "ratio": 0.938, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "decode ISL512 CONC1 TP4", "value": "step 10.811 ms, roll-up 10.085 ms", "reference": "full forward", "ratio": 0.933, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "decode ISL512 CONC1 TP8", "value": "step 10.893 ms, roll-up 10.363 ms", "reference": "full forward", "ratio": 0.951, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "prefill ISL2000 chunk16384 TP4 DP4", "value": "TTFT 262.5 ms, roll-up 261.6 ms", "reference": "full forward", "ratio": 0.997, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "prefill ISL2000 chunk16384 TP4", "value": "TTFT 119.6 ms, roll-up 106.5 ms", "reference": "full forward", "ratio": 0.891, "date": "2026-09-03", "status": "info", "note": "second-hand report"},
-    {"label": "prefill ISL2000 chunk16384 TP8", "value": "TTFT 108.9 ms, roll-up 75.3 ms", "reference": "full forward", "ratio": 0.691, "date": "2026-09-03", "status": "info", "note": "large uncovered work; per-op split untrusted"}
+    {
+      "label": "decode ISL4096 CONC8 TP4 DP4",
+      "value": "step 17.321 ms, roll-up 16.259 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL4096 CONC8 TP4",
+      "value": "step 15.852 ms, roll-up 15.349 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL4096 CONC8 TP8 DP8",
+      "value": "step 14.776 ms, roll-up 13.877 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL4096 CONC8 TP8",
+      "value": "step 13.404 ms, roll-up 12.570 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL512 CONC1 TP4",
+      "value": "step 10.811 ms, roll-up 10.085 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL512 CONC1 TP8",
+      "value": "step 10.893 ms, roll-up 10.363 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill ISL2000 chunk16384 TP4 DP4",
+      "value": "TTFT 262.5 ms, roll-up 261.6 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill ISL2000 chunk16384 TP4",
+      "value": "TTFT 119.6 ms, roll-up 106.5 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill ISL2000 chunk16384 TP8",
+      "value": "TTFT 108.9 ms, roll-up 75.3 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "large uncovered work; per-op split untrusted",
+      "role": "diagnostic-observation"
+    }
   ],
-  "knobs": ["--ISL", "--CONC", "--reps", "--repeat", "--full-step", "--trace", "--export-only", "--no-kernels", "--prefix-cache-hit", "AKLR_EXPORT", "AKLR_EXPORT_DIR", "SGLANG_SIMULATE_ACC_LEN"],
-  "glm52_specific": [
-    "78 layers = dense+indexer 3, moe 57, moe+indexer 18",
-    "TP4 DP4 decode hotspots: mlp.experts 33.3 %, attn.o_proj 18.2 %, attn.<rest> 17.0 %",
-    "dummy weights: attn.indexer share 24.1 % -> 9.5 % (ISL100k) and 65.9 % -> 16.0 % (ISL1M) when switched to real",
-    "--attention-backend aiter silently disables DSA sparse attention"
-  ],
-  "lessons": [
-    "Capture operator inputs and the ambient forward state from one real forward instead of hand-building shapes.",
-    "Time each op inside a CUDA graph with rank-invariant repetition counts; rotate small weights through a buffer larger than the last-level cache.",
-    "ratio = roll-up / full forward catches missing work only; validate against the server's median ITL at the same shape.",
-    "Value-dependent ops (sparse top-k, routing) must be profiled with real weights and valid random KV.",
-    "A harness that builds its own engine args must run the launcher's arg-resolution step.",
-    "Port by writing one per-model file (layer kinds, op tree, ambient state, fake state, memory) over shared plumbing."
-  ]
+  "source_metric": "bench step time vs bench_serving median ITL"
 }

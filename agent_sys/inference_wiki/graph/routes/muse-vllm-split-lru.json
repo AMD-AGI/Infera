@@ -12,36 +12,39 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Split vLLM host cache LRU compaction",
-    "action": "Evaluate the Split LRU hd3 implementation against identically instrumented host-tier control.",
+    "title": "Replace full-heap compaction with an exact-order LRU index",
+    "action": "Use source ordered index preserving eviction rank semantics and remove whole-heap rebuilds.",
     "parameters": {
-      "source_candidates": [
-        "Split LRU hd3 vs instrumented host-tier control"
+      "qualified_settings": [
+        "Exact ordered-index LRU split v2 source patch."
+      ],
+      "qualified_experience_ids": [
+        "muse-vllm-split-lru-qualified-cpu-stream"
       ]
     },
-    "mechanism": "Reducing cache bookkeeping and compaction can remove exposed prefill delay; the source records compaction counts and durations.",
-    "verification": "Compare same-budget cache-policy arms. Record actual evictions, host timing, recompute, GPU idle and output correctness.",
+    "mechanism": "Avoid O(E) full-heap compaction on the host cache scheduler critical path.",
+    "verification": "Use randomized differential tests and replay identical eviction/store streams; measure total CPU and worst per-operation latency.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
     ]
   },
   "diagnostics": [
     {
       "task": "trace-analysis",
       "observations": [
-        "Host cache event timeline",
-        "Eviction and compaction counts",
-        "Touched host KV and recompute"
+        "Host cache tasks occupy idle GPU spans",
+        "Large eviction or LRU stalls",
+        "Long recompute episodes despite host capacity"
       ],
-      "discriminate": "Separate residency from scheduling or host bookkeeping stalls."
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
     },
     {
-      "task": "calibprof_server_profile",
+      "task": "agentx_experiment_review",
       "observations": [
-        "Host wait and exposed device idle",
-        "Copy or synchronization activity"
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
       ],
-      "discriminate": "Identify the exposed cost and overlap."
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
     }
   ],
   "tags": [
@@ -49,46 +52,46 @@
     "attention:swa",
     "bottleneck:cpu",
     "engine:vllm",
-    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
     "model:muse-spark-open",
     "moe:routed",
-    "parallel:tp4",
+    "quality:operator-validated",
     "scope:aggregated",
-    "stage:all"
+    "stage:p"
   ],
   "sources": [
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:79 (V-07)",
-      "description": "Cross-layout comparison V-07, Muse vLLM"
-    },
-    {
       "path": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by V-07"
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
     }
   ],
   "experiences": [
     {
-      "id": "muse-vllm-split-lru-v-07",
-      "score": 1,
-      "description": "49,496.07 → 50,868.73 (+2.77%, same node, one vs two). Removed 54 compactions accounting for 110.6 s. Match instrumentation and time exposed idle.",
-      "context": "engine:vllm · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse vLLM. Original verdict: source comparison",
+      "id": "muse-vllm-split-lru-qualified-cpu-stream",
+      "score": 2,
+      "handoff": "pdx-muse-vllm-host-tier-stalls",
+      "description": "Exact 2M-chunk 7000-request CPU stream 71.4→51.8 s total, max complete_load 2.010→0.003 s; 500k/2000 stream 10.6→7.8 s. Differential fuzz and full-state equality passed. CPU-stage result, not isolated E2E gain.",
+      "context": "Muse vLLM exact LRU rewrite, original and candidate on identical CPU streams. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:79 (V-07)",
-        "description": "Cross-layout comparison V-07, Muse vLLM"
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
       },
       "tags": [
         "attention:full",
         "attention:swa",
+        "bottleneck:cpu",
         "engine:vllm",
+        "hardware:mi355x",
+        "layout:aggregated",
         "model:muse-spark-open",
         "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "pdx-muse-vllm-host-tier-stalls"
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:p"
+      ]
     }
   ]
 }

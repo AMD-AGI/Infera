@@ -1,5 +1,4 @@
 # jsonl_score.py - re-score an AgentX run from the per-request jsonl
-
 What: recomputes the AgentX throughput score when the summary `agentx_conc<C>.json` was not written (here: the
 shared filesystem hit its quota at the end of run llr21, 2026-10-25). Score = sum of input + output tokens of
 profiling-phase, non-cancelled records / (last request_end - first request_start) / n_gpus. Also prints TTFT p50/p90,

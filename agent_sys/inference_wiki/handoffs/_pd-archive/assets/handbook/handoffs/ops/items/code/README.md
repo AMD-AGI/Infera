@@ -1,5 +1,4 @@
 # Code in the operations branch
-
 This parent handoff carries no patch of its own. The branch-level gates are shell functions in `items/command`:
 
 - `vram_gate` - what: block until every GPU of every node of the round is at the idle VRAM floor on two consecutive

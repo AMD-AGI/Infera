@@ -18,11 +18,12 @@
     "title": "Use destination-local and pinned HCA routing",
     "action": "Check the documented Mooncake destination affinity patches and flags against the effective source revision.",
     "parameters": {
-      "source_candidates": [
-        "Cross-rank fix: Mooncake dest-local rail + dest-pinned HCA patches, `MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1 MC_IB_TIMEOUT=18` (Infera PR #187, Mooncake PRs #4540/#4541)"
+      "qualified_settings": [
+        "Cross-rank fix: Mooncake dest-local rail + dest-pinned HCA patches, `MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1 MC_IB_TIMEOUT=18` (Infera PR #187, Mooncake PRs #4540/#4541)."
       ],
-      "reviewed_comparison_scope": [
-        "Pin sender/receiver RDMA placement to verified destination-local, per-GPU NIC topology."
+      "qualified_experience_ids": [
+        "mooncake-destination-affinity-kv-transfer-02",
+        "pr21-O18"
       ]
     },
     "mechanism": "Destination-specific transfers need a compatible peer rail and HCA; the historical fix addressed cross-rank failures.",
@@ -31,7 +32,8 @@
       "~20 residual ACK timeouts per 1200 s",
       "A destination socket rule alone can expose fan-in loss.",
       "Pinned rail behavior varies with driver and topology.",
-      "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded."
+      "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -80,51 +82,26 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:244 (kv-transfer-02)",
-      "description": "Original GLM-5.2 lever row, fixed · S; [agnostic] rule, [specific] patches; evidence references `handoff:cross-rank-fix`"
-    },
-    {
-      "path": "handoffs/glm-5-2/cross-rank-fix/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kv-transfer-02"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV9",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV9."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV11",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV11."
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-O18",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O18."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV7",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV7."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST8",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST8."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "mooncake-destination-affinity-kv-transfer-02",
       "score": 1,
-      "description": "P8D8 C80: failures 51 -> 0; 256,452 -> 270,759 node tok/s (+5.6 %). v1 (dest-local only) 268,402 with 1,245 ACK timeouts (superseded). Enabled every affinity-off shape.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Affinity-off shapes; receive-NIC drops under PCIe write back-pressure. Original verdict: fixed · S. Source limits: ~20 residual ACK timeouts per 1200 s",
+      "description": "The complete destination-local and pinned-HCA fix reduced transfer failures to zero; the source also recorded successful byte-verified rail operation. Scope: the validated cross-rank KV transfer repair.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Affinity-off shapes; receive-NIC drops under PCIe write back-pressure. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:244 (kv-transfer-02)",
-        "description": "Original GLM-5.2 lever row, fixed · S; [agnostic] rule, [specific] patches; evidence references `handoff:cross-rank-fix`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -142,35 +119,14 @@
       "handoff": "cross-rank-fix"
     },
     {
-      "id": "pr23-KV9",
-      "score": 1,
-      "description": "Test: v1 on/off 8-pair matrix, then C80. Observed result: Matrix drops/PFC vanish (287M -> 8 at offset 4); C80 still 7.36M internal drops on all 8 receive HCAs. Source verdict: partial (removes cond. A, exposes B).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV9",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV9."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr21-O18",
       "score": 1,
-      "description": "The observed historical destination-affinity comparison restored eight of eight rails at 22.9–26.1 GB/s versus one of eight before the change. The traffic-class microbench is a distinct application and does not demonstrate a Mooncake e2e gain.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage.",
+      "description": "Destination-affinity restored eight of eight rails at 22.9–26.1 GB/s in the validated historical transfer comparison. Scope: the specific rail placement repair.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-O18",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O18."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

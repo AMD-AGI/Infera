@@ -28,8 +28,7 @@ as `kbk-<id>`), both from GLM-5.2 on MI355X with SGLang + aiter:
 
 | id | what it shows | status |
 |---|---|---|
-| `gemm-retune-decode` | exact-M decode retune that ran: csv #1 75 shapes +0.9 % (n=1, step p50 down on every rank), csv #2 49 FP8-draft shapes neutral; harvest and pre-mount check tools; code read of aiter merge / lookup / padding; traps | kept |
-| `gemm-retune-prefill-bucketed` | prefill: 3,523 exact-M fallback shapes -> 38 padded-M bucket rows (22 after dedupe); a teammate's exact tune of 5 hot shapes found the default kernel family (< 0.3 %, second-hand) | open (planned, not run) |
+Use the retained configuration harvesting procedure to establish each measured backend lookup.
 
 ## How this package links to the others
 
@@ -44,7 +43,7 @@ The five kernel packages are independent task packages; each can run alone, and 
 | `gemm_retune` (this) | tuned GEMM tables, engagement evidence, e2e A/B | data-file lever, no engine change; ~1 % on GLM-5.2 |
 
 GEMM retune is a step-time lever in the [serving optimization workflow](../../../../workflows/serving-optimization/README.md). The historical
-[aiter-gemm-retune](../../../../handoffs/glm-5-2/aiter-gemm-retune/README.md) handoff measured +0.9 % under the recorded
+the retained harvesting example records the original
 [measurement-discipline](../../../../handoffs/glm-5-2/measurement-discipline/README.md). Run this package when a serving leg's step time binds and its log shows
 fallback lines. Feed the kept CSV back into the serving optimization loop as one ledger row.
 

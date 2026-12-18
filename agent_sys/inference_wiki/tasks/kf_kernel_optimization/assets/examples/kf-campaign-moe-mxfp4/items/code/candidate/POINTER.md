@@ -1,5 +1,4 @@
 # Pointer: full sources of the MoE campaign
-
 | artifact | where | identity |
 |---|---|---|
 | pristine kernel (production entry, reduced) | Infera kernel registry, GLM-5.2 catalog (AMD-AGI/Infera PR #221, open as of 2026-11-02, commits 3e1e94e6 + 7b1c28bf): `agent_sys/kernel_registry/catalogs/glm52/payload/tasks/moe_mxfp4/moe_mxfp4_kernel.pristine.py` | sha256 4f61d5d9..., 5,169 B |

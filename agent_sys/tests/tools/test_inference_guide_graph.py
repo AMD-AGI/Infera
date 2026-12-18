@@ -13,7 +13,7 @@ GUIDE = Path(__file__).resolve().parents[2] / "inference_wiki"
 sys.path.insert(0, str(GUIDE / "utils"))
 
 from check_wiki import validate_versions  # noqa: E402
-from route_records import reverse_index, select, validate_routes  # noqa: E402
+from route_records import reverse_index, select, validate_coverage, validate_routes  # noqa: E402
 
 
 def lookup(tool: str, *arguments: str) -> str:
@@ -48,11 +48,10 @@ def test_reverse_lookup_is_a_generated_view_of_all_candidates():
     cause, related = next((cause, related) for cause, related in index["by_cause"].items() if len(related) > 1)
     selected = json.loads(lookup("route.py", "candidates", "--cause", cause, "--json"))
     assert [record["id"] for record in selected] == related
-    assert "unverified_by_experiment" in index["by_tag"]
-    assert any(
-        json.loads((GUIDE / resource).read_text())["experiences"]
-        for resource in index["routes"].values()
-    )
+    assert "unverified_by_experiment" not in index["by_tag"]
+    for resource in index["routes"].values():
+        experiences = json.loads((GUIDE / resource).read_text())["experiences"]
+        assert experiences and all(item["score"] > 0 for item in experiences)
 
 
 def test_tag_lookup_uses_canonical_pages_and_graph_relationships():
@@ -137,8 +136,8 @@ def new_contribution(tmp_path):
         title="Reduce pool demand", action="Compare lower admission.",
         parameters={"admission": "lower"},
     )
-    second["experiences"] = []
-    second["tags"].append("unverified_by_experiment")
+    second["experiences"] = [copy.deepcopy(first["experiences"][0])]
+    second["experiences"][0]["id"] = "application-3"
     return wiki, {first["id"]: first, second["id"]: second}
 
 
@@ -152,7 +151,7 @@ def test_increment_keeps_separate_ratings_and_multiple_solutions(new_contributio
     assert len(routes["increase-pool-capacity"]["experiences"]) == 2
 
 
-@pytest.mark.parametrize("problem", ["rating", "missing-handoff", "duplicate-rating", "untested"])
+@pytest.mark.parametrize("problem", ["rating", "missing-handoff", "duplicate-rating", "untested", "neutral", "negative", "unverified-tag"])
 def test_protocol_rejects_invalid_contribution(new_contribution, problem):
     wiki, routes = new_contribution
     first = routes["increase-pool-capacity"]
@@ -163,8 +162,15 @@ def test_protocol_rejects_invalid_contribution(new_contribution, problem):
         first["experiences"][0]["handoff"] = "unknown"
     elif problem == "duplicate-rating":
         first["experiences"][1]["id"] = first["experiences"][0]["id"]
+    elif problem == "untested":
+        second["experiences"] = []
+        second["tags"].append("unverified_by_experiment")
+    elif problem == "neutral":
+        first["experiences"][0]["score"] = 0
+    elif problem == "negative":
+        first["experiences"][0]["score"] = -1
     else:
-        second["tags"].remove("unverified_by_experiment")
+        second["tags"].append("unverified_by_experiment")
     with pytest.raises(ValueError):
         validate_routes(routes, wiki)
 
@@ -188,3 +194,25 @@ def test_source_adoption_history_rejects_invalid_increment(tmp_path, problem):
     versions.write_text(json.dumps(entries))
     with pytest.raises(ValueError):
         validate_versions(tmp_path)
+
+def test_public_source_ledger_requires_resolved_record_identity(new_contribution):
+    wiki, routes = new_contribution
+    identifier = "increase-pool-capacity"
+    ledger_path = wiki / "graph/source-coverage/accepted.json"
+    ledger_path.parent.mkdir()
+    source = {
+        "path": "graph/source-coverage/accepted.json",
+        "locator": "accepted-comparison",
+        "description": "Qualified comparison in source ledger.",
+    }
+    ledger_path.write_text(json.dumps({"records": [{
+        "id": "accepted-comparison",
+        "disposition": "route",
+        "routes": [identifier],
+        "source": source,
+    }]}))
+    routes[identifier]["sources"] = [source]
+    assert validate_coverage(routes, wiki) == 1
+    routes[identifier]["sources"] = [{**source, "locator": "missing-comparison"}]
+    with pytest.raises(ValueError, match="unknown source ledger locator"):
+        validate_coverage(routes, wiki)

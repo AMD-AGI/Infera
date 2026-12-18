@@ -12,35 +12,39 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Disable the failing async scratch reclaim path",
-    "action": "Compare disabling scratch asynchronous reclaim against a healthy runtime control and inspect aborts.",
+    "title": "Disable async scratch reclaim on affected runtime",
+    "action": "Set HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0 for the affected validated runtime.",
     "parameters": {
-      "source_candidates": [
-        "Disable scratch asynchronous reclaim vs default"
+      "qualified_settings": [
+        "HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0."
+      ],
+      "qualified_experience_ids": [
+        "muse-runtime-async-reclaim-t4-01"
       ]
     },
-    "mechanism": "The historical default occasionally aborted; disabling asynchronous reclaim allowed a clean point with neutral throughput in one clean pair.",
-    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "mechanism": "Observed runtime setting removes repeated scratch allocation interruption in a complete measured window.",
+    "verification": "Verify stable full-window runtime and no recurrence of scratch errors; track reserved and free memory.",
     "pitfalls": [
-      "Validate applicability and effective configuration against the original source boundary."
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
     ]
   },
   "diagnostics": [
     {
-      "task": "tooling-preflight",
+      "task": "trace-analysis",
       "observations": [
-        "Node and device identity",
-        "Effective runtime flags and engine revision"
+        "Repeatable abort, hang or two performance modes",
+        "Runtime flags differ between healthy and failed controls",
+        "Measured window is incomplete"
       ],
-      "discriminate": "Check actual compatibility and environment."
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
     },
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Complete-window flags and failures",
-        "Healthy same-stack comparator"
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
       ],
-      "discriminate": "Isolate the failing condition before scoring throughput."
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
     }
   ],
   "tags": [
@@ -48,46 +52,49 @@
     "attention:swa",
     "bottleneck:runtime",
     "engine:sglang",
-    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
     "model:muse-spark-open",
     "moe:routed",
-    "parallel:tp4",
     "scope:aggregated",
-    "stage:all"
+    "stage:d"
   ],
   "sources": [
     {
-      "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-      "locator": "line:25 (T4-01)",
-      "description": "Cross-layout comparison T4-01, Muse SGLang TP4"
+      "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
     },
     {
-      "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by T4-01"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "T4-01",
+      "description": "Admitted source provenance for the explicitly qualified positive experience."
     }
   ],
   "experiences": [
     {
       "id": "muse-runtime-async-reclaim-t4-01",
-      "score": 2,
-      "description": "Same node/GPUs, 48,011.1 → 47,995.1 (−0.03%, one clean run per arm). Default controls also aborted. Keep as a local stability measure and verify a complete window.",
-      "context": "engine:sglang · model:muse-spark-open · parallel:tp4 · scope:aggregated. Muse SGLang TP4. Original verdict: source comparison",
+      "score": 1,
+      "handoff": "muse-tp4-scratch-crash",
+      "description": "After setting reclaim=0, source recorded a completed full C40 window with 4,550 requests, 3,625 QPS samples and zero observed crash lines, TP1 free VRAM stable 185–199MB for over one hour; second node completed. This demonstrates operational scope.",
+      "context": "Muse SGLang 1106 TP4/EP4 C40, affected runtime; observed successful runtime recovery, no output claim. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
       "source": {
-        "path": "graph/source-coverage/previous-revision/paths/other-attempts.md",
-        "locator": "line:25 (T4-01)",
-        "description": "Cross-layout comparison T4-01, Muse SGLang TP4"
+        "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
       },
       "tags": [
         "attention:full",
         "attention:swa",
+        "bottleneck:runtime",
         "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
         "model:muse-spark-open",
         "moe:routed",
-        "parallel:tp4",
-        "scope:aggregated"
-      ],
-      "handoff": "muse-tp4-scratch-crash"
+        "scope:aggregated",
+        "stage:d"
+      ]
     }
   ]
 }

@@ -15,14 +15,18 @@
     "title": "Qualify DCP enablement in disaggregated decode",
     "action": "Reproduce the scoped guard relaxation and draft-KV relayout for DCP in PD, then qualify real generation.",
     "parameters": {
-      "source_candidates": [
-        "Port DCP to PD for a DSA/MLA model (draft-KV relayout, scoped guard relaxation)"
+      "qualified_settings": [
+        "Port DCP to PD for a DSA/MLA model (draft-KV relayout, scoped guard relaxation)."
+      ],
+      "qualified_experience_ids": [
+        "dcp-pd-enablement-decode-layout-02-enablement"
       ]
     },
     "mechanism": "The PD DCP path needs correct KV layout and feature guards. The measured small eager/graph checks and CPU tests qualify enablement only.",
     "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
     "pitfalls": [
-      "The original eager and graph gate covered five requests, and 27 CPU tests passed. Sharded-draft GPU execution and the planned 40-concurrent native-acceptance gate remained untested."
+      "The original eager and graph gate covered five requests, and 27 CPU tests passed. Sharded-draft GPU execution and the planned 40-concurrent native-acceptance gate remained untested.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -62,26 +66,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:278 (decode-layout-02)",
-      "description": "Original GLM-5.2 lever row, fixed (enablement) / open · E; [layout:DCP]; port specifics [arch:DSA]; evidence references `handoff:dcp-on-pd-enablement`"
-    },
-    {
-      "path": "handoffs/glm-5-2/dcp-on-pd-enablement/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by decode-layout-02"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "decode-layout-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "dcp-pd-enablement-decode-layout-02-enablement",
       "score": 1,
-      "description": "Correctness gate PASS eager and graph (5 requests); 27 CPU tests pass. Sharded-draft GPU path and 40-concurrent sim-off gate never run.",
-      "context": "arch:dsa · engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Upstream rejects DSA DCP + PD; ROCm main with `--dcp-size>1` crashes or garbles. DCP PD enablement only. Original verdict: fixed (enablement) / open · E. Source limits: corr",
+      "description": "The DCP/PD enablement passed the five-request eager and graph check and 27 CPU tests. Scope: the tested enablement gate.",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Upstream rejects DSA DCP + PD; ROCm main with `--dcp-size>1` crashes or garbles. DCP PD enablement only. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:278 (decode-layout-02)",
-        "description": "Original GLM-5.2 lever row, fixed (enablement) / open · E; [layout:DCP]; port specifics [arch:DSA]; evidence references `handoff:dcp-on-pd-enablement`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-layout-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "arch:dsa",

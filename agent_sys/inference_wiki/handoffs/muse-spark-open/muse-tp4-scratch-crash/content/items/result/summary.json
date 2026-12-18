@@ -1,0 +1,8 @@
+{
+  "id": "muse-tp4-scratch-crash",
+  "scope": "SGLang Muse TP4/EP4 1106, C40, same-node runtime scratch issue. Set HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0.",
+  "correctness": "Successful runtime window, 4,550 completed requests and 3,625 QPS samples, zero observed crash lines; TP1 VRAM stabilized at 185–199 MB free for more than one hour.",
+  "results": "The source records repeated scratch-allocation interruptions before the setting and a completed full window after it on the affected node. A second node completed the setting-enabled test.",
+  "measurements": [],
+  "limitations": "Observed successful runtime recovery. One clean complete source observation on the affected node; exact scratch mechanism is not fully established. No serving throughput or output correctness claim follows from stability alone."
+}

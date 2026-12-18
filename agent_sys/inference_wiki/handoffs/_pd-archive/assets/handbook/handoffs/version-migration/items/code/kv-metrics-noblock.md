@@ -1,5 +1,4 @@
 # KV-metrics ZMQ PUSH: non-blocking send
-
 What: in SGLang v0.5.21 the scheduler's auxiliary KV-metrics socket is a ZMQ PUSH that connects to an IPC endpoint
 that nothing binds in a PD deployment. With KV events on (prefill leg, needed for kv-aware routing), the blocking
 `sock_send` hangs the scheduler event loop once the send queue is full: the prefill answered one `/health`, then

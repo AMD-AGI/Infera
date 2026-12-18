@@ -1,5 +1,4 @@
 # Validation — moe_mxfp4 task (pristine kernel), 2026-10-20
-
 (Copy, desensitized: node, container and workspace names replaced by placeholders.)
 
 <kf-node>, container `${CT}` (image ${IMAGE_KF}: SGLang v0.5.21 ROCm 7.2, sglang 11bfd868, aiter e7d2453),
@@ -9,9 +8,7 @@
         'cd ${KF_WORK}/tasks/moe_mxfp4 && python3 driver.py [--bench-mode|--profile-run]'
 
 Raw stdout/stderr: `_val/{correct,bench1,bench2,profile}.{stdout,stderr}`.
-
 ## 1. `python3 driver.py` (02:18:42Z, 9.7 s wall)
-
 ```
 case_snr: T48_bs8_x0 46.30
 case_snr: T48_bs8_x1 46.29
@@ -25,9 +22,7 @@ SNR: 46.29 dB
 allclose: True
 ```
 Pristine passes the 30 dB gate (min 46.29 dB).
-
 ## 2. `python3 driver.py --bench-mode` x2 (02:19:02Z and 02:19:09Z; all cases `mode: cudagraph`)
-
 | case | run 1 case_ms | run 2 case_ms | delta | run 1 wall_ms min / max | run 2 wall_ms min / max |
 |---|---|---|---|---|---|
 | T48_bs8 (unscored) | 0.236331 | 0.235872 | -0.19 % | 0.2345 / 0.2448 | 0.2312 / 0.2429 |
@@ -39,13 +34,9 @@ Pristine passes the 30 dB gate (min 46.29 dB).
 30 samples per case, 4 weight sets per replay (per-call = replay / 4). Additional observation from a
 separate process (`_src/breakdown.log`, same GPU, a few minutes later): graph bs10 233.8 us,
 bs12 229.9 us for the identical configuration, i.e. up to ~2.7 % below the driver runs.
-
 ## 3. `python3 driver.py --profile-run` (02:20:20Z)
-
 Exit 0, 6.0 s wall, no stdout. Runs weight-set setup, then the bs12 op 6x.
-
 ## 4. Supporting measurements (scripts and logs in `_src/`)
-
 - `probe_path.py` / `probe_bs12.log`: `get_2stage_cfgs` metadata, sorting path (`_moe_sorting_impl`,
   opus) and the 6 kernel names of the production call.
 - `merge_fmoe_cfg.py`: fresh aiter merge of `tuned_fmoe.csv` = image `/tmp/aiter_configs/tuned_fmoe.csv`

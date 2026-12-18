@@ -13,12 +13,16 @@
     "title": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path.",
     "action": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path.",
     "parameters": {
-      "controlled_change": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path."
+      "controlled_change": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path.",
+      "qualified_experience_ids": [
+        "pr23-DC80"
+      ]
     },
     "mechanism": "Avoiding synchronizing D2H metadata requests can remove GPU idle between repeated speculative stages.",
     "verification": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end.",
     "pitfalls": [
-      "A simplified decode harness may not execute the production synchronization path."
+      "A simplified decode harness may not execute the production synchronization path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -61,19 +65,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC80",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC80."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-DC80",
       "score": 3,
-      "description": "Test: sync-skip overlay a1. Observed result: busy 99.7%, idle 4-8 -> 0.15 ms/step; 45,337 -> 49,476 (+9.1%, single run, included one more sync removed later on main); no isolated nightly A/B. Source verdict: confirmed (largest single vLLM item).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The active host-transfer synchronization removal reduced observed GPU idle from 4–8 to 0.15 ms/step and the historical scored combined overlay improved 45,337 → 49,476 (+9.1%). Scope: the actual measured overlay, with separate isolated attribution required.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC80",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC80."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

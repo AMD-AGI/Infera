@@ -27,9 +27,9 @@ inputs**. All GLM-5.2 numbers below are priors from one model, image and GPU, no
 | `$MODEL_DIR` | the checkpoint the serving engine loads | read its config: layer count, attention type, MoE / MTP structure decide calls per step |
 | `$IMAGE` | the serving image (engine + kernel libraries) | the e2e A/B and the in-image kernel A/B run here; the KF campaign may run in a closer or lighter image, but then you re-measure here |
 | input handoffs | none declared | find the operator source yourself, in this order: (1) an `operator_workset` handoff for this model (package `operator_workset_extraction`), (2) a `kernel_profile` (package `kernel_profiling`), (3) neither: profile one live-shape step first (the minimum of `kernel_profiling`) or stop and report that no target can be chosen by time share |
-| examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (`README.md` + `items/`) | the seven GLM-5.2 handoffs of this kind, listed below; `handoff:<id>` in this brief means that directory |
+| examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (`README.md` + `items/`) | the retained operator Handoffs of this kind, listed below; `handoff:<id>` in this brief means that directory |
 | sibling examples | `handoff:<id>` with no dir under `assets/examples/` | a canonical Wiki handoff in the source checkout; e.g. `workset-glm52-decode`, `kernel-profiling-overview`, `profile-e2e-live-server`, `tool-inprocess-step-bench`, `gemm-retune-decode` |
-| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` | Decode-bound diagnosis, overlay integration, correctness gate and simulated-acceptance limitations. [kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md), [decode](../../../../handoffs/glm-5-2/decode/README.md), [bottleneck-localization](../../../../handoffs/glm-5-2/bottleneck-localization/README.md), [correctness-gates](../../../../handoffs/glm-5-2/correctness-gates/README.md), [sim-acceptance-waiver](../../../../handoffs/glm-5-2/sim-acceptance-waiver/README.md). |
+| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<model>/<id>/README.md` | Decode-bound diagnosis, overlay integration, correctness gate and simulated-acceptance limitations. [kf-decode-overlay](../../../../handoffs/glm-5-2/kf-decode-overlay/README.md),  [bottleneck-localization](../../../../handoffs/glm-5-2/bottleneck-localization/README.md), [correctness-gates](../../../../handoffs/glm-5-2/correctness-gates/README.md), [sim-acceptance-waiver](../../../../handoffs/glm-5-2/sim-acceptance-waiver/README.md). |
 | Kernel optimization | primary `agent-sys-kernel-forge` skill in the Infera checkout | required composition: [skill discovery and parent responsibilities](../forge-migration.md) |
 | GPUs | the ones assigned to you; check each idle before use (shared machines) | a campaign needs 1 GPU of the target architecture; the in-image kernel A/B 1 GPU; the e2e A/B the deployment's GPUs. Too few for e2e: do the kernel part and set the e2e part `open` |
 | your space | `$AGENT_SYS_MY_WORKSPACE` (`${WORK}`), `$AGENT_SYS_MY_LOGS` | task dirs, campaign repos, overlay, run logs; campaign state on storage that survives a node loss |
@@ -45,7 +45,6 @@ The examples (read the parent first, then the child closest to your operator cla
 | `kf-campaign-moe-mxfp4` | bandwidth-bound MoE: workset oracle wrong (13 dB), roofline directive, measured stream ceiling, steering a stalled campaign |
 | `kf-campaign-fused-indexer` | time-share arithmetic before a campaign; module moved between images (silent no-op); integrated != best; draft-token count as a shape parameter |
 | `kf-campaign-dcp-sparse` | layout-specific kernel (split-K + LSE merge); different-node comparison inside the spread; integrated before the campaign's best arrived |
-| `kf-campaign-dcp-indexer` | the negative example: synthetic data hid a selector capacity cap; real-input capture and replay predicts the e2e regression |
 
 ## Compose the primary kernel skill
 
@@ -136,7 +135,7 @@ All of these, in the handoff (bar proposed; no requester gave a number for a new
    Compute the ceiling: GLM-5.2 fused indexer ~0.027 ms saved x 21 layers ~ 0.57 ms of a ~40 ms step, ~1.4 % vs a ~3 %
    spread (at 6 rows per request): the arithmetic predicted that no gain would be measurable; the -1.5 % at llr42
    (K3, 4 rows per request) is unexplained (`handoff:kf-campaign-fused-indexer`). Rank by time share x calls,
-   never by "runs in most steps". Also check the leg is step-bound at all ([decode](../../../../handoffs/glm-5-2/decode/README.md), sub-item
+   never by "runs in most steps". Also check the leg is step-bound at all (the applicable retained example, sub-item
    `decode-bound-diagnosis`; method in [bottleneck-localization](../../../../handoffs/glm-5-2/bottleneck-localization/README.md)): a decode
    waiting on transfer or admission gains nothing from a kernel.
    **Accept when:** a target card in `${WORK}/target.md`: production symbol (file:line in the image), dispatchers
@@ -280,7 +279,7 @@ evidence in `${WORK}/notes.md` and the handoff's Open directions.
 - **Synthetic data hides data-dependent paths.** A KF selector with a fixed 8,192-candidate buffer overflowed on 4/24
   real calls (0.20-0.28x, slow exact fallback) and was inexact on 1-3 rows in 10/24 calls (raw replay output; the pack-up notes say 11); the DCP decode got
   slower (TPOT 19.44 / 19.26 -> 21.51 ms indexer alone). The sibling non-DCP selector drops candidates above the cap
-  silently, and its tie order is non-deterministic: compare sorted sets (`handoff:kf-campaign-dcp-indexer`).
+  silently, and its tie order is non-deterministic: compare sorted sets .
 - **The oracle can be wrong.** The workset's MoE reference scored 13 dB against production; fix the oracle before
   gating a kernel on it (`handoff:kf-campaign-moe-mxfp4`).
 - **Spec-sheet rooflines overstate headroom; drivers can be optimistic.** The MoE driver re-used one activation
@@ -294,7 +293,7 @@ evidence in `${WORK}/notes.md` and the handoff's Open directions.
   kept a campaign running; a watchdog read a heartbeat file mid-write and killed two campaigns; KF's write-protection
   hook refuses edits to the measurement files and some scratch writes (it worked as intended); an iteration's lesson
   field can hold a safety-classifier message instead of the plan: read the diff (`items/watchout` of
-  `handoff:kf-campaign-moe-mxfp4`, `handoff:kf-campaign-dcp-sparse` (watchdog), `handoff:kf-campaign-dcp-indexer`;
+  `handoff:kf-campaign-moe-mxfp4`, `handoff:kf-campaign-dcp-sparse` (watchdog);
   lesson-field hygiene in `handoff:kf-campaign-sparse-mla` and `handoff:kf-campaign-fused-indexer`).
 - **Comparisons across nodes are not comparisons.** Same-node run / node spread was ~3 %; a -2.5 % TPOT on another
   node stayed "open" (`handoff:kf-campaign-dcp-sparse`). Cross the arms or keep them on one node.

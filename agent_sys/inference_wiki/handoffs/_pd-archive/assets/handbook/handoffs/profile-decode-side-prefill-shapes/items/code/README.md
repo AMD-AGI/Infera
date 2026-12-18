@@ -1,5 +1,4 @@
 # items/code — what each file is, why, how
-
 All files are copies from the GLM-5.2 decode-side-prefill shapes work (2026-10-08). Logic is unchanged; only
 personal file-name suffixes were removed (the originals had a user suffix on every file and output name, e.g.
 `shapes_rank_0_<suffix>.jsonl`; here `shapes_rank_0.jsonl`). They plug into the in-process decode bench

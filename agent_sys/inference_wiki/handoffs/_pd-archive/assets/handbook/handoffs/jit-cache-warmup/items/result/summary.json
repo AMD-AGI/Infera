@@ -1,192 +1,29 @@
 {
- "node_id": "jit-cache-warmup",
- "title": "JIT caches, graph capture time and warm-up hangs",
- "parent": "ops",
- "children": [],
- "edges": [],
- "transferability": "[specific ROCm/aiter] for lock / PID-namespace / image-ID details and durations; rules [agnostic]",
- "status": "info",
- "evidence": "experiment",
- "headline": {
-  "metric": "PD warm-up time after re-seeding a partial / locked aiter JIT cache",
-  "reference": ">30 min (asyncio.TimeoutError)",
-  "value": "61 s",
-  "delta_pct": null,
-  "concurrency": "n/a (bring-up)",
-  "shape": "same-node 1P1D P4D4, TP4/DP4 DPA, SGLang v0.5.21-based image"
- },
- "runs": [
-  {
-   "label": "P4D4 bring-up with CUDA-graph capture (v0.5.19)",
-   "value": "~30 min",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-09-20",
-   "status": "info",
-   "note": "experiment"
+  "node_id": "jit-cache-warmup",
+  "title": "JIT caches, graph capture time and warm-up hangs",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
+    "prior_projection_sha256": "a96770670f7386f9df0cb0d09d043c3f260a9e46597f3666cb2cee61327d3a3c",
+    "original_node_id": "jit-cache-warmup",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
+    "source_sha256": "1ef8abdc9eb189686e33d9b4203bf6ff96b75dc9bd2c209d52ad4dfc0076ff08"
   },
-  {
-   "label": "P8D8 time to health (v0.5.19)",
-   "value": "~22 min; warm relaunch 5.5 min",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-09-20",
-   "status": "info",
-   "note": "a hang was wrongly called at 8 min"
-  },
-  {
-   "label": "P4D4 prefill / decode healthy (v0.5.19 kit)",
-   "value": "~3 min / ~13 min",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-09-18",
-   "status": "info",
-   "note": "decode dominated by MTP CUDA-graph capture; up to ~30 min on a cold aiter cache"
-  },
-  {
-   "label": "cold vs warm bring-up (same-node P4D4, v0.5.21)",
-   "value": "~45 min cold",
-   "reference": "~15 min warm",
-   "delta_pct": null,
-   "date": "2026-10-10",
-   "status": "info",
-   "note": "cold caches add ~25 min"
-  },
-  {
-   "label": "cold Triton in benchmark warm-up",
-   "value": "first 150 s: 48 in flight, 0 returned",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-10",
-   "status": "info",
-   "note": "py-spy DP0 in make_amdgcn; then errors 0 (not a hang)"
-  },
-  {
-   "label": "ofg2h (same partial cache; stale lock already present)",
-   "value": "PD warm-up asyncio.TimeoutError after 30 min",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "void",
-   "note": "cause of the timeout not measured; JIT builds / the lock are consistent with it (inference)"
-  },
-  {
-   "label": "ofg2h2 lock removed only",
-   "value": "ModuleNotFoundError: module_norm",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "rejected",
-   "note": "build had never completed"
-  },
-  {
-   "label": "ofg2h3 re-seed with cp -an",
-   "value": "PD warm-up 61 s",
-   "reference": ">30 min timeout",
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "fixed",
-   "note": "prefill .so 16, decode 14 after re-seed (key had 4 prefill .so before)"
-  },
-  {
-   "label": "two containers share one aiter dir",
-   "value": "crash at first request",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-21",
-   "status": "fixed",
-   "note": "second-hand (another campaign's DCP kit); PID-based lock across PID namespaces; per-slot dirs"
-  },
-  {
-   "label": "TMPDIR on NFS",
-   "value": "torch.fill_ SIGSEGV (Failed to unbundle code object)",
-   "reference": "tmpfs TMPDIR passes",
-   "delta_pct": null,
-   "date": "2026-09-23",
-   "status": "fixed",
-   "note": "then 8/8 directed GPU RDMA writes 40.11-42.44 GB/s; mechanism open"
-  },
-  {
-   "label": "hung PD warm-up = dead schedulers",
-   "value": "23 min at warm-up start, /health 503, 4 <defunct> schedulers",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-09-22",
-   "status": "info",
-   "note": "DP controller 87 % CPU"
-  },
-  {
-   "label": "weight-load straggler",
-   "value": "3 ranks ~230 s, 4th ~13 min",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-08",
-   "status": "open",
-   "note": "cold NFS load 670 s in smoke; two runs concurrent on the node (GPUs 0-3 / 4-7) may contribute"
-  },
-  {
-   "label": "bring-up noise across nodes",
-   "value": "load_weight 56 s vs 370-392 s; scheduler_e2e 276-2064 s; one warm-up 20 min 45 s vs 60-85 s",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-10-15",
-   "status": "open",
-   "note": "causes not measured"
-  },
-  {
-   "label": "seed new node from warm node",
-   "value": "831 MB (cp -a aiter + triton)",
-   "reference": "cold JIT",
-   "delta_pct": null,
-   "date": "2026-10-12",
-   "status": "kept",
-   "note": "'saves ~30 min' is an estimate"
-  },
-  {
-   "label": "Triton cache inside the container",
-   "value": "TRITON_CACHE_DIR unset, cache at /root/.cache/sglang/triton; 175 / 181 .hsaco found",
-   "reference": null,
-   "delta_pct": null,
-   "date": "2026-09-23",
-   "status": "info",
-   "note": "live-process read; cold compile every bring-up until bind-mounted"
-  }
- ],
- "knobs": [
-  "AITER_JIT_DIR=/aiter-jit (bind-mount of ${NODE_RW}/cache/<node-key>/aiter/<role>/<local-image-id>)",
-  "AITER_JIT_CACHE_ROOT (default /tmp/aiter-jit-<uid>, keyed by local image ID)",
-  "one aiter dir per container (role / GPU slot, e.g. .../g0123 and .../g4567)",
-  "TRITON_CACHE_DIR, HF_HOME, XDG_CACHE_HOME per node-key / role",
-  "--tmpfs <path>:rw,exec,size=8g + TMPDIR=<path>",
-  "cp -an <seed>/aiter/{prefill,decode}/<id>/. <node>/aiter/{prefill,decode}/<id>/ (+ merge triton)",
-  "EXPECTED_IMAGE_ID per node",
-  "READY_TIMEOUT=3600; SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800; SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800",
-  "warmup_pyspy watcher (py-spy dump if PD warm-up > 300 s)",
-  "run guard armed after 'Phase profiling (profiling) started'"
- ],
- "glm52_specific": [
-  "complete v0.5.21 aiter cache = 16 .so prefill / 14 .so decode",
-  "durations: PD bring-up with CUDA-graph capture 22-35 min; one same-node setup ~45 min cold vs ~15 min warm; decode MTP graph capture ~13 min",
-  "lock_module_norm from the DSA indexer layernorm forward_hip",
-  "AgentX client warm-up (max_tokens=1) leaves decode idle ~19 min"
- ],
- "lessons": [
-  "Key every compile cache by image identity and by instance (role / GPU slot); never share one across containers whose locks are PID-based",
-  "After docker load, read the local image ID per node and copy the seed cache under it, or the bring-up is silently cold",
-  "Seed from a verified complete cache (count artifacts vs a reference); a killed bring-up poisons a cache: re-seed, do not just delete the lock",
-  "Keep TMPDIR on tmpfs, not NFS",
-  "Measure one cold bring-up per new model / image and use it as the hang threshold; confirm a hang with cache mtimes, py-spy and the process table (zombies) before acting",
-  "Verify a cache wipe actually emptied the directory (root-owned files) before using 'cold cache' as a variable",
-  "Arm liveness guards only after the benchmark warm-up"
- ],
- "open_directions": [
-  "cause of the ofg2h 30-min warm-up timeout unmeasured (void, no py-spy)",
-  "4-8x per-node bring-up spread, 20 min 45 s warm-up on a complete cache, weight-load straggler: causes open",
-  "NFS TMPDIR -> HIP unbundle failure: COMGR/NFS mechanism open",
-  "seeding 'saves ~30 min' is an estimate, not a paired measurement; TileLang cache mount untested",
-  "graph-capture time vs capture set never timed on its own",
-  "could flip with AOT/prebuilt kernels, namespace-safe locks, content-keyed caches, local-disk weights, no preemption window (inference)",
-  "if bring-up limits experiments: hold jobs (cluster-preemption), smaller capture set (decode-max-running-graph-bs), overlays on a pinned image (runtime-patch-delivery, version-migration), DiffID checks (image-provenance)",
-  "before a GPU run: read engine.sh cache key, aiter build_module/mp_lock/file_baton.wait, sglang _send_disaggregation_warmup_requests; search aiter/Triton/ROCm issues (no GLM-5.2 upstream issue filed); read .so count, lock writer PID, cache mtimes, py-spy, defunct children"
- ]
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "runtime-jit-tmpfs-context-enablers-13",
+      "relationship": "runtime-jit-tmpfs",
+      "source_locator": "line:454 (context-enablers-13)"
+    },
+    {
+      "id": "seed-role-jit-cache-context-enablers-14",
+      "relationship": "seed-role-jit-cache",
+      "source_locator": "line:455 (context-enablers-14)"
+    }
+  ],
+  "source_metric": "PD warm-up time after re-seeding a partial / locked aiter JIT cache"
 }

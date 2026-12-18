@@ -1,0 +1,96 @@
+{
+  "source_scope": "Original Muse worktree, positive scoped projection",
+  "source_files": [
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/r1-r24-mnbt8k-c58-off/inferencex_result.json",
+      "source_sha256": "3f4f635da21d49a7b1e5b1369b26ad190ecdf894540853a0e20f4a7e5bcd7636",
+      "public_path": "content/items/result/raw/run-1.json",
+      "public_sha256": "8b2022a9b9e7c767e48743d4c1c53c91ad7bb865572eb828f7896b52c5784ae9"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/v1-r24-mnbt8k-rep-c58-off/inferencex_result.json",
+      "source_sha256": "8d71d9dbf3287e157bdcd953fc758bca8a7eeeeec1496392238d01a69cc15a04",
+      "public_path": "content/items/result/raw/run-2.json",
+      "public_sha256": "f9ed1d0b3cab67dcc26f3dd3455168a7a72a0ee33599e68c7e68d78aede08ab6"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/x2-r28-exthost-rep-c58-off/inferencex_result.json",
+      "source_sha256": "e8eb1b78a084d8aada9a4c928d35ead49d9ff4a32c5d1151e04885dc6d1ae77e",
+      "public_path": "content/items/result/raw/run-3.json",
+      "public_sha256": "71ed7f846f67ee372db8fccb9b2c6506d3e7333a9f7c4b633f27997bae8b56a7"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/docs/history.md",
+      "source_sha256": "8b3296930dd45fc8972a450b67184c3d8cda4a75289fc3361cf6c53227575f11",
+      "locator": "r24/r28 exact history",
+      "disposition": "Source-backed conclusion; unrelated unqualified trials excluded."
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/docs/position.md",
+      "source_sha256": "d1d83888eba1a3ae1298cc114c37541a110a863f8ee71a5ed4ff262031519bf2",
+      "locator": "exthost verified",
+      "disposition": "Source-backed conclusion; unrelated unqualified trials excluded."
+    },
+    {
+      "source_path": "muse_vllm_20261118/working_process.md",
+      "source_sha256": "e24763b5733453ae0d693f26e33da4c5edb0730d607a07676370f4515e8aa73a",
+      "locator": "original r28 and correctness statements",
+      "disposition": "Source-backed conclusion; unrelated unqualified trials excluded."
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/configs/r24-r7-mnbt8k-g03.json",
+      "source_sha256": "9331ff9658c3aa80fa9793cf87df14da7ac6daf6c99eab4df3923cea158c601f",
+      "public_path": "content/items/result/raw/proof-1-r24-r7-mnbt8k-g03.json",
+      "public_sha256": "bf099ec0b766756d638ab8ff36c435e6711bd600680cfdd2f9fbefc328364e25"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/configs/r28-r24-exthost-g03.json",
+      "source_sha256": "2460c55853e3ec2778bf25b75d78d7f9125716ba3367ca621931a30b6580e097",
+      "public_path": "content/items/result/raw/proof-2-r28-r24-exthost-g03.json",
+      "public_sha256": "8da33f8b522ffdc4da8ff90c7d587b3306f91d424f7de195c74e90cbdf6aa81a"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/m2-r6-base-c40/inferencex_result.json",
+      "source_sha256": "10f6ff1e15610667c837cdeae037764fa32b9117f893cf96ccd7a48f5b8aacce",
+      "public_path": "content/items/result/raw/run-4.json",
+      "public_sha256": "4f8b64379930270690ac4e3160c762f9bd76d43c5cfd4f7ef3c493bc3d308831"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/u1-r26-exthost-c40/inferencex_result.json",
+      "source_sha256": "7c7825bb090ea1ea4500066508c9e0fac191e56fa5f80c10b02607826e0e6813",
+      "public_path": "content/items/result/raw/run-5.json",
+      "public_sha256": "ddd9a11d651a955ee4f4aa0b3ca16c8d96234514bd9e6306567d7cff7002b7f5"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/u3-r26-exthost-rep-c40/inferencex_result.json",
+      "source_sha256": "6ff44a4dadd763813b0430305ad472f6f649f8f8c30fc2340b38319234173544",
+      "public_path": "content/items/result/raw/run-6.json",
+      "public_sha256": "34ae3889e4c43df158d78c103e58b0ce9e78d48a6c5a7f9780434f9f0c31c2b7"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/y1-r28-exthost-rep3-c58-off/inferencex_result.json",
+      "source_sha256": "dec00713d49cc414d50f25d87db408751879578485afdadbb879ae80d1cb98da",
+      "public_path": "content/items/result/raw/supporting-r28-1.json",
+      "public_sha256": "5923d7bfcda2ba9ee262ff7982df974b3d4b07cd7927eaf1c868b83918369052"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/a1-r30-c1diag-c58-off/inferencex_result.json",
+      "source_sha256": "7139fb647a55b1c76b3aa37052381958f9f44f168ef203563a004108a30bf8bf",
+      "public_path": "content/items/result/raw/supporting-r28-2.json",
+      "public_sha256": "a97127bc7bd565f769ffad83c46da9e29866800191b36d2854759ea529ac339c"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/configs/r26-r6-exthost-g47.json",
+      "source_sha256": "e0b661ec9ee5eddcc56076c80f8b2c1e0a4611b6bc27092352d367e8ec541f55",
+      "public_path": "content/items/result/raw/r26-r6-exthost-g47.json",
+      "public_sha256": "87f62e57be43d608af8477a224e19b028579ba36023efa0407a3c4c838c2fe05"
+    },
+    {
+      "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/patches/02_exthost/exthost.diff",
+      "source_sha256": "2c92bf5855d6cef626e6aded1d1737ac189f6ea6234eb4d2a53bfe6887f3ed25",
+      "public_path": "content/items/result/raw/exthost.diff",
+      "public_sha256": "2c92bf5855d6cef626e6aded1d1737ac189f6ea6234eb4d2a53bfe6887f3ed25"
+    }
+  ],
+  "common_adapter_boundary": "Original scored regime used simulated acceptance and recurring invalid-response adapter events in both control and candidate; independently verified intervention correctness is stated in the record."
+}

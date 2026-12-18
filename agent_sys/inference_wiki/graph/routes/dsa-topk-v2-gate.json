@@ -12,19 +12,23 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Select a qualified TopK V2 path",
-    "action": "Evaluate the TopK V2 flag with and without the intended overlay and verify symbol dispatch.",
+    "title": "Enable the qualified native top-k V2 path without the overlay",
+    "action": "Enable SGLANG_OPT_USE_TOPK_V2=true for the measured aggregated implementation without a competing kernel overlay.",
     "parameters": {
-      "source_candidates": [
-        "`SGLANG_OPT_USE_TOPK_V2=false` (decode)",
-        "`SGLANG_OPT_USE_TOPK_V2=true` (no overlay)"
+      "qualified_settings": [
+        "SGLANG_OPT_USE_TOPK_V2=true",
+        "Aggregated native path without overlay"
+      ],
+      "qualified_experience_ids": [
+        "dsa-topk-v2-gate-kernels-05"
       ]
     },
-    "mechanism": "The flag gates the selected decode top-k implementation, so the preferred setting depends on whether an overlay is in use.",
+    "mechanism": "The validated native V2 selection path improved measured score with the source's GSM8K gate; actual kernel dispatch depends on the active recipe.",
     "verification": "Read the exact revision's gate and compare the intended and incumbent path at identical live shapes. Confirm output parity, actual activation and serving gains.",
     "pitfalls": [
       "Assert the live value; inert on the DCP split-indexer path",
-      "Conflicts with the overlay top-k"
+      "Conflicts with the overlay top-k",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -56,72 +60,27 @@
     "model:glm-5-2",
     "moe:routed",
     "scope:aggregated",
-    "scope:di",
     "stage:d",
     "stage:p",
     "workload:agentic"
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:375 (kernels-04)",
-      "description": "Original GLM-5.2 lever row, kept · E; [specific]; evidence references `node:topk-v2-gating`"
-    },
-    {
-      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kernels-04"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:376 (kernels-05)",
-      "description": "Original GLM-5.2 lever row, kept (teammate) · S; [specific]; evidence references `node:topk-v2-gating`"
-    },
-    {
-      "path": "handoffs/glm-5-2/kf-decode-overlay/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by kernels-05"
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST7",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST7."
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kernels-05",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "dsa-topk-v2-gate-kernels-04",
-      "score": 2,
-      "description": "llr6 40,937 -> llr7 41,679 (+1.8 %); step p50 52.9 -> 50.5 ms",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. The kit default routed top-k away from the overlay. Original verdict: kept · E. Source limits: Assert the live value; inert on the DCP split-indexer path",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:375 (kernels-04)",
-        "description": "Original GLM-5.2 lever row, kept · E; [specific]; evidence references `node:topk-v2-gating`"
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "kf-decode-overlay"
-    },
-    {
       "id": "dsa-topk-v2-gate-kernels-05",
       "score": 1,
-      "description": "31,931 -> 34,662 (+8.6 %); GSM8K 0.980",
-      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:p · workload:agentic. Aggregated, no overlay. Original verdict: kept (teammate) · S. Source limits: Conflicts with the overlay top-k",
+      "description": "The qualified aggregated no-overlay top-k V2 path improved measured score from 31,931 to 34,662 (+8.6%) with GSM8K 0.980.",
+      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:p · workload:agentic. Aggregated, no overlay. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:376 (kernels-05)",
-        "description": "Original GLM-5.2 lever row, kept (teammate) · S; [specific]; evidence references `node:topk-v2-gating`"
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kernels-05",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

@@ -7,7 +7,6 @@ at a given EP). Why: intake steps C2/C3 without loading weights or holding a GPU
 tensor names. Generalized from the campaign's GLM-5.2 accounting script (bytes only); the dtype column and the
 per-rank line are additions (the per-rank line assumes routed experts split by EP and everything else replicated, as
 under attention-DP). Output is checkpoint bytes, not VRAM. Tested only on a synthetic header in this write-up.
-
 ## nextn-shared-experts-fusion.patch
 What: one class attribute so the GLM-5.2 NextN draft gets shared-experts fusion like the target. Why: SGLang's model
 config rewrites the draft's `architectures[0]` to `GlmMoeDsaForCausalLMNextN`; the class inherited

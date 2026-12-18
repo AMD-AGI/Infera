@@ -1,5 +1,4 @@
 # M02 — high-priority Mooncake HIP copy streams (MC_HIP_STREAM_PRIORITY=default|high)
-
 What: `stream_pool.cpp` only. With MC_HIP_STREAM_PRIORITY=high the copy streams are created with
 hipStreamCreateWithPriority(..., hipStreamNonBlocking, greatest_priority); unset/default = upstream behaviour.
 Submitted upstream as draft Mooncake PR #5005 (HIP build + 4/4 CTest cases pass; no serving-speedup claim).

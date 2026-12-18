@@ -37,13 +37,14 @@ The native leaf produces gEMM configuration handoff (`gemm_tuned_configs`). The 
 
 ## Examples and handoffs
 
-- [gemm-retune-decode](../../handoffs/glm-5-2/gemm-retune-decode/README.md). Decode GEMM retune from live-log fallbacks (aiter BF16 a16w16): csv #1 75 shapes +0.9 %, csv #2 49 FP8-draft shapes neutral. [Package source](assets/examples/gemm-retune-decode/README.md).
-- [gemm-retune-prefill-bucketed](../../handoffs/glm-5-2/gemm-retune-prefill-bucketed/README.md). Prefill GEMM retune by padded-M buckets: 3,523 untuned exact-M shapes -> 38 gl=1 tuner rows (GLM-5.2, plan, not run). [Package source](assets/examples/gemm-retune-prefill-bucketed/README.md).
-- [dsv41-gemm-retune-nightly](../../handoffs/deepseek-v4-1-flash/dsv41-gemm-retune-nightly/README.md). DSv4.1-Flash PD decode GEMM retune on SGLang 1.0 nightly (aiter Triton MXFP8 W32X32 tiles, MI355X): no step gain, REJECTED. [Package source](assets/examples/dsv41-gemm-retune-nightly/README.md).
 
-See the [source notice](../TOOLS.md#source-and-licenses).
 
-- Supporting serving handoffs. [aiter-gemm-retune](../../handoffs/glm-5-2/aiter-gemm-retune/README.md), [measurement-discipline](../../handoffs/glm-5-2/measurement-discipline/README.md), [decode-step-anatomy](../../handoffs/glm-5-2/decode-step-anatomy/README.md).
+
+
+- [Decode step anatomy and operator cost model](../../handoffs/glm-5-2/decode-step-anatomy/README.md)
+- [Historical decode GEMM configuration harvesting and merge procedure](../../handoffs/glm-5-2/gemm-retune-decode/README.md). [Package evidence](assets/examples/gemm-retune-decode/README.md)
+- [Measurement discipline: is a delta real?](../../handoffs/glm-5-2/measurement-discipline/README.md)
+- [Muse BF16 VERIFY GEMM live-shape tuned table](../../handoffs/muse-spark-open/muse-gemm-verify-shape-table/README.md)
 
 ## Similar tasks
 

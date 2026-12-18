@@ -50,8 +50,8 @@ python3 "$route" candidates --tag model:deepseek-v4-1-flash
 ```
 
 The Handoff contains the primary observation and any reproduction
-material. Keep the source context, including simulated acceptance,
-external measurements, incomplete trials, operating-point changes and
+material for an admitted execution. Keep the source context, including
+simulated acceptance, external measurements, operating-point changes and
 uncertainty. Use stage-specific checks in the [diagnostic Task contract](../tasks/diagnostic-observations.md)
 to collect evidence for a new cause hypothesis.
 
@@ -72,12 +72,14 @@ record the candidate action, its cause, supporting signs, diagnostic tasks,
 verification and pitfalls. Different model-specific results use the same
 relationship contract and preserve their own context.
 
-Experience scores are individual integers from -3 to 3. A route with
-no experimental support carries the literal quality tag
-`unverified_by_experiment`. A source-reviewed but untested proposal may
-describe a valid hypothesis with its diagnostic and verification method.
-The historical outcome of each actual experiment remains in its original
-evidence and individual rating record.
+The experience-data protocol defines integer ratings from -3 to 3.
+The public Graph admits only experimentally demonstrated,
+correctness-qualified effective solutions and their positive experiences.
+Each relationship requires at least one qualifying positive experience.
+Keep complete untested, neutral, ineffective, adverse, and invalid
+optimization records in the original source collection. Retain concise
+applicability and pitfall explanations in admitted relationships. See the
+[public release eligibility rules](../MAINTENANCE.md#public-release-eligibility).
 
 ## Contribute and validate
 

@@ -29,14 +29,13 @@ fabric test. This supplies evidence for the Graph's candidate causes.
 
 ## Examples and handoffs
 
-- [GLM-5.2 P8D8 GEM KV allocator](../../handoffs/glm-5-2/glm52-p8d8-gem-kv/README.md). Includes an archive check and a compatible one-GPU registration probe.
-- [Historical RDMA tool bundle](../../handoffs/glm-5-2/misc/README.md). Retained rail counters and diagnostic practices.
 
-Additional historical reference Handoffs demonstrate related executed
-operations and recorded comparisons. Their original Task identity and
-measurement limits remain in the source evidence.
 
-- [Cross-rank transfer failures: dest-local rail, dest-pinned HCA, MC_IB_TIMEOUT=18](../../handoffs/glm-5-2/cross-rank-fix/README.md)
+
+
+- [Validated receiver and rail mapping for cross-rank RDMA](../../handoffs/glm-5-2/cross-rank-fix/README.md)
+- [GLM-5.2 P8D8 GEM-backed KV and RDMA accounting](../../handoffs/glm-5-2/glm52-p8d8-gem-kv/README.md)
+- [Miscellaneous diagnostics and instrumentation](../../handoffs/glm-5-2/misc/README.md)
 - [Same-rail NIC pinning on rail-isolated fabrics](../../handoffs/glm-5-2/rail-pinning/README.md)
 - [Same-node KV over HIP IPC/XGMI and its unexplained slowness](../../handoffs/glm-5-2/same-node-hip-ipc/README.md)
 

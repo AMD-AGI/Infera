@@ -1,5 +1,4 @@
 # items/code - what each file is, why it exists, how to use it
-
 All files are desensitized copies of scripts that ran on the GLM-5.2 campaign (host names, paths, user tags and
 container names replaced by placeholders: `${WORK}`, `${KIT_DIR}`, `${DECODE_NODE}`, `${CTR}`), except
 `overlay_sitecustomize_skeleton.py`, which is a skeleton written for this handoff. Logic is unchanged unless noted.

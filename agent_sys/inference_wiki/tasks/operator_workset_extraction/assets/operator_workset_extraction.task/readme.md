@@ -204,7 +204,7 @@ than another decimal of share.
   sees the gap.
 - **Synthetic inputs hide value-dependent behaviour**: uniform routing hides expert imbalance; random indices hid a
   selector-cap overflow found only by replaying 24 real captured calls (4/24 ran at 0.20-0.28x; real contexts reached
-  ~690k tokens vs the synthetic lognormal's p90 283k) (`handoff:kf-campaign-dcp-indexer`).
+  ~690k tokens vs the synthetic lognormal's p90 283k) .
 - **Simulated acceptance** makes TPOT a speed number only; never present it as correctness ([sim-acceptance-waiver](../../../../handoffs/glm-5-2/sim-acceptance-waiver/README.md)).
 
 **Additional historical DSv4.1-Flash observations from proposed knowledge changes.**

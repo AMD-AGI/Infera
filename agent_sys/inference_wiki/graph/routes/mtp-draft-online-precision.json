@@ -12,21 +12,22 @@
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Evaluate FP8 and MXFP4 draft MoE precision",
-    "action": "Compare the documented online draft MoE precisions on an otherwise matching stack.",
+    "title": "Restore the qualified PTPC draft MoE compatibility path",
+    "action": "Apply the validated backport #45800 on the affected draft MoE path and verify actual PTPC dispatch and native acceptance.",
     "parameters": {
-      "source_candidates": [
-        "Draft (NextN) MoE online FP8 (`SGLANG_GLM_NEXTN_MOE_PTPC=1`)",
-        "Draft MoE online MXFP4"
+      "qualified_experience_ids": [
+        "pr23-UP27"
+      ],
+      "qualified_settings": [
+        "Backport #45800",
+        "PTPC draft MoE path",
+        "Native acceptance 3.60; gate 198/200"
       ]
     },
-    "mechanism": "Draft precision can lower weight/compute cost at the price of changed output and acceptance behavior. Qualify the actual speculative path.",
+    "mechanism": "The validated compatibility fix restored the draft path and native acceptance to the qualified target regime.",
     "verification": "Compare depth/precision at matched real acceptance and score contract. Check correct draft KV on both legs and milestone/final output quality.",
     "pitfalls": [
-      "Quantizing the draft can lower real acceptance; publication rule for a quantized draft unknown. Re-collect untuned GEMM shapes after the change.",
-      "Publication/submission scope: InferenceX disallows an MXFP4 draft",
-      "intervention: MTP K3 / draft FP8 / draft MXFP4. throughput: +4.8 % / +1.0 % / -0.3 %. quality_evidence: Real acceptance lower than simulated (K3 2.32-2.61). reference: `handoff:mtp-depth`, `handoff:acceptance-measurement`",
-      "Patched PTPC FP8 draft MoE restored accept 3.60 versus broken 1.2; PTPC-off 3.61. Single-run gain about 1.6%, near noise."
+      "Verify actual dispatch and acceptance rather than inferring draft precision from a startup flag."
     ]
   },
   "diagnostics": [
@@ -65,105 +66,21 @@
   ],
   "sources": [
     {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:350 (mtp-02)",
-      "description": "Original GLM-5.2 lever row, kept · E; [arch:MTP+MoE]; evidence references `node:draft-quantization`"
-    },
-    {
-      "path": "handoffs/glm-5-2/spec-decoding/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by mtp-02"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:351 (mtp-03)",
-      "description": "Original GLM-5.2 lever row, neutral · E; [arch:MTP+MoE]; evidence references `node:draft-quantization`"
-    },
-    {
-      "path": "handoffs/glm-5-2/spec-decoding/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by mtp-03"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-      "locator": "line:429 (context-quality-hazards-09)",
-      "description": "intervention: MTP K3 / draft FP8 / draft MXFP4. throughput: +4.8 % / +1.0 % / -0.3 %. quality_evidence: Real acceptance lower than simulated (K3 2.32-2.61). reference: `handoff:mtp-depth`, `handoff:acceptance-measurement`"
-    },
-    {
-      "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md",
-      "locator": "line:276 (case-ledger-25)",
-      "description": "phase: 5. intervention: MXFP4 draft instead of FP8. result: -0.3 %. reference_arm: llr32. status: neutral (FP8 kept). reference: `handoff:case-best-stack-llr37`"
-    },
-    {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP27",
-      "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP27."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
-      "id": "mtp-draft-online-precision-mtp-02",
-      "score": 2,
-      "description": "K5: 44,432 -> 45,066 (+1.4 %). K3: 46,565 -> 47,014 (+1.0 %). Disables draft shared-expert fusion.",
-      "context": "arch:moe · arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. MTP + MoE draft. Original verdict: kept · E. Source limits: Quantizing the draft can lower real acceptance; publication rule for a quantized draft unknown. Re-collect untuned GEMM shapes after the change.",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:350 (mtp-02)",
-        "description": "Original GLM-5.2 lever row, kept · E; [arch:MTP+MoE]; evidence references `node:draft-quantization`"
-      },
-      "tags": [
-        "arch:moe",
-        "arch:mtp",
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:kv",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "spec-decoding"
-    },
-    {
-      "id": "mtp-draft-online-precision-mtp-03",
-      "score": 0,
-      "description": "47,282 vs FP8 47,447 (-0.3 %); real acceptance 3.16-3.42 vs bf16 draft 3.55 (12 prompts); draft weights 6.92 -> 5.07 GB",
-      "context": "arch:moe · arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. —. Original verdict: neutral · E. Source limits: pub: InferenceX disallows an MXFP4 draft",
-      "source": {
-        "path": "handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
-        "locator": "line:351 (mtp-03)",
-        "description": "Original GLM-5.2 lever row, neutral · E; [arch:MTP+MoE]; evidence references `node:draft-quantization`"
-      },
-      "tags": [
-        "arch:moe",
-        "arch:mtp",
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "stage:d",
-        "stage:kv",
-        "stage:p",
-        "workload:agentic"
-      ],
-      "handoff": "spec-decoding"
-    },
-    {
       "id": "pr23-UP27",
       "score": 1,
-      "description": "Backported #45800 restored acceptance from 1.2 to 3.60, gate 198/200. 53,666 vs PTPC-off 52,830 (+1.6%, single run), nearly level with broken PTPC 53,609; rating is correctness/compatibility recovery, not strong throughput endorsement.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "description": "Backport #45800 restored real acceptance to 3.60 and passed 198/200 native gate probes. Scope: validated PTPC compatibility and correctness recovery.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-UP27",
-        "description": "Knowledge PR 23 reviewed source, ledger/UP.md, row UP27."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

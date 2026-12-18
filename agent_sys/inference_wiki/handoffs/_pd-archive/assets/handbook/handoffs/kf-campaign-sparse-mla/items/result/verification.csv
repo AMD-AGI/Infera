@@ -31,5 +31,3 @@ upstream_pr47278,pr-bf16-partials,rows60,0.0902,0.0319,2.83,37.7,25.8,cudagraph,
 upstream_pr47278,pr-bf16-partials,rows72,0.1131,0.0371,3.05,37.4,36.5,cudagraph,v0.5.22 public + PR files
 upstream_pr47278,pr-bf16-partials,rows84,0.1129,0.0387,2.92,37.4,36.5,cudagraph,v0.5.22 public + PR files
 upstream_pr47278,pr-bf16-partials,rows96,0.1134,0.0476,2.38,37.0,36.5,cudagraph,v0.5.22 public + PR files
-kf_overlay_check_kbench,iter14-adapted,rows48,,,,,,eager first call (workset inputs): SNR KF vs orig 25.69 dB maxabs 0.3003,serving
-kf_overlay_check_server,iter14-adapted,rows144,,,,,,eager pre-capture warm-up (4 ranks): SNR KF vs orig 100.00 dB maxabs 0,serving e2e

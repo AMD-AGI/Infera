@@ -13,13 +13,16 @@
     "title": "Merge same-input decode GEMMs",
     "action": "Combine compatible same-input projection GEMMs and validate actual narrow-M shape coverage.",
     "parameters": {
-      "controlled_change": "Combine compatible same-input projection GEMMs and validate actual narrow-M shape coverage."
+      "controlled_change": "Combine compatible same-input projection GEMMs and validate actual narrow-M shape coverage.",
+      "qualified_experience_ids": [
+        "pr23-DC49"
+      ]
     },
     "mechanism": "Shared input can remove redundant read and dispatch work while producing the same independent projections.",
     "verification": "Verify weight/output packing, actual kernel symbol and numerical equivalence, compare graph step then serving.",
     "pitfalls": [
       "Microbenchmark and unit tests only; no serving score.",
-      "Original reviewed verdict: confirmed-but-no-gain (microbench only). merge 7.7/8.4/10.5 us at M 64/88/96 (~-0.26..-0.33 ms/step), 62/62 unit tests; table rows ~-0.1 ms/step; never e2e"
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -57,19 +60,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC49",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC49."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-DC49",
       "score": 1,
-      "description": "18 tuned shapes; merging saved 7.7/8.4/10.5 us at M64/88/96, projected 0.26–0.33 ms/step. 62/62 unit tests passed; no e2e.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review.",
+      "description": "The tested same-input GEMM fusion saved 7.7/8.4/10.5 μs at M64/88/96 and passed 62/62 unit tests. Scope: measured kernel timing.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC49",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC49."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

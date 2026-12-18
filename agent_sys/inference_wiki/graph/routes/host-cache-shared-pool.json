@@ -13,12 +13,16 @@
     "title": "Evaluate a shared host KV pool across prefill instances using a supported connector and allocation.",
     "action": "Evaluate a shared host KV pool across prefill instances using a supported connector and allocation.",
     "parameters": {
-      "controlled_change": "Evaluate a shared host KV pool across prefill instances using a supported connector and allocation."
+      "controlled_change": "Evaluate a shared host KV pool across prefill instances using a supported connector and allocation.",
+      "qualified_experience_ids": [
+        "pr21-O20"
+      ]
     },
     "mechanism": "Shared prefix retention can reduce replication and avoid recompute when conversation work migrates among instances.",
     "verification": "Measure pool identity, cache-domain hit distribution and actual global score versus separate pools with the same aggregate capacity.",
     "pitfalls": [
-      "Sharing a pool adds coordination and transport load; verify ownership, restore correctness and capacity."
+      "Sharing a pool adds coordination and transport load; verify ownership, restore correctness and capacity.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -54,19 +58,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-O20",
-      "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O20."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr21-O20",
       "score": 2,
-      "description": "Test: X/019 with GEM allocator v2.1.. Observed result: Hit 0.943 to 0.956, +25.9% (382,418), still 0.45x of P2D2.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The measured shared host KV pool with GEM allocator v2.1 improved cache hit rate from 0.943 to 0.956 and score by 25.9% in its gated X/019 comparison. Scope: same source layout and pool.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr21-O20",
-        "description": "Knowledge PR 21 reviewed source, hypothesis-ledger.md, row O20."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:csa2",

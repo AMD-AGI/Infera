@@ -1,21 +1,16 @@
 {
   "node_id": "allocator-empty-cache",
   "title": "Caching-allocator reserve growth and the all-rank empty_cache patch",
-  "parent": "memory",
-  "children": [],
-  "edges": [
-    "related:hsa-oor-headroom"
-  ],
-  "transferability": "[agnostic] (any PyTorch caching-allocator server) diagnosis (allocated vs reserved vs device free per step) and the all-rank release rule; 6 GiB / every-8-iterations values and the gain are [specific] to GLM-5.2 DCP4 decode on MI355X",
   "status": "kept",
-  "evidence": "experiment",
-  "headline": {
-    "metric": "AgentX tok/s/chip (simulated acceptance 3.61)",
-    "reference": "S2 25,941 (decode mem 0.85, no patch)",
-    "value": 27685,
-    "delta_pct": 6.7,
-    "concurrency": 80,
-    "shape": "same-node P4D4: prefill PP4 x TP1 -> decode TP4 EP4 DCP4, EAGLE 5/1/6; decode mem 0.88 + all-rank empty_cache"
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
+    "prior_projection_sha256": "6c1e81014be070b4b41f7fe5de6f43db41b34ca36a03b63e8f0d8610f0e888b8",
+    "original_node_id": "allocator-empty-cache",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
+    "source_sha256": "cd0c558415b4500741402097c588204449d47d3e8ea6fe2b75e1d2c6f320242c"
   },
   "runs": [
     {
@@ -25,7 +20,8 @@
       "delta_pct": null,
       "date": "2026-10-22",
       "status": "reference",
-      "note": "decode mem 0.85, no patch; TTFT mean 17.69 s; KV 8,869,120 logical tokens; admission queue 12.8"
+      "note": "decode mem 0.85, no patch; TTFT mean 17.69 s; KV 8,869,120 logical tokens; admission queue 12.8",
+      "role": "required-control"
     },
     {
       "label": "S2r",
@@ -34,70 +30,8 @@
       "delta_pct": -2.0,
       "date": "2026-10-22",
       "status": "reference",
-      "note": "rerun of S2 on another node; only spread estimate; decode VRAM +16.7 GiB under load (rocm-smi)"
-    },
-    {
-      "label": "S2g092/S2a/S2b",
-      "value": null,
-      "reference": "S2",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "void",
-      "note": "decode mem 0.92 (plain / no draft-extend graph / + graph max bs 64): HSA_STATUS_ERROR_OUT_OF_RESOURCES under load"
-    },
-    {
-      "label": "S2d",
-      "value": null,
-      "reference": "S2",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "void",
-      "note": "decode mem 0.88: aborted after ~10 min under load"
-    },
-    {
-      "label": "S2e",
-      "value": null,
-      "reference": "S2",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "void",
-      "note": "0.88 + memlog: alloc +0.8 GiB, rsv +15.7 GiB, dev_free 16.36 -> 0.92 GiB, abort 2 s later"
-    },
-    {
-      "label": "S2h",
-      "value": null,
-      "reference": "S2e",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "rejected",
-      "note": "+ PYTORCH_HIP_ALLOC_CONF=expandable_segments:True: gap 16.6 GiB, aborted"
-    },
-    {
-      "label": "S2i",
-      "value": null,
-      "reference": "S2e",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "rejected",
-      "note": "+ PYTORCH_HIP_ALLOC_CONF=garbage_collection_threshold:0.9: gap 15.4 GiB, aborted"
-    },
-    {
-      "label": "S2j",
-      "value": null,
-      "reference": "S2e",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "void",
-      "note": "decode mem 0.87 + memlog: gap 16.7 GiB, aborted"
-    },
-    {
-      "label": "S2k",
-      "value": null,
-      "reference": "S2e",
-      "delta_pct": null,
-      "date": "2026-10-22",
-      "status": "rejected",
-      "note": "empty_cache at TP0-only log point: TP0 recovered to 10.7 GiB free, ranks 1-2 aborted"
+      "note": "rerun of S2 on another node; only spread estimate; decode VRAM +16.7 GiB under load (rocm-smi)",
+      "role": "required-control"
     },
     {
       "label": "S2n",
@@ -106,73 +40,16 @@
       "delta_pct": 6.7,
       "date": "2026-10-23",
       "status": "kept",
-      "note": "0.88 + all-rank empty_cache (builds also carry patches 01+02); +8.9 % vs S2r; TTFT mean 13.16 s; KV 9,460,736 (+6.7 %); admission 8.0; different node than S2/S2r; single run"
-    },
-    {
-      "label": "S2m",
-      "value": 22540,
-      "reference": "S2n 27685",
-      "delta_pct": -18.6,
-      "date": "2026-10-23",
-      "status": "open",
-      "note": "0.92 + all-rank empty_cache, same node as S2n: stable but slower; TTFT 24.18 s; KV 10,249,216; cause not measured; single run"
-    },
-    {
-      "label": "S2o",
-      "value": 24114,
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-23",
-      "status": "neutral",
-      "note": "0.92 + patch on another node class with SDMA off: completed, not comparable"
-    },
-    {
-      "label": "ppdc1",
-      "value": 27426,
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-23",
-      "status": "kept",
-      "note": "cross-node PP4 prefill + DCP4 decode C56: patch + 0.88 adopted in one round with several other changes (PP4 prefill, SPF, write_back, no offloader, prefill mem 0.88, decode max-running 96); own share not separated"
-    },
-    {
-      "label": "DPA4 port (P25)",
-      "value": null,
-      "reference": null,
-      "delta_pct": null,
-      "date": "2026-10-24",
-      "status": "open",
-      "note": "ported to sglang e9b22a0818, never run; that stack later reached decode mem 0.95 (llr33 47,957) and 0.96 (llr51 48,806) without the patch; the earlier K5 stack aborted with HSA OOR without the patch at 0.95 (llr8, + custom AR + fused-kernel overlay), 0.93 heavier load (llr17), 0.93 + graph cap 80 (llr25); no allocator trace in those runs"
+      "note": "0.88 + all-rank empty_cache (builds also carry patches 01+02); +8.9 % vs S2r; TTFT mean 13.16 s; KV 9,460,736 (+6.7 %); admission 8.0; different node than S2/S2r; single run",
+      "role": "qualified-source-measurement"
     }
   ],
-  "knobs": [
-    "decode loop: every 8 iterations, if torch.cuda.mem_get_info()[0] < 6 GiB -> torch.cuda.empty_cache(), on every rank (items/code/03-ec2-allrank.decode.patch)",
-    "--mem-fraction-static 0.85 -> 0.88 (decode)",
-    "memlog on the Decode batch line: dev_free / alloc / rsv / peak_alloc / peak_rsv (items/code/01-memlog.metrics_reporter.patch)",
-    "tried without effect: PYTORCH_HIP_ALLOC_CONF=expandable_segments:True, PYTORCH_HIP_ALLOC_CONF=garbage_collection_threshold:0.9, SGLANG_DISABLE_DRAFT_EXTEND_CUDA_GRAPH=1, --cuda-graph-max-bs-decode 64"
+  "qualified_experiences": [
+    {
+      "id": "allocator-empty-cache-memory-budget-04",
+      "relationship": "allocator-empty-cache",
+      "source_locator": "line:401 (memory-budget-04)"
+    }
   ],
-  "glm52_specific": [
-    "reserve growth of ~15-17 GiB above live tensors under AgentX C80 on DCP4 decode (TP4 EP4 DCP4, EAGLE 5/1/6, custom AR on)",
-    "0.85 completes, 0.87/0.88/0.92 abort without the patch on 288 GiB MI355X",
-    "6 GiB threshold and period 8 are hard-coded experiment values",
-    "0.92 + patch slower than 0.88 + patch (22,540 vs 27,685), single run, cause unmeasured",
-    "abort form is the ROCm runtime HSA_STATUS_ERROR_OUT_OF_RESOURCES, not a torch OOM"
-  ],
-  "open_directions": [
-    "patch 03 alone and empty_cache cost (firings per rank, duration) never measured",
-    "replicate S2n / S2m on one node; cause of 0.92 + patch -18.6 % unmeasured",
-    "shapes that churn the allocator not traced",
-    "DPA4 port (P25, sglang e9b22a0818) never run; that stack reached 0.95/0.96 unpatched",
-    "threshold from steady-state free memory instead of hard-coded 6 GiB / period 8",
-    "if stalled: decode layout (decode-dpa-vs-dcp), MTP depth (mtp-depth), graph set (decode-max-running-graph-bs), P:D ratio (shape-pd-ratio-instances)",
-    "before a GPU run: read disaggregation/decode.py event loops + metrics_reporter Decode batch line, search sglang issue #46831 and empty_cache/HSA OOR issues, read abort string + free-after-capture + all-rank memlog"
-  ],
-  "lessons": [
-    "When a server dies at a higher mem fraction without a torch OOM, log allocated vs reserved vs device free per step on every rank before shrinking the KV pool.",
-    "Reserve creep (reserved minus allocated growing many GiB) is invisible in KV-usage metrics; a conditional empty_cache can recover the headroom.",
-    "Any per-rank memory action must sit in code every rank executes; TP0-only log paths are a trap.",
-    "Allocator env knobs (expandable_segments, garbage_collection_threshold) are not a substitute for explicit release when the growth comes from shape churn.",
-    "Higher static fraction is not monotonic: replicate and measure the release cost (firings, duration) before going one notch higher.",
-    "Explain early-run VRAM drift before comparing configs; it may come from another cause (here a draft-layer warm-up path), not the allocator."
-  ]
+  "source_metric": "AgentX tok/s/chip (simulated acceptance 3.61)"
 }

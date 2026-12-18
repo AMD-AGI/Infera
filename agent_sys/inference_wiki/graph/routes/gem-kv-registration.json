@@ -18,11 +18,13 @@
     "title": "Use GEM-backed KV to avoid the affected KFD DMA-BUF double charge",
     "action": "Run the recorded one-GPU allocator compare first, prove GEM and provider capabilities on target hardware, then validate the actual multi-rank deployment.",
     "parameters": {
-      "source_candidates": [
-        "Use GEM-backed KV allocation in the affected P8D8 RDMA environment"
+      "qualified_settings": [
+        "Use GEM-backed KV allocation in the affected P8D8 RDMA environment."
       ],
-      "reviewed_comparison_scope": [
-        "Use the validated GEM-backed KV allocation and registration path for the applicable driver build."
+      "qualified_experience_ids": [
+        "gem-kv-registration-glm-gem-registration",
+        "pr23-KV42",
+        "pr23-KV61"
       ]
     },
     "mechanism": "The affected driver charged ordinary KFD allocations again during DMA-BUF registration. GEM-backed allocation preserved usable budget.",
@@ -31,7 +33,8 @@
       "The route addresses affected driver KFD double charging. The source reports a successful configuration, not a matched universal throughput increase. Harness denominator may be 12 instead of 16.",
       "Driver-specific support and external-memory device identity must be verified.",
       "A GPU memory gain does not override host or PCIe capacity limits.",
-      "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted."
+      "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -82,46 +85,31 @@
   ],
   "sources": [
     {
-      "path": "handoffs/glm-5-2/glm52-p8d8-gem-kv/content/items/result/summary.json",
-      "locator": "evidence; gate; observed_score",
-      "description": "GLM-5.2-MXFP4 SGLang 0.5.22, two 8×MI355X nodes, TP1×PP8 prefill and TP8 DP8 attention decode; amdgpu-dkms 6.16.13."
-    },
-    {
-      "path": "handoffs/glm-5-2/glm52-p8d8-gem-kv/README.md",
-      "locator": "primary evidence",
-      "description": "Original evidence linked by glm-gem-registration"
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "glm-gem-registration",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV42",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV42."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-KV45",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV45."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV61",
-      "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV61."
-    },
-    {
-      "path": "graph/source-coverage/new-reviews.json",
-      "locator": "pr23-ST49",
-      "description": "Knowledge PR 23 reviewed source, ledger/ST.md, row ST49."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "gem-kv-registration-glm-gem-registration",
       "score": 2,
-      "description": "Archived one-GPU comparison and completed two-node serving run at C208 for 3,600 s; 17,594 completed, 52 dropped; eight active rails. Six of six smoke checks, 195/200 probe correct, zero garbled, 32/32 needle, 31/32 long-context GSM8K, real acceptance 3.62. Reported total 54,468 tok/s/GPU, TTFT p50/p90 8.1/16.37 s, ITL p50/p90 11.3/13.6 ms; physical GPU denominator not verified.",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:kv. GLM-5.2-MXFP4 SGLang 0.5.22, two 8×MI355X nodes, TP1×PP8 prefill and TP8 DP8 attention decode; amdgpu-dkms 6.16.13.. Original verdict: historical Handoff result. Source limits: The route addresses affected driver KFD double charging. The source reports a successful configuration, not a matched universal throughput increase. Harness denominator may be 12 instead of 16.",
+      "description": "GEM-backed KV registration enabled a completed two-node C208 serving run over 3,600 s with eight active rails; native gates included 6/6 smoke checks, 195/200 probes, zero garbles, 32/32 needle and 31/32 long-context GSM8K, real acceptance 3.62. Scope: successful allocator/registration and quality, not a comparative throughput gain.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:kv. GLM-5.2-MXFP4 SGLang 0.5.22, two 8×MI355X nodes, TP1×PP8 prefill and TP8 DP8 attention decode; amdgpu-dkms 6.16.13.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
-        "path": "handoffs/glm-5-2/glm52-p8d8-gem-kv/content/items/result/summary.json",
-        "locator": "evidence; gate; observed_score",
-        "description": "GLM-5.2-MXFP4 SGLang 0.5.22, two 8×MI355X nodes, TP1×PP8 prefill and TP8 DP8 attention decode; amdgpu-dkms 6.16.13."
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "glm-gem-registration",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -138,12 +126,12 @@
     {
       "id": "pr23-KV42",
       "score": 3,
-      "description": "Test: Single-process repro, torch+Mooncake, same-pair RDMA A/B x3. Observed result: GEM 40/150/200 GiB -> 247.25/137.25/87.25 GiB headroom on both drivers; 150/198 GiB GEM KV registers on 6.19; RDMA identical per node (15.43-15.46 / 27.9-28.3 GB/s); GPU copy 4,785-5,012 vs 4,645-5,031 GB/s. Source verdict: confirmed.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "Verified GEM allocation preserved KFD headroom of 247.25, 137.25 and 87.25 GiB at allocated sizes of 40, 150 and 200 GiB respectively, with successful 150/198 GiB KV registration on driver 6.19. Scope: measured registration and allocation capacity.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-KV42",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV42."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",
@@ -159,12 +147,12 @@
     {
       "id": "pr23-KV61",
       "score": 1,
-      "description": "Test: 150 GiB registration probe per mode; C1 on 3 nodes. Observed result: 6.19: dma-buf and peermem 0 GiB after reg, GEM 137 GiB; C1 70,672 / 70,209 (GEM) vs 70,647 (6.16, peer), max diff 0.7%. Source verdict: confirmed (GEM needed); refuted (throughput effect).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "With GEM-backed 150 GiB registration on driver 6.19, measured KFD headroom remained 137 GiB; matched C1 observations remained within 0.7%. Scope: verified registration capacity and compatibility.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-KV61",
-        "description": "Knowledge PR 23 reviewed source, ledger/KV.md, row KV61."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

@@ -1,5 +1,4 @@
 # items/code - tested helpers for the shell traps
-
 What: `shell_guards.sh` (sourceable bash helpers) and `selftest.sh` (reproduces each trap, then checks the helper).
 Why: every helper corresponds to a trap that cost node time or silently changed what was measured on GLM-5.2
 (see README "Sub-items"). They are written for this handoff, not copied from the GLM-5.2 harness, which fixed the

@@ -1,5 +1,4 @@
 # M01 — Mooncake PR #4340 ported to Mooncake faae8dd4 (HIP IPC relocation for sub-allocated buffers)
-
 What: `hip_transport.{h,cpp}` hunks of upstream Mooncake PR #4340 (head e8062249) verbatim, plus the
 `transfer_engine_impl.cpp` unregister hunks hand-rebased onto faae8dd4; NVLink/MUSA/test hunks dropped (not compiled
 under USE_HIP).

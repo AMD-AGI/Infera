@@ -12,15 +12,22 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Evaluate supported AITER fused shared experts on rank-consistent production inputs.",
-    "action": "Evaluate supported AITER fused shared experts on rank-consistent production inputs.",
+    "action": "Use the tested AITER fused shared-expert path on the supported non-EP DP deployment.",
     "parameters": {
-      "controlled_change": "Evaluate supported AITER fused shared experts on rank-consistent production inputs."
+      "controlled_change": "Use the tested AITER fused shared-expert path on the supported non-EP DP deployment.",
+      "qualified_experience_ids": [
+        "pr23-DC76"
+      ],
+      "qualified_settings": [
+        "Qualified fused shared experts on the non-EP path"
+      ]
     },
     "mechanism": "Fusing shared expert work with the expert path may eliminate a separate launch or weight read.",
     "verification": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance.",
     "pitfalls": [
       "Some fused paths reject DP>1, and EP row-localization bugs can corrupt output.",
-      "Compare the exact active path."
+      "Compare the exact active path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },
   "diagnostics": [
@@ -67,19 +74,19 @@
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC76",
-      "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC76."
+      "description": "Qualified positive source observation; see the retained source locator and scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-DC76",
       "score": 1,
-      "description": "Test: fusion on/off step times. Observed result: fusion saves ~2.4 ms/step; with fusion off EP is 0.84 ms faster than non-EP, but EP must turn fusion off. Source verdict: confirmed (single runs).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries.",
+      "description": "The matched step-time comparison measured about 2.4 ms/step saved with the fused shared-expert path. The admitted scope is non-EP; EP requires its separately validated configuration.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC76",
-        "description": "Knowledge PR 23 reviewed source, ledger/DC.md, row DC76."
+        "description": "Qualified positive source observation; see the retained source locator and scope."
       },
       "tags": [
         "attention:dsa",

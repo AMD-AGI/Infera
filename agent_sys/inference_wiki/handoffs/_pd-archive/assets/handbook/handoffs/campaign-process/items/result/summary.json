@@ -1,165 +1,18 @@
 {
   "node_id": "campaign-process",
   "title": "Campaign process: idea ranking ledger, adversarial research, debug loop, agent teams, pack-up and upstream",
-  "parent": "methodology",
-  "children": [],
-  "inline_subnodes": [
-    "idea-ranking-ledger",
-    "research-adversarial-verify",
-    "debug-loop",
-    "agent-team-ops",
-    "packup-upstream"
-  ],
-  "edges": [
-    "used-by:tuning-flow",
-    "related:measurement-discipline",
-    "debug-loop skill:iterative-debug-loop",
-    "debug-loop uses:gpu-fault-localization",
-    "debug-loop uses:garble-bisect-method",
-    "packup-upstream skill:experiment-result-packup",
-    "packup-upstream skill:open-source-pr"
-  ],
-  "transferability": "[agnostic]",
-  "status": "method",
-  "evidence": "mixed",
-  "headline": null,
-  "headline_note": "Process node: no throughput number is attributed to it. Campaign context: 20,711 (C40, 2026-09-18) -> 48,204 tok/s/chip (C104 mean of 3, 2026-10-28), simulated MTP acceptance, sum of many levers.",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/campaign-process/items/result/summary.json",
+    "prior_projection_sha256": "13395dafc2ebc90b2739329cd197f058bbb74db6e1c39e6197d47e39d9182d83",
+    "original_node_id": "campaign-process",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/campaign-process/items/result/summary.json",
+    "source_sha256": "f142001050a9776d8faee3366f9730500d0b65ccd6a7d47db1f56db7297ec9d2"
+  },
   "runs": [
-    {
-      "label": "llr9c A1 decode graph capture set (external P4)",
-      "value": "37,990",
-      "reference": "llr7 41,679",
-      "delta_pct": -8.9,
-      "date": "2026-10-24/25",
-      "status": "rejected",
-      "note": "rank 1 of the imported-idea plan; padding"
-    },
-    {
-      "label": "llr8 A2 decode mem 0.95 (external P12)",
-      "value": "HSA out of resources",
-      "reference": "llr7 41,679",
-      "delta_pct": null,
-      "date": "2026-10-24/25",
-      "status": "void",
-      "note": "same knob +1.1 % later (llr33 47,957 vs llr32 47,447) on the K3 + draft FP8 + tuned BF16 GEMM csv stack; causal link to freed memory is an inference"
-    },
-    {
-      "label": "llr10 decode mem 0.93",
-      "value": "41,453",
-      "reference": "llr7 41,679",
-      "delta_pct": -0.5,
-      "date": "2026-10-24/25",
-      "status": "neutral",
-      "note": "TTFT p90 -8 %; crashed once at heavier load (llr17)"
-    },
-    {
-      "label": "llr11 C prefill --pp-async-batch-depth 1",
-      "value": "42,506",
-      "reference": "previous best",
-      "delta_pct": 2.5,
-      "date": "2026-10-24/25",
-      "status": "kept",
-      "note": "teammate kit / external P6-equivalent"
-    },
-    {
-      "label": "llr21/21r/22 prefill SGLANG_PP_COMM_OVERLAP=1",
-      "value": "mean 43,399",
-      "reference": "llr14 config mean 42,689",
-      "delta_pct": 1.7,
-      "date": "2026-10-24/25",
-      "status": "kept",
-      "note": "3 runs; later named a main garble contributor under real acceptance by a teammate bisect (second-hand); removing it cost -14.4 % at C104 (llr44 41,457 vs C104 mean of 2 48,408)"
-    },
-    {
-      "label": "llr12 B decode radix + session-affinity both (external P1)",
-      "value": "40,814",
-      "reference": "previous best",
-      "delta_pct": -4.0,
-      "date": "2026-10-24/25",
-      "status": "rejected",
-      "note": "DP-rank imbalance"
-    },
-    {
-      "label": "llr13 D decode --stream-interval 30 (external P3)",
-      "value": "42,892",
-      "reference": "previous best",
-      "delta_pct": 0.9,
-      "date": "2026-10-24/25",
-      "status": "neutral",
-      "note": "neutral-kept"
-    },
-    {
-      "label": "llr14 E SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8 (external P2)",
-      "value": "43,043; config mean 42,689 (3 runs)",
-      "reference": "previous best",
-      "delta_pct": 0.35,
-      "date": "2026-10-24/25",
-      "status": "neutral",
-      "note": "neutral-kept"
-    },
-    {
-      "label": "llr16 prefill HiCache io direct (external P7)",
-      "value": "prefill 0.21 batch/s (stopped)",
-      "reference": "previous best",
-      "delta_pct": null,
-      "date": "2026-10-24/25",
-      "status": "rejected",
-      "note": ""
-    },
-    {
-      "label": "llr18/llr19 F verify-graph kernel breakdown",
-      "value": "eager start-up crash / rocprofv3 attach no output",
-      "reference": "",
-      "delta_pct": null,
-      "date": "2026-10-24/25",
-      "status": "void",
-      "note": "diagnostic never obtained"
-    },
-    {
-      "label": "llr26 MTP draft experts online FP8",
-      "value": "45,066",
-      "reference": "llr24 44,432",
-      "delta_pct": 1.4,
-      "date": "2026-10-26",
-      "status": "kept",
-      "note": "external PR item 9, FP8 variant"
-    },
-    {
-      "label": "llr27 MTP K3 EAGLE 3/1/4, sim 2.99 (external P10)",
-      "value": "46,565",
-      "reference": "llr24 44,432",
-      "delta_pct": 4.8,
-      "date": "2026-10-26",
-      "status": "kept",
-      "note": "acceptance 2.99 vs 3.61 is a modeling choice"
-    },
-    {
-      "label": "llr28 MLA bmm per-M configs (external P15)",
-      "value": "44,847",
-      "reference": "llr24 44,432",
-      "delta_pct": 0.9,
-      "date": "2026-10-26",
-      "status": "neutral",
-      "note": "inside +-0.9 % spread"
-    },
-    {
-      "label": "llr40 decode --enable-dp-lm-head (external P8)",
-      "value": "46,898",
-      "reference": "C104 mean of 2 48,408",
-      "delta_pct": -3.1,
-      "date": "2026-10-27",
-      "status": "rejected",
-      "note": ""
-    },
-    {
-      "label": "llr50 ROCM_QUICK_REDUCE_QUANTIZATION=INT4 (external P9)",
-      "value": "48,010",
-      "reference": "C104 mean of 3 48,204",
-      "delta_pct": -0.4,
-      "date": "2026-10-27/28",
-      "status": "neutral",
-      "note": "activation not logged"
-    },
     {
       "label": "first ranked round overall",
       "value": "43,399 (llr21 mean)",
@@ -167,7 +20,8 @@
       "delta_pct": 4.1,
       "date": "2026-10-24/25",
       "status": "info",
-      "note": "only C and PP comm overlap were clear wins"
+      "note": "only C and PP comm overlap were clear wins",
+      "role": "diagnostic-observation"
     },
     {
       "label": "peer-kit numerics deltas audited by grep",
@@ -176,7 +30,8 @@
       "delta_pct": null,
       "date": "2026-09-18",
       "status": "info",
-      "note": "4 greps replaced 3 launches; surviving delta was the answer"
+      "note": "4 greps replaced 3 launches; surviving delta was the answer",
+      "role": "diagnostic-observation"
     },
     {
       "label": "adversarial verify of capacity research",
@@ -185,7 +40,8 @@
       "delta_pct": null,
       "date": "2026-10-12",
       "status": "info",
-      "note": "plan v2 made max_running 96 a primary lever"
+      "note": "plan v2 made max_running 96 a primary lever",
+      "role": "diagnostic-observation"
     },
     {
       "label": "research inferred validation passes (pc48)",
@@ -194,7 +50,8 @@
       "delta_pct": null,
       "date": "2026-10-13",
       "status": "info",
-      "note": "fixed by a one-line patch in pc48b"
+      "note": "fixed by a one-line patch in pc48b",
+      "role": "diagnostic-observation"
     },
     {
       "label": "upstream filing round",
@@ -203,52 +60,8 @@
       "delta_pct": null,
       "date": "2026-10-27/28",
       "status": "info",
-      "note": "7 local patch families already covered upstream (evidence contributed instead; our duplicate #45483 closed in favour of #45156)"
+      "note": "7 local patch families already covered upstream (evidence contributed instead; our duplicate #45483 closed in favour of #45156)",
+      "role": "diagnostic-observation"
     }
-  ],
-  "knobs": [
-    "master ledger: one row per optimization, source tag, run id, result vs parent, status KEPT/NEUTRAL-KEPT/REJECTED/FAILED/N/A/TODO/OPEN/NO",
-    "ranking: probability of gain x size against the measured limiter; confirming measurement per item",
-    "keep rule: delta outside the replicate spread (+-0.9 % C80, +-1 % C104 on GLM-5.2) or replicated",
-    "research gate: parallel readers -> synthesis -> adversarial verifier -> completeness critic; labels M/I/U",
-    "debug loop: written pass/fail target, one change per pass, >= 3 evidence sources, known-good reference",
-    "agent teams: leader poll ~20 min (first sighting record, second intervene), watchdog 10 min, waits <= 5 min",
-    "round scripts: disk check -> launch -> wait bench ok A1 -> stop -> verify 0 containers and 0 GPU pids on both nodes; liveness guard armed after profiling start (300 s without decode batch lines or a fatal line)",
-    "pack-up: seven essentials, copy never move, cold-read sha256 + re-derived numbers",
-    "upstream: isolated evidence only, duplicate search first, run-ci label, DCO sign-off, no assistant co-author trailer"
-  ],
-  "glm52_specific": [
-    "The ranking facts (decode KV usage 0.81-0.83 mean, decode step 51 ms, PP stages 71-76 % busy, RDMA 8 % of line rate) describe the llr7 4+4 stack at C80",
-    "The outcome of each imported item (e.g. K3 +4.8 %, radix + affinity -4.0 %) is specific to this model, image and shape",
-    "Noise bands +-0.9 % (C80) and +-1 % (C104) were measured on this stack",
-    "Warm-up of ~19 min without decode batch lines is a property of this AgentX setup"
-  ],
-  "lessons": [
-    "Keep one master ledger with explicit statuses and reasons; it stops re-running rejected ideas and makes external lists auditable",
-    "Rank imported ideas against your own measured limiter, not their published gain elsewhere; most will not transfer",
-    "Prune a peer kit's deltas by code-reading defaults before launching runs",
-    "Re-open a rejected item only when the stack changed the fact that made it fail; record that fact",
-    "A kept throughput lever can carry a correctness debt that simulated acceptance hides",
-    "Have an adversarial verifier re-derive decision-relevant research claims before GPU time; validate code-read inferences with a dry startup",
-    "A single surviving config difference is a candidate, not a cause; resolve config values to runtime meaning; verify a knob was live in the run's own log",
-    "Design each expensive run to split several hypotheses while keeping one performance variable",
-    "Script rounds end to end with a verified clean stop and a liveness guard; keep agents responsive with short waits",
-    "Stack throughput is never patch evidence; upstream with isolated measurements after a duplicate search"
-  ],
-  "count_note": "10 of 14 imported-idea runs rejected/neutral/failed is our own count; it excludes concurrency, own item F, user variants llr25/llr31/llr34 and own-patch variants llr51/llr52, and includes llr11/llr21 whose ledger source tags mix teammate kit / own code read with an external-report equivalent; read as \"most\", not a rate",
-  "open_directions": [
-    "Not obtained: verify-graph kernel breakdown (item F, llr18/llr19 void)",
-    "Not run: DCP-only external items P11/P14/P16/P19-P24/P27 (decode was DPA4)",
-    "Not isolated by us: PP comm overlap garble attribution (teammate bisect); INT4 quick reduce activation not logged",
-    "Mechanism open: decode mem 0.95 failed at llr8 then +1.1 % at llr33; decode prefix-hit gap between stack families",
-    "Ranking order and noise band are llr7/GLM-5.2 facts; re-measure the limiter and the band on a new model",
-    "If ~3 kept-or-neutral one-knob runs in a row each gain < ~2x the noise band (and every ~5 scored runs), re-diagnose the binding stage and try structural options: P:D ratio, DPA vs DCP, prefill parallelism, CPU KV tier, decode prefix reuse, MTP depth",
-    "Before a costly run: read the knob's reader/default with LSP/serena, gh-search upstream issues/PRs, read traces/stage histograms; run only if it discriminates named hypotheses"
-  ],
-  "second_hand": [
-    "garble attribution of the best stack (PP comm overlap, decode custom AR) comes from a teammate bisect",
-    "Infera PRs #184-#188 (PD router / Mooncake items split from the reference campaign)",
-    "chunk-overhead sensitivity model and its 8K-chunk outcome (teammate analysis)",
-    "ATOM / Dynamo+SGLang throughput numbers"
   ]
 }

@@ -1,8 +1,6 @@
 # ar-capture-copy-in.patch — let SGLANG_AITER_CAPTURE_COPY_IN cover the aiter custom all-reduce
-
 Origin: a teammate's patch (applier script + experiment copy of `custom_all_reduce.py`), 2026-10-23, against an
 SGLang v0.5.22-based ROCm image. Desensitized here as a plain unified diff; line numbers refer to that image.
-
 ## What
 In `python/sglang/srt/distributed/device_communicators/custom_all_reduce.py`, the ROCm branch of the custom
 all-reduce dispatch builds aiter's `CustomAllreduce` with
@@ -11,7 +9,6 @@ registers the graph-pool input tensor with its peers. The patch reads `SGLANG_AI
 SGLang env that already does this for aiter custom all-gather / reduce-scatter) and, when it is `1`, builds the
 all-reduce with `enable_register_for_capturing=False`, so the captured input is copied into the pre-registered IPC pool.
 Unset, behavior is unchanged.
-
 ## Why
 SGLang's own comment in `parallel_state.py` (for all-gather / reduce-scatter) says the registered path "makes peers
 read stale data over IPC on replay (garbage rows / NaN under DP attention + TP MoE on MI355X)". In an aggregated
@@ -22,7 +19,6 @@ custom AR on 50 garbled; custom AG + RS off but AR kept 50; all-reduce copy-in o
 0.980 / 0. The final patch form below reuses `SGLANG_AITER_CAPTURE_COPY_IN`, so setting it to 1 gives the "all three"
 variant (measured 0.975 / 0 with the experiment env name; the final env-name form itself was not separately run, it is
 equivalent by code read). Second-hand experiment; throughput impact of copy-in not measured.
-
 ## How
 - Apply to the image's SGLang tree (`patch -p1` from the directory that contains `python/sglang`), or mount a
   patched copy of the file over the image file, then set `SGLANG_AITER_CAPTURE_COPY_IN=1` in the engine env.
@@ -31,7 +27,6 @@ equivalent by code read). Second-hand experiment; throughput impact of copy-in n
 - The teammate's applier anchors on the exact 5-line `return partial(...)` block, is idempotent (marker
   `_infera_ar_capture_copy_in`), deletes the module's stale `.pyc` and fails if the anchor drifted; re-cut on other
   SGLang versions.
-
 ## Scope
 Needed for aggregated (colocated prefill + decode) serving with DP attention and CUDA graphs on ROCm. A PD decode node
 runs no EXTEND steps and was clean with the stock registered path (v0.5.22). It was not tested against the September

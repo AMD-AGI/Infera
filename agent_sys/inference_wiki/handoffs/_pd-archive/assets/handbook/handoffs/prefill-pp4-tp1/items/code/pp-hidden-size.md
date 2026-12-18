@@ -1,5 +1,4 @@
 # pp-hidden-size.patch — read the hidden size from config on non-first PP stages
-
 What: `python/sglang/srt/models/deepseek_v2.py` (DeepseekV2Model constructor; GLM-5.2 runs on this class), two hunks
 that replace `self.embed_tokens.embedding_dim` with `config.hidden_size`. They sit in the aiter gfx95 MoE
 buffer-sizing branch (`_use_aiter_gfx95 and config.n_routed_experts == 256 and ... == 7168`).

@@ -1,5 +1,4 @@
 # Analysis scripts used by the gap analysis (desensitized)
-
 | file | what | why | how |
 |---|---|---|---|
 | `argdiff.py` | Diff of the SGLang `server_args` line of two server logs | Lists every effective engine argument that differs between your stack and the reference (env and router flags must be diffed separately) | `python3 -I argdiff.py ours/decode.log ref/decode.log ours ref` |
