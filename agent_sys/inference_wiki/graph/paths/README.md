@@ -19,7 +19,8 @@ validator coverage and measured operating range.
 
 The [decision graph](../README.md) adds competing hypotheses, a
 first discriminating experiment, keep/reopen gates and source evidence.
-The promoted [levers catalog](../../handoffs/_pd-archive/assets/handbook/references/levers-catalog.md)
+The [GLM-5.2 case-study handoff](../../handoffs/glm52-case-study/README.md) and its
+[original lever table](../../handoffs/_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md)
 preserves detailed observations by area, including rejected and unmeasured
 arms. Record findings according to the [evidence contract](../../workflows/reference/evidence.md).
 

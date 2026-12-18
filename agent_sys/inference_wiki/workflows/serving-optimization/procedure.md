@@ -127,7 +127,7 @@ check the remaining headroom, balance P:D allocation, evaluate TP/EP/DPA/DCP,
 or spend reserved time on a discriminating new topology. Use the current
 optimization's estimated noise and budget when setting thresholds. Follow
 [discriminator and scoring rules](../reference/evidence.md) and the
-[original ordered tuning procedure](../../handoffs/_pd-archive/assets/handbook/references/tuning-flow.md).
+[original ordered tuning procedure handoff](../../handoffs/tuning-flow/README.md).
 
 Record hypothesis, rival, control, expected signal, run start/end, effective
 config, outcome, evidence pointers and the next question through the

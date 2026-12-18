@@ -43,10 +43,12 @@ The five kernel packages are independent task packages; each can run alone, and 
 | `kf_kernel_optimization` | KernelForge kernels for hot non-GEMM ops, overlay integration, e2e | the next lever when the step is dominated by attention / MoE / indexer kernels rather than table-dispatched GEMMs |
 | `gemm_retune` (this) | tuned GEMM tables, engagement evidence, e2e A/B | data-file lever, no engine change; ~1 % on GLM-5.2 |
 
-PD-AgentX (`pd_agentx_tuning` task package and the `pd-agentx-tuning` handbook skill; handoffs published as
-`pdx-<id>`): GEMM retune is one `decode_step` lever of its tune campaign (`pdx:aiter-gemm-retune`, +0.9 %), measured
-under that campaign's discipline (`pdx:measurement-discipline`). Run this package when a PD campaign's binding stage
-is a leg's step time and its log shows fallback lines; feed the kept csv back into the campaign's stack as one ledger row.
+GEMM retune is a step-time lever in the [serving optimization workflow](../../../../workflows/serving-optimization/README.md). The historical
+[aiter-gemm-retune](../../../../handoffs/aiter-gemm-retune/README.md) handoff measured +0.9 % under the recorded
+[measurement-discipline](../../../../handoffs/measurement-discipline/README.md). Run this package when a serving leg's step time binds and its log shows
+fallback lines. Feed the kept CSV back into the serving optimization loop as one ledger row.
+
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
 
 Hard limits: delete nothing outside the task workspace; only containers you started and GPUs you checked idle; never
 write into the image's own tables; no secret values, hosts, people, registries or image tags in a handoff. Guidance:

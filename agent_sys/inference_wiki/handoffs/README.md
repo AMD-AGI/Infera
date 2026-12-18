@@ -6,6 +6,13 @@ the result. Multiple tasks and workflows can reuse the same handoff.
 Browse the [model casebooks](by-model/README.md) for a decision-oriented
 entry or use native ASTK search with the exact handoff ID.
 
+Historical PD and kernel records use source-era `pdx:<id>` and `handoff:<id>`
+references. Find the corresponding public entry at
+`agent_sys/inference_wiki/handoffs/<id>/README.md` in the Infera checkout.
+Some standalone artifacts retain their `pdx-<id>` directory names. The former
+PD `tools` handoff is [misc](misc/README.md). Use the linked primary evidence
+for the original payload and experiment conditions.
+
 ## Analysis
 
 | Handoff ID | Evidence |

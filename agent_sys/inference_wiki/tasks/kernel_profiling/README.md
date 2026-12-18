@@ -54,6 +54,9 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 - [dsv41-c320-load-shapes](../../handoffs/dsv41-c320-load-shapes/README.md). Served occupancy and phase shapes from the C320 study.
 
+- Supporting serving handoffs. [decode-step-anatomy](../../handoffs/decode-step-anatomy/README.md), [kernels](../../handoffs/kernels/README.md), [misc](../../handoffs/misc/README.md), [analysis-toolkit](../../handoffs/analysis-toolkit/README.md), [bottleneck-localization](../../handoffs/bottleneck-localization/README.md), [measurement-discipline](../../handoffs/measurement-discipline/README.md).
+- [tool-inprocess-step-bench](../../handoffs/tool-inprocess-step-bench/README.md). Source bench for profiling the live decode shape.
+
 ## Similar tasks
 
 - [calibprof server profile](../calibprof_server_profile/README.md). Use calibrated capture when graph replay requires attribution to the capture callsite.

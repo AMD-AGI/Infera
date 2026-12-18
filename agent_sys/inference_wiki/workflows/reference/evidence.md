@@ -48,7 +48,7 @@ crossing rate. Approximate mean residence by occupancy divided by rate.
 Validate an estimate against timestamped events across the relevant role.
 Ranks with replicated accounting must be deduplicated before summing.
 Joint prefill and decode wait stages can overlap and need separate
-boundaries. See the [source diagnosis reference](../../handoffs/_pd-archive/assets/handbook/references/bottleneck-diagnosis.md)
+boundaries. See the [bottleneck-localization handoff](../../handoffs/bottleneck-localization/README.md)
 and the [flow diagnoses](../../graph/README.md).
 
 ## Distinguish sealing, feature engagement and deployment quality

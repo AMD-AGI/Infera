@@ -43,6 +43,8 @@ The native leaf produces gEMM configuration handoff (`gemm_tuned_configs`). The 
 
 See the [source notice](../TOOLS.md#source-and-licenses).
 
+- Supporting serving handoffs. [aiter-gemm-retune](../../handoffs/aiter-gemm-retune/README.md), [measurement-discipline](../../handoffs/measurement-discipline/README.md), [decode-step-anatomy](../../handoffs/decode-step-anatomy/README.md).
+
 ## Similar tasks
 
 - [kf kernel optimization](../kf_kernel_optimization/README.md). Choose code search when the production table cannot address the bound kernel.

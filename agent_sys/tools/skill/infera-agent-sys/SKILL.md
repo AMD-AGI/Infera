@@ -55,7 +55,7 @@ for exactly those — nothing else.
 
 | situation | do |
 |---|---|
-| **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | use the Wiki's serving optimization workflow, supplemented by the `pd-agentx-tuning` skill (below) if configured |
+| **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | use the Wiki's serving optimization workflow, with matching handoffs from the Wiki and configured knowledge repo as evidence |
 | the user only asked what exists | report, and stop; ask before starting any work |
 | prior work shows little headroom (e.g. a measured ~1.0x) | measure the real opportunity first (profile the actual workload) and report before spending GPU hours |
 | **kernel optimization with Forge / Hyperloom / AKLR** — prepare, run, inspect, steer, resume or finish a campaign | use `agent-sys-kernel-forge` (below); preserve a matching task's workset, validators and engine integration |
@@ -70,20 +70,14 @@ read `$SKILL_ROOT/agent-sys-kernel-forge/SKILL.md` and follow it. It uses the
 session-selected Hyperloom implementation and external AKLR KB references. A matching
 agent_sys task still runs through `agent-sys-task-runner`; the Forge skill
 governs its campaign, while the task retains its integration and validation.
-Route broad serving optimization to the PD handbook first; this is the
+Start broad serving optimization with the Wiki workflow. Use this
 kernel-campaign route once an operator has been selected.
 
-**`pd-agentx-tuning`.** If it is not among your available skills, install it
-from the knowledge repo, then invoke it with the Skill tool (if this session
-does not list it yet, Read `<link>/SKILL.md` from the output and follow it):
-
-```bash
-$ASTK remote install-skill pd-agentx-tuning   # links ~/.claude/skills/pd-agentx-tuning into the repo clone
-```
-
-Tell the user the tier it came from (`from` in the output): a `draft` skill is
-one person's unreviewed handbook. Exit 3 = no knowledge repo configured
-(offer `$ASTK remote init`); any other failure: say so and continue without it.
+**PD serving evidence.** Open the canonical handoff entries in
+`$SKILL_ROOT/../../inference_wiki/handoffs/<id>/README.md` and follow their
+primary-evidence links. Historical references using `pdx:<id>` resolve
+through the Wiki handoff catalog. Use the configured knowledge repo
+for additional source records.
 
 Verify a predecessor's claim before building on it: `draft` is one person's
 unreviewed result, an unsealed handoff never met its validators, `release` was

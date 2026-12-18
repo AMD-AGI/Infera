@@ -45,11 +45,13 @@ supplies it. Their examples are published in the team knowledge repo as `kbk-<id
 | `kf_kernel_optimization` | `kernel_campaign_result` | consumes the workset: one KernelForge task per ranked op, then e2e validation in the deployment |
 | `gemm_retune` | `gemm_tuned_configs` | the route for GEMM rows of the ranking (untuned shapes harvested from live logs, offline tuning, engagement check) |
 
-`pd_agentx_tuning` (the PD-AgentX campaign, handbook skill `pd-agentx-tuning`, handoffs published as `pdx-<id>`)
-supplies the deployment this task matches (decode leg layout, concurrency, live logs) and takes back what the
-ranking routes to it as non-kernel levers (communication / custom all-reduce, layout, MTP depth). A kernel win counts
-only after an e2e A/B in that deployment (`pdx:kf-decode-overlay`, `handoff:kf-campaign-fused-indexer`: a 1.36x op
-speedup was -1.5 % end to end, single run).
+The [serving optimization workflow](../../../../workflows/serving-optimization/README.md) supplies the deployment this task matches (decode leg layout,
+concurrency, live logs). Return non-kernel levers from the ranking (communication / custom all-reduce, layout, MTP
+depth) to its experiment loop. A kernel win counts only after an e2e A/B in that deployment. See
+[kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md) and [kf-campaign-fused-indexer](../../../../handoffs/kf-campaign-fused-indexer/README.md) for historical evidence of a 1.36x op
+speedup with -1.5 % end to end (single run).
+
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
 
 Hard limits shared by all packages: delete nothing outside the task workspace; only containers you started and GPUs
 you checked idle; label assumed, profiled and simulated-acceptance numbers as such; no secret values, hosts, people or

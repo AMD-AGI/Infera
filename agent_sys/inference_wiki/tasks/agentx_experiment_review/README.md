@@ -45,4 +45,6 @@ The [C58 operating-point note](../../handoffs/pdx-muse-tp4-c58-operating-point/R
 
 [Leaf procedure](assets/review_experiment.task/readme.md) · [Original scaffold plan](plan.task.yaml.txt) · [Serving evidence contract](../../workflows/reference/evidence.md).
 
+[Model casebooks](../../handoffs/by-model/README.md) · [Decision graph](../../graph/README.md).
+
 For regeneration, run `astk scaffold plan.task.yaml.txt DEST --var evidence_dir=PATH --var experiment_question=QUESTION` from this task template directory, with `DEST` outside `agent_sys`. Preserve `readme_sections` and the validator's `summary.schema.json` and `replay_command.sh`. Recheck valid and deliberately incorrect inputs when changing the contract.

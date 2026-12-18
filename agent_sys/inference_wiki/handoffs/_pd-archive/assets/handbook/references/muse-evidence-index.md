@@ -1,8 +1,8 @@
 # Muse Spark AgentX evidence index
 
-These records use `layout:aggregated` (`mix`) for the measured single-instance SGLang or vLLM stacks. The SGLang case also considers PP, DCP and PD feasibility, with the tested layout and GPU budgets qualified in the corresponding artifact. Timing, simulation and quality boundaries are per handoff. [Model-neutral methods](../SKILL.md) · [PD worked case](case-glm52.md)
+These records use `layout:aggregated` (`mix`) for the measured single-instance SGLang or vLLM stacks. The SGLang case also considers PP, DCP and PD feasibility, with the tested layout and GPU budgets qualified in the corresponding artifact. Timing, simulation and quality boundaries are per handoff. [Serving optimization workflow](../../../../../workflows/serving-optimization/README.md) · [PD worked case handoff](../../../../glm52-case-study/README.md)
 
-The post-checkpoint experiment artifacts use the `pdx-<id>` names under the draft handoff directory. The table shows the exact names for `astk remote search NAME --type handoff` when you have a standalone copy of the handbook.
+The post-checkpoint experiment artifacts use the `pdx-<id>` names from the draft handoff directory. Use the [public Muse casebook](../../../../by-model/muse-spark-open/README.md) to find retained artifacts and the source summary for held records.
 
 ## SGLang
 

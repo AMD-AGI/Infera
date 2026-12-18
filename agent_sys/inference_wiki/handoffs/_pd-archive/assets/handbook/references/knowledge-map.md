@@ -3,11 +3,11 @@
 Current campaign procedure: [Hyperloom Forge and external AKLR KB](../../forge-migration.md).
 Use `agent-sys-kernel-forge` for new runs; historical tables retain original revisions.
 
-Start with the [method handbook](../SKILL.md) for procedure and the evidence index for measured precedents.
+Start with the [serving optimization workflow](../../../../../workflows/serving-optimization/README.md) for procedure and the evidence index for measured precedents.
 
 | Layout or question | Index |
 |---|---|
-| PD-disaggregated SGLang (GLM-5.2) | [Case and historical references](case-glm52.md), section 2.14 and the PD pipeline nodes below |
+| PD-disaggregated SGLang (GLM-5.2) | [Case-study handoff](../../../../glm52-case-study/README.md), section 2.14 and the PD pipeline nodes below |
 | Aggregated SGLang and vLLM (Muse) | [Campaign, experiment branches and source packups](muse-evidence-index.md), section 2.15 |
 | Kernel and profiler examples | Section 4, including the independent profiling tasks |
 | Packaging a new experiment | [Evidence contract and task](evidence-contract.md) |
@@ -783,8 +783,8 @@ are listed in section 3.7.
 ## 4. Kernel-level knowledge (kbk examples)
 
 26 example handoffs distilled from the GLM-5.2 kernel-level work (decode bench tools, profiling, operator worksets,
-KernelForge campaigns, GEMM retune), one per instance of the five kernel-level task packages (`SKILL.md` "Kernel-level
-task packages"). They are **not** under `<handbook>/handoffs/`: each is published in the team knowledge repo as
+KernelForge campaigns, GEMM retune), one per instance of the five kernel-level task packages (see the [historical handbook](../handoffs/glm52-case-study/items/references/historical-handbook.md), "Kernel-level
+task packages"). Each is published in the team knowledge repo as
 `<publisher>/draft/handoffs/kbk-<id>/content/` and shipped inside its package at
 `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/`. Cited here and in the references as `handoff:<id>` (the ids do not
 overlap with the PD-AgentX ids above). Method pages: `references/kernel-profiling-and-optimization.md`,

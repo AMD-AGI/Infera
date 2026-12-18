@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Applies to: a decode leg (or any serving phase) that is **step-bound** (GPU ~100 % busy inside the forward), where a few model-specific operators dominate the step and you have optimized replacements for them. It does not help when the phase waits on KV transfer, admission, or the router (`pdx:decode`, node decode-bound-diagnosis).
+Applies to: a decode leg (or any serving phase) that is **step-bound** (GPU ~100 % busy inside the forward), where a few model-specific operators dominate the step and you have optimized replacements for them. It does not help when the phase waits on KV transfer, admission, or the router ([decode bottleneck handoff](../decode/README.md), graph node `decode-bound-diagnosis`).
 
 ## Run and environment
 

@@ -41,6 +41,7 @@ input, each one's brief tells the agent which sibling handoffs to read.
 | `kf_kernel_optimization` | `kernel_campaign_result` | optimizes one operator with KernelForge from its workset and brings it back into the engine, validated end to end |
 | `gemm_retune` | `gemm_tuned_configs` | harvests untuned GEMM shapes from live logs, tunes them offline, verifies engagement, A/B end to end |
 
-The serving-level work lives in `pd_agentx_tuning` (PD bring-up, baseline, tuning campaign; handbook skill
-`pd-agentx-tuning`, handoffs `pdx-<id>`): its model intake (`pdx:model-intake`) is the starting point of step 1 here,
-and every lever found with these tools is kept only after an A/B on the live PD stack there.
+The [serving optimization workflow](../../../../workflows/serving-optimization/README.md) covers PD bring-up, baseline and repeated optimization.
+Use the [model intake handoff](../../../../handoffs/model-intake/README.md) as the starting point of step 1 here. Keep a lever found with these tools only after an A/B on the live PD stack.
+
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.

@@ -23,7 +23,7 @@
 </details>
 
 - 蓝色实线是 Workflow 文档指向可复用 Task 的引用。每个 Workflow 的内部步骤数来自 YAML。它们的运行依赖由各自的原生 DAG 定义。
-- 绿色实线和紫色虚线分别来自 Task 和 Workflow 的 `Examples and handoffs` 章节。共 59 条显式关系，触达 45 个独立 handoff。图中的另外 88 个 handoff 在这些章节里没有直接引用，仍可通过模型案例、图谱或 handoff 索引访问。
+- 绿色实线和紫色虚线分别来自 Task 和 Workflow 的 `Examples and handoffs` 章节。共 89 条显式关系，触达 60 个独立 handoff。图中的另外 73 个 handoff 在这些章节里没有直接引用，仍可通过模型案例、图谱或 handoff 索引访问。
 - 历史变体的每个点对应一条主表记录。状态颜色沿用原有归一化结论，细节以原始记录为准。SVG 节点与下方表格采用同一套编号或 ID。
 
 ## Task 与 Workflow

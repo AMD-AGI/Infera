@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This handoff is the **prefill** half of the aiter BF16 (a16w16) GEMM retune method (the decode half, which ran and was measured, is handoff:gemm-retune-decode; the PD-AgentX view is pdx:aiter-gemm-retune). It shows how to size and prepare a retune when the GEMM M dimension is the prefill chunk / extend length, i.e. arbitrary between 1 and the chunk size, so that exact-M tuning (the decode recipe) does not scale.
+This handoff is the **prefill** half of the aiter BF16 (a16w16) GEMM retune method. It shows how to size and prepare a retune when the GEMM M dimension is the prefill chunk / extend length, i.e. arbitrary between 1 and the chunk size, so that exact-M tuning (the decode recipe) does not scale. See the measured [decode retune](../gemm-retune-decode/README.md) and the [original serving-level GEMM handoff](../aiter-gemm-retune/README.md).
 
 ## Run and environment
 

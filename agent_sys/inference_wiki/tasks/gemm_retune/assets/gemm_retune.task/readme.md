@@ -24,8 +24,8 @@ hours, and stop when the analysis says it is small.
 | `$MODEL_DIR` | the model checkpoint | read `config.json` for hidden size, heads, MoE / MTP: they decide the (N,K) classes |
 | `$IMAGE` | the serving image (SGLang + aiter on ROCm in the GLM-5.2 case; aiter at `/sgl-workspace/aiter` there) | tune AND serve in this image; a different image is a different lookup table and possibly a different tuner |
 | examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (`README.md` + `items/`) | `handoff:gemm-retune-decode` (exact-M decode retune that ran: procedure, code read of aiter merge / lookup / padding, `items/code/harvest_untuned.py`, `items/code/check_tuned_csv.py`, `items/command`, the two tuned csvs, traps) and `handoff:gemm-retune-prefill-bucketed` (prefill: 3,523 exact-M shapes -> 38 padded-M bucket rows, `items/code/bucket_plan.py`, `drop_known_keys.py`, `untuned_parse.py`, `mk_untuned.py`; planned, not run). Read the decode README first, then its `items/watchout`. Below, `<examples>` = `$AGENT_SYS_TASK_PACKAGE/assets/examples` |
-| other handoffs | `handoff:<id>` not in `assets/examples/` | examples of the sibling kernel packages, published as `kbk-<id>` in the team knowledge repo (agent_sys `astk remote`); optional reading |
-| PD-AgentX handbook | the `pd-agentx-tuning` skill, if installed; `pdx:<id>` = its `handoffs/<id>/`, else published as `pdx-<id>` | `pdx:aiter-gemm-retune` (the same lever as a PD campaign row), `pdx:measurement-discipline` (noise band, one variable per run), `pdx:decode-step-anatomy` |
+| other handoffs | `handoff:<id>` not in `assets/examples/` | examples of the sibling kernel packages. Read their canonical Wiki handoff using the source checkout path below |
+| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<id>/README.md` | Recorded retune and noise-band discipline for a step-time lever. [aiter-gemm-retune](../../../../handoffs/aiter-gemm-retune/README.md), [measurement-discipline](../../../../handoffs/measurement-discipline/README.md), [decode-step-anatomy](../../../../handoffs/decode-step-anatomy/README.md). |
 | your space | `$AGENT_SYS_MY_WORKSPACE` (`${WORK}` below), `$AGENT_SYS_MY_LOGS` | untuned / tuned csvs, tuner logs, engine logs, A/B notes |
 | your output | `$AGENT_SYS_OUTPUT_GEMM_TUNED_CONFIGS` | one content dir (README.md + `items/`) |
 | GPUs | the ones on the machine you run on | tuning wants ~4 idle GPUs of the SAME model as serving; the A/B wants the deployment's GPUs. Check they are idle (`amd-smi` / `rocm-smi`: no processes, ~0 VRAM) before use; they may be shared |
@@ -245,7 +245,7 @@ Into `$AGENT_SYS_OUTPUT_GEMM_TUNED_CONFIGS` (content type `reproducible`; the tw
                                ## Watch out      what bit you, what is unverified, simulated vs real acceptance
                                ## Open directions not tried / not isolated, when the verdict could flip, the next lever
                                                  if this one stalls, the cheap analysis that should precede it
-                               ## Related        handoff:<id> / pdx:<id> links
+                               ## Related        handoff:<id> links
     items/command              executable bash (chmod +x): harvest -> tune -> check -> mount -> verify -> A/B; placeholders
                                `${IMAGE}` `${MODEL_DIR}` `${WORK}`; faithful to what ran even if not turnkey
     items/env/                 environment.md (no secret values)
@@ -280,7 +280,7 @@ look complete is wasted effort better spent on one more discriminating measureme
   as such and never presented as correctness.
 - No secret values, people's names, internal host names, registries or image tags in the handoff: `${IMAGE}`,
   `${MODEL_DIR}`, `${WORK}`, `<tuning-node>` / `<serving-node>`, plus upstream commits.
-- Leave the examples, the handbook and the task package unchanged.
+- Leave the examples, the Wiki evidence and the task package unchanged.
 
 ## Guidance
 

@@ -6,7 +6,7 @@
 
 ## Purpose
 
-What this node is: the ordered procedure that took GLM-5.2 PD-disaggregated AgentX serving from the first C40 pack-up (20,711 tok/s/chip, 2026-09-18) to the best stack (llr37 = the best-stack run, C104, mean of 3 = 48,204 tok/s/chip, 2026-10-27/28), written as a flow a new-model campaign can follow. It is the seed of the agent_sys task `pd_agentx_tuning` (steps `intake_and_baseline` -> `tune_campaign`).
+What this node is: the ordered procedure that took GLM-5.2 PD-disaggregated AgentX serving from the first C40 pack-up (20,711 tok/s/chip, 2026-09-18) to the best stack (llr37 = the best-stack run, C104, mean of 3 = 48,204 tok/s/chip, 2026-10-27/28), written as a flow a new-model campaign can follow. It seeded the former two-stage task. The current [serving optimization workflow](../../workflows/serving-optimization/README.md) carries the procedure forward with baseline, repeated optimization and qualification.
 
 ## Run and environment
 

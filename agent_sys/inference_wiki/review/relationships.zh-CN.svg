@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="2095" viewBox="0 0 1540 2095" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="2395" viewBox="0 0 1540 2395" role="img" aria-labelledby="title description">
+
 <title id="title">Inference Wiki 条目关系与 GLM-5.2 历史变体</title>
 <desc id="description">两个 Workflow、十四个 Task 和一百三十三个 Handoff。连线展示显式引用。底部十七行展示全部一百七十二个 GLM-5.2 历史变体，并以 DCP pack 修复示范证据跳转。</desc>
 <style>
@@ -28,10 +29,10 @@ text { fill:#17263a; }
 .trace-card { fill:#e8f3f7; stroke:#9fc3d4; }
 .highlight { fill:none; stroke:#174f68; stroke-width:2; }
 </style>
-<rect x="0" y="0" width="1540" height="2095" rx="0" class="bg"/>
+<rect x="0" y="0" width="1540" height="2395" rx="0" class="bg"/>
 <text x="50" y="63" class="heading">Inference Wiki · 条目关系</text>
 <text x="50" y="99" class="body">2 个 Workflow · 14 个 Task（含 5 个 Tool）· 133 个 Handoff</text>
-<rect x="42" y="125" width="1456" height="1080" rx="14" class="panel"/>
+<rect x="42" y="125" width="1456" height="1380" rx="14" class="panel"/>
 <text x="68" y="161" class="section">01 · 可复用条目与实践证据</text>
 <path d="M69 194h35" class="workflow-edge" />
 <text x="115" y="199" class="small">Workflow 引用 Task</text>
@@ -41,90 +42,120 @@ text { fill:#17263a; }
 <text x="601" y="199" class="small">Workflow 引用 Handoff</text>
 <text x="68" y="240" class="section">Workflow</text>
 <text x="447" y="240" class="section">Task / Tool</text>
-<text x="1014" y="240" class="section">直接引用的 Handoff · 45</text>
-<path d="M369 915 C404 915,406 844,447 844" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="calibprof_server_profile"/>
-<path d="M369 915 C404 915,406 783,447 783" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="decode_bench_tool_build"/>
-<path d="M369 915 C404 915,406 1088,447 1088" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="kf_kernel_optimization"/>
-<path d="M369 915 C404 915,406 1027,447 1027" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="operator_workset_extraction"/>
-<path d="M369 402 C404 402,406 600,447 600" class="workflow-edge" data-from="serving-optimization" data-to="agentx_experiment_review"/>
-<path d="M369 402 C404 402,406 417,447 417" class="workflow-edge" data-from="serving-optimization" data-to="queue-residence"/>
-<path d="M369 402 C404 402,406 478,447 478" class="workflow-edge" data-from="serving-optimization" data-to="rdma-mooncake"/>
-<path d="M369 402 C404 402,406 356,447 356" class="workflow-edge" data-from="serving-optimization" data-to="serving-smoke"/>
-<path d="M369 402 C404 402,406 295,447 295" class="workflow-edge" data-from="serving-optimization" data-to="tooling-preflight"/>
-<path d="M353 422 H377 V261 H795 V418" class="workflow-trunk" />
-<path d="M795 298 C850 298,951 298,1004 298" class="workflow-evidence" data-from="serving-optimization" data-to="H005"/>
-<path d="M795 358 C850 358,951 358,1004 358" class="workflow-evidence" data-from="serving-optimization" data-to="H050"/>
-<path d="M795 418 C850 418,951 418,1004 418" class="workflow-evidence" data-from="serving-optimization" data-to="H085"/>
-<path d="M353 935 H377 V1173 H833 V538" class="workflow-trunk" />
-<path d="M833 958 C888 958,951 958,1004 958" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H037"/>
-<path d="M833 578 C888 578,951 578,1004 578" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H038"/>
-<path d="M833 558 C888 558,951 558,1004 558" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H039"/>
-<path d="M833 978 C888 978,951 978,1004 978" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H040"/>
-<path d="M833 918 C888 918,951 918,1004 918" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H041"/>
-<path d="M833 598 C888 598,951 598,1004 598" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H042"/>
-<path d="M833 538 C888 538,951 538,1004 538" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H043"/>
-<path d="M833 998 C888 998,951 998,1004 998" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H044"/>
-<path d="M833 938 C888 938,951 938,1004 938" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H045"/>
-<path d="M755 600 C860 600,885 438,1004 438" class="task-edge" data-from="agentx_experiment_review" data-to="H084"/>
-<path d="M755 600 C860 600,885 418,1004 418" class="task-edge" data-from="agentx_experiment_review" data-to="H085"/>
-<path d="M755 844 C860 844,885 578,1004 578" class="task-edge" data-from="calibprof_server_profile" data-to="H038"/>
-<path d="M755 844 C860 844,885 598,1004 598" class="task-edge" data-from="calibprof_server_profile" data-to="H042"/>
-<path d="M755 783 C860 783,885 458,1004 458" class="task-edge" data-from="decode_bench_tool_build" data-to="H030"/>
-<path d="M755 783 C860 783,885 558,1004 558" class="task-edge" data-from="decode_bench_tool_build" data-to="H039"/>
-<path d="M755 783 C860 783,885 538,1004 538" class="task-edge" data-from="decode_bench_tool_build" data-to="H043"/>
-<path d="M755 783 C860 783,885 478,1004 478" class="task-edge" data-from="decode_bench_tool_build" data-to="H126"/>
-<path d="M755 783 C860 783,885 498,1004 498" class="task-edge" data-from="decode_bench_tool_build" data-to="H127"/>
-<path d="M755 783 C860 783,885 518,1004 518" class="task-edge" data-from="decode_bench_tool_build" data-to="H128"/>
-<path d="M755 722 C860 722,885 418,1004 418" class="task-edge" data-from="di_web_report" data-to="H085"/>
-<path d="M755 966 C860 966,885 858,1004 858" class="task-edge" data-from="gemm_retune" data-to="H046"/>
-<path d="M755 966 C860 966,885 878,1004 878" class="task-edge" data-from="gemm_retune" data-to="H048"/>
-<path d="M755 966 C860 966,885 898,1004 898" class="task-edge" data-from="gemm_retune" data-to="H049"/>
-<path d="M755 905 C860 905,885 558,1004 558" class="task-edge" data-from="kernel_profiling" data-to="H039"/>
-<path d="M755 905 C860 905,885 618,1004 618" class="task-edge" data-from="kernel_profiling" data-to="H059"/>
-<path d="M755 905 C860 905,885 638,1004 638" class="task-edge" data-from="kernel_profiling" data-to="H098"/>
-<path d="M755 905 C860 905,885 658,1004 658" class="task-edge" data-from="kernel_profiling" data-to="H099"/>
-<path d="M755 905 C860 905,885 678,1004 678" class="task-edge" data-from="kernel_profiling" data-to="H100"/>
-<path d="M755 905 C860 905,885 698,1004 698" class="task-edge" data-from="kernel_profiling" data-to="H101"/>
-<path d="M755 905 C860 905,885 718,1004 718" class="task-edge" data-from="kernel_profiling" data-to="H119"/>
-<path d="M755 905 C860 905,885 738,1004 738" class="task-edge" data-from="kernel_profiling" data-to="H120"/>
-<path d="M755 905 C860 905,885 758,1004 758" class="task-edge" data-from="kernel_profiling" data-to="H121"/>
-<path d="M755 905 C860 905,885 778,1004 778" class="task-edge" data-from="kernel_profiling" data-to="H122"/>
-<path d="M755 905 C860 905,885 798,1004 798" class="task-edge" data-from="kernel_profiling" data-to="H123"/>
-<path d="M755 905 C860 905,885 818,1004 818" class="task-edge" data-from="kernel_profiling" data-to="H124"/>
-<path d="M755 905 C860 905,885 838,1004 838" class="task-edge" data-from="kernel_profiling" data-to="H125"/>
-<path d="M755 1088 C860 1088,885 958,1004 958" class="task-edge" data-from="kf_kernel_optimization" data-to="H037"/>
-<path d="M755 1088 C860 1088,885 978,1004 978" class="task-edge" data-from="kf_kernel_optimization" data-to="H040"/>
-<path d="M755 1088 C860 1088,885 998,1004 998" class="task-edge" data-from="kf_kernel_optimization" data-to="H044"/>
-<path d="M755 1088 C860 1088,885 1038,1004 1038" class="task-edge" data-from="kf_kernel_optimization" data-to="H061"/>
-<path d="M755 1088 C860 1088,885 1058,1004 1058" class="task-edge" data-from="kf_kernel_optimization" data-to="H062"/>
-<path d="M755 1088 C860 1088,885 1078,1004 1078" class="task-edge" data-from="kf_kernel_optimization" data-to="H063"/>
-<path d="M755 1088 C860 1088,885 1098,1004 1098" class="task-edge" data-from="kf_kernel_optimization" data-to="H064"/>
-<path d="M755 1088 C860 1088,885 1118,1004 1118" class="task-edge" data-from="kf_kernel_optimization" data-to="H065"/>
-<path d="M755 1088 C860 1088,885 1138,1004 1138" class="task-edge" data-from="kf_kernel_optimization" data-to="H066"/>
-<path d="M755 1088 C860 1088,885 1158,1004 1158" class="task-edge" data-from="kf_kernel_optimization" data-to="H068"/>
-<path d="M755 1027 C860 1027,885 918,1004 918" class="task-edge" data-from="operator_workset_extraction" data-to="H041"/>
-<path d="M755 1027 C860 1027,885 938,1004 938" class="task-edge" data-from="operator_workset_extraction" data-to="H045"/>
-<path d="M755 1027 C860 1027,885 1018,1004 1018" class="task-edge" data-from="operator_workset_extraction" data-to="H133"/>
-<path d="M755 417 C860 417,885 318,1004 318" class="task-edge" data-from="queue-residence" data-to="H006"/>
-<path d="M755 417 C860 417,885 338,1004 338" class="task-edge" data-from="queue-residence" data-to="H007"/>
-<path d="M755 478 C860 478,885 378,1004 378" class="task-edge" data-from="rdma-mooncake" data-to="H052"/>
-<path d="M755 478 C860 478,885 398,1004 398" class="task-edge" data-from="rdma-mooncake" data-to="H073"/>
-<path d="M755 661 C860 661,885 418,1004 418" class="task-edge" data-from="research_report_task" data-to="H085"/>
-<path d="M755 356 C860 356,885 278,1004 278" class="task-edge" data-from="serving-smoke" data-to="H022"/>
-<path d="M755 539 C860 539,885 358,1004 358" class="task-edge" data-from="wiki-lookup" data-to="H050"/>
+<text x="1014" y="240" class="section">直接引用的 Handoff · 60</text>
+<path d="M369 1149 C404 1149,406 1052,447 1052" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="calibprof_server_profile"/>
+<path d="M369 1149 C404 1149,406 968,447 968" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="decode_bench_tool_build"/>
+<path d="M369 1149 C404 1149,406 1388,447 1388" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="kf_kernel_optimization"/>
+<path d="M369 1149 C404 1149,406 1304,447 1304" class="workflow-edge" data-from="dsv41-c320-decode-kernels" data-to="operator_workset_extraction"/>
+<path d="M369 444 C404 444,406 715,447 715" class="workflow-edge" data-from="serving-optimization" data-to="agentx_experiment_review"/>
+<path d="M369 444 C404 444,406 463,447 463" class="workflow-edge" data-from="serving-optimization" data-to="queue-residence"/>
+<path d="M369 444 C404 444,406 547,447 547" class="workflow-edge" data-from="serving-optimization" data-to="rdma-mooncake"/>
+<path d="M369 444 C404 444,406 379,447 379" class="workflow-edge" data-from="serving-optimization" data-to="serving-smoke"/>
+<path d="M369 444 C404 444,406 295,447 295" class="workflow-edge" data-from="serving-optimization" data-to="tooling-preflight"/>
+<path d="M353 464 H377 V261 H795 V358" class="workflow-trunk" />
+<path d="M795 278 C850 278,951 278,1004 278" class="workflow-evidence" data-from="serving-optimization" data-to="H005"/>
+<path d="M795 318 C850 318,951 318,1004 318" class="workflow-evidence" data-from="serving-optimization" data-to="H050"/>
+<path d="M795 358 C850 358,951 358,1004 358" class="workflow-evidence" data-from="serving-optimization" data-to="H085"/>
+<path d="M353 1169 H377 V1473 H833 V658" class="workflow-trunk" />
+<path d="M833 1198 C888 1198,951 1198,1004 1198" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H037"/>
+<path d="M833 698 C888 698,951 698,1004 698" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H038"/>
+<path d="M833 678 C888 678,951 678,1004 678" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H039"/>
+<path d="M833 1218 C888 1218,951 1218,1004 1218" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H040"/>
+<path d="M833 1158 C888 1158,951 1158,1004 1158" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H041"/>
+<path d="M833 718 C888 718,951 718,1004 718" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H042"/>
+<path d="M833 658 C888 658,951 658,1004 658" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H043"/>
+<path d="M833 1238 C888 1238,951 1238,1004 1238" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H044"/>
+<path d="M833 1178 C888 1178,951 1178,1004 1178" class="workflow-evidence" data-from="dsv41-c320-decode-kernels" data-to="H045"/>
+<path d="M755 715 C860 715,885 378,1004 378" class="task-edge" data-from="agentx_experiment_review" data-to="H084"/>
+<path d="M755 715 C860 715,885 358,1004 358" class="task-edge" data-from="agentx_experiment_review" data-to="H085"/>
+<path d="M755 1052 C860 1052,885 698,1004 698" class="task-edge" data-from="calibprof_server_profile" data-to="H038"/>
+<path d="M755 1052 C860 1052,885 718,1004 718" class="task-edge" data-from="calibprof_server_profile" data-to="H042"/>
+<path d="M755 968 C860 968,885 438,1004 438" class="task-edge" data-from="decode_bench_tool_build" data-to="H030"/>
+<path d="M755 968 C860 968,885 458,1004 458" class="task-edge" data-from="decode_bench_tool_build" data-to="H032"/>
+<path d="M755 968 C860 968,885 478,1004 478" class="task-edge" data-from="decode_bench_tool_build" data-to="H033"/>
+<path d="M755 968 C860 968,885 1018,1004 1018" class="task-edge" data-from="decode_bench_tool_build" data-to="H035"/>
+<path d="M755 968 C860 968,885 678,1004 678" class="task-edge" data-from="decode_bench_tool_build" data-to="H039"/>
+<path d="M755 968 C860 968,885 658,1004 658" class="task-edge" data-from="decode_bench_tool_build" data-to="H043"/>
+<path d="M755 968 C860 968,885 498,1004 498" class="task-edge" data-from="decode_bench_tool_build" data-to="H058"/>
+<path d="M755 968 C860 968,885 738,1004 738" class="task-edge" data-from="decode_bench_tool_build" data-to="H070"/>
+<path d="M755 968 C860 968,885 518,1004 518" class="task-edge" data-from="decode_bench_tool_build" data-to="H074"/>
+<path d="M755 968 C860 968,885 538,1004 538" class="task-edge" data-from="decode_bench_tool_build" data-to="H080"/>
+<path d="M755 968 C860 968,885 558,1004 558" class="task-edge" data-from="decode_bench_tool_build" data-to="H114"/>
+<path d="M755 968 C860 968,885 1138,1004 1138" class="task-edge" data-from="decode_bench_tool_build" data-to="H115"/>
+<path d="M755 968 C860 968,885 578,1004 578" class="task-edge" data-from="decode_bench_tool_build" data-to="H126"/>
+<path d="M755 968 C860 968,885 638,1004 638" class="task-edge" data-from="decode_bench_tool_build" data-to="H127"/>
+<path d="M755 968 C860 968,885 598,1004 598" class="task-edge" data-from="decode_bench_tool_build" data-to="H128"/>
+<path d="M755 884 C860 884,885 358,1004 358" class="task-edge" data-from="di_web_report" data-to="H085"/>
+<path d="M755 1220 C860 1220,885 1038,1004 1038" class="task-edge" data-from="gemm_retune" data-to="H002"/>
+<path d="M755 1220 C860 1220,885 1018,1004 1018" class="task-edge" data-from="gemm_retune" data-to="H035"/>
+<path d="M755 1220 C860 1220,885 1058,1004 1058" class="task-edge" data-from="gemm_retune" data-to="H046"/>
+<path d="M755 1220 C860 1220,885 1078,1004 1078" class="task-edge" data-from="gemm_retune" data-to="H048"/>
+<path d="M755 1220 C860 1220,885 1098,1004 1098" class="task-edge" data-from="gemm_retune" data-to="H049"/>
+<path d="M755 1220 C860 1220,885 738,1004 738" class="task-edge" data-from="gemm_retune" data-to="H070"/>
+<path d="M755 1136 C860 1136,885 758,1004 758" class="task-edge" data-from="kernel_profiling" data-to="H004"/>
+<path d="M755 1136 C860 1136,885 618,1004 618" class="task-edge" data-from="kernel_profiling" data-to="H007"/>
+<path d="M755 1136 C860 1136,885 1018,1004 1018" class="task-edge" data-from="kernel_profiling" data-to="H035"/>
+<path d="M755 1136 C860 1136,885 678,1004 678" class="task-edge" data-from="kernel_profiling" data-to="H039"/>
+<path d="M755 1136 C860 1136,885 778,1004 778" class="task-edge" data-from="kernel_profiling" data-to="H059"/>
+<path d="M755 1136 C860 1136,885 1118,1004 1118" class="task-edge" data-from="kernel_profiling" data-to="H060"/>
+<path d="M755 1136 C860 1136,885 738,1004 738" class="task-edge" data-from="kernel_profiling" data-to="H070"/>
+<path d="M755 1136 C860 1136,885 398,1004 398" class="task-edge" data-from="kernel_profiling" data-to="H073"/>
+<path d="M755 1136 C860 1136,885 798,1004 798" class="task-edge" data-from="kernel_profiling" data-to="H098"/>
+<path d="M755 1136 C860 1136,885 818,1004 818" class="task-edge" data-from="kernel_profiling" data-to="H099"/>
+<path d="M755 1136 C860 1136,885 838,1004 838" class="task-edge" data-from="kernel_profiling" data-to="H100"/>
+<path d="M755 1136 C860 1136,885 858,1004 858" class="task-edge" data-from="kernel_profiling" data-to="H101"/>
+<path d="M755 1136 C860 1136,885 878,1004 878" class="task-edge" data-from="kernel_profiling" data-to="H119"/>
+<path d="M755 1136 C860 1136,885 898,1004 898" class="task-edge" data-from="kernel_profiling" data-to="H120"/>
+<path d="M755 1136 C860 1136,885 918,1004 918" class="task-edge" data-from="kernel_profiling" data-to="H121"/>
+<path d="M755 1136 C860 1136,885 938,1004 938" class="task-edge" data-from="kernel_profiling" data-to="H122"/>
+<path d="M755 1136 C860 1136,885 958,1004 958" class="task-edge" data-from="kernel_profiling" data-to="H123"/>
+<path d="M755 1136 C860 1136,885 978,1004 978" class="task-edge" data-from="kernel_profiling" data-to="H124"/>
+<path d="M755 1136 C860 1136,885 998,1004 998" class="task-edge" data-from="kernel_profiling" data-to="H125"/>
+<path d="M755 1136 C860 1136,885 638,1004 638" class="task-edge" data-from="kernel_profiling" data-to="H127"/>
+<path d="M755 1388 C860 1388,885 618,1004 618" class="task-edge" data-from="kf_kernel_optimization" data-to="H007"/>
+<path d="M755 1388 C860 1388,885 418,1004 418" class="task-edge" data-from="kf_kernel_optimization" data-to="H022"/>
+<path d="M755 1388 C860 1388,885 1338,1004 1338" class="task-edge" data-from="kf_kernel_optimization" data-to="H028"/>
+<path d="M755 1388 C860 1388,885 1198,1004 1198" class="task-edge" data-from="kf_kernel_optimization" data-to="H037"/>
+<path d="M755 1388 C860 1388,885 1218,1004 1218" class="task-edge" data-from="kf_kernel_optimization" data-to="H040"/>
+<path d="M755 1388 C860 1388,885 1238,1004 1238" class="task-edge" data-from="kf_kernel_optimization" data-to="H044"/>
+<path d="M755 1388 C860 1388,885 1358,1004 1358" class="task-edge" data-from="kf_kernel_optimization" data-to="H061"/>
+<path d="M755 1388 C860 1388,885 1378,1004 1378" class="task-edge" data-from="kf_kernel_optimization" data-to="H062"/>
+<path d="M755 1388 C860 1388,885 1298,1004 1298" class="task-edge" data-from="kf_kernel_optimization" data-to="H063"/>
+<path d="M755 1388 C860 1388,885 1398,1004 1398" class="task-edge" data-from="kf_kernel_optimization" data-to="H064"/>
+<path d="M755 1388 C860 1388,885 1418,1004 1418" class="task-edge" data-from="kf_kernel_optimization" data-to="H065"/>
+<path d="M755 1388 C860 1388,885 1438,1004 1438" class="task-edge" data-from="kf_kernel_optimization" data-to="H066"/>
+<path d="M755 1388 C860 1388,885 1318,1004 1318" class="task-edge" data-from="kf_kernel_optimization" data-to="H067"/>
+<path d="M755 1388 C860 1388,885 1458,1004 1458" class="task-edge" data-from="kf_kernel_optimization" data-to="H068"/>
+<path d="M755 1388 C860 1388,885 1138,1004 1138" class="task-edge" data-from="kf_kernel_optimization" data-to="H115"/>
+<path d="M755 1304 C860 1304,885 1258,1004 1258" class="task-edge" data-from="operator_workset_extraction" data-to="H024"/>
+<path d="M755 1304 C860 1304,885 1018,1004 1018" class="task-edge" data-from="operator_workset_extraction" data-to="H035"/>
+<path d="M755 1304 C860 1304,885 1158,1004 1158" class="task-edge" data-from="operator_workset_extraction" data-to="H041"/>
+<path d="M755 1304 C860 1304,885 1178,1004 1178" class="task-edge" data-from="operator_workset_extraction" data-to="H045"/>
+<path d="M755 1304 C860 1304,885 1118,1004 1118" class="task-edge" data-from="operator_workset_extraction" data-to="H060"/>
+<path d="M755 1304 C860 1304,885 1298,1004 1298" class="task-edge" data-from="operator_workset_extraction" data-to="H063"/>
+<path d="M755 1304 C860 1304,885 1318,1004 1318" class="task-edge" data-from="operator_workset_extraction" data-to="H067"/>
+<path d="M755 1304 C860 1304,885 1138,1004 1138" class="task-edge" data-from="operator_workset_extraction" data-to="H115"/>
+<path d="M755 1304 C860 1304,885 1278,1004 1278" class="task-edge" data-from="operator_workset_extraction" data-to="H133"/>
+<path d="M755 463 C860 463,885 298,1004 298" class="task-edge" data-from="queue-residence" data-to="H006"/>
+<path d="M755 463 C860 463,885 618,1004 618" class="task-edge" data-from="queue-residence" data-to="H007"/>
+<path d="M755 547 C860 547,885 338,1004 338" class="task-edge" data-from="rdma-mooncake" data-to="H052"/>
+<path d="M755 547 C860 547,885 398,1004 398" class="task-edge" data-from="rdma-mooncake" data-to="H073"/>
+<path d="M755 799 C860 799,885 358,1004 358" class="task-edge" data-from="research_report_task" data-to="H085"/>
+<path d="M755 379 C860 379,885 418,1004 418" class="task-edge" data-from="serving-smoke" data-to="H022"/>
+<path d="M755 631 C860 631,885 318,1004 318" class="task-edge" data-from="wiki-lookup" data-to="H050"/>
 <a href="../workflows/serving-optimization/README.md" data-workflow="serving-optimization">
-<rect x="68" y="355" width="301" height="94" rx="10" class="workflow-card"/>
-<text x="82" y="385" class="body">通用 DI 推理优化</text>
-<text x="82" y="408" class="id">serving-optimization</text>
-<text x="82" y="432" class="small">原生 DAG 内嵌 3 个步骤</text>
-<circle cx="363" cy="402" r="4.5" class="workflow-dot"/>
+<rect x="68" y="397" width="301" height="94" rx="10" class="workflow-card"/>
+<text x="82" y="427" class="body">通用 DI 推理优化</text>
+<text x="82" y="450" class="id">serving-optimization</text>
+<text x="82" y="474" class="small">原生 DAG 内嵌 3 个步骤</text>
+<circle cx="363" cy="444" r="4.5" class="workflow-dot"/>
 </a>
 <a href="../workflows/dsv41-c320-decode-kernels/README.md" data-workflow="dsv41-c320-decode-kernels">
-<rect x="68" y="868" width="301" height="94" rx="10" class="workflow-card"/>
-<text x="82" y="898" class="body">DeepSeek-V4.1 C320 Decode</text>
-<text x="82" y="921" class="id">dsv41-c320-decode-kernels</text>
-<text x="82" y="945" class="small">原生 DAG 内嵌 9 个步骤</text>
-<circle cx="363" cy="915" r="4.5" class="workflow-dot"/>
+<rect x="68" y="1102" width="301" height="94" rx="10" class="workflow-card"/>
+<text x="82" y="1132" class="body">DeepSeek-V4.1 C320 Decode</text>
+<text x="82" y="1155" class="id">dsv41-c320-decode-kernels</text>
+<text x="82" y="1179" class="small">原生 DAG 内嵌 9 个步骤</text>
+<circle cx="363" cy="1149" r="4.5" class="workflow-dot"/>
 </a>
 <a href="../tasks/tooling-preflight/README.md" data-task="tooling-preflight">
 <rect x="447" y="276" width="308" height="38" rx="7" class="tool-card"/>
@@ -133,109 +164,109 @@ text { fill:#17263a; }
 <circle cx="749" cy="295" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/serving-smoke/README.md" data-task="serving-smoke">
-<rect x="447" y="337" width="308" height="38" rx="7" class="tool-card"/>
-<text x="461" y="361" class="id">serving-smoke</text>
-<text x="713" y="361" class="small">Tool</text>
-<circle cx="749" cy="356" r="4.2" class="task-dot"/>
+<rect x="447" y="360" width="308" height="38" rx="7" class="tool-card"/>
+<text x="461" y="384" class="id">serving-smoke</text>
+<text x="713" y="384" class="small">Tool</text>
+<circle cx="749" cy="379" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/queue-residence/README.md" data-task="queue-residence">
-<rect x="447" y="398" width="308" height="38" rx="7" class="tool-card"/>
-<text x="461" y="422" class="id">queue-residence</text>
-<text x="713" y="422" class="small">Tool</text>
-<circle cx="749" cy="417" r="4.2" class="task-dot"/>
+<rect x="447" y="444" width="308" height="38" rx="7" class="tool-card"/>
+<text x="461" y="468" class="id">queue-residence</text>
+<text x="713" y="468" class="small">Tool</text>
+<circle cx="749" cy="463" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/rdma-mooncake/README.md" data-task="rdma-mooncake">
-<rect x="447" y="459" width="308" height="38" rx="7" class="tool-card"/>
-<text x="461" y="483" class="id">rdma-mooncake</text>
-<text x="713" y="483" class="small">Tool</text>
-<circle cx="749" cy="478" r="4.2" class="task-dot"/>
+<rect x="447" y="528" width="308" height="38" rx="7" class="tool-card"/>
+<text x="461" y="552" class="id">rdma-mooncake</text>
+<text x="713" y="552" class="small">Tool</text>
+<circle cx="749" cy="547" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/wiki-lookup/README.md" data-task="wiki-lookup">
-<rect x="447" y="520" width="308" height="38" rx="7" class="tool-card"/>
-<text x="461" y="544" class="id">wiki-lookup</text>
-<text x="713" y="544" class="small">Tool</text>
-<circle cx="749" cy="539" r="4.2" class="task-dot"/>
+<rect x="447" y="612" width="308" height="38" rx="7" class="tool-card"/>
+<text x="461" y="636" class="id">wiki-lookup</text>
+<text x="713" y="636" class="small">Tool</text>
+<circle cx="749" cy="631" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/agentx_experiment_review/README.md" data-task="agentx_experiment_review">
-<rect x="447" y="581" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="605" class="id">agentx_experiment_review</text>
-<circle cx="749" cy="600" r="4.2" class="task-dot"/>
+<rect x="447" y="696" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="720" class="id">agentx_experiment_review</text>
+<circle cx="749" cy="715" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/research_report_task/README.md" data-task="research_report_task">
-<rect x="447" y="642" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="666" class="id">research_report_task</text>
-<circle cx="749" cy="661" r="4.2" class="task-dot"/>
+<rect x="447" y="780" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="804" class="id">research_report_task</text>
+<circle cx="749" cy="799" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/di_web_report/README.md" data-task="di_web_report">
-<rect x="447" y="703" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="727" class="id">di_web_report</text>
-<circle cx="749" cy="722" r="4.2" class="task-dot"/>
+<rect x="447" y="865" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="889" class="id">di_web_report</text>
+<circle cx="749" cy="884" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/decode_bench_tool_build/README.md" data-task="decode_bench_tool_build">
-<rect x="447" y="764" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="788" class="id">decode_bench_tool_build</text>
-<circle cx="749" cy="783" r="4.2" class="task-dot"/>
+<rect x="447" y="949" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="973" class="id">decode_bench_tool_build</text>
+<circle cx="749" cy="968" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/calibprof_server_profile/README.md" data-task="calibprof_server_profile">
-<rect x="447" y="825" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="849" class="id">calibprof_server_profile</text>
-<circle cx="749" cy="844" r="4.2" class="task-dot"/>
+<rect x="447" y="1033" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="1057" class="id">calibprof_server_profile</text>
+<circle cx="749" cy="1052" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/kernel_profiling/README.md" data-task="kernel_profiling">
-<rect x="447" y="886" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="910" class="id">kernel_profiling</text>
-<circle cx="749" cy="905" r="4.2" class="task-dot"/>
+<rect x="447" y="1117" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="1141" class="id">kernel_profiling</text>
+<circle cx="749" cy="1136" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/gemm_retune/README.md" data-task="gemm_retune">
-<rect x="447" y="947" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="971" class="id">gemm_retune</text>
-<circle cx="749" cy="966" r="4.2" class="task-dot"/>
+<rect x="447" y="1201" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="1225" class="id">gemm_retune</text>
+<circle cx="749" cy="1220" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/operator_workset_extraction/README.md" data-task="operator_workset_extraction">
-<rect x="447" y="1008" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="1032" class="id">operator_workset_extraction</text>
-<circle cx="749" cy="1027" r="4.2" class="task-dot"/>
+<rect x="447" y="1285" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="1309" class="id">operator_workset_extraction</text>
+<circle cx="749" cy="1304" r="4.2" class="task-dot"/>
 </a>
 <a href="../tasks/kf_kernel_optimization/README.md" data-task="kf_kernel_optimization">
-<rect x="447" y="1069" width="308" height="38" rx="7" class="task-card"/>
-<text x="461" y="1093" class="id">kf_kernel_optimization</text>
-<circle cx="749" cy="1088" r="4.2" class="task-dot"/>
-</a>
-<a href="../handoffs/correctness-gates/README.md" data-handoff="H022">
-<title>Correctness gates with real acceptance</title>
-<circle cx="1007" cy="278" r="4.6" class="handoff-dot"/>
-<text x="1020" y="282" class="h-id">H022</text>
-<text x="1071" y="282" class="h-label">correctness-gates</text>
+<rect x="447" y="1369" width="308" height="38" rx="7" class="task-card"/>
+<text x="461" y="1393" class="id">kf_kernel_optimization</text>
+<circle cx="749" cy="1388" r="4.2" class="task-dot"/>
 </a>
 <a href="../handoffs/best-stack-garble/README.md" data-handoff="H005">
 <title>Case: the 48k stack garbles under real acceptance</title>
-<circle cx="1007" cy="298" r="4.6" class="handoff-dot"/>
-<text x="1020" y="302" class="h-id">H005</text>
-<text x="1071" y="302" class="h-label">best-stack-garble</text>
+<circle cx="1007" cy="278" r="4.6" class="handoff-dot"/>
+<text x="1020" y="282" class="h-id">H005</text>
+<text x="1071" y="282" class="h-label">best-stack-garble</text>
 </a>
 <a href="../handoffs/bottleneck-history/README.md" data-handoff="H006">
 <title>How the binding stage moved during the campaign</title>
-<circle cx="1007" cy="318" r="4.6" class="handoff-dot"/>
-<text x="1020" y="322" class="h-id">H006</text>
-<text x="1071" y="322" class="h-label">bottleneck-history</text>
-</a>
-<a href="../handoffs/bottleneck-localization/README.md" data-handoff="H007">
-<title>Locate the binding PD stage (queue states, Little's law)</title>
-<circle cx="1007" cy="338" r="4.6" class="handoff-dot"/>
-<text x="1020" y="342" class="h-id">H007</text>
-<text x="1071" y="342" class="h-label">bottleneck-localization</text>
+<circle cx="1007" cy="298" r="4.6" class="handoff-dot"/>
+<text x="1020" y="302" class="h-id">H006</text>
+<text x="1071" y="302" class="h-label">bottleneck-history</text>
 </a>
 <a href="../handoffs/glm52-case-study/README.md" data-handoff="H050">
 <title>GLM-5.2 case study: the 20.7k -&gt; 48.2k climb</title>
-<circle cx="1007" cy="358" r="4.6" class="handoff-dot"/>
-<text x="1020" y="362" class="h-id">H050</text>
-<text x="1071" y="362" class="h-label">glm52-case-study</text>
+<circle cx="1007" cy="318" r="4.6" class="handoff-dot"/>
+<text x="1020" y="322" class="h-id">H050</text>
+<text x="1071" y="322" class="h-label">glm52-case-study</text>
 </a>
 <a href="../handoffs/glm52-p8d8-gem-kv/README.md" data-handoff="H052">
 <title>GLM-5.2 P8D8 GEM-backed KV and RDMA accounting</title>
+<circle cx="1007" cy="338" r="4.6" class="handoff-dot"/>
+<text x="1020" y="342" class="h-id">H052</text>
+<text x="1071" y="342" class="h-label">glm52-p8d8-gem-kv</text>
+</a>
+<a href="../handoffs/pdx-muse-tp4-c58-public-sweep/README.md" data-handoff="H085">
+<title>Muse public C40 and C58 sweep evidence</title>
+<circle cx="1007" cy="358" r="4.6" class="handoff-dot"/>
+<text x="1020" y="362" class="h-id">H085</text>
+<text x="1071" y="362" class="h-label">pdx-muse-tp4-c58-public-sweep</text>
+</a>
+<a href="../handoffs/pdx-muse-tp4-c58-operating-point/README.md" data-handoff="H084">
+<title>Muse SGLang cache recovery moves the concurrency knee</title>
 <circle cx="1007" cy="378" r="4.6" class="handoff-dot"/>
-<text x="1020" y="382" class="h-id">H052</text>
-<text x="1071" y="382" class="h-label">glm52-p8d8-gem-kv</text>
+<text x="1020" y="382" class="h-id">H084</text>
+<text x="1071" y="382" class="h-label">pdx-muse-tp4-c58-operating-point</text>
 </a>
 <a href="../handoffs/misc/README.md" data-handoff="H073">
 <title>Miscellaneous diagnostics and instrumentation</title>
@@ -243,676 +274,692 @@ text { fill:#17263a; }
 <text x="1020" y="402" class="h-id">H073</text>
 <text x="1071" y="402" class="h-label">misc</text>
 </a>
-<a href="../handoffs/pdx-muse-tp4-c58-public-sweep/README.md" data-handoff="H085">
-<title>Muse public C40 and C58 sweep evidence</title>
+<a href="../handoffs/correctness-gates/README.md" data-handoff="H022">
+<title>Correctness gates with real acceptance</title>
 <circle cx="1007" cy="418" r="4.6" class="handoff-dot"/>
-<text x="1020" y="422" class="h-id">H085</text>
-<text x="1071" y="422" class="h-label">pdx-muse-tp4-c58-public-sweep</text>
-</a>
-<a href="../handoffs/pdx-muse-tp4-c58-operating-point/README.md" data-handoff="H084">
-<title>Muse SGLang cache recovery moves the concurrency knee</title>
-<circle cx="1007" cy="438" r="4.6" class="handoff-dot"/>
-<text x="1020" y="442" class="h-id">H084</text>
-<text x="1071" y="442" class="h-label">pdx-muse-tp4-c58-operating-point</text>
+<text x="1020" y="422" class="h-id">H022</text>
+<text x="1071" y="422" class="h-label">correctness-gates</text>
 </a>
 <a href="../handoffs/decode-bench-tools-overview/README.md" data-handoff="H030">
 <title>Decode bench / profiling tools: which of the three tool families answers which question (overview)</title>
+<circle cx="1007" cy="438" r="4.6" class="handoff-dot"/>
+<text x="1020" y="442" class="h-id">H030</text>
+<text x="1071" y="442" class="h-label">decode-bench-tools-overview</text>
+</a>
+<a href="../handoffs/decode-kv-capacity/README.md" data-handoff="H032">
+<title>Decode KV capacity: sizing and what binds it</title>
 <circle cx="1007" cy="458" r="4.6" class="handoff-dot"/>
-<text x="1020" y="462" class="h-id">H030</text>
-<text x="1071" y="462" class="h-label">decode-bench-tools-overview</text>
+<text x="1020" y="462" class="h-id">H032</text>
+<text x="1071" y="462" class="h-label">decode-kv-capacity</text>
+</a>
+<a href="../handoffs/decode-max-running-graph-bs/README.md" data-handoff="H033">
+<title>Decode max-running and CUDA-graph capture set</title>
+<circle cx="1007" cy="478" r="4.6" class="handoff-dot"/>
+<text x="1020" y="482" class="h-id">H033</text>
+<text x="1071" y="482" class="h-label">decode-max-running-graph-bs</text>
+</a>
+<a href="../handoffs/jit-cache-warmup/README.md" data-handoff="H058">
+<title>JIT caches, graph capture time and warm-up hangs</title>
+<circle cx="1007" cy="498" r="4.6" class="handoff-dot"/>
+<text x="1020" y="502" class="h-id">H058</text>
+<text x="1071" y="502" class="h-label">jit-cache-warmup</text>
+</a>
+<a href="../handoffs/model-intake/README.md" data-handoff="H074">
+<title>Model intake: characterize a new model before tuning (dtype inventory, KV cell, compute budget, feature switches, silent defaults)</title>
+<circle cx="1007" cy="518" r="4.6" class="handoff-dot"/>
+<text x="1020" y="522" class="h-id">H074</text>
+<text x="1071" y="522" class="h-label">model-intake</text>
+</a>
+<a href="../handoffs/node-preflight/README.md" data-handoff="H080">
+<title>Node preflight and health</title>
+<circle cx="1007" cy="538" r="4.6" class="handoff-dot"/>
+<text x="1020" y="542" class="h-id">H080</text>
+<text x="1071" y="542" class="h-label">node-preflight</text>
+</a>
+<a href="../handoffs/shell-harness-traps/README.md" data-handoff="H114">
+<title>Shell and harness traps</title>
+<circle cx="1007" cy="558" r="4.6" class="handoff-dot"/>
+<text x="1020" y="562" class="h-id">H114</text>
+<text x="1071" y="562" class="h-label">shell-harness-traps</text>
 </a>
 <a href="../handoffs/tool-fake-input-decode/README.md" data-handoff="H126">
 <title>Tool 1: fake-input decode through the real SGLang server (fake KV transfer backend + `--fake-prefill` client)</title>
-<circle cx="1007" cy="478" r="4.6" class="handoff-dot"/>
-<text x="1020" y="482" class="h-id">H126</text>
-<text x="1071" y="482" class="h-label">tool-fake-input-decode</text>
-</a>
-<a href="../handoffs/tool-inprocess-step-bench/README.md" data-handoff="H127">
-<title>Tool 3: in-process whole-step decode bench (TpModelWorker + EAGLEWorkerV2, synthetic KV, simulated acceptance)</title>
-<circle cx="1007" cy="498" r="4.6" class="handoff-dot"/>
-<text x="1020" y="502" class="h-id">H127</text>
-<text x="1071" y="502" class="h-label">tool-inprocess-step-bench</text>
+<circle cx="1007" cy="578" r="4.6" class="handoff-dot"/>
+<text x="1020" y="582" class="h-id">H126</text>
+<text x="1071" y="582" class="h-label">tool-fake-input-decode</text>
 </a>
 <a href="../handoffs/tool-perop-microbench/README.md" data-handoff="H128">
 <title>Tool 2: per-operator decode/prefill micro-bench inside SGLang (a teammate's, AKLR repo) — second-hand, code-read only</title>
-<circle cx="1007" cy="518" r="4.6" class="handoff-dot"/>
-<text x="1020" y="522" class="h-id">H128</text>
-<text x="1071" y="522" class="h-label">tool-perop-microbench</text>
+<circle cx="1007" cy="598" r="4.6" class="handoff-dot"/>
+<text x="1020" y="602" class="h-id">H128</text>
+<text x="1071" y="602" class="h-label">tool-perop-microbench</text>
+</a>
+<a href="../handoffs/bottleneck-localization/README.md" data-handoff="H007">
+<title>Locate the binding PD stage (queue states, Little's law)</title>
+<circle cx="1007" cy="618" r="4.6" class="handoff-dot"/>
+<text x="1020" y="622" class="h-id">H007</text>
+<text x="1071" y="622" class="h-label">bottleneck-localization</text>
+</a>
+<a href="../handoffs/tool-inprocess-step-bench/README.md" data-handoff="H127">
+<title>Tool 3: in-process whole-step decode bench (TpModelWorker + EAGLEWorkerV2, synthetic KV, simulated acceptance)</title>
+<circle cx="1007" cy="638" r="4.6" class="handoff-dot"/>
+<text x="1020" y="642" class="h-id">H127</text>
+<text x="1071" y="642" class="h-label">tool-inprocess-step-bench</text>
 </a>
 <a href="../handoffs/dsv41-decode-bench-tool-nightly/README.md" data-handoff="H043">
 <title>DSv4.1-Flash decode bench tools (tool3 whole-step, tool2 per-op) ported to SGLang 1.0 nightly 5d521f0d2a, MI355X</title>
-<circle cx="1007" cy="538" r="4.6" class="handoff-dot"/>
-<text x="1020" y="542" class="h-id">H043</text>
-<text x="1071" y="542" class="h-label">dsv41-decode-bench-tool-nightly</text>
+<circle cx="1007" cy="658" r="4.6" class="handoff-dot"/>
+<text x="1020" y="662" class="h-id">H043</text>
+<text x="1071" y="662" class="h-label">dsv41-decode-bench-tool-nightly</text>
 </a>
 <a href="../handoffs/dsv41-c320-load-shapes/README.md" data-handoff="H039">
 <title>DeepSeek-V4.1-Flash C320 load and workset shapes</title>
-<circle cx="1007" cy="558" r="4.6" class="handoff-dot"/>
-<text x="1020" y="562" class="h-id">H039</text>
-<text x="1071" y="562" class="h-label">dsv41-c320-load-shapes</text>
+<circle cx="1007" cy="678" r="4.6" class="handoff-dot"/>
+<text x="1020" y="682" class="h-id">H039</text>
+<text x="1071" y="682" class="h-label">dsv41-c320-load-shapes</text>
 </a>
 <a href="../handoffs/dsv41-c320-baseline/README.md" data-handoff="H038">
 <title>DeepSeek-V4.1-Flash SGLang PD AgentX C320 baseline</title>
-<circle cx="1007" cy="578" r="4.6" class="handoff-dot"/>
-<text x="1020" y="582" class="h-id">H038</text>
-<text x="1071" y="582" class="h-label">dsv41-c320-baseline</text>
+<circle cx="1007" cy="698" r="4.6" class="handoff-dot"/>
+<text x="1020" y="702" class="h-id">H038</text>
+<text x="1071" y="702" class="h-label">dsv41-c320-baseline</text>
 </a>
 <a href="../handoffs/dsv41-calibprof-c320-decode/README.md" data-handoff="H042">
 <title>dsv41-calibprof-c320-decode: calibrated rocprofiler window of the DeepSeek-V4.1-Flash SGLang 1.0 PD D engine at AgentX c320 (MI355X)</title>
-<circle cx="1007" cy="598" r="4.6" class="handoff-dot"/>
-<text x="1020" y="602" class="h-id">H042</text>
-<text x="1071" y="602" class="h-label">dsv41-calibprof-c320-decode</text>
+<circle cx="1007" cy="718" r="4.6" class="handoff-dot"/>
+<text x="1020" y="722" class="h-id">H042</text>
+<text x="1071" y="722" class="h-label">dsv41-calibprof-c320-decode</text>
+</a>
+<a href="../handoffs/measurement-discipline/README.md" data-handoff="H070">
+<title>Measurement discipline: is a delta real?</title>
+<circle cx="1007" cy="738" r="4.6" class="handoff-dot"/>
+<text x="1020" y="742" class="h-id">H070</text>
+<text x="1071" y="742" class="h-label">measurement-discipline</text>
+</a>
+<a href="../handoffs/analysis-toolkit/README.md" data-handoff="H004">
+<title>Per-run analysis toolkit (llsum, bneck, qseries, isl_series, jsonl_score, argdiff, extract_pd_stats)</title>
+<circle cx="1007" cy="758" r="4.6" class="handoff-dot"/>
+<text x="1020" y="762" class="h-id">H004</text>
+<text x="1071" y="762" class="h-label">analysis-toolkit</text>
 </a>
 <a href="../handoffs/kernel-profiling-overview/README.md" data-handoff="H059">
 <title>Kernel profiling overview: where to profile (bench vs live), graph-mode attribution via an eager twin, per-phase split, communication share, and what each ROCm profiler can see — decision guide and index</title>
-<circle cx="1007" cy="618" r="4.6" class="handoff-dot"/>
-<text x="1020" y="622" class="h-id">H059</text>
-<text x="1071" y="622" class="h-label">kernel-profiling-overview</text>
+<circle cx="1007" cy="778" r="4.6" class="handoff-dot"/>
+<text x="1020" y="782" class="h-id">H059</text>
+<text x="1071" y="782" class="h-label">kernel-profiling-overview</text>
 </a>
 <a href="../handoffs/profile-decode-side-prefill-shapes/README.md" data-handoff="H098">
 <title>Decode-side "prefill" shapes: operator shapes and hot-op ranking of TARGET_VERIFY / DRAFT_EXTEND_V2 on the PD decode leg (GLM-5.2)</title>
-<circle cx="1007" cy="638" r="4.6" class="handoff-dot"/>
-<text x="1020" y="642" class="h-id">H098</text>
-<text x="1071" y="642" class="h-label">profile-decode-side-prefill-shapes</text>
+<circle cx="1007" cy="798" r="4.6" class="handoff-dot"/>
+<text x="1020" y="802" class="h-id">H098</text>
+<text x="1071" y="802" class="h-label">profile-decode-side-prefill-shapes</text>
 </a>
 <a href="../handoffs/profile-e2e-live-server/README.md" data-handoff="H099">
 <title>E2E profiling on the live PD server: torch/kineto windows, stack sampling, node probes, boundary shims, fault tools, and the verify-graph visibility problem</title>
-<circle cx="1007" cy="658" r="4.6" class="handoff-dot"/>
-<text x="1020" y="662" class="h-id">H099</text>
-<text x="1071" y="662" class="h-label">profile-e2e-live-server</text>
+<circle cx="1007" cy="818" r="4.6" class="handoff-dot"/>
+<text x="1020" y="822" class="h-id">H099</text>
+<text x="1071" y="822" class="h-label">profile-e2e-live-server</text>
 </a>
 <a href="../handoffs/profile-ep8-c256-decode/README.md" data-handoff="H100">
 <title>Kernel profile: GLM-5.2 decode, TP8 / EP8 / DP-attention, C=256, ISL 70k / OSL 10k (in-process bench)</title>
-<circle cx="1007" cy="678" r="4.6" class="handoff-dot"/>
-<text x="1020" y="682" class="h-id">H100</text>
-<text x="1071" y="682" class="h-label">profile-ep8-c256-decode</text>
+<circle cx="1007" cy="838" r="4.6" class="handoff-dot"/>
+<text x="1020" y="842" class="h-id">H100</text>
+<text x="1071" y="842" class="h-label">profile-ep8-c256-decode</text>
 </a>
 <a href="../handoffs/profile-pr51-50-54-c256/README.md" data-handoff="H101">
 <title>Kernel profile: TP8 / EP1 / DP-attention / C=256 decode with three candidate kernel PRs (#51, #50, #54) — backend gate, ceiling, deltas</title>
-<circle cx="1007" cy="698" r="4.6" class="handoff-dot"/>
-<text x="1020" y="702" class="h-id">H101</text>
-<text x="1071" y="702" class="h-label">profile-pr51-50-54-c256</text>
+<circle cx="1007" cy="858" r="4.6" class="handoff-dot"/>
+<text x="1020" y="862" class="h-id">H101</text>
+<text x="1071" y="862" class="h-label">profile-pr51-50-54-c256</text>
 </a>
 <a href="../handoffs/sweep-heterogeneous-isl-batch/README.md" data-handoff="H119">
 <title>Heterogeneous-ISL batches in the in-process decode bench: feature, F1-F4 findings, verification runs (GLM-5.2)</title>
-<circle cx="1007" cy="718" r="4.6" class="handoff-dot"/>
-<text x="1020" y="722" class="h-id">H119</text>
-<text x="1071" y="722" class="h-label">sweep-heterogeneous-isl-batch</text>
+<circle cx="1007" cy="878" r="4.6" class="handoff-dot"/>
+<text x="1020" y="882" class="h-id">H119</text>
+<text x="1071" y="882" class="h-label">sweep-heterogeneous-isl-batch</text>
 </a>
 <a href="../handoffs/sweep-isl-300k-fraction-c64/README.md" data-handoff="H120">
 <title>300K-ISL fraction sweep at C=64 with the in-process decode bench (GLM-5.2, TP8 / EP1 / DP-attention)</title>
-<circle cx="1007" cy="738" r="4.6" class="handoff-dot"/>
-<text x="1020" y="742" class="h-id">H120</text>
-<text x="1071" y="742" class="h-label">sweep-isl-300k-fraction-c64</text>
+<circle cx="1007" cy="898" r="4.6" class="handoff-dot"/>
+<text x="1020" y="902" class="h-id">H120</text>
+<text x="1071" y="902" class="h-label">sweep-isl-300k-fraction-c64</text>
 </a>
 <a href="../handoffs/sweep-isl-500k-fraction-c48/README.md" data-handoff="H121">
 <title>500K-ISL fraction sweep at C=48 (TP8 / EP1 / DP-attention) with the in-process decode bench</title>
-<circle cx="1007" cy="758" r="4.6" class="handoff-dot"/>
-<text x="1020" y="762" class="h-id">H121</text>
-<text x="1071" y="762" class="h-label">sweep-isl-500k-fraction-c48</text>
+<circle cx="1007" cy="918" r="4.6" class="handoff-dot"/>
+<text x="1020" y="922" class="h-id">H121</text>
+<text x="1071" y="922" class="h-label">sweep-isl-500k-fraction-c48</text>
 </a>
 <a href="../handoffs/sweep-tp4-ep4-dpa/README.md" data-handoff="H122">
 <title>TP4 / EP4 decode sweep, DP attention off vs on, C = 4..24 (in-process decode bench, GLM-5.2)</title>
-<circle cx="1007" cy="778" r="4.6" class="handoff-dot"/>
-<text x="1020" y="782" class="h-id">H122</text>
-<text x="1071" y="782" class="h-label">sweep-tp4-ep4-dpa</text>
+<circle cx="1007" cy="938" r="4.6" class="handoff-dot"/>
+<text x="1020" y="942" class="h-id">H122</text>
+<text x="1071" y="942" class="h-label">sweep-tp4-ep4-dpa</text>
 </a>
 <a href="../handoffs/sweep-tp4-highconc-ep/README.md" data-handoff="H123">
 <title>TP4 / DP-attention high-concurrency decode sweep: EP off (ep1) vs EP on (ep4), C = 64 / 96 / 128 (+ C &gt;= 160 infeasibility)</title>
-<circle cx="1007" cy="798" r="4.6" class="handoff-dot"/>
-<text x="1020" y="802" class="h-id">H123</text>
-<text x="1071" y="802" class="h-label">sweep-tp4-highconc-ep</text>
+<circle cx="1007" cy="958" r="4.6" class="handoff-dot"/>
+<text x="1020" y="962" class="h-id">H123</text>
+<text x="1071" y="962" class="h-label">sweep-tp4-highconc-ep</text>
 </a>
 <a href="../handoffs/sweep-tp4-noep-dpa/README.md" data-handoff="H124">
 <title>TP4 / EP1 (no expert parallel) / DP-attention decode sweep, C=4..48, with a same-node EP4 control (GLM-5.2, in-process bench)</title>
-<circle cx="1007" cy="818" r="4.6" class="handoff-dot"/>
-<text x="1020" y="822" class="h-id">H124</text>
-<text x="1071" y="822" class="h-label">sweep-tp4-noep-dpa</text>
+<circle cx="1007" cy="978" r="4.6" class="handoff-dot"/>
+<text x="1020" y="982" class="h-id">H124</text>
+<text x="1071" y="982" class="h-label">sweep-tp4-noep-dpa</text>
 </a>
 <a href="../handoffs/sweep-tp8-ep8-vs-ep1/README.md" data-handoff="H125">
 <title>TP8 DP-attention decode sweep: EP8 vs EP1 at C=48..320, and its link to the C=256 kernel profiles</title>
-<circle cx="1007" cy="838" r="4.6" class="handoff-dot"/>
-<text x="1020" y="842" class="h-id">H125</text>
-<text x="1071" y="842" class="h-label">sweep-tp8-ep8-vs-ep1</text>
+<circle cx="1007" cy="998" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1002" class="h-id">H125</text>
+<text x="1071" y="1002" class="h-label">sweep-tp8-ep8-vs-ep1</text>
+</a>
+<a href="../handoffs/decode-step-anatomy/README.md" data-handoff="H035">
+<title>Decode step anatomy and operator cost model</title>
+<circle cx="1007" cy="1018" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1022" class="h-id">H035</text>
+<text x="1071" y="1022" class="h-label">decode-step-anatomy</text>
+</a>
+<a href="../handoffs/aiter-gemm-retune/README.md" data-handoff="H002">
+<title>Retune untuned GEMM shapes harvested from the live log</title>
+<circle cx="1007" cy="1038" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1042" class="h-id">H002</text>
+<text x="1071" y="1042" class="h-label">aiter-gemm-retune</text>
 </a>
 <a href="../handoffs/dsv41-gemm-retune-nightly/README.md" data-handoff="H046">
 <title>DSv4.1-Flash PD decode GEMM retune on SGLang 1.0 nightly (aiter Triton MXFP8 W32X32 tiles, MI355X): no step gain, REJECTED</title>
-<circle cx="1007" cy="858" r="4.6" class="handoff-dot"/>
-<text x="1020" y="862" class="h-id">H046</text>
-<text x="1071" y="862" class="h-label">dsv41-gemm-retune-nightly</text>
+<circle cx="1007" cy="1058" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1062" class="h-id">H046</text>
+<text x="1071" y="1062" class="h-label">dsv41-gemm-retune-nightly</text>
 </a>
 <a href="../handoffs/gemm-retune-decode/README.md" data-handoff="H048">
 <title>Decode GEMM retune from live-log fallbacks (aiter BF16 a16w16): csv #1 75 shapes +0.9 %, csv #2 49 FP8-draft shapes neutral</title>
-<circle cx="1007" cy="878" r="4.6" class="handoff-dot"/>
-<text x="1020" y="882" class="h-id">H048</text>
-<text x="1071" y="882" class="h-label">gemm-retune-decode</text>
+<circle cx="1007" cy="1078" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1082" class="h-id">H048</text>
+<text x="1071" y="1082" class="h-label">gemm-retune-decode</text>
 </a>
 <a href="../handoffs/gemm-retune-prefill-bucketed/README.md" data-handoff="H049">
 <title>Prefill GEMM retune by padded-M buckets: 3,523 untuned exact-M shapes -&gt; 38 gl=1 tuner rows (GLM-5.2, plan, not run)</title>
-<circle cx="1007" cy="898" r="4.6" class="handoff-dot"/>
-<text x="1020" y="902" class="h-id">H049</text>
-<text x="1071" y="902" class="h-label">gemm-retune-prefill-bucketed</text>
+<circle cx="1007" cy="1098" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1102" class="h-id">H049</text>
+<text x="1071" y="1102" class="h-label">gemm-retune-prefill-bucketed</text>
+</a>
+<a href="../handoffs/kernels/README.md" data-handoff="H060">
+<title>Kernels and kernel configs</title>
+<circle cx="1007" cy="1118" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1122" class="h-id">H060</text>
+<text x="1071" y="1122" class="h-label">kernels</text>
+</a>
+<a href="../handoffs/sim-acceptance-waiver/README.md" data-handoff="H115">
+<title>Simulated acceptance waives correctness</title>
+<circle cx="1007" cy="1138" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1142" class="h-id">H115</text>
+<text x="1071" y="1142" class="h-label">sim-acceptance-waiver</text>
 </a>
 <a href="../handoffs/dsv41-c320-workset-parity/README.md" data-handoff="H041">
 <title>DeepSeek-V4.1-Flash C320 graph-bucket parity</title>
-<circle cx="1007" cy="918" r="4.6" class="handoff-dot"/>
-<text x="1020" y="922" class="h-id">H041</text>
-<text x="1071" y="922" class="h-label">dsv41-c320-workset-parity</text>
+<circle cx="1007" cy="1158" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1162" class="h-id">H041</text>
+<text x="1071" y="1162" class="h-label">dsv41-c320-workset-parity</text>
 </a>
 <a href="../handoffs/dsv41-decode-worksets-kfcap/README.md" data-handoff="H045">
 <title>DSv4.1-Flash decode operator worksets (5 ops, real-routing / real-indexer capture kfcap_v3121), SGLang 1.0 nightly PD D engine, MI355X</title>
-<circle cx="1007" cy="938" r="4.6" class="handoff-dot"/>
-<text x="1020" y="942" class="h-id">H045</text>
-<text x="1071" y="942" class="h-label">dsv41-decode-worksets-kfcap</text>
+<circle cx="1007" cy="1178" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1182" class="h-id">H045</text>
+<text x="1071" y="1182" class="h-label">dsv41-decode-worksets-kfcap</text>
 </a>
 <a href="../handoffs/dsv41-c320-aklr-integration/README.md" data-handoff="H037">
 <title>DeepSeek-V4.1-Flash C320 AKLR contribution and dispatch</title>
-<circle cx="1007" cy="958" r="4.6" class="handoff-dot"/>
-<text x="1020" y="962" class="h-id">H037</text>
-<text x="1071" y="962" class="h-label">dsv41-c320-aklr-integration</text>
+<circle cx="1007" cy="1198" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1202" class="h-id">H037</text>
+<text x="1071" y="1202" class="h-label">dsv41-c320-aklr-integration</text>
 </a>
 <a href="../handoffs/dsv41-c320-reintegration/README.md" data-handoff="H040">
 <title>DeepSeek-V4.1-Flash C320 Forge reintegration and MX_QK guard</title>
-<circle cx="1007" cy="978" r="4.6" class="handoff-dot"/>
-<text x="1020" y="982" class="h-id">H040</text>
-<text x="1071" y="982" class="h-label">dsv41-c320-reintegration</text>
+<circle cx="1007" cy="1218" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1222" class="h-id">H040</text>
+<text x="1071" y="1222" class="h-label">dsv41-c320-reintegration</text>
 </a>
 <a href="../handoffs/dsv41-decode-kf-campaign/README.md" data-handoff="H044">
 <title>dsv41-decode-kf-campaign: DSv4.1-Flash decode KernelForge rounds 1-3, overlay integration, c320 AgentX e2e on the nightly and AKLR 0.5.23 images, AKLR submission (MI355X)</title>
-<circle cx="1007" cy="998" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1002" class="h-id">H044</text>
-<text x="1071" y="1002" class="h-label">dsv41-decode-kf-campaign</text>
+<circle cx="1007" cy="1238" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1242" class="h-id">H044</text>
+<text x="1071" y="1242" class="h-label">dsv41-decode-kf-campaign</text>
+</a>
+<a href="../handoffs/custom-ar-garble/README.md" data-handoff="H024">
+<title>Case: decode custom all-reduce garbles the MTP path</title>
+<circle cx="1007" cy="1258" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1262" class="h-id">H024</text>
+<text x="1071" y="1262" class="h-label">custom-ar-garble</text>
 </a>
 <a href="../handoffs/workset-glm52-decode/README.md" data-handoff="H133">
 <title>GLM-5.2 decode operator workset (phase 2): profile -&gt; distribution-weighted operator workset</title>
-<circle cx="1007" cy="1018" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1022" class="h-id">H133</text>
-<text x="1071" y="1022" class="h-label">workset-glm52-decode</text>
-</a>
-<a href="../handoffs/kf-campaign-dcp-indexer/README.md" data-handoff="H061">
-<title>KF campaign: DCP4 split indexer (owned-page logits + local top-2048 + all_gather merge) — 2.39x synthetic, slower in-model</title>
-<circle cx="1007" cy="1038" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1042" class="h-id">H061</text>
-<text x="1071" y="1042" class="h-label">kf-campaign-dcp-indexer</text>
-</a>
-<a href="../handoffs/kf-campaign-dcp-sparse/README.md" data-handoff="H062">
-<title>KF campaign: DCP4 decode sparse MLA (Triton split-K over owned slots + LSE, 64 all-gathered heads)</title>
-<circle cx="1007" cy="1058" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1062" class="h-id">H062</text>
-<text x="1071" y="1062" class="h-label">kf-campaign-dcp-sparse</text>
+<circle cx="1007" cy="1278" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1282" class="h-id">H133</text>
+<text x="1071" y="1282" class="h-label">workset-glm52-decode</text>
 </a>
 <a href="../handoffs/kf-campaign-fused-indexer/README.md" data-handoff="H063">
 <title>KF campaign: gfx950 fused decode DSA indexer (rows &lt;= 48) - exact 1.33-1.40x operator, no end-to-end gain</title>
-<circle cx="1007" cy="1078" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1082" class="h-id">H063</text>
-<text x="1071" y="1082" class="h-label">kf-campaign-fused-indexer</text>
+<circle cx="1007" cy="1298" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1302" class="h-id">H063</text>
+<text x="1071" y="1302" class="h-label">kf-campaign-fused-indexer</text>
+</a>
+<a href="../handoffs/kf-decode-overlay/README.md" data-handoff="H067">
+<title>Custom decode kernel overlay (sparse MLA, indexer logits/top-k, MoE)</title>
+<circle cx="1007" cy="1318" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1322" class="h-id">H067</text>
+<text x="1071" y="1322" class="h-label">kf-decode-overlay</text>
+</a>
+<a href="../handoffs/decode/README.md" data-handoff="H028">
+<title>Decode leg</title>
+<circle cx="1007" cy="1338" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1342" class="h-id">H028</text>
+<text x="1071" y="1342" class="h-label">decode</text>
+</a>
+<a href="../handoffs/kf-campaign-dcp-indexer/README.md" data-handoff="H061">
+<title>KF campaign: DCP4 split indexer (owned-page logits + local top-2048 + all_gather merge) — 2.39x synthetic, slower in-model</title>
+<circle cx="1007" cy="1358" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1362" class="h-id">H061</text>
+<text x="1071" y="1362" class="h-label">kf-campaign-dcp-indexer</text>
+</a>
+<a href="../handoffs/kf-campaign-dcp-sparse/README.md" data-handoff="H062">
+<title>KF campaign: DCP4 decode sparse MLA (Triton split-K over owned slots + LSE, 64 all-gathered heads)</title>
+<circle cx="1007" cy="1378" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1382" class="h-id">H062</text>
+<text x="1071" y="1382" class="h-label">kf-campaign-dcp-sparse</text>
 </a>
 <a href="../handoffs/kf-campaign-indexer/README.md" data-handoff="H064">
 <title>KF campaign: DSA indexer logits + top-2048 (gluon paged-MQA logits + sgl-kernel top-k, MTP verify rows)</title>
-<circle cx="1007" cy="1098" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1102" class="h-id">H064</text>
-<text x="1071" y="1102" class="h-label">kf-campaign-indexer</text>
+<circle cx="1007" cy="1398" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1402" class="h-id">H064</text>
+<text x="1071" y="1402" class="h-label">kf-campaign-indexer</text>
 </a>
 <a href="../handoffs/kf-campaign-moe-mxfp4/README.md" data-handoff="H065">
 <title>KernelForge campaign: GLM-5.2 MXFP4 routed MoE (a4w4, EP1 decode), with the roofline directive</title>
-<circle cx="1007" cy="1118" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1122" class="h-id">H065</text>
-<text x="1071" y="1122" class="h-label">kf-campaign-moe-mxfp4</text>
+<circle cx="1007" cy="1418" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1422" class="h-id">H065</text>
+<text x="1071" y="1422" class="h-label">kf-campaign-moe-mxfp4</text>
 </a>
 <a href="../handoffs/kf-campaign-sparse-mla/README.md" data-handoff="H066">
 <title>KF campaign: decode sparse MLA (Triton `triton_sparse_mla_fwd`, 64-head fp8, MTP verify rows)</title>
-<circle cx="1007" cy="1138" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1142" class="h-id">H066</text>
-<text x="1071" y="1142" class="h-label">kf-campaign-sparse-mla</text>
+<circle cx="1007" cy="1438" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1442" class="h-id">H066</text>
+<text x="1071" y="1442" class="h-label">kf-campaign-sparse-mla</text>
 </a>
 <a href="../handoffs/kf-overlay-integration/README.md" data-handoff="H068">
 <title>KF kernels back into SGLang: the sitecustomize overlay, its e2e A/B results, and an overview of the six GLM-5.2 campaigns</title>
-<circle cx="1007" cy="1158" r="4.6" class="handoff-dot"/>
-<text x="1020" y="1162" class="h-id">H068</text>
-<text x="1071" y="1162" class="h-label">kf-overlay-integration</text>
+<circle cx="1007" cy="1458" r="4.6" class="handoff-dot"/>
+<text x="1020" y="1462" class="h-id">H068</text>
+<text x="1071" y="1462" class="h-label">kf-overlay-integration</text>
 </a>
+<g transform="translate(0 300)">
 <rect x="42" y="1226" width="1456" height="251" rx="14" class="panel"/>
-<text x="68" y="1263" class="section">其余 88 个 Handoff</text>
+<text x="68" y="1263" class="section">其余 73 个 Handoff</text>
 <text x="68" y="1290" class="muted">每个点链接到独立条目。按编号在中文清单中可找到标题和完整路径。</text>
 <a href="../handoffs/acceptance-measurement/README.md" data-handoff="H001">
 <title>acceptance-measurement</title>
 <circle cx="74" cy="1320" r="4.8" class="other-dot"/>
 <text x="85" y="1324" class="h-id">H001</text>
 </a>
-<a href="../handoffs/aiter-gemm-retune/README.md" data-handoff="H002">
-<title>aiter-gemm-retune</title>
-<circle cx="168" cy="1320" r="4.8" class="other-dot"/>
-<text x="179" y="1324" class="h-id">H002</text>
-</a>
 <a href="../handoffs/allocator-empty-cache/README.md" data-handoff="H003">
 <title>allocator-empty-cache</title>
-<circle cx="262" cy="1320" r="4.8" class="other-dot"/>
-<text x="273" y="1324" class="h-id">H003</text>
-</a>
-<a href="../handoffs/analysis-toolkit/README.md" data-handoff="H004">
-<title>analysis-toolkit</title>
-<circle cx="356" cy="1320" r="4.8" class="other-dot"/>
-<text x="367" y="1324" class="h-id">H004</text>
+<circle cx="168" cy="1320" r="4.8" class="other-dot"/>
+<text x="179" y="1324" class="h-id">H003</text>
 </a>
 <a href="../handoffs/campaign-process/README.md" data-handoff="H008">
 <title>campaign-process</title>
-<circle cx="450" cy="1320" r="4.8" class="other-dot"/>
-<text x="461" y="1324" class="h-id">H008</text>
+<circle cx="262" cy="1320" r="4.8" class="other-dot"/>
+<text x="273" y="1324" class="h-id">H008</text>
 </a>
 <a href="../handoffs/capacity-probe-truncation/README.md" data-handoff="H009">
 <title>capacity-probe-truncation</title>
-<circle cx="544" cy="1320" r="4.8" class="other-dot"/>
-<text x="555" y="1324" class="h-id">H009</text>
+<circle cx="356" cy="1320" r="4.8" class="other-dot"/>
+<text x="367" y="1324" class="h-id">H009</text>
 </a>
 <a href="../handoffs/case-best-stack-llr37/README.md" data-handoff="H010">
 <title>case-best-stack-llr37</title>
-<circle cx="638" cy="1320" r="4.8" class="other-dot"/>
-<text x="649" y="1324" class="h-id">H010</text>
+<circle cx="450" cy="1320" r="4.8" class="other-dot"/>
+<text x="461" y="1324" class="h-id">H010</text>
 </a>
 <a href="../handoffs/case-crossnode-g3x1/README.md" data-handoff="H011">
 <title>case-crossnode-g3x1</title>
-<circle cx="732" cy="1320" r="4.8" class="other-dot"/>
-<text x="743" y="1324" class="h-id">H011</text>
+<circle cx="544" cy="1320" r="4.8" class="other-dot"/>
+<text x="555" y="1324" class="h-id">H011</text>
 </a>
 <a href="../handoffs/case-dcp-decode-leg/README.md" data-handoff="H012">
 <title>case-dcp-decode-leg</title>
-<circle cx="826" cy="1320" r="4.8" class="other-dot"/>
-<text x="837" y="1324" class="h-id">H012</text>
+<circle cx="638" cy="1320" r="4.8" class="other-dot"/>
+<text x="649" y="1324" class="h-id">H012</text>
 </a>
 <a href="../handoffs/case-llrepro-48k/README.md" data-handoff="H013">
 <title>case-llrepro-48k</title>
-<circle cx="920" cy="1320" r="4.8" class="other-dot"/>
-<text x="931" y="1324" class="h-id">H013</text>
+<circle cx="732" cy="1320" r="4.8" class="other-dot"/>
+<text x="743" y="1324" class="h-id">H013</text>
 </a>
 <a href="../handoffs/case-muse-agentx-colocated/README.md" data-handoff="H014">
 <title>case-muse-agentx-colocated</title>
-<circle cx="1014" cy="1320" r="4.8" class="other-dot"/>
-<text x="1025" y="1324" class="h-id">H014</text>
+<circle cx="826" cy="1320" r="4.8" class="other-dot"/>
+<text x="837" y="1324" class="h-id">H014</text>
 </a>
 <a href="../handoffs/case-teammate-campaigns/README.md" data-handoff="H015">
 <title>case-teammate-campaigns</title>
-<circle cx="1108" cy="1320" r="4.8" class="other-dot"/>
-<text x="1119" y="1324" class="h-id">H015</text>
+<circle cx="920" cy="1320" r="4.8" class="other-dot"/>
+<text x="931" y="1324" class="h-id">H015</text>
 </a>
 <a href="../handoffs/case-v0519-start/README.md" data-handoff="H016">
 <title>case-v0519-start</title>
-<circle cx="1202" cy="1320" r="4.8" class="other-dot"/>
-<text x="1213" y="1324" class="h-id">H016</text>
+<circle cx="1014" cy="1320" r="4.8" class="other-dot"/>
+<text x="1025" y="1324" class="h-id">H016</text>
 </a>
 <a href="../handoffs/case-v0521-samenode/README.md" data-handoff="H017">
 <title>case-v0521-samenode</title>
-<circle cx="1296" cy="1320" r="4.8" class="other-dot"/>
-<text x="1307" y="1324" class="h-id">H017</text>
+<circle cx="1108" cy="1320" r="4.8" class="other-dot"/>
+<text x="1119" y="1324" class="h-id">H017</text>
 </a>
 <a href="../handoffs/cluster-preemption/README.md" data-handoff="H018">
 <title>cluster-preemption</title>
-<circle cx="1390" cy="1320" r="4.8" class="other-dot"/>
-<text x="1401" y="1324" class="h-id">H018</text>
+<circle cx="1202" cy="1320" r="4.8" class="other-dot"/>
+<text x="1213" y="1324" class="h-id">H018</text>
 </a>
 <a href="../handoffs/concurrency-sweep/README.md" data-handoff="H019">
 <title>concurrency-sweep</title>
-<circle cx="74" cy="1345" r="4.8" class="other-dot"/>
-<text x="85" y="1349" class="h-id">H019</text>
+<circle cx="1296" cy="1320" r="4.8" class="other-dot"/>
+<text x="1307" y="1324" class="h-id">H019</text>
 </a>
 <a href="../handoffs/context-resend-decode-radix/README.md" data-handoff="H020">
 <title>context-resend-decode-radix</title>
-<circle cx="168" cy="1345" r="4.8" class="other-dot"/>
-<text x="179" y="1349" class="h-id">H020</text>
+<circle cx="1390" cy="1320" r="4.8" class="other-dot"/>
+<text x="1401" y="1324" class="h-id">H020</text>
 </a>
 <a href="../handoffs/correctness/README.md" data-handoff="H021">
 <title>correctness</title>
-<circle cx="262" cy="1345" r="4.8" class="other-dot"/>
-<text x="273" y="1349" class="h-id">H021</text>
+<circle cx="74" cy="1345" r="4.8" class="other-dot"/>
+<text x="85" y="1349" class="h-id">H021</text>
 </a>
 <a href="../handoffs/cross-rank-fix/README.md" data-handoff="H023">
 <title>cross-rank-fix</title>
-<circle cx="356" cy="1345" r="4.8" class="other-dot"/>
-<text x="367" y="1349" class="h-id">H023</text>
-</a>
-<a href="../handoffs/custom-ar-garble/README.md" data-handoff="H024">
-<title>custom-ar-garble</title>
-<circle cx="450" cy="1345" r="4.8" class="other-dot"/>
-<text x="461" y="1349" class="h-id">H024</text>
+<circle cx="168" cy="1345" r="4.8" class="other-dot"/>
+<text x="179" y="1349" class="h-id">H023</text>
 </a>
 <a href="../handoffs/dcp-on-pd-enablement/README.md" data-handoff="H025">
 <title>dcp-on-pd-enablement</title>
-<circle cx="544" cy="1345" r="4.8" class="other-dot"/>
-<text x="555" y="1349" class="h-id">H025</text>
+<circle cx="262" cy="1345" r="4.8" class="other-dot"/>
+<text x="273" y="1349" class="h-id">H025</text>
 </a>
 <a href="../handoffs/dcp-pack-fix/README.md" data-handoff="H026">
 <title>dcp-pack-fix</title>
-<circle cx="638" cy="1345" r="4.8" class="other-dot"/>
-<text x="649" y="1349" class="h-id">H026</text>
+<circle cx="356" cy="1345" r="4.8" class="other-dot"/>
+<text x="367" y="1349" class="h-id">H026</text>
 </a>
 <a href="../handoffs/dcp-step-levers/README.md" data-handoff="H027">
 <title>dcp-step-levers</title>
-<circle cx="732" cy="1345" r="4.8" class="other-dot"/>
-<text x="743" y="1349" class="h-id">H027</text>
-</a>
-<a href="../handoffs/decode/README.md" data-handoff="H028">
-<title>decode</title>
-<circle cx="826" cy="1345" r="4.8" class="other-dot"/>
-<text x="837" y="1349" class="h-id">H028</text>
+<circle cx="450" cy="1345" r="4.8" class="other-dot"/>
+<text x="461" y="1349" class="h-id">H027</text>
 </a>
 <a href="../handoffs/decode-admission-policy/README.md" data-handoff="H029">
 <title>decode-admission-policy</title>
-<circle cx="920" cy="1345" r="4.8" class="other-dot"/>
-<text x="931" y="1349" class="h-id">H029</text>
+<circle cx="544" cy="1345" r="4.8" class="other-dot"/>
+<text x="555" y="1349" class="h-id">H029</text>
 </a>
 <a href="../handoffs/decode-dpa-vs-dcp/README.md" data-handoff="H031">
 <title>decode-dpa-vs-dcp</title>
-<circle cx="1014" cy="1345" r="4.8" class="other-dot"/>
-<text x="1025" y="1349" class="h-id">H031</text>
-</a>
-<a href="../handoffs/decode-kv-capacity/README.md" data-handoff="H032">
-<title>decode-kv-capacity</title>
-<circle cx="1108" cy="1345" r="4.8" class="other-dot"/>
-<text x="1119" y="1349" class="h-id">H032</text>
-</a>
-<a href="../handoffs/decode-max-running-graph-bs/README.md" data-handoff="H033">
-<title>decode-max-running-graph-bs</title>
-<circle cx="1202" cy="1345" r="4.8" class="other-dot"/>
-<text x="1213" y="1349" class="h-id">H033</text>
+<circle cx="638" cy="1345" r="4.8" class="other-dot"/>
+<text x="649" y="1349" class="h-id">H031</text>
 </a>
 <a href="../handoffs/decode-mem-fraction/README.md" data-handoff="H034">
 <title>decode-mem-fraction</title>
-<circle cx="1296" cy="1345" r="4.8" class="other-dot"/>
-<text x="1307" y="1349" class="h-id">H034</text>
-</a>
-<a href="../handoffs/decode-step-anatomy/README.md" data-handoff="H035">
-<title>decode-step-anatomy</title>
-<circle cx="1390" cy="1345" r="4.8" class="other-dot"/>
-<text x="1401" y="1349" class="h-id">H035</text>
+<circle cx="732" cy="1345" r="4.8" class="other-dot"/>
+<text x="743" y="1349" class="h-id">H034</text>
 </a>
 <a href="../handoffs/deployment-shape/README.md" data-handoff="H036">
 <title>deployment-shape</title>
-<circle cx="74" cy="1370" r="4.8" class="other-dot"/>
-<text x="85" y="1374" class="h-id">H036</text>
+<circle cx="826" cy="1345" r="4.8" class="other-dot"/>
+<text x="837" y="1349" class="h-id">H036</text>
 </a>
 <a href="../handoffs/gap-analysis-vs-reference/README.md" data-handoff="H047">
 <title>gap-analysis-vs-reference</title>
-<circle cx="168" cy="1370" r="4.8" class="other-dot"/>
-<text x="179" y="1374" class="h-id">H047</text>
+<circle cx="920" cy="1345" r="4.8" class="other-dot"/>
+<text x="931" y="1349" class="h-id">H047</text>
 </a>
 <a href="../handoffs/glm52-dpa-kernel-e2e/README.md" data-handoff="H051">
 <title>glm52-dpa-kernel-e2e</title>
-<circle cx="262" cy="1370" r="4.8" class="other-dot"/>
-<text x="273" y="1374" class="h-id">H051</text>
+<circle cx="1014" cy="1345" r="4.8" class="other-dot"/>
+<text x="1025" y="1349" class="h-id">H051</text>
 </a>
 <a href="../handoffs/hicache/README.md" data-handoff="H053">
 <title>hicache</title>
-<circle cx="356" cy="1370" r="4.8" class="other-dot"/>
-<text x="367" y="1374" class="h-id">H053</text>
+<circle cx="1108" cy="1345" r="4.8" class="other-dot"/>
+<text x="1119" y="1349" class="h-id">H053</text>
 </a>
 <a href="../handoffs/hicache-evict-headroom/README.md" data-handoff="H054">
 <title>hicache-evict-headroom</title>
-<circle cx="450" cy="1370" r="4.8" class="other-dot"/>
-<text x="461" y="1374" class="h-id">H054</text>
+<circle cx="1202" cy="1345" r="4.8" class="other-dot"/>
+<text x="1213" y="1349" class="h-id">H054</text>
 </a>
 <a href="../handoffs/image-provenance/README.md" data-handoff="H055">
 <title>image-provenance</title>
-<circle cx="544" cy="1370" r="4.8" class="other-dot"/>
-<text x="555" y="1374" class="h-id">H055</text>
+<circle cx="1296" cy="1345" r="4.8" class="other-dot"/>
+<text x="1307" y="1349" class="h-id">H055</text>
 </a>
 <a href="../handoffs/index-share-for-mtp/README.md" data-handoff="H056">
 <title>index-share-for-mtp</title>
-<circle cx="638" cy="1370" r="4.8" class="other-dot"/>
-<text x="649" y="1374" class="h-id">H056</text>
+<circle cx="1390" cy="1345" r="4.8" class="other-dot"/>
+<text x="1401" y="1349" class="h-id">H056</text>
 </a>
 <a href="../handoffs/index-share-maf/README.md" data-handoff="H057">
 <title>index-share-maf</title>
-<circle cx="732" cy="1370" r="4.8" class="other-dot"/>
-<text x="743" y="1374" class="h-id">H057</text>
-</a>
-<a href="../handoffs/jit-cache-warmup/README.md" data-handoff="H058">
-<title>jit-cache-warmup</title>
-<circle cx="826" cy="1370" r="4.8" class="other-dot"/>
-<text x="837" y="1374" class="h-id">H058</text>
-</a>
-<a href="../handoffs/kernels/README.md" data-handoff="H060">
-<title>kernels</title>
-<circle cx="920" cy="1370" r="4.8" class="other-dot"/>
-<text x="931" y="1374" class="h-id">H060</text>
-</a>
-<a href="../handoffs/kf-decode-overlay/README.md" data-handoff="H067">
-<title>kf-decode-overlay</title>
-<circle cx="1014" cy="1370" r="4.8" class="other-dot"/>
-<text x="1025" y="1374" class="h-id">H067</text>
+<circle cx="74" cy="1370" r="4.8" class="other-dot"/>
+<text x="85" y="1374" class="h-id">H057</text>
 </a>
 <a href="../handoffs/kv-transfer/README.md" data-handoff="H069">
 <title>kv-transfer</title>
-<circle cx="1108" cy="1370" r="4.8" class="other-dot"/>
-<text x="1119" y="1374" class="h-id">H069</text>
-</a>
-<a href="../handoffs/measurement-discipline/README.md" data-handoff="H070">
-<title>measurement-discipline</title>
-<circle cx="1202" cy="1370" r="4.8" class="other-dot"/>
-<text x="1213" y="1374" class="h-id">H070</text>
+<circle cx="168" cy="1370" r="4.8" class="other-dot"/>
+<text x="179" y="1374" class="h-id">H069</text>
 </a>
 <a href="../handoffs/memory/README.md" data-handoff="H071">
 <title>memory</title>
-<circle cx="1296" cy="1370" r="4.8" class="other-dot"/>
-<text x="1307" y="1374" class="h-id">H071</text>
+<circle cx="262" cy="1370" r="4.8" class="other-dot"/>
+<text x="273" y="1374" class="h-id">H071</text>
 </a>
 <a href="../handoffs/methodology/README.md" data-handoff="H072">
 <title>methodology</title>
-<circle cx="1390" cy="1370" r="4.8" class="other-dot"/>
-<text x="1401" y="1374" class="h-id">H072</text>
-</a>
-<a href="../handoffs/model-intake/README.md" data-handoff="H074">
-<title>model-intake</title>
-<circle cx="74" cy="1395" r="4.8" class="other-dot"/>
-<text x="85" y="1399" class="h-id">H074</text>
+<circle cx="356" cy="1370" r="4.8" class="other-dot"/>
+<text x="367" y="1374" class="h-id">H072</text>
 </a>
 <a href="../handoffs/mtp-depth/README.md" data-handoff="H075">
 <title>mtp-depth</title>
-<circle cx="168" cy="1395" r="4.8" class="other-dot"/>
-<text x="179" y="1399" class="h-id">H075</text>
+<circle cx="450" cy="1370" r="4.8" class="other-dot"/>
+<text x="461" y="1374" class="h-id">H075</text>
 </a>
 <a href="../handoffs/muse-ep4-expert-placement/README.md" data-handoff="H076">
 <title>muse-ep4-expert-placement</title>
-<circle cx="262" cy="1395" r="4.8" class="other-dot"/>
-<text x="273" y="1399" class="h-id">H076</text>
+<circle cx="544" cy="1370" r="4.8" class="other-dot"/>
+<text x="555" y="1374" class="h-id">H076</text>
 </a>
 <a href="../handoffs/muse-fooww-prefix-reuse/README.md" data-handoff="H077">
 <title>muse-fooww-prefix-reuse</title>
-<circle cx="356" cy="1395" r="4.8" class="other-dot"/>
-<text x="367" y="1399" class="h-id">H077</text>
+<circle cx="638" cy="1370" r="4.8" class="other-dot"/>
+<text x="649" y="1374" class="h-id">H077</text>
 </a>
 <a href="../handoffs/muse-tp4-decode-step-anatomy/README.md" data-handoff="H078">
 <title>muse-tp4-decode-step-anatomy</title>
-<circle cx="450" cy="1395" r="4.8" class="other-dot"/>
-<text x="461" y="1399" class="h-id">H078</text>
+<circle cx="732" cy="1370" r="4.8" class="other-dot"/>
+<text x="743" y="1374" class="h-id">H078</text>
 </a>
 <a href="../handoffs/muse-tp4-scratch-crash/README.md" data-handoff="H079">
 <title>muse-tp4-scratch-crash</title>
-<circle cx="544" cy="1395" r="4.8" class="other-dot"/>
-<text x="555" y="1399" class="h-id">H079</text>
-</a>
-<a href="../handoffs/node-preflight/README.md" data-handoff="H080">
-<title>node-preflight</title>
-<circle cx="638" cy="1395" r="4.8" class="other-dot"/>
-<text x="649" y="1399" class="h-id">H080</text>
+<circle cx="826" cy="1370" r="4.8" class="other-dot"/>
+<text x="837" y="1374" class="h-id">H079</text>
 </a>
 <a href="../handoffs/offloaderv2/README.md" data-handoff="H081">
 <title>offloaderv2</title>
-<circle cx="732" cy="1395" r="4.8" class="other-dot"/>
-<text x="743" y="1399" class="h-id">H081</text>
+<circle cx="920" cy="1370" r="4.8" class="other-dot"/>
+<text x="931" y="1374" class="h-id">H081</text>
 </a>
 <a href="../handoffs/ops/README.md" data-handoff="H082">
 <title>ops</title>
-<circle cx="826" cy="1395" r="4.8" class="other-dot"/>
-<text x="837" y="1399" class="h-id">H082</text>
+<circle cx="1014" cy="1370" r="4.8" class="other-dot"/>
+<text x="1025" y="1374" class="h-id">H082</text>
 </a>
 <a href="../handoffs/pdx-case-muse-agentx-vllm/README.md" data-handoff="H083">
 <title>pdx-case-muse-agentx-vllm</title>
-<circle cx="920" cy="1395" r="4.8" class="other-dot"/>
-<text x="931" y="1399" class="h-id">H083</text>
+<circle cx="1108" cy="1370" r="4.8" class="other-dot"/>
+<text x="1119" y="1374" class="h-id">H083</text>
 </a>
 <a href="../handoffs/pdx-muse-tp4-prefill-pipeline/README.md" data-handoff="H086">
 <title>pdx-muse-tp4-prefill-pipeline</title>
-<circle cx="1014" cy="1395" r="4.8" class="other-dot"/>
-<text x="1025" y="1399" class="h-id">H086</text>
+<circle cx="1202" cy="1370" r="4.8" class="other-dot"/>
+<text x="1213" y="1374" class="h-id">H086</text>
 </a>
 <a href="../handoffs/pdx-muse-vllm-exact-prefill/README.md" data-handoff="H087">
 <title>pdx-muse-vllm-exact-prefill</title>
-<circle cx="1108" cy="1395" r="4.8" class="other-dot"/>
-<text x="1119" y="1399" class="h-id">H087</text>
+<circle cx="1296" cy="1370" r="4.8" class="other-dot"/>
+<text x="1307" y="1374" class="h-id">H087</text>
 </a>
 <a href="../handoffs/pdx-muse-vllm-host-tier-stalls/README.md" data-handoff="H088">
 <title>pdx-muse-vllm-host-tier-stalls</title>
-<circle cx="1202" cy="1395" r="4.8" class="other-dot"/>
-<text x="1213" y="1399" class="h-id">H088</text>
+<circle cx="1390" cy="1370" r="4.8" class="other-dot"/>
+<text x="1401" y="1374" class="h-id">H088</text>
 </a>
 <a href="../handoffs/pdx-muse-vllm-swa-replay/README.md" data-handoff="H089">
 <title>pdx-muse-vllm-swa-replay</title>
-<circle cx="1296" cy="1395" r="4.8" class="other-dot"/>
-<text x="1307" y="1399" class="h-id">H089</text>
+<circle cx="74" cy="1395" r="4.8" class="other-dot"/>
+<text x="85" y="1399" class="h-id">H089</text>
 </a>
 <a href="../handoffs/pdx-router-prefill-affinity/README.md" data-handoff="H090">
 <title>pdx-router-prefill-affinity</title>
-<circle cx="1390" cy="1395" r="4.8" class="other-dot"/>
-<text x="1401" y="1399" class="h-id">H090</text>
+<circle cx="168" cy="1395" r="4.8" class="other-dot"/>
+<text x="179" y="1399" class="h-id">H090</text>
 </a>
 <a href="../handoffs/pp-comm-overlap/README.md" data-handoff="H091">
 <title>pp-comm-overlap</title>
-<circle cx="74" cy="1420" r="4.8" class="other-dot"/>
-<text x="85" y="1424" class="h-id">H091</text>
+<circle cx="262" cy="1395" r="4.8" class="other-dot"/>
+<text x="273" y="1399" class="h-id">H091</text>
 </a>
 <a href="../handoffs/prefill/README.md" data-handoff="H092">
 <title>prefill</title>
-<circle cx="168" cy="1420" r="4.8" class="other-dot"/>
-<text x="179" y="1424" class="h-id">H092</text>
+<circle cx="356" cy="1395" r="4.8" class="other-dot"/>
+<text x="367" y="1399" class="h-id">H092</text>
 </a>
 <a href="../handoffs/prefill-complete-policy/README.md" data-handoff="H093">
 <title>prefill-complete-policy</title>
-<circle cx="262" cy="1420" r="4.8" class="other-dot"/>
-<text x="273" y="1424" class="h-id">H093</text>
+<circle cx="450" cy="1395" r="4.8" class="other-dot"/>
+<text x="461" y="1399" class="h-id">H093</text>
 </a>
 <a href="../handoffs/prefill-kv-capacity/README.md" data-handoff="H094">
 <title>prefill-kv-capacity</title>
-<circle cx="356" cy="1420" r="4.8" class="other-dot"/>
-<text x="367" y="1424" class="h-id">H094</text>
+<circle cx="544" cy="1395" r="4.8" class="other-dot"/>
+<text x="555" y="1399" class="h-id">H094</text>
 </a>
 <a href="../handoffs/prefill-mtp-seed/README.md" data-handoff="H095">
 <title>prefill-mtp-seed</title>
-<circle cx="450" cy="1420" r="4.8" class="other-dot"/>
-<text x="461" y="1424" class="h-id">H095</text>
+<circle cx="638" cy="1395" r="4.8" class="other-dot"/>
+<text x="649" y="1399" class="h-id">H095</text>
 </a>
 <a href="../handoffs/prefill-pp4-tp1/README.md" data-handoff="H096">
 <title>prefill-pp4-tp1</title>
-<circle cx="544" cy="1420" r="4.8" class="other-dot"/>
-<text x="555" y="1424" class="h-id">H096</text>
+<circle cx="732" cy="1395" r="4.8" class="other-dot"/>
+<text x="743" y="1399" class="h-id">H096</text>
 </a>
 <a href="../handoffs/prefill-spf/README.md" data-handoff="H097">
 <title>prefill-spf</title>
-<circle cx="638" cy="1420" r="4.8" class="other-dot"/>
-<text x="649" y="1424" class="h-id">H097</text>
+<circle cx="826" cy="1395" r="4.8" class="other-dot"/>
+<text x="837" y="1399" class="h-id">H097</text>
 </a>
 <a href="../handoffs/rail-pinning/README.md" data-handoff="H102">
 <title>rail-pinning</title>
-<circle cx="732" cy="1420" r="4.8" class="other-dot"/>
-<text x="743" y="1424" class="h-id">H102</text>
+<circle cx="920" cy="1395" r="4.8" class="other-dot"/>
+<text x="931" y="1399" class="h-id">H102</text>
 </a>
 <a href="../handoffs/root/README.md" data-handoff="H103">
 <title>root</title>
-<circle cx="826" cy="1420" r="4.8" class="other-dot"/>
-<text x="837" y="1424" class="h-id">H103</text>
+<circle cx="1014" cy="1395" r="4.8" class="other-dot"/>
+<text x="1025" y="1399" class="h-id">H103</text>
 </a>
 <a href="../handoffs/router/README.md" data-handoff="H104">
 <title>router</title>
-<circle cx="920" cy="1420" r="4.8" class="other-dot"/>
-<text x="931" y="1424" class="h-id">H104</text>
+<circle cx="1108" cy="1395" r="4.8" class="other-dot"/>
+<text x="1119" y="1399" class="h-id">H104</text>
 </a>
 <a href="../handoffs/router-r2-decode-demand/README.md" data-handoff="H105">
 <title>router-r2-decode-demand</title>
-<circle cx="1014" cy="1420" r="4.8" class="other-dot"/>
-<text x="1025" y="1424" class="h-id">H105</text>
+<circle cx="1202" cy="1395" r="4.8" class="other-dot"/>
+<text x="1213" y="1399" class="h-id">H105</text>
 </a>
 <a href="../handoffs/runtime-patch-delivery/README.md" data-handoff="H106">
 <title>runtime-patch-delivery</title>
-<circle cx="1108" cy="1420" r="4.8" class="other-dot"/>
-<text x="1119" y="1424" class="h-id">H106</text>
+<circle cx="1296" cy="1395" r="4.8" class="other-dot"/>
+<text x="1307" y="1399" class="h-id">H106</text>
 </a>
 <a href="../handoffs/same-node-colocation/README.md" data-handoff="H107">
 <title>same-node-colocation</title>
-<circle cx="1202" cy="1420" r="4.8" class="other-dot"/>
-<text x="1213" y="1424" class="h-id">H107</text>
+<circle cx="1390" cy="1395" r="4.8" class="other-dot"/>
+<text x="1401" y="1399" class="h-id">H107</text>
 </a>
 <a href="../handoffs/same-node-hip-ipc/README.md" data-handoff="H108">
 <title>same-node-hip-ipc</title>
-<circle cx="1296" cy="1420" r="4.8" class="other-dot"/>
-<text x="1307" y="1424" class="h-id">H108</text>
+<circle cx="74" cy="1420" r="4.8" class="other-dot"/>
+<text x="85" y="1424" class="h-id">H108</text>
 </a>
 <a href="../handoffs/samenode-pid-collision/README.md" data-handoff="H109">
 <title>samenode-pid-collision</title>
-<circle cx="1390" cy="1420" r="4.8" class="other-dot"/>
-<text x="1401" y="1424" class="h-id">H109</text>
+<circle cx="168" cy="1420" r="4.8" class="other-dot"/>
+<text x="179" y="1424" class="h-id">H109</text>
 </a>
 <a href="../handoffs/sender-queue-shard/README.md" data-handoff="H110">
 <title>sender-queue-shard</title>
-<circle cx="74" cy="1445" r="4.8" class="other-dot"/>
-<text x="85" y="1449" class="h-id">H110</text>
+<circle cx="262" cy="1420" r="4.8" class="other-dot"/>
+<text x="273" y="1424" class="h-id">H110</text>
 </a>
 <a href="../handoffs/shape-4plus4-pp4-dpa4/README.md" data-handoff="H111">
 <title>shape-4plus4-pp4-dpa4</title>
-<circle cx="168" cy="1445" r="4.8" class="other-dot"/>
-<text x="179" y="1449" class="h-id">H111</text>
+<circle cx="356" cy="1420" r="4.8" class="other-dot"/>
+<text x="367" y="1424" class="h-id">H111</text>
 </a>
 <a href="../handoffs/shape-pd-ratio-instances/README.md" data-handoff="H112">
 <title>shape-pd-ratio-instances</title>
-<circle cx="262" cy="1445" r="4.8" class="other-dot"/>
-<text x="273" y="1449" class="h-id">H112</text>
+<circle cx="450" cy="1420" r="4.8" class="other-dot"/>
+<text x="461" y="1424" class="h-id">H112</text>
 </a>
 <a href="../handoffs/shape-same-vs-cross-node/README.md" data-handoff="H113">
 <title>shape-same-vs-cross-node</title>
-<circle cx="356" cy="1445" r="4.8" class="other-dot"/>
-<text x="367" y="1449" class="h-id">H113</text>
-</a>
-<a href="../handoffs/shell-harness-traps/README.md" data-handoff="H114">
-<title>shell-harness-traps</title>
-<circle cx="450" cy="1445" r="4.8" class="other-dot"/>
-<text x="461" y="1449" class="h-id">H114</text>
-</a>
-<a href="../handoffs/sim-acceptance-waiver/README.md" data-handoff="H115">
-<title>sim-acceptance-waiver</title>
-<circle cx="544" cy="1445" r="4.8" class="other-dot"/>
-<text x="555" y="1449" class="h-id">H115</text>
+<circle cx="544" cy="1420" r="4.8" class="other-dot"/>
+<text x="555" y="1424" class="h-id">H113</text>
 </a>
 <a href="../handoffs/sparse-mla-2gib/README.md" data-handoff="H116">
 <title>sparse-mla-2gib</title>
-<circle cx="638" cy="1445" r="4.8" class="other-dot"/>
-<text x="649" y="1449" class="h-id">H116</text>
+<circle cx="638" cy="1420" r="4.8" class="other-dot"/>
+<text x="649" y="1424" class="h-id">H116</text>
 </a>
 <a href="../handoffs/spec-decoding/README.md" data-handoff="H117">
 <title>spec-decoding</title>
-<circle cx="732" cy="1445" r="4.8" class="other-dot"/>
-<text x="743" y="1449" class="h-id">H117</text>
+<circle cx="732" cy="1420" r="4.8" class="other-dot"/>
+<text x="743" y="1424" class="h-id">H117</text>
 </a>
 <a href="../handoffs/storage-host-limits/README.md" data-handoff="H118">
 <title>storage-host-limits</title>
-<circle cx="826" cy="1445" r="4.8" class="other-dot"/>
-<text x="837" y="1449" class="h-id">H118</text>
+<circle cx="826" cy="1420" r="4.8" class="other-dot"/>
+<text x="837" y="1424" class="h-id">H118</text>
 </a>
 <a href="../handoffs/tuning-flow/README.md" data-handoff="H129">
 <title>tuning-flow</title>
-<circle cx="920" cy="1445" r="4.8" class="other-dot"/>
-<text x="931" y="1449" class="h-id">H129</text>
+<circle cx="920" cy="1420" r="4.8" class="other-dot"/>
+<text x="931" y="1424" class="h-id">H129</text>
 </a>
 <a href="../handoffs/version-migration/README.md" data-handoff="H130">
 <title>version-migration</title>
-<circle cx="1014" cy="1445" r="4.8" class="other-dot"/>
-<text x="1025" y="1449" class="h-id">H130</text>
+<circle cx="1014" cy="1420" r="4.8" class="other-dot"/>
+<text x="1025" y="1424" class="h-id">H130</text>
 </a>
 <a href="../handoffs/warm-stack-protocol/README.md" data-handoff="H131">
 <title>warm-stack-protocol</title>
-<circle cx="1108" cy="1445" r="4.8" class="other-dot"/>
-<text x="1119" y="1449" class="h-id">H131</text>
+<circle cx="1108" cy="1420" r="4.8" class="other-dot"/>
+<text x="1119" y="1424" class="h-id">H131</text>
 </a>
 <a href="../handoffs/workload-concurrency/README.md" data-handoff="H132">
 <title>workload-concurrency</title>
-<circle cx="1202" cy="1445" r="4.8" class="other-dot"/>
-<text x="1213" y="1449" class="h-id">H132</text>
+<circle cx="1202" cy="1420" r="4.8" class="other-dot"/>
+<text x="1213" y="1424" class="h-id">H132</text>
 </a>
 <rect x="42" y="1498" width="1456" height="547" rx="14" class="panel"/>
 <text x="68" y="1540" class="section">02 · Graph 的历史尝试索引</text>
@@ -1744,4 +1791,5 @@ text { fill:#17263a; }
 <text x="976" y="1931" class="muted">专家路径卡归纳如何区分 packing、排队和真实传输。</text>
 <text x="976" y="1958" class="muted">适用范围和性能结果回到原始对照核实。</text>
 <text x="50" y="2075" class="small">审阅视图 · 参见中文清单中的条目表和完整出处</text>
+</g>
 </svg>

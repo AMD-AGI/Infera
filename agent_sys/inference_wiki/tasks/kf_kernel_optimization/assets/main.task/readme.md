@@ -75,10 +75,12 @@ The kernel-level packages form one chain for a new model; each can run alone whe
 | `kf_kernel_optimization` (this) | `kernel_campaign_result` | one operator optimized, integrated, judged end to end |
 | `gemm_retune` | `gemm_tuned_configs` | the cheaper lever for GEMM-bound ops (untuned shapes from live logs, offline tuner, engagement check); try it before a KF campaign on a GEMM |
 
-At deployment level, the `pd_agentx_tuning` package and its handbook (the `pd-agentx-tuning` skill, handoffs `pdx-<id>`)
-treat a kernel overlay as one decode-step lever (`pdx:kf-decode-overlay`) among layout, memory, transfer and router
-levers: run this package when that campaign finds the decode leg step-bound and a few operators dominate the step,
-and feed its verdict back into the PD lever ledger.
+The [serving optimization workflow](../../../../workflows/serving-optimization/README.md) treats a kernel overlay as one decode-step lever among layout,
+memory, transfer and router levers. See [kf-decode-overlay](../../../../handoffs/kf-decode-overlay/README.md) for the historical overlay comparison.
+Run this package when the decode leg is step-bound and a few operators dominate the step, then feed its verdict
+back into the serving experiment ledger.
+
+Resolve the Wiki links in this brief from the Infera source checkout used for export. Read each canonical handoff at `agent_sys/inference_wiki/handoffs/<id>/README.md` in that checkout.
 
 Hard limits shared with the other packages: delete nothing outside the task workspace; only GPUs checked idle and
 containers the task started; no secret values, hosts, people or internal registries in a handoff; simulated

@@ -59,8 +59,8 @@ re-reading the raw logs (the decline was on heads per rank at every shape).
 | `$IMAGE` | the serving image (SGLang-based) | record its image id (digest) and the in-image sglang / aiter / torch / triton commits, not the tag. Every tool is pinned to one SGLang tree; ports between trees break (renamed graph-replay gate, moved simulate-acceptance hook) |
 | the machine | the GPU node this task runs on | the GPUs may be shared: preflight (step 0) before any launch; use only GPUs you checked idle. If no GPU is visible or none is idle, report it instead of picking someone else's |
 | target decode shape | from the deployment you are tuning, or from the model card | TP / EP / DP attention, speculative depth, KV dtype, ISL / OSL range and concurrency range of the real decode leg. If none is stated, propose one from the intake (step 1) and say so |
-| examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (README.md + `items/`), cited as `handoff:<id>` | the four GLM-5.2 examples of this package: `decode-bench-tools-overview`, `tool-fake-input-decode`, `tool-perop-microbench`, `tool-inprocess-step-bench`. Their `items/codes/` hold the desensitized code (tool 3 complete, tool 1 launcher / gate / patches, tool 2 key files + a new-model skeleton). Other `handoff:<id>` ids they (and this brief: `profile-e2e-live-server`) cite (profiles, sweeps, worksets, KF campaigns) belong to the sibling packages (`assets/examples/` there, if installed) and to the team knowledge repo as `kbk-<id>`; if neither is reachable, skip them, they are background |
-| handbook (optional) | the `pd-agentx-tuning` skill, if installed (e.g. `~/.claude/skills/pd-agentx-tuning`) | `pdx:<id>` = `<handbook>/handoffs/<id>/`, or the knowledge repo copy `pdx-<id>`. Most useful here: `pdx:model-intake`, `pdx:decode-step-anatomy`, `pdx:sim-acceptance-waiver`, `pdx:measurement-discipline`, `pdx:decode-kv-capacity`, `pdx:decode-max-running-graph-bs`, `pdx:shell-harness-traps`, `pdx:jit-cache-warmup`. If it is absent, work from the examples; do not block on it |
+| examples | `$AGENT_SYS_TASK_PACKAGE/assets/examples/<id>/` (README.md + `items/`), cited as `handoff:<id>` | the four GLM-5.2 examples of this package: `decode-bench-tools-overview`, `tool-fake-input-decode`, `tool-perop-microbench`, `tool-inprocess-step-bench`. Their `items/codes/` hold the desensitized code (tool 3 complete, tool 1 launcher / gate / patches, tool 2 key files + a new-model skeleton). Other `handoff:<id>` ids they (and this brief: `profile-e2e-live-server`) cite (profiles, sweeps, worksets, KF campaigns) can be read from the sibling packages' `assets/examples/` or the canonical Wiki handoff, as described below |
+| Wiki serving evidence | in the Infera source checkout that exported this package, resolve `handoff:<id>` at `agent_sys/inference_wiki/handoffs/<id>/README.md` | Model intake, step anatomy, capacity, graph placement and measurement constraints, plus operational traps. [model-intake](../../../../handoffs/model-intake/README.md), [decode-step-anatomy](../../../../handoffs/decode-step-anatomy/README.md), [sim-acceptance-waiver](../../../../handoffs/sim-acceptance-waiver/README.md), [measurement-discipline](../../../../handoffs/measurement-discipline/README.md), [decode-kv-capacity](../../../../handoffs/decode-kv-capacity/README.md), [decode-max-running-graph-bs](../../../../handoffs/decode-max-running-graph-bs/README.md), [shell-harness-traps](../../../../handoffs/shell-harness-traps/README.md), [jit-cache-warmup](../../../../handoffs/jit-cache-warmup/README.md), [node-preflight](../../../../handoffs/node-preflight/README.md). |
 | your space | `$AGENT_SYS_MY_WORKSPACE` (call it `${WORK}`), `$AGENT_SYS_MY_LOGS` | all scratch, ports, run dirs, copied logs |
 | your output | `$AGENT_SYS_OUTPUT_DECODE_BENCH_TOOL` | the handoff content dir (exists; write README.md + `items/`) |
 
@@ -107,12 +107,12 @@ Each step: what to do (commands in the cited examples' README and `items/`), the
    `docker image inspect --format '{{.Id}}' $IMAGE`; the in-image SGLang / aiter commits (`git -C <sglang> rev-parse
    HEAD` or the package versions); `$MODEL_DIR/config.json` readable; the four example dirs readable.
    **Accept when:** your GPUs show 0 foreign processes and idle VRAM on both readings (MI355X idle ~283-284 MiB; the
-   GLM-5.2 gate was < 400 MiB per GPU on two readings 60 s apart, `pdx:node-preflight`), 0
+   GLM-5.2 gate was < 400 MiB per GPU on two readings 60 s apart, [node-preflight](../../../../handoffs/node-preflight/README.md)), 0
    uncorrectable / deferred ECC, enough disk for JIT caches and logs, the image id and engine commits are recorded,
    and the examples are readable. Otherwise report; the GPUs are shared.
 
 1. **Choose the tool by the question, with a model intake** (`handoff:decode-bench-tools-overview` decision guide and
-   "Choosing for a new model" table; `pdx:model-intake`). Write `${WORK}/intake.md`: attention type (MLA / GQA /
+   "Choosing for a new model" table; [model-intake](../../../../handoffs/model-intake/README.md)). Write `${WORK}/intake.md`: attention type (MLA / GQA /
    sparse / hybrid-linear), MoE and EP, speculative decoding (draft head, depth, algorithm), KV cell per token per pool
    (main, sparse index, draft), per-rank memory budget at the target topology (weights + draft + graphs + KV) and the
    KV capacity in requests at the target ISL. Then name the question(s) the downstream work needs and pick tools:
@@ -203,11 +203,11 @@ open, which is a valid outcome.
   (`available_size()=12, num_reqs=32`), the error text blames mem fraction, and a sweep silently stops at C48
   (`handoff:tool-inprocess-step-bench` bug 1). Under DP attention the flag is global (divided by DP size) while the
   graph max-bs flag (`--cuda-graph-max-bs`, `--cuda-graph-max-bs-decode` in later trees) is per DP rank and clipped
-  to N / DP (`pdx:decode-max-running-graph-bs`).
+  to N / DP ([decode-max-running-graph-bs](../../../../handoffs/decode-max-running-graph-bs/README.md)).
 - **Simulated acceptance is perf-only.** `SGLANG_SIMULATE_ACC_LEN` (3.61 on GLM-5.2 = expected bonus-inclusive
   accepted tokens per verify, one broadcast scalar per iteration, read at import) commits unverified drafts; with fake
   or random KV the text is meaningless. Never grade output or quote acceptance from these tools as correctness
-  (`pdx:sim-acceptance-waiver`). Multiplying plain-decode throughput by the accept length is not a substitute: draft +
+  ([sim-acceptance-waiver](../../../../handoffs/sim-acceptance-waiver/README.md)). Multiplying plain-decode throughput by the accept length is not a substitute: draft +
   draft-extend were ~10 % of GPU time at one GLM-5.2 point (`handoff:tool-inprocess-step-bench`).
 - **Fake KV changes what runs.** Zero KV makes sparse top-k select on tie-break order (fill random finite values; FP8
   bytes `< 0x7C`); a fake handoff leaves draft probabilities / hidden state / index metadata empty, which the draft
@@ -228,14 +228,14 @@ open, which is a valid outcome.
   in `benchmark.jsonl` is a list. Read the server log (`handoff:tool-fake-input-decode`).
 - **Flags that never reached the binary.** A multi-line argument string inside `ssh "..."` dropped four flags while
   every gate passed; read back the resolved config after every run (`handoff:tool-inprocess-step-bench` bug 10,
-  `pdx:shell-harness-traps`).
+  [shell-harness-traps](../../../../handoffs/shell-harness-traps/README.md)).
 - **Profiled runs and smoke runs are not numbers.** A profiled run is marked `is_performance_measurement:false`;
   `--max-steps` smoke runs give a different realized accept; first-use JIT made an eager-vs-graph smoke comparison
   ~2000x off (`handoff:tool-inprocess-step-bench` bugs 4 and 13).
 - **Long silent phases.** Cold JIT + graph capture took 823.9 s vs 62.2 s warm (tool 3, TP4 C4) and can exceed 30 min;
   run detached (`setsid nohup ... > log 2>&1 &`), decide hung-vs-compiling from progress evidence, check the full
   process tree after an outer timeout (a killed `docker exec` leaves the in-container process running); a stack killed
-  mid-JIT can leave a lock that deadlocks the next warm-up (`pdx:jit-cache-warmup`).
+  mid-JIT can leave a lock that deadlocks the next warm-up ([jit-cache-warmup](../../../../handoffs/jit-cache-warmup/README.md)).
 - **Host and container quirks**: NFS root_squash, root-owned tuned-config dirs, LDAP-only uids (`getpwuid` KeyError in
   torch inductor), a profiler writing into a read-only CWD, multi-MB single-line progress bars that kill `tail` pipes
   (`handoff:tool-inprocess-step-bench` bugs 8, 9, 11).
@@ -257,7 +257,7 @@ than one tool, describe each in its own subsection and keep each tool's code und
                                                 equivalence evidence table vs the real server (step 5)
                               recommended (as in the examples): ## Watch out, ## Open directions (what was not
                               tried or isolated, flip conditions, structural alternatives, the cheap analysis before
-                              a GPU run), ## Related (handoff:<id>, pdx:<id>), ## Sources
+                              a GPU run), ## Related (handoff:<id>), ## Sources
     items/codes/              the adapted tool code, desensitized (paths, hosts, users -> env vars or arguments; logic
                               kept), or `POINTER.md` (repo, branch / commit, paths) plus the patches and copied key
                               files; no file over 1 MB, no data dumps, no `__pycache__` (run python with -B)

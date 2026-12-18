@@ -27,3 +27,6 @@ Transferability: **[specific]**. The numbers, knobs and the order of the phases 
 ## Evidence
 
 - [Primary evidence record](../_pd-archive/assets/handbook/handoffs/glm52-case-study/README.md)
+- [Detailed historical case study](../_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/case-glm52.md)
+- [Original handbook](../_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/historical-handbook.md) and [lever table](../_pd-archive/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md)
+- [Historical evidence and graph source map](../_pd-archive/assets/handbook/references/knowledge-map.md)

@@ -44,6 +44,8 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 - [dsv41-c320-workset-parity](../../handoffs/dsv41-c320-workset-parity/README.md). Independent real and synthetic case parity evidence.
 
+- Supporting serving handoffs. [decode-step-anatomy](../../handoffs/decode-step-anatomy/README.md), [custom-ar-garble](../../handoffs/custom-ar-garble/README.md), [kernels](../../handoffs/kernels/README.md), [sim-acceptance-waiver](../../handoffs/sim-acceptance-waiver/README.md), [kf-decode-overlay](../../handoffs/kf-decode-overlay/README.md), [kf-campaign-fused-indexer](../../handoffs/kf-campaign-fused-indexer/README.md).
+
 ## Similar tasks
 
 - [decode bench tool build](../decode_bench_tool_build/README.md). Build or calibrate the outer/inner replay when the required experiment boundary is missing.

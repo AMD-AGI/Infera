@@ -51,6 +51,8 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 - [dsv41-c320-reintegration](../../handoffs/dsv41-c320-reintegration/README.md). Separates accuracy-invalid MX_QK arms, the open nightly timing result and corrected Forge/AKLR arms.
 - [AKLR integration](../../handoffs/dsv41-c320-aklr-integration/README.md). Independent task verdict and local adapter result.
 
+- Supporting serving handoffs. [kf-decode-overlay](../../handoffs/kf-decode-overlay/README.md), [decode](../../handoffs/decode/README.md), [bottleneck-localization](../../handoffs/bottleneck-localization/README.md), [correctness-gates](../../handoffs/correctness-gates/README.md), [sim-acceptance-waiver](../../handoffs/sim-acceptance-waiver/README.md).
+
 ## Similar tasks
 
 - [gemm retune](../gemm_retune/README.md). Prefer config tuning when the incumbent kernel already exposes an applicable table.

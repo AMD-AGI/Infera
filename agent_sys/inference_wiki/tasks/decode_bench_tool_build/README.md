@@ -47,6 +47,8 @@ See the [source notice](../TOOLS.md#source-and-licenses).
 
 - [dsv41-c320-load-shapes](../../handoffs/dsv41-c320-load-shapes/README.md). Independent shape and routing evidence across load points.
 
+- Supporting serving handoffs. [model-intake](../../handoffs/model-intake/README.md), [decode-step-anatomy](../../handoffs/decode-step-anatomy/README.md), [sim-acceptance-waiver](../../handoffs/sim-acceptance-waiver/README.md), [measurement-discipline](../../handoffs/measurement-discipline/README.md), [decode-kv-capacity](../../handoffs/decode-kv-capacity/README.md), [decode-max-running-graph-bs](../../handoffs/decode-max-running-graph-bs/README.md), [shell-harness-traps](../../handoffs/shell-harness-traps/README.md), [jit-cache-warmup](../../handoffs/jit-cache-warmup/README.md), [node-preflight](../../handoffs/node-preflight/README.md).
+
 ## Similar tasks
 
 - [kernel profiling](../kernel_profiling/README.md). Use profiling first if the hot operation or issued distribution is still unknown.
