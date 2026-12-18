@@ -7,6 +7,11 @@ decode pools. Compare throughput per provisioned accelerator at the agreed
 arrival pattern, goodput, latency and quality gates. Use the measured critical
 path to decide which change and comparison should come next.
 
+The [architecture and design principles](DESIGN.md) and [incremental
+maintenance protocol](MAINTENANCE.md) define the agreed contract for the
+next Wiki revision, including solution-owned routing and individual
+experience ratings. The entry points below describe the current collection.
+
 | What you need | Where to start |
 | --- | --- |
 | A run to inspect or reproduce | [Handoffs and examples](handoffs/README.md) preserve run conditions, results, reproduction and limitations. Browse by [model](handoffs/by-model/README.md) or an exact handoff ID. |

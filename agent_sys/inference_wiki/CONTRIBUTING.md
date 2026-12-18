@@ -1,5 +1,11 @@
 # Use and maintain the Inference E2E Speedup Wiki
 
+The [design principles](DESIGN.md) and [incremental maintenance protocol](MAINTENANCE.md)
+describe the agreed architecture for the next Wiki revision, including
+the shared routing contract and the experience-rating scale from -3 to 3.
+The remainder of this guide describes the existing entry points and package
+conventions during migration.
+
 Use a stable ID for every reusable evidence record and task. Keep the original
 experiment's conditions, controls, uncertainty and failed arms. A later
 experiment can narrow an older result's applicability without erasing it.
