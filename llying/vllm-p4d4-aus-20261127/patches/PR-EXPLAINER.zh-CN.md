@@ -748,27 +748,429 @@ prefill 和 decode 用同一个规则，所以 Mooncake 握手时比较的每层
 
 ### 7.4 #58710（fork#11 是它的 rebase 版）：去掉每步一次的 GPU→CPU 同步
 
-**背景：异步调度。** vLLM 默认让 CPU 准备下一步、GPU 同时跑这一步。只要 CPU 中途读一次 GPU 上的数据，CPU 就得等 GPU 把这一步跑完，两边就串行了。
+一句话：AITER 稀疏 MLA 每步构建元数据时，为了算一个"要不要重建工作分配表"的指纹，把 `seq_lens` 从 GPU 读回 CPU，这一读让异步调度退化成串行。
+#58710 的做法：长上下文时用 CPU 上已有的长度上界算指纹，结果和精确值完全相同，于是不再读 GPU。
 
-**问题。** AITER 的稀疏 MLA 在每步构建元数据时做了一次 `seq_lens[:num_reqs].cpu()`（把每个请求的长度从 GPU 读回 CPU），
-每步打断一次异步调度。GPU 忙碌率只有 83–92%。
+#### 7.4.1 原理：异步调度为什么怕一次 `.cpu()`
 
-**改了什么。** 改成用 CPU 上已有的长度上界 `seq_lens_cpu_upper_bound`，余量为 `2 × 草稿 token 数 × 最大并发批数`，不再读 GPU。
-fork#11 只是把它 rebase 到我们的基线，并解决了一个测试冲突。
+vLLM 的一步分两半：CPU 准备（调度、拼 batch、构建 attention 元数据、发射 CUDA graph），GPU 执行。
+异步调度让 CPU 在 GPU 跑第 N 步时就准备第 N+1 步。v0.34 阶段测量时异步调度是开着的；nightly 上 recipe 没有设这个参数（`async_scheduling` 默认 `None`，由 vLLM 自动决定）【代码：`config/scheduler.py`】。
+
+```
+异步调度正常时：CPU 一直领先，GPU 不停
+CPU: [准备 N+1]               [准备 N+2]               [准备 N+3]
+GPU: [======= 执行 N =======][====== 执行 N+1 ======][====== 执行 N+2 ======]
+```
+
+把 GPU 张量读到 CPU（`.cpu()`、`.item()`、`.tolist()`）是一次阻塞的 D2H 拷贝（ROCm trace 里是 `hipMemcpyWithStream`）。
+它在 GPU 队列里排在第 N 步后面，CPU 必须等第 N 步跑完才能拿到数据：
+
+```
+准备 N+1 的中途做了一次 seq_lens.cpu()：
+CPU: [准备 N+1 前半]······阻塞等待······[后半 + 发射 N+1]
+GPU: [======= 执行 N =======]      ←── 空闲 ──→      [====== 执行 N+1 ======]
+                            ↑ 第 N 步做完拷贝才完成；CPU 接着做后半，这段时间 GPU 没活干
+```
+
+每步都多出一段"CPU 准备后半"的 GPU 空闲，两边从重叠变成串行。
+
+**为什么精确的 `seq_lens` 只在 GPU 上。** 开 MTP 时，第 N 步的草稿被接受了几个，要等 GPU 上的拒绝采样做完才知道。
+CPU 准备 N+1 时只能假设"草稿全被接受"，得到一个上界 `seq_lens_cpu_upper_bound`；精确值在 GPU 上。
+不开投机解码时，这个上界就是精确值【代码：`v1/attention/backend.py` 里该字段的说明】。
+
+#### 7.4.2 原理：稀疏 MLA 的元数据为什么要 `seq_lens`
+
+GLM-5.2 的 MLA 是稀疏的（7.2 节）：每个 query token 只看 indexer 选出的最多 `topk = 2048` 个历史 token。
+所以每个 token 实际参与 attention 的 KV 长度是 `min(可见的历史长度, 2048)`。
+
+AITER 的 persistent MLA decode kernel 需要一张**工作分配表**（`work_meta_data`、`work_indptr`、`reduce_*` 等），说明每个 CU 处理哪些 token 的哪一段 KV。
+这张表由 `get_mla_metadata_v1` 在 GPU 上算；它的输入 `paged_kv_indptr`（每个 token 稀疏 KV 长度的前缀和）也是在 GPU 上由 `seq_lens` 算出来的，不需要 CPU 知道长度。
+
+为了不每步都重算这张表，#42982 加了一个**主机侧指纹**：形状没变就跳过 `get_mla_metadata_v1`。简化后的代码【代码：`ROCMAiterMLASparseMetadataBuilder.build()`】：
+
+```python
+with gpu_sync_allowed():
+    seq_lens_cpu = common_attn_metadata.seq_lens[:num_reqs].cpu().numpy()   # ← 每次 build 一次 D2H
+metadata_key = (
+    num_tokens, max_query_len, num_heads,
+    np.minimum(seq_lens_cpu, topk).tobytes(),                # 截断到 topk 的长度
+    np.minimum(seq_lens_cpu - query_lens, topk).tobytes(),   # 截断到 topk 的上下文长度
+    query_lens.tobytes(),
+)
+if metadata_key != self._prev_metadata_key:
+    get_mla_metadata_v1(...)                                 # 形状变了才重算分配表
+```
+
+也就是说，**这次 D2H 拷贝只是为了算指纹**。`gpu_sync_allowed()` 表示"这是有意的同步"（`VLLM_GPU_SYNC_CHECK` 检查时放行）。
+main 上这两行仍在（`rocm_aiter_mla_sparse.py:1195-1196`，main `956def40`，12-18）。
+
+#### 7.4.3 原理：为什么一个上界就够
+
+关键是 `min(·, topk)`：长度超过 2048 以后，具体是多少不影响指纹。
+
+设 CPU 上界为 U，真实长度为 S，已知 U − slack ≤ S ≤ U（slack 是上界最多多算的 token 数，见 7.4.4）。
+如果每个有 query 的请求都满足 `U − query_len − slack ≥ topk`，那么真实上下文 `S − query_len ≥ topk`：
+真实值和上界截断后都等于 `topk`；`seq_lens` 比上下文更长，截断后也都等于 `topk`。两种算法得到同一个指纹，所以不用读 GPU。
+
+例子（decode，MTP 3，每个请求本步 4 个 query token，slack = 12，算法见 7.4.4）：
+
+| batch 里的请求 | 上下文上界 U − 4 | 最小值 − 12 ≥ 2048？ | 结果 |
+|---|---|---|---|
+| A（5 万）、C（12 万） | 50,000 / 120,000 | 是 | 用上界算指纹，不读 GPU |
+| A、B（1,500） | 50,000 / 1,500 | 否 | B 截断后的值取决于真实长度，退回 `.cpu()` |
+
+AgentX 的上下文绝大多数远长于 2,048，所以 decode 几乎总是前一种情况。不开投机解码时 slack = 0，上界就是精确值，总可以用。
+
+**不改数值。** 指纹相同时，走上界和走精确值的后续行为完全一样（同样复用或同样重算分配表），输出逐位不变【代码推理】。
+
+#### 7.4.4 实现：改了哪些代码
+
+只改 `vllm/v1/attention/backends/mla/rocm_aiter_mla_sparse.py`（加测试共 +129 / −2）【代码：PR diff】：
+
+1. `__init__` 里算余量 slack：
+
+   ```python
+   self._seq_lens_ub_slack = (
+       2 * spec_config.num_speculative_tokens * vllm_config.max_concurrent_batches
+       if spec_config is not None else 0
+   )
+   ```
+
+   代码注释：余量要覆盖所有在途 batch 的"待修正的拒绝"和"起草步"，两者各最多 `num_speculative_tokens` 个，所以是 2 × 草稿数 × 在途 batch 数。
+   `max_concurrent_batches` 在异步调度时是 PP 大小 + `async_scheduling_depth` − 1【代码：`config/vllm.py`】。
+   recipe 的 decode：PP 1、depth 默认 2 → 在途 2 个 batch；MTP 3 时 slack = 2 × 3 × 2 = 12，MTP 4 时 16【推算，假设异步调度打开】。
+2. 新函数 `_metadata_key_seq_lens(common_attn_metadata, query_lens)` 决定指纹用哪种长度：
+   - 没有 query 的行（padding）不影响分配表，统一记 0；整批都是 padding 时直接返回全 0，不读 GPU；
+   - 有上界时：若 slack = 0，或"最短的上下文上界 − slack ≥ topk"，直接返回上界；
+   - 否则退回原来的 `with gpu_sync_allowed(): seq_lens[:num_reqs].cpu()`。
+3. `build()` 里原来的两行 `.cpu()` 换成调用这个函数，指纹的其余部分不变。
+
+没有改的：分配表仍在 GPU 上算；指纹变化时照常重算；开投机解码且 batch 里有短上下文请求时仍然同步。
+
+新测试：`test_persistent_metadata_key_from_upper_bound`（5 组 slack / 上界偏移 × 有无 padding 行，检查是否发生 D2H、指纹是否和精确值相同）、
+`test_metadata_key_without_queries_does_not_sync`。
+
+**v0.34 上还有另一处同步。** v0.34 上指纹变化、重算分配表之后还有一次 `synchronize()`（#47404 加的），#66400（11-09 合入）已在 main 上去掉，de7cf7f8 上也没有了
+（`PATCHES.md` 第 7 条）。所以在 nightly 上，#58710 处理的是剩下的唯一一处。
+
+#### 7.4.5 数据
+
+| 谁测的 | 环境 | 测的是什么 | 结果 |
+|---|---|---|---|
+| 作者 NickLucche | 只有 CPU（去掉平台限制、打桩） | 单测 | 7 个通过；关掉上界路径时两个"不同步"的用例失败。PR 写明作者没有 ROCm 硬件，需要别人在硬件上验证 |
+| 我们（v0.34 阶段） | 1 台 MI355X，GLM-5.2-MXFP4 P4D4（prefill TP1 × PP4，decode DP4，MTP 3，吞吐用合成接受长度 2.99），AgentX 104 会话（上下文 1 万–95 万 token）、3600 s | v0.34.0 + 我们自己的 sync skip 覆盖层（**同时去掉了上面那处 `synchronize()`**，余量固定为 32），前后各一次 | 见下表 |
+| yuzhouo7（12-10，PR 评论） | 8 × MI308X（gfx942），GLM-5.3、FP8 KV、TP8、MTP 5 | **他们自己的变体**（同样的饱和判断，只用于纯 decode batch，另外复用 `paged_kv_indptr`），不是本 PR 的 diff | 见下 |
+| 我们（12-01） | nightly de7cf7f8 + fork#11 | 单测 | 不带补丁 74 过 / 9 挂（挂的是新用例），带补丁 83 / 83 过；没有单独做性能 A/B（AgentX 端到端已包含）【REVIEW §10】 |
+
+**我们 v0.34 阶段的测量**【实测，我们，各一次；`llying/vllm-pd-opt-20261123/README.zh-CN.md` 0.01–0.02 节、`COMMENT-vllm-58710.md`（留言稿，未发）】：
+
+| | 补丁前（a0） | 补丁后（a1） |
+|---|---|---|
+| decode GPU 忙碌率（4 个 rank 的 trace） | 83–92% | 99.7% |
+| 每步 GPU 空闲 | 4–8 ms | 约 0.15 ms |
+| 每步阻塞的 `hipMemcpyWithStream` | 4 次 | 0 |
+| 发射 graph 时 CPU 领先 GPU（p50） | 0.06 ms | 76 ms |
+| 吞吐（tok/s/GPU） | 45,337 | 49,476（+9.1%） |
+| TTFT 均值 | 6.56 s | 4.60 s |
+| ITL p50 | 16.9 ms | 16.3 ms |
+
+- 为什么每步 4 次：v0.34 上 MTP 3 的起草器在每个起草步都重新构建这个 backend 的元数据，一步 = 目标模型 1 次 + 起草 3 次 = 4 次 `build()`、4 次拷贝。
+- 补丁前 py-spy 看到 decode worker 93% 的采样停在 `seq_lens[:num_reqs].cpu()` 这一行；补丁后 worker 在等下一步的调度，瓶颈回到 GPU。
+- **注意**：+9.1% 是两处同步一起去掉的效果。nightly 上只剩 #58710 这一处，它单独的收益**没有测**。
+
+**yuzhouo7 的 gfx942 数据**【实测，yuzhouo7，PR 评论】：在长上下文 decode 里，95% 的这类同步（73,992 次中的 70,128 次）发生在"每个请求都已超过 topk"的步，
+也就是可以跳过的步（他们的提示词都 ≥ 8K，所以这不代表混合负载的比例）。同一次开机 A → B → A：
+
+| 场景 | 每步耗时 A → B |
+|---|---|
+| batch 1，8K 提示 | 19.0 → 17.5 ms（−8.0%） |
+| 8 并发，8K | 33.0 → 32.2 ms（−2.4%） |
+| 8 并发，64K | 36.9 → 35.4 ms（−4.0%；测量窗口短，作者说仅供参考） |
+
+#### 7.4.6 PR 状态（12-18 查）
+
+| 项 | 状态 |
+|---|---|
+| 状态 | open，非 draft；label `rocm`、`needs-rebase`；GitHub 显示有冲突 |
+| review | REVIEW_REQUIRED，没有 approve |
+| head | `6331e45c`（10-25） |
+| 最后活动 | 12-10（yuzhouo7 的评论）；作者最后一次发言 / 提交在 10-25 |
+
+经过：
+
+- 09-25 提出。它是 NVIDIA 版 #58684（同一作者，09-27 合入）的 ROCm 对应。
+- 10-08 dllehr-amd（AMD）提了 3 条意见：① 只按 `num_speculative_tokens` 留余量，不够覆盖多个在途 batch，建议改成 `2 × num_spec × max_concurrent_batches`；
+  ② 没有任何 query 时直接返回；③ 没有 query 的行归零。10-12 作者全部采纳（"余量大了会更常退回 D2H，但能保证正确"），force-push。
+- 10-25 作者 `/ci run`，机器人先把 main 合进分支（得到 head `6331e45c`）。
+- 11-09 再次冲突：同一天 #66400 合入，它新加的测试 `test_build_skips_metadata_aiter_ignores` 断言"persistent 元数据构建会读设备上的 `seq_lens`"，和本 PR 正好相反。
+- 12-01 我们留言：附 MI355X 上的正确性结果（GSM8K 0.97，MTP 接受长度门禁通过），说明测试冲突怎么解，请作者 rebase，请 dllehr-amd 再看。没有回复。
+- 12-10 yuzhouo7（#69254 的作者）贴了上面的 gfx942 数据帮助推动，并表示 rebase 后愿意在 MI308X 上跑 PR 分支。没有回复。
+- 12-10 之后没有新的评论、提交或 review。用 `gh` 搜索也没有找到处理同一处同步的其他 PR（#67232 处理的是 main 已经去掉的那处 `synchronize()`）。
+
+冲突范围【代码，12-18 用 `git apply --check` 对 main `956def40` 检查】：PR 现在的 diff，源码部分 3-way 能干净应用，冲突只在测试文件；
+我们 fork#11 的版本（源码 + 测试）能直接应用。
+
+#### 7.4.7 和 recipe 的关系
+
+- recipe 带的 `58710-rebased-seq-lens-sync-skip.diff` = fork#11（llying-001/vllm#11，draft）= 本目录 `patches/vllm/llying-001-11-58710-rebased-de7cf7f8.diff`。
+- **fork#11 相对上游 PR 改了什么**：源码逐行相同，只有行号偏移（de7cf7f8 上这个文件长了约 216 行）。只改了一个测试：#66400 加的 `test_build_skips_metadata_aiter_ignores`
+  原来断言 `bool(host_reads) == uses_persistent`（用 persistent 元数据就会读设备）；本 PR 下精确上界已经能给出指纹，改成 `assert not host_reads`。
+  镜像只应用 `vllm/` 下的文件（`series.txt` 的规则），所以镜像里的代码就是上游 PR 的代码。
+- 生效位置：decode（MTP + 异步调度 + 长上下文）。prefill 端没有分析，也没有测。
+- 换新 nightly 时：**不能去掉**，#58710 没进 main。fork#11 的 diff 截至 12-18 仍能直接应用到 main。
+- 后续：作者长期不动的话，按 REVIEW 的意见，征得作者同意后用 fork#11 另开 PR。
 
 ### 7.5 #69540：CPU KV 层的 LRU 淘汰不再整堆重建（已合入）
 
-**背景。** prefill 卡有一个 1.9 TB 的 CPU KV 缓存层（`OffloadingConnector`，命中了就不用重算 prefill）。层满了要按 LRU 淘汰旧块。
+一句话：CPU KV 层满了要按 LRU 淘汰旧 chunk。原来的最小堆隔一段时间要把所有可淘汰 chunk 重建一遍，chunk 到百万量级时调度器线程每次卡零点几秒到几秒。
+#69540 换成一个不需要重建的有序索引，淘汰顺序完全不变。
+CPU KV 层的整体结构、主机内存的问题见 `patches/CPU-KV-HOST-MEMORY.zh-CN.md`（第 2 节；本 PR 在第 5 节 A 组）。
 
-**问题。** 原来用"懒删除的最小堆"，隔一段时间就要把整个堆重建一次。块数达到几百万时，每次重建会让调度线程卡住 0.5–3 秒。
+#### 7.5.1 原理：CPU KV 层和 LRU 淘汰
 
-**改了什么。** 换成一个支持 O(1) 取尾部的有序索引结构，淘汰顺序和原来完全一样，没有整堆重建。作者的回放实验中，最长停顿缩短为原来的 1/10。
+prefill 的 `OffloadingConnector` 把算好的 KV 按 chunk 存进主机内存（recipe：1.9 TB，`CPUOffloadingSpec`，`eviction_policy=lru`），新请求前缀命中时再搬回 GPU。
+一个 chunk 就是一个 GPU block（`blocks_per_chunk` 默认 1），recipe 里是 64 个 token（`--block-size 64`）【代码：`offloading/config.py:107`】。
 
-### 7.6 #68845：CPU 命中的相邻区间合并成一次加载（已合入）
+层满了，存新 chunk 之前要先淘汰旧的。这件事在调度器线程里做：`CPUOffloadingManager` 调 `LRUCachePolicy.evict(n, protected)`。
+正在拷贝的 chunk（引用计数 > 0）不可淘汰，不在候选里。
 
-**问题。** 一个请求命中 CPU 层时，按块（chunk）逐个生成加载任务，调度器要为每个块做一遍 Python 处理。
+LRU 用一个 **rank** 表示新旧：rank 越小越旧，越先淘汰【代码：de7cf7f8 `vllm/v1/kv_offload/cpu/policies/lru.py`】：
 
-**改了什么。** 相邻且来自同一层的块合并成一个区间，一次加载。作者测试中，调度器的准入耗时降低约 33–36%。
+- rank 是二元组 `(大号, 小号)`，大号来自全局递增的计数器 `_next_rank`；
+- 请求结束（`on_request_finished`）时，把它用过的所有 chunk 按"尾部先、头部后"的顺序重新编号（`_update_recency`），所以同一个请求里尾部比头部先被淘汰，公共前缀留得更久；
+- 请求进行中（`on_request_access`）给临时 rank `(请求号, −位置)`；
+- 有 retention lease 的 chunk（#70026，11-26 合入）排在没有 lease 的后面。完整的排序键是 `(retained, rank, key)`，最小的先淘汰。
+
+例子：
+
+```
+可淘汰 chunk：a(3)  b(5)  c(9)  d(12)          括号里是 rank 的大号
+请求 R 结束，它用过 a（头部）、b（尾部）→ 尾部先编号：b → 13，a → 14
+新顺序：c(9) < d(12) < b(13) < a(14)
+evict(2) → 淘汰 c、d
+```
+
+#### 7.5.2 旧实现：懒删除的最小堆，以及整堆重建
+
+旧代码把可淘汰 chunk 放在 `heapq` 最小堆 `_heap` 里，元素是 `(retained, rank, key)`。堆不支持"改某个元素的值"，所以改 rank 用**懒删除**：
+
+- 直接 push 一个新元素，旧元素留在堆里作废；
+- `evict` 弹出元素时用 `_is_current` 检查它是否还有效（还可淘汰，rank 和 retained 都和当前一致），作废的直接丢掉。
+
+代价是作废元素越积越多，所以有两处**整堆重建**：遍历全部可淘汰 chunk，重新建元组、`heapify`，耗时和可淘汰 chunk 数 E 成正比。
+
+1. `_maybe_compact_heap`：堆长度 ≥ 2E 时重建（`mark_evictable`、`evict`、lease 变化之后都会检查）；
+2. `_update_heap`：一次要改 rank 的 chunk 数 ≥ max(64, E/4) 时直接重建（代码注释：这时线性重建比逐个 push 便宜）。
+
+```
+E = 几十万到几百万个可淘汰 chunk
+_rebuild_heap():  [(retained, rank, key) for key in 全部可淘汰 chunk]  →  heapify
+                  纯 Python，E 个元组；期间调度器线程停住
+```
+
+PR 概述说每次 0.5–2 s；作者 200 万 chunk 的回放里最长约 3 s（7.5.4）。
+调度器线程停住时，新请求不能准入，下一步不能调度，GPU 出现空闲间隙。
+长会话的请求结束时，一次要给上千个 chunk 发新 rank（10 万 token 约 1,560 个 64-token chunk），每个都 push 一个新元素；作废元素攒到和有效元素一样多（堆长 ≥ 2E）就重建一次。
+作者的服务测试里，每小时重建 54 次（7.5.4）。
+
+#### 7.5.3 新实现：每个 key 只有一份的有序索引
+
+【代码：PR diff，`lru.py`；main 上这几个类后来被 #74033 原样移到 `cpu/policies/eviction_index.py`】
+
+- 按 retention 分成两个索引：`self._indexes = (没有 lease 的, 有 lease 的)`；`_evictable` 从 `set` 改成 `dict[key → retained]`，记住 key 在哪个索引里。
+- 每个 `_EvictionIndex` 由两部分组成：
+  - `tail`：`OrderedDict[key → rank]`。新 rank 比索引里所有 rank 都大时，直接追加到末尾，O(1)。
+    `on_request_finished` 发的新 rank 都来自递增计数器，所以都走这里；
+  - `sorted_entries`（`_SortedEntries`）：放不能追加到末尾的条目（例如请求进行中的临时 rank）。
+    它是"分段的有序列表"：若干个有序子列表加上每段的最大值；插入和删除先二分找段、再在段内二分，段长超过 1,024（2 × `_SUBLIST_LOAD`）就一分为二。
+- 改 rank = 先 `discard` 旧条目（从 `tail` 删是 O(1)；从有序列表删是两次二分），再 `add` 新条目。
+  **索引里每个 key 只有一份**，没有作废元素，也就不需要重建。
+- `evict(n)`：先遍历没有 lease 的索引、再遍历有 lease 的；每个索引内部用 `heapq.merge(sorted_entries, tail)` 把两部分按 `(rank, key)` 归并成升序，
+  跳过 `protected`，凑够 n 个就停。凑不够时返回 `None`，不改任何状态。
+
+```
+一个 _EvictionIndex（某一个 retention 类别）
+  sorted_entries: [(2,a) (4,b) … ≤1024 个] [ … ] [ … ]   ← 分段有序，二分插入 / 删除
+  tail:           (13,x) (14,y) (15,z) …                  ← 只在末尾追加，O(1)
+  淘汰顺序 = merge(sorted_entries, tail)，严格按 (rank, key) 升序
+```
+
+**为什么淘汰顺序和原来完全一样。** 旧堆每次弹出的是有效元素里 `(retained, rank, key)` 最小的；
+新实现先按 `(rank, key)` 升序遍历 retained = False 的全部，再遍历 retained = True 的全部，这正是 `(retained, rank, key)` 的字典序（False < True）。
+key 唯一，不会并列；`protected` 两边都跳过。
+PR 的差分测试把同一串随机操作（存、访问、钉住 / 解钉、lease 变化、淘汰、请求结束）同时喂给旧堆实现和新实现，每一步都比对淘汰结果和状态。
+
+**一处修正。** 中间一个版本 `evict(-1, …)` 会淘汰 1 个 chunk；最终版 n ≤ 0 时返回空，和旧堆一致，并加了回归测试（提交 `fc0d568a`）。
+
+**代价。** 每次更新都要维护有序结构，所以 `complete_store`、`prepare_load` 的总 CPU 时间变多（作者 200 万 chunk 回放：3.82 → 7.47 s、3.62 → 5.94 s）；
+但策略的总 CPU 时间下降，秒级停顿消失（见下）。
+
+#### 7.5.4 数据
+
+**作者 dorado269 的 CPU 回放**【实测，dorado269，PR 描述】：同一串操作喂给新旧实现，每步的淘汰和存储结果都相同。
+
+| 回放 | 指标 | 旧（堆） | 新（索引） |
+|---|---|---|---|
+| 200 万 chunk、7,000 个请求（rebase 后） | `on_request_finished` 最长 | 3.008 s | 0.289 s（1/10.4） |
+| 同上 | `complete_load` 最长 | 3.077 s | 0.109 s（1/28.2） |
+| 同上 | 策略总 CPU 时间 | 86.5 s | 55.5 s（−35.8%） |
+| 50 万 chunk、2,000 个请求（rebase 前） | `prepare_store` 最长 | 0.475 s | 0.053 s |
+| 同上 | `on_request_finished` 最长 | 0.472 s | 0.052 s |
+| 同上 | 策略总 CPU 时间 | 11.1 s | 8.2 s（−26.1%） |
+
+**作者的 MI355X 服务 A/B**【实测，dorado269】：TP4 / EP4，带滑窗注意力的大 MoE 模型，agentic 多轮 trace，58 个并发会话，1 小时计分，CPU 层 1,024 GiB，同一节点。
+
+| | `prepare_store` 最长 | `on_request_finished` 最长 | 每小时重建 | ≥ 0.5 s 的 GPU 空闲间隙（每小时合计） | 吞吐（相对堆） |
+|---|---|---|---|---|---|
+| 堆（main） | 2.90 s | 2.87 s | 54 次，共 110.6 s | 183.8 s | 1.000 |
+| 本 PR（3 次） | 0.68 s | 0.81 s | 0 | 65.0 / 101.8 / 91.4 s | 1.041 / 1.014 / 1.031 |
+
+作者的结论：三次均值比堆的 6 次均值高 2.1%，在这个负载约 4% 的波动以内，不算作吞吐收益。
+
+**我们**【实测，我们，v0.34 阶段，各一次；`llying/vllm-pd-opt-20261123/README.zh-CN.md` 11-26 的 a41 条】：#69540 和 #68845 一起作为覆盖层，叠在当时最好的配置上：
+吞吐 58,901 → 59,070 tok/s/GPU（+0.3%，节点间波动以内），TTFT 均值 2.26 → 2.13 s、p90 4.07 → 3.73 s，prefill 排队约 0.56–0.70 → 0.34 s。
+#69540 没有单独测，我们也没有统计自己的重建次数。
+
+**我们的规模。** v0.34 笔记按每个 chunk 约 3.5 MB 估算，1.9 TB 约 50 万个 chunk【推算】，和作者 50 万 chunk 的回放同一量级：
+旧实现单次最长约 0.5 s，新实现约 0.05 s【推算，按作者回放类比】。
+
+#### 7.5.5 PR 状态
+
+**已合入**：11-30 12:24 UTC，shen-shanshan approve（没有文字意见）、加 `ready` 后合入，合入提交 `b3655725`。
+
+经过：11-24 提出 → 11-26 #70026（有 retention lease 的 chunk 后淘汰）合入后冲突 → 11-27 作者 rebase，把两类 retention 的排序并进索引 →
+11-30 再 rebase 到 main `1b9e16f8`（head `fc0d568a`，作者注明改动和 `f4966668` 相同）并 `/ci run` → 当天合入。PR 页面上没有逐行的 review 意见。
+
+合入之后：#74033（Huxc2020，12-17 orozery 合入）把 `_SortedEntries`、`EvictionIndex` 原样移到 `cpu/policies/eviction_index.py`，不改行为；
+#73611（同一作者，12-17 合入）把同样的索引用到 ARC 策略。recipe 用 LRU，和 ARC 无关。
+
+#### 7.5.6 和 recipe 的关系
+
+- `69540-cpu-lru-no-heap-compaction.diff` 是 11-27 的 `gh pr diff`（head `f4966668`），和 PR 现在（合入版 `fc0d568a`）的 diff 逐字节相同（12-18 比对）。
+  所以镜像里的 `lru.py` 就是合入的版本。
+- de7cf7f8（11-27）不含它；11-30 之后的 nightly 都含。**换新 nightly 时去掉这个补丁**（代码已在，补丁会应用失败）。
+- 只影响 prefill（只有 prefill 有 CPU 层），不改数值，和主机内存怎么分配无关（`CPU-KV-HOST-MEMORY.zh-CN.md` 第 5 节把它归在 A 组"簿记开销"）。
+
+### 7.6 #68845：CPU 命中的相邻区间合并后再统计来源（已合入）
+
+一句话：请求命中 CPU 层后，调度器要统计"命中的 token 各来自哪一层"。原来每个 chunk 生成两个端点再排序、扫描；
+#68845 先把首尾相接、来自同一层的 chunk 合成一段，端点从 2N 个降到 2 个，结果不变。
+**它不改加载本身**：加载任务本来就是每个请求一个。本节旧版写的"合并成一次加载"不准确（`CPU-KV-HOST-MEMORY.zh-CN.md` 第 5 节 A 组里的同一说法也应按本节理解）。
+
+这里的"层"指存储层级（tier：GPU、主机内存、对端、磁盘），不是模型层。CPU KV 层的整体结构见 `patches/CPU-KV-HOST-MEMORY.zh-CN.md` 第 2 节。
+
+#### 7.6.1 原理：一次 CPU 命中在调度器里怎么变成加载任务
+
+prefill 调度器准入一个新请求时，`OffloadingConnector` 的调度器侧（`vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py`）做这几步【代码】：
+
+```
+① get_num_new_matched_tokens()     按 block hash 查 CPU 层：前缀里有多少 token 在 CPU 层（"外部命中"）
+② 核心调度器给这些 token 分配 GPU block
+③ update_state_after_alloc()        对每个 KV cache group、每个要加载的 chunk：
+                                      · key 加进 keys_to_load
+                                      · 记一条 (起点 token, 终点 token, key) 到 req_status.load_key_ranges
+                                    然后 manager.prepare_load(keys) 钉住这些 chunk，
+                                    为整个请求生成【一个】TransferJob（源：CPU chunk，目的：GPU block）
+④ get_external_cache_hit_sources()  统计命中的 token 各来自哪一层（给按来源的缓存命中指标用）
+⑤ build_connector_meta()            把本步所有 load job 发给 worker，worker 用 DMA 拷贝
+```
+
+加载任务每个请求只有一个，但 ③、④ 都是**逐 chunk 的 Python 循环**。recipe 一个 chunk 是 64 个 token，10 万 token 的命中在每个 group 里约 1,560 个 chunk【推算】。
+Python 里每处理一个 chunk 都要建元组、查字典、调函数；按作者 140K 命中的数据，#68845 在 ④ 里省掉的部分每个 chunk 约 1 µs（8,750 个 chunk 省了约 9 ms）【推算】，
+几千个 chunk 就是毫秒级。这些都在调度器线程的准入路径上。
+
+④ 由核心调度器在准入时调用（`v1/core/sched/scheduler.py`），条件是统计打开（`collect_stats` 为真才会创建 `connector_prefix_cache_stats`）。
+recipe 没有加 `--disable-log-stats`，所以每个有 CPU 命中的请求准入时都会跑一次【代码】。
+prefill 用的是 `MultiConnector`，它把这个调用转给实际负责加载的子 connector，也就是 `OffloadingConnector`【代码：de7cf7f8 `multi_connector.py:539`】。
+
+#### 7.6.2 原理：命中来源怎么统计（扫描线）
+
+输入是 `load_key_ranges` 里每个 chunk 的 `[lo, hi)` 和它的来源层；输出是 `{来源: token 数}`，总和必须等于命中的 token 数。规则【代码：函数的 docstring】：
+
+- 先把区间裁到这次接受的命中窗口 `[start, end)`；
+- 不同 group 的区间会重叠（同一段 token 在每个 group 里各有一个 chunk）；重叠处记为**最外层**
+  （`CacheHitSource.outermost`，离 GPU 最远的那层，顺序是 DEVICE < HOST < P2P < DISK < EXTERNAL_UNSPECIFIED）；
+- 没有区间覆盖的 token（例如滑窗层不加载的旧历史）记为 `external_unspecified`。
+
+实现是**扫描线**：每个区间变成两个端点事件 `(lo, +1, 来源)`、`(hi, −1, 来源)`，全部排序后从左往右扫；
+每到一个端点，就把上一段的长度记给"当前活跃的来源里最外层的那个"。
+
+```
+每个 chunk 一个区间：   HOST[0,64)  HOST[64,128)  HOST[128,192)  …
+端点事件（2N 个）：     (0,+1,H) (64,−1,H) (64,+1,H) (128,−1,H) (128,+1,H) …
+排序 2N 个元组，再逐个端点扫描（每个端点都要在 Counter 里找活跃来源、取最外层）
+```
+
+N 个 chunk 就是 2N 个 Python 元组的构造、排序和扫描。作者的例子：16K token、每个 chunk 16 token → 1,024 个 chunk → 2,048 个端点。
+
+#### 7.6.3 改法：首尾相接、同一层的区间先合并
+
+【代码：PR diff，只改 `OffloadingConnectorScheduler.get_external_cache_hit_sources`，加测试共 +26 / −2】在生成端点之前加一段"合并连续段"（简化）：
+
+```python
+run_start = run_end = start
+run_source = EXTERNAL_UNSPECIFIED
+for lo, hi, key in req_status.load_key_ranges:
+    # 裁到 [start, end)：改成两个 if，省掉 max() / min() 两次调用
+    if lo < start: lo = start
+    if hi > end: hi = end
+    if lo >= hi: continue
+    source = 这个 key 的来源                   # 每个 key 仍然查一次
+    if lo == run_end and source == run_source:
+        run_end = hi                          # 正好接上、同一层：只延长当前段
+        continue
+    events += 当前段的两个端点                  # 否则结束当前段，开始新段
+    run_start, run_end, run_source = lo, hi, source
+events += 最后一段的两个端点
+# 之后的排序和扫描不变
+```
+
+一个请求里 1,024 个同一层、首尾相接的 chunk → 1 段 → 2 个端点（再加原有的终点哨兵）。
+
+要保持不变的东西，以及为什么能保持：
+
+| 情况 | 结果为什么不变 |
+|---|---|
+| token 归属（各层的数量、总和） | 只合并首尾正好相接、来源相同的两段；扫描线在接点处原来就是"−1 再 +1"，两个事件之间长度为 0，合并前后每个 token 看到的活跃来源完全相同 |
+| 多个 group 重叠 | 下一个 group 的区间从窗口起点重新开始，`lo < run_end`，不算"正好接上"，作为独立的段进入扫描，重叠处仍取最外层 |
+| 稀疏区间（中间有空洞） | 有空洞时 `lo > run_end`，不合并，空洞仍记 `external_unspecified` |
+| 混合层（如 HOST、DISK 交错） | 来源不同不合并；交错越多能省的越少，但结果仍对 |
+| 先裁剪再合并 | 判断"接上"用的是裁剪后的端点 |
+
+新增两个测试用例（命中窗口 `[4, 16)`）：`adjacent-same-source-ranges`（三段相接的 host → host 12）、
+`clipped-adjacent-run-with-overlapping-tier`（相接的 host 段中间叠了一段 disk → host 8、disk 4）。
+
+#### 7.6.4 数据
+
+**作者 Alex-ai-future**【实测，PR 描述】：基线 `d1ad1088`，补丁 `665b9aae`；新旧方法交替跑 21 对（另有 2 对预热不计），取中位数。
+
+| 模式 | 负载 | 旧 → 新 |
+|---|---|---|
+| 调度器（只用 CPU 的合成调度负载，16 token 一个 block，测一次 `schedule()` 准入） | 4 个 16,384 token 的 CPU 命中 | 22.81 → 15.19 ms（−33.4%） |
+| 同上 | 1 个 140,000 token 的命中 | 25.41 → 16.16 ms（−36.4%） |
+| `LLM.generate()`（Qwen3-0.6B，1 张 H100，GPU KV 和 CPU 层各 8 GiB；不是 HTTP 服务） | 4 个 16,384 token 的请求，冷 prefill 之后再命中 host | 240.89 → 236.50 ms（−1.8%），21 对里每一对都更快 |
+
+作者说明：这个结果适用于"单一层级、高命中"的负载；每批 65,536 个 token 记为 host 命中，输出 token 和冷 prefill 一致。
+
+**我们**：没有单独测。和 #69540 一起作为 v0.34 覆盖层，合计 +0.3%（波动以内，见 7.5.4）。
+v0.34 阶段的单测里，覆盖层版本和 v0.34.0 原实现在 3,000 组随机区间上结果一致【实测，我们，`llying/vllm-pd-opt-20261123/README.zh-CN.md`】。
+
+**推到我们的场景**【推算，未测】：recipe 的 chunk 是 64 token，是作者 16 token 的 4 倍，同样长度的命中 chunk 数只有作者的 1/4，能省的时间大致也按比例缩小：
+作者 140K 命中每次准入省约 9 ms，我们约 2 ms 量级（有几个 group 就乘几）。
+
+#### 7.6.5 PR 状态
+
+**已合入**：12-03 04:43 UTC，orozery approve（没有文字意见）、加 `ready` 后合入，合入提交 `b3a1796a`。
+
+经过：11-20 以 draft 提出 → 12-01 我们留言（MI355X 上 GLM-5.2 PD、1.9 TB CPU 层、agentic 负载下在用，GSM8K 0.97、MTP 接受长度门禁通过，问作者是否转 ready）→
+同日作者转 ready 并请求 review → 12-02 冲突后 rebase → orozery 加 `ready`、`/ci run` → 12-03 合入（head `7d6f65f3`）。PR 页面上没有逐行的 review 意见。
+
+#### 7.6.6 和 recipe 的关系
+
+- `68845-coalesce-adjacent-hit-ranges.diff` 是 11-27 的 `gh pr diff`（head `665b9aae`，当时还是 draft）。和合入版相比，合并逻辑逐行相同，只差上下文：
+  de7cf7f8 上来源查找是 `self.manager.get_load_source(key, req_context)`，合入时的 main 上已改为读 `req_status.load_sources`（别的 PR 的改动）。
+- de7cf7f8 不含它；12-03 之后的 nightly 都含。**换新 nightly 时去掉这个补丁**。
+- 只影响 prefill 的准入路径，不改数值，和主机内存分配无关（A 组）。
 
 ### 7.7 #60909（fork#14 用的是它带 KV 层的第一个提交）：锁页主机缓冲按精确大小分配
 
