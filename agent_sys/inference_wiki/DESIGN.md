@@ -43,7 +43,7 @@ and evidence that can grow through independent contributions.
 | Handoff / Example | The atomic practical evidence of a task execution, with inputs, execution or reproduction material, observed result, output examples, validation and limits. A source packup containing several experiments can retain them together with their individual conditions and results indexed inside that handoff. |
 | Task | A repeatable unit of work with a defined purpose, inputs, steps, output contract, acceptance criteria and relevant examples. Tool tasks supply a reusable tool or its operation. Diagnostic tasks define a reproducible way to obtain and interpret measurements and produce the specified observations. |
 | Workflow | A Task that composes several tasks and expresses their execution relationships, analysis and decisions. It may describe a fixed sequence for a particular optimization scenario or a loop that consults the shared graph. |
-| Graph | The shared, structured knowledge of why one task result or suspected bottleneck makes another task or optimization solution relevant. Its authoritative entries bind a solution to its target symptom and diagnostic methods, with contextual evidence. |
+| Graph | The shared, structured knowledge of why one task result or suspected bottleneck makes another task or optimization solution relevant. Its authoritative entries bind a solution to its target cause and diagnostic methods, with contextual evidence. |
 
 An example and a handoff are the same knowledge type. Each is the product
 of a formal Task or a practical operation whose Task has yet to be formalized.
@@ -79,15 +79,19 @@ those tasks. A Workflow executes the tasks and uses the Graph to decide
 which connections to follow.
 
 The core relationship is the triple
-**diagnostic method, symptom (bottleneck), solution**. Its authoring unit is
-the solution and its associated symptom. A symptom can have several
-candidate solutions. A symptom can also have several diagnostic methods.
-One diagnostic method can support diagnoses for several symptoms.
+**diagnostic method, cause, solution**. Its authoring unit is
+the solution and its associated cause. A cause is the performance-limiting
+mechanism that a solution is intended to address. A cause may be a
+hypothesis under investigation or an explanation supported by evidence.
+Observable signals can arise from multiple causes and supply evidence
+for distinguishing them. A cause can have several
+candidate solutions. A cause can also have several diagnostic methods.
+One diagnostic method can support diagnoses for several causes.
 
 A solution entry refers to a Task or Workflow and specifies its relevant
 parameters, configuration change or implementation action. Multiple
 solutions can reuse the same parameterized DI deployment Task. When the
-same action addresses two distinct symptoms, retain two graph relationships
+same action addresses two distinct causes, retain two graph relationships
 with their own applicability and evidence. Each relationship shares the
 appropriate executable Task and original Handoff references.
 
@@ -96,8 +100,8 @@ can be implemented consistently with the Wiki's versioned schema.
 
 | Field | Meaning |
 | --- | --- |
-| Stable relationship ID | The identity of the solution and target symptom binding across Wiki revisions. |
-| Symptom | A reusable symptom identifier, its meaning and bottleneck scope, and the observations that motivate the solution in this context. |
+| Stable relationship ID | The identity of the solution and target cause binding across Wiki revisions. |
+| Cause | A reusable cause identifier, its performance-limiting mechanism and scope, and the observable signs that can support or weaken that explanation in this context. |
 | Solution | The referenced Task or Workflow, concrete inputs or changes, the mechanism, expected effect and the procedure for confirming that the change engaged. |
 | Diagnostics | References to one or more reusable diagnostic Tasks and the relevant observations, signs or discriminating measurements produced by each. |
 | Applicability and tags | The relevant workload, model, engine, architecture, layout, stage, device, goal and operating regime. |
@@ -105,10 +109,10 @@ can be implemented consistently with the Wiki's versioned schema.
 | Evidence | Original Handoff references or source-qualified experience records with measurements, conditions and verdicts. |
 | Quality | Individual empirical ratings and the unverified-experiment marker when applicable. |
 
-The solution owns its symptom relationship. Record the details of the
+The solution owns its cause relationship. Record the details of the
 applicability and verification alongside that relationship, using references
 to the reusable diagnostic and executable Tasks. Maintain the reverse lookup
-of symptoms, diagnostic methods and candidate solutions as a generated view
+of causes, diagnostic methods and candidate solutions as a generated view
 over the authoring records. New contributions use the same relationship
 contract across all models and serving layouts.
 
@@ -124,7 +128,7 @@ optimization decision.
 flowchart TD
     A[Run deployment or experiment] --> B[Record actual results and measurements]
     B --> C[Execute relevant diagnostic tasks]
-    C --> D[Consult shared graph for matching symptoms and solutions]
+    C --> D[Consult shared graph for matching causes and solutions]
     D --> E[Select one or more promising next experiments]
     E --> A
     D --> F[Collect additional evidence]
@@ -133,9 +137,9 @@ flowchart TD
 
 The main serving Workflow runs an experiment, collects results, diagnoses
 the binding stage and consults the shared graph. It can use its own initial
-analysis to identify candidate symptoms and invoke the most relevant
+analysis to identify candidate causes and invoke the most relevant
 diagnostic tasks. Prefer a small set of reusable diagnostic methods that
-support many symptoms. For example, queue-state, residence-time and request
+support many causes. For example, queue-state, residence-time and request
 trace analysis can inform several prefill, decode, transfer and load-balance
 diagnoses.
 

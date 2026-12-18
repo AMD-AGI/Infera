@@ -17,7 +17,7 @@ experience ratings. The entry points below describe the current collection.
 | A run to inspect or reproduce | [Handoffs and examples](handoffs/README.md) preserve run conditions, results, reproduction and limitations. Browse by [model](handoffs/by-model/README.md) or an exact handoff ID. |
 | One repeatable operation | [Tasks and tools](tasks/README.md) give inputs, execution, acceptance and links to all known examples. Utilities and their usage pages are tool tasks. |
 | A sequence of decisions and actions | [Workflows](workflows/README.md) define native multi-task packages. Start with [serving optimization](workflows/serving-optimization/README.md), or follow the [DeepSeek-V4.1 C320 decode-kernel workflow](workflows/dsv41-c320-decode-kernels/README.md). |
-| An explanation for an observation | The [knowledge graph](graph/README.md) relates symptoms, experiments, evidence and constraints. Use its decision routes and [attempt catalog](graph/paths/README.md) to choose a test. |
+| An explanation for an observation | The [knowledge graph](graph/README.md) connects observed signals, candidate causes, experiments, evidence and constraints. Use its decision routes and [attempt catalog](graph/paths/README.md) to choose a test. |
 | Standing operating instructions | [Prompts and mission templates](prompts/README.md) cover evidence, delegation and correctness. |
 | A contribution that needs classification | [Unclassified](unclassified/README.md) is the review queue. |
 

@@ -22,7 +22,7 @@ Create one Handoff for each independently documented execution. An original pack
 
 Identify the producing Task when it is known. A source packup may precede the creation of a formal Wiki Task. Preserve it with the available provenance and associate it with a formal Task when one is later created.
 
-Use the common Handoff template, the exact recorded applicability tags, and stable references to the primary evidence. In an analysis Handoff, keep the observations, intermediate artifacts, and outcome of that particular analysis. Place reusable decisions about symptoms and optimization actions in the Graph. Preserve the scope of historical decisions as part of the original record.
+Use the common Handoff template, the exact recorded applicability tags, and stable references to the primary evidence. In an analysis Handoff, keep the observations, intermediate artifacts, and outcome of that particular analysis. Place reusable decisions about causes and optimization actions in the Graph. Preserve the scope of historical decisions as part of the original record.
 
 Review public release eligibility, licenses, third-party material, private paths, host details, and credentials before publication. Label transformations and retain source references, measurement units, experiment conditions, and uncertainty. When evidence is unavailable for public release, record the precise omission and the limits of what can be substantiated from the retained material.
 
@@ -38,21 +38,21 @@ Reuse formal Task identities in Workflow composition. A specialized Workflow can
 
 ## 4. Extend the Graph through solution-owned route records
 
-Maintain a single shared routing graph for all models and supported inference layouts. Each optimization solution record binds one primary symptom or bottleneck to one specific deployment, experiment, or optimization action and its applicable diagnostics. A parameterized Task or a Workflow can implement the action. Use a stable reference to the executable knowledge and record the relevant parameter changes and scope with the solution.
+Maintain a single shared routing graph for all models and supported inference layouts. Each optimization solution record binds one primary performance-limiting cause to one specific deployment, experiment, or optimization action and its applicable diagnostics. A parameterized Task or a Workflow can implement the action. Use a stable reference to the executable knowledge and record the relevant parameter changes and scope with the solution.
 
-The central relationship is the triple `<diagnostic Task, symptom, solution>`. A solution can have multiple diagnostic links, one diagnostic Task can help assess multiple symptoms, and one symptom can have multiple candidate solutions. Register this information with the solution and generate reverse symptom and diagnostic lookups from it.
+The central relationship is the triple `<diagnostic Task, cause, solution>`. A solution can have multiple diagnostic links, one diagnostic Task can help assess multiple causes, and one cause can have multiple candidate solutions. Register this information with the solution and generate reverse cause and diagnostic lookups from it.
 
-For each solution, retain the observable signatures and the diagnosis references, the applicable deployment and workload, the mechanism or reason for considering it, how the action should be validated, and the compatibility constraints, pitfalls, trade-offs, and dependencies established by its evidence. Link the applicable Tasks and Handoffs directly. Preserve the full experimental conditions and measurements in the Handoff.
+For each solution, retain the observable signatures that discriminate the proposed cause and the diagnosis references, the applicable deployment and workload, the mechanism or reason for considering it, how the action should be validated, and the compatibility constraints, pitfalls, trade-offs, and dependencies established by its evidence. Link the applicable Tasks and Handoffs directly. Preserve the full experimental conditions and measurements in the Handoff.
 
-When the same action addresses two distinct bottlenecks, maintain the two solution relationships with their own diagnostic evidence. Both can refer to the same Task and Handoff where applicable. Reuse an existing solution record when adding relevant evidence about the same action and symptom. Record applicability differences with the new evidence, so later users can retrieve each context.
+When the same action addresses two distinct bottlenecks, maintain the two solution relationships with their own diagnostic evidence. Both can refer to the same Task and Handoff where applicable. Reuse an existing solution record when adding relevant evidence about the same action and cause. Record applicability differences with the new evidence, so later users can retrieve each context.
 
 Retain plausible directions derived from code, upstream reports, or research. Apply the `unverified_by_experiment` tag while a solution has no experimental support. Include its source, mechanism, and a practical verification method. Distinguish this quality status from the claims supported by existing experiments.
 
-A route supplies candidates and evidence for the agent's decision. The agent may perform repeated or additional diagnostics, investigate several candidate symptoms, test multiple solutions, or pursue a new idea. The Workflow governs the resources, stop condition, and qualification of the chosen result.
+A route supplies candidates and evidence for the agent's decision. The agent may perform repeated or additional diagnostics, investigate several candidate causes, test multiple solutions, or pursue a new idea. The Workflow governs the resources, stop condition, and qualification of the chosen result.
 
 ## 5. Record individual experience ratings
 
-An experience rating evaluates a particular practical application of a solution to its recorded symptom and execution context. Use an integer from -3 through 3. The sign expresses whether the experience supports or discourages the solution, and the absolute value expresses the intensity of that recommendation.
+An experience rating evaluates a particular practical application of a solution to its recorded cause and execution context. Use an integer from -3 through 3. The sign expresses whether the experience supports or discourages the solution, and the absolute value expresses the intensity of that recommendation.
 
 | Score | Meaning |
 | --- | --- |
@@ -88,13 +88,13 @@ The automated merge checks should verify:
 
 - Required entry fields, template headings, allowed tag and rating formats, and unique stable IDs.
 - Resolution of direct references to Tasks, Workflows, Handoffs, and sources.
-- One primary symptom per solution record, resolvable diagnostic and action references, and consistent generated reverse lookups.
+- One primary cause per solution record, resolvable diagnostic and action references, and consistent generated reverse lookups.
 - Complete recording of the source-based dispositions and the applicability of each evidence record.
 - Availability of the documented native Task or Workflow package and valid declared input, output, and acceptance contracts.
 - Consistency of generated views and source-adoption records with their authored data.
 
 Apply the current repository checks during migration and extend them to enforce the agreed contracts as their implementations become available. Export each changed native package, inspect and show it through ASTK, and exercise its acceptance contract with representative available evidence.
 
-Conduct semantic review separately from structural validation. Compare the distilled claims and relationships to original Handoffs, including adverse outcomes and narrow evidence boundaries. Check that the new records match the intended symptom and solution, appropriately reuse existing diagnostic procedures, and preserve the original observations. Review all model families through the same contribution protocol.
+Conduct semantic review separately from structural validation. Compare the distilled claims and relationships to original Handoffs, including adverse outcomes and narrow evidence boundaries. Check that the new records match the intended cause and solution, appropriately reuse existing diagnostic procedures, and preserve the original observations. Review all model families through the same contribution protocol.
 
 Keep material that has unresolved classification or publication questions in the review queue and record its source and reason. Complete the review, regenerate derived indexes, and record the source increment in the adoption ledger. The resulting revision should be reviewable against the preceding version and the source evidence.
