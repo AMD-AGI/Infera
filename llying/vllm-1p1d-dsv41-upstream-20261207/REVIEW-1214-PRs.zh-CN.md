@@ -1342,3 +1342,17 @@ PR 是否必要：
 - 发布前从原始文件重新核对过（`w-up/logs/prab/cr-UB2-060-aba-72388-dmo-1214T1011/p1`）：吞吐、TTFT、完成数、GSM8K（1319 题、并发 64）、接受长度都与草稿一致；镜像 `nightly-44d15cc43d`，A 组是镜像原样，B 组是 PR 文件 + 开关；启动参数 DP2 / TP1、`--moe-backend aiter`、DSpark 2、FP8 KV、`FULL_DECODE_ONLY`、`--max-num-batched-tokens 32768`。
 - 只替换了 "To follow" 那一行：换成两卡端到端表、GSM8K，以及"P/D 开关对比没做；1P1D 部署开着开关时 GSM8K 195/200、needle 16k/64k/128k 各 32/32（`cr-E14-010-u16-c1152-pstatic-1215T0244/accuracy`），没有关掉的对照"。正文其余部分（包括"只看 `2da8be31bd`"、单测结果）没动，留到你和 #71277 一起 review 时改。
 - 文件：`crusoe-w-up/pr-bodies/72388-before-1217.md`（与 12-15 保存的版本相同）、`72388-after-1217.md`。15:10:21 发布，取回比对只差末尾一个空行。
+
+### 12.21 12-18：把 recipe 做成 Infera example（进行中，07:5x 写）
+
+- 起因：你问 example 这项有没有完成。没有。交接文档 HANDOFF-1214 §2 第 4 项要求"按官方路径构建最终镜像、整轮确认后推到 Infera `llying/example/vllm_1p1d_dsv41_flash`"，两个会话都没做。远端 example 分支还停在 11-30 的旧栈，`llying/dsv41-upstream-wip` 停在 12-12 的修复镜像；Infera main 上没有 DeepSeek-V4.1 的 example（GLM 的是 #256）。
+- 你的决定：不放融合 Q RoPE；最短 prefill 优先用新实现（和现在的 #72396 / #72397 一致）；更新 example 分支并像 #256 一样向 Infera main 开 PR，正文先给你看。
+- 底座从 vLLM `899943466`（12-07）换到 `44d15cc43`（12-14），nightly 同样换成 `nightly-44d15cc43`。原因（实测）：在 899943466 上 #74895 的第一个提交就冲突（main 之间重构了 `rocm_aiter_moe.py`），#72388 也只能用旧提交；在 44d 上，各 PR 的当前 head 全部能干净应用（用 `@m2` 取各 PR 合并 44d 的那个提交）。两卡 A/B/A 本来就是在 nightly-44d 上测的。代价：底座比 u16 新一周，所以整轮确认必须做。
+- 新的 `vllm-prs.txt`（30 个提交）：#63998、#69230、#72384、#72388（含 #71277 的 4c0326a69a）、#72389、#72385、#74895（全部 9 个提交）、#72394（含普通流修复）、#72397（#73258 的 Ordering 接口 + Yiran Wu 的 4 个提交 + 提前查询）。去掉了 #72381（已关闭）、#72215 / #71195（44d 已包含）。本地用 `w-up/scripts/sim_vllm_prs.sh` 重放：30 个提交全部干净应用，不涉及 C++，tree `69e35f4604f6`；只被一个 PR 改的文件和该 PR 的 head 一致，#72397 的 5 个文件改动的行逐行一致（差异只来自 main 版本不同）。
+- kit（worktree `kit-ex`，本地分支 `llying/ex-dsv41-upstream`，还没推送）：
+  - 合并 Infera main（`14f5523f8`）。6 处冲突：DeepSeek-V4.1 的 router 编码器用 main 的 #271 版本；串行 Mooncake 用 main 的 `--vllm-mooncake-serial`；保留我们的 `--listen-backlog`、`INFERA_VLLM_DP_ENGINE_LB`、canonical_kv、hyper 1.12.0（修 SSE 结束标记卡住）。
+  - `58d514f62`：配方写进 `engine/leg.sh`（`RECIPE=agentx` 默认，`RECIPE=c384` 退回 InferenceX 点）；`engine/dmoe_table.py` 在 D 启动时用镜像自己的 aiter 表生成调优表（离线测试：对 u16 那张表重放，输出逐字节相同）；`deploy/docker/native/umbp_vmm_pool.c`（u16 实际用的 12-02 版本，代码一字未改）在镜像里编译，UMBP 服务器默认预加载；router 默认不做会话亲和；crusoe 默认 UMBP 800 GB。用假 docker 空跑 `leg.sh`，生成的 prefill / decode 命令和 u16（E14/020）逐项一致，差别只有：去掉 `VLLM_AUX_STREAM_HIGH_PRIORITY`（#72381）、没有流水线的 steplog 变量、调优表路径。
+  - `6457dfdf4`：README / PATCHES.md 改写（结果一节待填）；修第一次构建失败：44d 在 gfx950 上不再编 legacy `vllm._C`（ops 迁到 `_C_stable_libtorch`），Dockerfile 的导入检查改为有才导入。
+  - 还没解决、PR 里要说明的：`deploy/docker/native/hip_gem_alloc.c` 是 main 上 `deploy/docker/gem/hip_gem_alloc.c` 的超集（多了 GEM 缓冲区的 HIP IPC，UMBP 独立服务器要用），合成一份会改变 GLM 镜像，先不动。
+- 构建：作业 439569（agentx QOS 排不上）取消；439572（burst，v3-080）在导入检查失败；439649（burst，v3-080）进行中。构建作业会核对镜像里 `/opt/vllm` 的 tree 等于 `69e35f4604f6`、在 GPU 上跑一次 `dmoe_table.py`、打印 nightly 的 RepoDigest。
+- 整轮确认（队列 `w-up/queue/EX`，构建成功后提交，agentx QOS 单节点）：005 缩短预热（不计分）→ 010 example → 020 u16（同节点对照，E19/010 原样）→ 030 example。example 条目走 `pipeline_ex.sh` / `cluster_ex.sh`（UMBP 池交给 kit，不再从 instr 预加载）。门控里的 kv-aware 检查会验证 main 的编码器和 vLLM 的 token 是否一致。
