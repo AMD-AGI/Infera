@@ -777,8 +777,8 @@ fork#11 只是把它 rebase 到我们的基线，并解决了一个测试冲突�
 
 **改了什么。** 新增 `utils/pinned_memory.py`，按精确大小分配锁页内存。
 
-**分歧。** 作者在最新版本里去掉了 CPU KV 层那一半，交给 #69254 用"共享注册内存"的办法解决。我们在 MI355X 上见过注册内存在页迁移时被 KFD 撤销，
-所以 recipe 仍用带 KV 层的第一个提交（fork#14）。现在 #60909 收到 reviewer 的修改要求，还有冲突。
+**分歧。** 作者在最新版本里去掉了 CPU KV 层那一半，交给 #69254 用"共享注册内存"的办法解决，所以 recipe 仍用带 KV 层的旧版本（fork#14）。
+原理、各相关 PR、依赖关系和后续计划（统一分配器）见专门文档 `patches/CPU-KV-HOST-MEMORY.zh-CN.md`；那里也更正了此处原来"注册内存会被 KFD 撤销"的理由。
 
 ### 7.8 fork#17：DSA indexer decode 的精确 Triton top-k（不提上游）
 

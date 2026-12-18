@@ -127,7 +127,7 @@ collective 的判断只在捕获时执行一次（回放不跑 Python），所�
 **改了什么**：原样 cherry-pick `15b5108c4` 到 de7cf7f8（无冲突）：新增 `utils/pinned_memory.py` 精确大小分配，`gpu_worker.py` 用 `empty_pinned(shape, torch.int8).zero_()`。
 
 **review 要点 / 取舍**：
-- 我们不用 #69254 的原因：注册内存在我们的 MI355X 主机上在页迁移时被 KFD evict 过；精确大小的 hipHostMalloc 就是 v0.34 recipe 里的 U26，验证过。
+- 我们不用 #69254 的原因（12-18 更正）：recipe 基线上 ROCm 本来就不走共享区域，精确大小的 hipHostMalloc 是改动最小的方案（v0.34 recipe 的 U26，验证过）；PP4 的共享行布局撞到过注册失败（#69617）。原先写的"注册内存会被 KFD evict"不能作为区分理由：按 #72384 的探针，hipHostMalloc 同样是 userptr。详见 `patches/CPU-KV-HOST-MEMORY.zh-CN.md`。
 - 两条路不要同时用在同一层。
 
 **转上游**：和 #60909 作者讨论保留 KV offload 那一半，或者 #60909 合入后单独开 follow-up。
@@ -301,7 +301,7 @@ v0.34 上用影子比较对 716 万行生产 decode 数据逐行核对，没有�
 | [#61985](https://github.com/vllm-project/vllm/pull/61985) | whx-sjtu | MXFP4 indexer K cache | open，无冲突（12-04 作者合入 main 解决冲突，head `02d029f41`），等 ROCm reviewer（作者已 @AndreasKaratzas @tjtanaa 请求 review 和授权 MI355 CI）；目前仍标为 draft（12-04 14:21 转 draft）。作者说明合并后的提交没有重跑 GPU 验证，"Fresh GPU validation is still needed" | **作者 12-04 回复了我们 12-01 的留言**：本 PR 保持草稿层跟随目标精度，请我们把"草稿层保持 FP8"的补丁（fork#12）分享出来作为单独的 follow-up。**待办（需提交人决定）**：回复作者并给出 fork#12 的链接 / 另开上游 PR；也可以帮他在新 head 上补一轮 GPU 验证 |
 | [#58710](https://github.com/vllm-project/vllm/pull/58710) | NickLucche | 去掉 `seq_lens` 的 D2H 同步 | open，**有冲突**（`needs-rebase`），最后一次提交 10-25；12-01 留言请作者 rebase，未回复 | 没有进展。作者长期不动的话，可考虑征得同意后由我们另开 PR（fork#11 就是 rebase 后的版本，单测 83/83） |
 | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | 锁页主机缓冲按精确大小分配 | open，无冲突（12-07 作者 rebase，head `554da3f0e`），等 review。**仍不含 CPU KV 层那一半**（11-25 已拆出，改由 #69254 处理） | 我们镜像用的是含 KV 层的第一个提交（fork#14）。这个 PR 合入后只覆盖模型加载 / offloader，CPU KV 层的精确分配还要看 #69254 |
-| [#69254](https://github.com/vllm-project/vllm/pull/69254) | yuzhouo7 | ROCm CPU offload 区域（共享注册内存）相关修复 | open（12-04 更新） | #60909 把 KV 层交给它；它走的是注册内存路线，我们在 MI355X 上见过注册内存被 KFD 迁移时撤销，所以配方仍用精确锁页分配 |
+| [#69254](https://github.com/vllm-project/vllm/pull/69254) | yuzhouo7 | ROCm CPU offload 区域（共享注册内存）相关修复 | open（12-04 更新） | #60909 把 KV 层交给它；它走的是注册内存路线。按推算，它合入后我们的 PP4 配置放得下，会自动改走每个 worker 一块的注册区域（没有取整，但仍是 userptr）；配方目前仍用精确锁页分配。详见 `patches/CPU-KV-HOST-MEMORY.zh-CN.md` |
 
 **相关但不重复的 PR**
 
@@ -354,7 +354,7 @@ Mooncake 用 v0.3.14 加 3 个补丁。镜像按既定决定保持现状，等�
 | `68845-coalesce-adjacent-hit-ranges` | [#68845](https://github.com/vllm-project/vllm/pull/68845) | Alex-ai-future | **已合入**（12-03） | 下次重建镜像时去掉 |
 | `69616-rocm-fused-shared-experts-once-per-token-dp` | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | llying-001 | **已合入**（12-14 02:33，shen-shanshan；合入前 Fangzhou-Ai 12-11 合入 main 并 `/ci run`） | 下次重建镜像时去掉；它合入后 #71277 / #71278 出现冲突 |
 | `aiter-agrs-full-graph` | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们，取代 fork#13 旧设计） | llying-001 | open，`ready` + `verified`，没有人工 review；12-10 冲突已解决（head `2d59f835`，单测 68 过、pre-commit 过），描述已更新 | 需要 reviewer 和 `/ci run` |
-| `60909-exact-size-pinned-host-buffers` | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | open，**reviewer 要求修改（CHANGES_REQUESTED）**，有冲突（`needs-rebase`），12-14 有更新；仍不含 CPU KV 层那一半 | KV 层交给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（yuzhouo7，open，12-14 有更新）。配方仍用 fork#14 的精确锁页分配（注册内存在 MI355X 上被 KFD 撤销过） |
+| `60909-exact-size-pinned-host-buffers` | [#60909](https://github.com/vllm-project/vllm/pull/60909) | lobo235 | open，**reviewer 要求修改（CHANGES_REQUESTED）**，有冲突（`needs-rebase`），12-14 有更新；仍不含 CPU KV 层那一半 | KV 层交给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（yuzhouo7，open，12-14 有更新）。配方仍用 fork#14 的精确锁页分配；上游目前没有 PR 覆盖私有 KV 层的取整，后续走统一分配器（12-18 已在 #53042 回复）。详见 `patches/CPU-KV-HOST-MEMORY.zh-CN.md` |
 | `moe-mxfp4-dispatch` | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | llying-001 | open，`ready` + `verified`，shen-shanshan 12-09 已 approve；12-11 Fangzhou-Ai 合入 main 并 `/ci run`（head `4c0326a6`）；**12-14 #69616 合入后出现冲突**（`needs-rebase`） | 待办：解决冲突（保留 #69616 在 `prepare` 末尾的 localize），重跑单测和 pre-commit 后 push（需提交人同意） |
 | `moe-mxfp4-dispatch-pack` | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | llying-001 | open，`ready` + `verified`；12-10 shen-shanshan 第二轮 review 两条意见；12-14 她合入 main 并 `/ci run`（head `59ed15c1`）；**随后出现冲突** | 第二轮 review 的改动在本地，12-17 已合入 #71277 / main 并解决冲突（head `26d8ae0e`，未 push）；按 reviewer 意见只在 AITER 路径打包；待 crusoe 跑 `fork16/run_71278_tests.sh` 后 push（收益复核见 11.11 更正） |
 | `dsa-triton-decode-topk` | 不提上游（fork#17） | — | — | 只在 AgentX 这类长且长度差异大的上下文上有收益，配方打开、默认关 |
