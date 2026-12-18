@@ -129,6 +129,7 @@ What P/D itself changes against the aggregated point:
 | DSpark verification | real (block) | block for correctness, golden for scoring | InferenceX's AgentX contract |
 | routing | kv-aware per DP rank | the router picks the DP rank by in-flight input tokens plus 125,000 per held request (`--decode-input-demand on --decode-request-weight`) | a DP decode step waits for its busiest rank |
 | dispatch | | serial: decode leg posted after the prefill reply | `--vllm-mooncake-serial` |
+| router's chat render (kv-aware) | thinking mode (`--kv-default-thinking`) | | vLLM's `deepseek_v41` renderer defaults to thinking: a `Reasoning Effort: 75` line opens the system prompt, `<think>` closes the prompt |
 
 On amdgpu ≥ 6.19 (or without a peer-memory module) both legs allocate the KV
 cache from GEM BOs (`cluster.gem.sh`, `cluster.crusoe.sh`, PATCHES #5); the UMBP
@@ -174,7 +175,10 @@ RESULTS_PENDING
 4. **kv-aware must render exactly what the engine renders.** One token off at
    the start and no block ever hits, with every health signal green. Check
    `cache_hits` on the router's prefill picks for a second turn sent under a new
-   session id.
+   session id. The router's DeepSeek-V4.1 encoder defaults to non-thinking (the
+   SGLang default) and its render-parity probe only asks SGLang workers; against
+   vLLM it needs `--kv-default-thinking` (`KV_DEFAULT_THINKING=1`, the kit's
+   default), without which that probe found 0 hits in 16 picks.
 5. **Do not edit a script a running bring-up is executing.** Bash reads scripts
    as it goes; an edit mid-run corrupts the rest of it.
 6. **The first run on a freshly allocated node is slow** (~5% in our runs).
