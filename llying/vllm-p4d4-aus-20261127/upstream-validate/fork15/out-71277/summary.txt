@@ -1,0 +1,5 @@
+2026-12-18T13:22:45Z pre-commit rc=0 on 11 files: 19 passed; failed: 
+2026-12-18T13:23:48Z image vllm/vllm-openai-rocm:nightly-bbeefbde4d0914d96e92674cce4458e0bcce4b22; tests: tests/kernels/moe/test_naive_dp_ep_mxfp4_dispatch.py tests/kernels/moe/test_naive_dp_ep_dbo.py tests/distributed/test_mnnvl_alltoall.py::test_args_dispatch_combine
+2026-12-18T13:27:05Z pr rc=0: ======================= 49 passed, 21 warnings in 46.19s =======================
+2026-12-18T13:27:05Z two-rank test: 
+2026-12-18T13:27:05Z done; expected: pre-commit all passed; pr all passed with the two-rank test PASSED (not SKIPPED)
