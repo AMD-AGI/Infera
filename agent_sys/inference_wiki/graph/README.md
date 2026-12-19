@@ -90,18 +90,10 @@ remain in the individual relationship records. Use semantic IDs in links
 and lookup commands. The C and R labels in the temporary review diagrams
 refer to positions in a particular rendering.
 
-The shared structural schema accommodates integer experience scores from
--3 to 3 for private review records. Its structural contract allows an
-empty experiences array when a relationship carries the
-`unverified_by_experiment` tag. The public release validator in `utils/route_records.py` additionally
-requires a nonempty experiences array, restricts each score to +1 through
-+3, excludes `unverified_by_experiment` from relationship and experience
-tags, and checks canonical references. Semantic review must establish
-that each published experience is an experimentally demonstrated,
-correctness-qualified effective result. Keep complete untested, neutral,
-ineffective, adverse and invalid optimization records in the original source
-collection. Retain concise applicability and pitfall explanations in admitted
-relationships. See the [public release eligibility rules](../MAINTENANCE.md#public-release-eligibility)
+The schema supports scores from -3 to 3 and unverified drafts. Public
+relationships require one or more experimentally verified, correctness-qualified
+experiences, all scored +1 to +3, and exclude `unverified_by_experiment`
+tags. See the [public release eligibility rules](../MAINTENANCE.md#public-release-eligibility)
 and the temporary [release exclusion table](../review/excluded-optimizations.zh-CN.md).
 
 ## Contribute and validate

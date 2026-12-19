@@ -16,7 +16,11 @@ private knowledge repository is optional for using the public collection.
 
 ## Start here
 
-Choose the path that matches what you already have.
+Choose the path that matches what you already have. Users and agents are
+also encouraged to explore the Wiki directly through its Task, Handoff,
+Workflow and Graph catalogs, and to discover relevant entries using the
+[tag system](tags.md). Follow the links and relationships that suit your
+own investigation.
 
 | Your goal | Start with | What you get |
 | --- | --- | --- |
@@ -83,6 +87,12 @@ Handoffs. Follow the [diagnostic observation contract](tasks/diagnostic-observat
 to preserve the measured quantities, their populations and limitations.
 The Agent uses observations and the Graph's discriminating conditions to
 evaluate candidate causes.
+
+Diagnostic methods accumulate and improve through practice. Users and
+agents are encouraged to apply their own expertise and independent
+diagnostic methods, and to contribute new methods or refine existing
+diagnostic Tasks based on measured evidence. Follow the
+[maintenance and contribution guide](MAINTENANCE.md) when sharing improvements.
 
 ## Find candidate solutions
 
