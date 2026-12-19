@@ -10,7 +10,7 @@ Use **Hyperloom's embedded Forge** and preserve the input's measurement contract
 This skill is the maintained user entrypoint for Forge work in Infera. For
 serving kernel optimization consult the public
 [Inference Wiki](../../../inference_wiki/README.md), especially the
-[C320 decode-kernel Workflow](../../../inference_wiki/workflows/dsv41-c320-decode-kernels/README.md).
+[End-to-end decode kernel optimization](../../../inference_wiki/workflows/decode-kernel-optimization/README.md).
 Use the skill directly for a kernel or as the kernel step of a parent task.
 If the project or main session disables the private Infera Knowledge
 repository, skip private lookups and propagate that restriction to campaign

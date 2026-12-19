@@ -17,11 +17,14 @@ configuration and artifact locations. Record the mission and approved runtimes.
 Use [tooling preflight](../../tasks/tooling-preflight/README.md) in the launch
 environment and choose an eligible starting point using the
 [full procedure](procedure.md). Reachable model weights and serving allocations
-remain site inputs.
+remain site inputs. Before exporting and running the native package, perform the
+[workspace and task-book initialization](../../prompts/README.md#initialize-the-workspace-and-task-book), fill the mission, and read both resulting instruction files. Configure
+[O11y mission refresh](../../prompts/README.md#refresh-the-mission-every-20-minutes)
+for the active main fleet when available.
 
 From the Infera checkout root, export the native package to your workspace,
 then inspect its resolved handoff graph. Supply `MISSION_FILE` as an absolute path to the agreed mission
-and run through the [Agent System task runner](../../../tools/skill/agent-sys-task-runner/SKILL.md)
+and ensure it is the same path recorded as `task_book` in an active fleet. Run through the [Agent System task runner](../../../tools/skill/agent-sys-task-runner/SKILL.md)
 with the same variables.
 
 ```sh
@@ -94,7 +97,7 @@ evidence with the existing handoff skill.
 
 ## Similar workflows
 
-- [DeepSeek-V4.1 Flash C320 decode kernels](../dsv41-c320-decode-kernels/README.md)
+- [End-to-end decode kernel optimization](../decode-kernel-optimization/README.md)
   expands the kernel-bound decode branch into a specific workset and serving verification workflow.
 
 ## Related tasks

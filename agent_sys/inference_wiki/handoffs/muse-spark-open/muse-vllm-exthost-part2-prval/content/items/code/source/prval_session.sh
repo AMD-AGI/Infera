@@ -29,8 +29,10 @@
 # Usage: [PRVAL_WARMUP_S=900] [PRVAL_UNIT_GPU=0] [PRVAL_SKIP_UNIT=0] [PRVAL_SKIP_AB=0] prval_session.sh <stop_by_iso>
 set -u
 SB="${1:?stop-by ISO time, e.g. 2026-11-24T06:00:00+00:00}"
-NFS=historical-archive/artifact K=$NFS/kit; PV=$K/prval; X=$PV/exthost_p2
-D=historical-archive/artifact LR=$D/localroot
+NFS="${PRVAL_SHARED_ROOT:?absolute path of original staged shared kit}" K=$NFS/kit; PV=$K/prval; X=$PV/exthost_p2
+D="${PRVAL_LOCAL_ROOT:?absolute allocated task-owned local root}" LR=$D/localroot
+OWNER_TAG="${OWNER_TAG:-wiki-artifact}"
+[[ "$NFS" = /* && "$D" = /* ]] || { echo "PRVAL paths must be absolute"; exit 2; }
 PIN=vllm/vllm-openai-rocm@sha256:f049ae6061c2fbc180f441146daceea2ba1b980149eb8e887998412bd227b04e
 TAGIMG=vllm/vllm-openai-rocm:nightly
 B=$D/overlay/nightly7c3a9302-preview2ce439e
@@ -52,14 +54,14 @@ mkdir -p "$LR/runs" "$LR/results" "$LR/logs/points" "$LR/logs/client" "$LR/tmp"
 [ "$(readlink "$LR/kit")" = "$K" ] || { say "FATAL $LR/kit is not a symlink to $K"; exit 2; }
 cache_ok() { local d; for d in client-home datasets-agentx huggingface-agentx pycache-agentx xdg-agentx; do
   [ -d "$LR/cache/$d" ] || return 1; done; }
-if [ ! -f "$LR/cache/.copied-yihou" ] && ! cache_ok; then
+if [ ! -f "$LR/cache/.copied-${OWNER_TAG}" ] && ! cache_ok; then
   mkdir -p "$LR/cache" && cp -a "$NFS/cache/." "$LR/cache/" || { say "FATAL cache copy"; exit 2; }
-  touch "$LR/cache/.copied-yihou" 2>/dev/null || true
+  touch "$LR/cache/.copied-${OWNER_TAG}" 2>/dev/null || true
 fi
 cache_ok || { say "FATAL $LR/cache incomplete"; exit 2; }
-if [ -f "$D/models/main/.complete-yihou" ]; then MOD=$D/models
-elif [ -d historical-archive/artifact ] && [ "$(du -s historical-archive/artifact | cut -f1)" -gt 450000000 ]; then MOD=historical-archive/artifact
-else MOD=historical-archive/artifact fi
+if [ -f "$D/models/main/.complete-${OWNER_TAG}" ]; then MOD=$D/models
+elif [ -d "${PRVAL_MODEL_DIR:-}" ]; then MOD=$PRVAL_MODEL_DIR
+else echo "Set PRVAL_MODEL_DIR to the prepared model source"; exit 2; fi
 export YIHOU_MVLLM_NFS=$LR YIHOU_MVLLM_MODELS=$MOD YIHOU_MVLLM_STOP_BY="$SB"
 say "prval session $STAMP on $(hostname), local root $LR, models $MOD, stop-by $SB, warm ${WARM_S}s, unit GPU $UGPU"
 
@@ -86,7 +88,7 @@ for v in exthost exthost_p2only; do
 done
 say "step 0: variants built; each differs from the deployed base only in $RAF"
 smoke() {  # smoke <variant> <env assignment or ''> <python expr>
-  docker run --rm --name "yihou-prval-smoke-$STAMP" --network none --device /dev/kfd --device /dev/dri --group-add video -v "$B-$1/vllm":/usr/local/lib/python3.12/dist-packages/vllm:ro \
+  docker run --rm --name "${OWNER_TAG}-prval-smoke-$STAMP" --network none --device /dev/kfd --device /dev/dri --group-add video -v "$B-$1/vllm":/usr/local/lib/python3.12/dist-packages/vllm:ro \
     ${2:+-e "$2"} --entrypoint bash "$PIN" -c "cd /tmp && python3 -c 'import vllm.v1.attention.backends.rocm_aiter_fa as m; print(\"SMOKE\", $3)'" > "$W/smoke_$1_${2:-noenv}.log" 2>&1
   grep '^SMOKE' "$W/smoke_$1_${2:-noenv}.log" | tail -1
 }
@@ -154,7 +156,7 @@ unit() {
   mkdir -p "$W/src" "$W/hf" "$W/pip" "$W/img"
   tar -xf "$X/src_tests.tar" -C "$W/src"
   cp "$X/patched_rocm_aiter_fa.py" "$X/main_prepatch_rocm_aiter_fa.py" "$X/upstream.vllm_only.patch" "$X/COMMIT" "$W/"
-  docker run --rm --name "yihou-prval-uinfo-$STAMP" --network none -v "$W":/w --entrypoint bash "$UIMG" -c '
+  docker run --rm --name "${OWNER_TAG}-prval-uinfo-$STAMP" --network none -v "$W":/w --entrypoint bash "$UIMG" -c '
 python3 - <<EOF > /w/image_info.txt 2>&1
 import hashlib, importlib, os, vllm
 p = os.path.dirname(vllm.__file__)
@@ -188,7 +190,7 @@ cp "$(python3 -c "import os,vllm;print(os.path.dirname(vllm.__file__))")/v1/atte
   say "U: mode=$mode (image file sha ${img_sha:0:12}, main pre-patch ${SHA_MAIN_PRE:0:12}; diff lines $(wc -l < "$W/image_vs_main_prepatch.diff" 2>/dev/null || echo 0))"
   pyt() {  # pyt <label> <file mounted as rocm_aiter_fa.py> <pytest args...>
     local lab="$1" f="$2"; shift 2
-    docker run --rm --name "yihou-prval-unit-$STAMP-$lab" --network host --ipc host --device /dev/kfd --device /dev/dri \
+    docker run --rm --name "${OWNER_TAG}-prval-unit-$STAMP-$lab" --network host --ipc host --device /dev/kfd --device /dev/dri \
       --group-add video --security-opt seccomp=unconfined -e HIP_VISIBLE_DEVICES="$UGPU" -e HF_HOME=/w/hf \
       -e PIP_CACHE_DIR=/w/pip -e PYTHONDONTWRITEBYTECODE=1 -v "$W":/w -v "$f":"$vpath/$RAF":ro --entrypoint bash "$UIMG" -c "
 cd /w/src && (python3 -c 'import pytest, tblib' 2>/dev/null || pip install -q pytest tblib) && python3 -m pytest --version

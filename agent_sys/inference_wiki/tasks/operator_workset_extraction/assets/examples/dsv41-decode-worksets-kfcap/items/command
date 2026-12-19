@@ -5,7 +5,7 @@
 # Steps 0-3 are CPU only. Step 4 needs a GPU node in ${IMAGE}. Step 5 (re-capture) needs a 4-GPU node and ~1.5 h.
 set -euo pipefail
 : "${WORK:?set WORK to an empty dir you own}"
-OWNER_TAG="${OWNER_TAG:-yihou}"   # owner prefix for anything this script names
+OWNER_TAG="${OWNER_TAG:-wiki-artifact}"   # owner prefix for anything this script names
 HANDOFF_CODES="$(cd "$(dirname "$0")/codes/dsv41_decode_worksets.packup_20261204" && pwd)"
 
 # 0. Full kit (tests, node scripts) from infera commit 626535bab, path below; or use this handoff's scripts/kit.

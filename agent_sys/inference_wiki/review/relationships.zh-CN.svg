@@ -5,10 +5,10 @@
 <text x="42" y="145" font-size="24" fill="#132d43" font-weight="bold" >1  Workflow、Task 与 Handoff 的实际引用</text>
 <text x="42" y="169" font-size="16" fill="#263b4d" font-weight="normal" >Workflow → Task 取自 task-links.json；Task / Workflow → Handoff 取自 Examples and handoffs。</text>
 <rect x="42" y="191" width="1088" height="91" rx="9" fill="#f7fafc" stroke="#dbe3e9"/>
-<a href="../workflows/dsv41-c320-decode-kernels/README.md" ><title>DeepSeek-V4.1-Flash C320 decode-kernel workflow</title><circle cx="60" cy="214" r="6" fill="#4666a9"/>
+<a href="../workflows/decode-kernel-optimization/README.md" ><title>End-to-end Decode Kernel Optimization</title><circle cx="60" cy="214" r="6" fill="#4666a9"/>
 <text x="69" y="218" font-size="15" fill="#4666a9" font-weight="bold" >W01</text>
 </a>
-<text x="118" y="219" font-size="15" fill="#24384b" font-weight="bold" >dsv41-c320-decode-kernels · DeepSeek-V4.1-Flash C320 decode-kernel workflow</text>
+<text x="118" y="219" font-size="15" fill="#24384b" font-weight="bold" >decode-kernel-optimization · End-to-end Decode Kernel Optimization</text>
 <line x1="60" y1="221" x2="60" y2="237" stroke="#b6c6d0" stroke-width="1.1"/>
 <line x1="60" y1="237" x2="817" y2="237" stroke="#177991" stroke-width="1.1"/>
 <rect x="94" y="227" width="66" height="20" rx="9" fill="#f7fafc" stroke="none"/>

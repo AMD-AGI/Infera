@@ -6,14 +6,16 @@
       "source_sha256": "cf5579444912f6ef9538a32f170c4405102f20a7a191fa69ade9904916fc6cdf",
       "source_bytes": 82670,
       "public_path": "content/items/code/source/extend_attention.py",
-      "public_sha256": "cf5579444912f6ef9538a32f170c4405102f20a7a191fa69ade9904916fc6cdf"
+      "public_sha256": "25d840938d1cd45d8f2836152451a32a95c1d33e3f7441d1f38a71aeaa579be0",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-draftattn-r1/base.diff",
       "source_sha256": "16cbfe347bbfabd49c10c39d4c9faf3156a088d64553b05c681256706ccbe165",
       "source_bytes": 5343,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "16cbfe347bbfabd49c10c39d4c9faf3156a088d64553b05c681256706ccbe165"
+      "public_sha256": "b2ee2d21564c94458e32dba55f31ca3456f45f2e008182d1751b7a7b8d92f340",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-draftattn-r1/launch.json",
@@ -27,7 +29,8 @@
       "source_sha256": "b0be0e1768e6c723daa028275b8446ace15e11bd3ef0df69048848c94a310165",
       "source_bytes": 8666,
       "public_path": "content/items/code/source/bench.py",
-      "public_sha256": "b0be0e1768e6c723daa028275b8446ace15e11bd3ef0df69048848c94a310165"
+      "public_sha256": "504781998215405244dd79e3e028e1f4f3d526b06585dd4775733dbc647a686b",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-draftattn-r1/kernel_ab.csv",

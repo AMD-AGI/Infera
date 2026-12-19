@@ -25,7 +25,7 @@ reviewed open Knowledge PRs 21 and 23 at their checked revisions.
 | Knowledge PR 21 | `b073cf851532866561f826bb8ca62884c35a6222` | 207 DeepSeek-V4.1 vLLM PD hypothesis and observation rows. |
 | Knowledge PR 23 | `304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4` | 654 GLM-5.2 vLLM and SGLang PD hypothesis and observation rows. |
 | Knowledge PR 9 | `961cb6e629f5218720495052e93ced7fed6fca3d` | Calibrated profiling capture-mode Handoff on the merged topic branch. |
-| Knowledge PR 22 | `3a34d35b9e25c3e924d498ea5180d4f61a4cc046` | DeepSeek-V4.1 C320 decode-kernel workflow and operator evidence. |
+| Knowledge PR 22 | `3a34d35b9e25c3e924d498ea5180d4f61a4cc046` | DeepSeek-V4.1 C320 worked example for the decode kernel optimization workflow and operator evidence. |
 | Original Muse experiment packups | Recorded source file digests and run identifiers | 219 distinct SGLang and 87 distinct vLLM serving run records reviewed from the original experiment collection. |
 
 Reviewed source material includes successful execution, independent controls,

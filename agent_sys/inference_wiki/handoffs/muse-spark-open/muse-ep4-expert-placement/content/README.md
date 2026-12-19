@@ -18,6 +18,8 @@ Use the supplied overlay, actual permutation and test_epperm_ep4.py in the pinne
 
 Run `sh items/command` from this content directory to verify selected projection hashes and arithmetic on CPU.
 
+The archived GPU launcher `items/code/source/run_ep.sh` requires the original staged job scripts and experiment kit. Set `KF2_JOB_DIR`, `KF2_KIT_DIR`, and `KF2_RUNTIME_DIR` to authorized absolute paths, `KF2_UID` and `KF2_RD` to an assigned GPU identifier/render device, and `KF2_END` to the approved allocation deadline. `OWNER_TAG` optionally configures its container name prefix.
+
 ## Result
 
 Bounded server profile measured peer wait 1.39→0.72 ms/step and peer spread 43.9→23.2 µs/layer. These are measured profile targets.

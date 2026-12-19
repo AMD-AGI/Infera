@@ -1,10 +1,11 @@
 #!/bin/bash
 # Runs INSIDE a throwaway container of the 1106 image (no GPU). Builds the fork rocprofiler-sdk + json-tool
-# into /yihou/local/calib_profiler/build (= $LCP/build on the node). Records the image facts the plan needs.
+# into the mounted build directory. Records the image facts the plan needs.
 set -uo pipefail
-SRC=/yihou/local/calib_profiler/${SRC_SUB:?set by step0_build.sh}/projects/rocprofiler-sdk
-B=/yihou/local/calib_profiler/build
-CP=/yihou/runtime/calib_profiler
+LOCAL_DIR=${CALIBPROF_LOCAL_DIR:-/agent-sys-workspace/local/calib_profiler}
+CP=${CALIBPROF_KIT_DIR:-/agent-sys-workspace/runtime/calib_profiler}
+SRC="$LOCAL_DIR/${SRC_SUB:?set to the staged source subdirectory}/projects/rocprofiler-sdk"
+B="$LOCAL_DIR/build"
 mkdir -p "$B"
 echo "=== image facts"
 cat /opt/rocm/.info/version 2>/dev/null; ls -la /opt/rocm/lib/librocprofiler-sdk.so* /opt/rocm/lib/librocprofiler-register.so* 2>&1
@@ -32,7 +33,7 @@ if ! dpkg -s libdw-dev >/dev/null 2>&1 || ! dpkg -s libelf-dev >/dev/null 2>&1; 
 fi
 echo "=== configure"
 cmake -S "$SRC" -B "$B" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=/opt/rocm \
-  -DCMAKE_INSTALL_PREFIX=/yihou/local/calib_profiler/install \
+  -DCMAKE_INSTALL_PREFIX="$LOCAL_DIR/install" \
   -DROCPROFILER_BUILD_TESTS=ON -DROCPROFILER_BUILD_SAMPLES=OFF -DROCPROFILER_BUILD_DOCS=OFF \
   -DROCPROFILER_BUILD_WERROR=OFF -DGPU_TARGETS=gfx950 -DCMAKE_HIP_ARCHITECTURES=gfx950 \
   > "$B/../logs/cmake-configure.log" 2>&1 || { tail -60 "$B/../logs/cmake-configure.log"; echo "FAIL: configure"; exit 4; }

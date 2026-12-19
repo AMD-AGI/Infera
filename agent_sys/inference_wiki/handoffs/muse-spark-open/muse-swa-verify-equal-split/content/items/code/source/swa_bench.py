@@ -22,7 +22,7 @@ import torch
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 p = argparse.ArgumentParser()
-p.add_argument("--output", default="/yihou/runtime/results")
+p.add_argument("--output", default="/agent-sys-workspace/runtime/results")
 p.add_argument("--candidate", default="")
 p.add_argument("--mode", default="check")
 p.add_argument("--bs", default="16,32,64,96,112,128")

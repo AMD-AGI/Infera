@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential test + timing: deployed LRUCachePolicy vs yihou lru_split, fed identical op streams.
+"""Differential test + timing: deployed LRUCachePolicy vs archive lru_split, fed identical op streams.
 
 Modes
   fuzz   : random policy-level op streams (insert / mark_(non_)evictable / on_request_access / on_request_finished /
@@ -39,7 +39,7 @@ ChunkStatus = importlib.import_module("vllm.v1.kv_offload.cpu.policies.base").Ch
 try:
     S = importlib.import_module("vllm.yihou_lru_split")
 except ImportError:
-    S = importlib.import_module("yihou_lru_split")
+    S = importlib.import_module("archive_lru_split")
 Orig = getattr(L, "_YIHOU_ORIG_LRU", L.LRUCachePolicy)
 assert not getattr(Orig, "yihou_lru_split", False), "original class expected"
 Split = S.make_split_class(Orig)

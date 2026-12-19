@@ -119,7 +119,14 @@ upstream license terms, copyright notices and attribution for retained
 material, and include required license and NOTICE files.
 
 Review publication eligibility, licenses, third-party material, private
-paths, host details and credentials. Include exact versions, active
+paths, host details and credentials. Scan the complete public projection,
+including scripts, launch configs, logs, file names and symlink targets.
+Use portable mount destinations, explicit artifact and service variables,
+and non-identifying host aliases. Represent credentials by variable names
+or redacted placeholders. Preserve public attribution, actual technical
+identifiers needed for replay, and repository-relative source locators and
+source checksums; record each projection transformation and recompute the
+published file checksums. Include exact versions, active
 backend evidence, source revision or file digests, measurement units,
 experimental conditions and uncertainty. Label transformed evidence and
 record affected dependencies or omissions. Distinguish native acceptance,

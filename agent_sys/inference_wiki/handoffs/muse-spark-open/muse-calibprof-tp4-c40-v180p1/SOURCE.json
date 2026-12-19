@@ -17,8 +17,8 @@
       "sha256": "42d8dddb994490976dd40774090d928b6684d05c335c433b0dd067f358016fcf",
       "bytes": 5991,
       "public_path": "content/README.md",
-      "published_sha256": "eb301a6b197d6bc55d9883a9706543e3bb1c245bd7f54b8523dc363a38485bc6",
-      "disposition": "redacted/public projection"
+      "published_sha256": "25a0c51fc91ddada011fcc1942510fd1dbd4b899ce5e0ed5533c3171093953d0",
+      "disposition": "redacted/public projection; public hygiene projection"
     },
     {
       "source_path": "content/items/command",
@@ -51,8 +51,8 @@
       "sha256": "a0a59ee2ea7042999e6f27a9c6472e70554cfbf6f99793f920d9e326f59c9207",
       "bytes": 2974,
       "public_path": "content/items/env/environment.md",
-      "published_sha256": "382df35f278945382fdfb34e2cdd4aa9017f5daf2a38aaf3b888c80483c20717",
-      "disposition": "redacted/public projection; normalized trailing blank lines"
+      "published_sha256": "b3199ac7d5894dd16ef8e94119329e51cb2dd1acd7913eafab3d09005f163ee7",
+      "disposition": "redacted/public projection; normalized trailing blank lines; public hygiene projection"
     },
     {
       "source_path": "content/items/kit/RUNPLAN.md",
@@ -103,8 +103,8 @@
       "sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
       "bytes": 5640,
       "public_path": "content/items/kit/analysis/selftest.py",
-      "published_sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
-      "disposition": "unchanged source bytes"
+      "published_sha256": "d6466d95468ebcad33545cc2a3180dd2ef453c6f6afc4cbb394cf284b6bf1833",
+      "disposition": "unchanged source bytes; public hygiene projection"
     },
     {
       "source_path": "content/items/kit/config/calibprof-tp4-c40-v180p1.json",

@@ -1,5 +1,5 @@
 From f1793481cd6753c0d2351bcd1a33210cac510cdc Mon Sep 17 00:00:00 2001
-From: yihou <yihou@amd.com>
+From: Archive contributor <archive-contributor@example.invalid>
 Date: Mon, 23 Nov 2026 11:22:00 +0000
 Subject: [PATCH] [KV Offload] Remove O(n) heap compaction stalls in CPU LRU
  policy
@@ -11,7 +11,7 @@ sorted list for the rest. Eviction order is unchanged; no operation rebuilds
 over all evictable chunks, which removes the multi-second scheduler-thread
 stalls of _maybe_compact_heap / bulk heapify at millions of host chunks.
 
-Signed-off-by: yihou <yihou@amd.com>
+Signed-off-by: Archive contributor <archive-contributor@example.invalid>
 ---
  tests/v1/kv_offload/cpu/policies/test_lru.py | 443 +++++++++++++++++++
  tests/v1/kv_offload/cpu/test_manager.py      |   4 +-

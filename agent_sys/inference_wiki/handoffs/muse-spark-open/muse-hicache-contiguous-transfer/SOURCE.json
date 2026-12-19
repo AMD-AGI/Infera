@@ -6,7 +6,8 @@
       "source_sha256": "e1701c3b0764b83cba6e7903ba4585f66d053989aad2e151563a6a8ba5d04ea3",
       "source_bytes": 8745,
       "public_path": "content/items/code/source/a02_test.py",
-      "public_sha256": "e1701c3b0764b83cba6e7903ba4585f66d053989aad2e151563a6a8ba5d04ea3"
+      "public_sha256": "7479b5865f18f92a1eb0dd691a63075426c5607d64edafb073f6c1cfa811ffc8",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-hicoal-r1/base.diff",

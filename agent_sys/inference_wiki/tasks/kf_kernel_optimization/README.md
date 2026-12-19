@@ -76,4 +76,4 @@ Original Infera Knowledge draft task `kf_kernel_optimization`. [Parent brief](as
 
 [Forge tools and AKLR integration](../../utils/kernel-forge.md) and the [maintained Forge skill](../../../tools/skill/agent-sys-kernel-forge/SKILL.md).
 
-[DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).
+[End-to-end decode kernel optimization](../../workflows/decode-kernel-optimization/README.md).

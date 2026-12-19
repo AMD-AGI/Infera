@@ -9,8 +9,8 @@
   "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201@sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d",
   "sglang": "5d521f0d2a",
   "aiter": "581579ab",
-  "kit": "infera 626535bab dev/yihou/dsv41 yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/1_measure",
-  "desensitized": "2026-12-04: paths -> README Environment variables, hosts -> node A/B, clusters -> cluster A/B, scheduler -> LOGIN_HOST/REMOTE_SH/NODE_EXEC, job id -> <job>, teammate -> role + PROFILER_FORK_URL, guards -> OWNER_TAG (default yihou); 2026-12-06 v3: cluster nickname in round-3 file/dir names, log tags and comments -> cb / cluster B; agent names and internal note paths removed from comments",
+  "kit": "infera 626535bab historical-dsv41-branch yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/1_measure",
+  "desensitized": "2026-12-04: paths -> README Environment variables, hosts -> node A/B, clusters -> cluster A/B, scheduler -> LOGIN_HOST/REMOTE_SH/NODE_EXEC, job id -> <job>, teammate -> role + PROFILER_FORK_URL, guards -> OWNER_TAG (default wiki-artifact); 2026-12-06 v3: cluster nickname in round-3 file/dir names, log tags and comments -> cb / cluster B; agent names and internal note paths removed from comments",
   "status": "kept",
   "publication_scope": "Successful Tool 3 graph-forward and Tool 2 rollup measurements and server controls.",
   "runs": [

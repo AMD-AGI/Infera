@@ -38,4 +38,4 @@ Retain coverage for the original route above the checked limits.
 
 This is a projection of measured outputs. For a new deployment,
 recompute from the baseline's request records, rank-local decode lines
-and captured graph buckets. See the [workflow](../../../../workflows/dsv41-c320-decode-kernels/README.md).
+and captured graph buckets. See the [workflow](../../../../workflows/decode-kernel-optimization/README.md).

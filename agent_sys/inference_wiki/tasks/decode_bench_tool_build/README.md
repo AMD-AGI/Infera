@@ -70,4 +70,4 @@ Original Infera Knowledge draft task `decode_bench_tool_build`. [Parent brief](a
 
 [Forge readiness and the three tool boundaries](../../utils/forge-readiness.md) and [served profiling](../../utils/profiling.md).
 
-[DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).
+[End-to-end decode kernel optimization](../../workflows/decode-kernel-optimization/README.md).

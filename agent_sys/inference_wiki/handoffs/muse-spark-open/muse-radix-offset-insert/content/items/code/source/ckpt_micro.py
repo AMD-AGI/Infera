@@ -29,7 +29,7 @@ from array import array
 import torch
 
 p = argparse.ArgumentParser()
-p.add_argument("--output", default="/yihou/runtime/results")
+p.add_argument("--output", default="/agent-sys-workspace/runtime/results")
 p.add_argument("--candidate", default="")
 p.add_argument("--new", type=int, default=6480)  # multiples of the page keep each page on one KV page
 p.add_argument("--out", type=int, default=512)
@@ -38,7 +38,7 @@ p.add_argument("--target", type=int, default=475000)
 p.add_argument("--reps", type=int, default=5)
 a = p.parse_args()
 os.makedirs(a.output, exist_ok=True)
-sys.path.insert(0, "/yihou/effective")  # sglang/test fixtures live in the effective tree
+sys.path.insert(0, "/agent-sys-workspace/effective")  # sglang/test fixtures live in the effective tree
 
 from sglang.srt.mem_cache.base_prefix_cache import InsertParams  # noqa: E402
 from sglang.srt.mem_cache.cache_init_params import CacheInitParams  # noqa: E402

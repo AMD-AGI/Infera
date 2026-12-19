@@ -107,7 +107,7 @@ Into `$AGENT_SYS_OUTPUT_CALIBPROF_SERVER_PROFILE`:
 
 ## Do not
 
-- Delete anything outside a `yihou` directory; no recursive delete with a variable target.
+- Delete anything outside the task-owned artifact directory. Honor the site-specific deletion guard and resolve the absolute target before cleanup.
 - Touch containers, GPUs or files of other users/sessions; GPUs 0-3 belong to the server, the smoke GPU must
   be idle.
 - Use this run for a throughput score (the profiler is loaded; overhead is not measured).

@@ -2,12 +2,13 @@
 
 **Tags** `scope:di` `goal:max-tput` `kind:prompt` `stage:all` `method:intake` `method:benchmark` `method:observability`
 
-Fill in the fields before an expensive run. The supervisor updates this file when the user changes the serving objective or a decision changes the next experiment.
+Fill in the fields before an expensive run. Keep project-specific agreements outside the managed Wiki operating-rules block when using the initialization helper. Mark unknown measurements as pending and keep credentials in the authorized runtime rather than this task book. The supervisor updates this file when the user changes the serving objective or a decision changes the next experiment.
 
 ## Goal and acceptance
 
 | Field | Agreement |
 | --- | --- |
+| Task and workspace | Stable task ID, selected Workflow or task, absolute approved workspace and mission path, active o11y fleet if present |
 | Model and serving stack | Model ID, weight revision, precision, engine, router, transport, image digest and commits |
 | Workload | Trace or generator revision, tool-turn behavior, request distribution, seed and pacing |
 | Objective | Metric, direction, unit, exact numerator/denominator, concurrency or offered-load policy |
@@ -23,9 +24,9 @@ Fill in the fields before an expensive run. The supervisor updates this file whe
 
 1. Prefer Docker for deployment, tuning and benchmarking. Use Serena and the appropriate language server on the pinned implementation. Read this mission every 20 minutes and after resuming. Work and write artifacts in English, and report to the user in Chinese by default unless they request another language.
 2. Enable maximum reasoning effort where supported and ultracode within the agreed budget. Record the active settings and tell the user if either is unavailable or disabled, along with the risk to exploration depth and independent verification.
-3. The supervisor owns the plan, decision log and communication. Teammates own assigned runs, code analysis, profiles or Forge campaigns. Record each assignment, owned paths and resource allocation. Carry the agreed private Knowledge policy into every teammate's mission and launch environment.
-4. Keep the o11y ledger current. Cheap correctness tests, fake-input or in-process experiments screen hypotheses. Repeat end-to-end measurement with the profiler off before updating the best score.
-5. Pack through the Agent System packup skills. Link exact evidence, validator verdicts, gaps and reproduction instructions. Store caches, logs and artifacts in approved workspace directories. At each round boundary remove only task-owned, approved artifacts whose normalized absolute paths contain `yihou`.
+3. The supervisor owns the plan, decision log and communication. Teammates own assigned runs, code analysis, profiles or Forge campaigns. Record each assignment, owned paths and resource allocation. Use the Wiki first. When the project or main session disables private Knowledge, omit all private configuration, direct clone reads, lookup, synchronization, imported private skills and backup. Carry the agreed private Knowledge policy into every teammate's mission and launch environment.
+4. When o11y is active, make this exact absolute mission path the trigger task book, re-read it for every kick and packup reminder, and keep the fleet ledger current using the writer tools. Record the hypothesis and configuration at run start, outcome and evidence at run end, and updates to the plan, best, incidents, campaigns and machine ownership. Otherwise perform the same 20-minute check-in manually. Use cheap correctness tests, shape-matched fake input and in-process experiments to screen hypotheses. After a routine serving change, run one curl completion and one known-answer needle. Apply the strict native-acceptance and quality suite at the agreed milestones and final handoff. Repeat end-to-end measurement with the profiler off before updating the best score. When graph capture or compilation is slow, observe logs, GPU activity and build directory changes within the agreed startup deadline.
+5. Use `experiment-result-packup` for reproducible experiments, `agent-sys-handoff-packup` for validated handoffs and `agent-sys-task-from-history` for reusable task definitions. Link exact evidence, validator verdicts, gaps and reproduction instructions. Store caches, logs and artifacts in approved workspace directories. At each round boundary remove only disposable, task-owned artifacts inside the resolved approved artifact root. Honor any stricter project-specific path guard and deletion approval rules.
 
 ## Serving validation
 

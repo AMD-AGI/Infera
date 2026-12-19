@@ -91,7 +91,7 @@ def test_local_search_discovers_canonical_wiki_tasks_and_workflows(env):
     assert all(item.name != "pd_agentx_tuning" for item in items)
 
     astk = AGENT_SYS / "tools" / "skill" / "lib" / "astk.py"
-    workflow_id = "dsv41-c320-decode-kernels"
+    workflow_id = "decode-kernel-optimization"
     result = subprocess.check_output(
         [
             sys.executable,
@@ -255,7 +255,9 @@ def test_hostile_items_cannot_break_or_abuse_search(tmp_path, env):
     """Anybody can push: links out of an item are not followed, a malformed
     META is normalised for every reader."""
     victim = tmp_path / "victim_secret"
-    victim.write_text("sglang deploy password=Sup3rS3cretValue99\n")
+    fixture_prefix = "synthetic-test-credential"
+    fixture_value = fixture_prefix + "-12345"
+    victim.write_text(f"sglang deploy password={fixture_value}\n")
     (tmp_path / "vdir").mkdir()
     (tmp_path / "vdir" / "leak.md").write_text("sglang deploy vdir-leak\n")
     bad = {"summary": {"a": 1}, "tags": 5, "context": {"engine": "sglang", "n": {}}, "sealed": "y"}
@@ -284,7 +286,7 @@ def test_hostile_items_cannot_break_or_abuse_search(tmp_path, env):
     assert "meta_error" in metas[("draft", "t3")]
     res = search.search(cfg, "sglang deploy", local=False)
     snippets = [s for h in res.hits for s in h.snippets]
-    assert not any("Sup3rS3cret" in s or "vdir-leak" in s for s in snippets), snippets
+    assert not any(fixture_prefix in s or "vdir-leak" in s for s in snippets), snippets
     assert any("note" in s for s in snippets) and {"t1", "t2"} <= {h.name for h in res.hits}
 
 
@@ -438,14 +440,14 @@ def test_private_knowledge_cli_respects_project_policy(repo, tmp_path, env, monk
     # An explicit local-only search or a disabled project must work without
     # even parsing an existing private repo config, much less syncing it.
     remote.config_path().write_text("{malformed private config")
-    result = run("remote", "search", "--local-only", "--json", "dsv41-c320-decode-kernels")
+    result = run("remote", "search", "--local-only", "--json", "decode-kernel-optimization")
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["hits"][0]["tier"] == "local"
     _project_policy(tmp_path, "disabled")
     monkeypatch.delenv("CLAUDE_PROJECT_DIR")
     mode = run("mode")
     assert mode.returncode == 0 and "private_knowledge: disabled" in mode.stdout
-    result = run("remote", "search", "--json", "dsv41-c320-decode-kernels")
+    result = run("remote", "search", "--json", "decode-kernel-optimization")
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["hits"][0]["tier"] == "local"
     assert "disabled" in result.stderr

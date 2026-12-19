@@ -22,13 +22,13 @@ from array import array
 import torch
 
 p = argparse.ArgumentParser()
-p.add_argument("--output", default="/yihou/runtime/results")
+p.add_argument("--output", default="/agent-sys-workspace/runtime/results")
 p.add_argument("--candidate", default="")
 p.add_argument("--ops", type=int, default=600)
 p.add_argument("--label", default="run")
 a = p.parse_args()
 os.makedirs(a.output, exist_ok=True)
-sys.path.insert(0, "/yihou/effective")
+sys.path.insert(0, "/agent-sys-workspace/effective")
 
 from sglang.srt.mem_cache.base_prefix_cache import EvictParams, InsertParams  # noqa: E402
 from sglang.srt.mem_cache.cache_init_params import CacheInitParams  # noqa: E402

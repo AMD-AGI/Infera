@@ -16,6 +16,8 @@ Use a measured control and candidate at the specified input and serving environm
 
 Apply the exact source patch for the target attention builder. Reproduce using the included pair configs and original session script on a compatible allocation, with the same host-tier budget.
 
+The archived session script `items/code/source/prval_session.sh` requires the original staged shared kit, an authorized task-owned local root, and a prepared model source. Set `PRVAL_SHARED_ROOT`, `PRVAL_LOCAL_ROOT`, `PRVAL_MODEL_DIR` (unless the prepared local model marker is present), and the allocation deadline argument; set `OWNER_TAG` for local marker/container names. Original runtime feature flags retain their measured names. Additional historical external assets referenced by this script need to be supplied by the operator.
+
 Run `sh items/command` from this content directory to verify selected projection hashes and arithmetic on CPU.
 
 ## Result

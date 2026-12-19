@@ -5,10 +5,11 @@ import importlib.util
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 FLOW = Path(__file__).resolve().parents[1]
 WIKI = FLOW.parents[1]
-ARCHIVE = WIKI / "handoffs/dsv41-c320-workset-parity/content/items/text.json"
+ARCHIVE = WIKI / "handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/content/items/text.json"
 MODULE = FLOW / "assets/check_recomputed_parity.validator/check.py"
 SPEC = importlib.util.spec_from_file_location("parity", MODULE)
 assert SPEC is not None and SPEC.loader is not None
@@ -20,12 +21,21 @@ class WorksetParityTests(unittest.TestCase):
     def setUp(self):
         self.archive = json.loads(ARCHIVE.read_text())
         self.evidence = self.archive.pop("evidence")
+        self.archive.pop("publication_scope", None)
 
     def test_archived_scope_is_only_b40(self):
+        PARITY.validate(ARCHIVE.parents[1])
         result = PARITY.evaluate(self.evidence)
         self.assertEqual(result, self.archive)
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["forge_scope"]["bins"], {"M": [40]})
+
+    def test_validator_rejects_altered_computed_scope(self):
+        record = json.loads(ARCHIVE.read_text())
+        record["forge_scope"]["bins"]["M"].append(32)
+        with mock.patch.object(PARITY, "read", return_value=record):
+            with self.assertRaisesRegex(ValueError, "parity receipt differs"):
+                PARITY.validate(ARCHIVE.parents[1])
 
     def test_controls_reject_unmatched_tools_and_shapes(self):
         def change_bucket(record):

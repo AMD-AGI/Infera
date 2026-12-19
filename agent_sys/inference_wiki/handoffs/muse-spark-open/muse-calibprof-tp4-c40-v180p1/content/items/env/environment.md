@@ -2,7 +2,7 @@
 
 | what | value |
 |---|---|
-| node | historical cluster-m2m-historical node, historical cluster `amd-spur`, agentx historical job (pool grant, stop_by 13:46Z) |
+| node | historical cluster-historical-a node, historical cluster `cluster-historical-b`, agentx historical job (pool grant, stop_by 13:46Z) |
 | GPUs | MI355X x8 (gfx950); server on 0-3, smoke on GPU 7 |
 | time | build finished 07:37Z; smoke 07:39Z; server up 07:46:42Z; window 08:00:3xZ; finalized 08:01Z; stopped 08:03:51Z |
 | server image | `lmsysorg/sglang-rocm:muse-spark-open-mi355-1106@sha256:d231181df079a5b271a0459d024492c84a36caf8cb26ee019abad29e17eea4d2` |

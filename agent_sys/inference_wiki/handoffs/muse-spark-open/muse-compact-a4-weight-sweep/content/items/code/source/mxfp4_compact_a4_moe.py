@@ -266,7 +266,7 @@ def _compact_a4_experts_incumbent(x, ids, w13, w2, s13, s2, *, local_start):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# yihou gemm-a4g: several 16-row blocks of one expert per weight sweep (SIKL flydsl-kernel-optimization moe/INDEX.md,
+# archive gemm-a4g: several 16-row blocks of one expert per weight sweep (SIKL flydsl-kernel-optimization moe/INDEX.md,
 # "m 64-4096 with 33 local experts: several row tiles of one expert per weight sweep"). Default off: with
 # SGLANG_YIHOU_GEMM_A4G unset, compact_a4_experts is the incumbent function above, unchanged.
 # The routing / sort (16-row blocks, token order per expert) is the incumbent's; a group map built in the same
@@ -508,5 +508,5 @@ def compact_a4_experts(x, ids, w13, w2, s13, s2, *, local_start):
         return _compact_a4_experts_incumbent(x, ids, w13, w2, s13, s2, local_start=local_start)
     if m not in _a4g_logged:
         _a4g_logged.add(m)
-        _log.info("yihou gemm-a4g compact A4: rows=%d cfg=%s", m, a4g_config(m))
+        _log.info("archive gemm-a4g compact A4: rows=%d cfg=%s", m, a4g_config(m))
     return compact_a4_experts_grouped(x, ids, w13, w2, s13, s2, local_start=local_start)

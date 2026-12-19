@@ -6,14 +6,16 @@
       "source_sha256": "65ed7508bf39b66e74ad688d036c109af4f0540ced1da4b4fc9310fd5e97fcb5",
       "source_bytes": 18715,
       "public_path": "content/items/code/source/mxfp4_compact_a4_moe.py",
-      "public_sha256": "65ed7508bf39b66e74ad688d036c109af4f0540ced1da4b4fc9310fd5e97fcb5"
+      "public_sha256": "7a0ab53351d29bbd7b68dde742a3b67b5364f4444c38a58effbe0ccd2969e2af",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-a4g-r1/base.diff",
       "source_sha256": "31dceeb2315064e1b2a20cbd4ac63e91438f36bbd364a1fe513f84ecc93282d0",
       "source_bytes": 10619,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "31dceeb2315064e1b2a20cbd4ac63e91438f36bbd364a1fe513f84ecc93282d0"
+      "public_sha256": "af8a1fef78cba6fc10104bf59b6741d0dab778873754f6be14cdc94b4bceb720",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-a4g-r1/launch.json",

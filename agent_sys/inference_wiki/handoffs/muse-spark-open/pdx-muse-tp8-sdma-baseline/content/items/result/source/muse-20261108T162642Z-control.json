@@ -1,7 +1,7 @@
 {
   "started_utc": "2026-11-08T16:26:42.280255+00:00",
   "request": {
-    "output_dir": "/yihou/runtime/profiles/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces",
+    "output_dir": "/agent-sys-workspace/runtime/profiles/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces",
     "num_steps": 60,
     "activities": [
       "CPU",

@@ -1100,7 +1100,7 @@
     "workset": {
       "bin_gaps": {
         "M": "The paired capture qualifies graph bucket 40. Other M buckets have no paired calibrated measurement.",
-        "S": "no served profile in running 1-20 (the calibrated window ran at bs 36-38/rank); tool2 (balanced routing) and tool3 (model router on random ids) disagree on MoE at B8, 11.05 vs 7.94 ms (HOT_OPS.md sec. 6), so served bin-S MoE cost is a range 7.9-11.1 ms until a bin-S served profile is taken"
+        "S": "A paired served profile remains required for these buckets."
       },
       "comparisons": [
         {

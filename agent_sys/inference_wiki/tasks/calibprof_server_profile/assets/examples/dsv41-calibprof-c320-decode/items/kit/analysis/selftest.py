@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """CPU-only self-test of calib_table.py and smoke/validate_probe.py on synthetic json-tool documents.
-Usage: [OWNER_TAG=<tag>] python3 selftest.py <scratch dir with a path component equal to OWNER_TAG (default yihou)>
+Usage: [OWNER_TAG=<tag>] python3 selftest.py <scratch dir with a path component equal to OWNER_TAG (default wiki-artifact)>
 """
 import json
 import os
@@ -34,7 +34,7 @@ def api(corr, op, s, e):
 
 def main():
     out = Path(sys.argv[1]).resolve()
-    owner = os.environ.get("OWNER_TAG", "yihou")
+    owner = os.environ.get("OWNER_TAG", "wiki-artifact")
     assert owner in out.parts, f"scratch dir must have a path component {owner!r} (OWNER_TAG)"
     out.mkdir(parents=True, exist_ok=True)
     symbols = {1: "_expert_a4", 2: "muse_verify_fly_full", 3: "muse_verify_fly_swa", 4: "Cijk_Alik_Bljk_MT192x224x64",

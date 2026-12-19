@@ -103,8 +103,8 @@ _REFERENCE = re.compile(r"[$(\[<{]|REDACTED")
 
 
 def _is_reference(m):
-    """Judged on the VALUE only (after group 1), so `curl $URL -u bob:pw` is
-    still a literal password even though the command line holds a `$`."""
+    """Judge the credential value after group 1. A URL variable in the same
+    command does not make a literal credential a variable reference."""
     if m.group(0).startswith("-----BEGIN"):
         return False
     value = m.group(0)[m.end(1) - m.start(0) :] if m.re.groups else m.group(0)

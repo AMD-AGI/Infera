@@ -24,7 +24,7 @@ in-process tool types, MTP, workset validation, serving and AKLR integration.
 
 ## Worked workflow
 
-The [DeepSeek-V4.1 Flash C320 decode-kernel workflow](../workflows/dsv41-c320-decode-kernels/README.md)
+The [End-to-end decode kernel optimization](../workflows/decode-kernel-optimization/README.md)
 links native phases for the two profiling arms, independent in-process boundaries,
 live workset cases, Forge evaluation, serving reintegration and AKLR.
 Read the recorded qualification scope and remaining evidence gaps before

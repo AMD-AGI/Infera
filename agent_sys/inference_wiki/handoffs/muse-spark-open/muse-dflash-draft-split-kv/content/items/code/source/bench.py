@@ -20,7 +20,7 @@ import traceback
 import torch
 
 p = argparse.ArgumentParser()
-p.add_argument("--output", default="/yihou/runtime/results")
+p.add_argument("--output", default="/agent-sys-workspace/runtime/results")
 p.add_argument("--candidate", default="")
 p.add_argument("--bs", default="1,8,16,32,64,96,111,128")
 p.add_argument("--arms", default="prod,split16,gqa4,gqa8,gqa16")

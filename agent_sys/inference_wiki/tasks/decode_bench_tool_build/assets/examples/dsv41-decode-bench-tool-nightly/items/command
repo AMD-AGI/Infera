@@ -4,14 +4,14 @@
 # create_container.sh, run_grid_t3.sh); the 2026-12-02 run used the same scripts on node A with WORK=${NODE_SCRATCH}/dsv41_decode_kf.
 # This file was ASSEMBLED, NOT RUN as a whole (each step ran on 2026-12-02 through the kit scripts it calls).
 # Needs: MODEL_DIR (DeepSeek-V4.1-Flash weights), IMAGE (lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201, pulled),
-# WORK (an empty dir you own), GPUS (default 0,1,2,3), OWNER_TAG (default yihou; container prefix ${OWNER_TAG}-dsv41-*, docker
+# WORK (an empty dir you own), GPUS (default 0,1,2,3), OWNER_TAG (default wiki-artifact; container prefix ${OWNER_TAG}-dsv41-*, docker
 # label owner=${OWNER_TAG}; the kit guards also require WORK and its cache dir paths to contain the string ${OWNER_TAG}).
-# Expected: $WORK/work/iterations/t3r_b32_l128k/result_yihou.json with graph_execution_counts target == draft == verify_iterations
+# Expected: $WORK/work/iterations/t3r_b32_l128k/result_<SOURCE_SUFFIX>.json with graph_execution_counts target == draft == verify_iterations
 # (72) and realized_accept_length 3.5694; step p50 of unprofiled iterations ~33.3 ms (2026-12-02 value; same-node noise not measured).
 # Deletes nothing. Cold JIT + graph capture can take > 20 min: run detached (setsid nohup ... > log 2>&1 &).
 set -euo pipefail
 : "${MODEL_DIR:?}" "${IMAGE:?}" "${WORK:?}"
-export OWNER_TAG=${OWNER_TAG:-yihou}
+export OWNER_TAG=${OWNER_TAG:-wiki-artifact}
 case "$WORK" in *"$OWNER_TAG"*) ;; *) echo "WORK must contain OWNER_TAG=$OWNER_TAG (kit path guard)" >&2; exit 2;; esac
 HERE=$(cd "$(dirname "$0")" && pwd)
 M=$HERE/codes/dsv41_decode_bench_tool_nightly.packup_20261204/scripts
@@ -37,7 +37,7 @@ mkdir -p "$WORK_DIR" "$CACHE_DIR"
 GPUS=${GPUS:-0,1,2,3} bash "$KIT_DIR/sglang_inproc/tool3_spec_step/scripts/create_container.sh"
 # 4) one point (B per rank 32 -> global 128; L 131072), tag r -> iteration t3r_b32_l128k
 bash "$M/measure_scripts/run_grid_t3.sh" "32" "131072" r
-# 5) step table (CPU): step ms p50 from steps_yihou.jsonl excluding iterations 1-3 and the profiled 38-46 (the headline
+# 5) step table (CPU): step ms p50 from steps_<SOURCE_SUFFIX>.jsonl excluding iterations 1-3 and the profiled 38-46 (the headline
 #    metric; regen/step_table.py is a 2026-12-04 reconstruction, the original generator was not saved), then the GPU
 #    kernel-family table over the 5 profiled iterations.
 python3 -I -B "$HERE/codes/regen/step_table.py" "$WORK_DIR/iterations/t3r_b32_l128k"

@@ -33,7 +33,13 @@ Check `$ASTK mode` and the main-session instructions for the effective
 private Knowledge policy. A private opt-out prohibits private lookup and
 execution of private-sourced packages; use the Wiki or existing local
 authorized package instead. Propagate the restriction to each leaf and
-closure prompt before dispatch. For a main-session opt-out, prefix every
+closure prompt before dispatch. For the Wiki serving optimization or end-to-end
+decode kernel optimization Workflow, ensure the workspace initialization from
+the main `infera-agent-sys` skill and the package prerequisites has been
+completed before running any leaf. Read the resulting `CLAUDE.md`, fill and
+read `mission.md`, supply its absolute path to packages accepting
+`mission_file`, and carry the relevant requirements and mission path into
+each leaf and closure prompt. For a main-session opt-out, prefix every
 subsequent ASTK command with `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`
 in its fresh shell. Policy details are in `$DOCS/knowledge_repo.md`.
 

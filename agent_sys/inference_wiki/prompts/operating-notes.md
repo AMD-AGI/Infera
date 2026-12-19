@@ -32,8 +32,8 @@ capacity. Set per-tool cache and temp paths inside that directory. After a
 round, retain the manifest, reproduction material and compact evidence, then
 remove only disposable artifacts whose normalized targets are within your
 authorized artifact root and satisfy the site's deletion policy. Where the
-policy requires the literal `yihou` substring, apply the check to every resolved
-target. Record the retained artifacts and reclaimed space. Preserve originals
+project policy requires a particular path substring or explicit approval, apply
+that guard to every resolved target. Record the retained artifacts and reclaimed space. Preserve originals
 used by a handoff and other workloads' data.
 
 ## Review a handoff before publication

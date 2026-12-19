@@ -82,7 +82,7 @@ instructions using the parameterized locations. Validate the catalog and inspect
 When a reusable experiment packup is requested, follow the public
 [Inference Wiki](../../../../inference_wiki/README.md) and the
 [agent-sys-handoff-packup skill](../../../../tools/skill/agent-sys-handoff-packup/SKILL.md).
-The [C320 decode-kernel Workflow](../../../../inference_wiki/workflows/dsv41-c320-decode-kernels/README.md)
+The [End-to-end decode kernel optimization](../../../../inference_wiki/workflows/decode-kernel-optimization/README.md)
 shows workset extraction, operator qualification and serving reintegration;
 preserve the measurement and validation scope of each Handoff. Consult
 supplementary private evidence only when the project and main session

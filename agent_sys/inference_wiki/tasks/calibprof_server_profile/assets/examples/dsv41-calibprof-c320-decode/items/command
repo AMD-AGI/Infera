@@ -21,7 +21,7 @@
 set -euo pipefail
 : "${KIT:?absolute path of items/kit}" "${OUT:?local output dir}" "${JOB:?scheduler job id}" "${NT:?node tag <= 6 chars}"
 : "${NFS_ROOT:?your NFS dir}" "${NODE_SCRATCH:?your node-local dir}" "${REMOTE:?login-node runner}" "${FORK_URL:?fork git URL}"
-OWNER_TAG=${OWNER_TAG:-yihou}
+OWNER_TAG=${OWNER_TAG:-wiki-artifact}
 case "$NODE_SCRATCH" in *"$OWNER_TAG"*) ;; *) echo "NODE_SCRATCH must contain OWNER_TAG" >&2; exit 2 ;; esac
 NFSKIT=$NFS_ROOT/dsv41_decode_kf/calib_profiler          # = node/env.sh CP
 LCP=$NODE_SCRATCH/dsv41_decode_kf/calib_profiler          # = node/env.sh LCP

@@ -65,9 +65,9 @@ Task/Workflow 的 Examples and handoffs 直接触达 101 个标准 Handoff，Gra
 
 ## Workflow
 
-### W01 [dsv41-c320-decode-kernels](../workflows/dsv41-c320-decode-kernels/README.md)
+### W01 [decode-kernel-optimization](../workflows/decode-kernel-optimization/README.md)
 
-DeepSeek-V4.1-Flash C320 decode-kernel workflow
+End-to-end Decode Kernel Optimization
 
 共 9 个原生编排步骤，复用 10 个不同 Task。Handoff 范本 [H001](../handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md) [H002](../handoffs/deepseek-v4-1-flash/dsv41-c320-baseline/README.md) [H003](../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md) [H004](../handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/README.md) [H005](../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md) [H006](../handoffs/deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md) [H007](../handoffs/deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) [H008](../handoffs/deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md)。
 

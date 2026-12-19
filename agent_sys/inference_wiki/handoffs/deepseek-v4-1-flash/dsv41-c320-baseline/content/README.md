@@ -32,4 +32,4 @@ before using a same-node candidate A/B to decide promotion.
 The extract supports planning and inspection. Recollect the authorized
 client timeline, rank-local D decode log, resolved launch and repeat
 artifacts to run the live baseline leaf on a new deployment. See the
-[workflow](../../../../workflows/dsv41-c320-decode-kernels/README.md).
+[workflow](../../../../workflows/decode-kernel-optimization/README.md).

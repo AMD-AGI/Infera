@@ -99,7 +99,7 @@ For load-shape work additionally return per-rank running bins and support,
 graph policy, measured or derived operator rows, context/ISL/OSL
 distributions and shape coverage. Keep client request counts, log-line
 samples, time integrals, and GPU kernel observations as separate populations.
-The C320 workflow uses its native `decode_load_shapes` output contract for
+The decode kernel optimization workflow uses its native `decode_load_shapes` output contract for
 these results. Source, graph policy and unsupported requests must remain
 explicit.
 
@@ -143,4 +143,4 @@ completed runs with pinned comparison contexts.
 [portable trace analyzer](../../utils/trace_analysis.py),
 [retained-summary replay](../../utils/replay_diagnostics.py),
 [analysis-toolkit provenance](../../handoffs/glm-5-2/analysis-toolkit/README.md),
-and [C320 workflow](../../workflows/dsv41-c320-decode-kernels/README.md).
+and [decode kernel optimization workflow](../../workflows/decode-kernel-optimization/README.md).

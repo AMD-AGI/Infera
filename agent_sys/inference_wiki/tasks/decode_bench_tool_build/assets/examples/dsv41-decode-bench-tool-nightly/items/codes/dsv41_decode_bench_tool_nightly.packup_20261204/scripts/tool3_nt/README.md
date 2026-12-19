@@ -10,7 +10,7 @@ on every TP rank in the Scheduler's construction order and spawns its own ranks.
 Feature-by-feature mapping to the GLM-5.2 tool: `PARITY_tool3.md`. GPU evidence: `VALIDATION_tool3.md`.
 
 ```
-bench/      the engine (profile_decode.py, batch_state.py, topology.py, isl_spec.py, profiling_yihou.py,
+bench/      the engine (profile_decode.py, batch_state.py, topology.py, isl_spec.py, profiling_<SOURCE_SUFFIX>.py,
             compare_server.py, check_compare_paths.py)
 scripts/    runners and gates (create_container, sync_kit, run_decode, run_profile, sweeps/, verify_point,
             collect_sweep, arg_check, graph_visibility_probe, equivalence_smoke, server_reference, server_tpot)
@@ -53,14 +53,14 @@ CUDA-graph capture and JIT print little for minutes; a silent run is not a hung 
 ~4 min here with a warm JIT cache).
 ## Outputs (`$WORK_DIR/iterations/<name>/`)
 ```
-result_yihou.json          aggregated result (rank 0)          rank_{0..3}_yihou.json   per-rank summary
-steps_yihou.jsonl          per-iteration trace (rank 0)        steps_rank_N_yihou.jsonl per-rank traces
-config_yihou.json          resolved bench args + server CLI (redacted) + simulated-acceptance env
+result_<SOURCE_SUFFIX>.json          aggregated result (rank 0)          rank_{0..3}_<SOURCE_SUFFIX>.json   per-rank summary
+steps_<SOURCE_SUFFIX>.jsonl          per-iteration trace (rank 0)        steps_rank_N_<SOURCE_SUFFIX>.jsonl per-rank traces
+config_<SOURCE_SUFFIX>.json          resolved bench args + server CLI (redacted) + simulated-acceptance env
 command.txt git_head.txt code.diff code_hashes.sha256 bench_snapshot/ container-inspect.json (redacted)
 command.json env.json versions.json kit_hashes.sha256  (common/provenance.py, redacted)
 launch_started.json (before launch)  launch_status.json (exit code + wall s)  runtime.log console.log
-profile/                   only with --profile: *.trace.json.gz, top_ops_rank_N_yihou.{json,txt},
-                           device_timer_rank_N_yihou.json, profile_meta_yihou.json
+profile/                   only with --profile: *.trace.json.gz, top_ops_rank_N_<SOURCE_SUFFIX>.{json,txt},
+                           device_timer_rank_N_<SOURCE_SUFFIX>.json, profile_meta_<SOURCE_SUFFIX>.json
 ```
 
 Key fields: `effective_token_latency_ms_per_user` (TPOT), `output_tokens_per_second(_per_gpu)`,

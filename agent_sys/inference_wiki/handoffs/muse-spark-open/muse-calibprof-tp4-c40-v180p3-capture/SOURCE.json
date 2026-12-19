@@ -47,8 +47,8 @@
       "sha256": "1ed5701716419c7f3a23a1a8c870771f19e59d1f23af45570a915fedca31ffed",
       "bytes": 3243,
       "public_path": "content/items/env/environment.md",
-      "published_sha256": "af0d895714b4beb35189ebf7f81e4afb226c35a49dbdc6b7221d75d1f5808da9",
-      "disposition": "site-redacted source projection"
+      "published_sha256": "b07120c5821689187b191657cfade6aee87f2358553914352ac1ddebc680c6ac",
+      "disposition": "site-redacted source projection; public hygiene projection"
     },
     {
       "source_path": "content/items/kit/RUNPLAN.md",
@@ -99,8 +99,8 @@
       "sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
       "bytes": 5640,
       "public_path": "content/items/kit/analysis/selftest.py",
-      "published_sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
-      "disposition": "source bytes"
+      "published_sha256": "d6466d95468ebcad33545cc2a3180dd2ef453c6f6afc4cbb394cf284b6bf1833",
+      "disposition": "source bytes; public hygiene projection"
     },
     {
       "source_path": "content/items/kit/config/calibprof-tp4-c40-v180p1.json",
@@ -207,8 +207,8 @@
       "sha256": "9c462279fc25117d51a13d3c37f3b61f9b119435910f9db387cc50b906aac36c",
       "bytes": 4561,
       "public_path": "content/items/result/driver.log",
-      "published_sha256": "5f9de1c840dcc38350719c957b1d4b1b3d6258b7ea69c5ad89701ea53ea1b6c9",
-      "disposition": "site-redacted source projection"
+      "published_sha256": "a3fcd2259f78bf796f5a1434b255b036d45408c7c73d94d596af9dd058d88f4f",
+      "disposition": "site-redacted source projection; public hygiene projection"
     },
     {
       "source_path": "content/items/result/smoke/native.log",

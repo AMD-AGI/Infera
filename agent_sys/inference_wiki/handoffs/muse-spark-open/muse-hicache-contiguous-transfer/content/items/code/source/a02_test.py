@@ -29,7 +29,7 @@ import numpy as np
 import torch
 
 p = argparse.ArgumentParser()
-p.add_argument("--output", default="/yihou/runtime/results")
+p.add_argument("--output", default="/agent-sys-workspace/runtime/results")
 p.add_argument("--candidate", default="")
 p.add_argument("--label", default="run")
 p.add_argument("--flags", default="0,1")

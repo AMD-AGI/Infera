@@ -55,14 +55,16 @@
       "source_sha256": "127f3efcdcd90808a10dfeb1392ca5a72e7920a98885d526807a8dc30e38f820",
       "source_bytes": 1049882,
       "public_path": "content/items/result/source/muse-20261108T160049Z-control.json",
-      "public_sha256": "127f3efcdcd90808a10dfeb1392ca5a72e7920a98885d526807a8dc30e38f820"
+      "public_sha256": "9f1583ff087eca9834957d9e049693b6ed8346c42b7d8e5de86bbf0c0af5ef0f",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-control/muse-20261108T162642Z-control.json",
       "source_sha256": "b166d827953ceec2bdd354c6e4a3909a56e170a637677d83c8cd77da0a4d6fca",
       "source_bytes": 1050363,
       "public_path": "content/items/result/source/muse-20261108T162642Z-control.json",
-      "public_sha256": "b166d827953ceec2bdd354c6e4a3909a56e170a637677d83c8cd77da0a4d6fca"
+      "public_sha256": "0588c3c9c00e73366faef62f4f624703f2ebf7a91f7486746454da2332de139d",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-0-EP-0.trace.json.gz",

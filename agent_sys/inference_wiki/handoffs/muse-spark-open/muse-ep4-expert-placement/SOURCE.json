@@ -6,7 +6,8 @@
       "source_sha256": "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4",
       "source_bytes": 93528,
       "public_path": "content/items/code/source/model.py",
-      "public_sha256": "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4"
+      "public_sha256": "cde3908dacb121fcbd64c95d885db0b046e4469c71c772c2f8d26f94defdb69d",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/model.py.1106",
@@ -20,7 +21,8 @@
       "source_sha256": "f0bb088cace9f7abf238acfb3dff199b28c8459225b900400dd07088d431a121",
       "source_bytes": 5074,
       "public_path": "content/items/code/source/vs_1106.diff",
-      "public_sha256": "f0bb088cace9f7abf238acfb3dff199b28c8459225b900400dd07088d431a121"
+      "public_sha256": "27a397afb9b4ab6a8df9dd724163ea1581a0bbfb6723203b8f498e980d9823a4",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/identity_perm_ep4.json",
@@ -48,7 +50,8 @@
       "source_sha256": "b296457b99fc6209a7d323285a41f33d794fab7877dfa6e1f786d0dc656efc58",
       "source_bytes": 2326,
       "public_path": "content/items/code/source/run_ep.sh",
-      "public_sha256": "4e2fcbbd577fa134090389cead6edd40d62f4a3828174baa1728035663c99996"
+      "public_sha256": "2cd9663492b848bb7ac4a6be94e8da17aa97a5deba1b791458b2ed9f103b4b90",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/README.md",

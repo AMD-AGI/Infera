@@ -54,6 +54,6 @@ Its source table can be regenerated on CPU. The raw GPU capture and its
 runtime are distinct prerequisites. The
 [C320 load and workset shapes Handoff](../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md)
 preserves separately derived occupancy and context measurements. The
-[C320 workflow's analysis and decisions](../workflows/dsv41-c320-decode-kernels/README.md#analysis-and-decisions)
+[Decode kernel optimization workflow's analysis and decisions](../workflows/decode-kernel-optimization/README.md#analysis-and-decisions)
 describe why shape coverage needs its own gate alongside timing and
 graph attribution.

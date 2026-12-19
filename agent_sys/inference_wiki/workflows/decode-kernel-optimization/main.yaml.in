@@ -1,7 +1,7 @@
 # The run's entry: a non-leaf whose work is its subgraph.
 module: task
 name: main
-description: Reduce decode TPOT on the medium-concurrency DeepSeek-V4.1-Flash SGLang PD deployment.
+description: End-to-end decode kernel optimization from serving evidence to validated integration.
 handoffs:
 - inproc_tool_kit
 - agentx_e2e_baseline
@@ -14,7 +14,7 @@ handoffs:
 - aklr_pr_record
 validators: []
 task:
-  goal: Qualify C320 decode kernels from served evidence through Forge, reintegration and AKLR.
+  goal: Qualify decode kernels from served evidence through Forge, reintegration and AKLR.
   version: '1'
   inputs: []
   outputs:

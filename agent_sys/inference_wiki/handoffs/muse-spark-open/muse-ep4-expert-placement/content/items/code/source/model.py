@@ -114,7 +114,7 @@ from sglang.srt.utils import add_prefix
 
 logger = logging.getLogger(__name__)
 
-# KF2 (yihou, 2026-11-12; kf2-epperm-r0 rebased to 1106 / EP4): static per-layer expert permutation for EP load
+# KF2 (archive experiment, 2026-11-12; kf2-epperm-r0 rebased to 1106 / EP4): static per-layer expert permutation for EP load
 # balance, default off. SGLANG_YIHOU_KF2_EP_PERM=<perm.json>: {"<model layer>": [physical id of logical expert e]},
 # physical = ep_rank * (experts per rank) + local slot; absent layers keep identity.
 _KF2_EP_PERM_PATH = os.environ.get("SGLANG_YIHOU_KF2_EP_PERM", "")

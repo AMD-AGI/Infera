@@ -46,7 +46,7 @@ def validate(content: Path) -> bool:
     if not math.isclose(report["delta_pct"], delta_pct, abs_tol=0.005):
         return False
 
-    with TemporaryDirectory(prefix="yihou-web-report-", dir=Path.cwd()) as scratch:
+    with TemporaryDirectory(prefix="wiki-web-report-", dir=Path.cwd()) as scratch:
         rebuilt = Path(scratch)
         subprocess.run(
             [

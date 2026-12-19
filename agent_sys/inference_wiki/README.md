@@ -30,7 +30,7 @@ own investigation.
 | Find a bottleneck from an existing AgentX run, trace or metrics | [Diagnose an existing run](#diagnose-an-existing-run) | Reusable diagnostic Tasks and observations for assessing candidate causes. |
 | Find interventions for a known cause | [Find candidate solutions](#find-candidate-solutions) | Every matching documented solution, with applicable diagnostics, parameters, verification and individual evidence. |
 | Reproduce a known deployment, experiment or tool operation | [Reuse a Task or Handoff](#reuse-a-task-or-handoff) | Model-specific run evidence, reproduction procedures and native package export. |
-| Accelerate decode kernels | [C320 decode-kernel workflow](workflows/dsv41-c320-decode-kernels/README.md) and [profiling and kernel tool catalog](tasks/TOOLS.md) | Serving shape extraction, profiling, in-process checks, worksets, KernelForge and AKLR qualification. |
+| Accelerate decode kernels | [End-to-end decode kernel optimization](workflows/decode-kernel-optimization/README.md) and [profiling and kernel tool catalog](tasks/TOOLS.md) | Serving shape extraction, profiling, in-process checks, worksets, KernelForge and AKLR qualification. |
 | Add knowledge or review an update | [Contribute and maintain](#contribute-and-maintain) | Contribution protocol, release eligibility, source review, validation and version history. |
 
 ## Knowledge sources and project settings
@@ -71,8 +71,11 @@ README and the [serving optimization workflow](workflows/serving-optimization/RE
 2. Follow the [startup and intake procedure](workflows/serving-optimization/procedure.md)
    to agree on the model, engine, hardware, workload, target metric,
    goodput constraints, budget, artifact locations and stopping condition.
-   Prepare the workspace and the [instructions and mission templates](prompts/README.md)
-   after the initial research and plan.
+   After research and planning, run the
+   [workspace and task-book initializer](prompts/README.md#initialize-the-workspace-and-task-book)
+   to materialize the instructions and mission. Fill and read both files;
+   configure [O11y mission refresh](prompts/README.md#refresh-the-mission-every-20-minutes)
+   for an active fleet.
 3. Export the native `serving-optimization` Workflow using its
    [package-specific instructions](workflows/serving-optimization/README.md#inputs-and-prerequisites).
    Supply the agreed mission and checkout path, then execute it with the

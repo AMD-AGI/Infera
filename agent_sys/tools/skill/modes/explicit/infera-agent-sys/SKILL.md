@@ -68,7 +68,56 @@ it also checks the private repository for supplementary evidence, even
 when the Wiki already has a matching entry. With no configured repository,
 it offers setup once if permitted. Show its report before routing the work.
 
-## 2. Route the work
+## 2. Initialize the optimization workspace and mission
+
+For a substantive serving or kernel optimization, perform this startup before
+running an experiment or dispatching an optimization Workflow. A read-only
+knowledge lookup needs no new workspace. For a resumed optimization, reuse its
+existing workspace and read its current mission and project instructions.
+
+1. Read `$WIKI/prompts/README.md`, its `CLAUDE.md`, `mission.md` and
+   `operating-notes.md` templates, and the intake/research/plan steps in
+   `$WIKI/workflows/serving-optimization/procedure.md`. Reuse answers and
+   evidence already collected, ask for missing objectives and constraints,
+   research the model, hardware, engine and effective starting configuration,
+   then prepare the agreed plan and experiment budget.
+2. Create the dedicated optimization worktree/workspace on approved storage
+   after the plan. Set `WIKI_WORKSPACE` to that existing absolute
+   workspace path. Execute the following initialization yourself. It merges
+   Wiki requirements into `CLAUDE.md` and creates or extends `mission.md`,
+   backing up existing files before a change.
+
+   ```bash
+   python3 "$WIKI/utils/init_optimization.py" "$WIKI_WORKSPACE"
+   ```
+
+3. Read the two resulting files back. Fill the mission's agreed model, engine,
+   workload, objective, goodput and correctness gates, budget, stop condition,
+   resource allocation, initial plan and evidence; identify any unknown baseline
+   or measurement explicitly. Record the user-specific operating requirements
+   and the effective private Knowledge policy in the mission. Put durable
+   project requirements in `CLAUDE.md` and keep session-only decisions scoped to
+   the mission. Preserve existing instructions and agreements,
+   including stricter site cleanup rules. Keep project-specific additions outside
+   the managed Wiki blocks. Update and verify the mission as the plan changes.
+   Supply that exact absolute mission path to native Workflows accepting
+   `mission_file`, and ensure each teammate receives its own agreed constraints,
+   mission path and private Knowledge restriction. Read the merged `CLAUDE.md`
+   immediately in the current session. New sessions start in their intended
+   workspace and verify project instructions through `/memory`.
+4. If this is an active o11y main session, invoke `agent-sys-o11y-writer` and
+   use `fleet_status` to identify the current fleet's actual root and role. Follow
+   `$WIKI/prompts/README.md` (Refresh the mission every 20 minutes). Set
+   `task_book` to the same absolute mission path, set the kick interval to 1,200 seconds, and require the mission read in
+   both kick and packup reminders. Preserve other trigger settings. Use the
+   writer's ledger tools for agreed task and plan facts and register children
+   through `session_register` before launching separate Claude Code sessions.
+   The trigger submits reminders and the extraction job reads the actual task
+   book. The supervisor must re-read it from disk. When o11y is unavailable or
+   disabled, perform the mission read and check-in cadence with a local work
+   record. Use the ledger writer whenever it is available.
+
+## 3. Route the work
 
 First, if the report's judgement depends on facts the request leaves open
 (model and size, TP/EP, engine and version, GPU, the metric that matters), ask
@@ -79,6 +128,7 @@ for exactly those — nothing else.
 | **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | use the Wiki's serving optimization workflow, with matching Wiki Handoffs and permitted supplemental private evidence |
 | the user only asked what exists | report, and stop; ask before starting any work |
 | prior work shows little headroom (e.g. a measured ~1.0x) | measure the real opportunity first (profile the actual workload) and report before spending GPU hours |
+| **End-to-end decode kernel optimization** — identify expensive decode units in a serving workload, build qualified worksets, optimize operators and verify the resulting stack | use `$WIKI/workflows/decode-kernel-optimization/README.md` and its Forge and AKLR tasks where applicable |
 | **kernel optimization with Forge / Hyperloom / AKLR** — prepare, run, inspect, steer, resume or finish a campaign | use `agent-sys-kernel-forge` (below); preserve a matching task's workset, validators and engine integration |
 | a task fits the request | run it with `agent-sys-task-runner` (or follow its readme's STEPS by hand), seeding inputs from fitting handoffs |
 | a handoff fits | start from it: its REPRODUCE / `items/command` reproduces the predecessor's result; its notes list the traps |
@@ -106,7 +156,7 @@ unreviewed result, an unsealed handoff never met its validators, `release` was
 reviewed. A different GPU, image, engine version or model is a reason to
 re-measure, not to copy a number.
 
-## 3. When the work is done
+## 4. When the work is done
 
 Substantive work (a deployment that now works, a measured speedup, a
 debugged failure) is knowledge. Offer, in one question: capture **how** to do

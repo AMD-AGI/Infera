@@ -14,8 +14,10 @@ before selecting the equivalent workflow for a different serving image.
    Record `stage.HEAD.txt` and the source archive digest.
 2. Stage source and build output on approved node-local storage under
    `src/`, `build/` and `logs/`. Mount that directory at
-   `/yihou/local/calib_profiler` and the staged kit at
-   `/yihou/runtime/calib_profiler` inside the pinned serving image.
+   `/agent-sys-workspace/local/calib_profiler` and the staged kit at
+   `/agent-sys-workspace/runtime/calib_profiler` inside the pinned serving image.
+   Set `CALIBPROF_LOCAL_DIR` and `CALIBPROF_KIT_DIR` on both build and smoke
+   invocations if alternate container mount destinations are used.
    Unpack the verified source archive into `src/`. Set `SRC_SUB=src`,
    `SRC_SHA256` to the digest and `JOBS` to the approved build parallelism.
    Execute `node/in_container_build.sh` and require both hashes in `BUILD_OK`.
@@ -43,7 +45,7 @@ before selecting the equivalent workflow for a different serving image.
    configuration with the result. Run `analysis/calib_table.py` and
    `analysis/calib_summary.py` and use the original task validators.
 6. Exercise the original offline parser and smoke gates with
-   `python3 analysis/selftest.py "$ARTIFACT_ROOT/yihou/calib-selftest"`.
+   `python3 analysis/selftest.py "$ARTIFACT_ROOT/calib-selftest"`.
    This test uses synthetic trace documents.
 
 The task checks the recorded forward events, process identities, causality,

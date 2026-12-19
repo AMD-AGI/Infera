@@ -36,7 +36,7 @@ GATED = ("infera-agent-sys", "agent-sys-prior-work")
 #: Naming agent_sys: agent_sys, agent-sys, agentsys, "agent sys", infera-agent(-sys), the
 #: slash command, also as the head of a module or skill name (`agent_sys.closure`,
 #: `agent-sys-task-runner`). Not a path component (`.../agent_sys/x.py` is not a
-#: request), nor the tail of a dotted or dashed identifier (`dev.yihou.agentsys.skills`,
+#: request), nor the tail of a dotted or dashed identifier (`dev.example.agentsys.skills`,
 #: `my-agentsys-x`).
 EXPLICIT = re.compile(
     r"(?<![/.\-A-Za-z0-9_])(?:agent[\s_-]?sys|infera[\s_-]?agent(?:[\s_-]?sys)?)"

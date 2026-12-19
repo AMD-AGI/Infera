@@ -2,7 +2,7 @@
 
 | what | value |
 |---|---|
-| node | historical cluster-m2m-historical node, historical cluster `amd-spur`, agentx historical job (pool grant, stop_by 13:46Z) |
+| node | historical cluster-historical-a node, historical cluster `cluster-historical-b`, agentx historical job (pool grant, stop_by 13:46Z) |
 | GPUs | MI355X x8 (gfx950); server on 0-3, smoke on GPU 7 |
 | time | same build and smoke as calibprof-tp4-c40-v180p1 (07:37Z / 07:39Z); this server launched 12:02:58Z; window 12:20:40Z (script trigger at running >= 18); finalized 15 of 15 processes 12:22:11Z; stopped 12:23:52Z |
 | server image | `lmsysorg/sglang-rocm:muse-spark-open-mi355-1106@sha256:d231181df079a5b271a0459d024492c84a36caf8cb26ee019abad29e17eea4d2` |

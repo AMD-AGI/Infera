@@ -1,5 +1,5 @@
 From 2b8492ddcccbf9cfec9609f65372271c6be9819e Mon Sep 17 00:00:00 2001
-From: yihou <yihou@amd.com>
+From: Archive contributor <archive-contributor@example.invalid>
 Date: Mon, 23 Nov 2026 10:21:57 +0000
 Subject: [PATCH] [ROCm][Perf] Skip chunked-context metadata in ROCM_AITER_FA
  builders whose layers are all sliding-window
@@ -12,7 +12,7 @@ their context length. Decide this once in __init__ and use num_chunks = 0
 for such builders (the existing zero-chunk path). Builders with any
 full-attention layer are unchanged.
 
-Signed-off-by: yihou <yihou@amd.com>
+Signed-off-by: Archive contributor <archive-contributor@example.invalid>
 ---
  tests/kernels/attention/test_rocm_aiter_fa.py | 119 ++++++++++++++++++
  vllm/v1/attention/backends/rocm_aiter_fa.py   |  13 +-

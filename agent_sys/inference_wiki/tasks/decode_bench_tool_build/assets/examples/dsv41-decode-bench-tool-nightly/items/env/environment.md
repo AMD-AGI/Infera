@@ -23,12 +23,12 @@ on a workstation without GPUs.
 | python | 3.12.3 |
 | Engram overlay | `patches/engram_gtt_overlay/engram.py` sha256 d7f00d1b0eb032c9190bcf4520f3ca2174baecc2ac149917b66c6821ac68a8db, bind-mounted ro over `sglang/srt/layers/engram.py` |
 | model | DeepSeek-V4.1-Flash, from `${SHARED_MODELS}/deepseek-ai/DeepSeek-V4.1-Flash`, staged to node `${NODE_SCRATCH}/dsv41_ref_repro/models/DeepSeek-V4.1-Flash` (`scripts/nfs_chain/stage_model.sh`), mounted at `/models/DeepSeek-V4.1-Flash` |
-| infera repo at run time | branch `dev/yihou/dsv41`, HEAD `02a3ff5f880bb4be0e228e682e2f9b6a4557637a` (task workspace untracked then); kit committed later at `626535bab` |
+| infera repo at run time | branch `historical-dsv41-branch`, HEAD `02a3ff5f880bb4be0e228e682e2f9b6a4557637a` (task workspace untracked then); kit committed later at `626535bab` |
 
 ## Tool / engine configuration
 - Engine flags: `scripts/presets/t3_nt_d.args`, `scripts/presets/t2_nt_d.args` (= v226nq D `cmd_d0.txt` engine flags,
   last-wins mem 0.84, swa-prefix-tails 0), env `scripts/presets/dsv41_nt_d.env` (node copy named `presets/dsv41.env`).
-- Resolved per point (tool3 `config_yihou.json`): attention_backend dsv4, attn_dp_size 4, kv_cache_dtype fp8_e4m3,
+- Resolved per point (tool3 `config_<SOURCE_SUFFIX>.json`): attention_backend dsv4, attn_dp_size 4, kv_cache_dtype fp8_e4m3,
   page_size 256, speculative_num_draft_tokens 6, moe_a2a_backend none, moe_runner_backend auto, mem_fraction_static 0.84,
   cuda_graph_bs_decode = [B per rank].
 - Reference PD stack: 2P1D on one node, P TP2 DPA2 EP2 with HiCache ratio 1.5, D TP4 attn-DP4 EP4, DSPARK block 5, mem

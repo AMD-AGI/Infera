@@ -87,4 +87,4 @@ Original Infera Knowledge draft task `calibprof_server_profile`. [Parent brief](
 
 [Profiling methods](../../utils/profiling.md) and [Forge prerequisites](../../utils/forge-readiness.md).
 
-[DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).
+[End-to-end decode kernel optimization](../../workflows/decode-kernel-optimization/README.md).

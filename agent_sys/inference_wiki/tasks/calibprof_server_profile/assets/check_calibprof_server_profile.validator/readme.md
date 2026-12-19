@@ -73,7 +73,7 @@ Measured on the 2026-11-13 v3-180 run: ranks 4, min_verify_steps 20, causality 0
 (other 12 ms of ~729 ms VERIFY kernel time per rank, 0 unattributed), smoke_window_pass 1 -> PASS.
 The bounds come from RUNPLAN's stop conditions written before the run (S1, S3), not from this result;
 min_verify_steps is a floor (half the configured steps). README floor 15 lines is ~1/3 of the real one.
-Review of PR dorado269/infera_knowledge#8 (2026-11-13): the summary-only gate passed a result with no table,
+Review of Knowledge PR #8 (2026-11-13): the summary-only gate passed a result with no table,
 a 1-rank table, and a count-based unattributed share; now (a) the evidence files are required, (b)
 check_calibprof_evidence derives the rank count from the config and recomputes the duration-based share
 from table.json, (c) min steps is the configured CALIB_STEPS, not a floor.

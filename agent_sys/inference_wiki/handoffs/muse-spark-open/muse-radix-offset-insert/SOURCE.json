@@ -27,14 +27,16 @@
       "source_sha256": "fd0df45a887997bf3e1ca561240e26db2456c1c603c2692c8d42702a53f2c3d6",
       "source_bytes": 7693,
       "public_path": "content/items/code/source/ckpt_micro.py",
-      "public_sha256": "fd0df45a887997bf3e1ca561240e26db2456c1c603c2692c8d42702a53f2c3d6"
+      "public_sha256": "6ee60099514758f76405cb4e6244595b20aa3c11449424e7aac8e99c92b20f95",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/equiv_test.py",
       "source_sha256": "9f5a711343453e350e0bd00bdd9a68bcb9c512d33dcf3b80ec3f2a9fc348b7a4",
       "source_bytes": 11047,
       "public_path": "content/items/code/source/equiv_test.py",
-      "public_sha256": "9f5a711343453e350e0bd00bdd9a68bcb9c512d33dcf3b80ec3f2a9fc348b7a4"
+      "public_sha256": "67a30a19164e4a4a99e06080324804b4141cbae55285e95a5b43519cf131f03e",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/results/ckpt-micro-off-20261103T0452Z/ckpt_micro.json",

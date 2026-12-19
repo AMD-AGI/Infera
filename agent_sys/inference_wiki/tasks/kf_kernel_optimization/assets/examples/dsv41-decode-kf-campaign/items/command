@@ -14,7 +14,7 @@
 #   (slim subset; the full 101 MB copy is an untracked local worktree dir and ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/).
 set -euo pipefail
 
-OWNER_TAG=${OWNER_TAG:-yihou}    # your own name tag: container prefix ${OWNER_TAG}-dsv41-*, scratch-dir guard
+OWNER_TAG=${OWNER_TAG:-wiki-artifact}    # your own name tag: container prefix ${OWNER_TAG}-dsv41-*, scratch-dir guard
 : "${IMAGE:=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201}"
 PINNED_DIGEST=sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d
 : "${INFERA_REPO:?set INFERA_REPO to an infera checkout that has commit 626535bab}"
@@ -22,8 +22,9 @@ STEP="${1:-print}"   # print | r2_apply <op> <gate> | t3_r5 | e2e <job>
 HO=$(cd "$(dirname "$0")" && pwd)   # this handoff's items/ dir (desensitized copies under code/)
 
 git -C "$INFERA_REPO" cat-file -e 626535bab^{commit}
-PK="$INFERA_REPO/yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204"
-[ -d "$PK" ] || git -C "$INFERA_REPO" checkout 626535bab -- yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204
+: "${SOURCE_PACKUP_REL:?repo-relative original packup location}"
+PK="$INFERA_REPO/$SOURCE_PACKUP_REL"
+[ -d "$PK" ] || git -C "$INFERA_REPO" checkout 626535bab -- "$SOURCE_PACKUP_REL"
 
 need() { for p in "$@"; do [ -e "$p" ] || { echo "MISSING prerequisite: $p (see README Watch out)" >&2; exit 3; }; done; }
 guard_scratch() { case "$1" in *"$OWNER_TAG"*) ;; *) echo "$1 must contain OWNER_TAG=$OWNER_TAG" >&2; exit 2;; esac; }

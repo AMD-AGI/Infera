@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """CPU-only self-test of calib_table.py and smoke/validate_probe.py on synthetic json-tool documents.
-Usage: python3 selftest.py <scratch dir inside a yihou path>
+Usage: python3 selftest.py <approved scratch directory>
 """
 
 import json
@@ -60,7 +60,6 @@ def api(corr, op, s, e):
 
 def main():
     out = Path(sys.argv[1]).resolve()
-    assert "yihou" in out.parts
     out.mkdir(parents=True, exist_ok=True)
     symbols = {
         1: "_expert_a4",

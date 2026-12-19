@@ -12,7 +12,7 @@ Read-only derivation. Paths: S = research/sgl5d5/python/sglang/srt, T3 = measure
   No draft forward at prefill (draft-only keys are B-independent) [FH data].
 - Eager per decode step outside graphs: DSpark commit KV = main_proj + stacked wkv GEMM (S/models/deepseek_v4_dspark.py:843-868,
   kernels/ops/speculative/dspark/dspark_draft_model.py:259-275) on 6B rows. Steps = 3 warmup + ~9 measured (OSL 32 / acc 3.51;
-  exact count UNVERIFIED: read verify_iterations in result_yihou.json).
+  exact count UNVERIFIED: read verify_iterations in result_<SOURCE_SUFFIX>.json).
 ## Table (B8 / B32 / B40)
 | key | measured | expected | gap | explanation |
 |---|---|---|---|---|

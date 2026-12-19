@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""yihou lru_split: the deployed LRU host-cache policy with an O(log n) exact order index instead of the lazy
+"""archive lru_split: the deployed LRU host-cache policy with an O(log n) exact order index instead of the lazy
 min-heap whose compaction rebuilds over every evictable chunk (O(E), ~1 s at E ~ 2M chunks).
 
 Enabled only with YIHOU_LRU_SPLIT=1 (hook at the end of vllm/v1/kv_offload/cpu/policies/lru.py rebinds
@@ -199,7 +199,7 @@ def make_split_class(base):
     try:
         from vllm.logger import init_logger
 
-        init_logger("vllm.yihou_lru_split").info(
+        init_logger("vllm.archive_lru_split").info(
             "YIHOU_LRU_SPLIT active: host-cache LRU uses the exact split order index (no heap compaction)")
     except Exception:  # noqa: BLE001
         pass

@@ -59,7 +59,7 @@ external artefact paths, secrets by name). Server log and 496 MB of traces are o
 - Profiler overhead outside the window was not measured; never score a run with this env.
 - Mode `capture` (capture-site attribution in the server) was not run here; only the probe shows it works
   (queued as calibprof-tp4-c40-v180p2).
-- The kit was revised after the run (PR review dorado269/infera_knowledge#8): `prep_source.sh` resolves its root
+- The kit was revised after the run (PR review Knowledge PR #8): `prep_source.sh` resolves its root
   from its own directory; `step0_build.sh` keys extracted source and the build by the archive sha256;
   `step2_profile.sh` prints `driver exit rc=<n>` on every exit; `items/command` waits on that line with a
   deadline; `calib_table.py` records unattributed duration and `calib_summary.py` gates on durations and on the

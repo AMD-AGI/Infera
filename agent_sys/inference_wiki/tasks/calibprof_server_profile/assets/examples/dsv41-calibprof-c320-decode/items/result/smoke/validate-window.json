@@ -88,7 +88,7 @@
  "sdk_maps": [
   "/opt/venv/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk-roctx.so.1",
   "/opt/venv/lib/python3.12/site-packages/_rocm_sdk_core/lib/librocprofiler-sdk.so.1",
-  "/yihou/local/calib_profiler/build/lib/rocprofiler-sdk/librocprofiler-sdk-json-tool.so.0.0.0"
+  "/agent-sys-workspace/local/calib_profiler/build/lib/rocprofiler-sdk/librocprofiler-sdk-json-tool.so.0.0.0"
  ],
  "verdict": "PASS"
 }

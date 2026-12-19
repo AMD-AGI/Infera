@@ -4,9 +4,10 @@
 #   1b torch CUDA-graph probe, mode capture (capture attribution after stop/start)       (informative)
 #   1c team native HIP probes (hipcc module + memcpy graph probes, run_native.sh)       (informative)
 set -uo pipefail
-SDK=/yihou/local/calib_profiler/build
-CP=/yihou/runtime/calib_profiler
-SRC=/yihou/local/calib_profiler/src/projects/rocprofiler-sdk
+LOCAL_DIR=${CALIBPROF_LOCAL_DIR:-/agent-sys-workspace/local/calib_profiler}
+CP=${CALIBPROF_KIT_DIR:-/agent-sys-workspace/runtime/calib_profiler}
+SDK="$LOCAL_DIR/build"
+SRC="$LOCAL_DIR/${SRC_SUB:-src}/projects/rocprofiler-sdk"
 export LD_LIBRARY_PATH=$SDK/lib:/opt/rocm/lib
 export ROCPROFILER_REGISTER_LIBRARY=$SDK/lib/librocprofiler-sdk.so
 export ROCP_TOOL_LIBRARIES=$SDK/lib/rocprofiler-sdk/librocprofiler-sdk-json-tool.so

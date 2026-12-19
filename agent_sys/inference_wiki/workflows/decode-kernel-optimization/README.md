@@ -1,22 +1,29 @@
-# DeepSeek-V4.1-Flash C320 decode-kernel workflow
+# End-to-end Decode Kernel Optimization
 
 **Tags** `agent_sys_type:task` `main_propose:analysis` `main_propose:e2e` `main_propose:inprocess` `main_propose:auxiliary` `main_propose:kernel-forge` `scope:di` `goal:reduce-tpot` `kind:workflow` `stage:d` `engine:sglang` `model:deepseek-v4-1-flash` `hardware:mi355x` `attention:csa2` `attention:swa` `moe:routed` `main-kernel:mhc` `main-kernel:fp8-gemm` `main-kernel:sparse-mla` `main-kernel:routed-moe` `main-kernel:dsa-indexer`
 
 ## Purpose
 
-Reduce decode TPOT on the medium-concurrency SGLang PD deployment by
-optimizing the operators that dominate served decode iterations. Start
+Reduce decode TPOT in a disaggregated serving deployment by optimizing
+the operators that dominate the measured decode iterations. Start
 from a measured rank-local operating point and follow the evidence
 through an independent workset gate, a scoped KernelForge candidate,
 D-engine integration and an AKLR contribution record.
 
-The worked run targeted AgentX C320 on one eight-GPU MI355X node. Its
-historical objective was a 30% decode-step reduction and ultimately an
-AKLR submission. The recorded measurements fell short of the step
-objective. The case preserves that outcome and the candidate boundaries.
+The worked example used DeepSeek-V4.1-Flash with SGLang and AgentX C320 on
+one eight-GPU MI355X node. Its historical objective was a 30% decode-step
+reduction and ultimately an AKLR submission. The recorded measurements fell
+short of the step objective. The case preserves that outcome and the
+candidate boundaries. The model, hardware, and operator tags identify the
+reference evidence.
 
 ## Inputs and prerequisites
 
+- Before running the native Workflow, follow the
+  [workspace and task-book initialization](../../prompts/README.md#initialize-the-workspace-and-task-book),
+  complete the mission and read the local instructions. Configure
+  [O11y mission refresh](../../prompts/README.md#refresh-the-mission-every-20-minutes)
+  when active.
 - Use a fixed public or authorized workload, model weights, resolved engine
   and router arguments, image digest and usable container allocation. The
   reference placement was 2P1D, each P TP2/attention DP2/EP2, D TP4/attention
@@ -29,12 +36,15 @@ objective. The case preserves that outcome and the candidate boundaries.
   leaf-specific resource cards before allocating.
 - Export the workflow into external workspace storage. Use the original Wiki
   path for `wiki_root`, and supply the model, pinned images and serving
-  artifact workspace during static inspection.
+  artifact workspace during static inspection. The native package implements
+  the reference C320 workload, DeepSeek operator contracts and parity gates.
+  Adapt the workload, operator contracts, tools and validation to a different
+  target, and qualify them using that target’s measured evidence.
 
 ```sh
 wiki="$PWD/agent_sys/inference_wiki"
 astk="$PWD/agent_sys/tools/skill/lib/astk.py"
-flow=$(python3 "$wiki/utils/export_package.py" dsv41-c320-decode-kernels "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/dsv41-c320-decode-kernels")
+flow=$(python3 "$wiki/utils/export_package.py" decode-kernel-optimization "${WIKI_WORKSPACE:?set a dedicated workspace outside agent_sys}/decode-kernel-optimization")
 python3 "$astk" inspect "${flow:?export the workflow first}" \
   --var wiki_root="$wiki" --var model_dir="$MODEL_DIR" \
   --var image="$SGLANG_IMAGE" --var workspace="$FLOW_WORKSPACE" \
@@ -72,6 +82,9 @@ The native workflow retains its particular typed outputs and parity gate.
 | 9 | [Qualify AKLR contribution](assets/qualify_aklr_contribution.task/readme.md) | Forge and reintegration → `aklr_pr_record` | Validate each workload and distinguish contributed sources, qualified routes and runtime hits. |
 
 ## Analysis and decisions
+
+Apply the decision steps to the measured target. The numerical examples
+below come from the reference DeepSeek-V4.1-Flash C320 run.
 
 1. **Select the operating point.** The full C320 profiling phase had D
    running p50 29 and p90 36 per attention-DP rank. Its steady window

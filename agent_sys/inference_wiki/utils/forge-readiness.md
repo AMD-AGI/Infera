@@ -16,8 +16,8 @@ a rerunnable CPU report and a GPU execution kit support different claims.
 | 4. Complete real P and D forward reproduction with MTP | Partial | Tool 3 runs the real weights, model routing and complete configured speculative **decode iteration**, including draft, verify, accept/commit and graph replay. The DeepSeek grid used simulated acceptance, synthetic prefix KV before the final 2,048-token prefill and direct worker calls. Tool 2 performs real prefix forward at ISL 4,096 with balanced MoE routing and simulated acceptance. Its 32k prefill bootstrap hit the SWA pool limit. Full real prompt prefill and native MTP acceptance across both production PD legs remain outside the in-process validation scope. [Exact forward and validation boundaries](../tasks/decode_bench_tool_build/assets/examples/dsv41-decode-bench-tool-nightly/README.md#boundary) |
 | 5. Extract and cross-check a workset | Method and original comparisons, partial independent replay | [DeepSeek case contracts](../tasks/operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/README.md) preserve five operator families, cases, anchors, counterexamples and the actual relationship to Tool 2, Tool 3 and the live profile. The [GLM-5.2 case](../tasks/operator_workset_extraction/assets/examples/workset-glm52-decode/README.md) preserves a separate 13-definition, 80-workload exercise and the reference correction. Sealed factories, some value-sensitive tensors and about 56 GB of DeepSeek indexer captures remain outside the extract. [Three-way corroboration](#deepseek-v41-validation-chain) |
 | 6. SGLang and DeepSeek-V4.1 Flash Forge example | Worked results with the maintained entrypoint | [December 6 evidence archive](../tasks/kf_kernel_optimization/assets/examples/dsv41-decode-kf-campaign/README.md) has three Forge rounds, five op families and exact source-version and qualification boundaries. Use [the maintained Infera Forge skill](../../tools/skill/agent-sys-kernel-forge/SKILL.md) with a compatible workset. The archived campaign factories and old environment are external. The later measurements below continue the case. |
-| 7. Forge result into real serving | Integration procedure and qualification boundary | Follow the [C320 workflow](../workflows/dsv41-c320-decode-kernels/README.md) reintegration step after independent workset qualification. Confirm active dispatch, graph buckets, routing and model correctness, then perform a matched serving comparison under the mission's quality gates. |
-| 8. AKLR integration | Native operator qualification and integration procedure | Use the [KernelForge Task](../tasks/kf_kernel_optimization/README.md) and [C320 workflow](../workflows/dsv41-c320-decode-kernels/README.md) to qualify exact operator results in the native AKLR harness, capture active dispatch and test serving integration separately. |
+| 7. Forge result into real serving | Integration procedure and qualification boundary | Follow the [decode kernel optimization workflow](../workflows/decode-kernel-optimization/README.md) reintegration step after independent workset qualification. Confirm active dispatch, graph buckets, routing and model correctness, then perform a matched serving comparison under the mission's quality gates. |
+| 8. AKLR integration | Native operator qualification and integration procedure | Use the [KernelForge Task](../tasks/kf_kernel_optimization/README.md) and [decode kernel optimization workflow](../workflows/decode-kernel-optimization/README.md) to qualify exact operator results in the native AKLR harness, capture active dispatch and test serving integration separately. |
 
 ## DeepSeek V4.1 validation chain
 
@@ -77,7 +77,7 @@ engine overlay, graph shape and backend that will serve the workload.
 Expert-route corruption can make an incorrect implementation appear
 faster. Check the actual expert assignments and representative tensor
 outputs, then validate graph replay and the end-to-end serving comparison.
-The [C320 workflow](../workflows/dsv41-c320-decode-kernels/README.md)
+The [decode kernel optimization workflow](../workflows/decode-kernel-optimization/README.md)
 defines the in-process and serving qualification sequence. Keep completed
 independent operator gains scoped to their verified workloads until the
 serving qualification gate has passed.
@@ -86,7 +86,7 @@ serving qualification gate has passed.
 
 The [December 6 operator evidence](../tasks/kf_kernel_optimization/README.md)
 provides independently qualified kernel workloads. The
-[KernelForge procedure](kernel-forge.md) and C320 workflow describe
+[KernelForge procedure](kernel-forge.md) and the decode kernel optimization workflow describe
 integrating a qualified kernel and confirming active registered dispatch.
 Verify numerical and performance acceptance in the native harness and
 record the exact package revision. A change to the registry base,

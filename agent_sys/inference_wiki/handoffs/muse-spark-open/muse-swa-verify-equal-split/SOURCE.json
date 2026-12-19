@@ -27,7 +27,8 @@
       "source_sha256": "2901449c60155f8ef7fdcc74a096c1e10879e353d7a6556c03275238582da816",
       "source_bytes": 13987,
       "public_path": "content/items/code/source/swa_bench.py",
-      "public_sha256": "2901449c60155f8ef7fdcc74a096c1e10879e353d7a6556c03275238582da816"
+      "public_sha256": "9a944bdd4e358557a5223ea53a9954fdf0f332488178b8a1297a71946ef42698",
+      "disposition": "; public hygiene projection"
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/kernel_ab.csv",

@@ -206,6 +206,10 @@ def produce(sources, output):
 def validate(content):
     record = read(content / "items/text.json")
     evidence = record.pop("evidence")
+    if "publication_scope" in record:
+        # An optional annotation on a published evidence projection. Every
+        # computed field remains subject to the exact recomputation below.
+        text(record.pop("publication_scope"), "publication scope")
     require(record == evaluate(evidence), "parity receipt differs from the recomputed evidence")
 
 

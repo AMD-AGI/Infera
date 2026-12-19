@@ -66,4 +66,4 @@ Original Infera Knowledge draft task `operator_workset_extraction`. [Parent brie
 
 [Forge readiness](../../utils/forge-readiness.md) and [workset measurement and integration](../../utils/kernel-forge.md).
 
-[DeepSeek-V4.1 Flash C320 decode workflow](../../workflows/dsv41-c320-decode-kernels/README.md).
+[End-to-end decode kernel optimization](../../workflows/decode-kernel-optimization/README.md).

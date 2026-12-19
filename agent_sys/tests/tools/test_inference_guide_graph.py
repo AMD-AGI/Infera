@@ -64,7 +64,7 @@ def test_tag_lookup_uses_canonical_pages_and_graph_relationships():
     assert "_pd-archive" not in handoffs
 
     workflows = lookup("find.py", "agent_sys_type:task", "main_propose:kernel-forge")
-    assert "workflows/dsv41-c320-decode-kernels/README.md" in workflows
+    assert "workflows/decode-kernel-optimization/README.md" in workflows
 
     routes = lookup("find.py", "kind:route", "model:muse-spark-open")
     assert "graph/routes/" in routes

@@ -4,7 +4,7 @@
 
 **Primary evidence** [Published evidence projection](content/README.md)
 
-**Producing task** [dsv41-c320-decode-kernels](../../../workflows/dsv41-c320-decode-kernels/README.md)
+**Producing task** [decode-kernel-optimization](../../../workflows/decode-kernel-optimization/README.md)
 
 ## Purpose
 

@@ -6,7 +6,7 @@
 - [C320 served baseline](../../deepseek-v4-1-flash/dsv41-c320-baseline/README.md)
 - [Calibrated server profile](../../deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md)
 - [Operator worksets](../../deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md)
-- [Native C320 decode-kernel Workflow](../../../workflows/dsv41-c320-decode-kernels/README.md)
+- [End-to-end decode kernel optimization](../../../workflows/decode-kernel-optimization/README.md)
 
 ```sh
 python3 agent_sys/inference_wiki/utils/route.py diagnostics --tag model:deepseek-v4-1-flash
