@@ -1,0 +1,47 @@
+     0.0  103.51 SLOW s12_active=  0% other_copies=14
+   121.7   48.82 fast s12_active=  0% other_copies=4
+   175.5   48.50 fast s12_active=  0% other_copies=5
+   230.5  106.86 SLOW s12_active=  0% other_copies=11
+   346.6   48.32 fast s12_active=  0% other_copies=4
+   399.9  105.63 SLOW s12_active=  0% other_copies=11
+   514.1  102.13 SLOW s12_active=  0% other_copies=5
+   624.4   43.39 fast s12_active=  0% other_copies=5
+   673.7   43.39 fast s12_active=  0% other_copies=4
+   721.7   43.25 fast s12_active=  0% other_copies=4
+   769.6   43.40 fast s12_active=  0% other_copies=4
+   817.6   43.35 fast s12_active=  0% other_copies=6
+   865.6   98.28 SLOW s12_active=  0% other_copies=10
+   972.1   99.29 SLOW s12_active=  0% other_copies=10
+  1079.2   43.69 fast s12_active=  0% other_copies=4
+  1127.6   43.48 fast s12_active=  0% other_copies=5
+  1175.7   99.17 SLOW s12_active=  0% other_copies=10
+  1282.9   42.65 fast s12_active=  0% other_copies=4
+  1330.1   42.69 fast s12_active=  0% other_copies=5
+  1377.2   86.07 SLOW s12_active=  0% other_copies=16
+  5484.1  100.94 SLOW s12_active=  0% other_copies=17
+  5598.8   49.41 fast s12_active=  0% other_copies=6
+  5653.6  102.05 SLOW s12_active=  0% other_copies=14
+  5766.8   49.39 fast s12_active=  0% other_copies=2
+  5821.3   49.01 fast s12_active=  0% other_copies=4
+  5875.3   48.91 fast s12_active=  0% other_copies=5
+  5929.2   48.92 fast s12_active=  0% other_copies=4
+  5983.2  104.27 SLOW s12_active=  0% other_copies=10
+  6096.1   49.12 fast s12_active=  0% other_copies=4
+  6151.5   49.23 fast s12_active=  0% other_copies=5
+  6205.8   49.30 fast s12_active=  0% other_copies=4
+  6260.1   49.05 fast s12_active=  0% other_copies=4
+  6314.2   49.06 fast s12_active=  0% other_copies=5
+  6368.0  104.46 SLOW s12_active=  0% other_copies=14
+  6481.6   47.19 fast s12_active=  0% other_copies=5
+  6533.8   47.15 fast s12_active=  0% other_copies=4
+  6585.8   47.01 fast s12_active=  0% other_copies=4
+  6637.7   47.18 fast s12_active=  0% other_copies=4
+  6689.7   47.19 fast s12_active=  0% other_copies=5
+  6741.8   95.28 SLOW s12_active=  0% other_copies=14
+  8535.5  106.43 SLOW s12_active=100% other_copies=2
+  8651.8   49.45 fast s12_active=100% other_copies=4
+  8706.5  104.85 SLOW s12_active=100% other_copies=11
+  8819.8  106.26 SLOW s12_active=100% other_copies=6
+  8934.7   49.57 fast s12_active=100% other_copies=4
+fast 29 s12 active median 0% steps with s12>50%: 2
+slow 16 s12 active median 0% steps with s12>50%: 3

@@ -1,0 +1,8 @@
+fast 49 window median 49.03 kernel sum median 49.03
+Traceback (most recent call last):
+  File "historical-archive/artifact", line 16, in <module>
+    print(g, len(v), "window median %.2f" % st.median([x[0] for x in v]), "kernel sum median %.2f" % st.median([sum(x[1].values()) for x in v]))
+                                            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "historical-archive/artifact", line 637, in median
+    raise StatisticsError("no median for empty data")
+statistics.StatisticsError: no median for empty data

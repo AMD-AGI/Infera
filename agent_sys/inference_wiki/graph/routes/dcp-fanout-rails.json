@@ -1,0 +1,100 @@
+{
+  "id": "dcp-fanout-rails",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "Incorrect GPU/NIC association, cross-rank destination selection or transport registration configuration impairs transfer.",
+    "signals": [
+      "KV retries, timeouts or rail mismatch",
+      "Destination-specific transfer failure",
+      "D waiting for KV rises"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Register all DCP receiver rails and post on the pinned HCA",
+    "action": "Reproduce the DCP-compatible all-rail fanout and receiver-pinned sender device map.",
+    "parameters": {
+      "qualified_settings": [
+        "Fan-out rails for a DCP decode (both legs register all 4 NICs; sender posts on the receiver-pinned HCA; rebuilt Mooncake)."
+      ],
+      "qualified_experience_ids": [
+        "dcp-fanout-rails-kv-transfer-16"
+      ]
+    },
+    "mechanism": "A DCP receiver can own multiple rank-local pages; fanout mapping must reach the actual receiver-pinned HCA.",
+    "verification": "Verify all implicated ranks, effective rail mapping and transport success before comparing served load. Keep transport errors separate from throughput.",
+    "pitfalls": [
+      "Without the patches, auto NIC choice failed with retry errors",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Device-to-rail mapping",
+        "NIC and GID counters",
+        "Matching sender/receiver test arms"
+      ],
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Request transfer boundaries and error rate"
+      ],
+      "discriminate": "Confirm the change fixes actual request transfer."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:dcp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-16",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-fanout-rails-kv-transfer-16",
+      "score": 2,
+      "description": "0 transfer failures",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. One prefill rank sends to all decode ranks (3 of 4 off-rail). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-16",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kv-transfer"
+    }
+  ]
+}

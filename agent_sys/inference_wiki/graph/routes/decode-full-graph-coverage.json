@@ -1,0 +1,97 @@
+{
+  "id": "decode-full-graph-coverage",
+  "cause": {
+    "id": "decode-eager-fallback",
+    "title": "The decode active request/token shape exceeds configured graph capture coverage",
+    "description": "The decode active request/token shape exceeds configured graph capture coverage.",
+    "signals": [
+      "D steps above 168 requests ran eager.",
+      "22-75% of steps had no FULL graph descriptor.",
+      "P8D8 C144 at 12.0-12.6k tok/s/chip"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply the validated FULL-graph coverage bundle",
+    "action": "Use the qualified k05+k07+k08 bundle, including FULL graph maximum 1728→2304, on the recorded DeepSeek-V4.1 vLLM verify workload.",
+    "parameters": {
+      "controlled_change": "Use the qualified k05+k07+k08 bundle, including FULL graph maximum 1728→2304, on the recorded DeepSeek-V4.1 vLLM verify workload.",
+      "qualified_experience_ids": [
+        "pr21-D4"
+      ],
+      "qualified_settings": [
+        "k05+k07+k08 (k10): qualified combined path",
+        "FULL graph cap 1728→2304",
+        "c928 matched scored comparison"
+      ]
+    },
+    "mechanism": "The verified bundle removed eager fallback at the measured load and reduced decode step time; the contribution of each constituent is bounded by the actual independent measurements.",
+    "verification": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
+    "pitfalls": [
+      "Capture consumes memory; confirm actual dispatch and post-graph useful KV before transferring settings. Attribute the measured whole-round gain to the validated bundle."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "D steps above 168 requests ran eager.",
+        "22-75% of steps had no FULL graph descriptor.",
+        "P8D8 C144 at 12.0-12.6k tok/s/chip"
+      ],
+      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "D steps above 168 requests ran eager.",
+        "22-75% of steps had no FULL graph descriptor.",
+        "P8D8 C144 at 12.0-12.6k tok/s/chip"
+      ],
+      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D4",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D4",
+      "score": 2,
+      "description": "At the scored c928 operating point, the FULL-graph bundle reduced eager fallback from 75% to zero and D step by 7.5%, with +3.8% whole-round versus its control. Scope: the tested k05+k07+k08 bundle.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D4",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "node_id": "tuning-flow",
+  "title": "PD-AgentX tuning flow for a new model",
+  "status": "kept",
+  "publication_scope": "Historical procedural reference. Independent qualified evidence is linked through the current workflow.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/tuning-flow/items/result/summary.json",
+    "prior_projection_sha256": "9018919078089bb314d7a3265bc35ff28b7f149931270c4be00a67f32e4d11ff",
+    "original_node_id": "tuning-flow",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "source_metric": "AgentX tok/s/chip (total tok/s per GPU over all P+D GPUs), simulated MTP acceptance"
+}

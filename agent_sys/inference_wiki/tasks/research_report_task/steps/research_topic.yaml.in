@@ -1,0 +1,63 @@
+# Task research_topic: validators, kinds, then the task.
+- module: validator
+  name: check_research_report
+  version: '1'
+  brief: research_report is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - research_report
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: false
+    forbid_secrets: true
+    require_items:
+    - content
+    min_lines:
+      items/content: 30
+- module: validator
+  name: check_research_cited
+  version: '1'
+  brief: Report carries >=3 file:line citations and >=50% of cited paths resolve under agent_sys_root
+  dimension: trustworthiness
+  strength: weak
+  inputs:
+  - research_report
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    repo_root: ${agent_sys_root}
+    min_line_cites: 3
+    min_resolve_ratio: 0.5
+- module: handoff
+  name: research_report
+  version: '1'
+  description: A cited, first-hand research report on one agent_sys topic, with the critic's verdicts
+    applied.
+  content_type: text
+  scope: fixed.required
+  validators:
+  - check_research_report
+  - check_research_cited
+- module: task
+  name: research_topic
+  description: One AI task; readers, critic and merge are steps in its readme (the 2026-10-20 skills-research
+    method).
+  agent: research_topic_agent
+  handoffs:
+  - research_report
+  validators: []
+  task:
+    goal: Research the given agent_sys topic with parallel readers and a critic; publish a cited report.
+    version: '1'
+    inputs: []
+    outputs:
+    - research_report
+    permissions:
+      grants:
+      - path: handoffs/research_report
+        access: write
+        kind: research_report

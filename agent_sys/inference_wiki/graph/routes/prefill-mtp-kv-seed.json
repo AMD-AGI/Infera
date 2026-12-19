@@ -1,0 +1,111 @@
+{
+  "id": "prefill-mtp-kv-seed",
+  "cause": {
+    "id": "speculative-work-overhead",
+    "title": "Speculative draft and verification work costs too much per accepted token",
+    "description": "The effective draft depth, draft kernels or KV path produce excessive work compared with realized useful tokens.",
+    "signals": [
+      "High draft/verify/extend time share",
+      "Poor accepted-token rate or draft memory",
+      "Step latency differs at matched useful generation",
+      "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Seed the required draft KV using compatible prefill MTP settings",
+    "action": "Align prefill and decode EAGLE flags and verify the transferred draft KV is correct.",
+    "parameters": {
+      "qualified_settings": [
+        "Prefill carries the decode's EAGLE flags (draft KV seed)."
+      ],
+      "qualified_experience_ids": [
+        "prefill-mtp-kv-seed-mtp-07-cold"
+      ]
+    },
+    "mechanism": "Compatible prefill draft-KV state preserves the verified EAGLE input and avoids recovery work in cold decode under the tested native-acceptance path.",
+    "verification": "Compare depth/precision at matched real acceptance and score contract. Check correct draft KV on both legs and milestone/final output quality.\nAdditional reviewed comparison: Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance.",
+    "pitfalls": [
+      "Correctness: without it the decode draft reads uninitialized KV, hidden by simulated acceptance; under DCP the seed is not remapped (open)",
+      "Ordinary main-model KV transfer does not establish draft-state completeness.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Draft, verify, extend and fallback phase time"
+      ],
+      "discriminate": "Compare per useful accepted token under a defined acceptance policy."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Real acceptance, proposal length and KV contract",
+        "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
+      ],
+      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
+      ],
+      "discriminate": "Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance."
+    }
+  ],
+  "tags": [
+    "arch:mtp",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:mtp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "mtp-07",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "prefill-mtp-kv-seed-mtp-07-cold",
+      "score": 1,
+      "description": "The teammate's native long-context assessment recorded the prefill MTP seed requirement and measured a fresh decode improvement of the tested prefill-seed path: k_scatter 19–24 μs and step 36.5 ms. Scope: verified draft-input enablement and measured cold-decode timing.",
+      "context": "arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. PD + MTP. teammate; cold/warm comparison. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "mtp-07",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-mtp-seed"
+    }
+  ]
+}

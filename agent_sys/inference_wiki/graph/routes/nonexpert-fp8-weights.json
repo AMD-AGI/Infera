@@ -1,0 +1,123 @@
+{
+  "id": "nonexpert-fp8-weights",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Decode attention layout, replicated cache/context state, graph scratch or buffers consumes KV headroom.",
+    "signals": [
+      "Nominal GPU count does not translate to per-rank KV increase",
+      "Large fixed replicated allocation",
+      "Memory pressure persists at matched useful work",
+      "ATOM ptpc_fp8; decode KV-bound",
+      "weights -11.7 GiB/rank -> KV +9%",
+      "vLLM a34 +3.2%, KV +8.1%",
+      "Both-side dense FP8 slowed decode"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use the qualified target-layer dense online FP8 implementation",
+    "action": "Apply the validated target-layer dense online FP8 layer selection from the a34/a37 method and preserve the reference numerical gates.",
+    "parameters": {
+      "qualified_experience_ids": [
+        "pr23-UP52"
+      ],
+      "qualified_settings": [
+        "Target-layer dense online FP8, tested vLLM a34 layer set",
+        "a37 quality gate; paired a34 intervention versus its matched baseline"
+      ]
+    },
+    "mechanism": "The tested reduction in resident nonexpert dense weight bytes increased usable KV capacity by 8.1% and improved measured serving score in the clean a34 comparison.",
+    "verification": "Compare actual usable per-rank KV and matched decode step at the same P/D budget. Verify capacity and correctness before increasing load.\nAdditional reviewed comparison: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role.",
+    "pitfalls": [
+      "Preserve the tested eligible target-layer set and actual dense FP8 dispatch. Validate the reference accuracy and real acceptance of any changed quantization path."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-rank GPU memory and KV ownership",
+        "Graph-after memory budget"
+      ],
+      "discriminate": "Identify duplicated or reserved bytes separately from live KV."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Matched step and communication shape",
+        "ATOM ptpc_fp8; decode KV-bound",
+        "weights -11.7 GiB/rank -> KV +9%",
+        "vLLM a34 +3.2%, KV +8.1%",
+        "Both-side dense FP8 slowed decode"
+      ],
+      "discriminate": "Evaluate the speed trade-off of a layout that changes residency.\nAdditional reviewed discriminator: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "ATOM ptpc_fp8; decode KV-bound",
+        "weights -11.7 GiB/rank -> KV +9%",
+        "vLLM a34 +3.2%, KV +8.1%",
+        "Both-side dense FP8 slowed decode"
+      ],
+      "discriminate": "Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "ATOM ptpc_fp8; decode KV-bound",
+        "weights -11.7 GiB/rank -> KV +9%",
+        "vLLM a34 +3.2%, KV +8.1%",
+        "Both-side dense FP8 slowed decode"
+      ],
+      "discriminate": "Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:precision",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP52",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-UP52",
+      "score": 1,
+      "description": "The source's clean same-node FP8 pair improved 56,277→58,065 (+3.2%), KV +8.1%, with the a37 gate showing no regression. Scope: the tested nonexpert dense online FP8 layer set.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP52",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

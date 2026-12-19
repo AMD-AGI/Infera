@@ -51,6 +51,16 @@ class NotConfigured(RemoteError):
     pass
 
 
+class Disabled(RemoteError):
+    """Project or session policy prohibits private Knowledge access: exit 5."""
+
+
+def require_enabled() -> None:
+    policy, reason = settings.private_knowledge_policy()
+    if policy == "disabled":
+        raise Disabled(f"Private Knowledge is disabled ({reason}).")
+
+
 @dataclass
 class Config:
     url: str
@@ -94,6 +104,7 @@ def user_slug(text: str) -> str:
 
 
 def load() -> Config:
+    require_enabled()
     path = config_path()
     if not path.is_file():
         raise NotConfigured(
@@ -136,6 +147,7 @@ def init(
     url: str, *, user: str | None = None, clone: str | None = None, branch: str = "main"
 ) -> Config:
     """Clone the repo (or adopt an existing clone of the same URL) and save the config."""
+    require_enabled()
     cfg = Config(
         url=url,
         clone=str(Path(clone or default_clone()).expanduser().resolve()),
@@ -161,11 +173,13 @@ def init(
 
 def can_push(cfg: Config) -> tuple[bool, str]:
     """`git push --dry-run`: find a missing write permission now, not at the end of a packup."""
+    require_enabled()
     proc = _proc(cfg.clone, "push", "--dry-run", "origin", f"HEAD:{cfg.branch}")
     return proc.returncode == 0, (_stderr(proc).splitlines() or [""])[-1]
 
 
 def fetch(cfg: Config) -> str:
+    require_enabled()
     _git(cfg, "fetch", "-q", "origin", cfg.branch)
     return _git(cfg, "rev-parse", f"origin/{cfg.branch}")
 
@@ -188,6 +202,7 @@ def sync(cfg: Config) -> str:
 
 
 def status(cfg: Config, *, offline: bool = False) -> dict:
+    require_enabled()
     if not offline:
         _git(cfg, "fetch", "-q", "origin", cfg.branch, check=False)
     counts = _git(
@@ -262,6 +277,7 @@ def _real_dir(p: Path) -> bool:
 
 def items(cfg: Config) -> list[Item]:
     """Every item in the clone's working tree (= the last synced remote tip)."""
+    require_enabled()
     root = Path(cfg.clone)
     out: list[Item] = []
 
@@ -529,6 +545,7 @@ def backup(
     `allow_big`: the user agreed to files over 4 MB (they are still scanned).
     `allow_unscanned`: the user checked by hand what the secret scan cannot
     read (an archive it cannot open, a secret-looking string in a binary)."""
+    require_enabled()
     src = src.resolve()
     kind = _kind_of_source(src)
     content = src / "content" if (src / "content").is_dir() else src
@@ -662,6 +679,7 @@ def _propose(cfg: Config, kind: str, src: str, dst: str, missing: str, message: 
 
 def promote(cfg: Config, kind: str, name: str) -> dict:
     """draft -> staging, after the user's own review: one commit moving the item."""
+    require_enabled()
     src, dst = f"{cfg.user}/draft/{kind}s/{name}", f"{cfg.user}/staging/{kind}s/{name}"
     missing = f"no draft {kind} {name!r} of user {cfg.user} on the remote"
     msg = f"promote({cfg.user}): {kind} {name} draft -> staging"
@@ -672,6 +690,7 @@ def promote(cfg: Config, kind: str, name: str) -> dict:
 def release_pr(cfg: Config, kind: str, name: str) -> dict:
     """Propose a staging item for `release/` as a branch built on the remote tip
     (never from the local clone), and open a pull request when `gh` can."""
+    require_enabled()
     src, dst = f"{cfg.user}/staging/{kind}s/{name}", f"release/{kind}s/{name}"
     branch = f"release/{cfg.user}-{kind}-{name}"
     if _git(cfg, "ls-remote", "--heads", "origin", branch, check=False):

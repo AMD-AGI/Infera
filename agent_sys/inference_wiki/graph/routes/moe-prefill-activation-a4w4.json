@@ -1,0 +1,101 @@
+{
+  "id": "moe-prefill-activation-a4w4",
+  "cause": {
+    "id": "prefill-moe-activation-cost",
+    "title": "Expert activation processing and weight traffic dominate the prefill MoE path",
+    "description": "Expert activation processing and weight traffic dominate the prefill MoE path.",
+    "signals": [
+      "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate A4W4 / packed FP4 activations on the supported prefill MoE path, validating numerical behavior.",
+    "action": "Apply the verified prefill A4W4 activation scheme from the source's R4/R21 comparison path before independent serving optimization.",
+    "parameters": {
+      "controlled_change": "Apply the verified prefill A4W4 activation scheme from the source's R4/R21 comparison path before independent serving optimization.",
+      "qualified_experience_ids": [
+        "pr21-M14"
+      ],
+      "qualified_settings": [
+        "R4/R21 controlled activation comparison"
+      ]
+    },
+    "mechanism": "A packed activation representation can reduce data traffic and improve the expert kernel efficiency.",
+    "verification": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls.",
+    "pitfalls": [
+      "The historical source identified a faulty FP4 dequant reference in earlier runs.",
+      "Verify bit-level and quality checks with a correct reference.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+      ],
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+      ],
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+      ],
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M14",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M14",
+      "score": 2,
+      "description": "Test: R4 component, R5 cross-node, R21 same-node removal.. Observed result: P step -10%. Removing it costs -4.8% (504,569 vs 480,579).. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M14",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

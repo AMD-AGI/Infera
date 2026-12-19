@@ -12,7 +12,9 @@ import os
 import shutil
 import subprocess
 import sys
+from argparse import Namespace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -831,3 +833,27 @@ def test_remote_configures_the_knowledge_repo(env, tmp_path):
     assert (
         bad.returncode != 0 and "== knowledge repo" in bad.stdout
     )  # its exit code is the installer's
+
+
+@pytest.mark.parametrize(
+    ("remote", "check", "expected"),
+    [(None, True, 0), ("unused", True, 0), ("unused", False, 5)],
+)
+def test_installer_disabled_knowledge_never_invokes_remote(
+    tmp_path, monkeypatch, capsys, remote, check, expected
+):
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({"env": {"INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE": "disabled"}}))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    monkeypatch.setenv("INFERA_AGENT_SYS_SETTINGS", str(tmp_path / "user-settings.json"))
+    monkeypatch.delenv("INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE", raising=False)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("installer must not enter the private Knowledge path")
+
+    monkeypatch.setattr(install.subprocess, "run", forbidden)
+    ctx = SimpleNamespace(a=Namespace(remote=remote, check=check), rc=0)
+    install.section_settings_and_repo(ctx, deps_ok=True)
+    assert ctx.rc == expected
+    assert "private_knowledge: disabled" in capsys.readouterr().out

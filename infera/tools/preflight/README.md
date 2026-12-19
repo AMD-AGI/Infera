@@ -23,7 +23,7 @@ the table) — aggregated into one HTML report.
 | | GPU topology | inter-GPU xGMI/PCIe matrix, GPU↔NUMA mapping balance | ✅ |
 | Multi-node / PD | RDMA fabric | per RDMA NIC's RoCE v2 GID / subnet / MTU (informational; reachability from the live test) | ✅ |
 | | Inter-node interconnect | cross-node RoCE bandwidth (`ib_write_bw`, N×N NIC matrix, GB/s) | ✅ |
-| | Mooncake KV transfer | Mooncake KV-move bandwidth: rdma / rdma-default / tcp, with the env each needs | ✅ |
+| | Mooncake KV transfer | Mooncake KV-move bandwidth: pinned and automatic GID on the same host-memory HCA, TCP, and per-GPU RDMA | ✅ |
 | | Mori KV transfer | Mori IOEngine KV-move bandwidth (RDMA only) | ✅ |
 | Storage | NVMe / KV throughput | local NVMe inventory; NVMe↔DRAM multi-threaded throughput (substrate); NVMe↔HBM single-stream staged throughput (CPU-bounce, needs GPU); KV not on local NVMe → FAIL | ✅ |
 
@@ -80,6 +80,10 @@ the multi-node barriers don't time out) → one container per node runs all chec
 - Mooncake / Mori set the env they need themselves (Mooncake sets `MC_GID_INDEX`
   / `MC_FORCE_TCP` per variant, Mori sets `MORI_RDMA_DEVICES`; shown in the
   report) — this only affects preflight, not production config.
+- Mooncake readiness and transfer files are single-use. Reuse the same fresh
+  `INFERA_PREFLIGHT_RUN_ID` on every rank in an attempt and choose a new ID
+  or dump directory to retry. Every rank must join before workers start.
+  Calls without an explicit run ID use the SLURM job ID where available.
 - Without SLURM it falls back to a single node; manual fallback: `--collect-only`
   on each node, then one `--render-only`.
 - Use a **fresh `--dump-path`** each run (the script clears it): rank 0 decides

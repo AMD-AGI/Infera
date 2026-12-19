@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Kernel profile of a decode point with the in-process (scheduler-free) decode bench:
+# probe -> graph-ON profile -> graph-OFF twin -> optional with_stack identity run -> gates.
+# GLM-5.2 values: TP8 / EP8 / DP-attention, C=256, ISL 70000, OSL 10000, accept 3.61, window 1384/10.
+# For a new model: change MODEL_DIR, the topology flags, C/ISL/OSL, and put the window at the run's
+# mean context (PROFILE_START ~ half of the verify iterations). Placeholders: ${IMAGE} ${MODEL_DIR}
+# ${WORK} ${BENCH_DIR} ${CONTAINER}. Faithful to what ran; not guaranteed to run as-is.
+set -euo pipefail
+
+: "${IMAGE:?ROCm SGLang image}" "${MODEL_DIR:?model weights}" "${WORK:?writable work dir}"
+BENCH_DIR=${BENCH_DIR:-${WORK}/bench_repo/decode_internal}   # in-process bench, commit 23f472d2 or later
+CONTAINER=${CONTAINER:-decode-prof}
+
+# 0. Host must be idle and yours: contention corrupts profiler event counts.
+docker ps --format '{{.Names}} {{.Status}}'
+rocm-smi --showuse
+rocm-smi --showpids --showmeminfo vram
+
+# 1. Model-free graph-visibility probe (1 GPU, seconds). Repeat 5x per setting; leave
+#    DEBUG_CLR_GRAPH_PACKET_CAPTURE unset (its parser atoi()s the value: "TRUE" disables).
+#    Copy items/code/graph_visibility_probe.py into ${WORK}/items/code/ first (path must be visible in the container).
+for mode in eager graph graph graph graph graph; do
+  docker exec -w "${WORK}" -e HIP_VISIBLE_DEVICES=0 "${CONTAINER}" \
+    python3 "${WORK}/items/code/graph_visibility_probe.py" --mode "${mode}" \
+    --out "${WORK}/probe_${mode}_$(date +%s%N).json"
+done
+
+# 2. Bench check: the profiling flags exist (stdlib-only --help, no GPU needed).
+python3 "${BENCH_DIR}/bench/profile_decode.py" --help | grep -c '^\s*--profile'   # expect >= 9
+
+COMMON=(--model-path "${MODEL_DIR}"
+  --tp-size 8 --ep-size 8 --enable-dp-attention
+  --batch-size 256 --max-running-requests 256          # mandatory: default 48 // dp 8 = 6 slots < local batch 32
+  --input-len 70000 --output-len 10000 --accept-length 3.61
+  --warmup-steps 10 --max-steps 0                       # 0 = full OSL (also yields the TPOT sanity check)
+  --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope
+  --mem-fraction-static 0.85
+  --profile --profile-ranks 0)
+
+run_point() {  # $1 = run label, rest = extra args; detached, log to a file (tqdm lines are MBs long)
+  local label=$1; shift
+  local out="${WORK}/iterations/${label}"
+  [[ ! -e "${out}" ]] || { echo "refusing existing ${out}" >&2; return 1; }
+  mkdir -p "${out}"
+  printf '{"started_at":"%s","label":"%s"}\n' "$(date -Is)" "${label}" > "${out}/launch_started.json"
+  local rc=0
+  docker exec -w "${out}" "${CONTAINER}" bash -lc \
+    "python3 ${BENCH_DIR}/bench/profile_decode.py ${COMMON[*]} --result-dir ${out} $* > ${out}/runtime.log 2>&1" || rc=$?
+  printf '{"exit_code":%s,"is_performance_measurement":false}\n' "${rc}" > "${out}/launch_status.json"
+  # If an outer timeout kills this docker exec, the in-container python keeps running: check the process tree.
+  return "${rc}"
+}
+
+# 3. Graph ON, mid-run window: the ranking of record (~6 min warm).
+run_point p1b_graphon_mid --profile-start-step 1384 --profile-num-steps 10
+# 4. Graph OFF twin, same container, back to back: identity, grid, CPU ops, Input Dims, ON/OFF A/B.
+run_point p0b_graphoff_mid --profile-start-step 1384 --profile-num-steps 10 --disable-cuda-graph
+# 5. Optional: identity of dispatcher-bypassing kernels (~40x trace size per iteration -> 2 iterations).
+run_point p2_stack_graphoff --profile-start-step 1384 --profile-num-steps 2 --disable-cuda-graph --profile-with-stack
+
+# 6. Gates, then the ranking (device-kernel rows only).
+for r in p1b_graphon_mid p0b_graphoff_mid; do
+  python3 - "${WORK}/iterations/${r}" <<'PY'
+import json, pathlib, sys
+d = pathlib.Path(sys.argv[1])
+res = json.loads(next(d.rglob("result*.json")).read_text())
+keys = ("complete", "verify_iterations", "useful_output_tokens", "realized_accept_length",
+        "target_graph_iterations", "is_performance_measurement")
+print(d.name, {k: res.get(k) for k in keys})
+# GLM-5.2 expected: True, 2768, 2560000, 3.6134393063583814, 2768 (ON) / 0 (OFF), False
+top = json.loads(next(d.rglob("top_ops_rank_0*.json")).read_text())
+for row in top["top_by_self_device_time_device_kernels_only"]:
+    print(f'{row["self_device_time_us"]/1e3:9.2f} ms {row["count"]:6d} {row["key"][:90]}')
+PY
+done

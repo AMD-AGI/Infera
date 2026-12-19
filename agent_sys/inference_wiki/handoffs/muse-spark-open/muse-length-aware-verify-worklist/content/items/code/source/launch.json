@@ -1,0 +1,14 @@
+{
+  "config_stanza": {
+    "env": {
+      "SGLANG_YIHOU_KF_V2WL": "1"
+    },
+    "v2_int64_override": {
+      "relative_path": "source/candidates/kf-v2wl-r2/gqa_verify_splitkv_2kv.py",
+      "sha256": "6b8f50608212a773fec8138cddac43f491703ad3069fbdbb079e58facc736ea6"
+    }
+  },
+  "control_arm": "A21 config without the mount (or the same mount with SGLANG_YIHOU_KF_V2WL unset: switch off is the incumbent's code path, bitwise on all 18 kernel cases); r1 vs r2 are two candidates, compare each to the same control",
+  "whitelist_change_in_scripts/server_launch.py": "add 'kf-v2wl-r2' to the allowed dirs of the v2_int64_override branch (next to 'kf-v2wl-r1')",
+  "candidate_dir": "historical-archive/artifact (to be created by copy; see README)"
+}

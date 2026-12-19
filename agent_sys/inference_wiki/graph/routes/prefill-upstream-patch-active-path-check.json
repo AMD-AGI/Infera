@@ -1,0 +1,137 @@
+{
+  "id": "prefill-upstream-patch-active-path-check",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "An upstream-equivalent optimization behaves differently from the historical overlay.",
+    "signals": [
+      "Micro-experiment differs between new and old.",
+      "Group swap: each half fast, all-PR slow.",
+      "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
+      "Verify actual upstream patch engagement and matched step changes with same-session controls."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply the verified upstream prefill patch paths",
+    "action": "Apply and prove active dispatch of the validated #72394 and #72388 prefill patches and the confirmed combined auxiliary-stream path in the source comparison.",
+    "parameters": {
+      "controlled_change": "Apply and prove active dispatch of the validated #72394 and #72388 prefill patches and the confirmed combined auxiliary-stream path in the source comparison.",
+      "qualified_experience_ids": [
+        "pr21-U9",
+        "pr21-U16"
+      ],
+      "qualified_settings": [
+        "#72394",
+        " #72388",
+        "Confirmed combined #72381 + #72394 paired path from U9"
+      ]
+    },
+    "mechanism": "Apparent code similarity does not guarantee comparable stream behavior or implementation selection.",
+    "verification": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack.",
+    "pitfalls": [
+      "Use same-session warmed A/B and A/A controls to verify active execution and isolate timing drift. Do not infer another patch's benefit from this admitted pair."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Micro-experiment differs between new and old.",
+        "Group swap: each half fast, all-PR slow.",
+        "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
+        "Verify actual upstream patch engagement and matched step changes with same-session controls."
+      ],
+      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Micro-experiment differs between new and old.",
+        "Group swap: each half fast, all-PR slow.",
+        "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
+        "Verify actual upstream patch engagement and matched step changes with same-session controls."
+      ],
+      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Micro-experiment differs between new and old.",
+        "Group swap: each half fast, all-PR slow.",
+        "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
+        "Verify actual upstream patch engagement and matched step changes with same-session controls."
+      ],
+      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-U9",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-U16",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-U9",
+      "score": 1,
+      "description": "The necessity and sufficiency comparisons verified the successful paired upstream prefill patch path, measuring 447/452 vs 539 ms. Scope: the tested combined patch path.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U9",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-U16",
+      "score": 1,
+      "description": "Under the A/B versus A/A controlled measurements, #72394 improved the targeted prefill timing by 16–20% and #72388 by 16.8–18.5%. Scope: the admitted patch comparisons.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U16",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

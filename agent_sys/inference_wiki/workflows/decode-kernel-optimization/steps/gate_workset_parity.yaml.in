@@ -1,0 +1,74 @@
+# Task gate_workset_parity: validators, kinds, then the task.
+- module: validator
+  name: check_workset_parity
+  version: '1'
+  brief: workset_parity is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - workset_parity
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - evidence
+      - status
+      - bins
+      - forge_scope
+- module: validator
+  name: check_recomputed_parity
+  version: '1'
+  brief: Recompute graph-bucket parity, Tool 2 and Tool 3 evidence, exact shapes and Forge scope.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - workset_parity
+  tags:
+    logic_source: external_static
+    cost: seconds
+- module: handoff
+  name: workset_parity
+  version: '1'
+  description: Gate each candidate graph bucket against paired live and in-process records.
+  content_type: structured_text
+  scope: fixed.required
+  validators:
+  - check_workset_parity
+  - check_recomputed_parity
+- module: task
+  name: gate_workset_parity
+  description: Gate each candidate graph bucket against paired live and in-process records.
+  agent: runner
+  handoffs:
+  - decode_load_shapes
+  - calibprof_server_profile
+  - operator_workset
+  - workset_parity
+  validators: []
+  task:
+    goal: Gate each candidate graph bucket against paired live and in-process records.
+    version: '1'
+    inputs:
+    - decode_load_shapes
+    - calibprof_server_profile
+    - operator_workset
+    outputs:
+    - workset_parity
+    permissions:
+      grants:
+      - path: handoffs/decode_load_shapes
+        access: read
+        kind: decode_load_shapes
+      - path: handoffs/calibprof_server_profile
+        access: read
+        kind: calibprof_server_profile
+      - path: handoffs/operator_workset
+        access: read
+        kind: operator_workset
+      - path: handoffs/workset_parity
+        access: write
+        kind: workset_parity

@@ -1,0 +1,44 @@
+{
+  "node_id": "kf-campaign-moe-mxfp4",
+  "title": "KernelForge campaign: GLM-5.2 MXFP4 routed MoE (a4w4, EP1 decode), with the roofline directive",
+  "status": "kept",
+  "publication_scope": "Operator suite and independent serving-image M192/M240/M288/M336 benchmark against production, SNR gate 30 dB.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kf_kernel_optimization/assets/examples/kf-campaign-moe-mxfp4/items/result/summary.json",
+    "prior_projection_sha256": "29246f5e415f671e5d01c575407e211bbe9915cebcdb91f5f767920ce36572d1",
+    "original_node_id": "kf-campaign-moe-mxfp4",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `kf-campaign-moe-mxfp4` from the original `kf_kernel_optimization` task package (draft, historical)."
+  },
+  "runs": [
+    {
+      "label": "iter14",
+      "value": 1.104899,
+      "reference": "pristine",
+      "delta_pct": -9.7,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "best by KF rule; integrated; case times within 1 % of iter 8 (different nodes, overlapping run scores)",
+      "role": "validated-operator"
+    },
+    {
+      "label": "kbench in serving image",
+      "value": "1.129 / 1.089 / 1.095 / 1.087x (M 192/240/288/336)",
+      "reference": "production MoE in the same v0.5.22-based image",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "SNR vs production 46.05-51.45 dB",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "KF mean case speedup (graph replay, driver, scored bs10+bs12)",
+  "operator": {
+    "name": "glm52_moe_mxfp4",
+    "production_path": "Quark w4a4 MXFP4 MoE scheme -> sglang moe_runner/aiter.py AiterRunnerCore.run -> aiter.fused_moe (FlyDSL a4w4 2-stage)",
+    "shapes": "M = 24 x bs_graph (bs 8/10/12/14 -> M 192/240/288/336), hidden 6144, I 512 per rank, 257 experts (256 routed + fused shared id 256), top-9, per_1x32 MXFP4",
+    "bytes_per_call": "1.288 GB weights + scales (all 257 experts routed every call)",
+    "decode_iteration_share": "24.6 % (phase-2 workset report)",
+    "calls_per_verify": 75
+  }
+}

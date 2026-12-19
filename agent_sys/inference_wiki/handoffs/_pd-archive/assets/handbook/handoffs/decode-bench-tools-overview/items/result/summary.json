@@ -1,0 +1,66 @@
+{
+  "node_id": "decode-bench-tools-overview",
+  "title": "Decode bench / profiling tools: which of the three tool families answers which question (overview)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/decode-bench-tools-overview/items/result/summary.json",
+    "prior_projection_sha256": "56da79484016b79e9528f9f7c968d5642c55185c209619a85f290064db160235",
+    "original_node_id": "decode-bench-tools-overview",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "tool3 vs tool1 C16",
+      "value": "10.2861 ms",
+      "reference": "10.3368 ms",
+      "delta_pct": 0.49,
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "different nodes; between-node noise up to ~1.0 %; output throughput -0.73 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tool3 vs tool1 C20",
+      "value": "11.6671 ms",
+      "reference": "11.5842 ms",
+      "delta_pct": -0.71,
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "server start overlapped an unrelated workload (KV capacity 3246912 vs 2860160); output throughput -6.93 % (effective client concurrency 18.50); verify rows 120 declined FlyDSL",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tool3 vs tool1 C24",
+      "value": "12.6322 ms",
+      "reference": "12.5123 ms",
+      "delta_pct": -0.95,
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "output throughput -7.40 % (effective client concurrency 22.03); verify rows 144 declined FlyDSL",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tool2 vs server median ITL, ISL 100k",
+      "value": "16.435 ms",
+      "reference": "17.29 ms",
+      "delta_pct": 5.2,
+      "date": "2026-09",
+      "status": "info",
+      "note": "second-hand, TP8+DP8 CONC16",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tool2 vs server median ITL, ISL 1M",
+      "value": "18.046 ms",
+      "reference": "19.24 ms",
+      "delta_pct": 6.6,
+      "date": "2026-09",
+      "status": "info",
+      "note": "second-hand, TP8+DP8 CONC16",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "tool 3 internal mean TPOT vs tool 1 fake-server mean client TPOT (cross-tool calibration)"
+}

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# kernels (branch overview): the diagnostic and A/B commands shared by every kernel item.
+#
+# What it shows (faithful to the GLM-5.2 runs; placeholders; not meant to run as-is):
+#   1. list the attention backends the image really accepts (dsa-backend-choice),
+#   2. reference vs lever site env with a decode-only mount (kernel-ab-protocol),
+#   3. decode step time per log line from the scheduler log (step p50 = the keep/reject metric),
+#   4. silent graph fallback check (eager collective lines after the last capture; want 0),
+#   5. GEMM fallback harvest count (aiter-gemm-retune does the full loop),
+#   6. per-layer pool size vs 2^31 bytes (sparse-mla-2gib exposure check),
+#   7. one-process-per-case Triton config sweep skeleton (triton-config-pitfalls),
+#   8. a profile only in a separate diagnostic run (kernel-profiling-graphs).
+# For a new model: change the backend flag names, the log regexes if your engine prints other lines, the pool geometry
+# in step 6, and the kernel/shape axis in step 7. Keep one variable per run.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+DECODE_CTR="${DECODE_CTR:-pd-decode}"
+mkdir -p "${RUN_DIR}"
+
+# ---------------------------------------------------------------- 1. backend choices accepted by THIS image
+backend_choices() {
+    docker run --rm "${IMAGE}" python3 -m sglang.launch_server --help 2>/dev/null \
+        | grep -A3 -E -- '--dsa-(prefill|decode|topk)-backend' || true
+    # GLM-5.2 v0.5.19 nightly: prefill/decode {flashmla_sparse,...,tilelang,triton,aiter,trtllm}; top-k {sgl-kernel,torch,flashinfer}
+}
+
+# ---------------------------------------------------------------- 2. one-variable site envs (decode-only mount)
+write_site() {  # $1 run id, $2 decode mounts tsv ("" = none), $3 decode-only env (space separated K=V)
+    cat >"${WORK}/$1.site.env" <<SITE
+export PREFILL_NODE_IP=${PREFILL_NODE} DECODE_NODE_IP=${DECODE_NODE}
+export MODEL=${MODEL_DIR} IMAGE=${IMAGE} WORK_DIR=${WORK}/work
+export SIM_ACCEPT_LEN=3.61          # speed only; unset for correctness gates
+export DSA_PREFILL_BACKEND=triton DSA_DECODE_BACKEND=triton DSA_TOPK_BACKEND=
+export SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0
+export CONC=80 DURATION=3600 WARMUP_PER_LANE=10
+export DECODE_MOUNTS_ADD="$2"       # lines '<src>\t<dst in container>', decode container only
+export DECODE_ENV_EXTRA="$3"
+SITE
+}
+write_site ref "" ""
+printf '%s\t%s\n' "${WORK}/lever/changed_file.py" "/sgl-workspace/sglang/python/sglang/srt/<module path>.py" \
+    >"${WORK}/lever.mounts.tsv"
+write_site lever "${WORK}/lever.mounts.tsv" ""
+diff "${WORK}/ref.site.env" "${WORK}/lever.site.env" || true   # must show exactly the one variable
+# launch both with the harness (dryrun + token diff of the launch command first), A1 only, same concurrency.
+
+# ---------------------------------------------------------------- 3. decode step time from the scheduler log
+step_stats() {  # $1 decode log of one DP rank
+    python3 - "$1" <<'PY'
+import re, statistics, sys
+steps = {}
+for line in open(sys.argv[1], errors="replace"):
+    if "Decode batch" not in line:
+        continue
+    r = re.search(r"#running-req: (\d+)", line)
+    a = re.search(r"accept len: ([\d.]+)", line)
+    g = re.search(r"gen throughput \(token/s\): ([\d.]+)", line)
+    if not (r and g) or float(g.group(1)) <= 0:
+        continue
+    run, acc = int(r.group(1)), float(a.group(1)) if a else 1.0
+    step_ms = 1000.0 * run * acc / float(g.group(1))
+    steps.setdefault(run // 4 * 4, []).append(step_ms)
+allv = [v for vs in steps.values() for v in vs]
+print("all lines: n=%d step p50 %.1f ms" % (len(allv), statistics.median(allv)) if allv else "no lines")
+for b in sorted(steps):
+    print("running %3d-%3d: n=%5d p50 %.1f ms" % (b, b + 3, len(steps[b]), statistics.median(steps[b])))
+PY
+}
+# step_stats "${RUN_DIR}/ref/decode-0.a1.log"; step_stats "${RUN_DIR}/lever/decode-0.a1.log"
+# keep only if step p50 (matched running bins) falls and score / qps rise beyond the noise band (~3 %, ~+-0.9 % C80 replicates)
+
+# ---------------------------------------------------------------- 4. silent graph fallback (eager collectives)
+eager_collectives() {  # $1 decode log
+    awk '/Capture cuda graph end|fired up/ {n=0; started=1} started && /NCCL INFO/ {n++} END {print "eager NCCL lines after capture/start:", n+0}' "$1"
+}
+
+# ---------------------------------------------------------------- 5. GEMM fallback count (full loop: aiter-gemm-retune)
+gemm_fallbacks() {  # $1 engine log
+    grep -c 'not found tuned config' "$1" || true
+    grep -m3 'merge tuned file under model_configs' "$1" || true
+}
+
+# ---------------------------------------------------------------- 6. per-layer pool tensor vs 2^31 bytes
+pool_check() {  # $1 device pool tokens per rank, $2 KV bytes per token per layer
+    python3 -c 'import sys; t,b=int(sys.argv[1]),int(sys.argv[2]); s=t*b; print("pool bytes/layer", s, "EXPOSED (>2^31-1)" if s > 2**31-1 else "ok")' "$1" "$2"
+}
+# GLM-5.2 prefill: pool_check 10740000 576   -> ~6.2 GB per layer, exposed
+
+# ---------------------------------------------------------------- 7. one process per case, cold cache
+triton_sweep() {  # $1 python repro taking --m; sweeps the shape axis, each case in a fresh process and cache
+    for m in 1 2 16 64 128 192 255 256 257 512 2174; do
+        cache="${WORK}/triton_cache/m${m}"; mkdir -p "${cache}"
+        if TRITON_CACHE_DIR="${cache}" HIP_VISIBLE_DEVICES=0 python3 "$1" --m "${m}" >"${WORK}/sweep_m${m}.log" 2>&1; then
+            echo "M=${m} ok"
+        else
+            echo "M=${m} FAILED rc=$?"   # GLM-5.2 v0.5.21: only M=256 with the hand config aborted (rc 134)
+        fi
+    done
+}
+
+# ---------------------------------------------------------------- 8. profile only in a diagnostic run
+profile_diag() {  # $1 decode server url; never in a scored run, never beside another GPU job
+    curl -s -X POST "$1/start_profile" -H 'Content-Type: application/json' \
+        -d '{"num_steps": 40, "activities": ["CPU", "GPU"]}'
+    # then count graph launches that actually carry kernels in the trace before trusting a breakdown
+}
+
+backend_choices
+echo "functions: step_stats eager_collectives gemm_fallbacks pool_check triton_sweep profile_diag"

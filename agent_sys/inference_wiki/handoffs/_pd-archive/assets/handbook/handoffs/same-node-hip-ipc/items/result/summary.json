@@ -1,0 +1,27 @@
+{
+  "node_id": "same-node-hip-ipc",
+  "title": "Same-node KV over HIP IPC/XGMI and its unexplained slowness",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/same-node-hip-ipc/items/result/summary.json",
+    "prior_projection_sha256": "08ed0afebec216c552cc687305e2a84e9e4bbc89781d40c1de7f8bdad7de3f48",
+    "original_node_id": "same-node-hip-ipc",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-08",
+      "relationship": "mooncake-samenode-ipc",
+      "source_locator": "line:250 (kv-transfer-08)"
+    },
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-10",
+      "relationship": "mooncake-samenode-ipc",
+      "source_locator": "line:252 (kv-transfer-10)"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip, A2, same-node HIP/XGMI KV vs same config split cross-node over RDMA"
+}

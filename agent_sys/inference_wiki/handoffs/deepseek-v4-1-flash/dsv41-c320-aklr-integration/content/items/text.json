@@ -1,0 +1,71 @@
+{
+  "publication_scope": "Validated native AKLR workload subsets at or above 1.05x; serving qualification is separate.",
+  "contributions": [
+    {
+      "op": "mHC boundary + norm (deepseek_v4_hc_boundary_norm_mxfp8@1.0)",
+      "number": 510,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/510",
+      "head": "d42d333a2",
+      "state": "OPEN",
+      "merged_at": null,
+      "qualified_workloads_ge_1p05": 21,
+      "measured_workloads": 21,
+      "max_qualified_speedup": 2.206
+    },
+    {
+      "op": "MXFP8 linears (mxfp8_linear@1.0, 5 shapes)",
+      "number": 511,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/511",
+      "head": "678b433a6",
+      "state": "MERGED",
+      "merged_at": "2026-12-14T04:53:11Z",
+      "qualified_workloads_ge_1p05": 112,
+      "measured_workloads": 118,
+      "max_qualified_speedup": 1.752
+    },
+    {
+      "op": "sparse MLA decode (dsv4_sparse_decode@1.0, 4 schemas)",
+      "number": 512,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/512",
+      "head": "a57107bff",
+      "state": "MERGED",
+      "merged_at": "2026-12-14T04:54:41Z",
+      "qualified_workloads_ge_1p05": 83,
+      "measured_workloads": 84,
+      "max_qualified_speedup": 1.637
+    },
+    {
+      "op": "routed MoE experts at EP4 (fused_moe@1.0)",
+      "number": 513,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/513",
+      "head": "8efcfe21e",
+      "state": "MERGED",
+      "merged_at": "2026-12-14T01:57:30Z",
+      "qualified_workloads_ge_1p05": 2,
+      "measured_workloads": 21,
+      "max_qualified_speedup": 1.133
+    },
+    {
+      "op": "low-ratio DSA indexer (dsv4_indexer_{plain,source,reindex}_verify@1.0)",
+      "number": 514,
+      "url": "https://github.com/AMD-AGI/AKLR/pull/514",
+      "head": "4021d9978",
+      "state": "OPEN",
+      "merged_at": null,
+      "qualified_workloads_ge_1p05": 63,
+      "measured_workloads": 63,
+      "max_qualified_speedup": 8.804
+    }
+  ],
+  "source": {
+    "artifact": "dsv41-aklr-integration/items/result/summary.json",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "9d9164d9cc18dc8a4ffb7c1e5dd5624aeeafe86cce933986839ca6656991e7d9"
+  },
+  "historical_provenance": {
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "prior_projection_path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/content/items/text.json",
+    "prior_projection_sha256": "2cee696cf1f052ae2ff1fbb0673c163eae21a662e8f9382ff110d14c3ccdf268"
+  }
+}

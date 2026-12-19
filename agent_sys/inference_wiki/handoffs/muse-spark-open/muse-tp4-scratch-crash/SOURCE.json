@@ -1,0 +1,47 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/tp4crash/amd_aql_queue.cpp",
+      "source_sha256": "74ad664d47160d5565a3adebc1eb2728c3ff6ae558412c0556e46585a4e6c1a6",
+      "source_bytes": 74202,
+      "public_path": "content/items/code/source/amd_aql_queue.cpp",
+      "public_sha256": "74ad664d47160d5565a3adebc1eb2728c3ff6ae558412c0556e46585a4e6c1a6"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/tp4crash/flag.h",
+      "source_sha256": "1a3bb3edcd28195c0a17635beee9e563255159a7b395d6355dde500b08765336",
+      "source_bytes": 18420,
+      "public_path": "content/items/code/source/flag.h",
+      "public_sha256": "1a3bb3edcd28195c0a17635beee9e563255159a7b395d6355dde500b08765336"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/working_process.md",
+      "source_sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b",
+      "source_bytes": 485033,
+      "locator": "2026-11-10 21:57Z o139nr completed, 2026-11-11 02:3xZ VRAM reading",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/research/progress_report_p3/data/attempts.json",
+      "source_sha256": "63a2d8db50cce5f81e6890960e6ee176c32691a4b29bd72126c8f39dd6854cea",
+      "source_bytes": 63998,
+      "locator": "RECLAIM0 operational intervention",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-c40-b06a1-c40/inferencex_result.json",
+      "source_sha256": "470120ff1dc72087be6707c90d7d20396d5091383f0086d76a2021a59f78d1b1",
+      "public_path": "content/items/result/source/infx1106-tp4-c40-b06a1-c40-diagnostic.json",
+      "public_sha256": "4877ca0e8a3ea2f0186dc45e862f80e72ef4c0176e05420a5e3a2a76e8e902b6",
+      "disposition": "Successful diagnostic/runtime observation metadata only"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261112/results/json/infx1106-tp4-c40-o139nr-c40/inferencex_result.json",
+      "source_sha256": "d8b200611c820d6c52a5c3ef0fb0994db52fdf464d5ba377d880c7576917e97b",
+      "public_path": "content/items/result/source/infx1106-tp4-c40-o139nr-c40-diagnostic.json",
+      "public_sha256": "1cbf27925a58cb3c40e47c7074b51c1087bf9b690d41990a6a44403d20e222e5",
+      "disposition": "Successful diagnostic/runtime observation metadata only"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "node_id": "tool-fake-input-decode",
+  "title": "Tool 1: fake-input decode through the real SGLang server (fake KV transfer backend + `--fake-prefill` client)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/decode_bench_tool_build/assets/examples/tool-fake-input-decode/items/result/summary.json",
+    "prior_projection_sha256": "1b3eaffdb59d20ad65d008810e5d1f31c62d95d2e0f5514e6da279ef14fd634f",
+    "original_node_id": "tool-fake-input-decode",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `tool-fake-input-decode` from the original `decode_bench_tool_build` task package (draft, historical)."
+  },
+  "runs": [
+    {
+      "label": "02 r09",
+      "date": "2026-09-09",
+      "status": "info",
+      "note": "sim 3.61, mem 0.96; batch 16 in 173/176 log samples",
+      "concurrency": 16,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "03 c16",
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "sim 3.61, mem 0.85",
+      "concurrency": 16,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "03 c32",
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "verify 192 rows exceeds FlyDSL 96-row gate -> fallback for that shape",
+      "concurrency": 32,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DPA-off control",
+      "date": "2026-09-15",
+      "status": "info",
+      "concurrency": 32,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "r21",
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "IndexShare off; gate 10/10",
+      "concurrency": 64,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "r23",
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "gate 10/10",
+      "concurrency": 64,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "r26",
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "gate 10/10; FlyDSL sparse-MLA declined on 64 heads/rank at every captured shape, as in r21/r23 (raw logs re-read 2026-11-02), so the source's 'different kernel than C=64' reason does not hold",
+      "concurrency": 256,
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "AgentX trace r04",
+      "date": "2026-09-10",
+      "status": "info",
+      "note": "unforced acceptance; 12 complete, 1 cancelled; implementation validation only",
+      "concurrency": 1,
+      "role": "diagnostic-observation"
+    }
+  ]
+}

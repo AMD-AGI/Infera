@@ -1,0 +1,27 @@
+{
+  "source_scope": "External public InferenceX accepted benchmark workflow artifacts. Selected only the two declared operating points.",
+  "source_files": [
+    {
+      "source_path": "muse_upstream_pr_20261119/dl_run42879019953/agg_bmk.json",
+      "source_sha256": "878fa3daa51b83ad18575e780b05fd3d03740e7437cc0ddefb1ac571f3a4cb22",
+      "source_locator": "array[2]; conc=40; num_gpus=4",
+      "public_path": "content/items/result/raw/public-c40.json",
+      "public_sha256": "68357542999167f6ee26534964b6e6173ed4e5ef9e200d089f208ee73f261955"
+    },
+    {
+      "source_path": "muse_upstream_pr_20261119/dl_run45324251770/agg_bmk.json",
+      "source_sha256": "607a263c93ce70e4ee1a19d06c255e687559c3c5bb5834f8d5221638a9f5080b",
+      "source_locator": "array[0]; conc=58; num_gpus=4",
+      "public_path": "content/items/result/raw/public-c58.json",
+      "public_sha256": "18722ff148f660534c8b6533c032a79d793f7c65c69f9468f3e6e90a95d73747"
+    }
+  ],
+  "public_pr": {
+    "mergeCommit": {
+      "oid": "90afb0275685b413980787a49ef31e1a6ca497e6"
+    },
+    "mergedAt": "2026-11-26T06:55:24Z",
+    "state": "MERGED",
+    "url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5193"
+  }
+}

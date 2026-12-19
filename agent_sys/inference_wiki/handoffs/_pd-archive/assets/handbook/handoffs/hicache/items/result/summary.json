@@ -1,0 +1,22 @@
+{
+  "node_id": "hicache",
+  "title": "Prefill HiCache (host KV tier)",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/hicache/items/result/summary.json",
+    "prior_projection_sha256": "17a8a60fa5ffba4425acea1cb631456fa6becf256c1a14d878f11169d683d580",
+    "original_node_id": "hicache",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "hicache-host-register-chunks-hierarchical-cache-12",
+      "relationship": "hicache-host-register-chunks",
+      "source_locator": "line:226 (hierarchical-cache-12)"
+    }
+  ],
+  "source_metric": "AgentX score tok/s/chip (host tier size 450 -> 50 GB/rank)"
+}

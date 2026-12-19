@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+PKG="${AGENT_SYS_TASK_PACKAGE:-${AGENT_SYS_DEMO_PACKAGE:?neither package variable is set}}"
+exec "${AGENT_SYS_DEMO_PYTHON:-python3}" "$PKG/assets/check_calibprof_evidence.validator/check.py"

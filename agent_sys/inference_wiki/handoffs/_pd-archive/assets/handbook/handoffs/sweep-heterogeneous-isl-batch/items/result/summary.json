@@ -1,0 +1,26 @@
+{
+  "node_id": "sweep-heterogeneous-isl-batch",
+  "title": "Heterogeneous-ISL batches in the in-process decode bench: feature, F1-F4 findings, verification runs (GLM-5.2)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/sweep-heterogeneous-isl-batch/items/result/summary.json",
+    "prior_projection_sha256": "b8fb5a33dc2cdec8fdff05672d3377a15db006d034601dc11b8a668db86f74d4",
+    "original_node_id": "sweep-heterogeneous-isl-batch",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "regression_uniform70k_c256",
+      "value": 25.774790025595575,
+      "reference": 25.6862,
+      "delta_pct": 0.35,
+      "date": "2026-09-15",
+      "status": "kept",
+      "note": "gate bit-exact; TPOT vs p1-arm baseline single-shot (mission baseline 25.6740); no conclusion on refactor cost",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "acceptance-gate equality between ragged and uniform runs (bit-exact)"
+}

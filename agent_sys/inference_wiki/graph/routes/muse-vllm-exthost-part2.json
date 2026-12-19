@@ -1,0 +1,97 @@
+{
+  "id": "muse-vllm-exthost-part2",
+  "cause": {
+    "id": "host-kv-metadata-cost",
+    "title": "Host cache metadata or prefix-builder work dominates exposed latency",
+    "description": "Host cache bookkeeping or prefix/SWA metadata construction occupies the prefill path.",
+    "signals": [
+      "Host spans correlate with device idle",
+      "Metadata builder costs grow with cached history",
+      "Touched host KV differs despite similar workload"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Skip unused all-SWA chunked-context metadata construction",
+    "action": "Use the independently validated all-sliding-window builder zero-chunk branch.",
+    "parameters": {
+      "qualified_settings": [
+        "PR #69541 part2-only validated patch, commit 2b8492d and half-swapped controls."
+      ],
+      "qualified_experience_ids": [
+        "muse-vllm-exthost-part2-qualified-original"
+      ]
+    },
+    "mechanism": "All-SWA attention does not consume BF16 chunked-context metadata; skip per-batch CPU materialization only for exclusively sliding-window builders.",
+    "verification": "Run full attention tests and corrected targeted tests, verify untouched full/mixed paths and use half-swapped serving pairs.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Host spans correlate with device idle",
+        "Metadata builder costs grow with cached history",
+        "Touched host KV differs despite similar workload"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-vllm-exthost-part2-prval/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-exthost-part2-qualified-original",
+      "score": 2,
+      "handoff": "muse-vllm-exthost-part2-prval",
+      "description": "Two half-swapped C58 official pairs +3.43% and +5.05% (+4.25% arm mean). Full attention tests 129 passed, targeted tests 4 passed; intended behavior checks distinguish patched and unpatched paths.",
+      "context": "Muse vLLM ROCm nightly exact all-SWA part2 on MI355X with two 512GiB CPU-tier server halves. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-vllm-exthost-part2-prval/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:cpu",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

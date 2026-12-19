@@ -1,0 +1,95 @@
+{
+  "id": "muse-vllm-cpu-kv-tier",
+  "cause": {
+    "id": "host-kv-tier-capacity-shortage",
+    "title": "Insufficient usable host KV or SWA tier capacity",
+    "description": "Decode-side KV reuse creates cache-related pressure.",
+    "signals": [
+      "Measure reused decode prefix tokens and actual host restores, GPU active/resident KV, allocation wait and redundant transfer.",
+      "In the recorded C40 host-tier trial, transfer wait fell 345 ms/request while allocation wait rose 195 ms/request and ITL rose 6.2%."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Size a vLLM CPU KV tier to the workload",
+    "action": "Enable host KV offload with an adequate usable host-memory budget under the tested exact path.",
+    "parameters": {
+      "qualified_settings": [
+        "1 TiB CPU host KV vs zero, with actual budget and exact base probe."
+      ],
+      "qualified_experience_ids": [
+        "muse-vllm-cpu-kv-tier-qualified-original"
+      ]
+    },
+    "mechanism": "Retain a working set that exceeds the GPU KV pool, reducing expensive recomputation.",
+    "verification": "Check actual host/GPU cache pressure and connector exactness; compare same-session halves and hold workload and resource budgets.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Measure reused decode prefix tokens and actual host restores, GPU active/resident KV, allocation wait and redundant transfer.",
+        "In the recorded C40 host-tier trial, transfer wait fell 345 ms/request while allocation wait rose 195 ms/request and ITL rose 6.2%."
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-cpu-kv-tier-qualified-original",
+      "score": 2,
+      "handoff": "pdx-case-muse-agentx-vllm",
+      "description": "Two same-session directional comparisons (hd2 and hd3) yield mean +474.93% host-enabled relative to no-host controls; exact base cache probes on both halves verify long/short context cases bitwise 3/3 each. Original accepted simulated benchmark has common adapter-invalid drops.",
+      "context": "Muse vLLM TP4 C58, same-session 1TiB CPU tier vs no host tier on opposite GPU halves, r28 regime; relative directional not GPU-half-isolated. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:cpu",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

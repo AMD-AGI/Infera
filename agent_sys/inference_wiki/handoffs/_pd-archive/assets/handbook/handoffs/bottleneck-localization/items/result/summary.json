@@ -1,0 +1,168 @@
+{
+  "node_id": "bottleneck-localization",
+  "title": "Locate the binding PD stage (queue states, Little's law)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/bottleneck-localization/items/result/summary.json",
+    "prior_projection_sha256": "5f71e5e5d8db4f3a7437f7d90ebaca080f932093c79570162a893dc57f8d7cdb",
+    "original_node_id": "bottleneck-localization",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/bottleneck-localization/items/result/summary.json",
+    "source_sha256": "927edde30f6e9566f4ae4569200913beb65016f7f8ee851f55f2369d683b50c5"
+  },
+  "runs": [
+    {
+      "label": "closure validation (9 windows)",
+      "value": "0.05-0.28 s",
+      "reference": "client e2e - TTFT",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "same-node v0.5.21; source note rounds to 'within 0.2 s'; TTFT - #transfer/lambda 0.64-0.97 s",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "q1 residence C44/C48/C52",
+      "value": "P queue 2.01/3.55/5.15 s; KV send 4.54/6.52/8.23 s; D transfer 7.04/11.02/14.95 s; D running 12.79/12.05/12.69 s",
+      "reference": "C44",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "limiter upstream of decode; single run per conc",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "residence C40 -> C44 warm",
+      "value": "KV send 2.95 -> 5.25 s; P queue 0.97 -> 2.26 s; D transfer 4.54 -> 8.19 s",
+      "reference": "e2g A2 C40",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "+4 lanes gave +3 % lambda (1.171 -> 1.207; source pairs e2j R2 C40 with X1 C44)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prealloc-wait gauge, llr21 config",
+      "value": "C80 0.11 / C88 0.35 / C96 0.59",
+      "reference": "scores 43,716 / 44,233 / 44,432",
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "decode GPU 100 %, KV mean 0.90 at C96; prefill GPU 61-81 %; +20 % lanes -> +2.3 % req/s",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prealloc-wait gauge across the measured K3 stack",
+      "value": "C96 0.35 / C104 0.58 / C108 0.73 / C112 0.90",
+      "reference": "Measured preallocation-wait fraction for the observed concurrency sweep; no qualified throughput claim.",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "score peak near 0.5-0.6",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "matched-load: cross-node vs same-node TPOT",
+      "value": "residual +0.15 / +0.08 ms",
+      "reference": "pooled same-node curve (noise -0.17..+0.13 ms)",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "TPOT 15.7 vs 12.2-12.7 ms explained by load: busiest-rank running 9.69 vs 6.0-6.7",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode output rate DCP4 vs DPA4",
+      "value": "~1.11 tok/ms",
+      "reference": "DPA4 ~1.25 tok/ms",
+      "delta_pct": -11,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "same 4 GPUs, same-node C40, derived from decode_stats means",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "step p50 attribution (4+4 C96/C104)",
+      "value": "55.3 -> 42.3 ms",
+      "reference": "llr24",
+      "delta_pct": -23.5,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "Compare measured decode step duration under matched load, then review stage occupancy and final correctness.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "request accounting llr7r C80",
+      "value": "D running ~41-46, D transfer ~16-19, P inflight ~8.5-9.0, P bootstrap 2.35-2.74, P queue 3.3-4.0",
+      "reference": "80 lanes",
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "approximate; sum can exceed 80",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "TTFT decomposition (21,696 run)",
+      "value": "queue 1.10 / bootstrap 0.02 / compute 2.28 / KV transfer 1.91 s",
+      "reference": "client TTFT 5.61 s (sum 5.31)",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "7.78 GB per request; 4.1 GB/s effective",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tokenizer plateau (teammate 3P1D C176)",
+      "value": "decode TTFT 31.7 s vs prefill done 2.84 s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-14",
+      "status": "info",
+      "note": "second-hand; HTTP/TokenizerManager 99.9 % CPU; fixed by --tokenizer-worker-num 4",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "cohort Little check (teammate P8D8 C80)",
+      "value": "P waiting 14.948 vs 14.966; D transfer wait 25.255 vs 25.271",
+      "reference": "sampled gauges",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "second-hand; C112 P waiting 58.021 vs 58.433",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child capacity-probe-truncation",
+      "value": 25905,
+      "reference": "q1 22,306",
+      "delta_pct": 16.1,
+      "date": "2026-10-13",
+      "status": "method",
+      "note": "control x8pc 22,489 (+0.8 %); decode-only x8d2 23,591 (+5.8 %); n=1, non-faithful leg",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child gap-analysis-vs-reference",
+      "value": 37392,
+      "reference": "teammate 37,310",
+      "delta_pct": 0.2,
+      "date": "2026-10-23",
+      "status": "method",
+      "note": "gap of ppda1 34,288 located in decode pre-allocation wait -> R2 36,543 (+6.6 %)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child bottleneck-history",
+      "value": "7 phases",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-28",
+      "status": "info",
+      "note": "decode step -> KV send -> prefill device KV -> transfer -> DPA prefill queue -> decode compute + KV -> prefill queue",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "Little's-law closure: decode #running/lambda vs client (e2e - TTFT)"
+}

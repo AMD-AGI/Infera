@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Live PD-server profiling toolbox (GLM-5.2 campaign, desensitized). Shows, in cost order, the commands used on the
+# running server under AgentX load: log/metrics readouts, node probes, py-spy, a load- or time-triggered torch/kineto
+# window via SGLang /start_profile, the graph-visibility check, the packet-capture-off collection run (teammate,
+# second-hand), the failed rocprofv3 attach, the ROCm debug agent, and the silent-graph-fallback counter.
+# Faithful to what ran; not meant to run as-is (placeholders). For a new model: change the ports, container names,
+# NIC device names, num_steps, the trigger metric and the 3-launches-per-step assumption (MTP) of the analysis.
+# Collection-only: a profiled run is NOT a score (it scored -6.6 % here).
+set -uo pipefail
+
+: "${DECODE_URL:=http://<decode-node>:<decode-port>}"     # decode HTTP server (rank 0 router-facing port)
+: "${PREFILL_URL:=http://<prefill-node>:<prefill-port>}"
+: "${DEC_CTR:=<decode-container>}"; : "${PRE_CTR:=<prefill-container>}"
+: "${IMAGE:=<image>}"; : "${WORK:=/path/to/work}"; : "${RUN_LOG:=$WORK/run.log}"
+OUT=$WORK/prof; mkdir -p "$OUT"
+CODE=$(dirname "$0")/code
+ts(){ date -u +%FT%TZ; }
+
+# --- 0. wait for the steady window (time trigger: N s after the client's profiling phase starts) --------------------
+for i in $(seq 1 480); do grep -q "Phase profiling (profiling) started" "$RUN_LOG" 2>/dev/null && break; sleep 15; done
+sleep "${AFTER_S:-1500}"
+
+# --- 1. L1/L2: node probes on both nodes (1-s NIC counters, per-core CPU, rocm-smi, top -H), read-only --------------
+for n in "<prefill-node>" "<decode-node>"; do
+  ssh -n -o BatchMode=yes "$n" "setsid nohup bash $CODE/node_probe1s.sh $OUT/probe 120 >/dev/null 2>&1 < /dev/null &"
+done
+# /metrics sampler (5 s, every DP rank, both legs) - script in pdx:bottleneck-localization
+# python3 metrics_sampler.py $OUT/metrics.tsv 600 5 decode=$DECODE_URL prefill=$PREFILL_URL &
+
+# --- 2. L0: silent graph fallback check (only in a check run with NCCL_DEBUG=INFO; floods capture otherwise) --------
+docker logs "$DEC_CTR" 2>&1 | sed -n '/The server is fired up/,$p' | grep -c "NCCL INFO"   # want 0
+
+# --- 3. L3: py-spy (attach only after "The server is fired up") -----------------------------------------------------
+for k in 1 2 3; do
+  docker exec "$DEC_CTR" sh -c 'for p in $(pgrep -f "sglang|python3"); do echo "=== pid $p $(cat /proc/$p/comm) cpu=$(ps -o %cpu= -p $p)"; timeout 20 py-spy dump --nonblocking --pid $p 2>&1 | head -80; done' > "$OUT/pyspy.decode.$k.txt" 2>&1
+  sleep 10
+done
+# sampling profile from a CPU-only ptrace sidecar sharing the PID namespace (serving container has no ptrace rights)
+PID=$(docker exec "$DEC_CTR" pgrep -f "sglang::scheduler_DP0" | head -1)
+docker run --rm --pid "container:$DEC_CTR" --network none --cpus 1 --cap-add SYS_PTRACE -v "$OUT:$OUT" \
+  --entrypoint py-spy "$IMAGE" record --nonblocking --idle --threads -d 20 -r 100 -f raw -o "$OUT/pyspy.rec.dp0.txt" --pid "$PID"
+
+# --- 4. optional load trigger instead of time: fire when decode running >= MIN ---------------------------------------
+MIN=${MIN:-25}
+for i in $(seq 1 120); do
+  r=$(curl -s -m 10 "$DECODE_URL/metrics" | awk '/^sglang:num_running_reqs\{/{print int($2); exit}')
+  [[ -n "$r" && "$r" -ge "$MIN" ]] && break; sleep 10
+done
+
+# --- 5. L5: torch/kineto window on the live decode (all DP ranks), then the prefill 5 min later ----------------------
+curl -s -m 30 -X POST "$DECODE_URL/start_profile" -H 'Content-Type: application/json' \
+  -d '{"output_dir":"/tmp/prof/decode","num_steps":40,"activities":["CPU","GPU"],"profile_prefix":"run-decode"}'
+# lighter variant (v0.5.21): "num_steps":8,"with_stack":false,"record_shapes":false
+sleep 300
+curl -s -m 30 -X POST "$PREFILL_URL/start_profile" -H 'Content-Type: application/json' \
+  -d '{"output_dir":"/tmp/prof/prefill","num_steps":20,"activities":["CPU","GPU"],"profile_prefix":"run-prefill"}'
+# after the client ends: copy traces out (one per rank)
+docker cp "$DEC_CTR:/tmp/prof/decode" "$OUT/decode"; docker cp "$PRE_CTR:/tmp/prof/prefill" "$OUT/prefill"
+
+# --- 6. analysis: graph visibility FIRST, then categories, step attribution, idle gaps ------------------------------
+for t in "$OUT"/decode/*.trace.json.gz; do
+  python3 -I "$CODE/dtrace_graph_launch.py" "$t" 25      # kernels per hipGraphLaunch: draft / verify / draft_extend
+done
+python3 -I "$CODE/dtrace_cat.py" "$OUT"/decode/*.trace.json.gz           # verify ms/step by category per rank
+python3 -I "$CODE/trace_step_breakdown.py" "$(ls "$OUT"/decode/*.trace.json.gz | head -1)" --top 15
+python3 -I "$CODE/kineto_gaps.py" "$(ls "$OUT"/decode/*.trace.json.gz | head -1)"
+# Teammate PP ring (prefill PP4, one trace per PP rank, same node clock):
+# python3 prefill_pp_critical.py TRACE_PP0 TRACE_PP1 TRACE_PP2 TRACE_PP3 --show 5 --why-ms 100
+
+# --- 7. if the verify graph shows 0 kernels: collection-only run with packet capture off (teammate, second-hand) ------
+strings /opt/rocm/lib/libamdhip64.so* 2>/dev/null | grep -m1 GRAPH_PACKET_CAPTURE      # does the build read it?
+# decode container env, BEFORE process start (lower-case/numeric value; "TRUE" parses as disabled):
+export DECODE_ENV_EXTRA="${DECODE_ENV_EXTRA:-} DEBUG_CLR_GRAPH_PACKET_CAPTURE=0"
+# optional, read whether capture is in force for each graph (CLR log; verbose, short run only):
+#   AMD_LOG_LEVEL=4 AMD_LOG_MASK=0x4000 ... 2>&1 | grep "GraphExec::Run max_streams"
+# then repeat steps 5-6; decision: verify kernels per launch ~1000+ on 40/40 steps, kernel sum ~ step time.
+
+# --- 7b. what did NOT work here (kept for the record) -----------------------------------------------------------------
+# eager decode (llr18): --disable-decode-cuda-graph -> start-up crash topk.hip:184, then a memory access fault
+# rocprofv3 attach (llr19, rocprofiler-sdk 1.1.0): reported success, wrote no files:
+#   docker exec "$DEC_CTR" timeout 180 /opt/rocm/bin/rocprofv3 --attach "$PID" --attach-duration-msec 3000 \
+#     --kernel-trace --memory-copy-trace -f csv -d /tmp/rp/p"$PID" -o p"$PID"
+
+# --- 8. L7: GPU fault localization (stability runs only; aborted a scheduler on amdgpu 6.16) ------------------------
+# ladder: discriminator toggles -> AMD_SERIALIZE_KERNEL=3 -> debug agent -> host-side bounds check
+export FAULT_ENV="HSA_TOOLS_LIB=/opt/rocm/lib/librocm-debug-agent.so.2 HSA_ENABLE_DEBUG=1 ROCM_DEBUG_AGENT_OPTIONS=--disable-linux-signals"
+
+# --- 9. L4 boundary shims (prefill only; see pdx:tools / pdx:sender-queue-shard / pdx:same-node-hip-ipc) ------------
+# hipcc -shared -fPIC -O2 -o libhipxfer.so hipxfer_trace.c -ldl -lpthread
+# PREFILL_EXTRA_ENV='LD_PRELOAD=/opt/hipxfer/libhipxfer.so HIPXFER_DIR=/opt/hipxfer/out'   # drop OVERFLOW batches
+# PREFILL_EXTRA_ENV='XFER_STATS=1'  (patched mooncake conn.py mounted on the prefill)        # python3 -I xsum.py ...
+
+# --- 10. L8: GEMM-shape harvest from the live log (see handoff gemm-retune-decode) -----------------------------------
+docker logs "$DEC_CTR" 2>&1 | grep -c "not found tuned config"
+echo "$(ts) done"

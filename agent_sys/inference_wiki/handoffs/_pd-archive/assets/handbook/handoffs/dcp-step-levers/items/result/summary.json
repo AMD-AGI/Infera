@@ -1,0 +1,27 @@
+{
+  "node_id": "dcp-step-levers",
+  "title": "DCP decode step levers (custom AR, kv_b BF16 q-rep, split indexer, a2a)",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/dcp-step-levers/items/result/summary.json",
+    "prior_projection_sha256": "a5941b87ae7df41c9e4a1b25627aa6265e101d477f81c3d2d7a47d5e0ceb4cd2",
+    "original_node_id": "dcp-step-levers",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "dcp-kv-b-bf16-decode-layout-04",
+      "relationship": "dcp-kv-b-bf16",
+      "source_locator": "line:280 (decode-layout-04)"
+    },
+    {
+      "id": "dcp-split-indexer-merge-decode-layout-07",
+      "relationship": "dcp-split-indexer-merge",
+      "source_locator": "line:283 (decode-layout-07)"
+    }
+  ],
+  "source_metric": "decode step ms at running == N (fixed-batch decodebench, sim acceptance 3.61, CUDA graph)"
+}

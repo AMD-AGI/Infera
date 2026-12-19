@@ -1,0 +1,68 @@
+{
+  "node_id": "methodology",
+  "title": "Methodology: tuning flow, measurement discipline, bottleneck localization",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/methodology/items/result/summary.json",
+    "prior_projection_sha256": "28e150ad34fc82e0973c661361cda841b2558a71432d63c4f3cc64f9efbad632",
+    "original_node_id": "methodology",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/methodology/items/result/summary.json",
+    "source_sha256": "dea96ee48bb10ad2fd9211e1b66a54bf6b66f03a6d3c0e50bfd32babd6dcdfea"
+  },
+  "runs": [
+    {
+      "label": "model-intake: KV cell measured vs arithmetic (decode main pool)",
+      "value": "55,228 B/token (+708 B/token draft pool)",
+      "reference": "55,224 B/token",
+      "delta_pct": 0.01,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "startup log, per attention-DP rank",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "warm-stack-protocol: e2g A2 vs A1, same-node C40",
+      "value": "22,114",
+      "reference": "19,640",
+      "delta_pct": 12.6,
+      "date": "2026-10-11",
+      "status": "method",
+      "note": "protocol effect, not a lever",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "bottleneck-localization: Little's-law closure",
+      "value": "0.05-0.28 s (9 windows)",
+      "reference": "client e2e - TTFT",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "same-node C40/C44",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "capacity-probe-truncation: prefill-only expert8",
+      "value": "25,905",
+      "reference": "q1 22,306",
+      "delta_pct": 16.1,
+      "date": "2026-10-13",
+      "status": "method",
+      "note": "capped control 22,489 (+0.8 %); n=1; non-faithful leg",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "gap-analysis-vs-reference: llr1 reproduction",
+      "value": "37,392",
+      "reference": "teammate 37,310",
+      "delta_pct": 0.2,
+      "date": "2026-10-23",
+      "status": "method",
+      "note": "own ppda1 34,288 -> ppda3 36,543 with router R2 (+6.6 %)",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip reached by applying the flow on the reproduced reference (sum of many levers; not attributable to this node)"
+}

@@ -21,10 +21,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from skillkit import AGENT_SYS
-from skillkit.remote import Config, Item, items
+from skillkit.remote import Config, Item, items, require_enabled
 
 TIER_WEIGHT = {"release": 1.5, "staging": 1.2, "local": 1.1, "draft": 1.0}
 TEXT_CAP = 20000
+PRIMARY_EVIDENCE = re.compile(r"^\*\*Primary evidence\*\*\s*:?\s*\[[^\]\n]+\]\(([^)\n]+)\)", re.M)
 _WORD = re.compile(r"[a-z0-9][a-z0-9.+-]*[a-z0-9]|[a-z0-9]")
 _CJK = re.compile(r"[一-鿿]+")
 _STOP = frozenset(
@@ -73,18 +74,82 @@ def tokens(text: str) -> list[str]:
     return out
 
 
-def local_items() -> list[Item]:
-    """Task packages in this agent_sys checkout's `examples/` — tier `local`."""
-    examples, out = AGENT_SYS / "examples", []
-    for main in sorted(examples.glob("*/main.yaml")) + sorted(examples.glob("*/*/main.yaml")):
+def _local_tasks(guide: Path) -> list[Item]:
+    examples = AGENT_SYS / "examples"
+    manifests = (
+        sorted(examples.glob("*/main.yaml"))
+        + sorted(examples.glob("*/*/main.yaml"))
+        + sorted((guide / "tasks").glob("*/main.yaml.in"))
+        + sorted((guide / "workflows").glob("*/main.yaml.in"))
+    )
+    out = []
+    for main in manifests:
         p = main.parent
-        if not (p / "assets").is_dir():
+        if not main.is_file() or not (p / "assets").is_dir():
             continue
-        readme = p / "README.md"
-        head = readme.read_text(errors="replace").splitlines()[:1] if readme.is_file() else []
-        meta = {"summary": head[0].lstrip("# ") if head else "", "sealed": None}
+        heading = _read(p / "README.md", AGENT_SYS.resolve(), TEXT_CAP).partition("\n")[0]
+        meta = {"summary": heading.lstrip("# "), "sealed": None}
+        if main.name.endswith(".in"):
+            meta["summary"] += " (Wiki package template; export before running ASTK)"
         out.append(Item("task", "local", None, p.name, str(p), meta))
+
+    # Direct Wiki procedures have a canonical page but no executable ASTK
+    # template. Include them with an explicit procedure classification.
+    packages = {Path(item.path) for item in out}
+    for collection in ("tasks", "workflows"):
+        for readme in sorted((guide / collection).glob("*/README.md")):
+            p = readme.parent
+            if p in packages or p.name.startswith("_") or p.name == "by-model":
+                continue
+            if (p / "main.yaml.in").exists():
+                continue  # an incomplete native template should not be a direct procedure
+            heading = _read(readme, AGENT_SYS.resolve(), TEXT_CAP).partition("\n")[0]
+            if not heading:
+                continue
+            meta = {
+                "summary": heading.lstrip("# ") + " (Wiki procedure; follow README)",
+                "sealed": None,
+            }
+            out.append(Item("task", "local", None, p.name, str(p), meta))
     return out
+
+
+def _local_handoffs(guide: Path) -> list[Item]:
+    out = {}
+    root = guide.resolve()
+    for readme in sorted((guide / "handoffs").glob("*/*/README.md")):
+        package = readme.parent
+        identifier = package.name.removeprefix("pdx-")
+        if (
+            identifier in out
+            or package.parent.name.startswith("_")
+            or package.parent.name == "by-model"
+        ):
+            continue
+        entry = _read(readme, root, TEXT_CAP)
+        content = package / "content/README.md"
+        evidence = content
+        if match := PRIMARY_EVIDENCE.search(entry):
+            evidence = package / match[1].strip("<>").split("#", 1)[0]
+        if not entry or not _read(evidence, root, 1):
+            continue
+        if not any((source.parent / "items").is_dir() for source in (evidence, content)):
+            continue
+        meta = {
+            "summary": entry.partition("\n")[0].lstrip("# "),
+            "sealed": None,
+            "primary_evidence": str(evidence.resolve()),
+        }
+        out[identifier] = Item("handoff", "local", None, package.name, str(package), meta)
+    return list(out.values())
+
+
+def local_items(types: tuple[str, ...] = ("task", "handoff")) -> list[Item]:
+    """Find tasks and public evidence bundled with this checkout."""
+    guide = AGENT_SYS / "inference_wiki"
+    tasks = _local_tasks(guide) if "task" in types else []
+    handoffs = _local_handoffs(guide) if "handoff" in types else []
+    return tasks + handoffs
 
 
 def _read(f: Path, root: Path, cap: int) -> str:
@@ -111,6 +176,8 @@ def _walk(top: Path) -> list[Path]:
 def item_text(item: Item) -> str:
     """The searchable text. META is indexed as values (summary, tags, context),
     not as raw JSON, so snippets stay readable."""
+    if item.tier != "local":
+        require_enabled()
     p = Path(item.path)
     # Local packages share leaves by symlink inside this checkout; a remote item
     # is read only within its own directory.
@@ -131,6 +198,14 @@ def item_text(item: Item) -> str:
         for f in ("README.md", "assets/main.task/readme.md", "plan.task.yaml.txt"):
             parts.append(_read(p / f, root, TEXT_CAP))
         parts += [_read(f, root, 1500) for f in sorted(p.glob("assets/*.task/readme.md"))[:20]]
+    elif item.tier == "local":
+        parts.append(_read(p / "README.md", root, TEXT_CAP))
+        content = p / "content/README.md"
+        if evidence := meta.get("primary_evidence"):
+            primary = Path(evidence)
+            parts.append(_read(primary, root, TEXT_CAP))
+            if primary != content:
+                parts.append(_read(content, root, TEXT_CAP))
     else:
         content = p / "content"
         parts.append(_read(content / "README.md", root, TEXT_CAP))
@@ -174,7 +249,7 @@ def search(
     local: bool = True,
 ) -> Result:
     q = Counter(tokens(expand(query)))
-    pool = (items(cfg) if cfg is not None else []) + (local_items() if local else [])
+    pool = (items(cfg) if cfg is not None else []) + (local_items(types) if local else [])
     docs = [(it, item_text(it)) for it in pool if it.type in types]
     if not q or not docs:
         return Result(searched=len(docs), hits=[])
@@ -216,7 +291,8 @@ def search(
                 created=str(it.meta.get("created") or ""),
             )
         )
-    hits.sort(key=lambda h: -h.score)
+    exact = query.strip().casefold()
+    hits.sort(key=lambda h: (h.name.casefold() != exact, -h.score))
     return Result(searched=len(docs), hits=hits[:limit])
 
 

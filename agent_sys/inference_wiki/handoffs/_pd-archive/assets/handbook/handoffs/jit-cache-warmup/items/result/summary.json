@@ -1,0 +1,29 @@
+{
+  "node_id": "jit-cache-warmup",
+  "title": "JIT caches, graph capture time and warm-up hangs",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
+    "prior_projection_sha256": "a96770670f7386f9df0cb0d09d043c3f260a9e46597f3666cb2cee61327d3a3c",
+    "original_node_id": "jit-cache-warmup",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
+    "source_sha256": "1ef8abdc9eb189686e33d9b4203bf6ff96b75dc9bd2c209d52ad4dfc0076ff08"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "runtime-jit-tmpfs-context-enablers-13",
+      "relationship": "runtime-jit-tmpfs",
+      "source_locator": "line:454 (context-enablers-13)"
+    },
+    {
+      "id": "seed-role-jit-cache-context-enablers-14",
+      "relationship": "seed-role-jit-cache",
+      "source_locator": "line:455 (context-enablers-14)"
+    }
+  ],
+  "source_metric": "PD warm-up time after re-seeding a partial / locked aiter JIT cache"
+}

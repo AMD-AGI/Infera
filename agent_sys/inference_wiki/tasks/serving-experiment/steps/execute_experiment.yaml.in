@@ -1,0 +1,31 @@
+- module: validator
+  name: check_serving_experiment
+  version: '1'
+  brief: Check that the serving experiment record preserves its context and stated measurement scope.
+  dimension: completeness
+  strength: strong
+  inputs: [serving_experiment_record]
+  tags:
+    logic_source: external_static
+    cost: seconds
+- module: handoff
+  name: serving_experiment_record
+  version: '1'
+  description: Recorded run, launch conditions, observed result and evidence.
+  content_type: structured_text
+  scope: fixed.required
+  validators: [check_serving_experiment]
+- module: task
+  name: execute_experiment
+  description: Execute one approved experiment and record its outcome.
+  agent: serving_experiment_worker
+  handoffs: [serving_experiment_record]
+  validators: []
+  task:
+    goal: Record a reproducible experiment, its actual outcome and controls.
+    version: '1'
+    inputs: []
+    outputs: [serving_experiment_record]
+    permissions:
+      grants:
+        - {path: handoffs/serving_experiment_record, access: write, kind: serving_experiment_record}

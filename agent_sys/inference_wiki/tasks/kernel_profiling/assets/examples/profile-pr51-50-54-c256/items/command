@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# What this shows: the bench / profile / gate / ABBA commands of the TP8 EP1 C=256 PR #51/#50/#54 round
+# (in-process decode bench, GLM-5.2-MXFP4, 2026-09-15), in placeholder form.
+# For a new model: change MODEL_DIR, TP/EP/DP, batch (= concurrency), ISL/OSL, accept length and the
+# backend flags under test; recompute the profile window as about half of the verify iterations; first do
+# the gate read + per-rank shape arithmetic (README "How to run" step 0).
+# Placeholders: ${IMAGE} ${MODEL_DIR} ${WORK} ${BENCH_DIR} ${CONTAINER_A} ${CONTAINER_B}.
+set -euo pipefail
+
+IMAGE=${IMAGE:?image with the fork + PRs under test}
+MODEL_DIR=${MODEL_DIR:?model dir}
+WORK=${WORK:?work dir for result dirs}
+BENCH_DIR=${BENCH_DIR:?in-process decode bench checkout (bench/profile_decode.py)}
+CONTAINER_A=${CONTAINER_A:-bench-ptpc0}   # SGLANG_GLM_NEXTN_MOE_PTPC=0 (read at model load: one container per arm)
+CONTAINER_B=${CONTAINER_B:-bench-ptpc1}   # SGLANG_GLM_NEXTN_MOE_PTPC=1
+DECODE_BACKEND=${DECODE_BACKEND:-flydsl}  # flydsl | triton | aiter ; prefill gets the same value
+
+# 0. containers (one per env arm); the result dir must NOT exist before a run (harness clobber guard)
+make_container() {  # $1 name, $2 PTPC value
+  docker run -d --name "$1" --network host --ipc host --device /dev/kfd --device /dev/dri \
+    --group-add video --security-opt seccomp=unconfined -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+    -v "${WORK}:${WORK}" -v "${BENCH_DIR}:${BENCH_DIR}:ro" \
+    -e SGLANG_GLM_NEXTN_MOE_PTPC="$2" "${IMAGE}" sleep infinity
+}
+
+common_args() {
+  echo --model-path "${MODEL_DIR}" \
+    --tp-size 8 --ep-size 1 --enable-dp-attention \
+    --batch-size 256 --max-running-requests 256 \
+    --input-len 70000 --output-len 10000 \
+    --accept-length 3.61 --warmup-steps 10 \
+    --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope \
+    --mem-fraction-static 0.85 \
+    --dsa-decode-backend "${DECODE_BACKEND}" --dsa-prefill-backend "${DECODE_BACKEND}"
+  # Both DSA backend flags, never only one. In the round the flydsl points relied on harness defaults
+  # (flydsl/flydsl, --dsa-topk-backend aiter, --cuda-graph-bs-decode 32, --random-seed 1234) and only the
+  # triton/aiter points passed the two flags; passing them always is equivalent and explicit.
+}
+
+# 1. bench point (performance number)
+bench_point() {  # $1 container, $2 run name
+  local out="${WORK}/iterations/$2"
+  docker exec -w "${WORK}" "$1" bash -lc "set -o pipefail; mkdir -p '${WORK}/logs'; python3 \
+    ${BENCH_DIR}/bench/profile_decode.py --result-dir '${out}' $(common_args) \
+    2>&1 | tee '${WORK}/logs/$2.console.log'"
+}
+
+# 2. profile point (graph ON, mid-run window, rank 0) - NOT a performance number
+profile_point() {  # $1 container, $2 run name
+  local out="${WORK}/iterations/$2"
+  docker exec -w "${WORK}" "$1" bash -lc "python3 ${BENCH_DIR}/bench/profile_decode.py \
+    --result-dir '${out}' $(common_args) \
+    --max-steps 0 --profile --profile-start-step 1384 --profile-num-steps 10 --profile-ranks 0 \
+    > '${WORK}/logs/$2.runtime.log' 2>&1"
+  # graph-OFF twin for draft-phase attribution / shapes: add --disable-cuda-graph (and optionally
+  # --profile-with-stack with --profile-num-steps 2 for kernel identity of non-dispatcher launches)
+}
+
+# 3. read results: harness-identity gate + TPOT (result json name carries a harness suffix)
+read_result() {  # $1 run name
+  python3 - "${WORK}/iterations/$1" <<'PY'
+import glob, json, sys
+f = sorted(glob.glob(sys.argv[1] + "/result_*.json"))[0]
+d = json.load(open(f))
+ok = d["realized_accept_length"] == 3.6134393063583814 and d["verify_iterations"] == 2768
+print(f"TPOT={d['effective_token_latency_ms_per_user']:.4f} accept={d['realized_accept_length']} "
+      f"iters={d['verify_iterations']} identity_gate={'PASS' if ok else 'FAIL'}")
+PY
+}
+
+# 4. rank kernels from the profile metadata (device kernels only; the other table double-counts spans)
+top_kernels() {  # $1 run name
+  python3 - "${WORK}/iterations/$1/profile" <<'PY'
+import glob, json, sys
+f = sorted(glob.glob(sys.argv[1] + "/profile_meta_rank_0_*.json"))[0]
+t = json.load(open(f))["top_ops_summary"]
+tot = t["self_device_time_us_total_device_kernels_only"]
+print(f"device-kernel total {tot/1e3:.3f} ms")
+for r in t["top_by_self_device_time_device_kernels_only"]:
+    print(f"{r['self_device_time_us']/1e3:9.3f} ms {100*r['self_device_time_us']/tot:6.2f} % n={r['count']:5d} {r['key'][:90]}")
+PY
+}
+
+# 5. backend gate on a run log (0 PROVEN, 3 PROVEN OTHER, 4 NOT REQUESTED, 5 NO EVIDENCE, 2 usage)
+gate() {  # $1 run name, $2 expected backend
+  local d="${WORK}/gate/$1"; mkdir -p "$d"
+  local src="${WORK}/logs/$1.console.log"; [[ -f "$src" ]] || src="${WORK}/logs/$1.runtime.log"
+  cp "$src" "$d/runtime.log"
+  bash "$(dirname "$0")/code/assert_decode_backend.sh" "$d" "$2" || echo "gate exit $?"
+}
+
+# 6. activation proof for PR #51 (present in arm B, zero in arm A)
+ptpc_proof() {  # $1 run name
+  tr '\r' '\n' < "${WORK}/logs/$1.console.log" | grep -ac 'QuarkW8A8FP8MoE' || true
+}
+
+# 7. tenancy snapshot per run (capture PIDs and VRAM, not only thermals)
+tenancy() { rocm-smi --showpids --showmeminfo vram --showuse > "${WORK}/logs/rocm_smi_$1_$2.txt" 2>&1 || true; }
+
+# ABBA series for the #51 contrast: B, A, A, B after the first A, B pair; fixed 120 s gap
+abba() {
+  local series=("r1:${CONTAINER_B}" "r2:${CONTAINER_A}" "r3:${CONTAINER_A}" "r4:${CONTAINER_B}")
+  for e in "${series[@]}"; do
+    local name=${e%%:*} cont=${e##*:}
+    tenancy "$name" before; bench_point "$cont" "$name" || echo "run $name failed"; tenancy "$name" after
+    read_result "$name" || true
+    sleep 120
+  done
+}
+
+# Ceiling for a kernel change (fill from a graph-OFF profile): reachable phase ms / device-kernel total ms
+ceiling() { python3 -c "print(f'ceiling = {100*$1/$2:.2f} % of device-kernel time')"; }
+# GLM-5.2 example: ceiling 2.745 880.316   -> 0.31 %
+
+case "${1:-help}" in
+  containers) make_container "${CONTAINER_A}" 0; make_container "${CONTAINER_B}" 1 ;;
+  bench)      bench_point "${2:?container}" "${3:?run}"; read_result "$3" ;;
+  profile)    profile_point "${2:?container}" "${3:?run}"; top_kernels "$3" ;;
+  gate)       gate "${2:?run}" "${3:?backend}" ;;
+  abba)       abba ;;
+  ceiling)    ceiling "${2:?reachable_ms}" "${3:?total_ms}" ;;
+  *) echo "usage: $0 containers|bench <c> <run>|profile <c> <run>|gate <run> <backend>|abba|ceiling <ms> <ms>" ;;
+esac

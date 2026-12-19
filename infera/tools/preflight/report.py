@@ -88,9 +88,9 @@ _SECTION_INFO = {
     "mooncake": (
         "Mooncake KV transfer",
         "Measured cross-node KV-move bandwidth via Mooncake TransferEngine (GB/s): "
-        "rdma (MC_GID_INDEX set, correct deployment), rdma-default (unset, simulates "
-        "an operator who forgot the knob -> cross-node unreachable), tcp "
-        "(MC_FORCE_TCP). Each row states the env it needed.",
+        "rdma (explicit GID), rdma-default (same host-memory HCA, automatic GID), "
+        "tcp (MC_FORCE_TCP), and rdma-gpuN (GPU memory with an explicit GID). "
+        "Each row records its environment and transfer verdict.",
     ),
     "mori": (
         "Mori KV transfer",

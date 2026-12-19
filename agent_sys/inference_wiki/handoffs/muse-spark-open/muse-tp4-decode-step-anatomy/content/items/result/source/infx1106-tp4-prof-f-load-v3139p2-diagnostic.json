@@ -1,0 +1,8 @@
+{
+  "run_id": "infx1106-tp4-prof-f-load-v3139p2",
+  "source_result_sha256": "0ed79d35f75d6162cb5d1d8d631e60d175a0bef631fcd2e3c33fb475942e2ea4",
+  "duration_s": 329.01989,
+  "concurrency": 40,
+  "purpose": "Successful profile load to locate verified source profiling window; no throughput claim.",
+  "adapter_error_records": 0
+}

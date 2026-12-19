@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+content=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec "${PYTHON:-python3}" -B "$content/items/code/check_window.py" "$content"

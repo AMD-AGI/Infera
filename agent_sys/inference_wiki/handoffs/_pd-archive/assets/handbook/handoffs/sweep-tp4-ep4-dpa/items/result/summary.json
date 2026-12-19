@@ -1,0 +1,76 @@
+{
+  "node_id": "sweep-tp4-ep4-dpa",
+  "title": "TP4 / EP4 decode sweep, DP attention off vs on, C = 4..24 (in-process decode bench, GLM-5.2)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/sweep-tp4-ep4-dpa/items/result/summary.json",
+    "prior_projection_sha256": "bcceaed90cbefbe2a7ba86efea2bf8b2918adad5b7fb99f7d6c17bc8bf63094e",
+    "original_node_id": "sweep-tp4-ep4-dpa",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "dpa_off_c4",
+      "value": 6.150485536899941,
+      "reference": "dpa_on_c4 7.199073620900163",
+      "delta_pct": -14.57,
+      "date": "2026-09-10",
+      "status": "pass",
+      "note": "FlyDSL sparse MLA engaged",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dpa_off_c8",
+      "value": 7.99908359490073,
+      "reference": "dpa_on_c8 8.870461466099368",
+      "delta_pct": -9.82,
+      "date": "2026-09-10",
+      "status": "pass",
+      "note": "FlyDSL sparse MLA engaged",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dpa_off_c16",
+      "value": 10.286110925300454,
+      "reference": "dpa_on_c16 10.98085749430029",
+      "delta_pct": -6.33,
+      "date": "2026-09-10",
+      "status": "pass",
+      "note": "FlyDSL sparse MLA engaged",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dpa_off_c20",
+      "value": 11.667058517300756,
+      "reference": "dpa_on_c20 11.807832517800852",
+      "delta_pct": -1.19,
+      "date": "2026-09-10",
+      "status": "pass",
+      "note": "verify seq 120 > 96 declines FlyDSL",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dpa_off_c24",
+      "value": 12.632195279200095,
+      "reference": "dpa_on_c24 12.276834153399978",
+      "delta_pct": 2.9,
+      "date": "2026-09-10",
+      "status": "pass",
+      "note": "verify seq 144 > 96 declines FlyDSL",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dpa_on_c4..c24",
+      "value": "7.199074 / 8.870461 / 10.980857 / 11.807833 / 12.276834",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-09-10",
+      "status": "pass",
+      "note": "all phases decline FlyDSL (64 local q heads); fallback kernel identity not established",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "decode-loop TPOT ms (elapsed*1000*C/useful)"
+}

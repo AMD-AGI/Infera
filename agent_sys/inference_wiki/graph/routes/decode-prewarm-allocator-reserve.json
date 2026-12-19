@@ -1,0 +1,88 @@
+{
+  "id": "decode-prewarm-allocator-reserve",
+  "cause": {
+    "id": "decode-runtime-memory-headroom",
+    "title": "Decode sampler, graph or lazy ROCm scratch grows after GPU cache layout is established",
+    "description": "Decode sampler, graph or lazy ROCm scratch grows after GPU cache layout is established.",
+    "signals": [
+      "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately.",
+    "action": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately.",
+    "parameters": {
+      "controlled_change": "Reserve a tested contiguous runtime allocation cushion before scoring; investigate correct sampler warm-up sizing separately.",
+      "qualified_experience_ids": [
+        "pr21-D11"
+      ]
+    },
+    "mechanism": "Sizing allocator state before assigning KV capacity reduces later growth and leaves headroom for lazy ROCm allocations.",
+    "verification": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results.",
+    "pitfalls": [
+      "The precise allocator mechanism in one source is inferred from telemetry.",
+      "Capacity improvement may not improve throughput at the current load.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`."
+      ],
+      "discriminate": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`."
+      ],
+      "discriminate": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D11",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D11",
+      "score": 2,
+      "description": "The single-block 6 GiB runtime cushion increased usable KV by 9.2% and completed the observed allocation without OOM. A later upstream configuration also completed a 55-minute run without OOM. Scope: allocation and stability.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D11",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

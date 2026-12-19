@@ -1,0 +1,49 @@
+- module: agent
+  name: render
+  kind: program
+  version: '1'
+  description: Render a static local HTML report with Python.
+
+- module: validator
+  name: check_web_report
+  version: '1'
+  brief: Recalculate the operating-point comparison and verify that the static report reproduces.
+  dimension: trustworthiness
+  strength: strong
+  inputs: [web_report]
+  tags:
+    logic_source: external_static
+    cost: seconds
+    domain: [inference_guide]
+
+- module: handoff
+  name: web_report
+  version: '1'
+  description: An HTML report and its validated source sweep evidence.
+  content_type: reproducible
+  scope: fixed.required
+  items_schema:
+    type: object
+    additionalProperties: false
+    required: [result, env, command, script]
+    properties:
+      result: {type: string}
+      env: {type: string}
+      command: {type: string}
+      script: {type: string}
+  validators: [check_web_report]
+
+- module: task
+  name: render_report
+  description: Render a checked throughput comparison.
+  agent: render
+  handoffs: [web_report]
+  validators: []
+  task:
+    goal: Publish a standalone HTML chart and the data and generator that reproduce it.
+    version: '1'
+    inputs: []
+    outputs: [web_report]
+    permissions:
+      grants:
+        - {path: handoffs/web_report, access: write, kind: web_report}

@@ -1,0 +1,100 @@
+{
+  "id": "glm-dsa-indexer-kernel",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Qualified paged MQ logits and top-k implementation",
+    "action": "Use the validated iteration-15 paged GLM DSA logits and top-k implementation where the actual operator and row distribution match.",
+    "parameters": {
+      "kernel": "paged MQ logits plus top-k",
+      "candidate": "iteration 15",
+      "quality_gate": "60 dB; serving-image exact top-k",
+      "scope": "tested operator rows; no serving score claim"
+    },
+    "mechanism": "The tested kernel implementation reduces measured execution time for the qualified operator shapes while satisfying the applicable reference gate.",
+    "verification": "Replay the preserved workset with the candidate, the corresponding same-contract baseline and the original numerical gate. Measure actual selected shapes and verify dispatch. Qualify any different serving configuration with its own complete correctness and measurement contract.",
+    "pitfalls": [
+      "The operator speedup is scoped to the exercised workset. Shape, graph bucket and numerical references may differ in another deployment."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/kf-campaign-indexer/README.md",
+      "locator": "Operator-scope result and applicable reference checks",
+      "description": "Validated scoped operator Handoff"
+    }
+  ],
+  "experiences": [
+    {
+      "id": "glm-dsa-indexer-kernel-qualified-operator",
+      "score": 2,
+      "description": "The iteration-15 paged indexer candidate passed the source's 60 dB gate. Serving-image operator checks reproduced identical top-k sets across the tested rows with speedups 2.77–3.65×. The reference metric was exact top-k (100 dB score).",
+      "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only.",
+      "source": {
+        "path": "handoffs/glm-5-2/kf-campaign-indexer/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
+      },
+      "handoff": "kf-campaign-indexer",
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "hardware:mi355x",
+        "main-kernel:dsa-indexer",
+        "method:kernel-forge",
+        "model:glm-5-2",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

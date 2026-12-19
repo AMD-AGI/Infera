@@ -1,0 +1,45 @@
+{
+  "node_id": "rail-pinning",
+  "title": "Same-rail NIC pinning on rail-isolated fabrics",
+  "status": "kept",
+  "publication_scope": "Verified traffic/rail identity and transport gate.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/rail-pinning/items/result/summary.json",
+    "prior_projection_sha256": "9c9e6501d07370fee3a7cdf116d9b5fa380bdb96b56d5fb7182d8f9add0721a1",
+    "original_node_id": "rail-pinning",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/rail-pinning/items/result/summary.json",
+    "source_sha256": "83865725466111ceb8931b3898f7978e94f9bc006cdfe12f45a5cec8c2537b10"
+  },
+  "runs": [
+    {
+      "label": "preflight pin ionic_4",
+      "value": "16/16 verified; NUMA-local 41.08-41.13 GB/s, others 29.06-31.30",
+      "reference": "run1",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "experiment",
+      "role": "validated-repair"
+    },
+    {
+      "label": "preflight pin ionic_2/3/5",
+      "value": "16/16 verified each",
+      "reference": "run1",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "experiment",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-rail-pinning-kv-transfer-01",
+      "relationship": "mooncake-rail-pinning",
+      "source_locator": "line:243 (kv-transfer-01)"
+    }
+  ],
+  "source_metric": "per-GPU byte-verified Mooncake GPU-memory WRITE, 8 GPUs x 2 directions"
+}

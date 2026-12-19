@@ -1,0 +1,102 @@
+{
+  "id": "muse-vllm-exact-metadata",
+  "cause": {
+    "id": "host-kv-metadata-cost",
+    "title": "Host cache metadata or prefix-builder work dominates exposed latency",
+    "description": "Host cache bookkeeping or prefix/SWA metadata construction occupies the prefill path.",
+    "signals": [
+      "Host spans correlate with device idle",
+      "Metadata builder costs grow with cached history",
+      "Touched host KV differs despite similar workload"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Optimize exact vLLM exthost metadata construction",
+    "action": "Apply the independently validated combined exact exthost path under the recorded vLLM preview runtime.",
+    "parameters": {
+      "qualified_settings": [
+        "Exact r28 combined exthost source patch vs r24 comparator."
+      ],
+      "qualified_experience_ids": [
+        "muse-vllm-exact-metadata-v-03"
+      ]
+    },
+    "mechanism": "Reduce unused host work in the all-SWA metadata path while retaining exact computation.",
+    "verification": "Run independent exact output checks, match host-tier/load and measured metadata path, compare relative qualified benchmark.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Host spans correlate with device idle",
+        "Metadata builder costs grow with cached history",
+        "Touched host KV differs despite similar workload"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "V-03",
+      "description": "Admitted source provenance for the explicitly qualified positive experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-exact-metadata-v-03",
+      "score": 2,
+      "handoff": "pdx-muse-vllm-exact-prefill",
+      "description": "Exact r28 vs two r24 controls: 47,469.35→51,516.70 tok/s/GPU (+8.53%) in C58. Source reports bit-exact exthost and accepted native benchmark validation; common adapter drops disclosed.",
+      "context": "Muse vLLM TP4 C58, 1TiB host tier, simulated AL4.05 historical official 3600 s. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:cpu",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

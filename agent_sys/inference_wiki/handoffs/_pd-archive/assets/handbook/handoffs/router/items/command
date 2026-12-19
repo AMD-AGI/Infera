@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Router and request placement: the 48k-stack router recipe, the layout-dependent DP-rank affinity switch,
+# and the checks that prove each router knob is live and what each leg's pick can see.
+# Shows: (1) router launch as used by the best stack, (2) DP-rank affinity variant for symmetric rail-isolated
+#        layouts, (3) startup Config / env / binary checks, (4) per-leg pick diagnostics, (5) shadow-mode reads.
+# For a new model: the router side carries over unchanged; adapt ports, discovery endpoint, tokenizer path
+#        (${MODEL_DIR}) and the engine metric names. R2 details: see handoff router-r2-decode-demand.
+# Placeholders: ${IMAGE} ${MODEL_DIR} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${RUN_DIR}. Not meant to run unmodified.
+set -euo pipefail
+
+ROUTER_PORT="${ROUTER_PORT:-8000}"
+ETCD_PORT="${ETCD_PORT:-2379}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/router}"
+ROUTER_CTR="${ROUTER_CTR:-pd-router}"
+DECODE_METRICS="${DECODE_METRICS:-http://${DECODE_NODE}:30000/metrics}"
+PREFILL_METRICS="${PREFILL_METRICS:-http://${PREFILL_NODE}:30000/metrics}"
+
+# --- 1. Best-stack router (kv-aware 20/2 + prefill session affinity + R1 + R2, no DP-rank affinity) -----------
+launch_router_best_stack() {
+  docker run -d --init --name "${ROUTER_CTR}" --network host -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}" \
+    python3 -m infera.server --host 0.0.0.0 --port "${ROUTER_PORT}" --router-backend rust \
+      --discovery-backend etcd --etcd-endpoint "${PREFILL_NODE}:${ETCD_PORT}" \
+      --request-transport http --kv-event-transport zmq --router-tokenizer-path "${MODEL_DIR}" \
+      --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 \
+      --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on
+  # Client side: session affinity binds only if requests carry a session header.
+  export AIPERF_HTTP_X_SESSION_ID_FROM_CORRELATION_ID=true   # newer router (x-session-id)
+  # older router builds: AIPERF_HTTP_X_DYNAMO_SESSION_ID_FROM_CORRELATION_ID=true (X-Dynamo-Session-ID)
+}
+
+# --- 2. Env-driven variant with DP-rank affinity (symmetric DPA legs on rail-isolated NICs, no cross-rank fix) ---
+# Must be OFF for PP prefill (one DP rank) and for DCP/DP1/DP2 decode behind a DP4 prefill (503 for missing ranks).
+# clap ArgAction::Set accepts only true/false; translate wrapper values 1/0 yourself.
+launch_router_rank_affinity() {
+  local aff="${PD_DP_RANK_AFFINITY:-0}"
+  local aff_bool=false
+  [[ "${aff}" == 1 ]] && aff_bool=true
+  docker run -d --init --name "${ROUTER_CTR}" --network host -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+    -e INFERA_PD_DP_RANK_AFFINITY="${aff_bool}" \
+    -e INFERA_SESSION_AFFINITY=prefill -e INFERA_SESSION_AFFINITY_TTL_SECS=3600 \
+    -e INFERA_PD_PREFILL_GUARD_RELEASE=completion \
+    "${IMAGE}" \
+    python3 -m infera.server --host 0.0.0.0 --port "${ROUTER_PORT}" --router-backend rust \
+      --discovery-backend etcd --etcd-endpoint "${PREFILL_NODE}:${ETCD_PORT}" \
+      --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2
+}
+
+# --- 3. Prove every knob is live (the env file is not evidence) -----------------------------------------------
+verify_router_config() {
+  mkdir -p "${RUN_DIR}"
+  docker logs "${ROUTER_CTR}" 2>&1 | grep -m1 'starting infera-router' | tee "${RUN_DIR}/router.startup.txt"
+  grep -oE 'router_policy: "[^"]*"|pd_prefill_guard_release: [A-Za-z]+|session_affinity: [A-Za-z]+|session_affinity_ttl_seconds: [0-9]+|decode_input_demand: [A-Za-z]+|pd_dp_rank_affinity: [a-z]+|kv_(prefill|decode)_overlap_weight: [^,}]*' \
+    "${RUN_DIR}/router.startup.txt" || true
+  # Env actually given to the container (a launcher may pass no -e flags at all):
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${ROUTER_CTR}" | grep -E '^INFERA_|^RUST_LOG' || true
+  # Does this router build know the env names you rely on? (names drift between builds)
+  docker exec "${ROUTER_CTR}" sh -c 'B=$(command -v infera-router || echo /usr/local/bin/infera-router);
+    for n in INFERA_PD_DP_RANK_AFFINITY INFERA_DECODE_INPUT_DEMAND INFERA_R2_DECODE_DEMAND INFERA_SESSION_AFFINITY INFERA_PD_PREFILL_GUARD_RELEASE; do
+      printf "%s %s\n" "$n" "$(strings "$B" | grep -c "$n")"; done' || true
+  curl -sf -m 10 "http://localhost:${ROUTER_PORT}/v1/workers" > "${RUN_DIR}/workers.json"
+}
+
+# --- 4. What each leg's pick can see ---------------------------------------------------------------------------
+diagnose_legs() {
+  # How many prefill candidates? One prefill worker/rank => session affinity and R1 cannot change the pick.
+  python3 -c 'import json,sys; w=json.load(open(sys.argv[1]))["workers"]; print({m: sum(x["disagg_mode"]==m for x in w) for m in ("prefill","decode")})' \
+    "${RUN_DIR}/workers.json"
+  # Does the decode publish KV events? If launched with --no-enable-kv-events the decode pick is request-count based:
+  # near-equal per-rank request counts with uneven KV usage is the signature.
+  curl -s "${DECODE_METRICS}" | grep -E 'num_decode_prealloc_queue_reqs|token_usage|num_running_reqs' | grep -v '^#'
+  curl -s "${DECODE_METRICS}" | grep -E 'per_stage_req_latency_seconds_(sum|count)\{.*stage="decode_bootstrap"' | grep -v '^#'
+  # Prefill side: queue and cache hits (misses = new compute); a policy that raises misses is rejected.
+  curl -s "${PREFILL_METRICS}" | grep -E 'num_queue_reqs|cache_hit_rate|prefill_queue' | grep -v '^#'
+}
+
+# --- 5. Shadow mode for a new policy (legacy dispatch kept; per-candidate costs logged) -------------------------
+shadow_reads() {
+  # Start the candidate with mode=shadow (e.g. --decode-input-demand shadow), then:
+  docker logs "${ROUTER_CTR}" 2>&1 | grep 'routing experiment candidate' | head -n 20
+  docker logs "${ROUTER_CTR}" 2>&1 | grep -c 'routing experiment candidate'
+  # In scored runs, silence the candidate log:
+  echo 'RUST_LOG=info,infera_router::routing_experiments=warn'
+}
+
+case "${1:-help}" in
+  best) launch_router_best_stack ;;
+  affinity) launch_router_rank_affinity ;;
+  verify) verify_router_config ;;
+  diagnose) diagnose_legs ;;
+  shadow) shadow_reads ;;
+  *) echo "usage: $0 best|affinity|verify|diagnose|shadow" ;;
+esac

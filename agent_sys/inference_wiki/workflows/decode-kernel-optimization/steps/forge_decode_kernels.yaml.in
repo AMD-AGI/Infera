@@ -1,0 +1,60 @@
+# Task forge_decode_kernels: validators, kinds, then the task.
+- module: validator
+  name: check_kernel_campaign_result
+  version: '1'
+  brief: kernel_campaign_result is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - kernel_campaign_result
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - status
+      - candidate_scope
+      - candidates
+      - independent_remeasure
+      - inproc_ab
+- module: handoff
+  name: kernel_campaign_result
+  version: '1'
+  description: Optimize and remeasure eligible decode operators on sealed worksets.
+  content_type: structured_text
+  scope: fixed.required
+  validators:
+  - check_kernel_campaign_result
+- module: task
+  name: forge_decode_kernels
+  description: Optimize and remeasure eligible decode operators on sealed worksets.
+  agent: forge_decode_kernels_agent
+  handoffs:
+  - operator_workset
+  - workset_parity
+  - kernel_campaign_result
+  validators: []
+  task:
+    goal: Optimize and remeasure eligible decode operators on sealed worksets.
+    version: '1'
+    inputs:
+    - operator_workset
+    - workset_parity
+    outputs:
+    - kernel_campaign_result
+    permissions:
+      grants:
+      - path: handoffs/operator_workset
+        access: read
+        kind: operator_workset
+      - path: handoffs/workset_parity
+        access: read
+        kind: workset_parity
+      - path: handoffs/kernel_campaign_result
+        access: write
+        kind: kernel_campaign_result
+    resources:
+      gpu: 4

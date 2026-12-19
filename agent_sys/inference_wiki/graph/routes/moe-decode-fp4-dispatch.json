@@ -1,0 +1,169 @@
+{
+  "id": "moe-decode-fp4-dispatch",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Decode MoE all-gather and redundant quantization consume a large share of step.",
+    "signals": [
+      "a4w4 row much faster at the 2048 bucket.",
+      "12,288 B/token BF16 AG on the critical path",
+      "Measure packed dispatch payload, actual format and communication share in the active MoE kernel.",
+      "Inspect observed dispatch and combine format, then compare real step and output numerics."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Dispatch packed FP4 activations directly into the supported decode A4W4 expert path.",
+    "action": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER expert path, preserving the BF16 speculative draft boundary.",
+    "parameters": {
+      "controlled_change": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER expert path, preserving the BF16 speculative draft boundary.",
+      "qualified_experience_ids": [
+        "pr21-M29",
+        "pr23-DC82",
+        "pr23-UP61"
+      ],
+      "qualified_settings": [
+        "DeepSeek-V4.1 k38 exact-reference verified D A4W4 dispatch with 2048 bucket remap",
+        "GLM-5.2 #71277 per-model opt-in allow_mxfp4_dispatch",
+        "Quantization before DP all-gather on validated AITER path",
+        "MTP layer retains BF16"
+      ]
+    },
+    "mechanism": "Packing and quantizing before gather can reduce transport bytes and avoid a duplicated downstream quantization.",
+    "verification": "Verify correct FP4 code/scale decoding with an independent reference, capture the active graph path and compare per-step and serving outcomes.",
+    "pitfalls": [
+      "Confirm the actual expert transport path reads the packed FP4 format and independently gate numerical output and acceptance. Restrict to the verified model/implementation context."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "a4w4 row much faster at the 2048 bucket.",
+        "12,288 B/token BF16 AG on the critical path",
+        "Measure packed dispatch payload, actual format and communication share in the active MoE kernel.",
+        "Inspect observed dispatch and combine format, then compare real step and output numerics."
+      ],
+      "discriminate": "Verify correct FP4 code/scale decoding with an independent reference, capture the active graph path and compare per-step and serving outcomes."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "a4w4 row much faster at the 2048 bucket.",
+        "12,288 B/token BF16 AG on the critical path",
+        "Measure packed dispatch payload, actual format and communication share in the active MoE kernel.",
+        "Inspect observed dispatch and combine format, then compare real step and output numerics."
+      ],
+      "discriminate": "Verify correct FP4 code/scale decoding with an independent reference, capture the active graph path and compare per-step and serving outcomes."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "a4w4 row much faster at the 2048 bucket.",
+        "12,288 B/token BF16 AG on the critical path",
+        "Measure packed dispatch payload, actual format and communication share in the active MoE kernel.",
+        "Inspect observed dispatch and combine format, then compare real step and output numerics."
+      ],
+      "discriminate": "Verify correct FP4 code/scale decoding with an independent reference, capture the active graph path and compare per-step and serving outcomes."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M29",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC82",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP61",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M29",
+      "score": 2,
+      "description": "The trusted-reference per-layer unit tests and bucket remap qualified the FP4 dispatch candidate; measured screen +4.8% and formal +4.9% versus k33 (F/020→F/025), GSM8K 0.970. Scope: validated k38 candidate.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M29",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC82",
+      "score": 1,
+      "description": "The tested FP4 dispatch path preserved byte-identical activations and reduced transport payload 12,288→3,264 B/token. Three clean-nightly swapped comparisons measured step −1.9 to −3.1% and c128 ITL −3.2 to −3.8%. Scope: the validated AITER FP4 expert path.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC82",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-UP61",
+      "score": 2,
+      "description": "Test: GLM-5.2 nightly c0e35334 + PRs. Observed result: 300/300 layers MXFP4 when on, 0 off; MTP layer stays BF16; decode step p50 -1.9% (both PRs) / -3.0% (#71277 only); GSM8K 0.9659/0.9712. Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP61",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

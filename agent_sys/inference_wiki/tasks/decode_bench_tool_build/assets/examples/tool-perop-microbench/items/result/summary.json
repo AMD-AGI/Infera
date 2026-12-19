@@ -1,0 +1,97 @@
+{
+  "node_id": "tool-perop-microbench",
+  "title": "Tool 2: per-operator decode/prefill micro-bench inside SGLang (a teammate's, AKLR repo) — second-hand, code-read only",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/decode_bench_tool_build/assets/examples/tool-perop-microbench/items/result/summary.json",
+    "prior_projection_sha256": "d7434969fab686c453c153ec0e39bfba6cf545dfdd7d2a2388278c6d284132ae",
+    "original_node_id": "tool-perop-microbench",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `tool-perop-microbench` from the original `decode_bench_tool_build` task package (draft, historical)."
+  },
+  "runs": [
+    {
+      "label": "decode ISL4096 CONC8 TP4 DP4",
+      "value": "step 17.321 ms, roll-up 16.259 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL4096 CONC8 TP4",
+      "value": "step 15.852 ms, roll-up 15.349 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL4096 CONC8 TP8 DP8",
+      "value": "step 14.776 ms, roll-up 13.877 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL4096 CONC8 TP8",
+      "value": "step 13.404 ms, roll-up 12.570 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL512 CONC1 TP4",
+      "value": "step 10.811 ms, roll-up 10.085 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode ISL512 CONC1 TP8",
+      "value": "step 10.893 ms, roll-up 10.363 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill ISL2000 chunk16384 TP4 DP4",
+      "value": "TTFT 262.5 ms, roll-up 261.6 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill ISL2000 chunk16384 TP4",
+      "value": "TTFT 119.6 ms, roll-up 106.5 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "second-hand report",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill ISL2000 chunk16384 TP8",
+      "value": "TTFT 108.9 ms, roll-up 75.3 ms",
+      "reference": "full forward",
+      "date": "2026-09-03",
+      "status": "info",
+      "note": "large uncovered work; per-op split untrusted",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "bench step time vs bench_serving median ITL"
+}

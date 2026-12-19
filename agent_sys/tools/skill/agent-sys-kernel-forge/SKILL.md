@@ -7,8 +7,15 @@ description: Run, inspect, steer, resume or finish a GPU kernel optimization cam
 
 Use **Hyperloom's embedded Forge** and preserve the input's measurement contract.
 
-This skill is the maintained user entrypoint for Forge work in Infera. Read it
-directly when optimizing a kernel, or use it as the kernel step of a parent task.
+This skill is the maintained user entrypoint for Forge work in Infera. For
+serving kernel optimization consult the public
+[Inference Wiki](../../../inference_wiki/README.md), especially the
+[End-to-end decode kernel optimization](../../../inference_wiki/workflows/decode-kernel-optimization/README.md).
+Use the skill directly for a kernel or as the kernel step of a parent task.
+If the project or main session disables the private Infera Knowledge
+repository, skip private lookups and propagate that restriction to campaign
+child agents with `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`.
+The public AKLR KB consultation below remains applicable.
 Provide the workset or native schema, assigned GPU, runtime, model/time budget
 and expected deliverable; resolve missing allocation or budget facts before launch.
 
@@ -31,12 +38,16 @@ here for Forge behavior rather than maintaining another campaign procedure.
    for the Infera monitoring, recovery and final-output requirements. Follow the
    resolved AKLR campaign skill for the shared lifecycle.
 
-**You MUST consult the external [AKLR KB](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/aklr-kb/SKILL.md)
-before starting a campaign**, using its resolved entry and the pages relevant to
+**You MUST consult the external AKLR kernel knowledge skill**
+before starting a campaign, using its resolved entry and the pages relevant to
 the selected operator, language and GPU. Record the actual KB path/revision,
 references consulted and how they affect the plan. Verify that the launch passes
 those actual checkout paths to the inner agents with `--skill-dir` on fresh runs
 **and resumes**; require their consultation/use evidence in the campaign record.
+Current AKLR publishes the [Kernel Optimization Book](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/kernel-optimization-book/SKILL.md).
+If this checkout's preflight rejects the new skill identity, follow the
+[documented fallback](references/sources.md#if-upstream-changed-or-cannot-be-read)
+and consult the [fallback revision's knowledge skill](https://github.com/AMD-AGI/AKLR/blob/5d59c935e7e47410e1f84bc4c2a5077816d4071d/harness/skills/aklr-kb/SKILL.md).
 Path delivery alone is not consultation. If the KB cannot be consulted, resolve
 its location or use the documented fallback before launching. Do not copy KB
 pages into this skill or a handoff.

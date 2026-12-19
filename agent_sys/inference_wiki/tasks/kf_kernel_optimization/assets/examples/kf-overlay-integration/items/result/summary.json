@@ -1,0 +1,15 @@
+{
+  "node_id": "kf-overlay-integration",
+  "title": "GLM-5.2 kernel overlay dispatch and qualification procedure",
+  "status": "kept",
+  "publication_scope": "Successful overlay dispatch and validated operator installation procedure. The independent operator packages supply qualified gains.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kf_kernel_optimization/assets/examples/kf-overlay-integration/items/result/summary.json",
+    "prior_projection_sha256": "c1a2f4cd0dc0b30bdd394efded10384a90963f8105bc05a2b7386a504892b9b6",
+    "original_node_id": "kf-overlay-integration",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `kf-overlay-integration` from the original `kf_kernel_optimization` task package (draft, historical)."
+  },
+  "runs": [],
+  "source_metric": "AgentX total tok/s per GPU"
+}

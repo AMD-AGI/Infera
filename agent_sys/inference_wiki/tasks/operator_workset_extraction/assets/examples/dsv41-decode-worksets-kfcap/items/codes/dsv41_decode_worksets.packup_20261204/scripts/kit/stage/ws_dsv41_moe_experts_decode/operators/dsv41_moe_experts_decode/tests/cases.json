@@ -1,0 +1,254 @@
+[
+ {
+  "case_id": "moe_uni_R24",
+  "B": 1,
+  "R": 24,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 27,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R48",
+  "B": 2,
+  "R": 48,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 46,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R72",
+  "B": 3,
+  "R": 72,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 65,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R96",
+  "B": 4,
+  "R": 96,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 71,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R120",
+  "B": 5,
+  "R": 120,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 81,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R144",
+  "B": 6,
+  "R": 144,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 83,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R168",
+  "B": 7,
+  "R": 168,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 92,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R192",
+  "B": 8,
+  "R": 192,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 92,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R240",
+  "B": 10,
+  "R": 240,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 95,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R288",
+  "B": 12,
+  "R": 288,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 95,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R336",
+  "B": 14,
+  "R": 336,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R384",
+  "B": 16,
+  "R": 384,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R432",
+  "B": 18,
+  "R": 432,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R480",
+  "B": 20,
+  "R": 480,
+  "bin": "S",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R528",
+  "B": 22,
+  "R": 528,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R576",
+  "B": 24,
+  "R": 576,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R624",
+  "B": 26,
+  "R": 624,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R672",
+  "B": 28,
+  "R": 672,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R720",
+  "B": 30,
+  "R": 720,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R768",
+  "B": 32,
+  "R": 768,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ },
+ {
+  "case_id": "moe_uni_R960",
+  "B": 40,
+  "R": 960,
+  "bin": "M",
+  "weight": 40,
+  "routing": "uniform",
+  "touched": 96,
+  "sets": [
+   "secondary"
+  ]
+ }
+]

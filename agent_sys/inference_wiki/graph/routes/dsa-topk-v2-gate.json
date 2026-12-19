@@ -1,0 +1,101 @@
+{
+  "id": "dsa-topk-v2-gate",
+  "cause": {
+    "id": "kernel-dispatch-gate",
+    "title": "Backend or shape gate selects a slow or unintended kernel",
+    "description": "A backend flag, size gate or stale table dispatches a less suitable implementation on relevant live shapes.",
+    "signals": [
+      "Intended kernel absent in trace",
+      "Graph/profile activation misses relevant shapes",
+      "A specific backend/shape regime is slower"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable the qualified native top-k V2 path without the overlay",
+    "action": "Enable SGLANG_OPT_USE_TOPK_V2=true for the measured aggregated implementation without a competing kernel overlay.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLANG_OPT_USE_TOPK_V2=true",
+        "Aggregated native path without overlay"
+      ],
+      "qualified_experience_ids": [
+        "dsa-topk-v2-gate-kernels-05"
+      ]
+    },
+    "mechanism": "The validated native V2 selection path improved measured score with the source's GSM8K gate; actual kernel dispatch depends on the active recipe.",
+    "verification": "Read the exact revision's gate and compare the intended and incumbent path at identical live shapes. Confirm output parity, actual activation and serving gains.",
+    "pitfalls": [
+      "Assert the live value; inert on the DCP split-indexer path",
+      "Conflicts with the overlay top-k",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Actual kernel symbols and shape eligibility",
+        "Live replay boundary"
+      ],
+      "discriminate": "Verify which implementation runs and where time is spent."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Per-op and step comparisons including fallback"
+      ],
+      "discriminate": "Compare same shapes and accepted work."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:top-k",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kernels-05",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsa-topk-v2-gate-kernels-05",
+      "score": 1,
+      "description": "The qualified aggregated no-overlay top-k V2 path improved measured score from 31,931 to 34,662 (+8.6%) with GSM8K 0.980.",
+      "context": "engine:sglang · hardware:mi355x · layout:aggregated · model:glm-5-2 · scope:aggregated · stage:d · stage:p · workload:agentic. Aggregated, no overlay. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kernels-05",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kf-decode-overlay"
+    }
+  ]
+}

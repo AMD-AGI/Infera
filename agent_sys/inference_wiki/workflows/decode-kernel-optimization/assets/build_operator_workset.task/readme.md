@@ -1,0 +1,9 @@
+# Extract exact decode operator worksets
+
+Use the canonical Wiki Task `operator_workset_extraction` for the representative real-input case and measurement contract.
+
+Use the source procedure in `tasks/operator_workset_extraction`. Merge served phase/family timings, rank boundaries and graph buckets with Tool 2 tensor shapes and timing, Tool 3 full-step populations and original dispatch source. Select hot compute families with headroom. Preserve realistic MoE routing and indexer page chains because synthetic uniform routes or random indices change the path. Establish an independent correctness oracle and a disjoint held-out workset before Forge. Run unchanged incumbent through the workset and separately through its in-model anchor. Keep failed or non-comparable anchors in the record.
+
+Use the same image, graph bucket, phase accounting and acceptance mode for each served versus Tool 3 pair. Measure several batches and match the context distributions or record the remaining basis difference. Export Tool 2 shaped cases and at least one per-op graph replay timing anchor for every evaluated pair. Keep per-operator inputs and dispatch conditions, and preserve observed out-of-scope worksets as references without claiming they passed.
+
+Publish `AGENT_SYS_OUTPUT_OPERATOR_WORKSET` with `items/text.json` fields `comparisons`, `exact_rows`, `gemm_shapes` and `bin_gaps`. A comparison has `served_id`, `bucket`, `image_digest`, `phase_basis`, `acceptance_mode`, `context_basis`, `source`, `family_ms`, `kernel_ms` and `tool2_anchors` (records with `family`, `source`, `input_basis`, `kernel_ms`). Add `context_comparison` for a different context basis. `exact_rows` maps the four mHC, MoE experts, MXFP8 GEMM and sparse MLA decode identifiers to their VERIFY row lists. `gemm_shapes` maps NxK to Tool 2/workset M values. Explain each unqualified bin or bucket in `bin_gaps`. Attach source excerpts, workset and independent oracle evidence.

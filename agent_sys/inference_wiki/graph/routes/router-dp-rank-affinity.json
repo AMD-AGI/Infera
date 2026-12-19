@@ -1,0 +1,102 @@
+{
+  "id": "router-dp-rank-affinity",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "A symmetric rail-isolated fabric cannot transfer between incompatible peer ranks before the cross-rank transport fix. The router's rank selection must agree with the effective NIC mapping.",
+    "signals": [
+      "503 or cross-rail transfer failures on a rail-isolated fabric",
+      "Sender and receiver DP ranks select different isolated rails",
+      "Same-rank transfer paths work with correct rail pinning"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Align prefill and decode rank affinity",
+    "action": "Enable prefill rank i to decode rank i affinity together with verified same-rail NIC pinning on a symmetric rail-isolated P/D deployment before the cross-rank Mooncake fix.",
+    "parameters": {
+      "qualified_settings": [
+        "PD DP-rank affinity (prefill rank i -> decode rank i; `INFERA_PD_DP_RANK_AFFINITY=true`) with the qualified same-rail NIC pinning configuration."
+      ],
+      "qualified_experience_ids": [
+        "router-dp-rank-affinity-router-02"
+      ]
+    },
+    "mechanism": "On a rail-isolated fabric, corresponding ranks must reach the same rail before cross-rank transport is supported. A compatible router rank mapping avoids incompatible KV-transfer destinations.",
+    "verification": "Confirm the actual startup affinity policy, symmetric P/D rank mapping and effective GPU/NIC rail registration. Retain the same-rail transport checks and compare 503 and cross-rail failure counts under matched load. The qualified evidence is the C32/C40 transfer outcome; measure any serving throughput or latency claim independently.",
+    "pitfalls": [
+      "Keep DP-rank affinity off for incompatible P/D DP widths, such as PP prefill or DCP decode with a different rank count; the selected rank may not exist.",
+      "The flag was a silent no-op in one router build; verify the effective startup Config line.",
+      "The measured outcome bundles rank affinity and rail pinning on the historical rail-isolated fabric before the cross-rank fix. Revalidate the applicable transport and output quality after a topology or implementation change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Effective sender/receiver GPU-to-NIC rail assignment",
+        "Reachability of matching and cross-rank transfer paths"
+      ],
+      "discriminate": "Distinguish a rail-isolated or incorrect peer path from device capacity and scheduling delays."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Request-level 503 and KV-transfer errors",
+        "Selected prefill/decode ranks and transfer outcomes"
+      ],
+      "discriminate": "Match failures to incompatible rank pairs and verify their disappearance under the qualified configuration."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "router-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "router-dp-rank-affinity-router-02",
+      "score": 1,
+      "description": "The qualified rank-affinity and rail pinning configuration eliminated the observed 503 and cross-rail failures at C32/C40. Scope: the symmetric transfer setup.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Rail-isolated fabric *before* the cross-rank Mooncake fix. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "router-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "router"
+    }
+  ]
+}

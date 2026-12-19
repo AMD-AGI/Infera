@@ -1,0 +1,168 @@
+{
+  "description": "Qualified independent GLM operator results recovered from existing Handoffs.",
+  "records": [
+    {
+      "id": "operator-kf-campaign-indexer",
+      "disposition": "route",
+      "routes": [
+        "glm-dsa-indexer-kernel"
+      ],
+      "source": {
+        "path": "handoffs/glm-5-2/kf-campaign-indexer/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
+      },
+      "provenance": {
+        "original_handoff_id": "kf-campaign-indexer",
+        "previous_wiki_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+        "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-indexer/items/result/summary.json",
+        "original_locator": "operator and campaign result fields",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-indexer/items/result/summary.json",
+        "knowledge_source_sha256": "b2e50808287262333602852fa320e834e6fe493fa2bfa682883a5f8de0c45a7e"
+      },
+      "description": "Qualified measured operator scope only.",
+      "experiences": [
+        "glm-dsa-indexer-kernel-qualified-operator"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "glm-dsa-indexer-kernel-qualified-operator",
+          "result": "The iteration-15 paged indexer candidate passed the source's 60 dB gate. Serving-image operator checks reproduced identical top-k sets across the tested rows with speedups 2.77–3.65×. The reference metric was exact top-k (100 dB score).",
+          "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only."
+        }
+      ]
+    },
+    {
+      "id": "operator-kf-campaign-sparse-mla",
+      "disposition": "route",
+      "routes": [
+        "glm-sparse-mla-kernel"
+      ],
+      "source": {
+        "path": "handoffs/glm-5-2/kf-campaign-sparse-mla/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
+      },
+      "provenance": {
+        "original_handoff_id": "kf-campaign-sparse-mla",
+        "previous_wiki_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+        "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
+        "original_locator": "operator and campaign result fields",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
+        "knowledge_source_sha256": "690312678eef08448e049996aa8f4879f26bfe109c94ec7195579147a24bb5bd"
+      },
+      "description": "Qualified measured operator scope only.",
+      "experiences": [
+        "glm-sparse-mla-kernel-qualified-operator"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "glm-sparse-mla-kernel-qualified-operator",
+          "result": "The iteration-14 sparse MLA candidate achieved 31.75 dB against the 25 dB workset gate. The serving-image operator checks measured 3.13–3.48× with SNR 31.8–32.2 dB on the tested rows.",
+          "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only."
+        }
+      ]
+    },
+    {
+      "id": "operator-kf-campaign-moe-mxfp4",
+      "disposition": "route",
+      "routes": [
+        "glm-mxfp4-moe-kernel"
+      ],
+      "source": {
+        "path": "handoffs/glm-5-2/kf-campaign-moe-mxfp4/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
+      },
+      "provenance": {
+        "original_handoff_id": "kf-campaign-moe-mxfp4",
+        "previous_wiki_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+        "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-moe-mxfp4/items/result/summary.json",
+        "original_locator": "operator and campaign result fields",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-moe-mxfp4/items/result/summary.json",
+        "knowledge_source_sha256": "29246f5e415f671e5d01c575407e211bbe9915cebcdb91f5f767920ce36572d1"
+      },
+      "description": "Qualified measured operator scope only.",
+      "experiences": [
+        "glm-mxfp4-moe-kernel-qualified-operator"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "glm-mxfp4-moe-kernel-qualified-operator",
+          "result": "The iteration-14 candidate passed the 30 dB operator gate with SNR 49.51 dB. Serving-image driver speedups spanned 1.087–1.129× across the tested M192/240/288/336 inputs, with measured SNR 46.05–51.45 dB.",
+          "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only."
+        }
+      ]
+    },
+    {
+      "id": "operator-kf-campaign-fused-indexer",
+      "disposition": "route",
+      "routes": [
+        "dsa-fused-indexer"
+      ],
+      "source": {
+        "path": "handoffs/glm-5-2/kf-campaign-fused-indexer/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
+      },
+      "provenance": {
+        "original_handoff_id": "kf-campaign-fused-indexer",
+        "previous_wiki_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+        "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
+        "original_locator": "operator and campaign result fields",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
+        "knowledge_source_sha256": "c227de11f204cd947cc00d6329bd39aa7e70157c7a32e2e1584f97476350f99a"
+      },
+      "description": "Qualified measured operator scope only.",
+      "experiences": [
+        "dsa-fused-indexer-qualified-operator"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsa-fused-indexer-qualified-operator",
+          "result": "The integrated iteration-4 fused indexer measured 1.359× probability-weighted speedup; all eight serving-image driver cases had exact top-k results. Scope: measured small-row operator path.",
+          "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only."
+        }
+      ]
+    },
+    {
+      "id": "operator-kf-campaign-dcp-sparse",
+      "disposition": "route",
+      "routes": [
+        "dcp-sparse-mla"
+      ],
+      "source": {
+        "path": "handoffs/glm-5-2/kf-campaign-dcp-sparse/README.md",
+        "locator": "Operator-scope result and applicable reference checks",
+        "description": "Validated scoped operator Handoff"
+      },
+      "provenance": {
+        "original_handoff_id": "kf-campaign-dcp-sparse",
+        "previous_wiki_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+        "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
+        "original_locator": "operator and campaign result fields",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
+        "knowledge_source_sha256": "04a1c12927e213136441f9af285e2581713aad9c894031ed99f9e9b90d7b97ec"
+      },
+      "description": "Qualified measured operator scope only.",
+      "experiences": [
+        "dcp-sparse-mla-qualified-operator"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dcp-sparse-mla-qualified-operator",
+          "result": "The integrated iteration-5 serving-image driver measured 1.45–1.73× and weighted 0.063548→0.038455 ms on its synthetic DCP workset. Reference gates: SNR 30 dB and LSE error ≤0.05; measured SNR 35.58–35.84 dB and LSE error 0.",
+          "context": "GLM-5.2 MXFP4, MI355X, SGLang compatible operator workset. Measured operator timing and applicable numerical reference gates only."
+        }
+      ]
+    }
+  ],
+  "disposition_counts": {
+    "route": 5
+  }
+}

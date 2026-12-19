@@ -1,0 +1,92 @@
+{
+  "node_id": "node-preflight",
+  "title": "Node preflight and health",
+  "status": "kept",
+  "publication_scope": "Verified launch/runtime checks.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/node-preflight/items/result/summary.json",
+    "prior_projection_sha256": "e703ec69def2526448d68839122792fb0cf7beab3510d3b2b4020ffdfacae796",
+    "original_node_id": "node-preflight",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "sdma-hang-amdgpu-6.16.13",
+      "value": "weight load 83 s with HSA_ENABLE_SDMA=0",
+      "reference": "38 s on an amdgpu 6.14.14 node with SDMA on; hang without the env",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "mechanism not established; runs labelled by node class, not comparable across classes",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "debug-agent-abort",
+      "value": "rocm-dbgapi fatal os_queue_packet_id aborted a prefill scheduler",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "DEBUG_AGENT=0 on amdgpu 6.16.13 nodes",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e1b-foreign-loop",
+      "value": "launched into a gap of a foreign 8-GPU loop; killed",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "fixed",
+      "note": "gate: all GPUs < 400 MiB on two checks 60 s apart; use --showmeminfo vram, not --showmemuse",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "unfailable-health-test",
+      "value": "rocm-smi --showproductname used to call a node healthy while allocation hung",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "VRAM release after teardown took 33 and 40 min; gate on VRAM before launch",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tmpdir-on-nfs",
+      "value": "torch.fill_ and Mooncake probe faulted while allocation and RDMA registration succeeded",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "fixed",
+      "note": "tmpfs TMPDIR fixed fill and all 8 directed GPU RDMA transfers; mechanism open",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "redundant-preflight",
+      "value": "~45 min",
+      "reference": "R05 end-to-end pass 1.5 h earlier on same nodes/GPUs/NIC map",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "two 'failures' were probe-invocation artifacts",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "repo-preflight-hostlib",
+      "value": "run1 all transfer_failed (empty dev); run2 GPU2 45.99, GPU3 45.70 GB/s; pinned probe (one HCA, ionic_4, for all GPUs) gpu2 29.9/28.9, gpu3 27.9/30.0, gpu4 40.4/41.3, gpu5 40.3/41.2 GB/s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "export HOST_RDMA_LIB; pin NICs (recommended per rail; this probe pinned a single HCA)",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "runtime-sdma-off-for-affected-driver-context-enablers-12",
+      "relationship": "runtime-sdma-off-for-affected-driver",
+      "source_locator": "line:453 (context-enablers-12)"
+    }
+  ]
+}
