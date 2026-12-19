@@ -346,4 +346,4 @@ Optimize serving throughput under a goodput constraint
 | --- | --- | --- | --- | --- | --- |
 | reviewed-source | 51 | 51 | 0 | 0 | 0 |
 
-进一步审阅可从 [设计原则](../DESIGN.md)、[维护手册](../MAINTENANCE.md)、[Graph 数据规范](../graph/README.md) 和 [版本记录](../versions.json) 进入。
+进一步审阅可从 [设计原则](../DESIGN.md)、[维护手册](../MAINTENANCE.md)、[Graph 数据规范](../README.md#graph-records-and-generated-views) 和 [版本记录](../versions.json) 进入。

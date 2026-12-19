@@ -2,7 +2,7 @@
 
 **Tags** `scope:di` `goal:max-tput` `kind:index` `stage:all` `method:retrieval`
 
-Start with the observations and the candidate causes in the [Graph](../graph/README.md).
+Start with the observations and the candidate causes in the [Graph](../README.md#find-candidate-solutions).
 Choose a task for its output and evidence boundary. The
 [serving optimization workflow](../workflows/serving-optimization/README.md)
 composes a baseline, repeated experiment and final validation in one native
@@ -55,8 +55,7 @@ Use the native serving workflow for a new study.
 
 ## License
 
-The repository uses the [MIT License](../../../LICENSE). The retained
-Infera Knowledge packages and source-derived copies keep the upstream
-[Apache License 2.0](LICENSE.Apache-2.0). Retained third-party source
-continues to use its own notices. The Web report program and native Wiki
+The Wiki uses the [Apache License 2.0](../LICENSE). Retained source
+excerpts and historical artifacts preserve their applicable upstream
+licenses and attribution. The Web report program and native Wiki
 workflows were authored in Infera and keep the provenance of their inputs.

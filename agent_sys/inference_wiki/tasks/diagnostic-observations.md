@@ -51,7 +51,7 @@ unknowns, and a discriminating next measurement. Multiple hypotheses and
 incomplete observations are valid outcomes. A queue backlog, high D TPOT,
 low utilization, or other single sign can motivate an investigation. A
 cause judgment requires the actual supporting evidence and its remaining
-alternatives. Consult the [shared Graph](../graph/README.md) when selecting
+alternatives. Consult the [shared Graph](../README.md#find-candidate-solutions) when selecting
 implementation actions. Record the current scope with each judgment. The
 Graph retains transferable reasoning, source-backed counterexamples and
 solution relationships.

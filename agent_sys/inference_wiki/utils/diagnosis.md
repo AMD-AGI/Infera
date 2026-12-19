@@ -136,7 +136,7 @@ include overlap. Cross-host correlation requires a verified clock
 reference or matched request sequence. Record sustained queues,
 independent resource observations, measurement limitations and competing
 explanations as described in the queue Task. Use the
-[Graph](../graph/README.md) to retrieve cause-specific diagnostic and
+[Graph](../README.md#find-candidate-solutions) to retrieve cause-specific diagnostic and
 solution relationships, including their historical evidence.
 
 ## Analyze an original optimization record

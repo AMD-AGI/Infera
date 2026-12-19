@@ -114,6 +114,10 @@ and outcome of that particular operation. Place reusable decisions about
 causes and optimization actions in the Graph or Workflow. The Handoff
 demonstrates execution and its output standard.
 
+The Wiki uses the [Apache License 2.0](LICENSE). Preserve applicable
+upstream license terms, copyright notices and attribution for retained
+material, and include required license and NOTICE files.
+
 Review publication eligibility, licenses, third-party material, private
 paths, host details and credentials. Include exact versions, active
 backend evidence, source revision or file digests, measurement units,

@@ -182,4 +182,4 @@ and supports analysis when queue data is absent.
 [Detailed queue implementation guide](../../utils/diagnosis.md) ·
 [Sampler](../../utils/metrics_sampler.py) ·
 [Residence estimator](../../utils/residence.py) ·
-[Graph](../../graph/README.md).
+[Graph](../../README.md#find-candidate-solutions).

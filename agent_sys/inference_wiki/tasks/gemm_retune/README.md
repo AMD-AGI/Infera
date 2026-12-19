@@ -59,4 +59,4 @@ The native leaf produces gEMM configuration handoff (`gemm_tuned_configs`). The 
 
 Original Infera Knowledge draft task `gemm_retune`. [Parent brief](assets/main.task/readme.md) · [Leaf contract](assets/gemm_retune.task/readme.md).
 
-[Graph relationships](../../graph/README.md).
+[Graph relationships](../../README.md#find-candidate-solutions).

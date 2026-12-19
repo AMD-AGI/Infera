@@ -11,7 +11,7 @@ for the original fixture and execution requirements.
 - [KernelForge task](../../../tasks/kf_kernel_optimization/README.md)
 
 The public procedures can inform reusable Task execution on another model.
-Use the [shared graph](../../../graph/README.md) for applicable candidate
+Use the [shared graph](../../../README.md#find-candidate-solutions) for applicable candidate
 causes and source-qualified solutions.
 
 ```sh

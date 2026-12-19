@@ -45,7 +45,7 @@ supporting diagnostics are established in the actual deployment.
 
 
 
-**Simple tool**. Resolve the current [Graph](../../graph/README.md) and [qualified Handoff catalog](../../handoffs/INDEX.md).
+**Simple tool**. Resolve the current [Graph](../../README.md#find-candidate-solutions) and [qualified Handoff catalog](../../handoffs/INDEX.md).
 
 ## Similar tasks
 
@@ -59,4 +59,4 @@ and [AgentX experiment review](../agentx_experiment_review/README.md).
 
 ## References
 
-[Tag reference](../../tags.md) · [Graph navigation](../../graph/README.md).
+[Tag reference](../../tags.md) · [Graph navigation](../../README.md#find-candidate-solutions).

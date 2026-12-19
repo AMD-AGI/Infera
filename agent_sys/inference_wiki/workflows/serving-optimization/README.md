@@ -56,7 +56,7 @@ experiment. Each execution uses the contract of [serving-experiment](../../tasks
 and subsequent diagnosis reuses [trace analysis](../../tasks/trace-analysis/README.md),
 [queue residence](../../tasks/queue-residence/README.md) and other relevant
 diagnostic Tasks. Form several plausible causes from the actual role,
-observations and measurement boundary. Consult the [Graph](../../graph/README.md)
+observations and measurement boundary. Consult the [Graph](../../README.md#find-candidate-solutions)
 for diagnostics and each candidate cause.
 
 ```sh

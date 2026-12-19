@@ -153,7 +153,7 @@ The following fields define the information contract. The versioned
 [relationship schema](graph/route.schema.json) specifies their shared
 structural format. The Wiki's release validator adds public admission
 constraints and cross-reference checks. The
-[Graph reference](graph/README.md#contribute-and-validate) identifies the
+[Graph reference](README.md#contribute-and-validate) identifies the
 validation commands and generated views.
 
 | Field | Meaning |

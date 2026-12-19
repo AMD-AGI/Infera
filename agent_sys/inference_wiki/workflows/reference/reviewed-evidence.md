@@ -5,7 +5,7 @@
 The Wiki draws on the Infera Knowledge repository and authorized original
 experiment packups. The [maintenance protocol](../../MAINTENANCE.md#public-release-eligibility)
 defines the public collection boundary. The [task catalog](../../tasks/README.md)
-records the reusable task contracts, and the [Graph](../../graph/README.md)
+records the reusable task contracts, and the [Graph](../../README.md#graph-records-and-generated-views)
 contains eligible experimentally demonstrated cause/solution relationships.
 
 ## Reviewed source inventory

@@ -107,7 +107,7 @@ preshuffling or an implementation change preserves eligibility.
 
 ## Check what you can run
 
-Use [the source graph](../graph/README.md) to recover each source segment
+Use [the source graph](../README.md#find-candidate-solutions) to recover each source segment
 and the discriminators for trace fidelity and real routing.
 
 ```sh

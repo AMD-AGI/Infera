@@ -7,5 +7,5 @@
 
 Each workflow template defines an Agent System task with leaves and typed
 handoffs. [Export it to your workspace](../README.md#export-and-inspect-native-packages)
-to inspect and run the native package. The [knowledge graph](../graph/README.md)
+to inspect and run the native package. The [knowledge graph](../README.md#find-candidate-solutions)
 is the evidence lookup used by the serving decision loop.

@@ -114,7 +114,7 @@ units distinct from deltas.
 | GPU registration succeeds but later stream creation or a small allocation fails | Measure physical VRAM separately from the HIP free/allocatable budget. Use a small controlled registration test to check for double charging before asking for a larger KV pool. |
 | Byte test passes, but the real deployment is slow | Check which transport and rails actually moved bytes and whether capture aligns with the scoring window. Correlate queue, pack, enqueue, transfer completion and poll spans before assigning the time to the wire. |
 
-Use the [Graph](../graph/README.md) to retrieve cause-specific
+Use the [Graph](../README.md#find-candidate-solutions) to retrieve cause-specific
 relationships supported by these measurements, including queue-versus-wire
 and VRAM-accounting comparisons.
 

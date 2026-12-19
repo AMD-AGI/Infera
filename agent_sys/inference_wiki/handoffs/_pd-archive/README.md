@@ -6,7 +6,7 @@ identifiers are historical. Individual Handoffs retain their actual
 measurement scope and reproducible procedure where available.
 
 - [Canonical model-grouped Handoff catalog](../INDEX.md)
-- [Current cause/solution Graph](../../graph/README.md)
+- [Current cause/solution Graph](../../README.md#find-candidate-solutions)
 - [Serving optimization workflow](../../workflows/serving-optimization/README.md)
 - [Diagnostic and reusable Tasks](../../tasks/README.md)
 

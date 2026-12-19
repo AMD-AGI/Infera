@@ -55,9 +55,10 @@ README and the [serving optimization workflow](workflows/serving-optimization/RE
    iterate. Use inexpensive smoke and needle checks during iteration and
    qualify milestone and final results using the [serving validation policy](workflows/reference/validation.md).
 
-The workflow manages the optimization loop. An Agent may investigate
+The workflow manages the optimization loop. An agent may investigate
 several candidate causes, run additional diagnostic Tasks, and select
-one or more feasible solutions within the mission budget.
+one or more feasible solutions within the mission budget. Recollect
+observations when the binding stage changes.
 
 ## Diagnose an existing run
 
@@ -114,8 +115,26 @@ conditions, intervention, context, verification, pitfalls and individual
 experience records. Select candidates based on the evidence, compatibility,
 expected benefit and experiment cost.
 
-Use the [Graph reference](graph/README.md) for additional filters, JSON
-output, stable IDs and reverse lookups.
+Filter Graph relationships by applicable context and evidence.
+
+```sh
+python3 "$wiki/utils/route.py" causes --tag model:glm-5-2
+python3 "$wiki/utils/route.py" candidates --cause decode-moe-collective-traffic --tag stage:d
+python3 "$wiki/utils/route.py" candidates --handoff dcp-pack-fix
+python3 "$wiki/utils/route.py" candidates --tag model:muse-spark-open
+python3 "$wiki/utils/route.py" candidates --tag model:deepseek-v4-1-flash
+```
+
+- Repeated `--cause` options match any specified cause ID. Repeated
+  `--tag` options require all specified relationship tags.
+- Use `--query` for case-insensitive relationship text search, `--diagnostic`
+  for relationships referencing a diagnostic Task, and `--handoff` for
+  relationships supported by a Handoff.
+- Add `--json` to `candidates` or `show` for complete relationship records,
+  or to `causes` or `diagnostics` for grouped results.
+- The lookup returns matches in stable ID order. Agents assess each
+  candidate's applicability, evidence and ratings. The general `find.py`
+  tool also exposes `kind:route` and `cause:<id>` search tags.
 
 ## Reuse a Task or Handoff
 
@@ -138,6 +157,10 @@ python3 "$wiki/utils/route.py" task queue-residence
 python3 "$wiki/utils/route.py" handoff dcp-pack-fix
 python3 "$wiki/utils/find.py" agent_sys_type:handoff model:muse-spark-open
 ```
+
+Read the relevant Handoff's actual measurement and reproduction scope,
+including simulated acceptance, external measurements, operating-point
+changes and uncertainty.
 
 ### Export and inspect native packages
 
@@ -166,6 +189,29 @@ Use the exported package with the [task runner](../tools/skill/agent-sys-task-ru
 and its documented variables. Tool procedures without a native template
 run directly from the checkout.
 
+## Graph records and generated views
+
+| Location | Purpose |
+| --- | --- |
+| [route.schema.json](graph/route.schema.json) | Versioned structural contract for one solution, one target cause, diagnostics, evidence and individual experience records. |
+| [routes/](graph/routes/) | Authoritative solution-owned relationships, one JSON file per stable relationship ID. |
+| [index.json](graph/index.json) | Generated path lookup `routes` and reverse lookups `by_cause`, `by_diagnostic_task`, `by_solution_task`, `by_handoff` and `by_tag`. |
+| [source-coverage/](graph/source-coverage/) | Authored source-disposition ledgers for retained evidence and supporting observations, with links to corresponding relationships. |
+| [coverage.md](graph/coverage.md) | Generated counts of canonical entries, relationships, distinct causes, individual experiences, model contexts and retained source dispositions. |
+| [Handoff index](handoffs/INDEX.md) | Generated list of canonical Handoffs by model context. |
+
+Relationships addressing the same cause share a stable `cause.id` and
+`cause.title`. Their diagnostic observations and context-specific evidence
+remain in the individual relationship records. Use semantic IDs in links
+and lookup commands. The C and R labels in the temporary review diagrams
+refer to positions in a particular rendering.
+
+The schema supports scores from -3 to 3 and unverified drafts. Public
+relationships require one or more experimentally verified, correctness-qualified
+experiences, all scored +1 to +3, and exclude `unverified_by_experiment`
+tags. See the [public release eligibility rules](MAINTENANCE.md#public-release-eligibility)
+and the temporary [release exclusion table](review/excluded-optimizations.zh-CN.md).
+
 ## Contribute and maintain
 
 The [design principles](DESIGN.md) define the knowledge architecture.
@@ -180,7 +226,7 @@ executions.
 | --- | --- |
 | [DESIGN.md](DESIGN.md) | Purpose, principles, knowledge contracts, the solution-owned Graph, the optimization loop and the experience-rating protocol. |
 | [MAINTENANCE.md](MAINTENANCE.md) | How to review private source increments, admit eligible evidence, author standard entries, update the Graph, apply tags, validate and record a revision. |
-| [graph/README.md](graph/README.md) | How to query causes, diagnostic Tasks, solutions and evidence, and how the Graph records and generated indexes are organized. |
+| [Graph records and generated views](#graph-records-and-generated-views) | Relationship records, reverse indexes, stable IDs and evidence scope. |
 | [graph/route.schema.json](graph/route.schema.json) | Machine-readable relationship and experience format. Public admission checks also enforce the positive-evidence rules. |
 | [Entry templates](templates/) and [tags.md](tags.md) | Required Handoff, Task and Workflow page structures and the shared retrieval vocabulary. |
 | [versions.json](versions.json) and [source review](workflows/reference/reviewed-evidence.md) | Source-review cutoff, cumulative adopted Knowledge PRs and reviewed acquisition scope. |
@@ -191,3 +237,26 @@ During PR review, the temporary [Chinese inventory](review/README.zh-CN.md),
 [relationship diagram](review/relationships.zh-CN.svg) and
 [exclusion table](review/excluded-optimizations.zh-CN.md) provide auditing
 views of the selected knowledge and excluded source records.
+
+### Contribute and validate
+
+Reuse existing Tasks and causes, give new relationships stable semantic
+IDs, and record each individual experience with its source locator.
+From the Infera checkout root, regenerate and validate the Wiki after
+updating canonical entries.
+
+```sh
+python3 agent_sys/inference_wiki/utils/route.py build-index
+python3 agent_sys/inference_wiki/utils/route.py check
+python3 agent_sys/inference_wiki/utils/check_wiki.py
+```
+
+`build-index` regenerates the Graph index, coverage and Handoff catalog.
+Follow the [maintenance and contribution guide](MAINTENANCE.md#8-validate-and-publish-each-increment)
+for semantic evidence review, validation and publishing.
+
+## License
+
+The Inference Wiki is licensed under the [Apache License 2.0](LICENSE).
+Retained source excerpts and historical artifacts preserve their applicable
+upstream licenses and attribution.

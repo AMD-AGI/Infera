@@ -49,7 +49,7 @@ Validate an estimate against timestamped events across the relevant role.
 Ranks with replicated accounting must be deduplicated before summing.
 Joint prefill and decode wait stages can overlap and need separate
 boundaries. See the [bottleneck-localization handoff](../../handoffs/glm-5-2/bottleneck-localization/README.md)
-and the [flow diagnoses](../../graph/README.md).
+and the [flow diagnoses](../../README.md#find-candidate-solutions).
 
 ## Distinguish sealing, feature engagement and deployment quality
 
@@ -60,7 +60,7 @@ new bytes. A digest, a dry run and a shell syntax check establish distinct
 properties. Only a run with the agreed model quality and real-acceptance
 gates qualifies a serving configuration.
 
-The [PD evidence map](../../graph/README.md) connects the source's observations,
+The [PD evidence map](../../README.md#find-candidate-solutions) connects the source's observations,
 negative results, methods and command handoffs. The expanded report package
 verifies schema, evidence references and recomputed outcomes. Run it when
 the result should be consumed by downstream work.

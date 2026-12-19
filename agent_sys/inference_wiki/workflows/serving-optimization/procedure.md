@@ -88,7 +88,7 @@ flowchart TD
    sampled spans, upstream fixes and feature dispatch before spending on a
    broad run. State the leading hypothesis and a plausible rival.
 3. **Choose candidate directions and discriminators.** Consult the
-   [Graph](../../graph/README.md) with the possible causes suggested by
+   [Graph](../../README.md#find-candidate-solutions) with the possible causes suggested by
    the [trace analysis](../../tasks/trace-analysis/README.md),
    [queue diagnosis](../../tasks/queue-residence/README.md) or other
    diagnostic observations. Use `route.py diagnostics --tag stage:d` to

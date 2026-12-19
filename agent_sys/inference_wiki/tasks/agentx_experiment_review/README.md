@@ -55,6 +55,6 @@ contract and source-specific validation limits.
 
 [Leaf procedure](assets/review_experiment.task/readme.md) · [Original scaffold plan](plan.task.yaml.txt) · [Serving evidence contract](../../workflows/reference/evidence.md).
 
-[Model casebooks](../../handoffs/by-model/README.md) · [Decision graph](../../graph/README.md).
+[Model casebooks](../../handoffs/by-model/README.md) · [Decision graph](../../README.md#find-candidate-solutions).
 
 For regeneration, run `astk scaffold plan.task.yaml.txt DEST --var evidence_dir=PATH --var experiment_question=QUESTION` from this task template directory, with `DEST` outside `agent_sys`. Preserve `readme_sections` and the validator's `summary.schema.json` and `replay_command.sh`. Recheck valid and deliberately incorrect inputs when changing the contract.

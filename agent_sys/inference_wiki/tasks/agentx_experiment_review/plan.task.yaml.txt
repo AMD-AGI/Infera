@@ -20,7 +20,7 @@ tasks:
     ## Inputs
 
     - Read `$EVIDENCE_DIR` using the requester-supplied brief in `$EXPERIMENT_QUESTION`. Start with the original intent, the run manifests and the machine-readable results. Use notes and working-process logs to recover decisions and qualifying failures.
-    - Retrieve matching knowledge by mechanism, deployment layout, engine and benchmark, using the Wiki model casebooks (`agent_sys/inference_wiki/handoffs/by-model/README.md`) and decision graph (`agent_sys/inference_wiki/graph/README.md`) in the source checkout. Read a relevant handoff's contract and Watch out before using its number.
+    - Retrieve matching knowledge by mechanism, deployment layout, engine and benchmark, using the Wiki model casebooks (`agent_sys/inference_wiki/handoffs/by-model/README.md`) and the Find candidate solutions section of the Wiki README (`agent_sys/inference_wiki/README.md`) in the source checkout. Read a relevant handoff's contract and Watch out before using its number.
     - Record missing data as an evidence limitation. Keep actual effective configuration distinct from launch intent, and retain the exact pinned engine/checkpoint and GPU count that the evidence supports.
 
     ## Steps

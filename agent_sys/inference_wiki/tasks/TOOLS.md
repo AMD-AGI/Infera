@@ -54,10 +54,11 @@ points to accuracy-invalid, open timing and corrected arms separately.
 ## Source and licenses
 
 The six task graphs, their briefs, original validators and selected historical
-evidence come from Infera Knowledge. They are distributed under the
-[Apache License 2.0](LICENSE.Apache-2.0). Follow the upstream notices on copied
-implementation excerpts and preserve original attribution. The historical
-recommendations and acceptance gates are retained with their source evidence.
+evidence come from Infera Knowledge. The Wiki uses the
+[Apache License 2.0](../LICENSE). Preserve the applicable upstream
+licenses and original attribution on copied implementation excerpts.
+The historical recommendations and acceptance gates are retained with their
+source evidence.
 
 The GLM-5.2 handoffs are draft historical examples. The five DeepSeek handoffs
 are extracts of release proposals undergoing source review. They retain
