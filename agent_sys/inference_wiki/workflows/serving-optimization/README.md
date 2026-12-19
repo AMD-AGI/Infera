@@ -89,10 +89,8 @@ evidence with the existing handoff skill.
 
 ## Examples and handoffs
 
-  preserves the original paths, evidence and plateau criteria.
 - [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
   shows a bounded operating-point comparison and its replayable result.
-  illustrates why a promising timing result can fail final qualification.
 
 ## Similar workflows
 

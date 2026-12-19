@@ -1,8 +1,9 @@
 # Inference Wiki architecture and design principles
 
-This document defines the agreed Wiki architecture. The
-[maintenance protocol](MAINTENANCE.md) governs the conversion of source
-material and subsequent contributions.
+Start at the [Wiki README](README.md) for navigation and practical usage.
+This document defines the Wiki architecture and design principles. The
+[maintenance guide](MAINTENANCE.md) governs authoring, review and subsequent
+contributions.
 
 ## Purpose
 
@@ -74,12 +75,14 @@ and experiments by identifier, subject and reason.
 
 ## Knowledge types
 
-| Type | Role and contract |
-| --- | --- |
-| Handoff / Example | The atomic practical evidence of a task execution, with inputs, execution or reproduction material, observed result, output examples, validation and limits. A source packup containing several experiments can retain them together with their individual conditions and results indexed inside that handoff. |
-| Task | A repeatable unit of work with a defined purpose, inputs, steps, output contract, acceptance criteria and relevant examples. Tool tasks supply a reusable tool or its operation. Diagnostic tasks define a reproducible way to obtain and interpret measurements and produce the specified observations. |
-| Workflow | A Task that composes several tasks and expresses their execution relationships, analysis and decisions. It may describe a fixed sequence for a particular optimization scenario or a loop that consults the shared graph. |
-| Graph | The shared, structured knowledge of why one task result or suspected bottleneck makes another task or optimization solution relevant. Its authoritative entries bind a solution to its target cause and diagnostic methods, with contextual evidence. |
+| Type | Canonical entry | Role and contract |
+| --- | --- | --- |
+| Handoff / Example | `handoffs/<model>/<id>/README.md` | The smallest practical evidence unit, normally one task execution, with inputs, execution or reproduction material, observed result, output examples, validation and limits. A bundled source packup can retain its qualifying arms and necessary controls together, preserving their individual conditions and results. |
+| Task | `tasks/<id>/README.md` | A repeatable unit of work with a defined purpose, inputs, steps, output contract, acceptance criteria and eligible examples. Tool tasks supply a reusable tool or its operation. Diagnostic tasks define a reproducible way to obtain and interpret measurements and produce the specified observations. |
+| Workflow | `workflows/<id>/README.md` | A Task that composes several tasks and expresses their execution relationships, analysis and decisions. It may describe a fixed sequence for a particular optimization scenario or a loop that consults the shared Graph. |
+| Graph | `graph/routes/<id>.json` | The shared structured knowledge of why one task result or suspected bottleneck makes another task or optimization solution relevant. Each authoritative record binds one solution to its target cause and diagnostic methods, with contextual evidence. |
+| Requirements and prompts | [`prompts/`](prompts/README.md) | Standing operating rules, mission templates and system-prompt guidance for the running agent and its teammates. |
+| Unclassified | [`unclassified/`](unclassified/README.md) | Temporary review queue for material awaiting classification. |
 
 An example and a handoff are the same knowledge type. Each is the product
 of a formal Task or a practical operation whose Task has yet to be formalized.
@@ -87,8 +90,7 @@ Use the producing Task reference whenever it is known. Record the actual
 operation and output contract when a corresponding formal Task is absent.
 Published Handoffs show eligible successful experiments, their required
 controls, or verified diagnostic and auxiliary execution within their
-measured conditions. Their
-outputs demonstrate what execution and acceptance look like in practice.
+measured conditions. Their outputs demonstrate what execution and acceptance look like in practice.
 Use the Graph and Workflow for transferable optimization reasoning.
 
 Task instructions concentrate on how the operation is performed. For
@@ -101,11 +103,18 @@ The canonical handoff, task and workflow pages use their respective
 templates. Tool and Workflow entries both carry `agent_sys_type:task`.
 Use `agent_sys_type:handoff` for examples and a `main_propose` tag for
 analysis, end-to-end runs, in-process runs, auxiliary work or KernelForge.
+Diagnostic Tasks also carry `role:diagnostic` and use the shared
+[diagnostic observation contract](tasks/diagnostic-observations.md) to
+report measured signals, context and limitations. Native Tasks and
+Workflows provide a `main.yaml.in` template. Native Workflows also
+declare the Tasks used by their closures in `task-links.json`.
+
 Use [context tags](tags.md), including model, attention, MoE, main kernel,
 engine, deployment, P/D role and relevant bottleneck, where supported by
-the content. Organize the example collection by model, using model tags
-for entries that span models. Keep one canonical entry per Handoff and
-link all known applicable examples from the Task entry.
+the content. Organize the example collection under the recorded model ID.
+Use the `multi-model` directory and individual model tags when evidence
+spans models. Keep one canonical entry per Handoff and link all known
+eligible, applicable examples from the Task entry.
 
 ## Graph contract
 
@@ -118,12 +127,13 @@ which connections to follow.
 The core relationship is the triple
 **diagnostic method, cause, solution**. Its authoring unit is
 the solution and its associated cause. A cause is the performance-limiting
-mechanism that a solution is intended to address. A cause may be a
-hypothesis under investigation or an explanation supported by evidence.
-Observable signals can arise from multiple causes and supply evidence
-for distinguishing them. A cause can have several
-candidate solutions. A cause can also have several diagnostic methods.
-One diagnostic method can support diagnoses for several causes.
+mechanism that a solution is intended to address. Each public relationship
+carries a qualified positive result within its observed applicability and
+evidence boundary. During a new investigation, the relevant cause remains a
+candidate until current measurements support it. Observable signals can
+arise from multiple causes and supply evidence for distinguishing them.
+A cause can have several candidate solutions and diagnostic methods. One
+diagnostic method can support diagnoses for several causes.
 
 A solution entry refers to a Task or Workflow and specifies its relevant
 parameters, configuration change or implementation action. Multiple
@@ -132,8 +142,19 @@ same action addresses two distinct causes, retain two graph relationships
 with their own applicability and evidence. Each relationship shares the
 appropriate executable Task and original Handoff references.
 
+Author one relationship per JSON file in `graph/routes/`. Relationships
+addressing the same cause share its stable `cause.id` and title while keeping
+their context-specific signals, diagnostic references and evidence. Generate
+reverse lookups from these records. The temporary review diagram's C and R
+numbers identify positions in its current rendering. Use the stable cause
+and relationship IDs for durable references.
+
 The following fields define the information contract. The versioned
-[relationship schema](graph/route.schema.json) specifies their serialization.
+[relationship schema](graph/route.schema.json) specifies their shared
+structural format. The Wiki's release validator adds public admission
+constraints and cross-reference checks. The
+[Graph reference](graph/README.md#contribute-and-validate) identifies the
+validation commands and generated views.
 
 | Field | Meaning |
 | --- | --- |
@@ -224,7 +245,7 @@ the individual data needed for future calculation and interpretation.
 
 ## Protocol and growth
 
-The [maintenance protocol](MAINTENANCE.md) defines the reproducible steps
+The [maintenance guide](MAINTENANCE.md) defines the reproducible steps
 for reviewing material, classifying and extending entries, connecting
 evidence and graph relationships, and validating a contribution. Keep
 content identifiers independent of source row order. Evolution of the

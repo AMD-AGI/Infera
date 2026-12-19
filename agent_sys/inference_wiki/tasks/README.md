@@ -23,7 +23,7 @@ Agent System package.
 | [KernelForge optimization](kf_kernel_optimization/README.md) | `kernel_campaign_result`: workset search, independent remeasurement and serving integration. |
 | [AgentX Web report](di_web_report/README.md) | `web_report`: a checked public Muse comparison rendered as portable HTML. |
 
-[Export the task](../CONTRIBUTING.md#export-and-inspect-native-packages) to
+[Export the task](../README.md#export-and-inspect-native-packages) to
 your workspace. Use `astk inspect` and `astk show` on the exported package
 with its documented parameters. Follow the
 [task runner skill](../../tools/skill/agent-sys-task-runner/SKILL.md)

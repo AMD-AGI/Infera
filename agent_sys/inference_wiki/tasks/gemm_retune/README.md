@@ -13,7 +13,7 @@ Pinned image, engine and weights, the serving operating point, actual GEMM dispa
 ## Procedure
 
 From the Infera checkout root, export the task into your
-[workspace](../../CONTRIBUTING.md#export-and-inspect-native-packages),
+[workspace](../../README.md#export-and-inspect-native-packages),
 then inspect the exported package with ASTK.
 
 ```sh

@@ -13,7 +13,7 @@ A live profile with identified operator, phase, rank distribution and timings; e
 ## Procedure
 
 From the Infera checkout root, export the task into your
-[workspace](../../CONTRIBUTING.md#export-and-inspect-native-packages),
+[workspace](../../README.md#export-and-inspect-native-packages),
 then inspect the exported package with ASTK.
 
 ```sh
