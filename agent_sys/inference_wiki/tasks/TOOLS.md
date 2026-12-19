@@ -2,12 +2,12 @@
 
 **Tags** `scope:di` `goal:max-tput` `kind:index` `stage:p` `stage:d` `bottleneck:kernel` `method:profiling` `method:decode-bench` `method:workset-extraction` `method:gemm-tuning` `method:kernel-forge`
 
-These six task templates come from Infera Knowledge. Each retains the original
+These six task templates come from Infera Knowledge. Each preserves the
 task graph, output kinds, permission model, AI leaf instructions and validator
-entrypoints. Their canonical historical handoffs preserve experiment parameters,
-measured evidence, failed attempts and the conditions that made each decision
-transferable. Export the task before running its leaf on an allocated serving stack. Use the historical
-evidence to set up and challenge the experiment.
+entrypoints with the documented portability adaptations. Canonical Handoffs
+preserve qualified experiment parameters, evidence, necessary controls and
+applicability limitations. Export a Task before dispatching its leaves on an
+allocated serving stack. Use the evidence to set up and challenge the experiment.
 
 See [Forge reproduction coverage](../utils/forge-readiness.md) for the exact
 boundary of each example, including calibrated and stock capture, the two
@@ -26,8 +26,9 @@ in-process tool types, MTP, workset validation, serving and AKLR integration.
 
 The [DeepSeek-V4.1 Flash C320 decode-kernel workflow](../workflows/dsv41-c320-decode-kernels/README.md)
 links native phases for the two profiling arms, independent in-process boundaries,
-live workset cases, Forge evaluation, serving reintegration and AKLR. It also
-points to accuracy-invalid, open timing and corrected arms separately.
+live workset cases, Forge evaluation, serving reintegration and AKLR.
+Read the recorded qualification scope and remaining evidence gaps before
+reusing a candidate.
 
 ## Evidence and decisions
 
@@ -39,10 +40,10 @@ points to accuracy-invalid, open timing and corrected arms separately.
   assembly and unpacking that occur only in the harness outside it. Keep the
   incumbent on the same device and profile point and check the first baseline
   before allowing other campaigns on the machine to start.
-- Check exact engagement on the real serving path. The GLM fused-indexer
-  candidate and the DeepSeek GEMM retune demonstrate why favorable microbench
-  numbers can fail to produce a serving gain. Replay gates and E2E guardrails
-  decide adoption independently.
+- Check exact engagement on the real serving path. The qualified GLM
+  fused-indexer and DeepSeek GEMM workloads establish operator-level
+  improvements within their measured scope. Replay gates and E2E guardrails
+  determine serving adoption independently.
 - Treat retained offline or simulated-acceptance measurements as the operating
   point they describe. Check real acceptance and workload correctness when
   moving a candidate to the production configuration.
@@ -60,8 +61,9 @@ licenses and original attribution on copied implementation excerpts.
 The historical recommendations and acceptance gates are retained with their
 source evidence.
 
-The GLM-5.2 handoffs are draft historical examples. The five DeepSeek handoffs
-are extracts of release proposals undergoing source review. They retain
-verified source attachment bytes where portable, with site aliases and
-dependency omissions marked. Publication in this Wiki does not carry
-forward any private-store seal.
+The model-specific Handoffs are curated projections of reviewed source
+packups and original runs. They retain verified attachment bytes where
+portable, with site aliases, publication transformations and dependency
+omissions marked. Their admission follows the [public release eligibility
+rules](../MAINTENANCE.md#public-release-eligibility). Validate the runtime
+against the recorded scope before sealing a new execution.

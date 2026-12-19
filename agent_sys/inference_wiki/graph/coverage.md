@@ -9,7 +9,7 @@ Generated from the published relationship records and source-disposition ledgers
 | Tool Tasks | 6 |
 | Workflows | 2 |
 | Cause/solution relationships | 103 |
-| Distinct causes | 58 |
+| Distinct causes | 57 |
 | Individual admitted positive experience ratings | 137 |
 
 ## Model context

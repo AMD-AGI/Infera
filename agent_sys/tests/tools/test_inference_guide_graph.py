@@ -39,13 +39,17 @@ def test_common_lookup_covers_each_model_and_resolves_reusable_tasks(model):
     tasks = [route["solution"]["task"], *(item["task"] for item in route["diagnostics"])]
     for task in tasks:
         assert Path(lookup("route.py", "task", task).strip()).is_file()
-    if example := next((item["handoff"] for item in route["experiences"] if item.get("handoff")), None):
+    if example := next(
+        (item["handoff"] for item in route["experiences"] if item.get("handoff")), None
+    ):
         assert Path(lookup("route.py", "handoff", example).strip()).is_file()
 
 
 def test_reverse_lookup_is_a_generated_view_of_all_candidates():
     index = json.loads((GUIDE / "graph/index.json").read_text())
-    cause, related = next((cause, related) for cause, related in index["by_cause"].items() if len(related) > 1)
+    cause, related = next(
+        (cause, related) for cause, related in index["by_cause"].items() if len(related) > 1
+    )
     selected = json.loads(lookup("route.py", "candidates", "--cause", cause, "--json"))
     assert [record["id"] for record in selected] == related
     assert "unverified_by_experiment" not in index["by_tag"]
@@ -66,12 +70,24 @@ def test_tag_lookup_uses_canonical_pages_and_graph_relationships():
     assert "graph/routes/" in routes
 
     diagnostics = lookup("find.py", "agent_sys_type:task", "role:diagnostic")
-    tagged_tasks = {
-        Path(line.split("\t", 1)[0]).parent.name
-        for line in diagnostics.splitlines()
-    }
+    tagged_tasks = {Path(line.split("\t", 1)[0]).parent.name for line in diagnostics.splitlines()}
     index = json.loads((GUIDE / "graph/index.json").read_text())
     assert set(index["by_diagnostic_task"]) <= tagged_tasks
+
+    catalogs = lookup("find.py", "kind:index")
+    assert "tasks/README.md\t" in catalogs
+    assert "tasks/TOOLS.md\t" in catalogs
+    assert "tags.md\t" in catalogs
+
+    workflow_guidance = lookup("find.py", "kind:workflow", "method:source-review")
+    assert "workflows/reference/reviewed-evidence.md\t" in workflow_guidance
+
+    experiment_loop = lookup("find.py", "kind:workflow", "method:experiment-loop")
+    assert (
+        "workflows/serving-optimization/procedure.md#5-repeat-the-experiment-and-optimization-loop\t"
+        in experiment_loop
+    )
+    assert "templates/" not in handoffs
 
 
 @pytest.fixture
@@ -133,7 +149,8 @@ def new_contribution(tmp_path):
     second = copy.deepcopy(first)
     second["id"] = "reduce-pool-demand"
     second["solution"].update(
-        title="Reduce pool demand", action="Compare lower admission.",
+        title="Reduce pool demand",
+        action="Compare lower admission.",
         parameters={"admission": "lower"},
     )
     second["experiences"] = [copy.deepcopy(first["experiences"][0])]
@@ -151,7 +168,18 @@ def test_increment_keeps_separate_ratings_and_multiple_solutions(new_contributio
     assert len(routes["increase-pool-capacity"]["experiences"]) == 2
 
 
-@pytest.mark.parametrize("problem", ["rating", "missing-handoff", "duplicate-rating", "untested", "neutral", "negative", "unverified-tag"])
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "rating",
+        "missing-handoff",
+        "duplicate-rating",
+        "untested",
+        "neutral",
+        "negative",
+        "unverified-tag",
+    ],
+)
 def test_protocol_rejects_invalid_contribution(new_contribution, problem):
     wiki, routes = new_contribution
     first = routes["increase-pool-capacity"]
@@ -174,6 +202,7 @@ def test_protocol_rejects_invalid_contribution(new_contribution, problem):
     with pytest.raises(ValueError):
         validate_routes(routes, wiki)
 
+
 @pytest.mark.parametrize("problem", ["order", "removed-pr", "non-utc", "duplicate-pr"])
 def test_source_adoption_history_rejects_invalid_increment(tmp_path, problem):
     entries = [
@@ -195,6 +224,7 @@ def test_source_adoption_history_rejects_invalid_increment(tmp_path, problem):
     with pytest.raises(ValueError):
         validate_versions(tmp_path)
 
+
 def test_public_source_ledger_requires_resolved_record_identity(new_contribution):
     wiki, routes = new_contribution
     identifier = "increase-pool-capacity"
@@ -205,12 +235,20 @@ def test_public_source_ledger_requires_resolved_record_identity(new_contribution
         "locator": "accepted-comparison",
         "description": "Qualified comparison in source ledger.",
     }
-    ledger_path.write_text(json.dumps({"records": [{
-        "id": "accepted-comparison",
-        "disposition": "route",
-        "routes": [identifier],
-        "source": source,
-    }]}))
+    ledger_path.write_text(
+        json.dumps(
+            {
+                "records": [
+                    {
+                        "id": "accepted-comparison",
+                        "disposition": "route",
+                        "routes": [identifier],
+                        "source": source,
+                    }
+                ]
+            }
+        )
+    )
     routes[identifier]["sources"] = [source]
     assert validate_coverage(routes, wiki) == 1
     routes[identifier]["sources"] = [{**source, "locator": "missing-comparison"}]

@@ -4,6 +4,7 @@
 import argparse
 import re
 from pathlib import Path
+
 from check_wiki import entries
 
 GUIDE_ROOT = Path(__file__).resolve().parents[1]
@@ -15,9 +16,17 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 def tagged_sections():
     """Yield the path, title and tags of each tagged Markdown section."""
-    pages = {page for layer in ("handoffs", "tasks", "workflows") for page in entries(GUIDE_ROOT, layer)}
+    pages = {
+        page for layer in ("handoffs", "tasks", "workflows") for page in entries(GUIDE_ROOT, layer)
+    }
+    # Include navigation and working guidance while keeping archived evidence
+    # projections and entry templates out of the canonical lookup.
+    pages.update(GUIDE_ROOT.glob("*.md"))
+    for layer in ("handoffs", "tasks", "workflows", "prompts", "utils"):
+        pages.update((GUIDE_ROOT / layer).glob("*.md"))
+    pages.update((GUIDE_ROOT / "handoffs/by-model").glob("*.md"))
     pages.update((GUIDE_ROOT / "handoffs/by-model").glob("*/*.md"))
-    pages.update((GUIDE_ROOT / "prompts").glob("*.md"))
+    pages.update((GUIDE_ROOT / "workflows").glob("*/*.md"))
     for file in sorted(pages):
         title, anchor = file.stem, ""
         anchors = {}
@@ -70,7 +79,9 @@ def main():
             parser.error("--list-tags takes no query tags")
         print("\n".join(sorted({tag for _, _, tags in entries for tag in tags})))
         return
-    if not args.tags or any(not re.fullmatch(TAG, tag) and tag != "unverified_by_experiment" for tag in args.tags):
+    if not args.tags or any(
+        not re.fullmatch(TAG, tag) and tag != "unverified_by_experiment" for tag in args.tags
+    ):
         parser.error("provide at least one lowercase dimension:value tag")
 
     query = set(args.tags)

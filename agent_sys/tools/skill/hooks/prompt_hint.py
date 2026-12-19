@@ -29,8 +29,8 @@ def main() -> int:
     note = (
         "This request touches the infera / agent_sys domain (matched: "
         + ", ".join(hits[:6])
-        + "). Consider the `infera-agent-sys` skill: it searches the shared knowledge repo for "
-        "prior tasks and handoffs on this kind of work before you start. Skip it for a trivial question."
+        + "). Consider the `infera-agent-sys` skill: it uses the public Inference Wiki first and "
+        "permitted private knowledge as supplementary evidence. Skip it for a trivial question."
     )
     print(
         json.dumps(

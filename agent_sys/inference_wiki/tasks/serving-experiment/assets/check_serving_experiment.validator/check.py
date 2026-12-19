@@ -47,8 +47,13 @@ def check_record(record):
     one_of(record, "status", {"measured", "failed", "invalid"})
     deployment = record["deployment"]
     text_fields(
-        deployment, "model", "engine_revision", "image_digest", "hardware",
-        "layout", "launch_recipe",
+        deployment,
+        "model",
+        "engine_revision",
+        "image_digest",
+        "hardware",
+        "layout",
+        "launch_recipe",
     )
     if type(deployment["accelerators"]) is not int or deployment["accelerators"] <= 0:
         raise ValueError("accelerators must count all allocated serving accelerators")

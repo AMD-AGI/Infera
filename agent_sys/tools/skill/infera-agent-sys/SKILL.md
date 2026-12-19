@@ -1,21 +1,23 @@
 ---
 name: infera-agent-sys
-description: Use at the start of any task on large-model (LLM) deployment, serving or performance — sglang, vllm, ATOM, Infera, InferenceX, e2e optimisation, kernels and 算子 optimisation (Hyperloom Forge, KernelForge, AKLR, forge-loop, GEAK, Magpie, Triton, aiter, GEMM, attention, MoE), profiling and traces (TraceLens, rocprof), bench and load tests, agentic workloads, PD disaggregation, KV cache, speculative decoding, quantization (FP8/FP4), MI300X/MI355X — or anything that names agent_sys, a task package or a handoff. 大模型部署 / 推理服务 / 性能优化 / 算子优化 / 压测 / profiling / 加速比. Entry point of the infera agent_sys skills - first looks for prior tasks and handoffs in the shared knowledge repo, then routes the work. Respects explicit mode (engages only when agent_sys is named). Skip for a trivial factual question.
+description: Use at the start of any task on large-model (LLM) deployment, serving or performance — sglang, vllm, ATOM, Infera, InferenceX, e2e optimisation, kernels and 算子 optimisation (Hyperloom Forge, KernelForge, AKLR, forge-loop, GEAK, Magpie, Triton, aiter, GEMM, attention, MoE), profiling and traces (TraceLens, rocprof), bench and load tests, agentic workloads, PD disaggregation, KV cache, speculative decoding, quantization (FP8/FP4), MI300X/MI355X — or anything that names agent_sys, a task package or a handoff. 大模型部署 / 推理服务 / 性能优化 / 算子优化 / 压测 / profiling / 加速比. Entry point of the infera agent_sys skills. Consults the public Inference Wiki first, then permitted private knowledge as supplemental evidence, and routes the work. Respects explicit mode (engages only when agent_sys is named). Skip for a trivial factual question.
 metadata:
-  explicit_description: Use ONLY when the user explicitly names agent_sys (agent_sys, agent-sys, agentsys, infera agent sys, /infera-agent-sys) — e.g. use agent_sys to deploy, optimise or profile a model, find an agent_sys task or handoff. The user set explicit mode - do not use this skill for LLM deployment, performance, kernel or profiling requests that do not name agent_sys. Entry point of the infera agent_sys skills - looks for prior tasks and handoffs in the shared knowledge repo, then routes the work.
+  explicit_description: Use ONLY when the user explicitly names agent_sys (agent_sys, agent-sys, agentsys, infera agent sys, /infera-agent-sys) — e.g. use agent_sys to deploy, optimise or profile a model, find an agent_sys task or handoff. The user set explicit mode - do not use this skill for LLM deployment, performance, kernel or profiling requests that do not name agent_sys. Entry point of the infera agent_sys skills. Consults the public Inference Wiki first, then permitted private knowledge as supplemental evidence, and routes the work.
 ---
 
 # infera-agent-sys — entry point
 
-The team keeps its know-how in a shared knowledge repo as **agent_sys tasks**
-(how to do a kind of work: steps, traps, the bar it must pass) and
-**handoffs** (what a predecessor achieved: results, environment, scripts,
-gotchas). This skill makes sure that knowledge is looked at **before** work
-starts, and that new knowledge is offered back when work ends.
+The public Inference Wiki organizes reusable **Tasks**, **Workflows**,
+qualified **Handoffs** and a shared **Graph** linking causes, diagnostics and
+solutions. It is the primary knowledge source. The team's optional private
+Knowledge repository supplies additional, sometimes informal, experimental
+knowledge, subject to the project and main-session policy. Consult the
+sources before work starts and offer to capture new knowledge when it ends.
 
 ```bash
 SKILL_ROOT="$(realpath "${CLAUDE_SKILL_DIR}/..")"
 ASTK="$SKILL_ROOT/lib/astk.py"     # executable; one word, so `$ASTK cmd` works in bash and zsh
+WIKI="$SKILL_ROOT/../../inference_wiki"
 ```
 
 ## 0. Should this skill engage at all?
@@ -33,19 +35,37 @@ itself is broken: tell the user in one line (quote the error;
 `sh $SKILL_ROOT/../../install.sh --check` diagnoses an install), then go on with
 step 1 as far as it works.
 
-## 1. Look for prior work
+## 1. Consult the Wiki and prior work
 
-For agentic prefill/decode serving optimization, open
-`$SKILL_ROOT/../../inference_wiki/README.md` in this Infera checkout. Follow
-its native serving workflow and use the separate knowledge graph to choose
-an experiment after each measurement. If there is no configured knowledge
-remote, use the Wiki's tagged tasks, handoffs and prior results.
+Whenever this skill engages, open `$WIKI/README.md` and follow its relevant
+entry point. Use the Wiki's tagged Tasks, Handoffs, Workflows and Graph as
+the primary knowledge source. For agentic prefill/decode serving
+optimization, follow its native serving Workflow and use the Graph to
+choose the next feasible experiments from each measurement.
 
-For other requests or when a knowledge base is configured for the serving study,
-invoke `agent-sys-prior-work` (Skill tool) with the user's request and state
-that this entry skill invoked it. It searches the knowledge base and local
-agent_sys examples and offers repo setup once if none is configured. Show
-the user its report before routing the work.
+`$ASTK mode` reports the effective `private_knowledge` policy. The project
+can disable private knowledge in `.claude/settings.json` or
+`.claude/settings.local.json` with the environment setting
+`INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`. The main session can also
+disable it through its inherited environment, Claude's session settings,
+or an explicit user instruction. See `$SKILL_ROOT/docs/knowledge_repo.md`.
+
+When the project or main session disables private knowledge, skip all
+private-repo configuration, status, synchronization, search, direct clone
+reads, imported private skills and backup actions. Continue with the public
+Wiki and bundled local items. Record the restriction in the mission when
+one exists, and pass it to every teammate, subagent and Workflow child.
+For a session instruction, prefix each subsequent ASTK command in its
+fresh shell with `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`; use
+`remote search --local-only` for lexical lookup. An enabled setting or a
+configured clone cannot supersede an explicit restriction.
+
+Invoke `agent-sys-prior-work` (Skill tool) with the user's request and the
+effective policy, stating that this entry skill invoked it. It reviews the
+Wiki and local items first. When private knowledge is enabled and configured,
+it also checks the private repository for supplementary evidence, even
+when the Wiki already has a matching entry. With no configured repository,
+it offers setup once if permitted. Show its report before routing the work.
 
 ## 2. Route the work
 
@@ -55,7 +75,7 @@ for exactly those — nothing else.
 
 | situation | do |
 |---|---|
-| **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | use the Wiki's serving optimization workflow, with matching handoffs from the Wiki and configured knowledge repo as evidence |
+| **e2e / agentic LLM serving optimisation** — throughput of a whole serving stack under an agentic or closed-loop multi-turn workload (AgentX, agent traces), PD disaggregation, a new model's PD bring-up | use the Wiki's serving optimization workflow, with matching Wiki Handoffs and permitted supplemental private evidence |
 | the user only asked what exists | report, and stop; ask before starting any work |
 | prior work shows little headroom (e.g. a measured ~1.0x) | measure the real opportunity first (profile the actual workload) and report before spending GPU hours |
 | **kernel optimization with Forge / Hyperloom / AKLR** — prepare, run, inspect, steer, resume or finish a campaign | use `agent-sys-kernel-forge` (below); preserve a matching task's workset, validators and engine integration |
@@ -77,8 +97,8 @@ kernel-campaign route once an operator has been selected.
 the model-grouped Wiki collection using
 `python3 $SKILL_ROOT/../../inference_wiki/utils/route.py handoff ID` and follow
 the primary-evidence links. Historical references using `pdx:<id>` resolve
-through the Wiki handoff catalog. Use the configured knowledge repo
-for additional source records.
+through the Wiki handoff catalog. Use the private repository for additional source records only when the
+effective policy permits it.
 
 Verify a predecessor's claim before building on it: `draft` is one person's
 unreviewed result, an unsealed handoff never met its validators, `release` was
@@ -90,8 +110,9 @@ re-measure, not to copy a number.
 Substantive work (a deployment that now works, a measured speedup, a
 debugged failure) is knowledge. Offer, in one question: capture **how** to do
 it as a task (`agent-sys-task-from-history`), or pack **what** was achieved as
-a handoff (`agent-sys-handoff-packup`). Both end by asking whether to back the
-result up to the knowledge repo; push nothing the user did not agree to.
+a handoff (`agent-sys-handoff-packup`). Both offer a backup when private knowledge is permitted; push only with the
+user's authorization. Under a private-knowledge opt-out, complete the local
+deliverable and omit the remote backup offer.
 
 ## Modes
 
@@ -100,7 +121,9 @@ only when the user names agent_sys, and switches to the plugin
 `agent-sys-entry-explicit`, whose copies of this skill and `agent-sys-prior-work`
 have a description that says so (from the next session); `$ASTK mode auto`
 (alias `on`) engages on the domain keywords (default); `$ASTK mode
---ask-remote yes` offers the knowledge-repo setup again.
+--ask-remote yes` offers private-repository setup again when its use is permitted.
+The trigger and setup preference are independent of the project/session private
+knowledge policy.
 
 ## Observability
 

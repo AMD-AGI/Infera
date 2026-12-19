@@ -27,20 +27,24 @@ def closure(path):
         observed = float(residence)
         # Recover the implied occupancy; the published table contains
         # residence and lambda, and the underlying scrapes are external.
-        rows.append({
-            "signal": "client.decode_duration_vs_running_residence",
-            "window": window,
-            "crossing_rate_requests_per_second": qps,
-            "client_e2e_minus_ttft_seconds": round(decode, 2),
-            "stated_client_decode_seconds": float(stated_decode),
-            "reported_running_residence_seconds": observed,
-            "closure_residual_seconds": round(observed - decode, 2),
-            "implied_running_occupancy_requests": round(qps * observed, 2),
-            "reported_transfer_residence_seconds": float(transfer),
-        })
+        rows.append(
+            {
+                "signal": "client.decode_duration_vs_running_residence",
+                "window": window,
+                "crossing_rate_requests_per_second": qps,
+                "client_e2e_minus_ttft_seconds": round(decode, 2),
+                "stated_client_decode_seconds": float(stated_decode),
+                "reported_running_residence_seconds": observed,
+                "closure_residual_seconds": round(observed - decode, 2),
+                "implied_running_occupancy_requests": round(qps * observed, 2),
+                "reported_transfer_residence_seconds": float(transfer),
+            }
+        )
     if not rows:
         raise ValueError("missing residence closure table")
-    return rows, ["Replays rounded published table arithmetic. Raw sampler and request records are required for independent measurement."]
+    return rows, [
+        "Replays rounded published table arithmetic. Raw sampler and request records are required for independent measurement."
+    ]
 
 
 def load_shapes(path):
@@ -53,7 +57,10 @@ def load_shapes(path):
     ):
         raise ValueError("inconsistent running bin proportions")
     buckets = data["graph_buckets"]
-    if any(type(bucket) is not int or bucket <= 0 for bucket in buckets) or sorted(set(buckets)) != buckets:
+    if (
+        any(type(bucket) is not int or bucket <= 0 for bucket in buckets)
+        or sorted(set(buckets)) != buckets
+    ):
         raise ValueError("graph buckets must be positive, unique and sorted")
     rows = [
         {
@@ -76,7 +83,9 @@ def load_shapes(path):
             "attention_dp_ranks": data["attention_dp_ranks"],
         },
     ]
-    return rows, ["Derives graph rows and checks published shares using the retained shape projection. The source trace and log lines are external."]
+    return rows, [
+        "Derives graph rows and checks published shares using the retained shape projection. The source trace and log lines are external."
+    ]
 
 
 def main():
@@ -86,14 +95,20 @@ def main():
     args = parser.parse_args()
     procedure = closure if args.mode == "closure" else load_shapes
     rows, limitations = procedure(args.source)
-    print(json.dumps({
-        "schema_version": 1,
-        "task": "queue-residence" if args.mode == "closure" else "trace-analysis",
-        "boundary": {"mode": "retained-summary-replay"},
-        "sources": [str(args.source)],
-        "observations": rows,
-        "limitations": limitations,
-    }, indent=2, allow_nan=False))
+    print(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "task": "queue-residence" if args.mode == "closure" else "trace-analysis",
+                "boundary": {"mode": "retained-summary-replay"},
+                "sources": [str(args.source)],
+                "observations": rows,
+                "limitations": limitations,
+            },
+            indent=2,
+            allow_nan=False,
+        )
+    )
 
 
 if __name__ == "__main__":

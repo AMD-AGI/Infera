@@ -112,7 +112,7 @@ evidence gate reject those layouts before making a worker-coverage claim.
    Torch import and the fork SDK at the ROCm wheel's resolved library
    paths. Verify the active worker environment and libraries before
    choosing the image-specific injection.
-   [Capture environment and paths](README.md) · [DeepSeek boot-hook and SDK caveats](../../examples/dsv41-calibprof-c320-decode/README.md#watch-out)
+   [Capture environment and paths](README.md) · [DeepSeek boot-hook and SDK configuration](../../examples/dsv41-calibprof-c320-decode/items/env/environment.md#calibrated-profiler-fork)
 4. Maintain the selected load until every rank finishes the requested
    number of forwards. From the launcher on the matching mount, create
    `start_window` under `CALIB_TRACE_DIR` once the observed occupancy is

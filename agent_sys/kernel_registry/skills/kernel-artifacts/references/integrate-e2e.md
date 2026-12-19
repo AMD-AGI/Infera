@@ -79,19 +79,22 @@ measurements, and remaining gaps. Include executable reproduction and rollback
 instructions using the parameterized locations. Validate the catalog and inspect
 `kernel-registry history CATALOG --json` before committing.
 
-When a reusable experiment packup is requested, use the existing handoff workflow
-from [Infera PR208](https://github.com/AMD-AGI/Infera/pull/208), if available, and
-resolve the user's configured knowledge repository. Do not embed a private repo
-URL in public artifacts. Search for the logical example `glm52-dpa-kernel-e2e`:
-it illustrates archived DPA runtime/benchmark success, with simulated acceptance,
-without claiming a new GPU rerun or model-quality validation. Read its evidence
-and limitations before adapting it to another environment.
+When a reusable experiment packup is requested, follow the public
+[Inference Wiki](../../../../inference_wiki/README.md) and the
+[agent-sys-handoff-packup skill](../../../../tools/skill/agent-sys-handoff-packup/SKILL.md).
+The [C320 decode-kernel Workflow](../../../../inference_wiki/workflows/dsv41-c320-decode-kernels/README.md)
+shows workset extraction, operator qualification and serving reintegration;
+preserve the measurement and validation scope of each Handoff. Consult
+supplementary private evidence only when the project and main session
+permit it. Use the private repository for backups only with authorization
+and the effective policy enabled. See the
+[private Knowledge policy](../../../../tools/skill/docs/knowledge_repo.md#project-and-main-session-policy).
 
 Publish portable commands and evidence only. Inspect file contents, names, and
 generated metadata for hostnames, personal paths, private endpoints, credentials,
 and source-host fields. Keep redaction provenance and original checksums without
 publishing private redaction mappings. Use the existing repository's review path;
 call an informal packup unsealed unless it actually passed the handoff validators.
-PR208's backup path can generate source-host and absolute-path metadata. Inspect
+The private repository backup path can generate source-host and absolute-path metadata. Inspect
 the actual outgoing metadata before using it; for an informal packup, a normal
 Git review branch with sanitized `META.astk.json` avoids publishing those fields.

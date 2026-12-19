@@ -1,6 +1,6 @@
 # Router and request placement
 
-**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `attention:dsa` `attention:mla` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:pd-disaggregated` `model:glm-5-2` `moe:routed` `scope:di` `stage:d` `stage:p` `stage:router` `workload:agentic`
+**Tags** `agent_sys_type:handoff` `kind:handoff` `main_propose:e2e` `attention:dsa` `attention:mla` `evidence:bundled-packup` `goal:max-tput` `hardware:mi355x` `layout:pd-disaggregated` `model:glm-5-2` `moe:routed` `scope:di` `stage:d` `stage:kv` `stage:p` `stage:router` `bottleneck:kv-transfer` `method:rdma` `workload:agentic`
 
 **Primary evidence** [Published evidence projection](../../_pd-archive/assets/handbook/handoffs/router/README.md)
 
@@ -8,29 +8,45 @@
 
 ## Purpose
 
-In PD-disaggregated serving, the router makes two choices for every request: a prefill worker/rank and a decode DP rank. It posts the request to both legs. The decode then pre-allocates KV for the full input, the prefill computes the missing prefix and sends the KV, and the decode generates.
-
-- **Bottleneck it targets:** two different ones, depending on the leg. - Prefill pick: prefix reuse (cache misses become new prefill compute) and the prefill queue. - Decode pick: decode KV capacity balance across DP ranks. A full rank makes requests wait in its pre-allocation queue while other ranks have room. - **Architecture:** any PD deployment with a KV-aware router in front of DP-attention ranks. Multi-turn agentic traffic with high prefix reuse is the case measured here. It applies to any model family. - **Transferability:** [agnostic]. Exact flag names are those of the Infera Rust router. The ideas are not router-specific: session pinning, accounting lifetimes, demand-based decode balance, and protecting the prefix.
-
-**Takeaway for a new model (the decision guide in short).** 1. **First prove what the router sees on each leg.** Read the router startup `Config { ... }` line and the per-rank pick counts. - Our decode published no KV events, so the "kv-aware" decode pick was in effect request-count round robin. The decode overlap weight of 2 changed nothing (teammate code-read). - With only one prefill worker, every prefill-side policy (session affinity, R1) has nothing to choose (our code-read). 2. **Set DP-rank affinity by layout, not by habit.** - Prefill rank i -> decode rank i was required on rail-isolated fabrics before the Mooncake cross-rank fix. - It must be OFF when the two legs have different DP widths (PP prefill = one DP rank; DCP decode = DP1). 3. **Pin sessions to a prefill rank** (`--session-affinity prefill`). This was the largest router lever for multi-turn traffic in the teammate's runs: +12.1 % at 3P1D C144, +2.15 % output and TTFT -14 % at P8D8 C80. Turning affinity off in an aggregated deployment cost -70 %. Do not pin decode sessions: that made persistent hot ranks. 4. **Fix accounting lifetimes before formulas (R1).** Release the prefill reservation when the prefill response completes, not when decode ends. - +5.44 % at P8D8 C80, where prefill was the bound (teammate). - Noise (-1.0 %) at 3P1D C144, where decode was near saturation. Kept anyway. 5. **Balance the decode by in-flight token demand, not by request count (R2, child `router-r2-decode-demand`).** - +6.6 % on our PP4 + DPA4 stack at C80 (34,288 -> 36,543 tok/s/chip). - It pays only when decode KV binds. 6. **Avoid trading a large cached prefix for a small queue gain.** Every load-balancing prefill score tried lost: R4 effective work -31.3 % output; a Dynamo-style first-pick score -2.45 %. The tiered-cache directory and the decode hit credit gave no gain. 7. **A/B router policies with one binary and a switch.** Screen them in shadow mode first.
-
-Correctness-qualified positive experimental effect in its recorded scope.
+Establish working KV transfer on the historical symmetric P/D deployment
+with rail-isolated NICs. The admitted router action aligned prefill rank
+i with decode rank i in the qualified same-rail pinning configuration.
 
 ## Run and environment
 
+The original GLM-5.2 SGLang deployment ran on MI355X with the rail-isolated
+fabric before the Mooncake cross-rank fix. The selected comparison is
+scoped to C32/C40 and the symmetric P/D rank layout.
+
 - [Recorded environment](../../_pd-archive/assets/handbook/handoffs/router/items/env/environment.md)
+- [Qualified same-rail NIC pinning](../rail-pinning/README.md)
 
 ## Results
 
+The qualified rank-affinity and rail pinning configuration eliminated the
+observed 503 and cross-rail failures at C32/C40. This is a verified
+transport and request-stability result within the recorded scope.
+
 - [Selected measured evidence and source scope](../../_pd-archive/assets/handbook/handoffs/router/items/result/summary.json)
+- [Qualified Graph experience](../../../graph/routes/router-dp-rank-affinity.json)
 
 ## Reproduction
 
-- [Retained procedure](../../_pd-archive/assets/handbook/handoffs/router/items/command)
+Inspect the [retained procedure](../../_pd-archive/assets/handbook/handoffs/router/items/command).
+Use its rank-affinity and configuration verification branches with the
+compatible rail-pinning setup. The historical wrapper translates
+`PD_DP_RANK_AFFINITY=1` to `INFERA_PD_DP_RANK_AFFINITY=true`. Confirm the
+active startup Config, matching rank pairs and effective NIC mapping
+before comparing transfer failures.
 
 ## Limitations
 
-Historical evidence is limited to the recorded configuration, measurement method and validated scope. A new deployment or workload requires its own applicable validation.
+Use the actual topology and measurement boundary. The qualified outcome
+combined rank affinity and rail pinning. Distinct P/D rank counts require
+a compatible mapping; forcing affinity can select a missing rank. Some
+router builds ignored the flag, so inspect the effective startup
+configuration. A throughput or latency improvement requires a separate
+matched serving comparison with applicable quality validation.
 
 ## Evidence
 

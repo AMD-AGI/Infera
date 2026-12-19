@@ -11,8 +11,10 @@ next experiment.
 The public Wiki provides reusable Tasks and Workflows, qualified Handoffs,
 and a shared Graph of experimentally demonstrated effective solutions. Each
 record preserves its applicable model, engine, deployment and evidence
-scope. The local Wiki is usable with the Infera checkout. Connecting a
-private knowledge repository is optional for using the public collection.
+scope. Whenever Agent System engages, use this public Wiki as the primary
+knowledge source. If a private Infera Knowledge repository is configured and
+allowed, consult it alongside the Wiki for recent and informal supplementary
+knowledge. The Wiki is usable independently with the Infera checkout.
 
 ## Start here
 
@@ -30,6 +32,31 @@ own investigation.
 | Reproduce a known deployment, experiment or tool operation | [Reuse a Task or Handoff](#reuse-a-task-or-handoff) | Model-specific run evidence, reproduction procedures and native package export. |
 | Accelerate decode kernels | [C320 decode-kernel workflow](workflows/dsv41-c320-decode-kernels/README.md) and [profiling and kernel tool catalog](tasks/TOOLS.md) | Serving shape extraction, profiling, in-process checks, worksets, KernelForge and AKLR qualification. |
 | Add knowledge or review an update | [Contribute and maintain](#contribute-and-maintain) | Contribution protocol, release eligibility, source review, validation and version history. |
+
+## Knowledge sources and project settings
+
+To disable private Knowledge access for a project, add the following to its
+Claude Code `.claude/settings.json` (or personal project
+`.claude/settings.local.json`), preserving other settings.
+
+```json
+{
+  "env": {
+    "INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE": "disabled"
+  }
+}
+```
+
+A session can also disable private Knowledge through Claude Code
+`--settings` or an inherited environment variable. A disabled project or
+session policy prohibits private lookup, including browsing an existing
+clone or syncing, and suppresses setup and backup offers. The Wiki remains
+the primary source. For a direct session-level user instruction, record the
+restriction in the mission, propagate it to every teammate and use the
+disabled policy for each ASTK invocation.
+
+See the [Agent System knowledge policy](../tools/skill/README.md#knowledge-sources-and-private-knowledge-policy)
+for the session command, effective-policy check and local-only retrieval.
 
 ## Start a serving optimization
 

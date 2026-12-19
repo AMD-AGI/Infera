@@ -277,10 +277,19 @@ python3 utils/route.py check
 python3 utils/check_wiki.py
 ```
 
-These commands verify the published record schemas, positive-evidence
-rating rules, Task and Handoff references, source-ledger identities,
-canonical entry templates, tags, workflow closure mappings, adoption
-ledger and generated index consistency. Use
+The builder regenerates `graph/index.json`, `graph/coverage.md` and
+`handoffs/INDEX.md`. Tag lookup through `utils/find.py` reads the current
+authored pages and Graph records at query time. Update the authored Task
+and Workflow catalogs, model navigation pages, source disposition ledgers
+and each Workflow's `task-links.json` when their underlying entries change.
+During PR review, refresh the temporary inventory and relationship diagram
+against the same canonical records and assess the exclusion table.
+
+The checks verify the published record schemas, positive-evidence rating
+rules, Task and Handoff references, source-ledger identities, canonical
+entry templates, tags, workflow closure mappings, adoption history,
+generated index consistency and the published artifact checksums declared
+in source manifests, source ledgers and the archive promotion ledger. Use
 [the native export and inspect instructions](README.md#export-and-inspect-native-packages)
 for each changed native package. Inspect and show the resulting ASTK
 package and exercise the applicable validator using representative

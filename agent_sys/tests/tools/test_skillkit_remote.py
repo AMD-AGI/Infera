@@ -13,7 +13,7 @@ import pytest
 AGENT_SYS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(AGENT_SYS / "tools" / "skill" / "lib"))
 
-from skillkit import remote, search  # noqa: E402
+from skillkit import remote, search, settings  # noqa: E402
 
 HELLO = AGENT_SYS / "examples" / "01_hello_world"
 
@@ -46,6 +46,8 @@ def env(tmp_path, monkeypatch):
         monkeypatch.setenv(f"GIT_{k}_EMAIL", "t@example.com")
     monkeypatch.setenv("INFERA_AGENT_SYS_CONFIG", str(tmp_path / "cfg" / "config.json"))
     monkeypatch.setenv("INFERA_AGENT_SYS_SETTINGS", str(tmp_path / "cfg" / "settings.json"))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    monkeypatch.delenv(settings.PRIVATE_KNOWLEDGE_ENV, raising=False)
 
 
 @pytest.fixture
@@ -67,13 +69,25 @@ def remote_files(repo: remote.Config, ref: str = "main") -> list[str]:
     return [p.decode() for p in out.split(b"\0") if p]
 
 
-def test_local_search_discovers_executable_wiki_packages(env):
+def test_local_search_discovers_canonical_wiki_tasks_and_workflows(env):
     wiki = AGENT_SYS / "inference_wiki"
     items = search.local_items(("task",))
     packages = {Path(item.path) for item in items}
     assert HELLO in packages
     for collection in ("tasks", "workflows"):
-        assert {main.parent for main in (wiki / collection).glob("*/main.yaml.in")} <= packages
+        pages = {
+            page.parent
+            for page in (wiki / collection).glob("*/README.md")
+            if not page.parent.name.startswith("_") and page.parent.name != "by-model"
+        }
+        assert pages <= packages
+        for item in items:
+            if Path(item.path) not in pages:
+                continue
+            if (Path(item.path) / "main.yaml.in").exists():
+                assert "Wiki package template" in item.meta["summary"]
+            else:
+                assert "Wiki procedure; follow README" in item.meta["summary"]
     assert all(item.name != "pd_agentx_tuning" for item in items)
 
     astk = AGENT_SYS / "tools" / "skill" / "lib" / "astk.py"
@@ -130,8 +144,16 @@ def test_no_remote_handoff_search_finds_wiki_entry_and_primary_evidence(env):
     assert Path(hit["path"]) == wiki / "handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode"
 
     local = search.local_items(("handoff",))
+    pages = {
+        page.parent
+        for page in (wiki / "handoffs").glob("*/*/README.md")
+        if not page.parent.parent.name.startswith("_") and page.parent.parent.name != "by-model"
+    }
+    assert {Path(item.path) for item in local} == pages
     worksets = [item for item in local if item.name == "workset-glm52-decode"]
-    assert [Path(item.path) for item in worksets] == [wiki / "handoffs/glm-5-2/workset-glm52-decode"]
+    assert [Path(item.path) for item in worksets] == [
+        wiki / "handoffs/glm-5-2/workset-glm52-decode"
+    ]
     assert Path(worksets[0].meta["primary_evidence"]).is_relative_to(
         wiki / "tasks/operator_workset_extraction"
     )
@@ -291,3 +313,152 @@ def test_install_skill_links_the_best_tier_and_leaves_foreign_entries(tmp_path, 
         remote.install_skill(cfg, "pd-tune", tmp_path / "other")
     with pytest.raises(remote.RemoteError, match="no skill named"):
         remote.install_skill(cfg, "missing", dest)
+
+
+def _project_policy(project: Path, value, *, local: bool = False) -> Path:
+    path = project / ".claude" / ("settings.local.json" if local else "settings.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"env": {settings.PRIVATE_KNOWLEDGE_ENV: value}}))
+    return path
+
+
+def test_private_knowledge_project_and_session_policy(tmp_path, env, monkeypatch):
+    project = tmp_path / "project"
+    nested = project / "nested"
+    nested.mkdir(parents=True)
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    monkeypatch.chdir(nested)
+    assert settings.private_knowledge_policy() == ("enabled", "")
+    _project_policy(project, "disabled")
+    assert settings.private_knowledge_policy()[0] == "disabled"
+    _project_policy(project, "enabled", local=True)
+    monkeypatch.setenv(settings.PRIVATE_KNOWLEDGE_ENV, "enabled")
+    assert settings.private_knowledge_policy()[0] == "disabled"
+    _project_policy(project, "enabled")
+    assert settings.private_knowledge_policy() == ("enabled", "")
+    _project_policy(project, "disabled", local=True)
+    assert settings.private_knowledge_policy()[0] == "disabled"
+
+    # Claude's explicit session project remains binding from another cwd.
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project))
+    monkeypatch.chdir(tmp_path)
+    assert settings.private_knowledge_policy()[0] == "disabled"
+    _project_policy(project, "enabled", local=True)
+    assert settings.private_knowledge_policy() == ("enabled", "")
+    monkeypatch.setenv(settings.PRIVATE_KNOWLEDGE_ENV, "disabled")
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    assert settings.private_knowledge_policy()[0] == "disabled"
+    monkeypatch.setenv(settings.PRIVATE_KNOWLEDGE_ENV, "invalid")
+    policy, reason = settings.private_knowledge_policy()
+    assert policy == "disabled" and "invalid policy value" in reason
+
+
+def test_policy_discovery_ignores_user_wide_settings_and_other_repositories(
+    tmp_path, env, monkeypatch
+):
+    home = tmp_path / "home"
+    project = home / "project"
+    nested = project / "nested-repo"
+    nested.mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    monkeypatch.chdir(project)
+    _project_policy(home, "disabled")
+    assert settings.private_knowledge_policy() == ("enabled", "")
+    _project_policy(project, "disabled")
+    assert settings.private_knowledge_policy()[0] == "disabled"
+    (nested / ".git").mkdir()
+    monkeypatch.chdir(nested)
+    assert settings.private_knowledge_policy() == ("enabled", "")
+
+
+@pytest.mark.parametrize("value", ["invalid", False, None, [], {}])
+def test_invalid_private_policy_disables_access(tmp_path, env, value):
+    _project_policy(tmp_path, value)
+    policy, reason = settings.private_knowledge_policy()
+    assert policy == "disabled" and "invalid policy value" in reason
+
+
+def test_malformed_project_settings_disable_access(tmp_path, env):
+    path = _project_policy(tmp_path, "enabled")
+    path.write_text("{malformed")
+    policy, reason = settings.private_knowledge_policy()
+    assert policy == "disabled" and "malformed" in reason
+
+
+def test_disabled_remote_apis_do_not_touch_config_clone_or_network(tmp_path, env, monkeypatch):
+    _project_policy(tmp_path, "disabled")
+    cfg = remote.Config("unused", str(tmp_path / "private-clone"), "alice")
+
+    def should_not_access(*args, **kwargs):
+        pytest.fail("private Knowledge must not be accessed")
+
+    for name in ("config_path", "_proc", "_git", "_real_dir", "_kind_of_source"):
+        monkeypatch.setattr(remote, name, should_not_access)
+    monkeypatch.setattr(search, "_read", should_not_access)
+
+    operations = [
+        lambda: remote.load(),
+        lambda: remote.init("unused"),
+        lambda: remote.can_push(cfg),
+        lambda: remote.fetch(cfg),
+        lambda: remote.sync(cfg),
+        lambda: remote.status(cfg),
+        lambda: remote.status(cfg, offline=True),
+        lambda: remote.items(cfg),
+        lambda: remote.find_skill(cfg, "private-skill"),
+        lambda: remote.install_skill(cfg, "private-skill"),
+        lambda: remote.backup(cfg, Path("unused")),
+        lambda: remote.promote(cfg, "task", "unused"),
+        lambda: remote.release_pr(cfg, "task", "unused"),
+        lambda: search.search(cfg, "private"),
+        lambda: search.item_text(remote.Item("task", "draft", "alice", "private", cfg.clone, {})),
+    ]
+    for operation in operations:
+        with pytest.raises(remote.Disabled, match="Private Knowledge is disabled"):
+            operation()
+
+
+def test_private_knowledge_cli_respects_project_policy(repo, tmp_path, env, monkeypatch):
+    astk = AGENT_SYS / "tools" / "skill" / "lib" / "astk.py"
+
+    def run(*args):
+        return subprocess.run(
+            [sys.executable, "-B", str(astk), *args],
+            capture_output=True,
+            text=True,
+            cwd=tmp_path,
+        )
+
+    remote.backup(repo, handoff(tmp_path), name="private-policy-check")
+    result = run("remote", "search", "--no-sync", "--no-local", "--json", "private-policy-check")
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["hits"][0]["name"] == "private-policy-check"
+
+    # An explicit local-only search or a disabled project must work without
+    # even parsing an existing private repo config, much less syncing it.
+    remote.config_path().write_text("{malformed private config")
+    result = run("remote", "search", "--local-only", "--json", "dsv41-c320-decode-kernels")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["hits"][0]["tier"] == "local"
+    _project_policy(tmp_path, "disabled")
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    mode = run("mode")
+    assert mode.returncode == 0 and "private_knowledge: disabled" in mode.stdout
+    result = run("remote", "search", "--json", "dsv41-c320-decode-kernels")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["hits"][0]["tier"] == "local"
+    assert "disabled" in result.stderr
+    for args in (
+        ("status",),
+        ("status", "--offline"),
+        ("list",),
+        ("sync",),
+        ("init", "--url", "unused"),
+        ("search", "--no-local", "private"),
+    ):
+        result = run("remote", *args)
+        assert result.returncode == 5, (args, result.stdout, result.stderr)
+        assert "Private Knowledge is disabled" in result.stderr
+    result = run("remote", "search", "--local-only", "--no-local", "private")
+    assert result.returncode == 2 and "conflicts" in result.stderr

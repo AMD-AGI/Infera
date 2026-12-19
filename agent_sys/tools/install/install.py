@@ -672,7 +672,14 @@ def section_settings_and_repo(ctx: Ctx, deps_ok: bool) -> None:
     print(
         f"  trigger: {d['trigger']}  ask_remote: {'yes' if d['ask_remote'] else 'no'}  ({s.path()})"
     )
+    policy, reason = s.private_knowledge_policy()
+    print(f"  private_knowledge: {policy}" + (f"  ({reason})" if reason else ""))
     print("== knowledge repo")
+    if policy == "disabled":
+        print("  Private Knowledge is disabled for this project or session.")
+        if a.remote and not a.check:
+            ctx.rc = 5
+        return
     if not deps_ok:
         print("  (skipped: install the dependencies above first)")
         if a.remote:

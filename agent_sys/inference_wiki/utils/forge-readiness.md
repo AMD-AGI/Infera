@@ -10,7 +10,7 @@ a rerunnable CPU report and a GPU execution kit support different claims.
 
 | Step | Coverage | Entry and boundary |
 | --- | --- | --- |
-| 1. Jiejing profiler and a stock live capture | Procedure and calibrated SDK kit | [One profiling task](../tasks/calibprof_server_profile/README.md) covers stock selected regions or Torch, the fork's steady live window and a separate capture-site attribution arm. Its stock smoke covers tool operation. The [C320 handoff](../tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/README.md#reproduce-the-retained-tables-on-cpu) preserves the four-rank fork result. Supply the serving launch harness and original traces for a live replay. |
+| 1. Jiejing profiler and a stock live capture | Procedure and calibrated SDK kit | [One profiling task](../tasks/calibprof_server_profile/README.md) covers stock selected regions or Torch, the fork's steady live window and a separate capture-site attribution arm. Its stock smoke covers tool operation. The [C320 Handoff](../handoffs/deepseek-v4-1-flash/dsv41-calibprof-c320-decode/README.md) preserves the four-rank fork result. Supply the serving launch harness and original traces for a live replay. |
 | 2. Fake-input, decode only | Source-derived implementation and usage | [Tool 1 on GLM-5.2](../tasks/decode_bench_tool_build/assets/examples/tool-fake-input-decode/README.md) includes launcher, client, round gate, fake-handoff fixes and measured curves. It runs the production D scheduler, graph and MTP path with fake bootstrap and unwritten prompt KV. Its reported capacity and step timing use that boundary. P forward, transport, semantic quality and a same-shape matched real-PD comparison remain outside the record. |
 | 3. In-process benchmark implementation and use | GLM-5.2 implementations and DeepSeek selected evidence | The [GLM-5.2 whole-step example](../tasks/decode_bench_tool_build/assets/examples/tool-inprocess-step-bench/README.md) includes the maintained driver snapshot, rank layout, runners, graph probes and CPU tests. Its [per-op companion](../tasks/decode_bench_tool_build/assets/examples/tool-perop-microbench/README.md) includes core excerpts and a porting skeleton. The [DeepSeek port](../tasks/decode_bench_tool_build/assets/examples/dsv41-decode-bench-tool-nightly/README.md) retains its port notes, shape and timing artifacts, runner recipe and an archived command. That command references external common helpers, runner sources and image overlay omitted from the public extract. |
 | 4. Complete real P and D forward reproduction with MTP | Partial | Tool 3 runs the real weights, model routing and complete configured speculative **decode iteration**, including draft, verify, accept/commit and graph replay. The DeepSeek grid used simulated acceptance, synthetic prefix KV before the final 2,048-token prefill and direct worker calls. Tool 2 performs real prefix forward at ISL 4,096 with balanced MoE routing and simulated acceptance. Its 32k prefill bootstrap hit the SWA pool limit. Full real prompt prefill and native MTP acceptance across both production PD legs remain outside the in-process validation scope. [Exact forward and validation boundaries](../tasks/decode_bench_tool_build/assets/examples/dsv41-decode-bench-tool-nightly/README.md#boundary) |
@@ -116,8 +116,23 @@ python3 agent_sys/inference_wiki/utils/route.py candidates --cause "$CAUSE" --ta
 python3 agent_sys/inference_wiki/utils/route.py show "$RELATIONSHIP_ID"
 ```
 
-The [archived profiler's two-table replay](../tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/README.md#reproduce-the-retained-tables-on-cpu)
-is a runnable CPU check. The [GLM-5.2 in-process example](../tasks/decode_bench_tool_build/assets/examples/tool-inprocess-step-bench/README.md)
+The C320 profiler packup retains the two-table CPU
+[regeneration script](../tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/items/kit/family_remap/calib_families_regen.py)
+and its input. Reconstruct the summarized family and top-kernel tables in
+an approved workspace from the checkout root.
+
+```sh
+example="$PWD/agent_sys/inference_wiki/tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode"
+out="${WIKI_WORKSPACE:?set an approved workspace outside agent_sys}/calibprof-c320-tables"
+mkdir -p "$out"
+python3 -B "$example/items/kit/family_remap/calib_families_regen.py" \
+  "$example/items/result/table.json" \
+  --families "$out/calib_families.md" --top-kernels "$out/calib_top_kernels.md"
+cmp "$out/calib_families.md" "$example/items/result/calib_families.md"
+cmp "$out/calib_top_kernels.md" "$example/items/result/calib_top_kernels.md"
+```
+
+The [GLM-5.2 in-process example](../tasks/decode_bench_tool_build/assets/examples/tool-inprocess-step-bench/README.md)
 has CPU input tests and a compatible-image GPU example. The
 [task inventory](../tasks/TOOLS.md) points to ASTK packages, named
 validators and additional reports. For a GPU rerun use the package's

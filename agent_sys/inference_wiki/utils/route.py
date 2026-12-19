@@ -23,8 +23,15 @@ from route_records import (
 
 
 def matching_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--cause", action="append", default=[], help="candidate cause ID; repeat to include several")
-    parser.add_argument("--tag", action="append", default=[], help="exact applicability tag; repeat to require several")
+    parser.add_argument(
+        "--cause", action="append", default=[], help="candidate cause ID; repeat to include several"
+    )
+    parser.add_argument(
+        "--tag",
+        action="append",
+        default=[],
+        help="exact applicability tag; repeat to require several",
+    )
     parser.add_argument("--diagnostic", help="canonical diagnostic Task ID")
     parser.add_argument("--handoff", help="reference to a practical evidence Handoff")
     parser.add_argument("--query", default="", help="search the relationship text")
@@ -70,7 +77,9 @@ def describe(route: dict) -> None:
             print("    Measured context tags: " + " ".join(item["tags"]))
         if item.get("handoff"):
             print(f"    Handoff: {handoffs[item['handoff']]}")
-        print(f"    Source: {item['source'].get('path', item['source'].get('url'))} [{item['source']['locator']}]")
+        print(
+            f"    Source: {item['source'].get('path', item['source'].get('url'))} [{item['source']['locator']}]"
+        )
 
 
 def grouped(records: list[dict], key: str) -> list[dict]:
@@ -112,13 +121,21 @@ def main() -> None:
     ):
         lookup = commands.add_parser(name, help=help_text)
         lookup.add_argument("id")
-    build = commands.add_parser("build-index", help="generate reverse lookups from authored records")
+    build = commands.add_parser(
+        "build-index", help="generate reverse lookups from authored records"
+    )
     build.add_argument("--check", action="store_true")
-    commands.add_parser("check", help="check the route contract, coverage references and generated index")
+    commands.add_parser(
+        "check", help="check the route contract, coverage references and generated index"
+    )
     args = parser.parse_args()
 
     if args.command in {"task", "handoff"}:
-        records = entry_paths(WIKI, ("tasks", "workflows")) if args.command == "task" else handoff_paths(WIKI)
+        records = (
+            entry_paths(WIKI, ("tasks", "workflows"))
+            if args.command == "task"
+            else handoff_paths(WIKI)
+        )
         if args.id not in records:
             parser.error(f"unknown {args.command} ID: {args.id}")
         print(WIKI / records[args.id])
@@ -156,13 +173,22 @@ def main() -> None:
             describe(routes[args.id])
         return
 
-    result = select(routes, causes=args.cause, tags=args.tag, diagnostic=args.diagnostic, handoff=args.handoff, query=args.query)
+    result = select(
+        routes,
+        causes=args.cause,
+        tags=args.tag,
+        diagnostic=args.diagnostic,
+        handoff=args.handoff,
+        query=args.query,
+    )
     if args.command == "candidates":
         if args.json:
             dump(result)
         else:
             for item in result:
-                print(f"{item['id']}\t{item['cause']['id']}\t{item['solution']['title']}\t{' '.join(item['tags'])}")
+                print(
+                    f"{item['id']}\t{item['cause']['id']}\t{item['solution']['title']}\t{' '.join(item['tags'])}"
+                )
     else:
         groups = grouped(result, "cause" if args.command == "causes" else "diagnostic")
         if args.json:

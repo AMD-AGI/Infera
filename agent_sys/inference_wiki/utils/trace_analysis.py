@@ -14,9 +14,7 @@ from statistics import mean
 
 
 def finite(value):
-    return (
-        type(value) in (int, float) and math.isfinite(value) and value >= 0
-    )
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
 
 
 def metric(record, name):
@@ -56,7 +54,9 @@ def read_export(path, phase, latency_unit):
                 if not isinstance(record, dict):
                     raise ValueError("record must be an object")
                 metadata = record.get("metadata", {})
-                if not isinstance(metadata, dict) or not isinstance(record.get("metrics", {}), dict):
+                if not isinstance(metadata, dict) or not isinstance(
+                    record.get("metrics", {}), dict
+                ):
                     raise ValueError("metadata and metrics must be objects")
             except (ValueError, TypeError):
                 counts["malformed"] += 1
@@ -78,11 +78,16 @@ def read_export(path, phase, latency_unit):
             cancellation = metadata.get("was_cancelled")
             if type(cancellation) is not bool:
                 cancellation = None
-            requests.append(Request(
-                start / 1e9, end / 1e9, cancellation,
-                metric(record, "input_sequence_length"),
-                metric(record, "output_sequence_length"), ttft_s,
-            ))
+            requests.append(
+                Request(
+                    start / 1e9,
+                    end / 1e9,
+                    cancellation,
+                    metric(record, "input_sequence_length"),
+                    metric(record, "output_sequence_length"),
+                    ttft_s,
+                )
+            )
     return requests, counts
 
 
@@ -113,11 +118,9 @@ def time_integrals(requests, start, end):
         if request.isl is not None and request.osl is not None:
             # This interpolates the client tokens across decode elapsed
             # time, as in the archived agentx_context_load.py method.
-            context_seconds += (
-                request.isl * duration
-                + request.osl * duration * ((left - first_token) + (right - first_token))
-                / (2 * (request.end - first_token))
-            )
+            context_seconds += request.isl * duration + request.osl * duration * (
+                (left - first_token) + (right - first_token)
+            ) / (2 * (request.end - first_token))
             context_known_seconds += duration
     return request_seconds, decode_seconds, context_seconds, context_known_seconds
 
@@ -256,8 +259,13 @@ def main() -> int:
             right = min(left + args.bin_seconds, end)
             if right <= left:
                 parser.error("--bin-seconds is too small for the epoch precision")
-            bins.append({"start_epoch_s": left, "end_epoch_s": right,
-                         "observations": observe_window(requests, left, right)})
+            bins.append(
+                {
+                    "start_epoch_s": left,
+                    "end_epoch_s": right,
+                    "observations": observe_window(requests, left, right),
+                }
+            )
             left = right
         report["bins"] = bins
     output = json.dumps(report, indent=2, allow_nan=False) + "\n"

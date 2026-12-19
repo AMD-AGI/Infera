@@ -17,12 +17,13 @@ Fill in the fields before an expensive run. The supervisor updates this file whe
 | Resources | Cluster allocation, GPU type/count, node placement, model source, authorized artifact and cleanup roots |
 | Spend | Time, GPU-hours, token or currency limits, remaining budget, effective effort and ultracode |
 | Tools and language | Validated preflight, Serena/LSP target, ledger and reporting language |
+| Knowledge sources | Public Wiki first; effective private Knowledge policy (enabled or disabled), including the user's session override and teammate restrictions |
 
 ## Operating rules
 
 1. Prefer Docker for deployment, tuning and benchmarking. Use Serena and the appropriate language server on the pinned implementation. Read this mission every 20 minutes and after resuming. Work and write artifacts in English, and report to the user in Chinese by default unless they request another language.
 2. Enable maximum reasoning effort where supported and ultracode within the agreed budget. Record the active settings and tell the user if either is unavailable or disabled, along with the risk to exploration depth and independent verification.
-3. The supervisor owns the plan, decision log and communication. Teammates own assigned runs, code analysis, profiles or Forge campaigns. Record each assignment, owned paths and resource allocation.
+3. The supervisor owns the plan, decision log and communication. Teammates own assigned runs, code analysis, profiles or Forge campaigns. Record each assignment, owned paths and resource allocation. Carry the agreed private Knowledge policy into every teammate's mission and launch environment.
 4. Keep the o11y ledger current. Cheap correctness tests, fake-input or in-process experiments screen hypotheses. Repeat end-to-end measurement with the profiler off before updating the best score.
 5. Pack through the Agent System packup skills. Link exact evidence, validator verdicts, gaps and reproduction instructions. Store caches, logs and artifacts in approved workspace directories. At each round boundary remove only task-owned, approved artifacts whose normalized absolute paths contain `yihou`.
 

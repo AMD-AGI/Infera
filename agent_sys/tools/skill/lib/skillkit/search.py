@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from skillkit import AGENT_SYS
-from skillkit.remote import Config, Item, items
+from skillkit.remote import Config, Item, items, require_enabled
 
 TIER_WEIGHT = {"release": 1.5, "staging": 1.2, "local": 1.1, "draft": 1.0}
 TEXT_CAP = 20000
@@ -92,6 +92,25 @@ def _local_tasks(guide: Path) -> list[Item]:
         if main.name.endswith(".in"):
             meta["summary"] += " (Wiki package template; export before running ASTK)"
         out.append(Item("task", "local", None, p.name, str(p), meta))
+
+    # Direct Wiki procedures have a canonical page but no executable ASTK
+    # template. Include them with an explicit procedure classification.
+    packages = {Path(item.path) for item in out}
+    for collection in ("tasks", "workflows"):
+        for readme in sorted((guide / collection).glob("*/README.md")):
+            p = readme.parent
+            if p in packages or p.name.startswith("_") or p.name == "by-model":
+                continue
+            if (p / "main.yaml.in").exists():
+                continue  # an incomplete native template should not be a direct procedure
+            heading = _read(readme, AGENT_SYS.resolve(), TEXT_CAP).partition("\n")[0]
+            if not heading:
+                continue
+            meta = {
+                "summary": heading.lstrip("# ") + " (Wiki procedure; follow README)",
+                "sealed": None,
+            }
+            out.append(Item("task", "local", None, p.name, str(p), meta))
     return out
 
 
@@ -101,7 +120,11 @@ def _local_handoffs(guide: Path) -> list[Item]:
     for readme in sorted((guide / "handoffs").glob("*/*/README.md")):
         package = readme.parent
         identifier = package.name.removeprefix("pdx-")
-        if identifier in out or package.parent.name.startswith("_") or package.parent.name == "by-model":
+        if (
+            identifier in out
+            or package.parent.name.startswith("_")
+            or package.parent.name == "by-model"
+        ):
             continue
         entry = _read(readme, root, TEXT_CAP)
         content = package / "content/README.md"
@@ -153,6 +176,8 @@ def _walk(top: Path) -> list[Path]:
 def item_text(item: Item) -> str:
     """The searchable text. META is indexed as values (summary, tags, context),
     not as raw JSON, so snippets stay readable."""
+    if item.tier != "local":
+        require_enabled()
     p = Path(item.path)
     # Local packages share leaves by symlink inside this checkout; a remote item
     # is read only within its own directory.

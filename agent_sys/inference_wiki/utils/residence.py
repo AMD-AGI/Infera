@@ -85,25 +85,33 @@ def print_estimates(
         if observations is not None:
             # The report retains missing and partial samples. Queue values on
             # different roles may refer to the same waiting requests.
-            observations.append({
-                "signal": f"{role}.{metric}",
-                "role": role,
-                "ranks": sorted(ranks),
-                "complete_scrapes": len(totals),
-                "total_scrapes": total_scrapes,
-                "mean_occupancy_requests": mean(totals) if totals else None,
-                "max_occupancy_requests": max(totals) if totals else None,
-                "fraction_nonempty": sum(value > 0 for value in totals) / len(totals) if totals else None,
-                "residence_seconds": mean(totals) / rate if totals else None,
-                "crossing_rate_per_second": rate,
-                "rank_mean_occupancy_requests": {
-                    rank: mean(row[rank] for row in complete) for rank in sorted(ranks)
-                } if complete else {},
-                "rank_fraction_nonempty": {
-                    rank: sum(row[rank] > 0 for row in complete) / len(complete)
-                    for rank in sorted(ranks)
-                } if complete else {},
-            })
+            observations.append(
+                {
+                    "signal": f"{role}.{metric}",
+                    "role": role,
+                    "ranks": sorted(ranks),
+                    "complete_scrapes": len(totals),
+                    "total_scrapes": total_scrapes,
+                    "mean_occupancy_requests": mean(totals) if totals else None,
+                    "max_occupancy_requests": max(totals) if totals else None,
+                    "fraction_nonempty": sum(value > 0 for value in totals) / len(totals)
+                    if totals
+                    else None,
+                    "residence_seconds": mean(totals) / rate if totals else None,
+                    "crossing_rate_per_second": rate,
+                    "rank_mean_occupancy_requests": {
+                        rank: mean(row[rank] for row in complete) for rank in sorted(ranks)
+                    }
+                    if complete
+                    else {},
+                    "rank_fraction_nonempty": {
+                        rank: sum(row[rank] > 0 for row in complete) / len(complete)
+                        for rank in sorted(ranks)
+                    }
+                    if complete
+                    else {},
+                }
+            )
         coverage = (
             f"complete={len(totals)}/{total_scrapes}  expected_ranks={','.join(sorted(ranks))}"
         )
@@ -128,15 +136,17 @@ def print_usage(snapshots: dict, start: float, observations: list[dict] | None =
                     vals[rank].append(value)
         if vals:
             if observations is not None:
-                observations.append({
-                    "signal": f"{role}.{metric}",
-                    "role": role,
-                    "rank_values": {
-                        rank: {"mean": mean(values), "max": max(values), "samples": len(values)}
-                        for rank, values in sorted(vals.items())
-                    },
-                    "unit": "ratio",
-                })
+                observations.append(
+                    {
+                        "signal": f"{role}.{metric}",
+                        "role": role,
+                        "rank_values": {
+                            rank: {"mean": mean(values), "max": max(values), "samples": len(values)}
+                            for rank, values in sorted(vals.items())
+                        },
+                        "unit": "ratio",
+                    }
+                )
             print(
                 f"{role} {metric:15s} mean "
                 + " ".join(f"{rank}:{mean(values):.2f}" for rank, values in sorted(vals.items()))
@@ -157,13 +167,15 @@ def print_usage(snapshots: dict, start: float, observations: list[dict] | None =
             {rank: f"{minutes:.0f}min" for rank, minutes in full.items()} or "never observed",
         )
         if observations is not None:
-            observations.append({
-                "signal": "prefill.hicache_host_pool_first_near_full",
-                "role": "prefill",
-                "threshold_ratio": 0.999,
-                "first_minutes_by_rank": full,
-                "unit": "min",
-            })
+            observations.append(
+                {
+                    "signal": "prefill.hicache_host_pool_first_near_full",
+                    "role": "prefill",
+                    "threshold_ratio": 0.999,
+                    "first_minutes_by_rank": full,
+                    "unit": "min",
+                }
+            )
 
 
 def sample_cadence(scrapes):
@@ -190,10 +202,15 @@ def main() -> int:
         "--expect-ranks", metavar="ROLE=RANK[,RANK...]", action="append", default=[]
     )
     parser.add_argument(
-        "--rate", metavar="ROLE.METRIC=VISITS_PER_SECOND", action="append", default=[],
+        "--rate",
+        metavar="ROLE.METRIC=VISITS_PER_SECOND",
+        action="append",
+        default=[],
         help="declare a crossing rate for a particular queue boundary",
     )
-    parser.add_argument("--json", type=Path, help="write structured observations, including coverage")
+    parser.add_argument(
+        "--json", type=Path, help="write structured observations, including coverage"
+    )
     args = parser.parse_args()
     if not math.isfinite(args.visits_per_second) or args.visits_per_second <= 0:
         parser.error("visits_per_second must be positive and finite")
@@ -229,14 +246,23 @@ def main() -> int:
             rate = float(rate_string)
         except ValueError:
             parser.error("--rate needs ROLE.METRIC=VISITS_PER_SECOND")
-        if (role, metric) not in GAUGES or (role, metric) in rates or not math.isfinite(rate) or rate <= 0:
-            parser.error("--rate needs a unique supported queue boundary and a positive finite rate")
+        if (
+            (role, metric) not in GAUGES
+            or (role, metric) in rates
+            or not math.isfinite(rate)
+            or rate <= 0
+        ):
+            parser.error(
+                "--rate needs a unique supported queue boundary and a positive finite rate"
+            )
         rates[(role, metric)] = rate
 
     for role, count in sorted(missing_identity.items()):
         print(f"{role}: discarded {count} rows with unknown rank identity", file=sys.stderr)
     observations = []
-    estimated = print_estimates(snapshots, scrapes, args.visits_per_second, expected, rates, observations)
+    estimated = print_estimates(
+        snapshots, scrapes, args.visits_per_second, expected, rates, observations
+    )
     print_usage(snapshots, start, observations)
     missing = (scrapes.keys() & {"prefill", "decode"}) - estimated
     if args.json:

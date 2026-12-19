@@ -15,15 +15,18 @@ python3 agent_sys/inference_wiki/utils/find.py --list-tags
 ```
 
 The default query requires every supplied tag. `--any` matches at least one.
-Each result points to a file or section in this guide. Search adjacent roles
-separately when a bottleneck crosses boundaries. For example, prefill
+Each result points to a file or section in the Wiki. The lookup reads
+canonical entries, tagged catalogs, active workflow reference pages and
+prompts, plus relationship records directly. Access archived evidence through
+canonical Handoff pages and blank templates through the [entry templates](templates/).
+Search adjacent roles separately when a bottleneck crosses boundaries. For example, prefill
 scheduling and KV transfer can affect both decode preallocation and the
 prefill outbound queue.
 
 | Dimension | Contents | Examples |
 | --- | --- | --- |
 | `scope`, `goal`, `workload` | Deployment context, objective and workload | `scope:di`, `goal:max-tput`, `workload:agentic` |
-| `kind` | Entry or relationship type | `kind:prompt`, `kind:workflow`, `kind:route`, `kind:tool`, `kind:task`, `kind:handoff`, `kind:index` |
+| `kind` | Entry or relationship type | `kind:prompt`, `kind:workflow`, `kind:route`, `kind:tool`, `kind:task`, `kind:handoff`, `kind:index`, `kind:wiki` |
 | `role` | Reusable Task capability | `role:diagnostic` |
 | `quality` | Validated evidence scope | `quality:operator-validated` |
 | `cause` | Stable cause ID, generated for each relationship | `cause:kernel-hotspot-cost` |

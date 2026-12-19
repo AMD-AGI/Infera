@@ -7,8 +7,15 @@ description: Run, inspect, steer, resume or finish a GPU kernel optimization cam
 
 Use **Hyperloom's embedded Forge** and preserve the input's measurement contract.
 
-This skill is the maintained user entrypoint for Forge work in Infera. Read it
-directly when optimizing a kernel, or use it as the kernel step of a parent task.
+This skill is the maintained user entrypoint for Forge work in Infera. For
+serving kernel optimization consult the public
+[Inference Wiki](../../../inference_wiki/README.md), especially the
+[C320 decode-kernel Workflow](../../../inference_wiki/workflows/dsv41-c320-decode-kernels/README.md).
+Use the skill directly for a kernel or as the kernel step of a parent task.
+If the project or main session disables the private Infera Knowledge
+repository, skip private lookups and propagate that restriction to campaign
+child agents with `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`.
+The public AKLR KB consultation below remains applicable.
 Provide the workset or native schema, assigned GPU, runtime, model/time budget
 and expected deliverable; resolve missing allocation or budget facts before launch.
 

@@ -52,6 +52,8 @@ The [C320 DeepSeek-V4.1 handoff](../tasks/calibprof_server_profile/assets/exampl
 retains four-rank capture summaries, timing rollups and reproduction checks.
 Its source table can be regenerated on CPU. The raw GPU capture and its
 runtime are distinct prerequisites. The
-[draft served-shape note](../workflows/reference/reviewed-evidence.md#record-served-shapes)
-shows why shape coverage needs an explicit gate even when timing and
-graph attribution succeed.
+[C320 load and workset shapes Handoff](../handoffs/deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md)
+preserves separately derived occupancy and context measurements. The
+[C320 workflow's analysis and decisions](../workflows/dsv41-c320-decode-kernels/README.md#analysis-and-decisions)
+describe why shape coverage needs its own gate alongside timing and
+graph attribution.

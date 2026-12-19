@@ -50,7 +50,12 @@ def referenced_handoffs(route: dict) -> set[str]:
     identifiers = {item["handoff"] for item in route["experiences"] if item.get("handoff")}
     for source in route["sources"]:
         parts = Path(source.get("path", "")).parts
-        if len(parts) >= 4 and parts[0] == "handoffs" and not parts[1].startswith("_") and parts[1] != "by-model":
+        if (
+            len(parts) >= 4
+            and parts[0] == "handoffs"
+            and not parts[1].startswith("_")
+            and parts[1] != "by-model"
+        ):
             identifiers.add(parts[2])
     return identifiers
 
@@ -79,13 +84,17 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
         try:
             validator.validate(route)
             if not route["experiences"] or QUALITY_TAG in route["tags"]:
-                raise ValueError("public relationship requires experimentally qualified positive evidence")
+                raise ValueError(
+                    "public relationship requires experimentally qualified positive evidence"
+                )
             cause = route["cause"]
             if cause_titles.setdefault(cause["id"], cause["title"]) != cause["title"]:
                 raise ValueError(f"inconsistent title for cause {cause['id']}")
             solution = route["solution"]
             solution_key = (
-                cause["id"], solution["task"], solution["action"],
+                cause["id"],
+                solution["task"],
+                solution["action"],
                 json.dumps(solution["parameters"], sort_keys=True),
             )
             if solution_key in solution_keys:
@@ -105,7 +114,9 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
             experience_ids = set()
             for item in route["experiences"]:
                 if item["score"] <= 0 or QUALITY_TAG in item.get("tags", []):
-                    raise ValueError(f"public experience {item['id']} must be a qualified positive result")
+                    raise ValueError(
+                        f"public experience {item['id']} must be a qualified positive result"
+                    )
                 if item["id"] in experience_ids:
                     raise ValueError(f"duplicate experience ID {item['id']}")
                 experience_ids.add(item["id"])
@@ -151,9 +162,23 @@ def handoff_index_text(wiki: Path = WIKI) -> str:
     groups = defaultdict(list)
     for page in entries(wiki, "handoffs"):
         groups[page.parent.parent.name].append(page)
-    lines = ["# Canonical handoffs by model", "", "Generated from the canonical Handoff pages by `utils/route.py build-index`.", ""]
+    lines = [
+        "# Canonical handoffs by model",
+        "",
+        "Generated from the canonical Handoff pages by `utils/route.py build-index`.",
+        "",
+    ]
     for model, pages in sorted(groups.items()):
-        lines.extend([f"## {model}", "", f"{len(pages)} recorded handoffs.", "", "| Handoff ID | Evidence | Purpose |", "| --- | --- | --- |"])
+        lines.extend(
+            [
+                f"## {model}",
+                "",
+                f"{len(pages)} recorded handoffs.",
+                "",
+                "| Handoff ID | Evidence | Purpose |",
+                "| --- | --- | --- |",
+            ]
+        )
         for page in pages:
             text = page.read_text(encoding="utf-8")
             title = text.splitlines()[0].removeprefix("# ").replace("|", "\\|")
@@ -167,31 +192,60 @@ def handoff_index_text(wiki: Path = WIKI) -> str:
 def coverage_text(routes: dict[str, dict], wiki: Path = WIKI) -> str:
     collected = list(routes.values())
     experiences = [item for route in collected for item in route["experiences"]]
-    route_models = Counter(tag for route in collected for tag in route["tags"] if tag.startswith("model:"))
-    experience_models = Counter(tag for item in experiences for tag in item.get("tags", []) if tag.startswith("model:"))
+    route_models = Counter(
+        tag for route in collected for tag in route["tags"] if tag.startswith("model:")
+    )
+    experience_models = Counter(
+        tag for item in experiences for tag in item.get("tags", []) if tag.startswith("model:")
+    )
     tasks = entries(wiki, "tasks")
     native = sum((page.parent / "main.yaml.in").is_file() for page in tasks)
     lines = [
-        "# Graph and source coverage", "",
-        "Generated from the published relationship records and source-disposition ledgers by `utils/route.py build-index`.", "",
-        "| Record | Count |", "| --- | ---: |",
+        "# Graph and source coverage",
+        "",
+        "Generated from the published relationship records and source-disposition ledgers by `utils/route.py build-index`.",
+        "",
+        "| Record | Count |",
+        "| --- | ---: |",
         f"| Canonical Handoffs | {len(entries(wiki, 'handoffs'))} |",
         f"| Native Tasks | {native} |",
         f"| Tool Tasks | {len(tasks) - native} |",
         f"| Workflows | {len(entries(wiki, 'workflows'))} |",
         f"| Cause/solution relationships | {len(collected)} |",
         f"| Distinct causes | {len({route['cause']['id'] for route in collected})} |",
-        f"| Individual admitted positive experience ratings | {len(experiences)} |", "",
-        "## Model context", "", "| Model tag | Relationships | Rated experiences |", "| --- | ---: | ---: |",
+        f"| Individual admitted positive experience ratings | {len(experiences)} |",
+        "",
+        "## Model context",
+        "",
+        "| Model tag | Relationships | Rated experiences |",
+        "| --- | ---: | ---: |",
     ]
     for tag in sorted(route_models.keys() | experience_models.keys()):
         lines.append(f"| `{tag}` | {route_models[tag]} | {experience_models[tag]} |")
-    lines.extend(["", "A relationship or experience can cover multiple model contexts. The per-model counts can therefore overlap. Each score refers to one recorded practice.", "", "## Reviewed source material", "", "| Ledger | Records | Connected to routes | Diagnostic or supporting observations | Duplicate evidence | Held |", "| --- | ---: | ---: | ---: | ---: | ---: |"])
+    lines.extend(
+        [
+            "",
+            "A relationship or experience can cover multiple model contexts. The per-model counts can therefore overlap. Each score refers to one recorded practice.",
+            "",
+            "## Reviewed source material",
+            "",
+            "| Ledger | Records | Connected to routes | Diagnostic or supporting observations | Duplicate evidence | Held |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
     for path in sorted((wiki / "graph/source-coverage").glob("*.json")):
         rows = read_json(path)["records"]
         counts = Counter(row["disposition"] for row in rows)
-        lines.append(f"| [{path.stem}](source-coverage/{path.name}) | {len(rows)} | {counts['route']} | {counts['observation']} | {counts['duplicate']} | {counts['held']} |")
-    lines.extend(["", "Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance and adoption decisions. The [release exclusion table](../review/excluded-optimizations.zh-CN.md) records the omitted optimization and experiment identities and disposition reasons.", ""])
+        lines.append(
+            f"| [{path.stem}](source-coverage/{path.name}) | {len(rows)} | {counts['route']} | {counts['observation']} | {counts['duplicate']} | {counts['held']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance and adoption decisions. The [release exclusion table](../review/excluded-optimizations.zh-CN.md) records the omitted optimization and experiment identities and disposition reasons.",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -214,7 +268,9 @@ def select(
             continue
         if diagnostic and diagnostic not in {item["task"] for item in route["diagnostics"]}:
             continue
-        if handoff and handoff.removeprefix("pdx-") not in {item.removeprefix("pdx-") for item in referenced_handoffs(route)}:
+        if handoff and handoff.removeprefix("pdx-") not in {
+            item.removeprefix("pdx-") for item in referenced_handoffs(route)
+        }:
             continue
         if query and query.casefold() not in json.dumps(route, ensure_ascii=False).casefold():
             continue
@@ -230,7 +286,9 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
     for path in sorted((wiki / "graph/source-coverage").glob("*.json")):
         ledger = read_json(path)
         records = ledger["records"]
-        ledger_records[path.relative_to(wiki).as_posix()] = {record["id"]: record for record in records}
+        ledger_records[path.relative_to(wiki).as_posix()] = {
+            record["id"]: record for record in records
+        }
         counts = Counter(record["disposition"] for record in records)
         if "disposition_counts" in ledger and ledger["disposition_counts"] != dict(counts):
             raise ValueError(f"{path.name}: stale disposition counts")
@@ -246,7 +304,9 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
             if disposition == "route" and not related:
                 raise ValueError(f"{path.name}: route disposition without routes for {identifier}")
             if missing := set(related) - routes.keys():
-                raise ValueError(f"{path.name}: {identifier} refers to unknown routes {sorted(missing)}")
+                raise ValueError(
+                    f"{path.name}: {identifier} refers to unknown routes {sorted(missing)}"
+                )
             validate_source(record["source"], wiki)
         total += len(records)
 
@@ -258,7 +318,11 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                 continue
             record = ledger_records[path].get(source["locator"])
             if record is None:
-                raise ValueError(f"{identifier}: unknown source ledger locator {path}#{source['locator']}")
+                raise ValueError(
+                    f"{identifier}: unknown source ledger locator {path}#{source['locator']}"
+                )
             if record["disposition"] == "route" and identifier not in record["routes"]:
-                raise ValueError(f"{identifier}: source ledger record {source['locator']} has no matching relationship")
+                raise ValueError(
+                    f"{identifier}: source ledger record {source['locator']} has no matching relationship"
+                )
     return total

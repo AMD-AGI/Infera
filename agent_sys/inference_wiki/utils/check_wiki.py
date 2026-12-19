@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import csv
+import hashlib
 import json
 import re
 from datetime import datetime, timezone
@@ -106,7 +108,9 @@ def check(wiki: Path = WIKI) -> list[str]:
                 models = {value for name, value in tags if name == "model"}
                 if not models:
                     findings.append(f"{label}: expected recorded model tag")
-                elif page.parent.parent.name != (next(iter(models)) if len(models) == 1 else "multi-model"):
+                elif page.parent.parent.name != (
+                    next(iter(models)) if len(models) == 1 else "multi-model"
+                ):
                     findings.append(f"{label}: model directory must match the model tag(s)")
                 primary = "\n".join(
                     line for line in summary.splitlines() if line.startswith("**Primary evidence**")
@@ -121,14 +125,27 @@ def check(wiki: Path = WIKI) -> list[str]:
                     findings.append(
                         f"{label}: primary evidence must resolve to one local source file"
                     )
-                producer = next((line for line in summary.splitlines() if line.startswith("**Producing task**")), "")
+                producer = next(
+                    (
+                        line
+                        for line in summary.splitlines()
+                        if line.startswith("**Producing task**")
+                    ),
+                    "",
+                )
                 if not producer:
-                    findings.append(f"{label}: declare the producing Task or original informal operation")
+                    findings.append(
+                        f"{label}: declare the producing Task or original informal operation"
+                    )
                 elif any(target not in task_pages for target in related_targets(page, producer)):
-                    findings.append(f"{label}: producing Task must resolve to a canonical Task or Workflow")
+                    findings.append(
+                        f"{label}: producing Task must resolve to a canonical Task or Workflow"
+                    )
                 else:
                     for target in related_targets(page, producer):
-                        examples = sections(target.read_text(encoding="utf-8")).get("Examples and handoffs", "")
+                        examples = sections(target.read_text(encoding="utf-8")).get(
+                            "Examples and handoffs", ""
+                        )
                         if page.resolve() not in related_targets(target, examples):
                             findings.append(f"{label}: producing Task must index this Handoff")
                 continue
@@ -149,10 +166,14 @@ def check(wiki: Path = WIKI) -> list[str]:
                     manifest = safe_load((page.parent / "main.yaml.in").read_text(encoding="utf-8"))
                     closures = {leaf["closure"] for leaf in manifest["task"]["subgraph"]}
                     if set(links) != closures:
-                        findings.append(f"{label}: Task references must cover the native workflow closures")
+                        findings.append(
+                            f"{label}: Task references must cover the native workflow closures"
+                        )
                     for closure, names in links.items():
                         if not names or not isinstance(names, list) or set(names) - task_ids:
-                            findings.append(f"{label}: {closure} has invalid canonical Task references")
+                            findings.append(
+                                f"{label}: {closure} has invalid canonical Task references"
+                            )
             if not linked & handoff_pages and not (not native and "**Simple tool**" in examples):
                 findings.append(
                     f"{label}: link a canonical handoff or explain the simple-tool exception"
@@ -166,7 +187,6 @@ def check(wiki: Path = WIKI) -> list[str]:
     return findings
 
 
-
 def validate_versions(wiki: Path = WIKI) -> None:
     """Verify the shared source cutoff and cumulative adoption history."""
     versions = json.loads((wiki / "versions.json").read_text(encoding="utf-8"))
@@ -178,11 +198,19 @@ def validate_versions(wiki: Path = WIKI) -> None:
         if not isinstance(entry, dict) or set(entry) != {"timestamp", "knowledge_prs"}:
             raise ValueError("revision entry requires timestamp and knowledge_prs")
         timestamp = entry["timestamp"]
-        if not isinstance(timestamp, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp):
+        if not isinstance(timestamp, str) or not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp
+        ):
             raise ValueError("revision cutoff must be a UTC timestamp")
-        current_time = datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        current_time = datetime.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc
+        )
         prs = entry["knowledge_prs"]
-        if not isinstance(prs, list) or any(type(pr) is not int or pr <= 0 for pr in prs) or prs != sorted(set(prs)):
+        if (
+            not isinstance(prs, list)
+            or any(type(pr) is not int or pr <= 0 for pr in prs)
+            or prs != sorted(set(prs))
+        ):
             raise ValueError("knowledge_prs must contain unique positive PR numbers in order")
         current_prs = set(prs)
         if previous_time is not None and current_time >= previous_time:
@@ -191,6 +219,78 @@ def validate_versions(wiki: Path = WIKI) -> None:
             raise ValueError("knowledge_prs must be cumulative")
         previous_time = current_time
         previous_prs = current_prs
+
+
+def _verify_published_file(base: Path, name: str, digest: str, manifest: Path) -> None:
+    """Check a published file within the declaring manifest's path scope."""
+    if not isinstance(name, str) or not name or Path(name).is_absolute():
+        raise ValueError(f"{manifest}: invalid published path {name!r}")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"{manifest}: invalid published SHA-256 for {name}")
+    target = (base / name).resolve()
+    if not target.is_relative_to(base.resolve()):
+        raise ValueError(f"{manifest}: published path escapes its scope: {name}")
+    if not target.is_file():
+        raise ValueError(f"{manifest}: missing published artifact: {name}")
+    actual = hashlib.sha256()
+    with target.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            actual.update(block)
+    if actual.hexdigest() != digest:
+        raise ValueError(f"{manifest}: published SHA-256 mismatch: {name}")
+
+
+def validate_published_artifacts(wiki: Path = WIKI) -> int:
+    """Verify public payload checksums without accessing original source paths."""
+    wiki = wiki.resolve()
+    count = 0
+
+    def read_manifest(manifest: Path) -> dict:
+        if not manifest.parent.resolve().is_relative_to(
+            wiki
+        ) or not manifest.resolve().is_relative_to(wiki):
+            raise ValueError(f"{manifest}: manifest escapes the Wiki")
+        return json.loads(manifest.read_text(encoding="utf-8"))
+
+    for manifest in sorted((wiki / "handoffs").glob("*/*/SOURCE.json")):
+        if manifest.relative_to(wiki / "handoffs").parts[0].startswith("_"):
+            continue
+        for row in read_manifest(manifest).get("source_files", []):
+            if not {"public_path", "public_sha256", "published_sha256"} & row.keys():
+                continue
+            digest = row.get("public_sha256", row.get("published_sha256"))
+            if "published_sha256" in row and row["published_sha256"] != digest:
+                raise ValueError(f"{manifest}: inconsistent published checksums")
+            _verify_published_file(manifest.parent, row.get("public_path"), digest, manifest)
+            count += 1
+
+    for ledger in sorted((wiki / "graph/source-coverage").glob("*.json")):
+        for row in read_manifest(ledger)["records"]:
+            provenance = row.get("provenance", {})
+            if "public_file_sha256" in provenance:
+                _verify_published_file(
+                    wiki, row["source"].get("path"), provenance["public_file_sha256"], ledger
+                )
+                count += 1
+
+    promotion = wiki / "handoffs/_pd-archive/PROMOTION.tsv"
+    if promotion.parent.exists():
+        if not promotion.is_file():
+            raise ValueError(f"{promotion}: missing published archive manifest")
+        if not promotion.parent.resolve().is_relative_to(
+            wiki
+        ) or not promotion.resolve().is_relative_to(wiki):
+            raise ValueError(f"{promotion}: manifest escapes the Wiki")
+        with promotion.open(encoding="utf-8", newline="") as stream:
+            rows = csv.DictReader(stream, delimiter="\t")
+            if not {"public_path", "published_sha256"} <= set(rows.fieldnames or ()):
+                raise ValueError(f"{promotion}: missing published checksum columns")
+            for row in rows:
+                _verify_published_file(
+                    promotion.parent, row.get("public_path"), row.get("published_sha256"), promotion
+                )
+                count += 1
+    return count
 
 
 def main() -> int:
@@ -204,11 +304,19 @@ def main() -> int:
         f"({len(entries(WIKI, 'handoffs'))} handoffs, "
         f"{len(entries(WIKI, 'tasks'))} tasks, {len(entries(WIKI, 'workflows'))} workflows)"
     )
-    from route_records import coverage_text, handoff_index_text, index_text, load_routes, validate_coverage, validate_routes
+    from route_records import (
+        coverage_text,
+        handoff_index_text,
+        index_text,
+        load_routes,
+        validate_coverage,
+        validate_routes,
+    )
 
     routes = load_routes(WIKI)
     try:
         validate_versions(WIKI)
+        published = validate_published_artifacts(WIKI)
         validate_routes(routes, WIKI)
         count = validate_coverage(routes, WIKI)
         index = WIKI / "graph/index.json"
@@ -218,12 +326,15 @@ def main() -> int:
         if not catalog.is_file() or catalog.read_text(encoding="utf-8") != handoff_index_text(WIKI):
             raise ValueError("handoffs/INDEX.md is stale; run utils/route.py build-index")
         coverage = WIKI / "graph/coverage.md"
-        if not coverage.is_file() or coverage.read_text(encoding="utf-8") != coverage_text(routes, WIKI):
+        if not coverage.is_file() or coverage.read_text(encoding="utf-8") != coverage_text(
+            routes, WIKI
+        ):
             raise ValueError("graph/coverage.md is stale; run utils/route.py build-index")
     except ValueError as exc:
         print(exc)
         return 1
     print(f"Validated {len(routes)} cause/solution relationships and {count} source dispositions")
+    print(f"Validated {published} published artifact checksums")
     return 0
 
 

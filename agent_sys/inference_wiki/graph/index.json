@@ -113,9 +113,6 @@
     "decode-collective-critical-path": [
       "dcp-kv-b-bf16"
     ],
-    "decode-demand-skew": [
-      "router-dp-rank-affinity"
-    ],
     "decode-eager-fallback": [
       "decode-full-graph-coverage"
     ],
@@ -238,7 +235,8 @@
     "kv-rail-mapping-fault": [
       "dcp-fanout-rails",
       "mooncake-destination-affinity",
-      "mooncake-rail-pinning"
+      "mooncake-rail-pinning",
+      "router-dp-rank-affinity"
     ],
     "kv-transport-silent-fallback": [
       "mooncake-active-transport-library"
@@ -472,7 +470,6 @@
       "prefill-long-token-threshold",
       "prefill-pipeline-parallelism",
       "prefill-shortest-first",
-      "router-dp-rank-affinity",
       "serving-concurrency-bracket"
     ],
     "rdma-mooncake": [
@@ -490,7 +487,8 @@
       "mooncake-rail-pinning",
       "mooncake-samenode-ipc",
       "prefill-mtp-kv-seed",
-      "rdma-traffic-class-diagnostic"
+      "rdma-traffic-class-diagnostic",
+      "router-dp-rank-affinity"
     ],
     "serving-smoke": [
       "decode-allreduce-capture-copy-in",
@@ -1171,12 +1169,12 @@
       "mooncake-rail-pinning",
       "mooncake-samenode-ipc",
       "prefill-mtp-kv-seed",
-      "rdma-traffic-class-diagnostic"
+      "rdma-traffic-class-diagnostic",
+      "router-dp-rank-affinity"
     ],
     "bottleneck:load-balance": [
       "prefill-pipeline-parallelism",
-      "prefill-shortest-first",
-      "router-dp-rank-affinity"
+      "prefill-shortest-first"
     ],
     "bottleneck:runtime": [
       "dcp-pd-enablement",
@@ -1687,7 +1685,8 @@
       "mooncake-hip-dmabuf-selection",
       "mooncake-mr-chunk-limit",
       "mooncake-rail-pinning",
-      "rdma-traffic-class-diagnostic"
+      "rdma-traffic-class-diagnostic",
+      "router-dp-rank-affinity"
     ],
     "method:router": [
       "dsv41-aiter-router-topk"
@@ -2153,7 +2152,8 @@
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "prefill-mtp-kv-seed",
-      "rdma-traffic-class-diagnostic"
+      "rdma-traffic-class-diagnostic",
+      "router-dp-rank-affinity"
     ],
     "stage:p": [
       "allocator-empty-cache",

@@ -20,7 +20,7 @@ Define goodput with an SLO-qualified request or token rate and state the valid d
 
 ## 2. Research, then plan
 
-1. Search this guide using its [tag index](../../tags.md) and ask the Agent System entry and prior-work skills for relevant tasks or handoffs. Public deployments, upstream documentation and this guide are enough to start a review. Evaluate prior evidence by model architecture, engine commit, GPU, topology, workload, date and validator status.
+1. Use the [Wiki](../../README.md) and its [tag index](../../tags.md) first, then ask the Agent System prior-work skill for supplementary relevant tasks or handoffs from an allowed, configured private Knowledge repository. Check the [project and session policy](../../README.md#knowledge-sources-and-project-settings) before any private lookup and record it in the mission. Public deployments, upstream documentation and the Wiki provide the starting point. Evaluate prior evidence by model architecture, engine commit, GPU, topology, workload, date and validator status.
 2. Collect the three model sources. Read an official technical report, paper or blog, the model publisher's Hugging Face config and inference code, and the applicable `modeling_*.py` implementation in Transformers. Record revisions and gaps. Verify what the deployed engine actually dispatches. Read model metadata without fetching the weights during research. Use the [model and hardware reference](../../utils/model-and-hardware.md) to record attention family and KV dimensions, experts and routing, quantization, graph support, memory capacity and relevant interconnect.
 3. Inventory the GPU allocation, storage mount and available space, driver and fabrics, Docker, tool versions and Agent System. Check available engine/router configurations and benchmark contracts. Use the [preflight](../../utils/preflight.md) after workspace setup to prove that tools can run in their actual contexts.
 4. Sketch a hypothesis from expected prefill work, decode memory and compute, KV transfer and scheduling. Write the plan with a resource cap, start recipe, falsifiable experiments, decisions and evidence gates. Hand sketches to independent teammates if it expedites review.
@@ -95,7 +95,7 @@ flowchart TD
    find relevant diagnostic Tasks and `route.py candidates --cause CAUSE`
    to look up solutions for each plausible cause. Open the relationships
    with `route.py show ID`. Consider several candidates and their source
-   Handoffs, including prior failed or neutral arms. Compare preconditions
+   Handoffs, necessary controls and documented applicability limits. Compare preconditions
    against this deployment. State the expected movement of the diagnostic
    signal and mission metric, a weakening observation, and the cheapest
    measurement that can discriminate among the alternatives.

@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-
 WIKI = Path(__file__).resolve().parents[2] / "inference_wiki"
 SCHEMA = json.loads((WIKI / "tasks/diagnostic-observations.schema.json").read_text())
 VALIDATOR = Draft202012Validator(SCHEMA)
@@ -56,7 +55,9 @@ def test_trace_arrival_end_cohorts_and_context_integral(tmp_path):
         request(0, 4, 500, 10, 1, phase="warmup"),
     ]
     source.write_text("\n".join(map(json.dumps, rows)) + "\nmalformed\n")
-    result = run_tool("trace_analysis.py", source, "--latency-unit", "ms", "--start", 0, "--end", 10)
+    result = run_tool(
+        "trace_analysis.py", source, "--latency-unit", "ms", "--start", 0, "--end", 10
+    )
     report = json.loads(result.stdout)
     by_signal = signals(report)
 
@@ -119,8 +120,18 @@ def test_queue_json_rank_coverage_and_boundary_rate(tmp_path):
     )
     output = tmp_path / "observations.json"
     run_tool(
-        "residence.py", source, "1970-01-01", "00:01:00", "00:02:00", 2,
-        "--expect-ranks", "decode=0,1", "--rate", "decode.num_running_reqs=3", "--json", output,
+        "residence.py",
+        source,
+        "1970-01-01",
+        "00:01:00",
+        "00:02:00",
+        2,
+        "--expect-ranks",
+        "decode=0,1",
+        "--rate",
+        "decode.num_running_reqs=3",
+        "--json",
+        output,
     )
     report = json.loads(output.read_text())
     by_signal = signals(report)
@@ -142,8 +153,17 @@ def test_queue_failure_preserves_missing_population_report(tmp_path):
     source.write_text("100\tdecode\t0\tnum_running_reqs\t4\n")
     output = tmp_path / "observations.json"
     result = run_tool(
-        "residence.py", source, "1970-01-01", "00:01:00", "00:02:00", 2,
-        "--expect-ranks", "decode=0,1", "--json", output, check=False,
+        "residence.py",
+        source,
+        "1970-01-01",
+        "00:01:00",
+        "00:02:00",
+        2,
+        "--expect-ranks",
+        "decode=0,1",
+        "--json",
+        output,
+        check=False,
     )
     assert result.returncode == 2
     report = json.loads(output.read_text())
@@ -155,7 +175,9 @@ def test_queue_failure_preserves_missing_population_report(tmp_path):
 
 
 def test_archived_glm_queue_closure_arithmetic():
-    source = WIKI / "handoffs/_pd-archive/assets/handbook/handoffs/bottleneck-localization/README.md"
+    source = (
+        WIKI / "handoffs/_pd-archive/assets/handbook/handoffs/bottleneck-localization/README.md"
+    )
     report = json.loads(run_tool("replay_diagnostics.py", "closure", source).stdout)
     VALIDATOR.validate(report)
     assert report["boundary"]["mode"] == "retained-summary-replay"
