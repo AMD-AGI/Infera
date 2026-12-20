@@ -1,0 +1,1 @@
+whole run (13:34:44-13:40:18, 334 s): 0 evictions >= 500 ms, 0.0 s in all; compact_stall 0, thp_fault_alloc 167, pgmigrate_success 0

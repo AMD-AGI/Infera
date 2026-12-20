@@ -28,7 +28,8 @@
     "pitfalls": [
       "Additional CUs may contend with compute.",
       "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Test actual runtime active block quota and CUDA/HIP path; the benefit depends on host-tier fence exposure, real copy size and current SGLang version, not just transfer bandwidth."
     ]
   },
   "diagnostics": [
@@ -44,19 +45,28 @@
       "observations": [
         "~500K-tok evictions"
       ],
-      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:cache",
+    "bottleneck:capacity",
     "engine:sglang",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:kv-copy",
     "method:cache",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:p",
     "workload:agentic"
@@ -66,6 +76,26 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA43",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-hicache-writeback-quota",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-hicache-writeback-quota/README.md",
+      "locator": "pr23-CA43",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-prefill-writeback-fence-diagnosis",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-writeback-fence-diagnosis/README.md",
+      "locator": "llying-glm52-prefill-writeback-fence-diagnosis",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -73,22 +103,28 @@
       "id": "pr23-CA43",
       "score": 2,
       "description": "The tested copy-quota patch improved byte-identical host copy of 6.5 GB from 278 to 125 ms. The equivalent main-image unit check measured 126.6 ms. Scope: exact operator copy performance.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "October 29 GLM-5.2 SGLang v0.5.22 MI355X PP4 prefill HiCache write-back on production-size MLA and indexer backup. Main repeat November 10.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA43",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-hicache-writeback-quota",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:kv-copy",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-hicache-writeback-quota"
     }
   ]
 }

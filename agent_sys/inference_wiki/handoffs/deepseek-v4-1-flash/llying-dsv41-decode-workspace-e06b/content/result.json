@@ -1,0 +1,24 @@
+{
+  "run_ids": [
+    "e05-c22-c896-n01",
+    "e06b-c30-dmnbt-c896-n10"
+  ],
+  "result": "Decode max-num-batched-tokens 4096 increased usable D KV memory 87.6 -> 96.47 GiB, tokens per rank 42.98M -> 63.09M as reported (source notes token-accounting scope), D KV p90 0.976 -> 0.868. e06b 685,292 vs e05 674,919 cross-node reference only.",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "e05 before vs e06b after on different nodes, comparable config except D workspace cap/priming state; capacity observation at startup is the admitted boundary.",
+  "quality_evidence": "Prior post-fix c22 gate context; e06b completed rc=0 and no deadlock; both exports contain InvalidInferenceResultError entries, so no isolated throughput/quality claim. Keep real metric/quality boundary.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "263"
+    }
+  ],
+  "missing": [],
+  "scope": "Actual two-run capacity report. Public result is measured capacity, independent score is context.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

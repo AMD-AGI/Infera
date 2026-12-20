@@ -46,6 +46,10 @@ The native leaf produces gEMM configuration handoff (`gemm_tuned_configs`). The 
 - [Measurement discipline: is a delta real?](../../handoffs/glm-5-2/measurement-discipline/README.md)
 - [Muse BF16 VERIFY GEMM live-shape tuned table](../../handoffs/muse-spark-open/muse-gemm-verify-shape-table/README.md)
 
+### Original expert experiment examples
+
+- [GLM-5.2 mla absorb shape retune](../../handoffs/glm-5-2/llying-glm52-mla-absorb-shape-retune/README.md)
+
 ## Similar tasks
 
 - [kf kernel optimization](../kf_kernel_optimization/README.md). Choose code search when the production table cannot address the bound kernel.

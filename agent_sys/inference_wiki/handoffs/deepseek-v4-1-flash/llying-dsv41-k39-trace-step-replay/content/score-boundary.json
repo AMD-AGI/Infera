@@ -1,0 +1,11 @@
+{
+  "benchmark_duration": 3629.945160192,
+  "request_count": 95475.0,
+  "total_isl": 11829343212.0,
+  "total_osl": 89164446.0,
+  "gpus": 4,
+  "score_definition": "(total_isl + total_osl) / recorded benchmark_duration / active GPUs",
+  "server_window_seconds": 3640,
+  "start_epoch_s": 1796473018.019,
+  "end_epoch_s": 1796476658.019
+}

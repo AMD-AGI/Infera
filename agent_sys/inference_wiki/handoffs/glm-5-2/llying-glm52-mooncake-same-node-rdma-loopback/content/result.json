@@ -1,0 +1,32 @@
+{
+  "run_ids": [
+    "HIP same-node C104",
+    "nohip 1500s screen",
+    "arm-C-prod-ptpcfix-nohip-1105T0750",
+    "nohip full3600",
+    "nohip n0433 repeat"
+  ],
+  "result": "Loaded single-node HIP KV transfer yielded C104 40,807 tok/s/GPU, P full-chunk beat 572 ms, KV transfer 3.14s at0.99 GB/s, D alloc 6.93s. Setting the actually supported MC_DISABLE_HIP=1 made RDMA same-NIC loopback active. Preliminary 1500s observation had beat322ms, transfer1.86s/1.52GB/s, alloc2.75s. Final 3600s gated run 53,209 tok/s/GPU, versus two-node53,666; second no-HIP node53,057. Independent actual gate 0.970, real accept3.62, lm-eval strict0.9682/flexible0.9689. Idle microbench HIP 62.7 GB/s, RDMA30–34 GB/s, so live workload evidence drives choice.",
+  "context": "November 5 SGLang GLM-5.2 v0.5.22, single-node MI355X 4P4D GPUs0–3→4–7, C104 K3 SIM2.99 for measured score with independent true gates. Affected Mooncake faae8dd4 transfer route.",
+  "comparator": "Same-node HIP-priority reproduction versus configured actual RDMA loopback; verify transport with rail flow and same node/rank layout. Compare equal 3600s no-HIP run to HIP baseline and separate 1500s mechanism probe; confirm independent other node no-HIP repeat and two-node reference. Source reports node swaps and alternative kit not solving.",
+  "quality_evidence": "Surviving raw 200-question no-HIP gate and 16K/100K files plus effective arm config, score text from baseline/1500s/full run/second node. Exact output count from gate can be recounted. User agreed original gate and independent true acceptance exists. Raw detailed transfer trace may be external; final bounded run record survives.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+      "lines": "L163-L174"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+      "lines": "L178-L188"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

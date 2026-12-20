@@ -1,0 +1,42 @@
+{
+  "run_ids": [
+    "B production 1319",
+    "stock MXFP4",
+    "stock FP8",
+    "stock MXFP4+FP8KV",
+    "stock repeat"
+  ],
+  "result": "Recounted actual 1,319-question native gate vectors: E10+fix 1274 correct/0 garbles; stock MXFP4 BF16 KV1284/0, stock FP8 BF16 KV1275/0, stock MXFP4 FP8 KV1273/0; stock MXFP4 BF16 second repeat1274/1 (reported false garble). Intersection of incorrect doc IDs across first four arms is 27. Raw correct flags differ slightly from source manual numeric normalization (e.g. `20.00` false negative); pairwise errors not all runtime faults. Actual same-prompt stock reference and repeated run quantify model/reduction variation, useful for milestone quality.",
+  "context": "November 3 GLM-5.2 SGLang v0.5.22 qualified corrected PD production versus stock aggregated model controls, true/native correctness probes. Source compares same 1,319 questions, temperature0, max_tokens16384, concurrency64; reference precision/caching scopes explicit.",
+  "comparator": "Join by doc_id, compare raw correct/garbled/bad-start/cap, intersection of incorrect questions, pairwise discordant outcomes and repeated stock variation. Human/manual verification of flagged samples and numeric equivalence separates evaluation artifact. Do not infer byte-identical text requirement.",
+  "quality_evidence": "All five source gzip raw probe outputs present. Independent recount of correct counts and common wrong IDs performed. Source report adds manual numeric normalization and specific long-prefix controls. No optimization claim is attached; this is a successful analysis method and milestone-quality example.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L48-L61"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-perf-methodology-20261104/README.zh-CN.md",
+      "lines": "L25"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/best-4p4-51k-20261103/README.zh-CN.md",
+      "lines": "L35"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L62-L63"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

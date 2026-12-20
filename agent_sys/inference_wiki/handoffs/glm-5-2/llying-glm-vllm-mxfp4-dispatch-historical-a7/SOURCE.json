@@ -1,0 +1,507 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/config.txt",
+      "source_path_sha256": "e16b1eab1586de550c543b0fe31862c0747c9d3ce7b9ead84db5afbce2f17163",
+      "source_sha256": "8b61e18bc171de99b347929258681bb2b23c534b6c53f273ba33395fe0b28513",
+      "source_bytes": 62,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-config.txt",
+      "public_sha256": "8b61e18bc171de99b347929258681bb2b23c534b6c53f273ba33395fe0b28513"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/score.txt",
+      "source_path_sha256": "95ac08e085eda872287b3e3fe77ab2a5bfcafe4b5089930225afb03e526ed194",
+      "source_sha256": "1eab587e5271ca89b01162da1768a45f6e6b2433bfb3a0849a0f8f55804e0d08",
+      "source_bytes": 374,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-score.txt",
+      "public_sha256": "1eab587e5271ca89b01162da1768a45f6e6b2433bfb3a0849a0f8f55804e0d08"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/summary.txt",
+      "source_path_sha256": "3e4bdbf6e76367105e2c20524a9a02cb8e5d212457b0eccbcdf8a8478ffda1eb",
+      "source_sha256": "1eab587e5271ca89b01162da1768a45f6e6b2433bfb3a0849a0f8f55804e0d08",
+      "source_bytes": 374,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-summary.txt",
+      "public_sha256": "1eab587e5271ca89b01162da1768a45f6e6b2433bfb3a0849a0f8f55804e0d08"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/health.txt",
+      "source_path_sha256": "30d61c34fbb41317899e25d1b6653257ff5852979c4cc5e4ffe103ea2949f7c0",
+      "source_sha256": "8a20b464f7f1dffdcdd7434f554ca5b283d35fa152ad029c1b8104648d58bd17",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-health.txt",
+      "public_sha256": "8a20b464f7f1dffdcdd7434f554ca5b283d35fa152ad029c1b8104648d58bd17"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/steplog_summary.txt",
+      "source_path_sha256": "4c41741f6a2c6c1fa836dbf492c3aab241c6d684f2a93587465d8ae1f3767628",
+      "source_sha256": "914f887ab44fd70bd5252d6dfbdf7ed3fda37c85e8a4af7acdd00205e99f2109",
+      "source_bytes": 3536,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-steplog_summary.txt",
+      "public_sha256": "914f887ab44fd70bd5252d6dfbdf7ed3fda37c85e8a4af7acdd00205e99f2109"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/window_tput.txt",
+      "source_path_sha256": "d26e5440c5ca24b37107657df49a2a364231ed41408d541cfe2f516b5a0485ea",
+      "source_sha256": "4857bce4d28e2848c3aafa5da1a307323e13376ed8ded99be29314cad728cd7b",
+      "source_bytes": 1219,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-window_tput.txt",
+      "public_sha256": "4857bce4d28e2848c3aafa5da1a307323e13376ed8ded99be29314cad728cd7b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/once.sh",
+      "source_path_sha256": "8e310d3ff2f4ad7378ba786d166e0e3125b00f6721e02eade405ce45f3a3d3de",
+      "source_sha256": "a7327d023b75017b84c7888d1ece769196fb37a16f1899e621fbac9e5791b8bf",
+      "source_bytes": 4968,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-once.sh",
+      "public_sha256": "39171e7e07bbc85d30030219427b5c8041089af5d3efc53bfa46b7d5e3b8912c"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a5/overlay-build-test.txt",
+      "source_path_sha256": "1b53139f1b9ce445ee6e3a8667ce7fd86e726be7d4bc67a0a18ae5abda592efa",
+      "source_sha256": "7f306faa4bfb44ac8881c81d778d141d5c42cab9e3bdf454e108d22bf3c89c3e",
+      "source_bytes": 636,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-overlay-build-test.txt",
+      "public_sha256": "8e1afd71f6cc60bdad0717fdd41cb399b995f86ef0e698f011944347a3c9d32d"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/config.txt",
+      "source_path_sha256": "90d24612a323c76490c9962fb4db17447d9cff01c6da386a5be34e942f5d87d2",
+      "source_sha256": "45938c0fef6aa43a2e0f605e2126c3fabfd1c18e6437e0c6010a49659f92e4a7",
+      "source_bytes": 141,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-config.txt",
+      "public_sha256": "45938c0fef6aa43a2e0f605e2126c3fabfd1c18e6437e0c6010a49659f92e4a7"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/score.txt",
+      "source_path_sha256": "76fdfae06e0808d6148879c917766cc37232e7b3f7db8be73b761e0a2e925ce9",
+      "source_sha256": "9cceca9962d3655bf81c20b8ccce38c4618ae2f898046caf509956d42fe2ca2b",
+      "source_bytes": 387,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-score.txt",
+      "public_sha256": "9cceca9962d3655bf81c20b8ccce38c4618ae2f898046caf509956d42fe2ca2b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/summary.txt",
+      "source_path_sha256": "34aa5517d581ec047484db6c731b1089786c5d2222ee474a6285101596ed1a82",
+      "source_sha256": "9cceca9962d3655bf81c20b8ccce38c4618ae2f898046caf509956d42fe2ca2b",
+      "source_bytes": 387,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/011-summary.txt",
+      "public_sha256": "9cceca9962d3655bf81c20b8ccce38c4618ae2f898046caf509956d42fe2ca2b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/health.txt",
+      "source_path_sha256": "17655a6642b3c23799b0beac0619d8613c33a94c564c14892057484f17ba8e2f",
+      "source_sha256": "8662589c27cd9dcff7272cb201deb19488b18505c9b28e661fdf35f8d9b7f16a",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/012-health.txt",
+      "public_sha256": "8662589c27cd9dcff7272cb201deb19488b18505c9b28e661fdf35f8d9b7f16a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/gate.txt",
+      "source_path_sha256": "33b9261ef1f94a4f4f6521d6b04bb157eb69c8715860100c2a37ffb623f1fe85",
+      "source_sha256": "71ccc3c855970d87f953147c71cb9d1497d68360902bed72587875a11e50228d",
+      "source_bytes": 508,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/013-gate.txt",
+      "public_sha256": "71ccc3c855970d87f953147c71cb9d1497d68360902bed72587875a11e50228d"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/probe-stats.out",
+      "source_path_sha256": "039d125b75af4b479b12dc7a4a210399ce25fa0f5aa8ffb946a4fbd6ddd75196",
+      "source_sha256": "239c5e62845e21bc219aa455b5cb048bc66b1bc7ee118356458fdee2864ef950",
+      "source_bytes": 79,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/014-probe-stats.out",
+      "public_sha256": "239c5e62845e21bc219aa455b5cb048bc66b1bc7ee118356458fdee2864ef950"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/smoke.out",
+      "source_path_sha256": "4eeb756e9556b2c7c59625693f3cdbf189cb91108555f09a84cfe9b42d8ae196",
+      "source_sha256": "1fd0689b65255293fe4e41226caca75f596fa804a39e6e77a79c3eaf0f973e51",
+      "source_bytes": 688,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/015-smoke.out",
+      "public_sha256": "1fd0689b65255293fe4e41226caca75f596fa804a39e6e77a79c3eaf0f973e51"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/steplog_summary.txt",
+      "source_path_sha256": "11c82d657b0ebcb5f09caedb027880555773bbc1713796a5c381e7e893b67c55",
+      "source_sha256": "2d67856168ffb1912c3409d8a7fe43d35e49c57e277d38155f9350b914247853",
+      "source_bytes": 3433,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/016-steplog_summary.txt",
+      "public_sha256": "2d67856168ffb1912c3409d8a7fe43d35e49c57e277d38155f9350b914247853"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/kernel-dist-dp1.txt",
+      "source_path_sha256": "a72c29723b219878a33e99b309e6c4aae2e62466f6a838eca0a80884cb0037e6",
+      "source_sha256": "41a073dfcf2afb3ee5f0f172c61fb48aea1b31c4849d1fd161702d87de463076",
+      "source_bytes": 508,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/017-kernel-dist-dp1.txt",
+      "public_sha256": "41a073dfcf2afb3ee5f0f172c61fb48aea1b31c4849d1fd161702d87de463076"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/window_tput.txt",
+      "source_path_sha256": "e19719b341254ee331fe3f9b881332a48d8f12e7f66db49b448dc79e58d9df05",
+      "source_sha256": "1d150de811accfa142b9c436f163dbcf52f7b98431d09e2a392256a426beb924",
+      "source_bytes": 1232,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/018-window_tput.txt",
+      "public_sha256": "1d150de811accfa142b9c436f163dbcf52f7b98431d09e2a392256a426beb924"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/once.sh",
+      "source_path_sha256": "a780db0431fa65bc8583d6889e644ec089fb6df9f947439b05fc2fb80fe031b8",
+      "source_sha256": "304691287320b48e038e1100e3e6720304919df5efead18a8654f465038c94f5",
+      "source_bytes": 6880,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/019-once.sh",
+      "public_sha256": "6fb02da7a388f9b26b7ed96c003cf0e96a9e1504bc3524b0e1d930d65de58c49"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/overlay-build-test.txt",
+      "source_path_sha256": "cddf65ad06c4f995fbf920af69f4d49f9ce66ad9741dd99516e00343f0fdb294",
+      "source_sha256": "318e64e1845dd32c8854eef0244d0794258b2ea30c4349f3c2d4cf335e317ed6",
+      "source_bytes": 2116,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/020-overlay-build-test.txt",
+      "public_sha256": "68e9fb7866a12b6cb54f9ad582486c143de824e977b0295a9773f90e25ecde58"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a7/gate-decode-errors.txt",
+      "source_path_sha256": "1732de305dc3d610af2b171d6f8cd59f8060426dc627b2458dfabfbfe7c1744b",
+      "source_sha256": "57deadb690c09974c28de20ee701dfc6776366c7adeba44dcb955b4979e4f62c",
+      "source_bytes": 5471,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/021-gate-decode-errors.txt",
+      "public_sha256": "d404a57a7a2731607dc044be65e1c2f931919926654622f9152a022dbd304c5f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/scripts/make_fp4dispatch_overlay.py",
+      "source_path_sha256": "5aadfdfbe1d24eaa7e4b5b7c79581c6705e52cf6c429e1c7be8d7dd3e7fcad82",
+      "source_sha256": "59e7224467d71378dee16b9514c8caf27a7427a2b923ea6060ded518e2543d5f",
+      "source_bytes": 4835,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/022-make_fp4dispatch_overlay.py",
+      "public_sha256": "59e7224467d71378dee16b9514c8caf27a7427a2b923ea6060ded518e2543d5f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/scripts/test_fp4dispatch.py",
+      "source_path_sha256": "4be7f27577457e0f2d194ce8a97d644cea00cc99b7185d7819ae515f7e9a9014",
+      "source_sha256": "9c7e766ff75dd5a7a619c45b02df78c4190dc7378ba0e922caecc66641ea1b7c",
+      "source_bytes": 2815,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/023-test_fp4dispatch.py",
+      "public_sha256": "9c7e766ff75dd5a7a619c45b02df78c4190dc7378ba0e922caecc66641ea1b7c"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/once/p4d4-a7-fp4dispatch.sh",
+      "source_path_sha256": "43f7db4726bf429c24574cf186beefafe5fe64770165e63d7926688f686ae7ac",
+      "source_sha256": "304691287320b48e038e1100e3e6720304919df5efead18a8654f465038c94f5",
+      "source_bytes": 6880,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/024-p4d4-a7-fp4dispatch.sh",
+      "public_sha256": "6fb02da7a388f9b26b7ed96c003cf0e96a9e1504bc3524b0e1d930d65de58c49"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/agentx_conc104.json",
+      "source_path_sha256": "8a59d680e921abf27cce9b5617ec2e65624ed36e7a051ea2f9f656d4be778b3b",
+      "source_sha256": "2e31cd03974ebd1c963d6b3f347a5a098bd3eb58df86779de4d99cc11f4994b5",
+      "source_bytes": 8657,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/025-agentx_conc104.json",
+      "public_sha256": "b0d97d07e2ffc7b72e464d788a266b01d2707d99b743102ac5a434e281ea9ab7"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/score.txt",
+      "source_path_sha256": "e87cdbc9ed57d18af2ec25b6f58093e01b65a7916e4dff9f7d9b7c70f29fe96d",
+      "source_sha256": "1eab587e5271ca89b01162da1768a45f6e6b2433bfb3a0849a0f8f55804e0d08",
+      "source_bytes": 374,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/026-score.txt",
+      "public_sha256": "1eab587e5271ca89b01162da1768a45f6e6b2433bfb3a0849a0f8f55804e0d08"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/engine-config.env",
+      "source_path_sha256": "9afed9984712915538421ad64bc326d8d713f0c6a22e02fa7c4f18f2c967f6e2",
+      "source_sha256": "05b01d349fb7a92f1f5cede3bfdb5a1ca548bff3607b02a6f4c34c8edcc4c0e3",
+      "source_bytes": 3528,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/027-engine-config.env",
+      "public_sha256": "08eebb31710465b8c8c9879fc601111e0b6e57015e37afec4a0e6a55a09a117d"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/prefill_usage.txt",
+      "source_path_sha256": "1b6a9b2fb138f2314e56d713959633874a51e02940f70a6156bc7270595e3183",
+      "source_sha256": "748df2e63c91d4e7a67a7dfc1f804aaa9a4b14a2a9723c6513b356c6fd8c337e",
+      "source_bytes": 3565,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/028-prefill_usage.txt",
+      "public_sha256": "748df2e63c91d4e7a67a7dfc1f804aaa9a4b14a2a9723c6513b356c6fd8c337e"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/hit_timeline.txt",
+      "source_path_sha256": "bb56a9b329827ad577ceebe7dbfa7d2a83fbf3d55d3605a29f636bf79e93797b",
+      "source_sha256": "00edfaf81a80bbcb2be2893de7d89370a62d2cfcfd8d95444bbda95cb9a81815",
+      "source_bytes": 689,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/029-hit_timeline.txt",
+      "public_sha256": "00edfaf81a80bbcb2be2893de7d89370a62d2cfcfd8d95444bbda95cb9a81815"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/ideal_hit.txt",
+      "source_path_sha256": "93f45c4a7e2199e5920b0a8010e20df3b4b4fb9bc49e582f3971a576325b3842",
+      "source_sha256": "527acfa708ec5c9ce4a6019d5e2ff45577def5ab1b2328554da8c4452fbe3f9f",
+      "source_bytes": 444,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/030-ideal_hit.txt",
+      "public_sha256": "527acfa708ec5c9ce4a6019d5e2ff45577def5ab1b2328554da8c4452fbe3f9f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/render_and_stages.txt",
+      "source_path_sha256": "08c7b8c4c7b3c652f9e4b341099ed91026f98bd8b5d4fb18ddb24a9c16f4a819",
+      "source_sha256": "7690a3db2cbb3069e25e9e8853853a979e7771b30573f212f1344cde06c1b6c3",
+      "source_bytes": 833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/031-render_and_stages.txt",
+      "public_sha256": "7690a3db2cbb3069e25e9e8853853a979e7771b30573f212f1344cde06c1b6c3"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/samples_summary.txt",
+      "source_path_sha256": "a283a9c5389fc2859aa61214802cbdee0edb9559804df9e45ceecb9aeb33bb7c",
+      "source_sha256": "42b7f3a20d540b53a80afc9d8430d90bf6ecd656675fd404ea895ccaba55f9eb",
+      "source_bytes": 396,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/032-samples_summary.txt",
+      "public_sha256": "42b7f3a20d540b53a80afc9d8430d90bf6ecd656675fd404ea895ccaba55f9eb"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/ttft_breakdown.txt",
+      "source_path_sha256": "0379d0b6a7d9b963c0bc9ff02be724141fb5592cc43c26fa4ea320fa3aaaaa0f",
+      "source_sha256": "358badfec78e8207ec0e90cc0616acb057c5425b2f5daaa7a4c17ca087693fec",
+      "source_bytes": 386,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/033-ttft_breakdown.txt",
+      "public_sha256": "358badfec78e8207ec0e90cc0616acb057c5425b2f5daaa7a4c17ca087693fec"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/window_tput.txt",
+      "source_path_sha256": "582027b8b4ad7c28a5dd285c9ad0a817e94b44cf00e3cb0114a60bba5ce1e054",
+      "source_sha256": "4857bce4d28e2848c3aafa5da1a307323e13376ed8ded99be29314cad728cd7b",
+      "source_bytes": 1219,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/034-window_tput.txt",
+      "public_sha256": "4857bce4d28e2848c3aafa5da1a307323e13376ed8ded99be29314cad728cd7b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/decode_pressure.txt",
+      "source_path_sha256": "43ea56c5a4af33c523fba439e74cc2e5a77af73ff215134fc4094dcdd84d2587",
+      "source_sha256": "284ff62ca183007a7c40b5e0136cdf3d872be151b7733aab35ee69b691adffe7",
+      "source_bytes": 10665,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/035-decode_pressure.txt",
+      "public_sha256": "284ff62ca183007a7c40b5e0136cdf3d872be151b7733aab35ee69b691adffe7"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a5-dplbkv/dp_balance.txt",
+      "source_path_sha256": "36434e897ec8088dc81b0d5941d23915c0d954ae1db88ab29fa120210ab768fc",
+      "source_sha256": "31467627d5ea1d09b4e0a059ca71a0003b1f41b840c8e80bea0c21f280d70c88",
+      "source_bytes": 306,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/036-dp_balance.txt",
+      "public_sha256": "31467627d5ea1d09b4e0a059ca71a0003b1f41b840c8e80bea0c21f280d70c88"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/agentx_conc104.json",
+      "source_path_sha256": "f1c6924f57eb1a11b86ba738b9897a8c9776bcda5763a4ecbfab5f3ebd0fa4fd",
+      "source_sha256": "5f05a0ac918366f560503b850cd717bb830afa3fc1351c24417cb2ddbb6cea55",
+      "source_bytes": 8651,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/037-agentx_conc104.json",
+      "public_sha256": "b75d0107a75b0c4a0172c3f451e2b3a0312afbc6d066400e0f1fd1dd80ad1745"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/score.txt",
+      "source_path_sha256": "a90952d8b8ce7abe387e1ae263618b79a7884a2987fe17b8eb92e26dd3cd7d45",
+      "source_sha256": "9cceca9962d3655bf81c20b8ccce38c4618ae2f898046caf509956d42fe2ca2b",
+      "source_bytes": 387,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/038-score.txt",
+      "public_sha256": "9cceca9962d3655bf81c20b8ccce38c4618ae2f898046caf509956d42fe2ca2b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/engine-config.env",
+      "source_path_sha256": "af175e67e74096c8e73a769dfd68971696e1ee5c10faa996ba1a9d887bd78158",
+      "source_sha256": "5a95205c972d242184cdd5766d8a6857425760b7c95d227bd0215a5375179a05",
+      "source_bytes": 3560,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/039-engine-config.env",
+      "public_sha256": "ba8c6260b2289c30e28472261d870f13a5ff3fa809e72ae7b893889aeed587e2"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/prefill_usage.txt",
+      "source_path_sha256": "c7b64861b24c4cbd82d5ed66931b727b1651b470fc5e0074089bb5fac01153b1",
+      "source_sha256": "121313c95686e36b9507b47f00ddfba0805655e04a87ac609ab2d5fd426509e9",
+      "source_bytes": 3582,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/040-prefill_usage.txt",
+      "public_sha256": "121313c95686e36b9507b47f00ddfba0805655e04a87ac609ab2d5fd426509e9"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/hit_timeline.txt",
+      "source_path_sha256": "c51bd0f1b86c0ea653ecc336fd0f1314f9bf804c6d9a86f2f9e046067693b229",
+      "source_sha256": "20053ae28d7b2f19acea99d780cbc873727d4d1f2c9c6936ec2c710099708e75",
+      "source_bytes": 689,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/041-hit_timeline.txt",
+      "public_sha256": "20053ae28d7b2f19acea99d780cbc873727d4d1f2c9c6936ec2c710099708e75"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/ideal_hit.txt",
+      "source_path_sha256": "6383dc4e9e9d89492d7cd9a1bc812fe469fa80af02abba5b4884263390c4707d",
+      "source_sha256": "da2fc5c9af8cf1c23f43e5ec9893ae2520b9ba85becd4e349295e85c0030ade4",
+      "source_bytes": 457,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/042-ideal_hit.txt",
+      "public_sha256": "da2fc5c9af8cf1c23f43e5ec9893ae2520b9ba85becd4e349295e85c0030ade4"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/render_and_stages.txt",
+      "source_path_sha256": "60a564a6e0d7319c1a1e01d13e4a7f0fa6edc35dd29285cdf4525cf2db36fead",
+      "source_sha256": "d1b1b8ecf50e24ddd0d543334ab784a72bc3ab9133035426c932358c56f0b3b4",
+      "source_bytes": 833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/043-render_and_stages.txt",
+      "public_sha256": "d1b1b8ecf50e24ddd0d543334ab784a72bc3ab9133035426c932358c56f0b3b4"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/samples_summary.txt",
+      "source_path_sha256": "670e5ccfbe2d4f5a75572778b27bb0727c3c2f4c8c69ff50ef6f6bb2ef5c98bc",
+      "source_sha256": "20a62e7482ab60c5aef65addce0165cbe689ffab9398a4ac99610239c005ffb9",
+      "source_bytes": 396,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/044-samples_summary.txt",
+      "public_sha256": "20a62e7482ab60c5aef65addce0165cbe689ffab9398a4ac99610239c005ffb9"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/ttft_breakdown.txt",
+      "source_path_sha256": "edb9e7bb70c7d3d50347969734cac90a4146f81b350dcc2face47e08a0d6c401",
+      "source_sha256": "01907b2f78aaa5ce85337d0b56fd17efb7b5fd4ae844c78bb3e41b9e4e339ac8",
+      "source_bytes": 222,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/045-ttft_breakdown.txt",
+      "public_sha256": "01907b2f78aaa5ce85337d0b56fd17efb7b5fd4ae844c78bb3e41b9e4e339ac8"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/window_tput.txt",
+      "source_path_sha256": "636286a7356b40b9593a6fa766b4c5cd1218661210f05d4d14af039bb44640cd",
+      "source_sha256": "1d150de811accfa142b9c436f163dbcf52f7b98431d09e2a392256a426beb924",
+      "source_bytes": 1232,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/046-window_tput.txt",
+      "public_sha256": "1d150de811accfa142b9c436f163dbcf52f7b98431d09e2a392256a426beb924"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/decode_pressure.txt",
+      "source_path_sha256": "4879489531c03d03359c333de2494316f2ce012ff39265b6855d49742fd9de07",
+      "source_sha256": "ec142a511c7f1823966304ff42ee0c0ef8ab0f1bdad034b87a5dc221a4d2f5e2",
+      "source_bytes": 10665,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/047-decode_pressure.txt",
+      "public_sha256": "ec142a511c7f1823966304ff42ee0c0ef8ab0f1bdad034b87a5dc221a4d2f5e2"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/a7-fp4dispatch/dp_balance.txt",
+      "source_path_sha256": "6bd2a17ae0240f52b5beb32276f92779c4ea85bd672e32fa9aa3519d1b218fda",
+      "source_sha256": "1fe407cdbd0b45b7cab5e28ceb6763a533f3e4081209f665e317c9a5fabb9f5f",
+      "source_bytes": 318,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/048-dp_balance.txt",
+      "public_sha256": "1fe407cdbd0b45b7cab5e28ceb6763a533f3e4081209f665e317c9a5fabb9f5f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-aus-20261127/patches/REVIEW.zh-CN.md",
+      "source_path_sha256": "9a1afe9b0aafba50853ea0c82f266fe325c0c260674dae69275163844f738c1a",
+      "source_sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "source_bytes": 59661,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "source_path_sha256": "a63c5ec6072581c0cab90a4abe16fdda5c67eb08eb9d177778c5b7a6f0cc9635",
+      "source_sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "source_bytes": 144313,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 35,
+    "hostnames": 3,
+    "addresses": 42
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

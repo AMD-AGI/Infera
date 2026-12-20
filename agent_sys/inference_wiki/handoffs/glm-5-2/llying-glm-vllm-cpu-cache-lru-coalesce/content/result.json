@@ -1,0 +1,36 @@
+{
+  "run_ids": [
+    "a39-D",
+    "a41-B"
+  ],
+  "result": "With #69540 LRU heap maintenance and #68845 adjacent hit-range coalescing, a41-B score 59,070 vs a39-D 58,901 (+0.3%, node noise). Prefill queue 0.56–0.70→0.34 s; TTFT p90 4.07→3.73 s; source reports 54 scheduler stalls/hour covering 110 s gone on tested 1 TiB host tier.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X PP4/DPA4 P4D4 C104, Nov26. Two CPU-tier metadata optimizations; distinct from host pin allocator fixes.",
+  "comparator": "Historical incumbent a39-D on one node and a41-B on another (not same-node causal throughput comparison). Qualify observed queue/stall/TTFT improvement in already admitted source scope, not e2e throughput.",
+  "quality_evidence": "Metadata-preserving patches; retained original run score/health and queue summaries; a41 source says no KFD withdrawal and long session 103 requests completed. Subsequent recipe/eval validated combined path.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "94-98"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "14-15"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/patches/CPU-KV-HOST-MEMORY.zh-CN.md",
+      "lines": "15-20"
+    }
+  ],
+  "missing": [
+    "Original per-request heap rebuild event log absent; actual score, configured arms, queue and step summaries maintained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

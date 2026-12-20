@@ -1,0 +1,134 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/results/repro-1113T0700.md",
+      "source_path_sha256": "b66be8612148ad15d6c977b77083375c95a6e88d6fbae7fc9ad4bf67be66241e",
+      "source_sha256": "4f432eb5f95411751aeefbd7e2991bc45ce15f20f86a9e9d1cf404317302c9ba",
+      "source_bytes": 2911,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/results/repro-gemfd-1113T0721.md",
+      "source_path_sha256": "e52af94ea8c5db34214137122173d4b28489fb710d47ee400ced2dd9525ec875",
+      "source_sha256": "9bb56af194f198e0bb607ee8b12dc8b2c0dc31a30cf59afdb63384432a45aead",
+      "source_bytes": 1957,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/results/gem-1113T0703.txt",
+      "source_path_sha256": "21afcc917f9f27c8fd47ae1ce44c8947c5f687b0affedd76c8fd3f490451269b",
+      "source_sha256": "2c8fa1c1eb7d8699445372a3f845c9c76ab35d4611bebf4e7415363635ba3063",
+      "source_bytes": 13311,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/003-gem-1113T0703.txt",
+      "public_sha256": "f64a5887bfa4948bc00c45f1f99eccf674222c005e315b7c0c7b05a95da24843"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/results/gem-preload2-1113T0754.txt",
+      "source_path_sha256": "de4c14ce76fd2e407e409403ff3d62c10526021bf202fd05d7ed54e36c8332d9",
+      "source_sha256": "63d5208ceaaa686f040b66bb3fa96ba06c85b828ff999c2a7ec64e6a9fd09c10",
+      "source_bytes": 13905,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/004-gem-preload2-1113T0754.txt",
+      "public_sha256": "61d5149be31613c714b4bc8ee872feabb8f691223a0979a89b206ebb59c9a1ed"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/results/rdma-bw-ab-1113T0802.txt",
+      "source_path_sha256": "f27f0eb1f8e9840481f279e220b6975196a10f8148281034086efd309157084c",
+      "source_sha256": "ef59bfdda2d36c7b315bd07abfe86d9bc0f2a0d42d14f5a6d1b056c5ed8bfa0e",
+      "source_bytes": 473,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/005-rdma-bw-ab-1113T0802.txt",
+      "public_sha256": "c9f31f4db3c00619ec4625611788413a6f1115cea73af9ebb71b3567dc35035e"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/results/rdma-bw-cross-1113T1054.txt",
+      "source_path_sha256": "cb201bc391804955491adc48852e8498d2c895cbd8cad827e3b3d438e151466e",
+      "source_sha256": "2e840a10e48184547831d33ea433d8d3b014aceed955dc80992c9c398d6f3fc7",
+      "source_bytes": 1264,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/006-rdma-bw-cross-1113T1054.txt",
+      "public_sha256": "db399ae3a1b70426b62691f8abe27223b6a98e4a7ba3f3cda5d1e17b373a1ca0"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/bench/kfd_pin_repro.py",
+      "source_path_sha256": "be2249753b7b4e7a98894d9b3cffe48d8e389d061fc57775fb35033aee6cfb64",
+      "source_sha256": "c37a02d312223060bec864eae41fed6535554ed79fe3da3dae3cd737f73ac168",
+      "source_bytes": 12331,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-kfd_pin_repro.py",
+      "public_sha256": "c37a02d312223060bec864eae41fed6535554ed79fe3da3dae3cd737f73ac168"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/bench/mc_gem_test.py",
+      "source_path_sha256": "a57fc115cd9d8aedd3a9d02c5ba39480431185e03ce6500b636cb3b10ba4e48b",
+      "source_sha256": "5890d9f1e51fc091d637a0df8018fd93d1bb09171b51bc55979eb69d1c738788",
+      "source_bytes": 5760,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/008-mc_gem_test.py",
+      "public_sha256": "865a3434372befb50671976f860cec2026efa1e2183144be7e1a6fc0584434dc"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/bench/gem_node.sh",
+      "source_path_sha256": "6ca099d690414ca654c93d1fc1a28f46da09db8d6db9d10e278c043a75d0c254",
+      "source_sha256": "d500af1db87affc851e3360e740443d51474779b17ab14c9442b3778d84290f1",
+      "source_bytes": 3620,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-gem_node.sh",
+      "public_sha256": "fab8ea49b4e56feb5dd331f1dd5efeeb3fce030d6a6f30be983038844bb80794"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/bench/repro_node.sh",
+      "source_path_sha256": "087ccd8515f6713268ebba484a89b77833954f94ef5a0c93975d7824195f28e4",
+      "source_sha256": "7848bc62ef3318153363b274be1517d1183e44674e30d528247e1516410531c0",
+      "source_bytes": 2110,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-repro_node.sh",
+      "public_sha256": "721055c54bf65164a3f3ce22faac08738e7ffb8647cff6c3b63d3b1b8b5df28a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/delivery/mooncake-hip-gem-allocator-faae8dd4-backport.patch",
+      "source_path_sha256": "83a74e1e757f338b95d94bc416e292a0b54db3d01308ca2b6a6c310a0e61dffc",
+      "source_sha256": "a116634cb9dede71c853f089c4afa524cb53e19c851fa4d01cf4e7b3854c5b68",
+      "source_bytes": 26598,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/011-mooncake-hip-gem-allocator-faae8dd4-backport.patch",
+      "public_sha256": "c15013f4e08ade0af7ab40e06cf91eecb6f01c75aca98c051371bc7bd6b7b2c0"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/driver619/delivery/sglang-amd-gem-pool-v0.5.22-image.diff",
+      "source_path_sha256": "febb2ffad9e1a7d3d5cce22367da74ee8565abc88fc7ca888069b2c109ab3bd5",
+      "source_sha256": "ac1b3d8220e1e72d6e5f10d37024f050fc1be3bec7e38eafda910b0197f72bea",
+      "source_bytes": 2409,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/012-sglang-amd-gem-pool-v0.5.22-image.diff",
+      "public_sha256": "ac1b3d8220e1e72d6e5f10d37024f050fc1be3bec7e38eafda910b0197f72bea"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/DRIVER619-20261113.zh-CN.md",
+      "source_path_sha256": "892ed9732e3808ecb87a5d3a39c92c1e4ce542a55cc76ffcbb9e3ca9944e188f",
+      "source_sha256": "12060634089171cb1c047fb69caf0c7d7a0b69c0e6f3a3cf178853034434ce94",
+      "source_bytes": 52527,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 12,
+    "hostnames": 174
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

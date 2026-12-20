@@ -1,0 +1,26 @@
+{
+  "run_ids": [
+    "R10b pd1p1d-c704-r4-hipvmm-1124T2201",
+    "R14 pd1p1d-c704-r4-hipvmm-1125T1617"
+  ],
+  "result": "Engine worker UvaBuffer switched to HIP VMM, 4.4 GB ->12–146 MB userptr. In R14 scored window 0 own engine evictions despite co-tenant 2.2M page migrations; score 503,150 vs R10b494,398 (within variability, stable). UMBP unavailable 0s.",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "R10b reference and R14 run; direct host registration/event observations; no isolated throughput claim.",
+  "quality_evidence": "Same earlier qualified r4-hipvmm recipe and VMM allocation fix; recorded GATE=0 carried prior gate. Original R14 summary, comparison, score JSON and KFD analysis retained. Userptr reduction itself is from source report.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "531-536,550-551,576-581"
+    }
+  ],
+  "missing": [
+    "R14 all raw hostalloc traces and per-rank command files not retained; source summary and earlier launch arm references establish stability evidence."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

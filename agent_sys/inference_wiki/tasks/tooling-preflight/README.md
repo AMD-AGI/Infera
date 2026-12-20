@@ -33,6 +33,11 @@ The CLI reports each check and exits nonzero when a requested prerequisite fails
 - [Disks, quotas and login-host limits](../../handoffs/glm-5-2/storage-host-limits/README.md)
 - [Muse TP4 scratch allocation runtime stability fix](../../handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md)
 
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash engram vmm stall repro](../../handoffs/deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md)
+- [GLM-5.2 hca rail conservation rca](../../handoffs/glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md)
+
 ## Similar tasks
 
 [RDMA and GEM diagnosis](../rdma-mooncake/README.md) checks devices, provider ABI and transport after launch prerequisites are established.

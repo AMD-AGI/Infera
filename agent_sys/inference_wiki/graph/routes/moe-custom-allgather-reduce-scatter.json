@@ -2,7 +2,7 @@
   "id": "moe-custom-allgather-reduce-scatter",
   "cause": {
     "id": "decode-moe-collective-traffic",
-    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "title": "Decode MoE routing collectives and their input traffic consume exposed step time",
     "description": "Generic graph-path MoE dispatch/combine uses high-overhead collectives.",
     "signals": [
       "RCCL generic kernels ~26% of step; 156 collectives/step",
@@ -34,7 +34,11 @@
     "mechanism": "Using the compatible graph-native collective can reduce body and synchronization cost in MoE decode.",
     "verification": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements.",
     "pitfalls": [
-      "Check actual AITER AG/RS engagement in the targeted graph mode and independent speculative paths. Keep rank-local descriptors and native graph correctness gates matched."
+      "Check actual AITER AG/RS engagement in the targeted graph mode and independent speculative paths. Keep rank-local descriptors and native graph correctness gates matched.",
+      "The latest GPU test package expects regression before/after; ensure actual device kernels recorded and check both positive AITER and negative RCCL paths. Uniform FULL only, no eager/PIECEWISE/unequal-rank path. DSv4.1 earlier port assumption invalid; DSv3 actually measured.",
+      "FULL capture invokes forward_fn(NONE); checking only uniform or FULL in Python failed. Original patch is v0.34-specific; latest upstream #71125 uses explicit capture metadata, preserve PIECEWISE/eager/unequal-rank fallback. r8 is combined with indexer improvement.",
+      "Multiple ranks must select same graph variant; idle rank also participates. TARGET_VERIFY does not need separate DSA dense/sparse graphs, and actual per-step max-context GPU sync should not be introduced. Earlier E11 without fix was grossly incorrect; copy-in and force-sparse are limited diagnostic controls, not equivalent fixes. The broken PTPC draft path was subsequently separately fixed (UP27); simulated score is historical boundary, not independent proof of draft quality.",
+      "Model Runner V2 FULL capture sets batch_descriptor=None and old _can_use_aiter_ag_rs requires bd is not None and bd.uniform. Thus AITER custom AG/RS never opened in tested DS u12+ stack; D steps with aggregate M>=1024 used FP8 combine, other steps RCCL BF16. #71125 can change route selection; reconcile FP8/AITER priority before any port."
     ]
   },
   "diagnostics": [
@@ -44,9 +48,13 @@
         "RCCL generic kernels ~26% of step; 156 collectives/step",
         "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
         "main has no uniform descriptor after #63373",
-        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "trace-analysis",
@@ -54,9 +62,18 @@
         "RCCL generic kernels ~26% of step; 156 collectives/step",
         "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
         "main has no uniform descriptor after #63373",
-        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "serving-smoke",
@@ -67,6 +84,16 @@
         "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
       ],
       "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -75,12 +102,15 @@
     "bottleneck:communication",
     "engine:sglang",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:all-gather",
+    "main-kernel:allreduce",
     "main-kernel:reduce-scatter",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "workload:agentic"
@@ -105,6 +135,36 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC28",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-71125-clean-nightly",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-agrs-full-capture",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-agrs-full-capture/README.md",
+      "locator": "pr23-DC72",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-agrs-full-capture/README.md",
+      "locator": "pr23-DC73",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-dp-graph-bound-consistency",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md",
+      "locator": "pr23-DC28",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -112,87 +172,109 @@
       "id": "pr23-DC72",
       "score": 2,
       "description": "The validated v2/r6 intervention enabled custom AG/RS engagement, reducing graph step to 51.49 ms from roughly 53 ms, with communication 6.10 ms/step versus 7.8–10.2 ms. Main J8 measured −2.0 to −3.1%, GSM8K 197/200 versus 196/200. Scope: the successful v2 path.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X DP4 MTP3 synthetic 64k/4k aggregate decode windows; U13 pre-main patch. Nov18 tests on opposite GPU halves.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC72",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-agrs-full-capture",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:communication",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:all-gather",
+        "main-kernel:reduce-scatter",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-agrs-full-capture"
     },
     {
       "id": "pr23-DC73",
       "score": 2,
       "description": "Test: r7/r8 side by side. Observed result: 49.77 vs 53.12 ms at 104 (-6.3%), -5.3% at 64 and 32 (1 run each). Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X DP4 MTP3 synthetic 64k/4k aggregate decode windows; U13 pre-main patch. Nov18 tests on opposite GPU halves.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC73",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-agrs-full-capture",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:communication",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:all-gather",
+        "main-kernel:reduce-scatter",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-agrs-full-capture"
     },
     {
       "id": "pr23-DC90",
       "score": 2,
-      "description": "The qualified clean-nightly comparison measured GLM-5.2 step p50 −2.4/−3.3% and DeepSeek-V3 TPOT −10.6%, output +9.2%; GSM8K 0.9697 vs 0.9651, AL 2.916 vs 2.939. Scope: the actual validated active paths.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "Qualified clean-nightly GLM long-context decode step p50 53.31→52.05 ms (-2.4%), swapped53.36→51.59 (-3.3%), synthetic 1k/1k ITL -3% to -7%, output +3% to +6%. Cross-model DSv3 DP8 TPOT p50 -9.1/-12.1%, output 3848→4170 and3792→4175 (+9.2% approx).",
+      "context": "ROCｍ vLLM Model Runner V2, clean-nightly GLM DP4 MTP and DSv3 DP8 TP1 aggregate decode, MI355X. Current #71125 head65bdcbac is later test-only update; separate original performance scope.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC90",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-71125-clean-nightly",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:communication",
         "engine:vllm",
-        "hardware:mi355x",
-        "model:glm-5-2",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
-      "id": "pr23-DC28",
-      "score": 2,
-      "description": "After applying the graph-variant fix, E11 scored 53,609, +4.1% versus E10+fix; measured step at 17 requests improved 45→42 ms. Scope: corrected E11 configuration, with the applicability of the graph fix required.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC28",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
-      },
-      "tags": [
-        "attention:dsa",
-        "attention:mla",
-        "engine:sglang",
+        "evidence:handoff-missing",
         "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:all-gather",
+        "main-kernel:reduce-scatter",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
         "stage:d",
         "workload:agentic"
       ]
+    },
+    {
+      "id": "pr23-DC28",
+      "score": 2,
+      "description": "Same-node B/C experiment measured 51,477 to 53,609 tok/s/GPU at C104 after graph fix. At busiest rank 17: 45 to 42 ms. Separate qualified solution using compatible communication path.",
+      "context": "November 3 SGLang v0.5.22 GLM-5.2 MXFP4 DI, two-node 1P(TP1×PP4)+1D(TP4/DP4), native AMD MI355X and RDMA. Deployment has audited six-file fix and differing ROCM700A communication choice in B versus C.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dp-graph-bound-consistency",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:communication",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:allreduce",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm52-dp-graph-bound-consistency"
     }
   ]
 }

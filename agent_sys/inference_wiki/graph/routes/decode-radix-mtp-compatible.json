@@ -1,0 +1,136 @@
+{
+  "id": "decode-radix-mtp-compatible",
+  "cause": {
+    "id": "decode-speculative-cache-compatibility",
+    "title": "Speculative decode cache path unavailable",
+    "description": "A runtime cache/speculation compatibility guard or missing draft-state restoration disables effective prefix reuse on the qualified EAGLE decode configuration.",
+    "signals": [
+      "D radix rejects MTP or silently falls back to ChunkCache",
+      "No D prefix events despite repeatable long prefixes",
+      "Native startup config and worker state show cache path inactive"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable radix-cache reuse with speculative decode",
+    "action": "Enable a qualified decode-radix compatibility path and opt-in for the actually supported EAGLE configuration; validate real cache reuse and native output quality.",
+    "parameters": {
+      "qualified_settings": [
+        "Enable a qualified decode-radix compatibility path and opt-in for the actually supported EAGLE configuration; validate real cache reuse and native output quality."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA14"
+      ]
+    },
+    "mechanism": "A compatible radix cache reuses verified prefixes on decode instead of always reconstructing or transferring them, while preserving draft/target KV consistency.",
+    "verification": "Use exact prefix hit/flush probe, verify effective runtime cache class and full correctness/gate with real acceptance. Benchmark transfer and serving impact separately.",
+    "pitfalls": [
+      "Old version compatibility guard must be checked against current upstream; support limited to verified EAGLE topk=1 and actual cache implementation. Compare known answers, not verbatim chain-of-thought identity. Never claim D-local radix activation alone raises throughput; capacity/transport tradeoff matters."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "D radix rejects MTP or silently falls back to ChunkCache",
+        "No D prefix events despite repeatable long prefixes",
+        "Native startup config and worker state show cache path inactive",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "arch:mtp",
+    "attention:dsa",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:kv-copy",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-decode-radix-mtp-compatibility",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-decode-radix-mtp-compatibility/README.md",
+      "locator": "pr23-CA14",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA14",
+      "score": 2,
+      "description": "Guarded decode radix enablement restored real D-local prefix reuse under EAGLE topk=1: repeated ~11K prefix hit 169/170 blocks and after decode-only flush hit 0. Genuine GSM8K strict 0.9682 random/fixed 0.9757, both above declared 0.9 gate. Follow-up independent local-reuse and answer gate passed all 24 known answers; strict text-parity was false, even for cold/cold, and is explicitly retained. Scope is working cache reuse and compatibility.",
+      "context": "September 24/28 GLM-5.2 SGLang v0.5.19 era, P/D TP4/DP4, EAGLE 5/1/6, DSA, FP8 KV, verified compatible no-CAR path. Patched opt-in and actual UnifiedRadixCache with native KV events. No claim of maximum serving throughput gain.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-radix-mtp-compatibility",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "bottleneck:cache",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:kv-copy",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "llying-glm52-decode-radix-mtp-compatibility"
+    }
+  ]
+}

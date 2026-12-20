@@ -23,23 +23,49 @@
     "pitfalls": [
       "The precise allocator mechanism in one source is inferred from telemetry.",
       "Capacity improvement may not improve throughput at the current load.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Mechanism is medium/high confidence without memory snapshot. Scratch is first failing allocation; actual reserve growth is measured. Use post-capture workspace accounting and enough runtime headroom."
     ]
   },
   "diagnostics": [
     {
       "task": "tooling-preflight",
       "observations": [
-        "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`."
+        "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`.",
+        "Record host memory/NUMA limits, KFD userptr/eviction and resource limits, driver/runtime state, per-process failure logs and working control."
       ],
-      "discriminate": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results."
+      "discriminate": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results. Match event timing and actual allocation or runtime behavior before attributing a stall to GPU execution or a serving patch."
     },
     {
       "task": "trace-analysis",
       "observations": [
-        "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`."
+        "Reserved +8-12 GiB in ~20 s while allocated was flat; 0 MB free at `ncclDevKernel_Generic_1`.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results."
+      "discriminate": "Log allocated/reserved memory through startup and full-load decode, confirm no OOM and compare usable KV capacity plus final serving results. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     }
   ],
   "tags": [
@@ -47,6 +73,7 @@
     "attention:swa",
     "bottleneck:capacity",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "model:deepseek-v4-1-flash",
@@ -60,6 +87,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-D11",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-allocator-cushion-k23",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -67,20 +99,24 @@
       "id": "pr21-D11",
       "score": 2,
       "description": "The single-block 6 GiB runtime cushion increased usable KV by 9.2% and completed the observed allocation without OOM. A later upstream configuration also completed a 55-minute run without OOM. Scope: allocation and stability.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-D11",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-allocator-cushion-k23",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:capacity",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

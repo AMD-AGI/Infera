@@ -1,0 +1,26 @@
+{
+  "run_ids": [
+    "diag-2p1d-asis",
+    "diag-2p1d-n0",
+    "diag-1p1d-asis",
+    "diag-1p1d-n0"
+  ],
+  "result": "On the historical SGLang experiment, 2P1D original startup exited with 618 notification-QP initialization errors, 626 ERR_MEMORY and 606 QP transition failures on decode; the same pair with MC_RDMA_NOTIFY_ENABLED=0 reported zero for all three and healthy startup. 1P1D original was also unable to register the worker, at 968/976/956, and the notify-disabled arm was healthy on its observed pair.",
+  "context": "SGLang historical snapshot 11-21 with Mooncake 748af1a5-based changes. This is the SGLang counterpart of mixed-era PR23-KV49; vLLM evidence is separately audited by peer agent.",
+  "comparator": "2P1D same-node-pair startup diagnostic, same recipe except notification QP enablement. 1P1D corroboration used a different node pair and is not an isolated paired comparison.",
+  "quality_evidence": "The persisted points.jsonl records success/failure, per-role errors and Found 8 HCAs. Source code path confirms SGLang PD notifications through ZMQ. Claim is startup/transport functionality, not throughput or a general recommendation for consumers of Mooncake notification APIs.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121.zh-CN.md",
+      "lines": "L92-L103"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

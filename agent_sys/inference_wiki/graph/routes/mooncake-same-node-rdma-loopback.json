@@ -1,0 +1,126 @@
+{
+  "id": "mooncake-same-node-rdma-loopback",
+  "cause": {
+    "id": "topology-transfer-cost",
+    "title": "Placement-induced transport or communication overhead",
+    "description": "The selected same-node KV transport path incurs higher exposed transfer or synchronization overhead than the supported RDMA loopback path in the observed layout.",
+    "signals": [
+      "Same-node live transfer significantly slower than expected idle HIP benchmark",
+      "D KV wait and P beat worsen while two-node configuration works",
+      "No RDMA traffic despite intended flag; active engine may ignore wrong variable"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use the qualified same-node RDMA transport path",
+    "action": "When actual same-node HIP copy is the loaded transfer bottleneck, compare the engine/version-correct flag selecting RDMA loopback on the destination NIC; verify support before scoring.",
+    "parameters": {
+      "qualified_settings": [
+        "When actual same-node HIP copy is the loaded transfer bottleneck, compare the engine/version-correct flag selecting RDMA loopback on the destination NIC; verify support before scoring."
+      ],
+      "qualified_experience_ids": [
+        "pr23-KV33"
+      ]
+    },
+    "mechanism": "Loaded HIP transport contention slows service/transfer and holds decode KV. An alternative supported same-node RDMA path reduces transfer residence on the measured stack.",
+    "verification": "Prove transport effective with provider and rail counters, run native quality gate, equal-duration same-node baseline/candidate, compare transfer, alloc wait, P/D throughput and actual score.",
+    "pitfalls": [
+      "Use real backend/traffic verification: MC_DISABLE_HIP_TRANSPORT is inert in this SGLang Mooncake image but valid in certain vLLM/ATOM images. Same-node RDMA must target supported NIC loopback. HIP can be much faster when idle; live contention determines choice. Distinguish short screen and full scores, preserve separate quality evidence."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Same-node live transfer significantly slower than expected idle HIP benchmark",
+        "D KV wait and P beat worsen while two-node configuration works",
+        "No RDMA traffic despite intended flag; active engine may ignore wrong variable",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:kv"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-mooncake-same-node-rdma-loopback",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-mooncake-same-node-rdma-loopback/README.md",
+      "locator": "pr23-KV33",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV33",
+      "score": 2,
+      "description": "Loaded single-node HIP KV transfer yielded C104 40,807 tok/s/GPU, P full-chunk beat 572 ms, KV transfer 3.14s at0.99 GB/s, D alloc 6.93s. Setting the actually supported MC_DISABLE_HIP=1 made RDMA same-NIC loopback active. Preliminary 1500s observation had beat322ms, transfer1.86s/1.52GB/s, alloc2.75s. Final 3600s gated run 53,209 tok/s/GPU, versus two-node53,666; second no-HIP node53,057. Independent actual gate 0.970, real accept3.62, lm-eval strict0.9682/flexible0.9689. Idle microbench HIP 62.7 GB/s, RDMA30–34 GB/s, so live workload evidence drives choice.",
+      "context": "November 5 SGLang GLM-5.2 v0.5.22, single-node MI355X 4P4D GPUs0–3→4–7, C104 K3 SIM2.99 for measured score with independent true gates. Affected Mooncake faae8dd4 transfer route.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-mooncake-same-node-rdma-loopback",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kv-transfer",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:kv"
+      ],
+      "handoff": "llying-glm52-mooncake-same-node-rdma-loopback"
+    }
+  ]
+}

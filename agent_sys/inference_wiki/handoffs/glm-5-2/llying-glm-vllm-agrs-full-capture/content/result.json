@@ -1,0 +1,32 @@
+{
+  "run_ids": [
+    "A2-r6-agrs5",
+    "A2-r8-final",
+    "A2-r8-stock"
+  ],
+  "result": "r6 active AITER custom AG/RS measured 51.49 ms vs historical 52.9 ms step (-2.7%), comm6.10 vs7.8–10.2 ms/step. r8 v3 Gluon + AITER AG/RS vs stock 49.77 vs53.12 ms (C104, −6.3%), 41.29 vs43.62 (C64), 34.45 vs36.38 (C32); combined result, not single-change gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X DP4 MTP3 synthetic 64k/4k aggregate decode windows; U13 pre-main patch. Nov18 tests on opposite GPU halves.",
+  "comparator": "r6 proves actual active path with observed earlier controls; r8 simultaneous recommended combined config versus stock, three load points. No attribution to batch-gather optimization (earlier r7 packing itself gave no gain).",
+  "quality_evidence": "r6 196/200 (agrs5), 197/200 v3 comparison; r8 196/200 vs195/200, needle and filler32/32 for recommended. `agrs5-aiter-log.txt` confirms AITER, trace-cat confirms collective kernels.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-decode-trackA-20261118/README.zh-CN.md",
+      "lines": "115-168"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "151-162"
+    }
+  ],
+  "missing": [
+    "Raw trace/candidate source images outside packup; actual comparison, launch scripts, patch and gate/step outputs present."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

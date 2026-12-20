@@ -22,7 +22,8 @@
     "verification": "Verify weight/output packing, actual kernel symbol and numerical equivalence, compare graph step then serving.",
     "pitfalls": [
       "Microbenchmark and unit tests only; no serving score.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Verify weight concatenation/slice ordering, quant scales, real shapes, and live dispatch. No end-to-end measured gain in the qualifying record."
     ]
   },
   "diagnostics": [
@@ -36,9 +37,26 @@
     {
       "task": "kernel_profiling",
       "observations": [
-        "Identify adjacent same-input projection GEMMs and actual M64/88/96 shape frequency."
+        "Identify adjacent same-input projection GEMMs and actual M64/88/96 shape frequency.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Compare actual old/new projection dispatch, matched numerical outputs and whole graph step; the microbench saving is not a measured serving gain."
+      "discriminate": "Compare actual old/new projection dispatch, matched numerical outputs and whole graph step; the microbench saving is not a measured serving gain. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -46,12 +64,15 @@
     "attention:mla",
     "bottleneck:kernel",
     "engine:sglang",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:gemm",
+    "main-kernel:indexer",
     "method:gemm-tune",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "workload:agentic"
@@ -61,6 +82,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC49",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-merge-same-input-projection-gemms",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -68,20 +94,25 @@
       "id": "pr23-DC49",
       "score": 1,
       "description": "The tested same-input GEMM fusion saved 7.7/8.4/10.5 μs at M64/88/96 and passed 62/62 unit tests. Scope: measured kernel timing.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "November 11 GLM SGLang v0.5.22 target indexer projections, M=64/88/96, N=2784 K=6144 narrow merged projection and N=20480 K=2048 second merge. Scope limited to operator.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC49",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-merge-same-input-projection-gemms",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:sglang",
+        "evidence:handoff-missing",
         "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:gemm",
+        "main-kernel:indexer",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
         "stage:d",
         "workload:agentic"

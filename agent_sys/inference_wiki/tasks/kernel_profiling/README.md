@@ -31,6 +31,43 @@ source branches or fixtures whose public availability varies. Use their
 recorded dependencies and limits when deciding whether to reproduce or
 port the method.
 
+### Timeline attribution at the actual operating point
+
+1. Select a live steady workload interval from the benchmark's actual
+   phase transitions, request distribution and server log. Record graph
+   bucket, stage, rank, running request count and MTP execution rows.
+   Check that the profile did not start during cache warmup or a small-batch
+   ramp, and that export/stop time is outside the measured model step.
+2. Recover step boundaries using the pinned runtime's graph or forward
+   markers and matching step logs. Verify complete steps, expected operator
+   inventory and timing against a profiler-off neighboring window. Record
+   missing launches, graph-packet capture and timing perturbations. A logical
+   torch stream can correspond to a HIP hardware queue whose assignment may
+   change across decode, prefill or profiling.
+3. Prepare a trace-analysis config with `scope`, `timestamp_unit`, one
+   `device_pids` value, actual `device_categories`, `stream_field`, verified
+   `main_streams`, ordered kernel-name regex `rules` (category, pattern,
+   communication boolean), and explicit `windows` (ID, start, end).
+   Run the portable interval analyzer on a Chrome trace JSON or gzip export.
+
+   ```bash
+   python3 -I "$wiki/utils/profile_spans.py" "$TRACE_FILE" \
+       --config "$RUN_DIR/profile-window.json" --json "$RUN_DIR/profile-observations.json"
+   ```
+
+   Retain summed durations, per-category unions, device union-idle,
+   communication-only elapsed time, unknown streams and exclusive attribution.
+   Check that exclusive time and idle close to the declared window. The
+   main-stream attribution and exposed-only spans are measurements of the
+   selected trace, with dependency and overlap interpretation recorded
+   separately. Verify the actual hardware queue/stream topology if the
+   experiment is intended to change communication overlap.
+4. Extract the measured operation worksets, including live shapes, bytes,
+   precision, padded token rows and dispatch. Measure applicable compute or
+   link bandwidth using the actual shapes or message sizes. Preserve the
+   observed wall time and bandwidth floor, so that the Workflow can estimate
+   the feasible improvement and select an appropriately scoped follow-up.
+
 ## Outputs and validation
 
 The native leaf produces kernel profile and decode sweep (`kernel_profile / decode_bench_sweep`). The original validator and its graph permissions govern what is accepted. A seal verifies that output contract. Live GPU or serving claims require the checks and measured comparisons defined in the leaf. Preserve a
@@ -70,6 +107,17 @@ Use matched-control and graph-on/graph-off scope for causal claims.
 - [Muse static EP4 expert permutation reduces measured peer wait](../../handoffs/muse-spark-open/muse-ep4-expert-placement/README.md)
 - [Muse TP4/EP4 C40 decode step diagnostic](../../handoffs/muse-spark-open/muse-tp4-decode-step-anatomy/README.md)
 - [Muse TP8 SDMA setting removes observed VERIFY slow mode](../../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash hip hardware queue probe](../../handoffs/deepseek-v4-1-flash/llying-dsv41-hip-hardware-queue-probe/README.md)
+- [DeepSeek-V4.1 Flash prefill critical path k92](../../handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-critical-path-k92/README.md)
+- [DeepSeek-V4.1 Flash rccl message shape microbench](../../handoffs/deepseek-v4-1-flash/llying-dsv41-rccl-message-shape-microbench/README.md)
+- [GLM-5.2 SGLang-main actual gpu span analysis](../../handoffs/glm-5-2/llying-glm-sglmain-actual-gpu-span-analysis/README.md)
+- [GLM-5.2 hicache writeback quota](../../handoffs/glm-5-2/llying-glm52-hicache-writeback-quota/README.md)
+- [GLM-5.2 indexer k3 dispatch grouping](../../handoffs/glm-5-2/llying-glm52-indexer-k3-dispatch-grouping/README.md)
+- [GLM-5.2 kernel cost roofline review](../../handoffs/glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md)
+- [GLM-5.2 prefill writeback fence diagnosis](../../handoffs/glm-5-2/llying-glm52-prefill-writeback-fence-diagnosis/README.md)
 
 ## Similar tasks
 

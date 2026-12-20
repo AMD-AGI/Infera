@@ -56,6 +56,13 @@ error fields and perform the equivalent measurement on verified columns.
    TTFT, E2E duration, missing records, and time-weighted in-flight and
    decode occupancy. Compare the export to the official score and request
    accounting. Obtain TPOT and goodput from the matching benchmark results.
+   Set `--gpus` to compute observed end-cohort token rates by actual GPU
+   count. Use separate scoring and server-metric durations when the benchmark
+   includes grace/drain time. Replay the original success classification,
+   recorded token totals and official score denominator before claiming an
+   exact AgentX score. Compare short screens and formal runs using a common
+   steady window and matched ISL/OSL mix, with the boundaries fixed before
+   examining a candidate.
 3. **Join the engine observations.** Align client window and server clocks
    or match requests across processes. Use [per-rank queue and residence
    analysis](../queue-residence/README.md) if timestamped queue scrapes or
@@ -84,6 +91,40 @@ error fields and perform the equivalent measurement on verified columns.
    or [kernel profiling](../kernel_profiling/README.md) for operator claims.
    Collect further diagnostic measurements when trace data cannot
    distinguish the candidate explanations.
+
+### Per-step cadence and load matching
+
+On the applicable vLLM v1 GPU Model Runner V2 source, the historical
+[`vpd_steplog.py` recorder](../../handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/content/items/instrumentation/vpd_steplog.py)
+is a non-invasive import hook. Review its pinned module and method names
+against the installed engine. In the experiment container, place the
+reviewed Python module and its `.pth` import hook in the worker Python
+environment, set `VPD_STEPLOG_DIR` to the allocated output directory, and
+verify an actual `#S` header and rank records from each worker. Use the
+source recorder's step begin/finish and memory records when diagnosing a
+stall. Profile the overhead of the instrumentation against the control.
+
+Analyze the recorded scored window with explicit UTC epoch bounds.
+
+```bash
+python3 -I "$wiki/utils/step_log_analysis.py" "$RUN_DIR"/steplog-d/steps-r*.csv.gz \
+    --role d --start "$START_EPOCH" --end "$END_EPOCH" --rank 0 --rank 1 \
+    --bin-width 25 --json "$RUN_DIR/decode-step-observations.json"
+python3 -I "$wiki/utils/step_log_analysis.py" "$RUN_DIR"/steplog-p/steps-r*.csv.gz \
+    --role p --start "$START_EPOCH" --end "$END_EPOCH" --rank 0 --rank 1 \
+    --min-prefill-tokens "$FULL_PREFILL_TOKENS" --json "$RUN_DIR/prefill-step-observations.json"
+```
+
+The recorded `dt_ms` measures the interval between host calls and `cpu_ms`
+measures time inside `execute_model`. Retain both, the real/dummy and
+new-request classes, actual graph mode, descriptor rows, rank-local
+scheduled tokens and pre-step computed context. Fit pure decode cadence
+against running requests and context, and full P steps against context.
+Keep the sample counts, fit residuals, R² and rank distributions. Compare
+equal request/context bins between arms and examine graph-bucket jumps.
+For SGLang, recover the same quantities from the actual scheduler logs,
+joining P/D or busiest-rank records on their verified time grid. A
+rank-local fit and a synchronized busiest-rank fit have different scopes.
 
 ## Outputs and validation
 
@@ -123,6 +164,21 @@ evidence constrain what can be concluded.
 - [Muse TP4/EP4 C40 decode step diagnostic](../../handoffs/muse-spark-open/muse-tp4-decode-step-anatomy/README.md)
 - [Muse TP4 C56 static EP4 matched comparison](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md)
 - [Muse exact host cache LRU index removes compaction cost](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash engram vmm stall repro](../../handoffs/deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md)
+- [DeepSeek-V4.1 Flash vLLM K39 score, queue and step replay](../../handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md)
+- [DeepSeek-V4.1 Flash original pd queue sweep](../../handoffs/deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md)
+- [GLM-5.2 vLLM kfd eviction event diagnosis](../../handoffs/glm-5-2/llying-glm-vllm-kfd-eviction-event-diagnosis/README.md)
+- [GLM-5.2 vLLM rank queue little law](../../handoffs/glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md)
+- [GLM-5.2 vLLM router tokenization rca](../../handoffs/glm-5-2/llying-glm-vllm-router-tokenization-rca/README.md)
+- [GLM-5.2 vLLM step fit and rank balance](../../handoffs/glm-5-2/llying-glm-vllm-step-fit-and-rank-balance/README.md)
+- [GLM-5.2 decode rank step fit](../../handoffs/glm-5-2/llying-glm52-decode-rank-step-fit/README.md)
+- [GLM-5.2 hca rail conservation rca](../../handoffs/glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md)
+- [GLM-5.2 pd residence c80 c112 closure](../../handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md)
+- [GLM-5.2 router decode token demand](../../handoffs/glm-5-2/llying-glm52-router-decode-token-demand/README.md)
+- [GLM-5.2 tokenizer process saturation diagnosis](../../handoffs/glm-5-2/llying-glm52-tokenizer-process-saturation-diagnosis/README.md)
 
 ## Similar tasks
 

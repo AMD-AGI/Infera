@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "a32-A",
+    "a35-B",
+    "a37-A1",
+    "a37-C1"
+  ],
+  "result": "Target-only MXFP4 indexer K-cache reduced storage from 132 to 68 bytes/token and measured usable KV capacity increased approximately 2.9%. Independent a37 A/C gates preserved the documented tested target/draft scope. The measured single-run score difference remains uncertain; scope: verified capacity and tested precision boundary.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4, target DSA indexer K-cache MXFP4, MTP draft cache FP8; a25 base, Nov25. Operator/capacity and validated 86k-context scope only; independent extreme-context correctness not established.",
+  "comparator": "Same source a35 on prior a32 control node, no stalls or send failures, different run time; base a37-A vs target-only MXFP4 C across independent quality gates. Later a37-C exact precision mapping and source fork#12 (#61985 target only).",
+  "quality_evidence": "Actual a37 A/C full GSM8K1273 vs1282/1319 (96.5% vs97.2%), needle32/32 both, long filler31/32 vs30/32, adjusted real AL3.414 vs3.406 (−0.2% within noise), zero garble. Source explicitly notes >86k independent precision risk; do not transfer SGLang FP4 synthetic-failing result to this vLLM route.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "131-147"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "35-52"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/ITEMS-STATUS.zh-CN.md",
+      "lines": "135,157"
+    }
+  ],
+  "missing": [
+    "No dedicated correctness tests above86k; source a35 serving measured long sessions but cannot prove extreme-context quality. Actual gate and capacity/config results retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

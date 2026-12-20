@@ -20,6 +20,12 @@ incumbent, qualified milestones and exploratory timing results distinct.
    python3 "$wiki/utils/route.py" diagnostics --tag stage:d
    ```
 
+   Reconcile score/actual workload windows, P/D stage means and matched
+   Little's-law occupancy. Inspect P GPU/host/recompute token source mix,
+   rank KV headroom, equal-load step fits, eligible graph mode, actual
+   device-union or host-gap spans and transport counters as relevant. Reuse
+   the portable tools linked from the canonical diagnostic Tasks.
+
 3. Identify one or more plausible causes, distinguish observations from
    hypotheses and check what evidence each needs. Retrieve solution
    candidates for each cause, applying only relevant context filters:
@@ -29,14 +35,20 @@ incumbent, qualified milestones and exploratory timing results distinct.
    python3 "$wiki/utils/route.py" show "$RELATIONSHIP_ID"
    ```
 
-   Inspect actual linked Tasks and prior positive, negative or inconclusive
-   experiences. Several causes may remain plausible and each may have
+   Inspect actual linked Tasks, qualified public experiences and applicable
+   controls and limitations. Consult authorized private evidence for other
+   historical outcomes. Several causes may remain plausible and each may have
    several solutions. Use cheap additional diagnosis where it can
    discriminate. Choose one or more candidate experiments by
    applicability, independent evidence and available cost. Reuse
    `rdma-mooncake`, `kernel_profiling`, `calibprof_server_profile`,
    `agentx_experiment_review` or another relevant diagnostic Task rather
    than redefining its output contract in this Workflow.
+   Estimate the candidate's exposed-time or capacity gain from measured
+   shapes, bytes, bandwidth ceilings and the current P/D service curves.
+   State a mechanism-level expectation and score/quality readout before
+   choosing the cheapest discrimination. Use a warmed same-node or bracketed
+   control for small gains and explicit intermediate arms for mixed changes.
 4. Apply the smallest discriminating change using the candidate Task or
    Workflow with its explicit inputs. Prove effective dispatch and
    preserve controls. For kernel hypotheses use reusable in-process,

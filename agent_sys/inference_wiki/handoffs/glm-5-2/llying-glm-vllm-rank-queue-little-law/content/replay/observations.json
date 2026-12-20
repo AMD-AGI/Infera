@@ -1,0 +1,915 @@
+{
+  "schema_version": 1,
+  "task": "queue-residence",
+  "boundary": {
+    "start_epoch_s": 0.0,
+    "end_epoch_s": 1190.0,
+    "clock": "UTC",
+    "engine": "vllm"
+  },
+  "sources": [
+    "content/replay/samples.tsv"
+  ],
+  "observations": [
+    {
+      "signal": "decode.external_prefix_cache_hits_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 368984666.0,
+      "per_second": 310071.14789915964,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.external_prefix_cache_queries_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 368984666.0,
+      "per_second": 310071.14789915964,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.generation_tokens_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3415912.0,
+      "per_second": 2870.5142857142855,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.mooncake_bytes_transferred_count.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.mooncake_bytes_transferred_sum.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.mooncake_xfer_time_seconds_count.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.mooncake_xfer_time_seconds_sum.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.num_preemptions_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 18.0,
+      "per_second": 0.015126050420168067,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.prefix_cache_hits_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.prefix_cache_queries_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.prompt_tokens_total.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 369045780.0,
+      "per_second": 310122.50420168065,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.request_prefill_time_seconds_count.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3627.0,
+      "per_second": 3.0478991596638654,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.request_prefill_time_seconds_sum.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 525.4432364975801,
+      "per_second": 0.4415489382332606,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.request_queue_time_seconds_count.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3627.0,
+      "per_second": 3.0478991596638654,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "decode.request_queue_time_seconds_sum.delta",
+      "role": "decode",
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 24705.041636887938,
+      "per_second": 20.760539190662133,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.external_prefix_cache_hits_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 301885440.0,
+      "per_second": 253685.243697479,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.external_prefix_cache_queries_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 324850626.0,
+      "per_second": 272983.7193277311,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.generation_tokens_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3688.0,
+      "per_second": 3.0991596638655463,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.mooncake_bytes_transferred_count.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 10958.0,
+      "per_second": 9.208403361344537,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.mooncake_bytes_transferred_sum.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 17872486730496.0,
+      "per_second": 15018896412.181513,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.mooncake_xfer_time_seconds_count.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 10958.0,
+      "per_second": 9.208403361344537,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.mooncake_xfer_time_seconds_sum.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 2168.9826329676434,
+      "per_second": 1.8226744814854146,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.num_preemptions_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 0.0,
+      "per_second": 0.0,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.prefix_cache_hits_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 48610304.0,
+      "per_second": 40848.994957983195,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.prefix_cache_queries_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 373460930.0,
+      "per_second": 313832.71428571426,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.prompt_tokens_total.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 372882737.0,
+      "per_second": 313346.83781512605,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.request_prefill_time_seconds_count.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3688.0,
+      "per_second": 3.0991596638655463,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.request_prefill_time_seconds_sum.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3718.153656768147,
+      "per_second": 3.1244988712337367,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.request_queue_time_seconds_count.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 3688.0,
+      "per_second": 3.0991596638655463,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.request_queue_time_seconds_sum.delta",
+      "role": "prefill",
+      "expected_ranks": [
+        "0"
+      ],
+      "complete_samples": 120,
+      "counter_reset": false,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "delta": 17519.942793203052,
+      "per_second": 14.72264100269164,
+      "method": "first/last complete rank counter samples; reject observed resets"
+    },
+    {
+      "signal": "prefill.queue_histogram_mean",
+      "unit": "s",
+      "count": 3688.0,
+      "mean": 4.750526787744862,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "method": "matched count/sum counter deltas"
+    },
+    {
+      "signal": "decode.queue_histogram_mean",
+      "unit": "s",
+      "count": 3627.0,
+      "mean": 6.8114258717639755,
+      "span_seconds": 1190.0,
+      "start_epoch_s": 0.0,
+      "end_epoch_s": 1190.0,
+      "method": "matched count/sum counter deltas"
+    },
+    {
+      "signal": "prefill.num_requests_waiting",
+      "role": "prefill",
+      "ranks": [
+        "0"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 14.25,
+      "max_occupancy_requests": 92.0,
+      "fraction_nonempty": 0.825,
+      "residence_seconds": 4.598020607375271,
+      "crossing_rate_per_second": 3.0991596638655463,
+      "rank_mean_occupancy_requests": {
+        "0": 14.25
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.825
+      },
+      "mean_snapshot_rank_cv": 0.0
+    },
+    {
+      "signal": "prefill.num_requests_running",
+      "role": "prefill",
+      "ranks": [
+        "0"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 2.425,
+      "max_occupancy_requests": 15.0,
+      "fraction_nonempty": 0.7833333333333333,
+      "residence_seconds": 0.7824599896747547,
+      "crossing_rate_per_second": 3.0992,
+      "rank_mean_occupancy_requests": {
+        "0": 2.425
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.7833333333333333
+      },
+      "mean_snapshot_rank_cv": 0.0
+    },
+    {
+      "signal": "decode.num_requests_waiting",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 22.008333333333333,
+      "max_occupancy_requests": 50.0,
+      "fraction_nonempty": 0.925,
+      "residence_seconds": 7.220820696627149,
+      "crossing_rate_per_second": 3.0478991596638654,
+      "rank_mean_occupancy_requests": {
+        "0": 3.925,
+        "1": 8.4,
+        "2": 7.275,
+        "3": 2.408333333333333
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.625,
+        "1": 0.6833333333333333,
+        "2": 0.6916666666666667,
+        "3": 0.575
+      },
+      "mean_snapshot_rank_cv": 1.0267521434024343
+    },
+    {
+      "signal": "decode.num_requests_running",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 66.51666666666667,
+      "max_occupancy_requests": 87.0,
+      "fraction_nonempty": 1.0,
+      "residence_seconds": 21.462527964205815,
+      "crossing_rate_per_second": 3.0992,
+      "rank_mean_occupancy_requests": {
+        "0": 17.975,
+        "1": 16.608333333333334,
+        "2": 15.133333333333333,
+        "3": 16.8
+      },
+      "rank_fraction_nonempty": {
+        "0": 1.0,
+        "1": 1.0,
+        "2": 1.0,
+        "3": 1.0
+      },
+      "mean_snapshot_rank_cv": 0.20169627502871443
+    },
+    {
+      "signal": "prefill.num_requests_waiting_by_reason[reason=\"capacity\"]",
+      "role": "prefill",
+      "ranks": [
+        "0"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 10.866666666666667,
+      "max_occupancy_requests": 92.0,
+      "fraction_nonempty": 0.6333333333333333,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 10.866666666666667
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.6333333333333333
+      },
+      "mean_snapshot_rank_cv": 0.0
+    },
+    {
+      "signal": "prefill.num_requests_waiting_by_reason[reason=\"deferred\"]",
+      "role": "prefill",
+      "ranks": [
+        "0"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 3.3833333333333333,
+      "max_occupancy_requests": 19.0,
+      "fraction_nonempty": 0.6333333333333333,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 3.3833333333333333
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.6333333333333333
+      },
+      "mean_snapshot_rank_cv": 0.0
+    },
+    {
+      "signal": "decode.num_requests_waiting_by_reason[reason=\"capacity\"]",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 19.941666666666666,
+      "max_occupancy_requests": 49.0,
+      "fraction_nonempty": 0.85,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 3.5166666666666666,
+        "1": 7.983333333333333,
+        "2": 6.65,
+        "3": 1.7916666666666667
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.44166666666666665,
+        "1": 0.525,
+        "2": 0.5333333333333333,
+        "3": 0.3
+      },
+      "mean_snapshot_rank_cv": 1.0584622094327842
+    },
+    {
+      "signal": "decode.num_requests_waiting_by_reason[reason=\"deferred\"]",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 2.066666666666667,
+      "max_occupancy_requests": 11.0,
+      "fraction_nonempty": 0.5833333333333334,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 0.4083333333333333,
+        "1": 0.4166666666666667,
+        "2": 0.625,
+        "3": 0.6166666666666667
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.23333333333333334,
+        "1": 0.20833333333333334,
+        "2": 0.26666666666666666,
+        "3": 0.3333333333333333
+      },
+      "mean_snapshot_rank_cv": 0.7498507701419327
+    },
+    {
+      "signal": "decode.num_requests_kv_fetch_by_stage[stage=\"waiting_to_start\"]",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 19.9,
+      "max_occupancy_requests": 49.0,
+      "fraction_nonempty": 0.85,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 3.4916666666666667,
+        "1": 7.975,
+        "2": 6.641666666666667,
+        "3": 1.7916666666666667
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.44166666666666665,
+        "1": 0.525,
+        "2": 0.5333333333333333,
+        "3": 0.3
+      },
+      "mean_snapshot_rank_cv": 1.058826522474154
+    },
+    {
+      "signal": "decode.num_requests_kv_fetch_by_stage[stage=\"in_progress\"]",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 1.825,
+      "max_occupancy_requests": 10.0,
+      "fraction_nonempty": 0.5416666666666666,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 0.3416666666666667,
+        "1": 0.30833333333333335,
+        "2": 0.6,
+        "3": 0.575
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.19166666666666668,
+        "1": 0.18333333333333332,
+        "2": 0.24166666666666667,
+        "3": 0.3
+      },
+      "mean_snapshot_rank_cv": 0.7247281274145182
+    },
+    {
+      "signal": "decode.num_requests_kv_fetch_by_stage[stage=\"completed_waiting\"]",
+      "role": "decode",
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "complete_scrapes": 120,
+      "total_scrapes": 120,
+      "mean_occupancy_requests": 0.24166666666666667,
+      "max_occupancy_requests": 9.0,
+      "fraction_nonempty": 0.125,
+      "residence_seconds": null,
+      "crossing_rate_per_second": null,
+      "rank_mean_occupancy_requests": {
+        "0": 0.06666666666666667,
+        "1": 0.10833333333333334,
+        "2": 0.025,
+        "3": 0.041666666666666664
+      },
+      "rank_fraction_nonempty": {
+        "0": 0.06666666666666667,
+        "1": 0.041666666666666664,
+        "2": 0.025,
+        "3": 0.03333333333333333
+      },
+      "mean_snapshot_rank_cv": 0.1860042339640731
+    },
+    {
+      "signal": "prefill.kv_cache_usage_perc",
+      "role": "prefill",
+      "rank_values": {
+        "0": {
+          "mean": 0.7372146513957557,
+          "max": 0.997257883584694,
+          "samples": 120
+        }
+      },
+      "unit": "ratio",
+      "complete_rank_snapshots": 120,
+      "expected_ranks": [
+        "0"
+      ],
+      "mean_snapshot_rank_cv": 0.0
+    },
+    {
+      "signal": "decode.kv_cache_usage_perc",
+      "role": "decode",
+      "rank_values": {
+        "0": {
+          "mean": 0.8084426856643786,
+          "max": 0.9997184989497846,
+          "samples": 120
+        },
+        "1": {
+          "mean": 0.8215611759525924,
+          "max": 0.9994803057534484,
+          "samples": 120
+        },
+        "2": {
+          "mean": 0.7951641367662026,
+          "max": 0.9999133842922414,
+          "samples": 120
+        },
+        "3": {
+          "mean": 0.771882556318255,
+          "max": 0.997769645525216,
+          "samples": 120
+        }
+      },
+      "unit": "ratio",
+      "complete_rank_snapshots": 120,
+      "expected_ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "mean_snapshot_rank_cv": 0.1471723912243726
+    },
+    {
+      "signal": "prefill.kv_offload_cpu_cache_usage_perc",
+      "role": "prefill",
+      "rank_values": {
+        "0": {
+          "mean": 0.011141618398868767,
+          "max": 0.096727647250775,
+          "samples": 120
+        }
+      },
+      "unit": "ratio",
+      "complete_rank_snapshots": 120,
+      "expected_ranks": [
+        "0"
+      ],
+      "mean_snapshot_rank_cv": 0.0
+    }
+  ],
+  "coverage": {
+    "unknown_rank_rows": {},
+    "missing_roles": [],
+    "scrapes": {
+      "decode": {
+        "count": 120,
+        "interval_seconds_min": 10.0,
+        "interval_seconds_max": 10.0
+      },
+      "prefill": {
+        "count": 120,
+        "interval_seconds_min": 10.0,
+        "interval_seconds_max": 10.0
+      }
+    }
+  },
+  "limitations": [
+    "Residence assumes the declared stable crossing rate and matching queue population.",
+    "Means use complete regular scrapes; examine sample cadence and missing-rank coverage.",
+    "Queue states may overlap across roles; corroborate with resource measurements.",
+    "For vLLM the matched histogram crossing rate is used when available, independently declared rates override it, and nested states require their own rates. Counter resets and first/last scrape spans remain explicit."
+  ]
+}

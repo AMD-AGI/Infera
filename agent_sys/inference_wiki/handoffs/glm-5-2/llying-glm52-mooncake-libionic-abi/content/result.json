@@ -1,0 +1,34 @@
+{
+  "run_ids": [
+    "11-16 Mooncake TCP/RDMA loopback",
+    "pd-repro-crusoe-20261116"
+  ],
+  "result": "A Mooncake transport sweep initially touched TCP, not RDMA: the mounted host ionic provider required GLIBC_2.38 while the container had 2.35 and HCA discovery returned zero. Using the image-compatible provider restored HCA discovery and ~29 GB/s same-node RDMA writes on the measured GEM target, versus TCP host-to-GEM large-transfer 2.9–3.8 GB/s. A separate cluster had the reverse ABI mismatch.",
+  "context": "November 16 GLM-5.2 SGLang MI355X reproduction, stock image and GEM-backed allocation. Specific loopback microbench and active transport validation.",
+  "comparator": "Same source/dest NIC and GEM target with host-injected provider failing dlopen versus compatible image provider; compare provider discovery, active transport and measured loopback bandwidth.",
+  "quality_evidence": "Surviving output includes ibverbs/glibc diagnosis, explicit Found 1 HCAs under RDMA, TCP and RDMA transfer data, and deployment patch. Claims limited to transport visibility and functional bandwidth, not isolated serving gain.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/README.zh-CN.md",
+      "lines": "L110-L120"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/results/mooncake-loopback-TCP-node-001.txt",
+      "lines": "L19-L29"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/hicache-min-evict-ab-20261111/README.zh-CN.md",
+      "lines": "L126-L130"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

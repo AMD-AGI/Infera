@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "task": "queue-residence",
+  "boundary": {
+    "mode": "retained-summary-replay"
+  },
+  "sources": [
+    "content/replay/joined-residence.json"
+  ],
+  "observations": [
+    {
+      "signal": "joined_stage.residence_closure",
+      "concurrency": 80,
+      "stage": "prefill/queue_ms",
+      "gauge": "sglang:num_queue_reqs",
+      "unit": "requests",
+      "request_count": 9651,
+      "crossing_rate_per_second": 2.680833333333333,
+      "mean_stage_seconds": 5.575699150718037,
+      "expected_occupancy": 14.94752013988327,
+      "sampled_occupancy": 14.965807174887892,
+      "residual_requests": 0.018287035004622254,
+      "estimated_residence_seconds": 5.5825205501602335,
+      "rank_samples": [
+        {
+          "rank": 0,
+          "samples": 1784,
+          "mean": 1.4411434977578474
+        },
+        {
+          "rank": 1,
+          "samples": 1784,
+          "mean": 2.0106502242152464
+        },
+        {
+          "rank": 2,
+          "samples": 1784,
+          "mean": 1.4708520179372198
+        },
+        {
+          "rank": 3,
+          "samples": 1784,
+          "mean": 1.8604260089686098
+        },
+        {
+          "rank": 4,
+          "samples": 1784,
+          "mean": 2.036995515695067
+        },
+        {
+          "rank": 5,
+          "samples": 1784,
+          "mean": 2.3312780269058297
+        },
+        {
+          "rank": 6,
+          "samples": 1784,
+          "mean": 2.6221973094170403
+        },
+        {
+          "rank": 7,
+          "samples": 1784,
+          "mean": 1.1922645739910314
+        }
+      ],
+      "coverage": {
+        "client_records": 9651,
+        "joined_prefill": 9651,
+        "joined_decode": 9651,
+        "paired": 9651,
+        "sent_by_runner": 9662,
+        "unexported_requests": 11,
+        "paired_fraction_of_sent": 0.998861519354171
+      }
+    },
+    {
+      "signal": "joined_stage.residence_closure",
+      "concurrency": 80,
+      "stage": "decode/generation_ms",
+      "gauge": "sglang:num_running_reqs",
+      "unit": "requests",
+      "request_count": 9651,
+      "crossing_rate_per_second": 2.680833333333333,
+      "mean_stage_seconds": 13.132525713898968,
+      "expected_occupancy": 35.20611268467748,
+      "sampled_occupancy": 35.41998877035373,
+      "residual_requests": 0.2138760856762545,
+      "estimated_residence_seconds": 13.212305416358248,
+      "rank_samples": [
+        {
+          "rank": 0,
+          "samples": 1781,
+          "mean": 4.181358787198203
+        },
+        {
+          "rank": 1,
+          "samples": 1781,
+          "mean": 4.242560359348681
+        },
+        {
+          "rank": 2,
+          "samples": 1781,
+          "mean": 4.345873104997192
+        },
+        {
+          "rank": 3,
+          "samples": 1781,
+          "mean": 4.468276249298147
+        },
+        {
+          "rank": 4,
+          "samples": 1781,
+          "mean": 4.170690623245368
+        },
+        {
+          "rank": 5,
+          "samples": 1781,
+          "mean": 4.645143177989893
+        },
+        {
+          "rank": 6,
+          "samples": 1781,
+          "mean": 4.6923076923076925
+        },
+        {
+          "rank": 7,
+          "samples": 1781,
+          "mean": 4.673778775968557
+        }
+      ],
+      "coverage": {
+        "client_records": 9651,
+        "joined_prefill": 9651,
+        "joined_decode": 9651,
+        "paired": 9651,
+        "sent_by_runner": 9662,
+        "unexported_requests": 11,
+        "paired_fraction_of_sent": 0.998861519354171
+      }
+    },
+    {
+      "signal": "joined_stage.residence_closure",
+      "concurrency": 112,
+      "stage": "prefill/queue_ms",
+      "gauge": "sglang:num_queue_reqs",
+      "unit": "requests",
+      "request_count": 9321,
+      "crossing_rate_per_second": 2.589166666666667,
+      "mean_stage_seconds": 22.409098515227814,
+      "expected_occupancy": 58.020890905677355,
+      "sampled_occupancy": 58.43252399774139,
+      "residual_requests": 0.41163309206403653,
+      "estimated_residence_seconds": 22.568081363788114,
+      "rank_samples": [
+        {
+          "rank": 0,
+          "samples": 1771,
+          "mean": 5.525127046866177
+        },
+        {
+          "rank": 1,
+          "samples": 1771,
+          "mean": 6.92377188029362
+        },
+        {
+          "rank": 2,
+          "samples": 1771,
+          "mean": 4.965556182947488
+        },
+        {
+          "rank": 3,
+          "samples": 1771,
+          "mean": 7.9520045172219085
+        },
+        {
+          "rank": 4,
+          "samples": 1771,
+          "mean": 7.269339356295878
+        },
+        {
+          "rank": 5,
+          "samples": 1771,
+          "mean": 6.042348955392433
+        },
+        {
+          "rank": 6,
+          "samples": 1771,
+          "mean": 9.514398644833427
+        },
+        {
+          "rank": 7,
+          "samples": 1771,
+          "mean": 10.239977413890458
+        }
+      ],
+      "coverage": {
+        "client_records": 9321,
+        "joined_prefill": 9321,
+        "joined_decode": 9321,
+        "paired": 9321,
+        "sent_by_runner": 9354,
+        "unexported_requests": 33,
+        "paired_fraction_of_sent": 0.9964720974983964
+      }
+    },
+    {
+      "signal": "joined_stage.residence_closure",
+      "concurrency": 112,
+      "stage": "decode/generation_ms",
+      "gauge": "sglang:num_running_reqs",
+      "unit": "requests",
+      "request_count": 9321,
+      "crossing_rate_per_second": 2.589166666666667,
+      "mean_stage_seconds": 12.513202861517552,
+      "expected_occupancy": 32.3987677422792,
+      "sampled_occupancy": 32.615905245346866,
+      "residual_requests": 0.21713750306766855,
+      "estimated_residence_seconds": 12.597066718511824,
+      "rank_samples": [
+        {
+          "rank": 0,
+          "samples": 1773,
+          "mean": 4.025380710659898
+        },
+        {
+          "rank": 1,
+          "samples": 1773,
+          "mean": 3.9785673998871967
+        },
+        {
+          "rank": 2,
+          "samples": 1773,
+          "mean": 3.7918781725888326
+        },
+        {
+          "rank": 3,
+          "samples": 1773,
+          "mean": 4.287084038353074
+        },
+        {
+          "rank": 4,
+          "samples": 1773,
+          "mean": 4.349125775521714
+        },
+        {
+          "rank": 5,
+          "samples": 1773,
+          "mean": 4.556119571347998
+        },
+        {
+          "rank": 6,
+          "samples": 1773,
+          "mean": 3.835307388606881
+        },
+        {
+          "rank": 7,
+          "samples": 1773,
+          "mean": 3.792442188381275
+        }
+      ],
+      "coverage": {
+        "client_records": 9321,
+        "joined_prefill": 9321,
+        "joined_decode": 9321,
+        "paired": 9321,
+        "sent_by_runner": 9354,
+        "unexported_requests": 33,
+        "paired_fraction_of_sent": 0.9964720974983964
+      }
+    }
+  ],
+  "limitations": [
+    "Replays actual retained joined-cohort summaries and rank sample means. The original per-request trace and raw scrape population are necessary for an independent new join.",
+    "Each stage and gauge pair retains its own boundary; overlapping PD states cannot be added as disjoint residence intervals."
+  ]
+}

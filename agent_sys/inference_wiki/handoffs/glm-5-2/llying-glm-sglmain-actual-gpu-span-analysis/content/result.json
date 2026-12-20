@@ -1,0 +1,34 @@
+{
+  "run_ids": [
+    "B0bestix-prefill-20261205-PP0",
+    "R-decode-20261205-DP0"
+  ],
+  "result": "Actual prefill PP0 warmup contiguous burst:421.231 ms span, summed event durations468.370 ms, union420.901 ms; communication union152.727 ms, exclusive106.257 ms and overlap46.470 ms. Actual early decode R DP0 verify-marker interval16.821 ms, sum16.607 ms, union16.599 ms, 1728 events. Source correction D63 establishes capture phase; these projections validate measurement arithmetic and observed path, not steady-state bottlenecks.",
+  "context": "GLM-5.2 source SGLang-main December5 original raw Chrome traces, P PP0 and D DP0; early/warmup boundaries determined by source capture timing. Projected events include original relative timestamps/durations, stream/category and source event index.",
+  "comparator": "No end-to-end comparison. PP0 300us-gap contiguous burst index10; decode target verify marker indexes1→2. Exclusive category span computed via union(all)-union(other), not causal critical path.",
+  "quality_evidence": "Original trace source immutable Git blob and SHA256; all selected actual event intervals projected and arithmetic recomputed. Full trace completeness reports unmatched correlations (33/18503 P,42/8048 R), so do not assert complete trace; later D64 raw missing.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "79-84"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/scripts/trace_validate.py",
+      "lines": "1-46"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/scripts/step_breakdown.py",
+      "lines": "1-75"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

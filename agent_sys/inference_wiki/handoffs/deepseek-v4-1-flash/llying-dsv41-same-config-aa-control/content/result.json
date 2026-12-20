@@ -1,0 +1,26 @@
+{
+  "run_ids": [
+    "cr-UB1-020-aal-44d-r1b-1214T0819",
+    "cr-UB2-020-aal-44d-r2b-1214T0817"
+  ],
+  "result": "Identical configurations run simultaneously on two GPU pairs: UB1 prefill 76,420.7 vs79,713.8 total tok/s +4.3%, TTFT p50 1457.8vs1701.2ms; UB2 swapped pair74,816.9 vs77,283.7 +3.3%, TTFT p50 1244.8vs1538.7ms. All loads0 failures. Demonstrates same-config spread due to pair/start/order and co-tenant timing, motivating same-pair A/B/A. Do not assume any actual optimization.",
+  "context": "DSV4.1, DP2 TP1 each service on separate two-GPU pairs in single MI355X node, nightly44d, candidate-labelled side actually unchanged stock config, starts 90s later with different PIDs. Jobs UB1/UB2 swapped physical pair allocation; each is a diagnostic A/A.",
+  "comparator": "A/A two stock matched configurations and two swapped-order runs; estimate methodological noise and identify order-dependent bias.",
+  "quality_evidence": "Original raw result.txt records fail0 across prefill/decode/decode512 and GSM8K1319 results (.962/.960 and .956/.966), acceptance lengths; paired config.txt files and source report confirm same config. Not a serving optimization result.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "lines": "173-219"
+    }
+  ],
+  "missing": [
+    "Raw per-request and service logs from successful A/A not committed, but actual original system-produced paired result and config files survive."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

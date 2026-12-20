@@ -26,6 +26,9 @@ computation, KV transfer, frontend cost and unequal rank load.
   states and shared resources, and use the
   [trace analysis Task](../trace-analysis/README.md) for client observations.
   Interpret the engine-specific metrics on their own populations.
+- For vLLM, accept the original AIPerf server metric CSV export or timestamped
+  worker scrapes. Identify direct worker endpoints, DP `engine` labels, PP
+  scheduler groups and any router-proxied mirror series before aggregation.
 
 ## Procedure
 
@@ -52,6 +55,20 @@ updates and stale last-batch snapshots are handled. Deduplicate TP copies of
 the same population. Keep PP duplicate batch lines and independent worker
 groups distinguishable.
 
+For vLLM, confirm the corresponding scheduler states in the pinned engine.
+
+| Observed population | vLLM metric |
+| --- | --- |
+| Worker waiting or running | `num_requests_waiting`, `num_requests_running` |
+| Waiting subpopulations | `num_requests_waiting_by_reason` with `capacity` or `deferred` |
+| Decode remote KV arrival | `num_requests_kv_fetch_by_stage` with `waiting_to_start`, `in_progress`, `completed_waiting` |
+| Worker latency boundaries | `request_queue_time_seconds`, `request_prefill_time_seconds`, `request_decode_time_seconds`, `mooncake_xfer_time_seconds` histograms |
+| GPU/CPU tier usage and token sources | `kv_cache_usage_perc`, `kv_offload_cpu_cache_usage_perc`, `prompt_tokens_by_source` or applicable local/external prefix-cache counters |
+
+Record parent and nested gauges separately. A PP group's scheduler can
+represent one independent P population even when several GPUs execute it.
+Exclude mirrored worker metrics from the router endpoint.
+
 ### 2. Sample role state and rank distributions
 
 Run the portable sampler for the complete scored window. Verify the
@@ -69,6 +86,40 @@ Set `--rank-by ROLE=single` for a verified replicated aggregate,
 `ROLE=tp_rank` only with verified one-to-one independent populations.
 The sampler rejects ambiguous series and preserves nonfinite identities.
 Sample multiple independent worker endpoints separately when rank IDs repeat.
+
+For live vLLM scrapes, use `--engine vllm` and the verified `engine` rank
+label. The same sampler preserves reason and KV-fetch-stage labels.
+
+```bash
+python3 -I "$wiki/utils/metrics_sampler.py" "$RUN_DIR/vllm-metrics.tsv" \
+    "$SAMPLE_SECONDS" 10 "prefill=$PREFILL_METRICS" "decode=$DECODE_METRICS" \
+    --engine vllm --rank-by prefill=engine --rank-by decode=engine
+```
+
+Use `--rank-by prefill=single` only when the P endpoint is known to expose
+one shared scheduler population. Run `residence.py` with `--engine vllm`
+and explicit expected ranks. The tool replays complete first/last rank
+counter deltas and detects observed resets. It uses matching worker
+histogram count rates where available. Declare a separate `--rate` for
+nested states whose visit rate is known; otherwise retain occupancy.
+
+For an existing AIPerf aggregate export, prepare a JSON mapping with
+`boundary` (the actual run and measurement window) and `endpoints` (each
+exact endpoint string maps to `{ "role": "p"|"d"|"router", "ranks": [...] }`).
+Worker rank IDs are strings. Give the router one logical aggregate rank.
+
+```bash
+python3 -I "$wiki/utils/vllm_metrics.py" "$SERVER_METRICS_CSV" \
+    --mapping "$RUN_DIR/endpoint-map.json" --json "$RUN_DIR/vllm-observations.json"
+```
+
+The export has separate CSV headers for gauges, counters and histograms.
+Read count, sum and count rate from the histogram section. Pool means by
+counts and compatible quantiles by cumulative buckets. Report missing or
+duplicate rank rows and the implied metric window. Only aligned stage
+means support additive latency accounting. Preserve GPU hit, external hit
+and recomputation by role and source label, including the distinction
+between the P host cache and D external transfer.
 
 ### 3. Compute and check residence
 
@@ -126,6 +177,15 @@ ships runnable SGLang parsers. In its source payload:
   reference helper assumes numeric ranks and fixed bin ranges and
   does not generalize to arbitrary load ranges without review.
 
+For a normalized rank-occupancy CSV with `run`, `elapsed_seconds` and
+`rank0`, `rank1`, ... independent rank columns, use
+`python3 -I "$wiki/utils/replay_diagnostics.py" rank-skew "$RANK_CSV" --hot 0.90 --spare 0.50`.
+Record the actual chosen thresholds, complete and incomplete snapshots,
+mean occupancy, per-snapshot rank coefficient of variation and simultaneous
+hot/spare counts. Use the [original decode-demand routing Handoff](../../handoffs/glm-5-2/llying-glm52-router-decode-token-demand/README.md)
+to replay the measured eight-rank series. Compare rank-local KV capacity,
+context and allocation waiting using the same workload interval.
+
 When relevant, attach source-confirmed stage histogram deltas, per-thread
 CPU and GPU utilization, actual transport bytes/rail and matching request
 timestamps. Verify histogram bucket and interval semantics. High queue
@@ -163,6 +223,16 @@ at a changed operating point.
 - [Causal capacity probe: synthetic expert truncation on one leg + capped control](../../handoffs/glm-5-2/capacity-probe-truncation/README.md)
 - [DCP pack fix: cached device metadata + priority stream (+23.8 %)](../../handoffs/glm-5-2/dcp-pack-fix/README.md)
 - [KV transfer (Mooncake over RDMA / HIP IPC)](../../handoffs/glm-5-2/kv-transfer/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash vLLM K39 score, queue and step replay](../../handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md)
+- [DeepSeek-V4.1 Flash original pd queue sweep](../../handoffs/deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md)
+- [GLM-5.2 vLLM rank queue little law](../../handoffs/glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md)
+- [GLM-5.2 pd residence c80 c112 closure](../../handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md)
+- [GLM-5.2 prefill router guard release](../../handoffs/glm-5-2/llying-glm52-prefill-router-guard-release/README.md)
+- [GLM-5.2 prefill session cache affinity](../../handoffs/glm-5-2/llying-glm52-prefill-session-cache-affinity/README.md)
+- [GLM-5.2 router decode token demand](../../handoffs/glm-5-2/llying-glm52-router-decode-token-demand/README.md)
 
 ## Similar tasks
 

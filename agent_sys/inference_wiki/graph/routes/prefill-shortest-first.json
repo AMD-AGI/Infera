@@ -17,20 +17,26 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Compare shortest-prefill-first scheduling",
-    "action": "Enable the qualified cache-aware shortest-prefill-first lookahead implementation k01 and check long-request quality and TTFT.",
+    "action": "Use the qualified cache-aware shortest-prefill-first implementation with lookahead of actual prefix hits, and verify the corresponding scheduler/connector path. The historical k01 experiment and the later upstream-shaped SPF plus connector lookahead and UMBP pool-lookup prefetch each retain their own measured comparison scope.",
     "parameters": {
       "qualified_experience_ids": [
-        "pr21-P32"
+        "pr21-P32",
+        "llying-dsv41-spf-b020-paired",
+        "llying-dsv41-scheduler-lookahead-prefetch-t4r"
       ],
       "qualified_settings": [
         "k01 with lookahead scheduling",
-        "vLLM #66705 related method; measured B/020 and A/050"
+        "vLLM #66705 related method; measured B/020 and A/050",
+        "Later #73258 Ordering + #72396 SPF + #72397 lookahead/UMBP pool-lookup prefetch, tested as a combined bundle in T4R."
       ]
     },
     "mechanism": "Reordering prefill can reduce blocking by shorter work, but can starve long requests or shift the scored population.",
     "verification": "Change one chunk or policy with a fixed D stack and matched offered workload. Include long cold requests and report actual per-rank chunk sizes.\nAdditional reviewed comparison: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement.",
     "pitfalls": [
-      "Validate effective cache lookahead at enqueue, workload fairness and long-input goodput. The admitted measurement is latency improvement."
+      "Validate effective cache lookahead at enqueue, workload fairness and long-input goodput. The admitted measurement is latency improvement.",
+      "Scheduler must know external cache hit before ordering: without lookahead known=0 and no sort. Co-tenant evictions confound throughput. Do not make a throughput claim from this case.",
+      "Do not isolate policy vs lookup prefetch contributions. Prefetch only on admission-capable steps, bounded concurrent lookups, TTL, cancellation and fresh lookup if stale. Reverify active image/pipeline load order; T4 falsely reported three distinct arms due to overridden IMAGE. No extrapolation to unverified example 664,471 roll-forward.",
+      "The T4R/E18 comparison qualifies the combined scheduler and connector change with cross-node limitations. It does not establish the independent gain of either connector prefetch or SPF."
     ]
   },
   "diagnostics": [
@@ -42,9 +48,18 @@
         "Check cache-hit information available at enqueue and actual order of shorter jobs, with per-length waiting time.",
         "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
         "TTFT max 685 s (C176), 1,182 s (C192)",
-        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up."
+        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Separate scheduling delay from compute time and PP stage waits.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement."
+      "discriminate": "Separate scheduling delay from compute time and PP stage waits.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "queue-residence",
@@ -54,17 +69,38 @@
         "Check cache-hit information available at enqueue and actual order of shorter jobs, with per-length waiting time.",
         "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
         "TTFT max 685 s (C176), 1,182 s (C192)",
-        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up."
+        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up.",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
       ],
-      "discriminate": "Quantify the affected population, including failures.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement."
+      "discriminate": "Quantify the affected population, including failures.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement. Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
     "attention:swa",
+    "bottleneck:capacity",
     "bottleneck:load-balance",
     "bottleneck:scheduling",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:scheduling",
@@ -80,27 +116,110 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P32",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-k39-trace-step-replay",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-spf-lookahead-b020",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-spf-lookahead-b020/README.md",
+      "locator": "llying-dsv41-spf-b020-paired",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-scheduler-lookahead-prefetch-t4r",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md",
+      "locator": "llying-dsv41-k39-trace-step-replay",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
     {
       "id": "pr21-P32",
       "score": 1,
-      "description": "The correctly engaged lookahead SPF implementation measured TTFT p90 reduction of 33–48%. Scope: measured latency improvement.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "description": "In the A/050 same-node source comparison with A/040, the k01 lookahead path reduced TTFT p90 from 6.44 to 3.79 s (−41.1%). Detailed A-series run records are missing; the independently retained B-series result is separate.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P32",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-spf-lookahead-b020",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:scheduling",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "method:scheduling",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "llying-dsv41-spf-b020-paired",
+      "score": 2,
+      "description": "B/020 k01 versus B/040 same-node comparison: TTFT p90 9.73→5.03 s (−48.3%), throughput 658,755→661,359 tok/s/GPU within noise. Scope: qualified latency benefit.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-spf-lookahead-b020",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:scheduling",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-spf-lookahead-b020"
+    },
+    {
+      "id": "llying-dsv41-scheduler-lookahead-prefetch-t4r",
+      "score": 2,
+      "description": "New upstream-shaped SPF+connector lookahead+UMBP lookup prefetch: T4R020 856,943 vs E18 off826,862 (+3.6%), TTFT p50/p90 3.12/7.79 vs7.11/17.83s, GSM8K .975 both. Earlier u16 six warm points on three nodes mean847,824 ±.65%; postwarm cross-node comparison supports the combined latency benefit within stated scope.",
+      "context": "1P1D four MI355X, C1152 agentic trace, UMBP host KV tier, maintained #73258 ordering interface plus #72396 and #72397. Both after discarded warm-up. The two changes were not individually isolated.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-scheduler-lookahead-prefetch-t4r",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:scheduling",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

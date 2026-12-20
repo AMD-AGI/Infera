@@ -1,0 +1,4 @@
+06:51:26 b2-agg fix OVERLAY=1 SPEC=TieringOffloadingSpec CPU_BYTES=2000000000 GPU_BLOCKS=800
+{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_connector_extra_config":{"spec_name":"TieringOffloadingSpec","cpu_bytes_to_use":2000000000,"secondary_tiers":[{"type":"fs","root_dir":"/kvfs","n_read_threads":32,"n_write_threads":16}]}}
+mounts: ${WIKI_PATH_001} ${WIKI_PATH_002} ${WIKI_PATH_003} ${WIKI_PATH_004}
+06:53:21 b2-agg fix: up=0 probe=9/9 passed faults=0 timeouts=0

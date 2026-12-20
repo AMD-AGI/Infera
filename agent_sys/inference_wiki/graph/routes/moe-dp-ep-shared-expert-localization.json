@@ -17,7 +17,8 @@
       "controlled_change": "Translate gathered shared-expert row marks to local ownership before fused expert dispatch.",
       "qualified_experience_ids": [
         "pr23-DC77",
-        "pr23-UP48"
+        "pr23-UP48",
+        "llying-glm-vllm-r9-ep-localize"
       ]
     },
     "mechanism": "Correct local row identity prevents shared expert outputs from being assigned to incorrect routed tokens across DP+EP.",
@@ -26,7 +27,9 @@
       "A packed-gather early return can bypass the localization step.",
       "A non-EP serving control does not establish EP path correctness.",
       "Upstream packed-gather early return skipped shared-expert localization; source reports the integration issue fixed.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Declaring global shared expert IDs from source-rank row positions fails after gather; use gathered local row ownership. #69616 merged on Dec14, ensure packed path shares tail. Retain distinct evidence for each tested engine version.",
+      "Naive all-gather changes token row ordering; update shared expert IDs/weights to gathered local ownership. Both modular and monolithic paths matter. Packed-gather early return once bypassed the localization; recheck merged #69616 common tail."
     ]
   },
   "diagnostics": [
@@ -52,8 +55,11 @@
     "attention:mla",
     "bottleneck:correctness",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:moe",
+    "method:ep",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -70,6 +76,21 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP48",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-ep-main-j8-missing",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-ep-shared-expert-row-localization",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-ep-shared-expert-row-localization/README.md",
+      "locator": "llying-glm-vllm-r9-ep-localize",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -77,20 +98,26 @@
       "id": "pr23-DC77",
       "score": 3,
       "description": "Test: localize shared-expert columns after dispatch. Observed result: main 0/200 -> 196/200 (J8). Source verdict: confirmed (EP only; P4D4 has no EP).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 and DeepSeek-V3 vLLM main ROCm DP+EP+fused-shared-experts+AG/RS, U17/#69616, November–December. In final GLM non-EP deployment this fix is inactive.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC77",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-ep-main-j8-missing",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:correctness",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:moe",
+        "method:ep",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     },
@@ -98,22 +125,55 @@
       "id": "pr23-UP48",
       "score": 3,
       "description": "Test: J8 gate; later DeepSeek-V3-0324 cross-check. Observed result: GLM-5.2 main 0/200 vs 196/200; DSV3 smoke 0/5 -> 5/5, GSM8K 0.0023 -> 0.9386. Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 and DeepSeek-V3 vLLM main ROCm DP+EP+fused-shared-experts+AG/RS, U17/#69616, November–December. In final GLM non-EP deployment this fix is inactive.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-UP48",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-ep-main-j8-missing",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:correctness",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:moe",
+        "method:ep",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
+    },
+    {
+      "id": "llying-glm-vllm-r9-ep-localize",
+      "score": 2,
+      "description": "Actual r9 fixed EP fusion gate196/200 and combined197/200, versus prior EP gate1/200; needle and long filler32/32+31/32 (combined32/32+32/32). Correctness restored in v0.34; measured EP step53.40 ms remains slower than the non-EP configuration.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm MI355X DP+EP+fused-shared-experts+AG/RS, November18. Actual r9 validation, distinct from later main J8 and DeepSeek-V3 tests.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-ep-shared-expert-row-localization",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:correctness",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "method:ep",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-ep-shared-expert-row-localization"
     }
   ]
 }

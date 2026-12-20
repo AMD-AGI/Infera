@@ -21,7 +21,8 @@
     "mechanism": "A relocated argument parser breaks worker startup before serving; matching the adapter to the installed runtime restores initialization.",
     "verification": "Compare worker initialization and smoke serving with the compatible adapter on the pinned image.",
     "pitfalls": [
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Import changed after vLLM0.34; check exact engine version and direct disagg flags. Preserve old import fallback until version floor makes it unnecessary."
     ]
   },
   "diagnostics": [
@@ -44,8 +45,10 @@
     "attention:dsa",
     "attention:mla",
     "bottleneck:capacity",
+    "bottleneck:correctness",
     "bottleneck:runtime",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "model:glm-5-2",
@@ -59,6 +62,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP46",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-v034-worker-arg-compatibility",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -66,16 +74,18 @@
       "id": "pr23-UP46",
       "score": 2,
       "description": "The corrected worker parser import passed all three direct TCP argument compatibility tests in the v0.34.0 container. Scope: tested worker startup compatibility.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "Infera worker code compatible with vLLM v0.34.0 container; source U7 / Infera #251, Nov19. Startup/functional compatibility, no throughput claim.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-UP46",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-v034-worker-arg-compatibility",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:correctness",
         "engine:vllm",
+        "evidence:handoff-missing",
         "goal:max-tput",
         "hardware:mi355x",
         "model:glm-5-2",

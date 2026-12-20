@@ -1,0 +1,100 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/profiles/B0bestix-prefill-20261205/1796479663.114434-TP-0-PP-0.trace.json.gz",
+      "source_path_sha256": "648c2385e046124a6fc8b8178fec0396dba8afee0e748ea66e933e5ddb50dc15",
+      "source_sha256": "b7ba19149ab3a42226b8bb5ae665efaeb9184126940e9aa80af2094e5ec2673a",
+      "source_bytes": 2378429,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.gz",
+      "public_sha256": "2fcbc109b803714fafed96598dec782c5788ae041cff2bbb68a1203947aacdf6"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/profiles/R-decode-20261205/1796452249.3710055-TP-0-DP-0.trace.json.gz",
+      "source_path_sha256": "eeed4910077d51c289354b7b2659391221338416112c3554158c5f8643eb3dce",
+      "source_sha256": "15347c334478705ecc20bad90bcac34a79d3cd56637252dfa932114172dee534",
+      "source_bytes": 1062844,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.gz",
+      "public_sha256": "6d6e15e0221890587eec5d6adf91e320e7142fad868a124bf44c4fc3426fc17c"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/scripts/trace_validate.py",
+      "source_path_sha256": "bac05b27838eb62f4e664ea7688f14c4e2a9f092ef4436b12b3e60e8ac11c2e2",
+      "source_sha256": "1d46b956a721cedb38b07d84f62785f98c1ae62b12838a3b70e129781994e389",
+      "source_bytes": 2630,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-trace_validate.py",
+      "public_sha256": "1d46b956a721cedb38b07d84f62785f98c1ae62b12838a3b70e129781994e389"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/scripts/step_breakdown.py",
+      "source_path_sha256": "5465e829f01ad5d207765fb69c502de3ca1b74896b2d06eb2bc37fbe7a4fa7e6",
+      "source_sha256": "fd5c0a9d913eefd5fbeb2cee57353f2c4a3b7fefe343febbe9a1fbfdbe194947",
+      "source_bytes": 4046,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-step_breakdown.py",
+      "public_sha256": "fd5c0a9d913eefd5fbeb2cee57353f2c4a3b7fefe343febbe9a1fbfdbe194947"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/profiles/split_steps.py",
+      "source_path_sha256": "4b3422ebbc01dd7e7bc98e8af1b4d343b54474bfe7472ba5ba3dcc42405d1871",
+      "source_sha256": "8aa607f4abee4f9519d60a0a698bacea6a8cc04caf0b86626e7bf0220070d3ad",
+      "source_bytes": 1398,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-split_steps.py",
+      "public_sha256": "8aa607f4abee4f9519d60a0a698bacea6a8cc04caf0b86626e7bf0220070d3ad"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/profiles/B0-decode-20261205.analysis.txt",
+      "source_path_sha256": "33a1d06d2b077969c04fb30a648ba8366e870025d42bd573adb44cf4ae1224b7",
+      "source_sha256": "dc8775327706791fd5d2fb915d3813f9d3ff1379eac072271593985014f85bce",
+      "source_bytes": 3193,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-B0-decode-20261205.analysis.txt",
+      "public_sha256": "dc8775327706791fd5d2fb915d3813f9d3ff1379eac072271593985014f85bce"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "source_path_sha256": "92865632964b502606bf8e9f825dbae1c869574cc4f0a644020f8c4ebb4a962f",
+      "source_sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "source_bytes": 145484,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/007-RUNLOG.zh-CN.md",
+      "public_sha256": "04e7746e0cb1bb0786bd508a442f35d97a62e0b6aaaa4f5fe8d721bbfd4d0b16"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/profiles/B0bestix-prefill-20261205/1796479663.114434-TP-0-PP-0.trace.json.gz",
+      "source_path_sha256": "648c2385e046124a6fc8b8178fec0396dba8afee0e748ea66e933e5ddb50dc15",
+      "source_sha256": "b7ba19149ab3a42226b8bb5ae665efaeb9184126940e9aa80af2094e5ec2673a",
+      "source_bytes": 2378429,
+      "projection": "Actual selected device events projected to relative microseconds, stream and classified operation category. Source event indices and expected independent span arithmetic recorded in reference JSON.",
+      "public_path": "content/replay/actual-warmup-prefill-pp0-gpu-burst.trace.json",
+      "public_sha256": "1c45e3d272ffcfba75b35b30fc0638dbd4fb7ba2fa6c0d743b6d0a26718f4041"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/profiles/R-decode-20261205/1796452249.3710055-TP-0-DP-0.trace.json.gz",
+      "source_path_sha256": "eeed4910077d51c289354b7b2659391221338416112c3554158c5f8643eb3dce",
+      "source_sha256": "15347c334478705ecc20bad90bcac34a79d3cd56637252dfa932114172dee534",
+      "source_bytes": 1062844,
+      "projection": "Actual selected device events projected to relative microseconds, stream and classified operation category. Source event indices and expected independent span arithmetic recorded in reference JSON.",
+      "public_path": "content/replay/actual-early-decode-dp0-verify-step.trace.json",
+      "public_sha256": "2306a7c409bbeb9ea5d5b5519c5e22100196a338feb1bf8f2573a2a6cb2c4dc2"
+    }
+  ],
+  "transformations": {
+    "paths": 2,
+    "hostnames": 5
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

@@ -1,0 +1,281 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/patches/patches-dfp8/sglang-glm-dense-online-fp8-on-22b626be16.diff",
+      "source_path_sha256": "b2ad8f1f0bac32ba9327459137ea3209b45b6f5b23848f685d9d06e8b5e58664",
+      "source_sha256": "b2f65b432677f12f6464b3e1e7e576920148ae266823ec70059bb542481911c2",
+      "source_bytes": 3888,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-sglang-glm-dense-online-fp8-on-22b626be16.diff",
+      "public_sha256": "b2f65b432677f12f6464b3e1e7e576920148ae266823ec70059bb542481911c2"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/scripts/bench_dense_fp8.py",
+      "source_path_sha256": "d9756594b89861b6296bc269218e62948db39d24e5b1218982c55add7bf115f2",
+      "source_sha256": "5d820f9305de41df137a56be1907c1bc086250fd3b89f35921e265cfd93fe084",
+      "source_bytes": 3706,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-bench_dense_fp8.py",
+      "public_sha256": "5d820f9305de41df137a56be1907c1bc086250fd3b89f35921e265cfd93fe084"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/scripts/bench_dense_fp8.sh",
+      "source_path_sha256": "0041d471215edcd5da348bd535d394615cb4edf98c1fe35c3e7cd4ffb44fdff7",
+      "source_sha256": "168087b55d42bb46da0b1197070ac9784f7b3696575796289f40f42a7b18b6fd",
+      "source_bytes": 1370,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-bench_dense_fp8.sh",
+      "public_sha256": "afd6bc805fe62f765b26a620f9c148e449065b787d3d52dbace86b1b9aacf4af"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/config/B0bestixpggdf.env",
+      "source_path_sha256": "79b885c13840f3f97cb9a9c7dfafa008e24c3963afff9ea698d8796d7063b1e3",
+      "source_sha256": "45ce85398c25e2625b97fe3ff80d7c922afdc55e0fe9ca4c6c588adb08062079",
+      "source_bytes": 808,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-B0bestixpggdf.env",
+      "public_sha256": "2de262a2e2d20c24368c14ad297a4987a47e55d1af23f242af75ed549ed2b7c0"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpgg-c104/summary.txt",
+      "source_path_sha256": "b28d91f1924961d720a19023f30e7f23cf2ec8b61e57539657b4ce14675ba278",
+      "source_sha256": "f2f272f71b7d954829b75eeab094e1b2a66e3e1f94c9d808c7baa4923ffcf173",
+      "source_bytes": 828,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-summary.txt",
+      "public_sha256": "115ee220f29bc44abec6b0d789e5293e9ecec2d653fdb5390217c94d86329939"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpgg-c104/score-row.md",
+      "source_path_sha256": "797619e346b7d66abb65869bb145543918c5730e4cc08347937897d12f022c94",
+      "source_sha256": "8ce005437f4a7bffa8b4e773a23fcddf3b4087335d570c12a2f180ace411ee9f",
+      "source_bytes": 121,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpgg-c104/engine-config.env",
+      "source_path_sha256": "4b847b4d97ac6e52ea92b1819da580bf855379c8cac808a6e648c7fbfc1f66e6",
+      "source_sha256": "fb7fc148f0c7f314f02c81e62c78a5525d3d925b3c9b047704a8a4e8d619a538",
+      "source_bytes": 4672,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-engine-config.env",
+      "public_sha256": "3bfbca1882cf849a51857471da9f56729698e821677d6e199b4d8d32f9ae2303"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpgg-c104/agentx/runtime.env",
+      "source_path_sha256": "562c5acb8d09f0160d54d251f4edf5446129df22cf2bab9f6141cbc07a58a2be",
+      "source_sha256": "325c33f3f03be77dd2061624a546234a10c53cfe8a02d257ddc79452c6973ba7",
+      "source_bytes": 2032,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-runtime.env",
+      "public_sha256": "7da863a8fab8abeb52372c165377f6a1ed0dc56223e81d610a4d851ea14574e4"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpgg-c104/kfd_evictions.txt",
+      "source_path_sha256": "0c157ab8752b5c12ecef5d724ab82ae93daf3b4bdbe34e4e55c872dca2d98e9e",
+      "source_sha256": "744c706216d86cf1c3985713d1b74abc16a598223a287dd0de4e1c798d4e733b",
+      "source_bytes": 498,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-kfd_evictions.txt",
+      "public_sha256": "744c706216d86cf1c3985713d1b74abc16a598223a287dd0de4e1c798d4e733b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104/summary.txt",
+      "source_path_sha256": "f123740f984cdebf23568a012f1f7362f992083fffbf279d5d0d6cdb49001f05",
+      "source_sha256": "4cc9f0b039c0d902028c00c871d374b18eb9fe62a045ed78087366cc8b5d3ead",
+      "source_bytes": 964,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-summary.txt",
+      "public_sha256": "4c6e55e3a07c1a2ce27c6eab5d85958c1768704c3fa8d53f9d3cdd18ed509e27"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104/score-row.md",
+      "source_path_sha256": "7b9f83864f6030095221a4f505f01ba233c933f6c28db0aa15f7fd8b0d19bfd6",
+      "source_sha256": "4a2ba5987fad261c022daa2826d7c18987202a4a1440ed151e8deb24c94ab76a",
+      "source_bytes": 121,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104/engine-config.env",
+      "source_path_sha256": "2b248ddedb8cf95705f76b8c80e311d2aa2990edfe7660bd2c05b393b0d6a138",
+      "source_sha256": "730f69db112d038a00d56a2e5e329bd4fe2618ae3a4084645bf1d9446dcee637",
+      "source_bytes": 5020,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/012-engine-config.env",
+      "public_sha256": "559cbed447549da98c1392cce667e4601f53efb931f82e61cd8f91161265e00a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104/agentx/runtime.env",
+      "source_path_sha256": "4b572d693c8c8fb7640f4ecb2fbdaa76431189f94ad816d214924601bd258cf2",
+      "source_sha256": "735adf7a9c9cf69412aa6266d9517dd53ca783524804af58f54e274e58ca77fc",
+      "source_bytes": 2034,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/013-runtime.env",
+      "public_sha256": "b8fafa282d21a0b670b07faf126536db9a5477a0d8ba329cc2ac3306325f8d82"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104/kfd_evictions.txt",
+      "source_path_sha256": "1462c218ea5ffb00995991de878e14ec23c7ba8996d33e3a510fd34662f7488a",
+      "source_sha256": "817ab3a0019dfa46223ad4fff0ffad5678a5e010381f891b770e5ce79a95e32a",
+      "source_bytes": 140,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/014-kfd_evictions.txt",
+      "public_sha256": "817ab3a0019dfa46223ad4fff0ffad5678a5e010381f891b770e5ce79a95e32a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104-rep/summary.txt",
+      "source_path_sha256": "ed4e042e2bb39c74933ee0289acbd72bdfdaf7c0e1f761323bb3436d14817063",
+      "source_sha256": "e0b7096e2e32ed526407994c86af175224ba5824736f6b8160cc00b7ed11e701",
+      "source_bytes": 866,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/015-summary.txt",
+      "public_sha256": "362a2ab308b02cc07af2b68cc0cca55009d000810ab6c677536d18f74ae15e2b"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104-rep/score-row.md",
+      "source_path_sha256": "83f87f4f03cd36f7fb154a7607ef566bf1c9efdb3f37b33bbcbea150a0d5b639",
+      "source_sha256": "7e28749f46160e4617611eb07e94152eccec2746131f5a3163014e364e651943",
+      "source_bytes": 121,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104-rep/engine-config.env",
+      "source_path_sha256": "1d61d9ea99b093ca2b6e947857afc4d98dd0ce2ab0047fae44d82c60641fc7e9",
+      "source_sha256": "730f69db112d038a00d56a2e5e329bd4fe2618ae3a4084645bf1d9446dcee637",
+      "source_bytes": 5020,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/017-engine-config.env",
+      "public_sha256": "559cbed447549da98c1392cce667e4601f53efb931f82e61cd8f91161265e00a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104-rep/agentx/runtime.env",
+      "source_path_sha256": "9ef7ed142d95eae01660f9803f78325b447be084583dc3289e47b08b1d99515c",
+      "source_sha256": "be37aac21f663b3e732c10f39c702e477c32b2d9f6e6c9b38373c6bacbbd5298",
+      "source_bytes": 2038,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/018-runtime.env",
+      "public_sha256": "6bcba30437567cc412c78d2138d64dd4f304a1184e9dfc935b85672cef63bc38"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-c104-rep/kfd_evictions.txt",
+      "source_path_sha256": "db88d14460069230b4c00bd115e813bca5d4dcee9e201b7738a6076a01ef551b",
+      "source_sha256": "b9504bb85d9ea2d8b5457912f0a792ae5fbb3656d0795f1d4b88c96357b506ef",
+      "source_bytes": 134,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/019-kfd_evictions.txt",
+      "public_sha256": "b9504bb85d9ea2d8b5457912f0a792ae5fbb3656d0795f1d4b88c96357b506ef"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpdf-gate/summary.txt",
+      "source_path_sha256": "92fe32e9e2fd4845f2aab677e9eba580b23fc51a947364c7d161c27017129179",
+      "source_sha256": "f1f53876312fe222684d38834f74bf913963877c56b9780c3e9bf5bd4226f537",
+      "source_bytes": 1392,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/020-summary.txt",
+      "public_sha256": "f08922df3596b3cba38093d4c40d049929c041db0815d3f6f7e4406daf76e25a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpdf-gate/engine-config.env",
+      "source_path_sha256": "b7f84b667184175feec393fba22aa50753face1710645e40531ab63bc0312e3b",
+      "source_sha256": "ecdcd7473803ab5ef0039f41b99faa2d4c88b97bddc1214e5555b908459737ad",
+      "source_bytes": 3410,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/021-engine-config.env",
+      "public_sha256": "d4affde0df1936d41c01af629e6c2571d9cac396b6ca332368a6a3425d929733"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpdf-gate/kfd_evictions.txt",
+      "source_path_sha256": "742e0e585a72321e75babc65d8833d6be0b0d1bb7f7a87166524331d1dd6e68b",
+      "source_sha256": "8164769b15665cacd1fab03df0b72d03e00a2207653badd34676fafdbf408c8a",
+      "source_bytes": 134,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/022-kfd_evictions.txt",
+      "public_sha256": "8164769b15665cacd1fab03df0b72d03e00a2207653badd34676fafdbf408c8a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-gate-ref/summary.txt",
+      "source_path_sha256": "c46d6fd69bff8a9340bc8407bd70dc0249686ad24705ec34f4a48ef43b30fbcf",
+      "source_sha256": "c7279e195e3e980825791727b963ac19ad69bd114049c8b937f60feccc1731ca",
+      "source_bytes": 1567,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/023-summary.txt",
+      "public_sha256": "96c6667ac46bddc908000e2504963d3af743f0d9ee2963d1f09d240da6071514"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-gate-ref/engine-config.env",
+      "source_path_sha256": "93648099d179cc4bac39ecc420873db29afd49a8ac583684918ffb0c75d9ab9f",
+      "source_sha256": "eca47a8b7e51f64219ef9e95b1862ec18ce71b45d900fd37a9c079a5acb532c4",
+      "source_bytes": 5016,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/024-engine-config.env",
+      "public_sha256": "79c13c7209ec2b384e767fa1afa9356238a90a9c8fb17137448de5c7a3c503b7"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-gate-ref/kfd_evictions.txt",
+      "source_path_sha256": "10146c2f002d80d27718bfebbc8b1ce90ba2e980cb3f8d198516e812a47a7c55",
+      "source_sha256": "a2c507b5bc53753cc15f5aa639bccfa1cb4574613b6b46123042dd409e0e1b4d",
+      "source_bytes": 138,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/025-kfd_evictions.txt",
+      "public_sha256": "a2c507b5bc53753cc15f5aa639bccfa1cb4574613b6b46123042dd409e0e1b4d"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/results/dfp8-bench-r2/summary.txt",
+      "source_path_sha256": "8ccde4f9d2b2d42b082db0cff7fd28028581c14f1cdd60997c0ea9762be238fd",
+      "source_sha256": "81c3d708b2186e5db0ccdf3b799b19504f58827f00a32553ac20003e3f2edd33",
+      "source_bytes": 3804,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/026-summary.txt",
+      "public_sha256": "076b6c9623a139eb2d12125f824f9478904feb0c04fee1dda9398c308be7d4a4"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/OPTIMIZATIONS.zh-CN.md",
+      "source_path_sha256": "773c3419958f056f5138024ef1205bda160d165b6dfd935501cf9633f104e833",
+      "source_sha256": "9452f928a122cfa36ea08c853626a91b75702fbf33d7c9632b40a4dd908409b9",
+      "source_bytes": 7877,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "source_path_sha256": "92865632964b502606bf8e9f825dbae1c869574cc4f0a644020f8c4ebb4a962f",
+      "source_sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "source_bytes": 145484,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 146,
+    "hostnames": 6,
+    "addresses": 22
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

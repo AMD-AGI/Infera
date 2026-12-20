@@ -1,0 +1,44 @@
+{
+  "run_ids": [
+    "b4-crsuse2-136-138-d4-20261009T0632Z",
+    "b4-crsuse2-136-138-d4-ponly-g64-m090-20261009T0848Z"
+  ],
+  "result": "Constrained 12-GPU P8D4 C80 instance recovered from 19,259 to 21,081 total tok/s/GPU (+9.5%) when switching from both-leg session pinning to P-only and increasing per-D-rank KV headroom from 2,111,808 to 2,378,624 tokens/rank (+12.6%) via graph batch cap 64 and mem fraction 0.90. TTFT p50 6.28→3.76 s, p90 57.23→45.79. D-hot/cold co-occurrence 52%→36%; still underperforming P8D8 overall and TTFT tail high.",
+  "context": "October 9 GLM-5.2 SGLang B4 historical recipe, MI355X P8D4 TP8/DP8 P, TP4/DP4 D, C80. Same physical node pair. This is a jointly tuned smaller-resource layout context, not a single-knob decomposition.",
+  "comparator": "Original P8D4 with both affinity, graph cap 256 and memory fraction0.85 versus P-only affinity, cap64 and memory fraction0.90. Compare only P8D4 arms for gain; P8D8 baseline separately provides tradeoff.",
+  "quality_evidence": "Raw placement-answer-probe JSON independently checked both passed=true, real_acceptance=true, 16/16 known answers covering all P/D ranks. Both official scoring JSON, runtime env, per-run analysis/summary retained. Exact bundle qualifies at tested constrained deployment.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "lines": "L19-L32"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "lines": "L44-L51"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "lines": "L76"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "lines": "L93-L126"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "lines": "L172"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -1,0 +1,51 @@
+{
+  "run_ids": [
+    "B0bestixpggdf-fp4idx-c136",
+    "B0bestixpggdf-fp4idx-c136-rep",
+    "B0bestixpggdf-fp4idx-tk-c136",
+    "B0bestixpggdf-fp4idx-tk-c136-rep",
+    "B0bestixpggdf-fp4idx-tk-gate",
+    "B0bestixpggdf-fp4idx-tk-cold",
+    "fp4topk-bench"
+  ],
+  "result": "Same-node C136 two baseline scores 57,107/57,657 and aligned-row scores 59,336/59,166 (means 57,382 vs 59,251, +3.26%). Prefill new-token rate 20.7k→21.9k/s; queue 20.2→15.5. Independent one-GPU 8192-row probes on FP4, old vs aligned stride, top-k ms 3.2724→1.0949 (65,537 prefix), 10.9793→3.4505 (262,145), 27.9328→8.7535 (655,361), matching logits.",
+  "context": "GLM-5.2 SGLang-main 22b626be16, MI355X P4D4 PP4/DPA4, AgentX C136 simulated acceptance, FP4 target indexer + FP8 draft, previously adopted fp4idx stack. Dec 7-8, 2026.",
+  "comparator": "Two fp4idx and two fp4idx-tk runs on same node; only alignment overlay differs. Operator test uses same FP4 numerical values/reference inputs; no comparison of absolute FP4 vs FP8 model quality.",
+  "quality_evidence": "Direct operator report `results/fp4topk-bench/summary.txt` rc0: fix_logits_equal=True all four shapes; FP4 recall unchanged vs same FP4 baseline; row set agreement 0.9998–0.9999 (ties). Historical gate GSM8K 97.0%, real acceptance 3.62, long-prefix 48/48. FP4 baseline still had documented synthetic FP4-vs-FP8 recall deficit; this shape-preserving padding fix does not validate FP4 precision itself.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "61-62,64,67,79"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/OPTIMIZATIONS.zh-CN.md",
+      "lines": "24-26,45-47"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/fp4topk-bench/summary.txt",
+      "lines": "3-12"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-fp4idx-tk-gate/summary.txt",
+      "lines": "1-12"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-fp4idx-tk-cold/summary.txt",
+      "lines": "1-9"
+    }
+  ],
+  "missing": [
+    "Full per-request AgentX and underlying steady-state traces not committed; score and effective config, launch script, gate and operator output retained. Historical projection can verify measured intervention scope, not full independent scoring replay."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

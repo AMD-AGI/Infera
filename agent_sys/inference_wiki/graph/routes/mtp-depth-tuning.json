@@ -31,7 +31,9 @@
     "mechanism": "Fewer verify rows and lower draft cost reduced measured decode service cost when D was binding. The admitted comparisons use the source's declared benchmark acceptance schedule plus separately qualified runtime scope.",
     "verification": "Check native generation quality and actual acceptance for the exact configuration. Compare effective D cost per output token under the same workload and declared benchmark regimen.",
     "pitfalls": [
-      "The qualified evidence is specific to DSpark and the tested decode stack. Do not transfer its numerical settings to an unrelated MTP/EAGLE implementation."
+      "The qualified evidence is specific to DSpark and the tested decode stack. Do not transfer its numerical settings to an unrelated MTP/EAGLE implementation.",
+      "Keep concurrency/mean running equal and actual accepted tokens in denominator; increase depth only when marginal acceptance offsets forward cost.",
+      "Scope measured for this DSpark configuration; preserve actual acceptance and compare per emitted token, not just per verification step. d03 timing is excluded; retain its valid independent correctness only."
     ]
   },
   "diagnostics": [
@@ -55,7 +57,15 @@
         "Check predicted cost per output token against measured graph step and acceptance at matched load.",
         "Measure draft and verify fixed-step cost versus accepted-token count."
       ],
-      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately."
+      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -64,6 +74,7 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:mtp",
@@ -85,6 +96,31 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-S3",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mtp-k3-k4-controlled",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mtp-k4-k5-controlled",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-mtp-k4-k5-controlled/README.md",
+      "locator": "pr21-S2",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-decode-rank-step-fit",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-decode-rank-step-fit/README.md",
+      "locator": "llying-glm52-decode-rank-step-fit",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -92,41 +128,50 @@
       "id": "pr21-S2",
       "score": 2,
       "description": "Test: d04 vs d05 same node.. Observed result: +4.6%; D slope 0.304 to 0.258.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-S2",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mtp-k4-k5-controlled",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "method:mtp",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-dsv41-mtp-k4-k5-controlled"
     },
     {
       "id": "pr21-S3",
       "score": 2,
       "description": "At equal mean running requests, the validated DSpark depth adjustment reduced decode cost per output token by 2.9% and measured throughput gain was 2.6%. Scope: the qualified post-fix run.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-S3",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mtp-k3-k4-controlled",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "method:mtp",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

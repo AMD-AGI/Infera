@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "A2-r5-nofuse",
+    "TrackA-stock-non-EP"
+  ],
+  "result": "Non-EP fusion-on baseline ~52.9 ms per decode step; non-EP shared-expert fusion off 55.33 ms (+2.4 ms). Source reports default baseline four runs 52.86–52.98 ms. EP path without fusion is a different, slower route and excluded.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X DP4 non-EP, MTP3 synthetic decode window, same source test series. Scope measured component step cost.",
+  "comparator": "Non-EP fusion on versus off; separately validated source EP fix does not justify adopting EP for this load.",
+  "quality_evidence": "r5 nofuse gate195/200, original baseline197/200 or195/200 across source comparisons; actual gate/trace summary retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-decode-trackA-20261118/README.zh-CN.md",
+      "lines": "134-179"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/PR-U17-aiter-fused-shared-expert-ep.md",
+      "lines": "133-134"
+    }
+  ],
+  "missing": [
+    "No one isolated contemporaneous same-GPU pair for this knob; source baseline repeated and comparison scope component-only. Original test summaries, gate and trace-cat retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

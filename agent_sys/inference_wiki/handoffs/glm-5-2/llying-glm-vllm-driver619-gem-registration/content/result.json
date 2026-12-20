@@ -1,0 +1,34 @@
+{
+  "run_ids": [
+    "probe-driver619-a",
+    "probe-driver619-b",
+    "C1-full-a",
+    "C1-full-b",
+    "C1-peer-driver616"
+  ],
+  "result": "150 GiB registration on amdgpu6.19.14: hipMalloc+DMA-BUF or peer memory each report after_reg0 GiB although real_free137.7 GiB; GEM DMA-BUF after_reg137.0 GiB (real_free0.55–0.56). Same complete C1 operating point GEM scores70,672 and70,209; peer on driver6.16 score70,647 (max difference0.7%). Capacity/compatibility gain, no attributable score gain.",
+  "context": "MI355X GLM-5.2 vLLM C1 P4D4, different driver generations; 150 GiB controlled allocation/registration probe and successful C152/3600s actual serving. 2026-11-27–28.",
+  "comparator": "One-GPU before/after registration on driver6.19, three transports and host-lib settings. C1 complete measured node comparison verifies practical compatible operating points, not isolated allocator throughput effect.",
+  "quality_evidence": "All actual probe rows show `mrs 150` and exit0; C1 GSM8K0.9682/0.9719 and AL3.254/golden3.33 pass; actual score/eval configs and raw probe summaries retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/LOG.zh-CN.md",
+      "lines": "94-101"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/results/C-C1/README.zh-CN.md",
+      "lines": "1-27"
+    }
+  ],
+  "missing": [
+    "Exact probe source launch script and all raw C1 comparison run identities may need cross-reference in holder scripts; actual per-method probe output and published complete C1 score/gate retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

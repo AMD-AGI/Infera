@@ -1,0 +1,136 @@
+{
+  "id": "router-prefill-session-affinity",
+  "cause": {
+    "id": "prefill-cache-locality-loss",
+    "title": "Prefill cache locality loss across session turns",
+    "description": "Successive turns assigned to different prefill workers lose reusable prefix state and increase fresh computation and queueing for the same workload.",
+    "signals": [
+      "Consecutive turns in same session switch P rank",
+      "Miss/request rises despite theoretical prefix reuse",
+      "Matched P queue/forward increases when session locality lost"
+    ]
+  },
+  "solution": {
+    "task": "queue-residence",
+    "title": "Preserve prefill session cache locality",
+    "action": "Enable validated prefill-only session affinity for compatible agentic requests with stable session identity; retain original first-turn placement and ordinary reservation bookkeeping.",
+    "parameters": {
+      "qualified_settings": [
+        "Enable validated prefill-only session affinity for compatible agentic requests with stable session identity; retain original first-turn placement and ordinary reservation bookkeeping."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT18"
+      ]
+    },
+    "mechanism": "Keep related turns in the same P cache domain; increased host/GPU prefix reuse reduces fresh computation and wait for repeated turns.",
+    "verification": "Validate session lifecycle, actual rank/room mapping and native answer gate; compare matched trace turns with equivalent ISL/OSL, cache tokens and per-rank queue; check long-session skew and ITL.",
+    "pitfalls": [
+      "Preserve role-specific affinity and inspect actual session IDs, TTL and lifecycle. Session pinning can worsen load skew; never infer stable throughput from a small historical delta. D affinity can harm KV rank balance, separate P and D."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Consecutive turns in same session switch P rank",
+        "Miss/request rises despite theoretical prefix reuse",
+        "Matched P queue/forward increases when session locality lost",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:router",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:p",
+    "stage:router"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-prefill-session-cache-affinity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-session-cache-affinity/README.md",
+      "locator": "pr23-RT18",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT18",
+      "score": 1,
+      "description": "Session affinity implementation passed offline 285 unit +26 HTTP +4 integration +14 render probes and four live smoke modes (73 requests,69 P/D paired and four intentional disconnects). P-only formal run retained 490/490 repeated sessions on one P rank; matched 9,394 turns showed miss 5,636.8→4,730.8 tokens (−16.07%), mean TTFT7.677→6.627s (−13.68%), P queue2.745→2.065s (−24.78%). Original output score +2.15% within possible run noise, ITL worsened; use verified locality and queue reduction scope.",
+      "context": "September 28 historical GLM-5.2 SGLang TP8/DP8 two-node, MI355X; prefill-only session affinity on session-ID-aware AgentX. Independent functional/route smoke and later RB/B4 true native gate of combined recipe.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-prefill-session-cache-affinity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:cache",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:router",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:p",
+        "stage:router"
+      ],
+      "handoff": "llying-glm52-prefill-session-cache-affinity"
+    }
+  ]
+}

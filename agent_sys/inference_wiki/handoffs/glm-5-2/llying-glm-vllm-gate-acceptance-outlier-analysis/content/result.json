@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "a21-A1",
+    "a21-A2",
+    "a25-S",
+    "gate-accept-fit"
+  ],
+  "result": "Identical same-node target-only top-k gates a21 A1/A2 real acceptance3.392 vs3.519 (3.7% variation) caused by random max-length runaway responses (1 vs4). Across13 gate repeats fitted non-runaway acceptance stock3.352, all-layer Triton3.356, runaway3.970. Production shadow test then confirms exact selected values apart from ties. Corrected initial erroneous precision/acceptance attribution.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm, actual independent gate runs, Nov24. Temperature0 not sufficient for deterministic request lengths across different batch composition.",
+  "comparator": "Same configuration repeated and grouped by candidate/response cap; preserve actual unadjusted gate metric and use fit only to analyze cause. Actual qualification uses independent gate result and policy.",
+  "quality_evidence": "Original `gate-accept/fit-1124-1915.txt` and source 13 gate results; actual `a25/S/shadow-lines.txt` verifies selected value parity/tie differences. Source `gate_accept_fit.py` derives per-group acceptance; no fabricated score correction.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "454-503"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/gate-accept/fit-1124-1915.txt",
+      "lines": "1-35"
+    }
+  ],
+  "missing": [
+    "Original complete per-request response lengths may be in other gate artifacts; retained fit output and tests retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

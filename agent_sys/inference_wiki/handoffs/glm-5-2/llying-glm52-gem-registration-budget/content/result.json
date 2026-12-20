@@ -1,0 +1,27 @@
+{
+  "run_ids": [
+    "repro-1113T0700",
+    "repro-gemfd-1113T0721",
+    "gem-preload2-1113T0754",
+    "rdma-bw-ab-1113T0802",
+    "rdma-bw-cross-1113T1054"
+  ],
+  "result": "The GEM BO path charged 40/150/200 GiB once (247.25/137.25/87.25 GiB remaining) on both tested drivers. Registering the BO DMA-BUF did not reduce remaining headroom. On 6.19 the 150/198 GiB GEM KV registrations succeeded; ordinary KFD/peer 150 GiB failed. On same-GPU/NIC tests RDMA throughput was unchanged within each node, 15.43–15.46 or 27.9–28.3 GB/s.",
+  "context": "November 13 GLM-5.2 MI355X diagnostics on AMDGPU 6.16.13 and 6.19; KFD, GEM, peer-memory and DMA-BUF explicitly distinguished. Single-process probe, torch+Mooncake, and peer RDMA/GPU copy comparisons.",
+  "comparator": "Compare plain KFD allocation plus registration against GEM-backed BO with its own DMA-BUF, holding buffer size, NIC, source/dest devices and node constant.",
+  "quality_evidence": "The surviving reproduction reports include new stream/allocation success after registration, RDMA data verification across 1 GiB MR boundaries, imported GEM GPU read/write and per-run headroom. No throughput superiority claimed beyond memory correctness and unchanged measured bandwidth.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/DRIVER619-20261113.zh-CN.md",
+      "lines": "L146-L164"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

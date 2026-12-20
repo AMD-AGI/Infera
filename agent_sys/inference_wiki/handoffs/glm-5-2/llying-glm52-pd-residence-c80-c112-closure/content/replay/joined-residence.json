@@ -1,0 +1,510 @@
+{
+  "description": "Real historical P/D request-cohort and per-rank gauge aggregates from GLM-5.2 C80/C112, measured 2026-09-22, independently recomputed in read-only source audit. Source summaries, not invented raw trace.",
+  "sources": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/summary.json",
+      "sha256": "b5c661852e6c64e2569d6b82b5b0ef68cc047b284e125afbcaf9ca5641048d76"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/runtime-summary.json",
+      "sha256": "c03e9827744f643237b2b215e6cdf99f39f6c0acca2227f3d72467396003f2b4"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/chunk-evidence.json",
+      "sha256": "0818f1a574e92d87ef974df7cb3ecb6df76f8c2bf5b566bebba787a1dc8019ff"
+    }
+  ],
+  "points": [
+    {
+      "concurrency": 80,
+      "measured_window_seconds": 3600.0,
+      "cohort_span_start_ns": 1790105744989114764,
+      "cohort_span_end_ns": 1790109371335761783,
+      "coverage": {
+        "client_records": 9651,
+        "joined_prefill": 9651,
+        "joined_decode": 9651,
+        "paired": 9651,
+        "sent_by_runner": 9662,
+        "unexported_requests": 11,
+        "paired_fraction_of_sent": 0.998861519354171
+      },
+      "stages": {
+        "prefill/queue_ms": {
+          "n": 9651,
+          "mean_s": 5.575699150718037,
+          "cohort_demand": 14.947520139883272
+        },
+        "prefill/bootstrap_ms": {
+          "n": 9651,
+          "mean_s": 0.07084566194896741,
+          "cohort_demand": 0.1899254120748568
+        },
+        "prefill/forward_envelope_ms": {
+          "n": 9651,
+          "mean_s": 3.119937967186142,
+          "cohort_demand": 8.364033700364848
+        },
+        "prefill/transfer_tail_ms": {
+          "n": 9651,
+          "mean_s": 0.9273938621648518,
+          "cohort_demand": 2.486188378820273
+        },
+        "decode/queue_ms": {
+          "n": 9651,
+          "mean_s": 0.00012924127008002813,
+          "cohort_demand": 0.0003464743048728754
+        },
+        "decode/bootstrap_ms": {
+          "n": 9651,
+          "mean_s": 0.00011976617326184685,
+          "cohort_demand": 0.00032107314948613447
+        },
+        "decode/alloc_wait_ms": {
+          "n": 9651,
+          "mean_s": 0.03409195599247416,
+          "cohort_demand": 0.09139485202315781
+        },
+        "decode/transfer_wait_ms": {
+          "n": 9651,
+          "mean_s": 9.420716749811561,
+          "cohort_demand": 25.255371486786494
+        },
+        "decode/generation_ms": {
+          "n": 9651,
+          "mean_s": 13.132525713898968,
+          "cohort_demand": 35.206112684677485
+        }
+      },
+      "gauges": {
+        "prefill_queue": {
+          "role": "prefill",
+          "metric": "sglang:num_queue_reqs",
+          "rank_means": [
+            {
+              "rank": 0,
+              "samples": 1784,
+              "mean": 1.4411434977578474
+            },
+            {
+              "rank": 1,
+              "samples": 1784,
+              "mean": 2.0106502242152464
+            },
+            {
+              "rank": 2,
+              "samples": 1784,
+              "mean": 1.4708520179372198
+            },
+            {
+              "rank": 3,
+              "samples": 1784,
+              "mean": 1.8604260089686098
+            },
+            {
+              "rank": 4,
+              "samples": 1784,
+              "mean": 2.036995515695067
+            },
+            {
+              "rank": 5,
+              "samples": 1784,
+              "mean": 2.3312780269058297
+            },
+            {
+              "rank": 6,
+              "samples": 1784,
+              "mean": 2.6221973094170403
+            },
+            {
+              "rank": 7,
+              "samples": 1784,
+              "mean": 1.1922645739910314
+            }
+          ],
+          "sum_rank_means": 14.965807174887892
+        },
+        "decode_running": {
+          "role": "decode",
+          "metric": "sglang:num_running_reqs",
+          "rank_means": [
+            {
+              "rank": 0,
+              "samples": 1781,
+              "mean": 4.181358787198203
+            },
+            {
+              "rank": 1,
+              "samples": 1781,
+              "mean": 4.242560359348681
+            },
+            {
+              "rank": 2,
+              "samples": 1781,
+              "mean": 4.345873104997192
+            },
+            {
+              "rank": 3,
+              "samples": 1781,
+              "mean": 4.468276249298147
+            },
+            {
+              "rank": 4,
+              "samples": 1781,
+              "mean": 4.170690623245368
+            },
+            {
+              "rank": 5,
+              "samples": 1781,
+              "mean": 4.645143177989893
+            },
+            {
+              "rank": 6,
+              "samples": 1781,
+              "mean": 4.6923076923076925
+            },
+            {
+              "rank": 7,
+              "samples": 1781,
+              "mean": 4.673778775968557
+            }
+          ],
+          "sum_rank_means": 35.41998877035373
+        },
+        "decode_kv_usage_fraction": {
+          "role": "decode",
+          "metric": "sglang:token_usage",
+          "rank_means": [
+            {
+              "rank": 0,
+              "samples": 1781,
+              "mean": 0.3246603032004492
+            },
+            {
+              "rank": 1,
+              "samples": 1781,
+              "mean": 0.3741661987647389
+            },
+            {
+              "rank": 2,
+              "samples": 1781,
+              "mean": 0.32736103312745646
+            },
+            {
+              "rank": 3,
+              "samples": 1781,
+              "mean": 0.4001066816395284
+            },
+            {
+              "rank": 4,
+              "samples": 1781,
+              "mean": 0.3190342504211118
+            },
+            {
+              "rank": 5,
+              "samples": 1781,
+              "mean": 0.35950028074115664
+            },
+            {
+              "rank": 6,
+              "samples": 1781,
+              "mean": 0.4002638966872544
+            },
+            {
+              "rank": 7,
+              "samples": 1781,
+              "mean": 0.37074677147669843
+            }
+          ],
+          "sum_rank_means": 2.875839416058394
+        }
+      },
+      "closure": [
+        {
+          "stage": "prefill/queue_ms",
+          "gauge": "prefill_queue",
+          "cohort_demand": 14.947520139883272,
+          "sampled_mean": 14.965807174887892,
+          "absolute_delta": 0.018287035004620478,
+          "relative_delta": 0.0012219210625208036
+        },
+        {
+          "stage": "decode/generation_ms",
+          "gauge": "decode_running",
+          "cohort_demand": 35.206112684677485,
+          "sampled_mean": 35.41998877035373,
+          "absolute_delta": 0.21387608567624738,
+          "relative_delta": 0.006038287788935158
+        }
+      ],
+      "cache": {
+        "input_tokens": 1157823951,
+        "cached_device": 1091984192,
+        "cached_host": 6933568,
+        "cached_storage": 0,
+        "miss_tokens": 58906191,
+        "hit_rate": 0.9491233611559656
+      }
+    },
+    {
+      "concurrency": 112,
+      "measured_window_seconds": 3600.0,
+      "cohort_span_start_ns": 1790111380044150219,
+      "cohort_span_end_ns": 1790115008351980169,
+      "coverage": {
+        "client_records": 9321,
+        "joined_prefill": 9321,
+        "joined_decode": 9321,
+        "paired": 9321,
+        "sent_by_runner": 9354,
+        "unexported_requests": 33,
+        "paired_fraction_of_sent": 0.9964720974983964
+      },
+      "stages": {
+        "prefill/queue_ms": {
+          "n": 9321,
+          "mean_s": 22.409098515227814,
+          "cohort_demand": 58.02089090567735
+        },
+        "prefill/bootstrap_ms": {
+          "n": 9321,
+          "mean_s": 0.8445862809324957,
+          "cohort_demand": 2.1867746457143866
+        },
+        "prefill/forward_envelope_ms": {
+          "n": 9321,
+          "mean_s": 4.594367273579692,
+          "cohort_demand": 11.895582599176754
+        },
+        "prefill/transfer_tail_ms": {
+          "n": 9321,
+          "mean_s": 1.2224292954367635,
+          "cohort_demand": 3.165073184101687
+        },
+        "decode/queue_ms": {
+          "n": 9321,
+          "mean_s": 0.00013306539361040908,
+          "cohort_demand": 0.00034452848162295086
+        },
+        "decode/bootstrap_ms": {
+          "n": 9321,
+          "mean_s": 0.00011749075135767057,
+          "cohort_demand": 0.00030420313705690203
+        },
+        "decode/alloc_wait_ms": {
+          "n": 9321,
+          "mean_s": 0.7931991533603887,
+          "cohort_demand": 2.05372480790894
+        },
+        "decode/transfer_wait_ms": {
+          "n": 9321,
+          "mean_s": 28.028634916275195,
+          "cohort_demand": 72.57080723738919
+        },
+        "decode/generation_ms": {
+          "n": 9321,
+          "mean_s": 12.513202861517552,
+          "cohort_demand": 32.3987677422792
+        }
+      },
+      "gauges": {
+        "prefill_queue": {
+          "role": "prefill",
+          "metric": "sglang:num_queue_reqs",
+          "rank_means": [
+            {
+              "rank": 0,
+              "samples": 1771,
+              "mean": 5.525127046866177
+            },
+            {
+              "rank": 1,
+              "samples": 1771,
+              "mean": 6.92377188029362
+            },
+            {
+              "rank": 2,
+              "samples": 1771,
+              "mean": 4.965556182947488
+            },
+            {
+              "rank": 3,
+              "samples": 1771,
+              "mean": 7.9520045172219085
+            },
+            {
+              "rank": 4,
+              "samples": 1771,
+              "mean": 7.269339356295878
+            },
+            {
+              "rank": 5,
+              "samples": 1771,
+              "mean": 6.042348955392433
+            },
+            {
+              "rank": 6,
+              "samples": 1771,
+              "mean": 9.514398644833427
+            },
+            {
+              "rank": 7,
+              "samples": 1771,
+              "mean": 10.239977413890458
+            }
+          ],
+          "sum_rank_means": 58.43252399774139
+        },
+        "decode_running": {
+          "role": "decode",
+          "metric": "sglang:num_running_reqs",
+          "rank_means": [
+            {
+              "rank": 0,
+              "samples": 1773,
+              "mean": 4.025380710659898
+            },
+            {
+              "rank": 1,
+              "samples": 1773,
+              "mean": 3.9785673998871967
+            },
+            {
+              "rank": 2,
+              "samples": 1773,
+              "mean": 3.7918781725888326
+            },
+            {
+              "rank": 3,
+              "samples": 1773,
+              "mean": 4.287084038353074
+            },
+            {
+              "rank": 4,
+              "samples": 1773,
+              "mean": 4.349125775521714
+            },
+            {
+              "rank": 5,
+              "samples": 1773,
+              "mean": 4.556119571347998
+            },
+            {
+              "rank": 6,
+              "samples": 1773,
+              "mean": 3.835307388606881
+            },
+            {
+              "rank": 7,
+              "samples": 1773,
+              "mean": 3.792442188381275
+            }
+          ],
+          "sum_rank_means": 32.615905245346866
+        },
+        "decode_kv_usage_fraction": {
+          "role": "decode",
+          "metric": "sglang:token_usage",
+          "rank_means": [
+            {
+              "rank": 0,
+              "samples": 1773,
+              "mean": 0.6327580372250423
+            },
+            {
+              "rank": 1,
+              "samples": 1773,
+              "mean": 0.5176424139875916
+            },
+            {
+              "rank": 2,
+              "samples": 1773,
+              "mean": 0.5261928934010153
+            },
+            {
+              "rank": 3,
+              "samples": 1773,
+              "mean": 0.5743598420755781
+            },
+            {
+              "rank": 4,
+              "samples": 1773,
+              "mean": 0.5680428652002256
+            },
+            {
+              "rank": 5,
+              "samples": 1773,
+              "mean": 0.5572758037225042
+            },
+            {
+              "rank": 6,
+              "samples": 1773,
+              "mean": 0.5401410039481105
+            },
+            {
+              "rank": 7,
+              "samples": 1773,
+              "mean": 0.5698589960518895
+            }
+          ],
+          "sum_rank_means": 4.486271855611957
+        }
+      },
+      "closure": [
+        {
+          "stage": "prefill/queue_ms",
+          "gauge": "prefill_queue",
+          "cohort_demand": 58.02089090567735,
+          "sampled_mean": 58.43252399774139,
+          "absolute_delta": 0.41163309206404364,
+          "relative_delta": 0.0070445885938446645
+        },
+        {
+          "stage": "decode/generation_ms",
+          "gauge": "decode_running",
+          "cohort_demand": 32.3987677422792,
+          "sampled_mean": 32.615905245346866,
+          "absolute_delta": 0.21713750306766855,
+          "relative_delta": 0.0066574115123984295
+        }
+      ],
+      "cache": {
+        "input_tokens": 1047702056,
+        "cached_device": 942076608,
+        "cached_host": 29092928,
+        "cached_storage": 0,
+        "miss_tokens": 76532520,
+        "hit_rate": 0.9269520188857967
+      }
+    }
+  ],
+  "reported_additional_observations": {
+    "source": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md:L290-L327",
+    "decode_transfer_wait_gauge_means": [
+      25.271,
+      72.557
+    ],
+    "decode_alloc_gauge_means": [
+      0.089,
+      2.146
+    ],
+    "decode_input_token_seconds_proxy_total_million": [
+      8.506,
+      13.288
+    ],
+    "decode_kv_used_gauge_million": [
+      8.636,
+      13.473
+    ],
+    "proxy_scope": "Source-reported token-seconds approximations; not independently recomputed because original per-request stage token-volume file is not retained in snapshot."
+  },
+  "limitations": [
+    "Full request cohort span can extend beyond configured sending window; the source formula divides by 3600 seconds, not cohort end-start.",
+    "Summed per-rank means are sourced from independent samples, not a common timestamp intersection. Missing rank samples are not zero-filled.",
+    "D transfer-wait and P queue can overlap. Source proxy excludes page rounding, output growth, carry-in and cancellation.",
+    "Diagnostic use only; do not label a concurrency change as an effective tuning intervention."
+  ]
+}

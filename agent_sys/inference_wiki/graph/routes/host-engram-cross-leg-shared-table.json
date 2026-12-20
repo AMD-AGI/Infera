@@ -1,0 +1,135 @@
+{
+  "id": "host-engram-cross-leg-shared-table",
+  "cause": {
+    "id": "host-memory-pressure",
+    "title": "Host pool sizing under the deployment memory cap causes memory pressure or correctness failures",
+    "signals": [
+      "Repeated identical immutable host tables occupy substantial pinned/GTT budget, leaving too little room for host KV pools; compare actual allocation/attach logs and per-device GTT."
+    ],
+    "description": "Independent P and D instances allocate identical read-only Engram tables separately, exhausting host/GTT headroom needed by the rest of the serving stack."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Share immutable Engram host tables across P and D",
+    "action": "Share physically identical read-only Engram host tables between P/D roles via a verified HIP VMM handle lifetime protocol rather than allocate the same two tables per leg.",
+    "parameters": {
+      "qualified_settings": [
+        "Share physically identical read-only Engram host tables between P/D roles via a verified HIP VMM handle lifetime protocol rather than allocate the same two tables per leg."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-engram-cross-leg-capacity"
+      ]
+    },
+    "mechanism": "A single pair of 94.42GiB allocations shared across legs frees approximately188.8 GiB host memory and first-device GTT without modifying weights; extra host-tier capacity can be realized without duplicated Engram region.",
+    "verification": "Test exact table contents, checkpoint match, CPU/GPU readback, creator restart and all-exits GTT return. Compare actual first-device GTT at identical pool size and full correctness gate; check DP/P/D mapping, host pressure and performance boundaries independently.",
+    "pitfalls": [
+      "Do not rank this as max-throughput improvement; source final result neutral within noise, retained as pressure insurance. Physical host/GTT accounting distinct; actual first-device charge measured, precise kernel cause inferred. Tested driver had no observed leak; other amdgpu versions may leak import mappings. Check NUMA placement independently; NUMA option ineffective in tested runtime. Tables must be identical and read-only. Preserve fallback and lifetime isolation."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Repeated identical immutable host tables occupy substantial pinned/GTT budget, leaving too little room for host KV pools; compare actual allocation/attach logs and per-device GTT.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Record host memory/NUMA limits, KFD userptr/eviction and resource limits, driver/runtime state, per-process failure logs and working control."
+      ],
+      "discriminate": "Match event timing and actual allocation or runtime behavior before attributing a stall to GPU execution or a serving patch."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:host-memory",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-engram-cross-leg-capacity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-engram-cross-leg-capacity/README.md",
+      "locator": "llying-dsv41-engram-cross-leg-capacity",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-engram-cross-leg-capacity",
+      "score": 2,
+      "description": "Same UMBP800GB C1152 h02 vs h03: D attached the two 94.42GiB immutable P tables instead of creating duplicate allocation. Original telemetry modal GTT on first enumerated GPU 945/946 GiB (h02 3331 samples) vs1134/1135 GiB (h03 3327 samples), measured about189GiB relief. Score820,621 (author report; raw score rounding 820,622) vs829,392, so no throughput benefit claimed. h04 shared table +1000GB pool GTT1132 GiB (3343 samples), score831,215 near h03 baseline; capacity/robustness scope only.",
+      "context": "1P1D P/D DP2+TP1, four MI355X, same node and C1152; UMBP800GB h02/h03 controlled sharing change. h04 demonstrates additional host pool capacity, but no isolated throughput gain attributable to sharing.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-engram-cross-leg-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:host-memory",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-engram-cross-leg-capacity"
+    }
+  ]
+}

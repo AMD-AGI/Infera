@@ -1,0 +1,32 @@
+{
+  "run_ids": [
+    "a19-A",
+    "a22-B",
+    "a25-B",
+    "a25-S",
+    "a37-A1"
+  ],
+  "result": "Actual a22 same-node composed config 56,004 vs a8 53,610 tok/s/GPU (+4.47%); includes long-threshold4096 and sorted Triton top-k. a25 combines prefill chunk4096, threshold2048 and existing top-k; observed56,342, later repeats average56,395 (+5.2% vs a8). Gate a25/S validates exact logits and final a37 baseline quality. This is an actual deployed successful stack and an example of interacting P/D bottlenecks, not one independent new route gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 C104, Nov24; accepted measured scheduler/compute combined configuration, simulated score and separate real gate.",
+  "comparator": "Controlled a22 vs source a19/A (same node); a25 modifies chunk and threshold together. Attribution to each individual method measured elsewhere, retain bundle and interaction context.",
+  "quality_evidence": "Actual a22 gate and a25/S production shadow/needle/filler, real acceptance gate, later a37 full GSM8K same config. Source gate-fit explains original acceptance artifact. Preserve exact historical result and context.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "355-402,490-503"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "131-142"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

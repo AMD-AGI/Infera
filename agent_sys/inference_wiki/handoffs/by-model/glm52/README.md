@@ -13,3 +13,11 @@
 python3 agent_sys/inference_wiki/utils/route.py diagnostics --tag model:glm-5-2
 python3 agent_sys/inference_wiki/utils/route.py candidates --tag model:glm-5-2
 ```
+
+## Expert experiment examples
+
+- [GLM-5.2 vLLM c1 qualified deployment](../../glm-5-2/llying-glm-vllm-c1-qualified-deployment/README.md)
+- [GLM-5.2 vLLM rank queue little law](../../glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md)
+- [GLM-5.2 pd residence c80 c112 closure](../../glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md)
+- [GLM-5.2 SGLang-main actual gpu span analysis](../../glm-5-2/llying-glm-sglmain-actual-gpu-span-analysis/README.md)
+- [GLM-5.2 hca rail conservation rca](../../glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md)

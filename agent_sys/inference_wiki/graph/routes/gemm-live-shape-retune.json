@@ -29,7 +29,8 @@
       "The historical tuning used mounted CSV tables; record actual source revision and table lookup, and check the submission's allowed artifact format before promoting results.",
       "A warning from an unrelated probe does not establish untuned production GEMM.",
       "A selected tuned row needs measured headroom.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Do not transfer TP4 small-row configuration blindly to TP8. Preserve timing and SQNR for each actual shape, then verify the engine dispatch."
     ]
   },
   "diagnostics": [
@@ -48,9 +49,13 @@
         "40-57% of peak, and an \"untuned\" log line.",
         "kdeep: 40 us/layer at 0.36 TB/s",
         "o_proj/q_b/fused_qkv_a at 4.2/3.6/2.2 TB/s",
-        "o_proj off-table"
+        "o_proj off-table",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Distinguish a large isolated gain from negligible live coverage.\nAdditional reviewed discriminator: Capture the actual operator shape, verify table lookup and effective backend, measure reference outputs and graph-on kernel timing, then same-regime e2e."
+      "discriminate": "Distinguish a large isolated gain from negligible live coverage.\nAdditional reviewed discriminator: Capture the actual operator shape, verify table lookup and effective backend, measure reference outputs and graph-on kernel timing, then same-regime e2e. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -61,6 +66,19 @@
         "o_proj off-table"
       ],
       "discriminate": "Capture the actual operator shape, verify table lookup and effective backend, measure reference outputs and graph-on kernel timing, then same-regime e2e."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -72,10 +90,12 @@
     "hardware:mi355x",
     "main-kernel:bf16-gemm",
     "main-kernel:gemm",
+    "main-kernel:mla",
     "method:gemm-tune",
     "model:glm-5-2",
     "moe:routed",
     "parallel:tp4",
+    "precision:mxfp4",
     "scope:di",
     "stage:all",
     "stage:d",
@@ -87,6 +107,26 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC39",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-kernel-cost-roofline-review",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-mla-absorb-shape-retune",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-mla-absorb-shape-retune/README.md",
+      "locator": "pr23-DC39",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md",
+      "locator": "llying-glm52-kernel-cost-roofline-review",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -94,22 +134,29 @@
       "id": "pr23-DC39",
       "score": 1,
       "description": "The qualified Triton shape sweep (SQNR ≥40 dB) reduced W_vc 16.0→9.1 μs and W_kc 18.7→14.9 μs, with absorb step 3.09→2.14 ms on TP4. Gate 196/200, acceptance 3.60. Scope: tested absorb kernels.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "November 9 GLM SGLang v0.5.22, D TP4, production observed batch and K3 verify dimensions. Measurements include small bucket sweep, live shape selection and matched in-graph timing.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC39",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-mla-absorb-shape-retune",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:gemm",
+        "main-kernel:mla",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-mla-absorb-shape-retune"
     }
   ]
 }

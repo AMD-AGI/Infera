@@ -1,0 +1,30 @@
+{
+  "run_ids": [
+    "absorb BMM sweep",
+    "51 absorb-only trace",
+    "53 absorb gate"
+  ],
+  "result": "Retuning underfilled absorbed MLA BMM to production shape/small-row buckets gave W_vc 16.0 to 9.1 us and W_kc 18.7 to 14.9 us. In the TP4 trace absorb step 3.09 to 2.14 ms. Operator sweep required SQNR >=40 dB; raw 200-probe absorb-only arm recount 196 correct and zero garbled.",
+  "context": "November 9 GLM SGLang v0.5.22, D TP4, production observed batch and K3 verify dimensions. Measurements include small bucket sweep, live shape selection and matched in-graph timing.",
+  "comparator": "Existing AITER fixed 64×256 tile with insufficient CU occupancy versus measured Triton per-bucket configs, controlled absorb-only arm and baseline trace.",
+  "quality_evidence": "The retained actual sweep JSONs, selected bucket tables, independently read absorb-only probe 196/200 with no garble, and raw aggregate kbybs traces support operator and in-graph claims. No end-to-end throughput claim.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L124-L140"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L187-L200"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

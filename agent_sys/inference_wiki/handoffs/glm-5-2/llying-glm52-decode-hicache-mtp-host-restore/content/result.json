@@ -1,0 +1,44 @@
+{
+  "run_ids": [
+    "C HiCache+MTP native gate",
+    "C L2 restore 96 known-answer probes"
+  ],
+  "result": "With the validated decode radix compatibility path, HiCache restored target+draft KV and DSA indexer from the host pool under MTP. Startup showed 78 target +1 draft=79 packed KV layers. Native real-acceptance 1319-question GSM8K strict/flexible 0.9727. L2 probe: 8 writes +80 distractor +8 reuse requests correct; repeated documents had 162,304/162,607 prompt tokens (99.8%) restored from D host cache.",
+  "context": "September 24 GLM-5.2 SGLang v0.5.19 era, P/D TP4/DP4, EAGLE topk=1, decode radix + L2 host tier. Constrained decode GPU KV 200,000 tokens/rank, host pool 60 GB / 1,318,592 tokens. The forced-eviction probe explicitly exercises real restore; ordinary GSM8K alone leaves L2 inactive.",
+  "comparator": "Stock runtime rejects HiCache+disabled radix; after compatible radix enablement and guard removal, verify packed target/draft/indexer layer count and staged load-back. Reuse stage uses known answers after deliberate GPU eviction.",
+  "quality_evidence": "c-l2-probe.json pass=true and reuse_prompt_tokens=162607; source records exact host-load delta and 96/96 known answers, raw GSM8K JSON and before/after metrics retained. Measured correctness and actual host restore qualify the effect at cache enablement boundary.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "lines": "L7-L24"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "lines": "L34-L37"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "lines": "L92"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "lines": "L98"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "lines": "L104-L108"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

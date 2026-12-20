@@ -26,7 +26,8 @@
     "mechanism": "The measured RDMA microbenchmark observed higher rail throughput under the tested traffic class.",
     "verification": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path.",
     "pitfalls": [
-      "The measured benefit is the per-rail benchmark scope. Check the fabric policy, actual route and application transport before applying the setting."
+      "The measured benefit is the per-rail benchmark scope. Check the fabric policy, actual route and application transport before applying the setting.",
+      "Use physical rank/GPU/NIC affinity; ib_write_bw gains do not imply Mooncake gains. Keep the two observations separate."
     ]
   },
   "diagnostics": [
@@ -34,9 +35,10 @@
       "task": "rdma-mooncake",
       "observations": [
         "Measure ib_write_bw per rail while holding the traffic class, NIC mapping and endpoint fixed; observed range shifted from 13–30 to 29–37 GB/s with class 104.",
-        "Repeat on actual Mooncake transport with matched traffic and inspect frame loss/throughput; e2e effect remains unverified."
+        "Repeat on actual Mooncake transport with matched traffic and inspect frame loss/throughput; e2e effect remains unverified.",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path."
+      "discriminate": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "trace-analysis",
@@ -44,15 +46,25 @@
         "Measure ib_write_bw per rail while holding the traffic class, NIC mapping and endpoint fixed; observed range shifted from 13–30 to 29–37 GB/s with class 104.",
         "Repeat on actual Mooncake transport with matched traffic and inspect frame loss/throughput; e2e effect remains unverified."
       ],
-      "discriminate": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path."
+      "discriminate": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
     "attention:swa",
     "bottleneck:kv-transfer",
+    "deployment:cross-node",
     "engine:vllm",
     "evidence:e2e-unverified",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:rdma",
@@ -67,6 +79,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-O18",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mooncake-destination-affinity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -74,20 +91,25 @@
       "id": "pr21-O18-traffic-class-microbench",
       "score": 1,
       "description": "ib_write_bw measured 13–30 -> 29–37 GB/s with traffic class 104. No independent Mooncake verification, and NIC rail conditions matter. This microbenchmark is distinct from the destination-affinity serving observation.",
-      "context": "Reviewed historical source; match the stated test scope and deployment context. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-O18",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mooncake-destination-affinity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:kv-transfer",
+        "deployment:cross-node",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
       ]
     }

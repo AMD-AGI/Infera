@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "a0-instr",
+    "a1-syncskip"
+  ],
+  "result": "a0→a1 same-node 45,337→49,476 total tok/s/GPU (+9.1% single historical run including another host sync removal later on main). Decode GPU regular idle reduced 4–8 ms/step to about 0.15 ms/step, busy 99.7%.",
+  "context": "GLM-5.2 vLLM v0.34.0 ROCm P4D4 MI355X C104, Nov23 AgentX 3600 s; a0 instrumentation served diagnosis, simulated acceptance timing with independent gate.",
+  "comparator": "Same node, same workload/runtime; a0 diagnostic run had instrumentation and occasional trace perturbation. Scope the primary result to observed host-transfer synchronization elimination and combined historical overlay, not a precise isolated current-main gain.",
+  "quality_evidence": "a1 gate and syncskip build/runtime counter output committed; historical report says gate passed. Preserve actual gate result from retained `probe-stats.out` and `gate.txt`.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "621-639,959-1008"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/COMMENT-vllm-58710.md",
+      "lines": "12-28"
+    }
+  ],
+  "missing": [
+    "Full raw GPU trace and isolated nightly A/B for #58710 alone missing; historical original run and gate snapshots retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

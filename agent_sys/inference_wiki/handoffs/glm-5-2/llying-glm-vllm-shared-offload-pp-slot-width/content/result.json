@@ -1,0 +1,32 @@
+{
+  "run_ids": [
+    "B2-agg-fix",
+    "B2-agg-cpuspec",
+    "b2-r1-TieringOffloadingSpec"
+  ],
+  "result": "PP-stage worker bytes per block 796,416 / 779,520 / 779,520 / 742,656. Unifying slot width to maximum stage allows shared region consistent size and readback 9/9; PP4 workers attach one 1,250 GB shared region at +2–7% memory overhead.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm, PP>1 TieringOffloadingSpec, direct shared layout, Nov18–19. Upstream U11, later duplicate overlap #50653/#69348.",
+  "comparator": "Original stage-dependent shared-region sizing versus uniform max-width config; regular CPUOffloadingSpec readback control. Filesystem tier path only a mechanism test and is excluded from AgentX eligible performance recipes.",
+  "quality_evidence": "Actual b2 agg fix and cpuspec `probe.jsonl` results + `metrics.txt` retained; U11 source documents 9/9 readback and successful 4 PP worker region join.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "lines": "135-157"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/PR-U11-offload-pp-worker-bytes.md",
+      "lines": "99-115"
+    }
+  ],
+  "missing": [
+    "Full b2-r1 multi-PP deployment logs not located; actual focused test configs and readback outputs retained. Scope Handoff to shared-region/readback operation."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

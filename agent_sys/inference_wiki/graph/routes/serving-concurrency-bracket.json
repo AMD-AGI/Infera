@@ -28,7 +28,9 @@
     "pitfalls": [
       "A non-empty queue does not establish saturation; compare actual rate growth.",
       "Cold or short screen results have separate boundaries.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "A previous sweep may be stale after each P/D mechanism changes; profile effective concurrent load and score/goodput at each epoch.",
+      "Saturation point depends both P/D resource and latency target. More concurrency may lower total throughput or violate goodput once queue grows. Do not extrapolate C152 as global optimum or mix independent node comparisons."
     ]
   },
   "diagnostics": [
@@ -41,9 +43,18 @@
         "Faster P raises the λ plateau.",
         "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
         "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
-        "KV avg 64%, p90 ~83% at C104"
+        "KV avg 64%, p90 ~83% at C104",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
       ],
-      "discriminate": "Localize the first growing queue and check downstream load.\nAdditional reviewed discriminator: Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point."
+      "discriminate": "Localize the first growing queue and check downstream load.\nAdditional reviewed discriminator: Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point. Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     },
     {
       "task": "agentx_experiment_review",
@@ -51,9 +62,13 @@
         "Turns/s",
         "Scored ISL and OSL",
         "Dropped requests",
-        "TTFT and TPOT"
+        "TTFT and TPOT",
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
       ],
-      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee."
+      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee. Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     },
     {
       "task": "trace-analysis",
@@ -61,9 +76,18 @@
         "Faster P raises the λ plateau.",
         "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
         "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
-        "KV avg 64%, p90 ~83% at C104"
+        "KV avg 64%, p90 ~83% at C104",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point."
+      "discriminate": "Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -72,7 +96,10 @@
     "attention:mla",
     "attention:swa",
     "bottleneck:capacity",
+    "bottleneck:load-balance",
+    "deployment:single-node",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:sweep",
@@ -97,6 +124,61 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-RT48",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-concurrency-frontier-sweep",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-k39-f05-serving",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-k39-trace-step-replay",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-original-pd-queue-sweep",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-concurrency-sweep-a49",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-concurrency-sweep-a49/README.md",
+      "locator": "pr23-RT48",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-pp8-c208-reference",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md",
+      "locator": "llying-dsv41-k39-f05-serving",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md",
+      "locator": "llying-dsv41-k39-trace-step-replay",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md",
+      "locator": "llying-dsv41-original-pd-queue-sweep",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-pp8-c208-reference/README.md",
+      "locator": "llying-glm52-pp8-c208-reference",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -104,20 +186,25 @@
       "id": "pr21-O9",
       "score": 1,
       "description": "After the validated k08 and k39 stack changes, the measured concurrency frontier moved first to the c896–c928 plateau with c960 peak, then to c1152 on the corrected stack. Scope: measured new operating envelope.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-O9",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-concurrency-frontier-sweep",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:capacity",
+        "deployment:single-node",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:all",
         "workload:agentic"
       ]
     },
@@ -125,22 +212,28 @@
       "id": "pr23-RT48",
       "score": 1,
       "description": "On the same-node source comparison, C120→C152 under the tested draft-4 recipe raised throughput by 10.5%. Scope: validated operating point in its tested workload.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm P4D4 PP4/DPA4 8 MI355X, AgentX 3600 s draft4 golden AL3.33. Nov26. C104/C136 may different nodes; C120/C152 same node; peak point matches AUS a49 repeat.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-RT48",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-concurrency-sweep-a49",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:load-balance",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "method:sweep",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:all",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-concurrency-sweep-a49"
     }
   ]
 }

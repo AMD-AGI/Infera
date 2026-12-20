@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "B0-hc-small-cold",
+    "B0-hc100-cold",
+    "B0-hc150-cold",
+    "B0-hc200-cold",
+    "B0-hc200-cold-rep",
+    "B0-hc225-cold-r2"
+  ],
+  "result": "Six independent cold-prefix stacks at host HiCache per-worker pool sizes40,100,150,200,200,225 GB: each 48/48, total288/288 correct under measured cgroup+KV-event conditions. Five controls with 250 GB had38,40,33,38,45 correct of48 each (194/240, 46 failures, not source typo34/194). Same-node 225 vs250 control supports size boundary.",
+  "context": "GLM-5.2 SGLang 1.0 main MI355X P4D4 PP4 prefill, GEM/custom Mooncake path on tested image, per-role imposed docker memory cap1,539,698 MiB, KV events on, December5.",
+  "comparator": "Independent starts with only host pool-size change; one same-node 225 GB success and 250 GB adverse control. Preserve successful runs, summarized necessary control; no unsupported KFD-corruption mechanism.",
+  "quality_evidence": "Actual cold sequential 24/24 and cold 4-way parallel24/24 per run, across 16k/66k/130k prompts. Source reports no errors total288. Previous attempts on layout/io/write-policy did not explain; KFD migration attribution explicitly retracted.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "394-405,423-430"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/B0-hc225-cold-r2/summary.txt",
+      "lines": "1-10"
+    }
+  ],
+  "missing": [
+    "Individual raw request response files absent; actual per-stack gate results and effective engine configs retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

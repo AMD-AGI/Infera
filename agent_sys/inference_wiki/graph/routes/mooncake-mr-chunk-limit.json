@@ -16,17 +16,20 @@
     "action": "Check the provider's supported memory-region size and compare the documented cap.",
     "parameters": {
       "qualified_settings": [
-        "`MC_MAX_MR_SIZE=1073741824`."
+        "`MC_MAX_MR_SIZE=1073741824`.",
+        "Verify MR-size and alignment against the actual provider; historical controlled 1 GiB cap for the failing 2 GiB registration."
       ],
       "qualified_experience_ids": [
-        "mooncake-mr-chunk-limit-kv-transfer-05"
+        "mooncake-mr-chunk-limit-kv-transfer-05",
+        "pr23-KV24"
       ]
     },
     "mechanism": "Oversized registrations can prevent a transport mapping even when enough physical memory remains.",
     "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
     "pitfalls": [
       "Confirmed an aligned 2 GiB DMA-BUF MR failed EINVAL and 1 GiB chunk succeeded. Other provider registration modes remained untested.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Provider max_mr and address alignment matter; peer-memory path may differ. Limit chunk size without exceeding number of available MRs. Verify actual per-rank transfers and not only connectivity."
     ]
   },
   "diagnostics": [
@@ -35,28 +38,38 @@
       "observations": [
         "KFD budget",
         "Provider registration path",
-        "Host and device-buffer tests"
+        "Host and device-buffer tests",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Separate mapping/accounting constraints from transport wire saturation."
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "trace-analysis",
       "observations": [
         "Pre/post-registration memory inventory"
       ],
-      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:capacity",
+    "bottleneck:kv-transfer",
     "engine:sglang",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:rdma",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "stage:kv",
@@ -68,6 +81,11 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "kv-transfer-05",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-mr-chunk-alignment-recovery",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -95,6 +113,30 @@
         "workload:agentic"
       ],
       "handoff": "kv-transfer"
+    },
+    {
+      "id": "pr23-KV24",
+      "score": 2,
+      "description": "Two 1 GiB-aligned allocations in 632 production KV buffers failed first 2 GiB DMA-BUF MR registration with EINVAL. Dedicated probe among 131 same-sized allocations reproduced failure at the specially aligned one; four unaligned controls registered, aligned interior subrange succeeded, and first 1 GiB/512 MiB/2 MiB or skipping 2 MiB succeeded. Setting MC_MAX_MR_SIZE=1073741824 caused aligned allocation split into three successful chunks; subsequent stack passed real transfer across eight DP rank pairs.",
+      "context": "October 20 SGLang v0.5.22 GLM-5.2, ionic/RDMA DMA-BUF registration on affected MI355X runtime. 2P1D deployment with TP8/DP8 decoder. Scope is provider MR registration and working transfer.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-mr-chunk-alignment-recovery",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kv-transfer",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:kv"
+      ]
     }
   ]
 }

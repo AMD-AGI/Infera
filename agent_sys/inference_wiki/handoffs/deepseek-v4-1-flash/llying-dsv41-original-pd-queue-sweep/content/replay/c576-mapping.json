@@ -1,0 +1,30 @@
+{
+  "boundary": {
+    "run": "c576",
+    "phase": "profiling",
+    "recorded_server_window_seconds": 3640,
+    "topology": "P DP2 TP1; D DP2 TP1; four active GPUs"
+  },
+  "endpoints": {
+    "192.0.2.1:28000": {
+      "role": "router",
+      "ranks": [
+        "aggregate"
+      ]
+    },
+    "192.0.2.1:30000": {
+      "role": "p",
+      "ranks": [
+        "0",
+        "1"
+      ]
+    },
+    "192.0.2.1:30001": {
+      "role": "d",
+      "ranks": [
+        "0",
+        "1"
+      ]
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/rccl-bench-307619/job-307619.out",
+      "source_path_sha256": "ec4784ed84f9c5632ed0bbdee7459133042d3afe33ce01fd69e7faf0a276e9fe",
+      "source_sha256": "8a052b0a5f5c18cdff57c72d20b0aa5b4a4e3151145f319e33624196e796422c",
+      "source_bytes": 207,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-job-307619.out",
+      "public_sha256": "1b67acfe76a8df057d4757574977d56226202ff38adc9a7ccd74e4211b460e45"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/rccl-bench-307619/rccl-bench-307619.txt",
+      "source_path_sha256": "072471f125dd0b150931d0ddd3ca03508fd9acc619db8fc491fce1447553b230",
+      "source_sha256": "b8efbce7434e02e3fa9e0831ef907dd84e01a45daabd9b02493c20cc728291e7",
+      "source_bytes": 1788,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-rccl-bench-307619.txt",
+      "public_sha256": "b8efbce7434e02e3fa9e0831ef907dd84e01a45daabd9b02493c20cc728291e7"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-crusoe-20261123/scripts/rccl_bench.py",
+      "source_path_sha256": "2a2bcb098bdcb649bcac6805097ee3e4a3263aad3535d86eb72520c237d9fbb2",
+      "source_sha256": "f85f33c5d464c004955a6d8869d0bea9e918a9deb18807cc802d7a1db8cb5424",
+      "source_bytes": 2475,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-rccl_bench.py",
+      "public_sha256": "f85f33c5d464c004955a6d8869d0bea9e918a9deb18807cc802d7a1db8cb5424"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "source_path_sha256": "65782999c0cdc5a0ee94307c2b602bf9b19eb49c73d6fdce4af6eae7288f0eab",
+      "source_sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "source_bytes": 105606,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/004-EXPERIMENT.zh-CN.md",
+      "public_sha256": "53efdcee4e8d59f7319260d28adbf5905bbf040d6b87bbdd64222c88e2a2ac5d"
+    }
+  ],
+  "transformations": {
+    "paths": 1,
+    "hostnames": 1
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

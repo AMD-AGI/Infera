@@ -27,7 +27,8 @@
       "A microbench gain may become a production stage regression if overlap and tile efficiency differ.",
       "A lossy intermediate requires explicit quality scope.",
       "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "The production step can slow even if isolated GEMM2 is faster. Use exact layout and replay, then full prefill step."
     ]
   },
   "diagnostics": [
@@ -37,9 +38,13 @@
         "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
         "gemm2 is slower than gemm1 despite half the FLOPs.",
         "gemm2 runs at about 15% of FP4 peak.",
-        "GEMM1/2 at 5.3/4.8 TB/s."
+        "GEMM1/2 at 5.3/4.8 TB/s.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -50,6 +55,21 @@
         "GEMM1/2 at 5.3/4.8 TB/s."
       ],
       "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -57,6 +77,7 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:moe",
@@ -66,8 +87,10 @@
     "method:kernel-forge",
     "model:deepseek-v4-1-flash",
     "moe:routed",
+    "quality:operator-validated",
     "scope:di",
     "stage:all",
+    "stage:p",
     "workload:agentic"
   ],
   "sources": [
@@ -75,6 +98,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P27",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-gemm2-tile-microbench",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -82,20 +110,25 @@
       "id": "pr21-P27",
       "score": 1,
       "description": "The validated captured-input GEMM2 tile retune measured 1.04–1.09× in 30–48 interleaved microbenchmark rounds. Scope: the supported non-lossy operator variant.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P27",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-gemm2-tile-microbench",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:moe-gemm2",
         "model:deepseek-v4-1-flash",
         "moe:routed",
+        "quality:operator-validated",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

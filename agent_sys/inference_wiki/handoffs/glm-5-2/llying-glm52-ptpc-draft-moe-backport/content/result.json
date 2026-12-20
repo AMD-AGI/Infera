@@ -1,0 +1,24 @@
+{
+  "run_ids": [
+    "arm-C-prod-ptpcfix-1104T0334",
+    "32h-opt-Cptpcfix"
+  ],
+  "result": "Backporting #45800 restored real acceptance from about 1.2 with the broken PTPC path to 3.60 (PTPC-off 3.61). The retained 200-question probe recount is 198 correct and zero garbles. C104 score reported 53,666 versus 52,830 PTPC-off (+1.6%, single-run, near noise), and decode KV pool +1.6%. Only validated acceptance and draft precision compatibility are asserted.",
+  "context": "November 4 SGLang v0.5.22 GLM-5.2 MXFP4 two-node 4+4 C104 production variant, target precision unchanged, draft PTPC FP8 path.",
+  "comparator": "Same production stack with broken PTPC, PTPC disabled, and compatible glm4_moe.py backport. Independent raw gate and source-reported true acceptance; 3600 s scoring used SIM 2.99.",
+  "quality_evidence": "arm-C-prod-ptpcfix-1104T0334.probe.jsonl.gz was independently read: 198/200 correct, zero garbled. Source records 16K needle 32/32, long-prefix 30/32, true acceptance 3.60. Exact backport and arm config persist.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L185-L193"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

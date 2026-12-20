@@ -1,0 +1,40 @@
+{
+  "run_ids": [
+    "gem-pointer-device 1116T1052",
+    "corrected P4D4 c104-1116T1202",
+    "corrected P8D8 C208"
+  ],
+  "result": "The same GEM buffer on actual GPU5 was reported device=0 by old hipPointerGetAttributes interception, while corrected interception and ordinary KFD memory both reported device=5. Under destination-local rail mapping, corrected production P4D4 C104 score was 53,351 tok/s/GPU with 198/200 real probe, smoke 6/6, 16K 32/32 twice and true acceptance 3.66. Corrected P8D8 distributed traffic over eight NICs (15–22 TB each) with no transfer failures. Source documents invalid old runs concentrated on ionic_0; they establish mechanism, not a qualified old throughput baseline.",
+  "context": "November 16 SGLang GLM-5.2 MI355X, distinct KFD/GEM memory allocation path, Mooncake destination-local rail and corrected active provider. Same-GPU memory identity probe and production 4+4 / 8+8 integration.",
+  "comparator": "Direct GPU5 KFD versus GEM pointer attributes, then old vs fixed shim in same single-process test; inspect rail counters on corrected stack. Historical old P4D4 score 48,903 is invalid by source due wrong device path, do not claim isolated +9.1% serving improvement.",
+  "quality_evidence": "Actual gem-pointer-device.txt directly shows old/new device fields; source documents genuine production gates 198/200 and 195/200 and full 3600-second completed runs. Runtime counters/score summaries and exact patch survive. Scope verified device identity and routing recovery.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/README.zh-CN.md",
+      "lines": "L122-L131"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/README.zh-CN.md",
+      "lines": "L86"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/README.zh-CN.md",
+      "lines": "L11"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/DRIVER619-20261113.zh-CN.md",
+      "lines": "L435-L447"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

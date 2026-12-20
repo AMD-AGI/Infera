@@ -17,14 +17,20 @@
     "parameters": {
       "controlled_change": "Evaluate compact or ragged KV views for prefill sparse MLA.",
       "qualified_experience_ids": [
-        "pr23-PF72"
+        "pr23-PF72",
+        "llying-glm-d59-smla-serving"
+      ],
+      "qualified_settings": [
+        "Actual D55 operator and D59 same-node SGLang C136 compact-KV serving comparison."
       ]
     },
     "mechanism": "Reducing the effective tensor extent can permit the faster addressed memory-access path on supported kernels.",
     "verification": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs.",
     "pitfalls": [
       "The earlier generic Triton configuration changes were ineffective; actual memory access path needs confirmation.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Gather cost must be included; 4.39 ms kernel alone is not the end-to-end operator measurement. Use <=2 GiB compact view with 32-bit-safe offsets, matching selected KV and masks. Two requests / other shape correctness not established.",
+      "Earlier profile shares in D45/D48 were warm-up cold workload; measured D59 serving score is independent of that profile error."
     ]
   },
   "diagnostics": [
@@ -33,9 +39,13 @@
       "observations": [
         "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
         "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
-        "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+        "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs."
+      "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -45,6 +55,19 @@
         "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
       ],
       "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -67,29 +90,77 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-PF72",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-sglmain-compact-kv-c136",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-sglmain-compact-kv-c136/README.md",
+      "locator": "pr23-PF72",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-sglmain-compact-kv-c136/README.md",
+      "locator": "llying-glm-d59-smla-serving",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
     {
       "id": "pr23-PF72",
       "score": 2,
-      "description": "The compact-KV sparse MLA test at 500k context and 8,192 tokens reduced operator time from 5.85 to 4.53 ms (−22.5%) with maximum difference 0.002. Scope: verified exercised operator shape.",
-      "context": "GLM-5.2, SGL-main 12-08, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "Compact KV sparse MLA at 500k context, 8192 tokens and top-2048 reduced the operator path from 5.85 to 4.53 ms (−22.5%), including gather; max difference 0.002. Scope: exercised operator boundary.",
+      "context": "GLM-5.2 SGLang-main 22b626be16, MI355X P4D4 PP4 prefill, simulated AgentX K3 AL2.99 timing with real gate; 2026-12-08; fixed tk incumbent and only prefill sparse-MLA overlay.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF72",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-compact-kv-c136",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:sparse-mla",
+        "method:kernel-forge",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-sglmain-compact-kv-c136"
+    },
+    {
+      "id": "llying-glm-d59-smla-serving",
+      "score": 2,
+      "description": "D59 paired same-node SGLang C136 serving run: 57,953 to 59,633 tok/s/GPU (+2.9%). The original matched compact-KV configuration and independent gate are retained.",
+      "context": "GLM-5.2 SGLang-main 22b626be16, MI355X P4D4 PP4 prefill, simulated AgentX K3 AL2.99 timing with real gate; 2026-12-08; fixed tk incumbent and only prefill sparse-MLA overlay.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-compact-kv-c136",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:sparse-mla",
+        "method:kernel-forge",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-sglmain-compact-kv-c136"
     }
   ]
 }

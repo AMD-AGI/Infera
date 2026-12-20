@@ -1,0 +1,135 @@
+{
+  "id": "prefill-indexer-fp4-aligned-logits-stride",
+  "cause": {
+    "id": "prefill-indexer-topk-stride-fallback",
+    "title": "Unaligned FP4 logits row stride activates slow prefill top-k fallback",
+    "signals": [
+      "FP4 prefill logits row stride is not divisible by four.",
+      "Legacy cooperative top-k and same-sized torch index_elementwise/page-table gather appear.",
+      "Packed top-k backend guard rejects the current stride; long-prefix operator step has a large top-k share."
+    ],
+    "description": "An unaligned physical FP4 logits stride fails the packed top-k dispatch predicate and triggers the slower fallback plus page-table gather on long prefill contexts."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Align FP4 indexer logits row pitch for packed top-k",
+    "action": "Allocate FP4 prefill logits with row pitch rounded up to 256 columns and return a view of the original logical columns; verify the fast packed top-k path on the qualified gfx950 implementation.",
+    "parameters": {
+      "qualified_settings": [
+        "Allocate FP4 prefill logits with row pitch rounded up to 256 columns and return a view of the original logical columns; verify the fast packed top-k path on the qualified gfx950 implementation."
+      ],
+      "qualified_experience_ids": [
+        "pr23-PF69"
+      ]
+    },
+    "mechanism": "The existing dsa_topk_backend permits packed v2 top-k only when logits.stride(0) is divisible by 4; the unaligned FP4 view selects a legacy path that gathers a page-table tensor as large as the logits. Padding matches FP8 path without altering valid logits.",
+    "verification": "Compare old/new FP4 logits and selected sets for 16k through long 655k prefixes at 8192 rows, use a matched operator correctness gate, check runtime top-k dispatch and repeat independent long-prefix/generation tests, then same-node matched AgentX runs.",
+    "pitfalls": [
+      "This precise change requires the FP4 indexer path; do not interpret as qualified FP4-vs-FP8 precision validation. The prior FP4 synthetic recall failure remains visible as a common baseline limitation. Earlier 12-step cold-prefill trace was from warm-up and cannot establish steady-state share.",
+      "FP4 logits logical width can be arbitrary; pad physical stride to a multiple of 256 and return the original-width view. Check per-shape top-k equality up to ties and actual packed path; benchmark realistic long contexts."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "FP4 prefill logits row stride is not divisible by four.",
+        "Legacy cooperative top-k and same-sized torch index_elementwise/page-table gather appear.",
+        "Packed top-k backend guard rejects the current stride; long-prefix operator step has a large top-k share.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-sglmain-fp4-prefill-row-stride",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-sglmain-fp4-prefill-row-stride/README.md",
+      "locator": "pr23-PF69",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF69",
+      "score": 2,
+      "description": "Same-node C136 two baseline scores 57,107/57,657 and aligned-row scores 59,336/59,166 (means 57,382 vs 59,251, +3.26%). Prefill new-token rate 20.7k→21.9k/s; queue 20.2→15.5. Independent one-GPU 8192-row probes on FP4, old vs aligned stride, top-k ms 3.2724→1.0949 (65,537 prefix), 10.9793→3.4505 (262,145), 27.9328→8.7535 (655,361), matching logits.",
+      "context": "GLM-5.2 SGLang-main 22b626be16, MI355X P4D4 PP4/DPA4, AgentX C136 simulated acceptance, FP4 target indexer + FP8 draft, previously adopted fp4idx stack. Dec 7-8, 2026.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-fp4-prefill-row-stride",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:dsa-indexer",
+        "main-kernel:top-k",
+        "method:kernel-forge",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-sglmain-fp4-prefill-row-stride"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "run_ids": [
+    "hang-r4-a4w4p-1124T1351",
+    "hang2-r4-a4w4p-1124T1658",
+    "hang2-r4-hipvmm-1124T1840"
+  ],
+  "result": "Per-process KFD evicted_ms and host page-migration event time alignment identified the >5s GPU-idle stalls; hangC0 37/92/175s events and matched evictions, hangC2 0 >5s after Engram HIP VMM. Distinguish own engine from co-tenant and UMBP server PIDs.",
+  "context": "Controlled burst reproduction and host instrumentation, timestamps aligned; same mechanism validated by successful intervention. GPU-spin deadlock is a separate syndrome.",
+  "comparator": "Original hangB0/hangC0 measured control and hangC2 treatment. No positive performance rating for controls.",
+  "quality_evidence": "Actual summary, repro timing, host telemetry, original arm and subsequent serving gate support the diagnostic observation. Keep aggregate timestamps/counter deltas only, no private process identifiers.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "194-291"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

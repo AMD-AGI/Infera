@@ -1,0 +1,139 @@
+{
+  "id": "prefill-moe-fp8-combine",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill MoE routing collectives consume exposed step time",
+    "signals": [
+      "Exposed MoE combine/RS time and high peer contribution bytes at supported prefill shapes."
+    ],
+    "description": "The active prefill reduce/combine path exchanges wider contributions than the supported tested FP8 implementation, exposing communication time at the measured large shapes."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reduce prefill MoE combine traffic with FP8",
+    "action": "Enable VLLM_MOE_AG_RS_FP8_COMBINE on the tested naive DP MoE combine path with compatible hidden multiple-of128 and validated aggregate token threshold; use peer-only FP8 exchange and exact local contribution.",
+    "parameters": {
+      "qualified_settings": [
+        "Enable VLLM_MOE_AG_RS_FP8_COMBINE on the tested naive DP MoE combine path with compatible hidden multiple-of128 and validated aggregate token threshold; use peer-only FP8 exchange and exact local contribution."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-prefill-fp8-combine-aba72385"
+      ]
+    },
+    "mechanism": "Transmit5120+160 versus10240 bytes per token for hidden5120 peer contribution; dequantize and sum in fixed rank order in FP32. Own-row skip avoids redundant quantization and self-send.",
+    "verification": "Confirm actual dispatch when AITER does/does not engage; check zero-row and uneven splits plus numerical error against reference, measure exposed RS and matched whole prefill, gate accuracy and acceptance.",
+    "pitfalls": [
+      "Check exact active reduce-scatter priority: batch invariant exact, then AITER when available, then FP8 gate, otherwise existing path. Model Runner V2 FULL graph bd None prevented AITER in this test; #71125 may change it. Low M extra launches can dominate. Do not promote old c8-c14 numerically invalid service score."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Exposed MoE combine/RS time and high peer contribution bytes at supported prefill shapes.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:reduce-scatter",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-fp8-combine-aba72385",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-moe-aba-comparison-replay",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md",
+      "locator": "llying-dsv41-moe-aba-comparison-replay",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-rccl-message-shape-microbench",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-rccl-message-shape-microbench/README.md",
+      "locator": "llying-dsv41-rccl-message-shape-microbench",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-prefill-fp8-combine-aba72385",
+      "score": 2,
+      "description": "Prefill A/B/A 76,493 /80,423 /76,319 tok/s (+5.3%, drift−0.2%). Decode +0.3%, decode512 +1.2%, so qualify prefill gain only. Prior prototype 16k exchange1.65 vs3.18ms; latest upstream followup table scope independent.",
+      "context": "Same DP2 TP1, 2 MI355X, DSpark2, FP8 KV, FULL_DECODE_ONLY nightly44d15cc43 and 32768 batch token cap. Preserved earlier job warming, A/B/A services restarted. FP8 peer contribution opt-in and token threshold.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-fp8-combine-aba72385",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:reduce-scatter",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

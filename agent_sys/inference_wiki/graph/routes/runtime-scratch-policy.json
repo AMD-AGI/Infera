@@ -25,7 +25,8 @@
     "pitfalls": [
       "Scratch reclaim controls change runtime-reserved GPU memory. The role-specific setting has a limited observed scope; monitor free reserve, collective activity and full-window stability.",
       "The single source comparison is limited; similar looking hangs had different causes.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "A resource error may have several causes; verify scratch policy against effective runtime, hardware/node and memory state before applying. Do not interpret a7c score as a matched speedup."
     ]
   },
   "diagnostics": [
@@ -34,9 +35,16 @@
       "observations": [
         "Post-graph per-rank memory, allocation and reservation",
         "KV usable tokens and resource errors",
-        "Abort at KV 4-9% with ~40 GB free per GPU"
+        "Abort at KV 4-9% with ~40 GB free per GPU",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Distinguish physical shortage from allocator reserve or scratch.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows."
+      "discriminate": "Distinguish physical shortage from allocator reserve or scratch.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "tooling-preflight",
@@ -45,6 +53,22 @@
         "Abort at KV 4-9% with ~40 GB free per GPU"
       ],
       "discriminate": "Exclude hardware or configuration inconsistency.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
     }
   ],
   "tags": [
@@ -57,6 +81,7 @@
     "hardware:mi355x",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:aggregated",
     "scope:di",
     "stage:all",
@@ -69,6 +94,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST16",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-runtime-scratch-reclaim-recovery",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-runtime-scratch-reclaim-recovery/README.md",
+      "locator": "pr23-ST16",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -76,23 +111,28 @@
       "id": "pr23-ST16",
       "score": 1,
       "description": "Test: a7c with `HSA_NO_SCRATCH_RECLAIM=0`. Observed result: Ran the full window without error (one run); the scratch-without-reclaim mechanism is the author's judgement (inferred). Source verdict: supported (single run).",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "October 15–16 GLM-5.2 aggregated SGLang v0.5.21 on MI355X, TP4/DPA, affected ROCr runtime, a7c coord/2k chunk/0.85 memory fraction, closed-loop AgentX C64.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST16",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-runtime-scratch-reclaim-recovery",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:aggregated",
         "scope:di",
+        "stage:all",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-runtime-scratch-reclaim-recovery"
     }
   ]
 }

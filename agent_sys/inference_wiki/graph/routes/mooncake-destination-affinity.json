@@ -19,11 +19,13 @@
     "action": "Check the documented Mooncake destination affinity patches and flags against the effective source revision.",
     "parameters": {
       "qualified_settings": [
-        "Cross-rank fix: Mooncake dest-local rail + dest-pinned HCA patches, `MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1 MC_IB_TIMEOUT=18` (Infera PR #187, Mooncake PRs #4540/#4541)."
+        "Cross-rank fix: Mooncake dest-local rail + dest-pinned HCA patches, `MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1 MC_IB_TIMEOUT=18` (Infera PR #187, Mooncake PRs #4540/#4541).",
+        "Historical cert-v3 destination-HCA transport matrix 64/64 qualified cases; residual full-service ACK issue remains a separate boundary."
       ],
       "qualified_experience_ids": [
         "mooncake-destination-affinity-kv-transfer-02",
-        "pr21-O18"
+        "pr21-O18",
+        "pr23-KV11"
       ]
     },
     "mechanism": "Destination-specific transfers need a compatible peer rail and HCA; the historical fix addressed cross-rank failures.",
@@ -33,7 +35,9 @@
       "A destination socket rule alone can expose fan-in loss.",
       "Pinned rail behavior varies with driver and topology.",
       "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Use physical rank/GPU/NIC affinity; ib_write_bw gains do not imply Mooncake gains. Keep the two observations separate.",
+      "A clean transport matrix does not guarantee complete serving verification. The production cert failed one strict hard-counter gate. Topology-specific HCA pinning can reduce bandwidth on other clusters, so verify actual local/remote rail and load."
     ]
   },
   "diagnostics": [
@@ -45,9 +49,10 @@
         "Matching sender/receiver test arms",
         "Multi-rail cross-NUMA receiver DMA shows packet loss and ACK timeouts while a single cross-NUMA rail is clean.",
         "Inspect cross-NUMA receive DMA and multi-rail receive fan-in separately; destination affinity alone left residual drops.",
-        "Contradicting kit comments; InferenceX config."
+        "Contradicting kit comments; InferenceX config.",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work.\nAdditional reviewed discriminator: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend."
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work.\nAdditional reviewed discriminator: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "trace-analysis",
@@ -57,7 +62,15 @@
         "Inspect cross-NUMA receive DMA and multi-rail receive fan-in separately; destination affinity alone left residual drops.",
         "Contradicting kit comments; InferenceX config."
       ],
-      "discriminate": "Confirm the change fixes actual request transfer.\nAdditional reviewed discriminator: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend."
+      "discriminate": "Confirm the change fixes actual request transfer.\nAdditional reviewed discriminator: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -66,14 +79,17 @@
     "attention:mla",
     "attention:swa",
     "bottleneck:kv-transfer",
+    "deployment:cross-node",
     "engine:sglang",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:rdma",
     "model:deepseek-v4-1-flash",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "stage:kv",
@@ -90,6 +106,31 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-O18",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mooncake-destination-affinity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-hca-rail-conservation-rca",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-destination-hca-pinned-matrix",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-destination-hca-pinned-matrix/README.md",
+      "locator": "pr23-KV11",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md",
+      "locator": "llying-glm52-hca-rail-conservation-rca",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -122,22 +163,51 @@
       "id": "pr21-O18",
       "score": 1,
       "description": "Destination-affinity restored eight of eight rails at 22.9–26.1 GB/s in the validated historical transfer comparison. Scope: the specific rail placement repair.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-O18",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mooncake-destination-affinity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:kv-transfer",
+        "deployment:cross-node",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
       ]
+    },
+    {
+      "id": "pr23-KV11",
+      "score": 2,
+      "description": "Raw transport matrix cert-v3 independently checked all 64/64 cases passed with verified data, zero CQE12 and zero wave ACK timeouts; fanin8-v3 32/32 passed/verified and zero wave ACK timeouts. Compared with fanin4-v2 only 16/32 cases passed because wave ACK counters were 34,509 and 16,774 in the offending waves. Specific dest-pinned HCA intervention qualifies the tested transport microbench. Production fix-02 had 0 paired transfer failures but only 21/22 certification gates (residual ACK counter), so no full serving certification or isolated throughput rating.",
+      "context": "October 6 historical SGLang/Mooncake GLM-5.2 MI355X topology with receiver NUMA crossing and multi-rail fan-in. Exact per-case GPU ordering, pattern, destination affinity and wave counters in matrix data.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-destination-hca-pinned-matrix",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kv-transfer",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:kv"
+      ],
+      "handoff": "llying-glm52-destination-hca-pinned-matrix"
     }
   ]
 }

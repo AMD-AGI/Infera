@@ -1,0 +1,70 @@
+{
+  "boundary": {
+    "unit": "total tokens/s",
+    "scope": "two-GPU single-engine fixed prefill workload; 16384 input/32 output; DP2 TP1; same source unit per arm",
+    "changed_dimensions": "candidate patch only within each source cohort",
+    "source_qualification": "Fresh services for every arm; previous tasks in the same node/job warmed the allocation before these 060 comparisons."
+  },
+  "cohorts": [
+    {
+      "id": "72388-mxfp4-dispatch",
+      "context": "Original source-reported same node/device pair, ordered A1/B/A2, nightly 44d15cc43d, 2048 prompts, concurrency 32, DSpark2, GSM8K 1319 questions. No per-arm midpoint retained.",
+      "arms": [
+        {
+          "id": "72388-mxfp4-dispatch-A1",
+          "arm": "A",
+          "score": 77162,
+          "valid": true,
+          "prewarmed": true,
+          "quality_gsm8k": 0.961
+        },
+        {
+          "id": "72388-mxfp4-dispatch-B",
+          "arm": "B",
+          "score": 90017,
+          "valid": true,
+          "prewarmed": true,
+          "quality_gsm8k": 0.964
+        },
+        {
+          "id": "72388-mxfp4-dispatch-A2",
+          "arm": "A",
+          "score": 76851,
+          "valid": true,
+          "prewarmed": true,
+          "quality_gsm8k": 0.964
+        }
+      ]
+    },
+    {
+      "id": "72385-fp8-combine",
+      "context": "Original source-reported same node/device pair, ordered A1/B/A2, nightly 44d15cc43d, 2048 prompts, concurrency 32, DSpark2, GSM8K 1319 questions. No per-arm midpoint retained.",
+      "arms": [
+        {
+          "id": "72385-fp8-combine-A1",
+          "arm": "A",
+          "score": 76493,
+          "valid": true,
+          "prewarmed": true,
+          "quality_gsm8k": 0.959
+        },
+        {
+          "id": "72385-fp8-combine-B",
+          "arm": "B",
+          "score": 80423,
+          "valid": true,
+          "prewarmed": true,
+          "quality_gsm8k": 0.963
+        },
+        {
+          "id": "72385-fp8-combine-A2",
+          "arm": "A",
+          "score": 76319,
+          "valid": true,
+          "prewarmed": true,
+          "quality_gsm8k": 0.958
+        }
+      ]
+    }
+  ]
+}

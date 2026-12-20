@@ -1,0 +1,49 @@
+{
+  "run_ids": [
+    "agentx-c80-aligned",
+    "earlier agentx-c80-hicache reference"
+  ],
+  "result": "Aligning benchmark contract changed nominal C80 actual effective concurrency from 43.55 to61.63 and decode from23.59 to34.68; reference C80 effective total63.99/decode37.72. Successful aligned 3600-second profiling had 9,724 completed, zero formal errors, 13 boundary cancellations. Different durations/actual in-flight load invalidate treating earlier nominal C80 scores as a controlled cluster comparison.",
+  "context": "September 22 GLM-5.2 SGLang P8D8 MI355X, original alignment packup includes baseline configuration, benchmark command/export and accounting audit. Source yihou reference summarized with observed differences, not a causal optimization claim.",
+  "comparator": "Compare nominal C, warmup, duration, trace, phase, active GPU denominator, actual effective total/P/D concurrency and workload mix; separate aligned full-window run from shorter earlier test.",
+  "quality_evidence": "Surviving raw official AgentX JSON, AIPerf profile export, benchmark command, manifests, comparison and accounting audit provide a repeatable score/input-contract check. No cross-cluster gain is attributed.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/RESULT.zh-CN.md",
+      "lines": "L10-L15"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/RESULT.zh-CN.md",
+      "lines": "L40"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/RESULT.zh-CN.md",
+      "lines": "L44-L47"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+      "lines": "L70-L72"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L89-L98"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/glm52.1p1d.c80.aus.packup_20260922/analysis/aligned-comparison.md",
+      "lines": "L1-L45"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -20,7 +20,8 @@
         "Prefill carries the decode's EAGLE flags (draft KV seed)."
       ],
       "qualified_experience_ids": [
-        "prefill-mtp-kv-seed-mtp-07-cold"
+        "prefill-mtp-kv-seed-mtp-07-cold",
+        "pr23-PF24"
       ]
     },
     "mechanism": "Compatible prefill draft-KV state preserves the verified EAGLE input and avoids recovery work in cold decode under the tested native-acceptance path.",
@@ -28,7 +29,8 @@
     "pitfalls": [
       "Correctness: without it the decode draft reads uninitialized KV, hidden by simulated acceptance; under DCP the seed is not remapped (open)",
       "Ordinary main-model KV transfer does not establish draft-state completeness.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Warmup can dirty stale draft KV and mask the bug, invalidating older hot-stack scores and SPF baseline 35,377. Match draft/target flags and real acceptance. Consider prefill extra layer memory/computation."
     ]
   },
   "diagnostics": [
@@ -45,7 +47,13 @@
         "Real acceptance, proposal length and KV contract",
         "GB300 and ATOM recipes both do it; historical-cluster-a cold-state finding"
       ],
-      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance."
+      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Confirm both role configurations, trace actual draft-state transfer and compare cold/warm decode step cost and real acceptance.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "rdma-mooncake",
@@ -64,9 +72,11 @@
     "engine:sglang",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:top-k",
     "method:mtp",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "stage:kv",
@@ -78,6 +88,16 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "mtp-07",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-prefill-seeds-draft-kv",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-seeds-draft-kv/README.md",
+      "locator": "pr23-PF24",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -106,6 +126,33 @@
         "workload:agentic"
       ],
       "handoff": "prefill-mtp-seed"
+    },
+    {
+      "id": "pr23-PF24",
+      "score": 2,
+      "description": "Enabling the same prefill EAGLE flags eliminated the cold missing-draft-KV behavior on the controlled a5-pmtp comparison: cold k_scatter 887–3188 us/call across ranks fell to 19–24 us, next round 16–25 us; equal busiest-rank 6 decode requests 48.7→36.5 ms/step. Historical C176 score cold→corrected 33,793→34,582 but the earlier hot run was invalid because draft KV read uninitialized/stale state; do not treat it as a qualified throughput comparator. Prefill cost +~4.6 GB/GPU and ~3% component burden.",
+      "context": "October 21 SGLang v0.5.21 GLM-5.2 2P1D MI355X. Only P gains EAGLE/NextN flags in a5; source separately documents PP4 changes for other comparisons. Profile reads real executed path; AgentX score used simulated acceptance.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-prefill-seeds-draft-kv",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:top-k",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d",
+        "stage:p"
+      ],
+      "handoff": "llying-glm52-prefill-seeds-draft-kv"
     }
   ]
 }

@@ -1,0 +1,36 @@
+{
+  "run_ids": [
+    "A2-r9-epfuse",
+    "A2-r9-epall"
+  ],
+  "result": "Actual r9 fixed EP fusion gate196/200 and combined197/200, versus prior EP gate1/200; needle and long filler32/32+31/32 (combined32/32+32/32). Correctness restored in v0.34; measured EP step53.40 ms remains slower than the non-EP configuration.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X DP+EP+fused-shared-experts+AG/RS, November18. Actual r9 validation, distinct from later main J8 and DeepSeek-V3 tests.",
+  "comparator": "Old EP fusion with source-local marks versus patched localize-after-gather. r9 output actual fixed path, baseline failure as necessary minimal control. J8 report separate main implementation, later #69616 merged.",
+  "quality_evidence": "r9 actual original gate/window/check output retained. Correctness before/after as in source, comparator is the original previous broken path. No new performance gain.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-decode-trackA-20261118/README.zh-CN.md",
+      "lines": "153-168,184-204"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "203-213"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "389-390,444-451"
+    }
+  ],
+  "missing": [
+    "Full raw trace and original request corpus unavailable; actual r9 execution output and launch kit retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "a19-A",
+    "a20-B",
+    "a25-B",
+    "a37-A1"
+  ],
+  "result": "Original a20 same-node P batching 8192 to 4096 reduced prefill processing/pipeline mean from 0.82 to 0.58 s; the observed whole-run 0.79% delta is within local single-run variability. The exact P4096 setting was retained in the independently qualified a37/a49 combined stack. Scope: measured pipeline/service-time component.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X PP4 pipeline prefill/P4D4 C104, Nov24. Target is measured prefill small-batch pipeline duration, not a strong throughput claim.",
+  "comparator": "a20 one scheduler knob vs same-node a19-A a8 config. Later a25/A37 same chunk size with threshold2048 and actual quality gate (different combined config; disclose this).",
+  "quality_evidence": "No independent a20-only full gate. The exact P4096 chunk size was used in actual subsequent a25-S shadow/gate and a37 A1 full1319 GSM8K1273, needle32/32, filler31/32; a49/C1 full evaluation used same chunk. This is a scheduling-only knob, validated in final combined configuration. Qualify measured P-pipeline component and actual adopted config; do not claim exact standalone quality test.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "438-452,355-374,131-142"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a37/A1/config.txt",
+      "lines": "1-20"
+    }
+  ],
+  "missing": [
+    "a20 direct independent quality gate missing; subsequent exact P4096 cap in combined a37/A1 validated. Actual run data, parameter and measured latency decomposition retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

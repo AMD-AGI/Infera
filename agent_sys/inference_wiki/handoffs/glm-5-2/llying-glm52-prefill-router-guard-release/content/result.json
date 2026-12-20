@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "A0",
+    "G0",
+    "R1 guard lifecycle"
+  ],
+  "result": "A0 versus G0 same engines and same node pair: P guard release on P response body completion instead of final D completion reduced selected P active_blocks mean 13,046→3,201, all 10,934 observed release records separated=true. P queue mean4.857→2.677s, TTFT9.860→7.579s. Source timing-only score20,166→21,264 tok/s/GPU (+5.44%) and output161.66→168.70, matched9,091 trace turns with queue−43.78%, TTFT−22.63%. Source says one same-pair full comparison, rollback verification preempted; later P-bound versus D-bound portability differs.",
+  "context": "September 23 GLM-5.2 P8D8 historical SGLang, C80 4K chunk, same engine processes and router binary, guard mode as only changed variable. Original simulated acceptance experiment; original run audit validated protocol and later accepted RB/B4 recipes with R1 have independent true-answer gates.",
+  "comparator": "A0 P accounting released on client D end versus G0 P HTTP drain completion, reset caches, same 884 warmup requests and 3600-second profile. Compare actual guard lifecycle and selected-rank recorded work, matched requests, P waiting and D pressure.",
+  "quality_evidence": "Actual G0 case-validation and case-audit both passed, no formal export errors; guard-lifecycle-summary records 10934/10934 separated. Source later native RB/B4 16/16 gate validates a deployment including R1. Do not infer output-quality proof directly from simulated G0. Scope is verified router accounting effect and measured P queue under original timing contract.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-adaptive-31625-20260923/analysis/RESULTS.zh-CN.md",
+      "lines": "L11-L25"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-adaptive-31625-20260923/analysis/c1g1-31688/comparison/COMPARISON.zh-CN.md",
+      "lines": "L9-L32"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "lines": "L187-L190"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

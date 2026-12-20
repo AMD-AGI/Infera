@@ -23,7 +23,8 @@
     "pitfalls": [
       "Confirm the OS maximum and authorized deployment scope.",
       "Distinguish failed connection establishment from unrelated long-prompt failures.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Check actual ss backlog vs host somaxconn and timestamp-aligned TcpExt deltas; separate accept queue and SYN cookie effects. R9b had other UMBP outages, so do not claim 465k throughput as backlog benefit."
     ]
   },
   "diagnostics": [
@@ -37,9 +38,33 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "TcpExt: SyncookiesFailed +58 = exactly 58 resets."
+        "TcpExt: SyncookiesFailed +58 = exactly 58 resets.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Inspect SYN/accept overflow counters and warmup failures under the same replay phase transition."
+      "discriminate": "Inspect SYN/accept overflow counters and warmup failures under the same replay phase transition. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     }
   ],
   "tags": [
@@ -60,6 +85,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-G2",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-router-backlog-r9b",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-router-backlog-r9b/README.md",
+      "locator": "pr21-G2",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -67,22 +102,26 @@
       "id": "pr21-G2",
       "score": 3,
       "description": "Test: R9b with an `LD_PRELOAD` backlog of 4096.. Observed result: 7,085 warmup requests, 0 errors; all overflow counters at 0.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-G2",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-router-backlog-r9b",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:runtime",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:router",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-dsv41-router-backlog-r9b"
     }
   ]
 }

@@ -164,7 +164,7 @@ validation commands and generated views.
 | Diagnostics | References to one or more reusable diagnostic Tasks and the relevant observations, signs or discriminating measurements produced by each. |
 | Applicability and tags | The relevant workload, model, engine, architecture, layout, stage, device, goal and operating regime. |
 | Verification and limitations | Controls and readout needed to verify the solution, coupled settings, known pitfalls, important alternatives and applicability limits. |
-| Evidence | Original Handoff references or source-qualified experience records with measurements, conditions and verdicts. |
+| Evidence | Original Handoff references or source-qualified experience records with measurements, conditions and verdicts. `evidence:handoff-missing` identifies a qualified measured experience whose original deployment or complete Handoff remains unavailable. The recovery inventory preserves its evidence gaps. |
 | Quality | Individual positive empirical ratings admitted through the public collection eligibility rule. The underlying rating format remains an integer from -3 to 3. |
 
 The solution owns its cause relationship. Record the details of the

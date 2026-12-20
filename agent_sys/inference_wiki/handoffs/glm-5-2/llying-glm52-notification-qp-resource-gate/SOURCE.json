@@ -1,0 +1,78 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121/results/points.jsonl",
+      "source_path_sha256": "5e7e98ebedd3bf21068ecbe7aa1b0ac12582f1c902f98b8929d2144bd54a9ecc",
+      "source_sha256": "2c53b197eeaff6785dd34a7309dc718c7220c6a68bdba61b26ccb981569f14b6",
+      "source_bytes": 37021,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/001-points.jsonl",
+      "public_sha256": "71c94e0fdcdf1c59fd240d6a2a799e25bd866d86fc77f3d82e3d7618cad3737e"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121/harness/diag2n.sbatch",
+      "source_path_sha256": "49bc9f677211b824018a6086e39eb1da9b39b5d0e14422af3f84cc8d7dde8a01",
+      "source_sha256": "ce8c3e12760993ca34b29028a4adf7b1e9ac8379dd104633c3232b99671a9c65",
+      "source_bytes": 3851,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-diag2n.sbatch",
+      "public_sha256": "e2d138ca9bb351d26b877c7e032fa33182053aa0132e9c3e48019fe84ff07338"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121/harness/diag2n-1p1d.sbatch",
+      "source_path_sha256": "da2fd373c383bf280f2ee097db27761a4572b404c44e86a80f5d39e0b2f3f407",
+      "source_sha256": "601707da10518a859b19ba3ddbeed920a05e93f9c148115f2653bd90c21113cf",
+      "source_bytes": 2971,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-diag2n-1p1d.sbatch",
+      "public_sha256": "23f63f630b46fac7394bb7dc61c894338d601bf53abc4526bff8ccb26759a9fa"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121/harness/lib.sh",
+      "source_path_sha256": "26c3a6ff70be64e9fbc7c2e78774628ba14c5b27429854eb513a90b9f19fe8bd",
+      "source_sha256": "37a74183370f1430492d3fcc98cf4f22582e2fc7047e1051bd6359544fcd32f2",
+      "source_bytes": 4393,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-lib.sh",
+      "public_sha256": "8f2bd98713fbf84b21000aa208d64b30fcbe507ed77987d555ff8ddfa796fe0c"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121/harness/plan.py",
+      "source_path_sha256": "9b396c5b81acc37ab01aa67c2742442546f102e67825839fa856dd2855c65034",
+      "source_sha256": "c1811ea39377956c07666144e80510510f695ea777d78bc3931ca05b3a4ce7be",
+      "source_bytes": 16930,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/005-plan.py",
+      "public_sha256": "a271dde246a53e2c9803cd1b19074e09cfe504c4f60115cdae7f532a42baea8f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121/patches/mooncake-748af1a5-4540-4541.patch",
+      "source_path_sha256": "c9758f0a79b00a885a221f8c089b02615cc4284adcbef0af566d01e4b8ac3932",
+      "source_sha256": "f689629cbe7bf7284697fb5ea242c7cea372eeae59d7630b8f62c7c4502bb070",
+      "source_bytes": 40735,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-mooncake-748af1a5-4540-4541.patch",
+      "public_sha256": "a50b30e6721bd6eecc061c80990c344ca724e98369fc7aea0776483fc5f76f6b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/inferencex-5138-infera235-features-20261119/crusoe-ab-20261121.zh-CN.md",
+      "source_path_sha256": "ba0144f48ec0dd2fc53fae7d507e9e7df7da794ec602b6be3d82d97259a93a49",
+      "source_sha256": "c517ec7c0cd6129dc829158d8ca19c9202b811b620f32285fffc0141b2b88ef5",
+      "source_bytes": 17277,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "hostnames": 36,
+    "paths": 12
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

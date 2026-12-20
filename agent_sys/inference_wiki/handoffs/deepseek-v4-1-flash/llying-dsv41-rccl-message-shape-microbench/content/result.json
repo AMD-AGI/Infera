@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "rccl-bench-307619"
+  ],
+  "result": "Actual default RCCL AG/RS at rank-local16,384×5120 BF16: 3.115/3.171 ms =53.9/52.9 GB/s per direction; peer copy2.774ms=60.5 GB/s one direction. Channel/protocol variants 16,32,64/Simple do not establish a meaningful gain; use baseline measured bandwidth to constrain expected communication savings rather than theoretical maximum.",
+  "context": "Two MI355X GPUs connected as production prefill pair; actual message volume167,772,160 bytes per direction, 5 warmup and30 timed calls with synchronized GPU execution; pair bandwidth test, not RDMA or full service.",
+  "comparator": "Identical messages/default vs RCCL env configurations and independent direct peer copy baseline. Timing of channel/protocol is diagnostic comparator, not positive optimization claim.",
+  "quality_evidence": "Original numerical output and actual script retained; all operations completed under same reference shape. Test only communication latency/bandwidth; not model correctness or e2e speed.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "791-798"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/rccl-bench-307619/rccl-bench-307619.txt",
+      "lines": "1-21"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/scripts/rccl_bench.py",
+      "lines": "1-58"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

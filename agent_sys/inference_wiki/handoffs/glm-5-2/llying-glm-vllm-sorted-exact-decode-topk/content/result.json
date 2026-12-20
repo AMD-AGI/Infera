@@ -1,0 +1,34 @@
+{
+  "run_ids": [
+    "a18-A",
+    "a18-B",
+    "a21-gate",
+    "a25-S-shadow",
+    "topk-prod3"
+  ],
+  "result": "Sorted-output v3 Triton exact top-k a18 matched same-node 53,730→54,484 tok/s/GPU (+1.40%); production-shape long-tail ~70 us/call. Earlier v1 slow whole-row path and v2 unordered indices worsened downstream sparse MLA; valid v3 sorts indices.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4 C104, target/draft tested exact top-k; Nov24. Actual long-tail rows can extend to 500–800k.",
+  "comparator": "a18 matched same node vLLM native top-k vs v3 sorted top-k. a25/S shadow compare uses production actual logits and separate gate; same selected values up to ties. Synthetic and current later-nightly throughput scope remains separate.",
+  "quality_evidence": "a18 initially AL3.407 appeared lower; a21 repeated gates and fit showed runaway max-length answers distort AL; all-layer Triton3.356 vs stock3.352 excluding runaway tokens. a25/S production shadow exact values, only tie-set differences; gate real AL3.481. Source actual shadow and probe logs retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "454-503,522-543,709-746"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a25/S/shadow-lines.txt",
+      "lines": "1-20"
+    }
+  ],
+  "missing": [
+    "Full per-request logits and trace raw not retained; actual shadow aggregates, gate and scored configs/results are committed."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

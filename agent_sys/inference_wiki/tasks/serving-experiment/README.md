@@ -63,6 +63,16 @@ following under the specified budget and request.
    change. Retain client request exports, queue/log/profile and device
    evidence where applicable. Use actual active devices in the
    denominator and retain the observed errors and goodput.
+   Treat a new job's first run or the first run after a preemption as a
+   warmup when source or baseline evidence shows first-round bias. Use a
+   confirmed same-node reference before and after small-effect candidates;
+   preserve order, cache state, warmup duration and actual phase windows.
+   For a combined change, prepare the intermediate arms so the effect of
+   each change can be distinguished. Verify the resolved image, loaded
+   overlay digest, final arguments and actual dispatch counters before
+   starting a scored arm. For focused P/D diagnosis, use the matching
+   real-engine stage-only fixed load and confirm relevant graph, MTP and
+   workload shapes before connecting the result to DI serving.
 5. Publish the actual experiment result, including unsuccessful or
    incomparable arms, with conditions, exact commands, observed values
    and evidence references. The caller decides which causes are relevant
@@ -106,6 +116,53 @@ or calling Workflow and leave the experiment unsealed.
 - [Muse TP4 scratch allocation runtime stability fix](../../handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md)
 - [Muse accepted public C58 recipe bundle](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
 - [Muse TP8 SDMA setting removes observed VERIFY slow mode](../../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash decode workspace e06b](../../handoffs/deepseek-v4-1-flash/llying-dsv41-decode-workspace-e06b/README.md)
+- [DeepSeek-V4.1 Flash engram cross leg capacity](../../handoffs/deepseek-v4-1-flash/llying-dsv41-engram-cross-leg-capacity/README.md)
+- [DeepSeek-V4.1 Flash engram vmm stall repro](../../handoffs/deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md)
+- [DeepSeek-V4.1 Flash k39 f05 serving](../../handoffs/deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md)
+- [DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay](../../handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md)
+- [DeepSeek-V4.1 Flash mtp k4 k5 controlled](../../handoffs/deepseek-v4-1-flash/llying-dsv41-mtp-k4-k5-controlled/README.md)
+- [DeepSeek-V4.1 Flash prefill a4w4 r1 r4](../../handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-a4w4-r1-r4/README.md)
+- [DeepSeek-V4.1 Flash profiling intercept disabled e01](../../handoffs/deepseek-v4-1-flash/llying-dsv41-profiling-intercept-disabled-e01/README.md)
+- [DeepSeek-V4.1 Flash router backlog r9b](../../handoffs/deepseek-v4-1-flash/llying-dsv41-router-backlog-r9b/README.md)
+- [DeepSeek-V4.1 Flash spf lookahead b020](../../handoffs/deepseek-v4-1-flash/llying-dsv41-spf-lookahead-b020/README.md)
+- [DeepSeek-V4.1 Flash uva vmm r14](../../handoffs/deepseek-v4-1-flash/llying-dsv41-uva-vmm-r14/README.md)
+- [GLM-5.2 SGLang-main compact KV c136](../../handoffs/glm-5-2/llying-glm-sglmain-compact-kv-c136/README.md)
+- [GLM-5.2 SGLang-main FP4 prefill row stride](../../handoffs/glm-5-2/llying-glm-sglmain-fp4-prefill-row-stride/README.md)
+- [GLM-5.2 SGLang-main host pool cgroup correctness](../../handoffs/glm-5-2/llying-glm-sglmain-host-pool-cgroup-correctness/README.md)
+- [GLM-5.2 SGLang-main target dense online fp8](../../handoffs/glm-5-2/llying-glm-sglmain-target-dense-online-fp8/README.md)
+- [GLM-5.2 vLLM activation cap 2048](../../handoffs/glm-5-2/llying-glm-vllm-activation-cap-2048/README.md)
+- [GLM-5.2 vLLM agrs full capture](../../handoffs/glm-5-2/llying-glm-vllm-agrs-full-capture/README.md)
+- [GLM-5.2 vLLM c1 qualified deployment](../../handoffs/glm-5-2/llying-glm-vllm-c1-qualified-deployment/README.md)
+- [GLM-5.2 vLLM composed threshold topk deployment](../../handoffs/glm-5-2/llying-glm-vllm-composed-threshold-topk-deployment/README.md)
+- [GLM-5.2 vLLM concurrency sweep a49](../../handoffs/glm-5-2/llying-glm-vllm-concurrency-sweep-a49/README.md)
+- [GLM-5.2 vLLM cpu cache lru coalesce](../../handoffs/glm-5-2/llying-glm-vllm-cpu-cache-lru-coalesce/README.md)
+- [GLM-5.2 vLLM decode prefix cache preemption](../../handoffs/glm-5-2/llying-glm-vllm-decode-prefix-cache-preemption/README.md)
+- [GLM-5.2 vLLM ep shared expert row localization](../../handoffs/glm-5-2/llying-glm-vllm-ep-shared-expert-row-localization/README.md)
+- [GLM-5.2 vLLM exact size host pinning](../../handoffs/glm-5-2/llying-glm-vllm-exact-size-host-pinning/README.md)
+- [GLM-5.2 vLLM fused shared expert non ep](../../handoffs/glm-5-2/llying-glm-vllm-fused-shared-expert-non-ep/README.md)
+- [GLM-5.2 vLLM mxFP4 dispatch historical a7](../../handoffs/glm-5-2/llying-glm-vllm-mxfp4-dispatch-historical-a7/README.md)
+- [GLM-5.2 vLLM nonexpert dense fp8](../../handoffs/glm-5-2/llying-glm-vllm-nonexpert-dense-fp8/README.md)
+- [GLM-5.2 vLLM prefill long token threshold](../../handoffs/glm-5-2/llying-glm-vllm-prefill-long-token-threshold/README.md)
+- [GLM-5.2 vLLM prefill smaller microbatch](../../handoffs/glm-5-2/llying-glm-vllm-prefill-smaller-microbatch/README.md)
+- [GLM-5.2 vLLM router nofile limit](../../handoffs/glm-5-2/llying-glm-vllm-router-nofile-limit/README.md)
+- [GLM-5.2 vLLM shared offload pp slot width](../../handoffs/glm-5-2/llying-glm-vllm-shared-offload-pp-slot-width/README.md)
+- [GLM-5.2 vLLM sparse metadata syncskip](../../handoffs/glm-5-2/llying-glm-vllm-sparse-metadata-syncskip/README.md)
+- [GLM-5.2 vLLM target indexer mxFP4](../../handoffs/glm-5-2/llying-glm-vllm-target-indexer-mxfp4/README.md)
+- [GLM-5.2 decode hicache mtp host restore](../../handoffs/glm-5-2/llying-glm52-decode-hicache-mtp-host-restore/README.md)
+- [GLM-5.2 decode radix mtp compatibility](../../handoffs/glm-5-2/llying-glm52-decode-radix-mtp-compatibility/README.md)
+- [GLM-5.2 dp graph bound consistency](../../handoffs/glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md)
+- [GLM-5.2 dsa backend triton pd](../../handoffs/glm-5-2/llying-glm52-dsa-backend-triton-pd/README.md)
+- [GLM-5.2 mooncake same node rdma loopback](../../handoffs/glm-5-2/llying-glm52-mooncake-same-node-rdma-loopback/README.md)
+- [GLM-5.2 p8d4 headroom and unpin](../../handoffs/glm-5-2/llying-glm52-p8d4-headroom-and-unpin/README.md)
+- [GLM-5.2 pp8 c208 reference](../../handoffs/glm-5-2/llying-glm52-pp8-c208-reference/README.md)
+- [GLM-5.2 prefill seeds draft kv](../../handoffs/glm-5-2/llying-glm52-prefill-seeds-draft-kv/README.md)
+- [GLM-5.2 ptpc draft moe backport](../../handoffs/glm-5-2/llying-glm52-ptpc-draft-moe-backport/README.md)
+- [GLM-5.2 runtime scratch reclaim recovery](../../handoffs/glm-5-2/llying-glm52-runtime-scratch-reclaim-recovery/README.md)
+- [GLM-5.2 topk v2 stock path](../../handoffs/glm-5-2/llying-glm52-topk-v2-stock-path/README.md)
 
 ## Similar tasks
 

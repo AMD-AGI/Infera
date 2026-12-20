@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "a34-A",
+    "a34-B",
+    "a37-A1",
+    "a37-B1"
+  ],
+  "result": "a34 same-node clean pair 56,277→58,065 total tok/s/GPU (+3.18%), KV headroom +8.1%. Dense M=56 GEMM measured 5.64→4.48 ms/step. Repeat a38 was confounded by late KFD stalls and is not an independent clean +3.9% proof.",
+  "context": "GLM-5.2 vLLM v0.34.0 ROCm P4D4 MI355X C104, a25 incumbent, target-model nonexpert online FP8 only, draft BF16 preserved, 2026-11-25.",
+  "comparator": "Matched same-node a34 A/B, no prefill stall/send failure; whole scored windows and actual workload reported. Compare independent a37 quality arms on same validated layer scope.",
+  "quality_evidence": "a34 gate 198/200, needle 32/32, GSM8K long filler 32/32. a37 1319-item full GSM8K and 86k-context needle/filler: base 1273/1319 (96.5%), dense FP8 within 1 pt, all needle 32/32, no garbled; real AL changes within ±0.4%.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "131-151"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/SUMMARY-20261125.zh-CN.md",
+      "lines": "1-90"
+    }
+  ],
+  "missing": [
+    "Full original per-request score records not in these run buckets; observed score, exact config, stand-alone GEMM script and full quality gate output retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -1,0 +1,34 @@
+{
+  "run_ids": [
+    "swapdev3-vmm",
+    "swapperf2-vmm",
+    "repro-r1-vmm",
+    "gate-b1-r1",
+    "score-b1-r1"
+  ],
+  "result": "Device identity failure reproduced: old external-memory import on GPU1/3 batch-copy fault routed to GPU0; VMM import fixes all tested device/stream cases. 5120 random 42 KiB descriptors VMM D2H/H2D51.0/51.7 GB/s vs ordinary50.8. KFD accounting unchanged; full P4D4 gate and 1800 s (33,203 tok/s/GPU) completed without prefill faults.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm10 MI355X prefill GEM allocator/CPU tier; operator matrix of 256×64KiB and real-size bandwidth test, then PP4/DP4 P4D4 C104 b1-r1. Nov18–19. GEM VMM import via dma-buf posix handle.",
+  "comparator": "Old imported pointer versus VMM import and plain hipMalloc; single-device vs device1/3 and copy directions/stream binding; actual b1 operational confirmation. b1 score versus s7b cross-node with different KV size is non-attributable.",
+  "quality_evidence": "Gates actual smoke6/6, GSM8K197/200, zero garble/bad start, needle32/32, long filler31/32, real AL3.458. Isolated device/type matrix passes. 1800 s service check 0 prefill memory faults.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "lines": "56-98,101-124"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/PR-U2-rocm-clr-imported-memory-batch-copy.md",
+      "lines": "18-27"
+    }
+  ],
+  "missing": [
+    "Original full raw request records not retained; device matrix output and actual gate, deployment config and score summary available."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

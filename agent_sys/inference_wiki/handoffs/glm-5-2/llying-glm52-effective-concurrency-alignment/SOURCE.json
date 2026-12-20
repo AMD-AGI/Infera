@@ -1,0 +1,149 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/analysis/aligned-accounting-audit.json",
+      "source_path_sha256": "6f9348c1ae63113651a29e6047ade95ece0b6e91245b1f6387f356608a8d9b36",
+      "source_sha256": "1a6720087730cef71fb442cac272470b2e3459023b3ba14967b3b6f4b14cea03",
+      "source_bytes": 3322,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/001-aligned-accounting-audit.json",
+      "public_sha256": "1a6720087730cef71fb442cac272470b2e3459023b3ba14967b3b6f4b14cea03"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/analysis/aligned-comparison.json",
+      "source_path_sha256": "5ebf9a1924a4ce9944f649dee469e31131a84fd84cf12f063228920ed4ff288b",
+      "source_sha256": "e3cd321c7518884d48e4bb377f4e9f932080fe2c361377eb8d513ad9c6c4f2ef",
+      "source_bytes": 2658,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/002-aligned-comparison.json",
+      "public_sha256": "e3cd321c7518884d48e4bb377f4e9f932080fe2c361377eb8d513ad9c6c4f2ef"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/analysis/aligned-config-differences.json",
+      "source_path_sha256": "2c0a829997780e95e33f59afbdd1bff3d9295978633ff5f96751c5bd93de88c3",
+      "source_sha256": "4bbcc010532798c974e480e70decf363fd53b05b5eea8be804e8d2ebcf7eb2eb",
+      "source_bytes": 1809,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/003-aligned-config-differences.json",
+      "public_sha256": "ca62a3bf13d906025635a0f3f75650a1685c6ceb06be8eb9779e8ebb283fa3f4"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/analysis/aligned-raw-artifacts-manifest.json",
+      "source_path_sha256": "f77f17355052c5cef7e9a29773c0af5165cf2fcdfea2e17a6f3acf17b67da61d",
+      "source_sha256": "0b2f7013c6c243ec0faa9697256b366b3b3933bc3408e61d95bd1e2dfebef64f",
+      "source_bytes": 2338,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/004-aligned-raw-artifacts-manifest.json",
+      "public_sha256": "3d0bffbcc79bb78c4bda96ad93ab58fcfe32e51fc526d505b66318460a991410"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/results/agentx-c80-aligned/agentx_conc80.json",
+      "source_path_sha256": "b9309301c9119415f71ecd1dcce30d13aa50edbbd2369c784a77eec4f6a1d2f2",
+      "source_sha256": "a4b052d8eb710e5c9e0ee53919072442751c428414e16bbfd83e596e489afa38",
+      "source_bytes": 5797,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/005-agentx_conc80.json",
+      "public_sha256": "cdbc4b19db23404c0d93498be7cf59806e80519b69729a677f2f8044c4ac7208"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/results/agentx-c80-aligned/profile_export_aiperf.json",
+      "source_path_sha256": "d10cd8985a52e14fc4c38df1858d88f44ee3c297a06e3c9d6d58249d32397b1c",
+      "source_sha256": "8acf9678fe5618a9eddc21889e06d3c33ba887829878494aeb9e6d18ae76054b",
+      "source_bytes": 45324,
+      "projection": "official numeric and error-count score fields; input configuration and private runtime metadata omitted",
+      "public_path": "content/items/artifacts/006-profile_export_aiperf.json",
+      "public_sha256": "2e358f850402b264cf44ede2105863612bbc3ced514e5f5aeb93a030410eee2d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/results/agentx-c80-aligned/benchmark_command.txt",
+      "source_path_sha256": "e923cc64bb418c80a4a521ad60c992a96fbb9ac59fdaaa1698dbc37d9323a86f",
+      "source_sha256": "38ba6914777d253561cbbd1ed531c6e4c7c7677fab00eeb3fc781f60b30cc434",
+      "source_bytes": 952,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-benchmark_command.txt",
+      "public_sha256": "d02a619a88aaa192611921d4e81ef25660080574f18cab94fd6dfa7b7d07f673"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/results/agentx-c80-aligned/workload_distribution_summary.txt",
+      "source_path_sha256": "225d133ac978cb2eb49ef22d53b933c3e156dd3515500cdf9c49d9b5a9ddd200",
+      "source_sha256": "a18fc2165c99348982a563cd7bc58ae480e024d339eff82c7ed9d284b4f8a57f",
+      "source_bytes": 456,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-workload_distribution_summary.txt",
+      "public_sha256": "a18fc2165c99348982a563cd7bc58ae480e024d339eff82c7ed9d284b4f8a57f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/scripts/config.phase-c-aligned.sh",
+      "source_path_sha256": "22ceb64d0138385b3a2599208b65a7e46c4f210f3b4d5157b68eddbd9550e179",
+      "source_sha256": "d2d274ca60c1fb7c3473cdd166e9091cb8e187930f215d88d3f6fe3b6368d7d2",
+      "source_bytes": 515,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-config.phase-c-aligned.sh",
+      "public_sha256": "d2d274ca60c1fb7c3473cdd166e9091cb8e187930f215d88d3f6fe3b6368d7d2"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/REPRODUCE.md",
+      "source_path_sha256": "2ce663187165f8a81c509403154518f69cb9eefddf880947af6606cdc58c894a",
+      "source_sha256": "37b352ff5007f8be9500034e2ca182e622629a1f129e1eca884d079d76b85ebc",
+      "source_bytes": 6284,
+      "projection": "mixed historical document retained at source; canonical reproduction notes and actual launch assets supplied"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "source_path_sha256": "def285704b3a24081b6e090a4d74ffc22ae85e1740cb791a7fd12e711d2b8f1f",
+      "source_sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "source_bytes": 12785,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/011-RESULT.zh-CN.md",
+      "public_sha256": "7e3b6b3ba3e338d22949996a4b6594d7bb21338f1dcd287bafd7bba633cf6110"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+      "source_path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+      "source_sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+      "source_bytes": 54470,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/012-RESULT.zh-CN.md",
+      "public_sha256": "e494f2a2813d8d810f125c7f17cd88f49e59f1aabd4781bf136ef6aab9988e2b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/b4-align-crsuse2-20261008/RESULT.zh-CN.md",
+      "source_path_sha256": "d88881febcd16dae38e8faf8b64edcb9c735c55b9e7d16a86fae2fa13f60b3dd",
+      "source_sha256": "ac12f6b8f460f8ac719cec9f58a5979b6a08165fe4da8315642efc15f4017a2b",
+      "source_bytes": 3582,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/013-RESULT.zh-CN.md",
+      "public_sha256": "866122e7d9ce89962b903555ede877e220f61d6862d8f5fbde257e9ac41e097a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/glm52.1p1d.c80.aus.packup_20260922/analysis/aligned-comparison.md",
+      "source_path_sha256": "7969e0f3f3f8aef2e00e3177d813ac1ef5b76b624fad126cf54ab6a1fe75e604",
+      "source_sha256": "b708b79d9c0070bca1b9bf01aae9b5ed931dab26422ab79f2a6eaff958fd818b",
+      "source_bytes": 6826,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/014-aligned-comparison.md",
+      "public_sha256": "cd6b1916a2c154d5f1c87fda5dfbebe6faa1b00d913057dfd0a2c65d121afd58"
+    }
+  ],
+  "transformations": {
+    "hostnames": 4,
+    "paths": 10,
+    "addresses": 4
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

@@ -1,0 +1,45 @@
+{
+  "run_ids": [
+    "llr37-v3 C104 trace",
+    "E1 4-rank trace 87 matched steps",
+    "beat-vs-evict 1029 reanalysis"
+  ],
+  "result": "Prefill trace PP0 only 54% GPU busy, PP1 52%; stable actual GPU compute per step but long inter-step gaps. CPU scheduler ~35% wall time in hipEventSynchronize inside write-back eviction; 79% of that waits for running forward to finish, not copy itself. Corrected overlap attribution used 40 circular-shift controls: beats overlapping eviction carried 94–95% of PP0 excess versus 76–77% chance mean, attribution 83–87%; previous random-time control was retracted. Four-stage timing sums showed per-stage idle may be caused by another PP stage, requiring exposed critical-path accounting.",
+  "context": "October 27–29 SGLang v0.5.22 GLM-5.2 PP4 prefill, real C104 workload, original traces transformed to processed timing tables, E1 baseline and targeted observation. Scope is successful profiling/attribution output, not standalone tuning gain.",
+  "comparator": "Join scheduler CPU call stacks, GPU active intervals and stage/beat timestamps; check actual step wall boundaries; test temporal overlap against circular-shift null with same event distribution; use multi-rank trace to distinguish local wait from pipeline propagation.",
+  "quality_evidence": "Retained exact derived trace timing tables, eviction correlation tables, analysis scripts and source description support numeric audit. Original bulky raw profiler trace file not included; declare observed processed outputs and scope. Original analysis corrected itself after richer controls.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L1198-L1213"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L463-L466"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/best-4p4-51k-20261103/README.zh-CN.md",
+      "lines": "L56-L57"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-car-20261023/README.zh-CN.md",
+      "lines": "L88-L101"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L1165-L1168"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

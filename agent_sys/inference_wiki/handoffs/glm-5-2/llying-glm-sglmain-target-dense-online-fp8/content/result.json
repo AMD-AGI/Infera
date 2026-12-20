@@ -1,0 +1,45 @@
+{
+  "run_ids": [
+    "B0bestixpgg-c104",
+    "B0bestixpggdf-c104",
+    "B0bestixpggdf-c104-rep",
+    "B0bestixpdf-gate",
+    "B0bestixpggdf-gate-ref",
+    "dfp8-bench-r2"
+  ],
+  "result": "Actual one-GPU graph microbench dense per-decode-step M56 6.27→4.40 ms (includes activation quantization), M68 5.50→4.87, M128 6.88→5.52; measured D KV3,129,856→3,370,048 (+7.67%). Source real gate GSM8K97.5%, AL3.63. C104 actual54,008 and54,030 repeated, but prior BF16 pgg51,951 different node and same-node repeat invalid; no attribution of +4% E2E.",
+  "context": "GLM-5.2 SGLang-main 22b626be16 MI355X P4D4 target dense-layer online FP8 rowwise scaling/hipBLASLt, no draft/lm_head/indexer wq_b quantization, Dec5–7. Independent operator/capacity evidence; actual score context only.",
+  "comparator": "Identical offline GEMM shape and data using BF16 vs rowwise FP8 with activation quantization, actual startup KV capacity. Serving BF16 vs FP8 cross-node invalid for isolated gain, do not use.",
+  "quality_evidence": "Actual r2 bench summary measured relative error~0.0375 under quantization, initial bench rc1 excluded. D34 real gate GSM8K97.5 vs96.4, cold/hot long-prefix smoke pass, real acceptance3.63 vs3.67; later B0bestixpggdf-gate-ref also passes. Preserve stated quantization correctness scope rather than bit exact.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "48-53"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/dfp8-bench-r2/summary.txt",
+      "lines": "1-30"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpdf-gate/summary.txt",
+      "lines": "1-11"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/OPTIMIZATIONS.zh-CN.md",
+      "lines": "23,44"
+    }
+  ],
+  "missing": [
+    "Scored same-node BF16 comparator unavailable (repeat invalid); operator and actual capacity/quality measurements present. No e2e gain assertion."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

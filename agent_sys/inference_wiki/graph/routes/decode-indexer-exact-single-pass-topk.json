@@ -27,7 +27,8 @@
     "mechanism": "Reducing multi-stage top-k or slow per-row selection can lower indexer time while keeping exact selection semantics.",
     "verification": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome.",
     "pitfalls": [
-      "Maintain exact sorted top-k output and the verified reference contract. Revalidate the context distribution and lookup bounds before transferring."
+      "Maintain exact sorted top-k output and the verified reference contract. Revalidate the context distribution and lookup bounds before transferring.",
+      "Sorting top-k selected indices can improve sparse MLA locality; a synthetic top-k speedup alone insufficient. Correctness compare selected values and tie-aware set differences, use graph replay and actual logits. For ShardQ rank-local row counts ensure guard selects identical tie-breaking path across ranks."
     ]
   },
   "diagnostics": [
@@ -36,9 +37,13 @@
       "observations": [
         "Measure top-k cost on live row counts and context lengths, including the small-row/long-context cases where implementation choice changes performance.",
         "147 vs 39 us at one 700K row (~2.4 ms/step)",
-        "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows."
+        "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome."
+      "discriminate": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -57,6 +62,21 @@
         "Compare fixed top-k overhead and actual row distribution; an apparent synthetic gain can reverse at small rows."
       ],
       "discriminate": "Compare exact selected indices including ties and overflow, row/workset coverage, actual active dispatch and full serving outcome."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -80,6 +100,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC84",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-sorted-exact-decode-topk",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-sorted-exact-decode-topk/README.md",
+      "locator": "pr23-DC84",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -87,22 +117,29 @@
       "id": "pr23-DC84",
       "score": 2,
       "description": "The production-shaped sorted v3 exact Triton top-k measured about 70 μs for the exercised distribution and +1.4% in the serving comparison. Scope: the validated sorted output version.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4 C104, target/draft tested exact top-k; Nov24. Actual long-tail rows can extend to 500–800k.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC84",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-sorted-exact-decode-topk",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:dsa-indexer",
+        "main-kernel:top-k",
+        "method:kernel-forge",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-sorted-exact-decode-topk"
     }
   ]
 }

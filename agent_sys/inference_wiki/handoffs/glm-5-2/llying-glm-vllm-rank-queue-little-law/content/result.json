@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "s9-C104-05:49–06:09"
+  ],
+  "result": "Actual source s9 JSONL interval: P queue count Δ3688/1190s=3.0992/s; mean waiting14.25→Little-law4.598 s versus histogram mean4.751 s. D count Δ3627/1190s=3.0479/s; waiting22.008→7.221 s versus histogram6.811 s. D running66.517, KV waiting-to-start19.9, deferred2.067. P cache-accounting counters local hit48.61M/external301.89M/query373.46M, remainder22.96M assuming matched query semantics.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 s9 C104; exact 120 complete scrapes per role in 05:49–06:09 UTC interior scoring interval Nov18. P one PP-group scheduler; D four DP ranks.",
+  "comparator": "One run diagnosed within matching counter/sample interval; distinct per-role crossing rates, no causal intervention.",
+  "quality_evidence": "Actual raw scrape samples projected by read-only audit code; full source compressed hash and source endpoint-role mapping in metadata, independent recomputation of closure and rank means. Approximate finite-window Little closure, not serving quality certification.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "385-400"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/results/s9/engine-config.env",
+      "lines": "8-9"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-tools-20261117/scripts/metrics_sampler.py",
+      "lines": "2-8,22-49"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

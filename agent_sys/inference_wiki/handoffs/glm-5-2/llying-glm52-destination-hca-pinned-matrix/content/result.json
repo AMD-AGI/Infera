@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "cert-v3 all-pairs 64",
+    "fanin8-v3 32 concurrent cases",
+    "fanin4-v2 control"
+  ],
+  "result": "Raw transport matrix cert-v3 independently checked all 64/64 cases passed with verified data, zero CQE12 and zero wave ACK timeouts; fanin8-v3 32/32 passed/verified and zero wave ACK timeouts. Compared with fanin4-v2 only 16/32 cases passed because wave ACK counters were 34,509 and 16,774 in the offending waves. Specific dest-pinned HCA intervention qualifies the tested transport microbench. Production fix-02 had 0 paired transfer failures but only 21/22 certification gates (residual ACK counter), so no full serving certification or isolated throughput rating.",
+  "context": "October 6 historical SGLang/Mooncake GLM-5.2 MI355X topology with receiver NUMA crossing and multi-rail fan-in. Exact per-case GPU ordering, pattern, destination affinity and wave counters in matrix data.",
+  "comparator": "Compare v2 unrestricted fan-in and v3 destination-pinned HCA transport under measured matrix geometry. cert-v3 covers all 64 rank pairs; fanin8-v3 stresses concurrent larger fan-in. Counter scope is per-wave; do not multiply wave counters by each repeated case row.",
+  "quality_evidence": "Read matrix/cert-v3 and fanin8-v3 raw summary JSON: passed=true, verified=true for all 64 and 32; zero CQE12 and wave counters actual. Baseline v2 16/32 passed, all verified data but residual errors. Qualify demonstrated transport path only. Original implementation patch, scripts and per-case outputs in committed source.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L480-L493"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L621-L631"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "lines": "L78-L87"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

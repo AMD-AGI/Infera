@@ -1,0 +1,25 @@
+{
+  "run_ids": [
+    "a7",
+    "a7b",
+    "a7c-coord-ck2k-m085-nsr0"
+  ],
+  "result": "After a7/a7b aborted during C64 warmup with HSA_STATUS_ERROR_OUT_OF_RESOURCES despite low KV occupancy, a7c with HSA_NO_SCRATCH_RECLAIM=0 ran the full window without error. Surviving scoring summary reports 27,607 tok/s/GPU, 2,949 completed requests. Recovery qualification is runtime stability, not performance superiority.",
+  "context": "October 15–16 GLM-5.2 aggregated SGLang v0.5.21 on MI355X, TP4/DPA, affected ROCr runtime, a7c coord/2k chunk/0.85 memory fraction, closed-loop AgentX C64.",
+  "comparator": "a7/a7b with no scratch reclaim during startup and warmup versus a7c with reclaim enabled. Source says suspected scratch exhaustion; changing other runtime knobs should be controlled for fresh reproduction.",
+  "quality_evidence": "Retained exact a7c configuration, benchmark command, original profile export, runtime env and summary/memory snapshots, plus source account of successful scored round; 32/32 probe under prior background load documented. No claim of root cause proven or E2E improvement.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/agg-tp4dpa-138-v0521-20261015/README.zh-CN.md",
+      "lines": "L220-L223"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

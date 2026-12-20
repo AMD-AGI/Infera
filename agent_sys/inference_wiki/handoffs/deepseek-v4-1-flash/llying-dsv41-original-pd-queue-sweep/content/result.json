@@ -1,0 +1,27 @@
+{
+  "run_ids": [
+    "pd1p1d-c512-1123T0954",
+    "pd1p1d-c576-1123T1148",
+    "pd1p1d-c640-1123T0714",
+    "pd1p1d-c768-hyper-1121T1745",
+    "pd1p1d-c892-1123T0458"
+  ],
+  "result": "Five-point same-recipe sweep C512/576/640/768/892: score 413765/445346/471698/459183/400567 tok/s/GPU; P crossing counts 47878/51098/54553/54056/47111 over3640s (λ13.15/14.04/14.99/14.85/12.94/s). D per-rank running 162.4/187.3/201.7/210.5/151.3 vs Little closure 161.8/186.7/201.0/209.7/150.8 (<1%). P queue dominates C768 TTFT15.40/18.51 s; C892 local GPU prefix hit22% vs C51282.3%, host tier73.2% vs13.9%, recompute5.0% vs3.8%. D becomes underfed after P cache cliff.",
+  "context": "1P1D P DP2+TP1/D DP2+TP1 on 4 MI355X, serial PD launch, P/D GEM 0.9, kv-aware fix, unchanged configuration across five points. Actual engine-metric window3640s, nominal scored stage3600s.",
+  "comparator": "Concurrency sweep with identical stack, different load. Distinguish C384 configuration (concurrent dispatch, dmabuf) from the controlled serial sweep; retain it only for background, not causal comparison.",
+  "quality_evidence": "All five original run roots retain actual benchmark score exports, original command, server metric CSV and GSM8K/needle files; consult run-census. Original analysis derives mean stage decomposition and rank histogram aggregation, with D closure <1% and P1–6%.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-20261120/ANALYSIS.zh-CN.md",
+      "lines": "4-17,48-86,91-200"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

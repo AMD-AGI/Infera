@@ -1,0 +1,43 @@
+{
+  "scope": "warmup",
+  "device_pids": [
+    "device0"
+  ],
+  "device_categories": [
+    "kernel"
+  ],
+  "stream_field": "tid",
+  "main_streams": [
+    "6"
+  ],
+  "timestamp_unit": "us",
+  "windows": [
+    {
+      "id": "actual-warmup-prefill-pp0-gpu-burst",
+      "start": 0.0,
+      "end": 421231.269531
+    }
+  ],
+  "rules": [
+    {
+      "category": "communication",
+      "pattern": "^communication$",
+      "communication": true
+    },
+    {
+      "category": "compute",
+      "pattern": "^compute$",
+      "communication": false
+    },
+    {
+      "category": "host-kv-copy",
+      "pattern": "^host\\-kv\\-copy$",
+      "communication": false
+    },
+    {
+      "category": "memory-copy",
+      "pattern": "^memory\\-copy$",
+      "communication": false
+    }
+  ]
+}

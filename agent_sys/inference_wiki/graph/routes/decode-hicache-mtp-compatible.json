@@ -1,0 +1,136 @@
+{
+  "id": "decode-hicache-mtp-compatible",
+  "cause": {
+    "id": "decode-speculative-cache-compatibility",
+    "title": "Speculative decode cache path unavailable",
+    "description": "The active speculative decode cache path cannot restore the corresponding target, draft and indexer data from the desired host tier without compatible cache and MTP handling.",
+    "signals": [
+      "HiCache argument guard rejects MTP due to radix forced off",
+      "D host tier exists but no host restore hit in ordinary eval",
+      "Packed target/draft layer count or transfer gate not verified"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable speculative decode with host-cache restoration",
+    "action": "After qualifying decode radix support, enable the compatible decode HiCache host tier and verify all target/draft/indexer buffers actually save/restore under eviction pressure.",
+    "parameters": {
+      "qualified_settings": [
+        "After qualifying decode radix support, enable the compatible decode HiCache host tier and verify all target/draft/indexer buffers actually save/restore under eviction pressure."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA16"
+      ]
+    },
+    "mechanism": "Host-tier prefix restore can avoid redundant KV transfer for D-local prefixes if KV and draft/indexer state remain consistent.",
+    "verification": "Use capacity-stressing write/evict/reuse known-answer probe, inspect actual D L2 restore counters and router reach, verify real acceptance and full gate.",
+    "pitfalls": [
+      "A regular eval with similar prompts may stay in GPU cache and fail to exercise host restore. Router sees GPU events only; zero router D hit can coexist with true host-tier restore. Need measure actual throughput and host-copy overhead before selecting the tier for performance."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "HiCache argument guard rejects MTP due to radix forced off",
+        "D host tier exists but no host restore hit in ordinary eval",
+        "Packed target/draft layer count or transfer gate not verified",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "arch:mtp",
+    "attention:dsa",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:kv-copy",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-decode-hicache-mtp-host-restore",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-decode-hicache-mtp-host-restore/README.md",
+      "locator": "pr23-CA16",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA16",
+      "score": 2,
+      "description": "With the validated decode radix compatibility path, HiCache restored target+draft KV and DSA indexer from the host pool under MTP. Startup showed 78 target +1 draft=79 packed KV layers. Native real-acceptance 1319-question GSM8K strict/flexible 0.9727. L2 probe: 8 writes +80 distractor +8 reuse requests correct; repeated documents had 162,304/162,607 prompt tokens (99.8%) restored from D host cache.",
+      "context": "September 24 GLM-5.2 SGLang v0.5.19 era, P/D TP4/DP4, EAGLE topk=1, decode radix + L2 host tier. Constrained decode GPU KV 200,000 tokens/rank, host pool 60 GB / 1,318,592 tokens. The forced-eviction probe explicitly exercises real restore; ordinary GSM8K alone leaves L2 inactive.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-hicache-mtp-host-restore",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "arch:mtp",
+        "attention:dsa",
+        "bottleneck:cache",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:kv-copy",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "llying-glm52-decode-hicache-mtp-host-restore"
+    }
+  ]
+}

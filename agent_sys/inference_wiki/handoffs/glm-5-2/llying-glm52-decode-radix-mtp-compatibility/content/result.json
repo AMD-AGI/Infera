@@ -1,0 +1,30 @@
+{
+  "run_ids": [
+    "B decode radix correctness gate",
+    "B/B2 true GSM8K 1319",
+    "B2 real local reuse/answer gate"
+  ],
+  "result": "Guarded decode radix enablement restored real D-local prefix reuse under EAGLE topk=1: repeated ~11K prefix hit 169/170 blocks and after decode-only flush hit 0. Genuine GSM8K strict 0.9682 random/fixed 0.9757, both above declared 0.9 gate. Follow-up independent local-reuse and answer gate passed all 24 known answers; strict text-parity was false, even for cold/cold, and is explicitly retained. Scope is working cache reuse and compatibility.",
+  "context": "September 24/28 GLM-5.2 SGLang v0.5.19 era, P/D TP4/DP4, EAGLE 5/1/6, DSA, FP8 KV, verified compatible no-CAR path. Patched opt-in and actual UnifiedRadixCache with native KV events. No claim of maximum serving throughput gain.",
+  "comparator": "Original startup rejects decode radix with speculation; guard permits only compatible EAGLE topk=1. Probe identical shared prefix, compare genuine hit versus decode-only flush, controlled answer and full GSM8K; follow-up corrected parity acceptance method.",
+  "quality_evidence": "Original b-gate.json has coherence=true, echo_exact=true, prefix_reuse_equal=false, no_degenerate=true, pass=false for strict textual parity. The full actual GSM8K results and independent later radix-answer-gate.json passed=true (24 answers) and radix-local-reuse-check.json passed=true with real acceptance. These prove target functionality, not text parity or speedup.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/ROOT-CAUSE.zh-CN.md",
+      "lines": "L5-L7"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/GATE-RESULTS.zh-CN.md",
+      "lines": "L43-L55"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

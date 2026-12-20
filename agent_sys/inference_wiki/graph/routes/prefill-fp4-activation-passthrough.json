@@ -23,7 +23,8 @@
     "verification": "Confirm exact packed layout and scale semantics, use an independent numerical arbiter and verify full serving result.",
     "pitfalls": [
       "The source observed partial numerical/per-operator support but did not isolate a valid same-node e2e gain.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Fix the packed-K shape reporting in moe_problem_size; quantization/dequantization must be validated against independent reference; avoid promoting d03 first-round timing."
     ]
   },
   "diagnostics": [
@@ -39,9 +40,28 @@
       "task": "kernel_profiling",
       "observations": [
         "Inspect whether FP4 packed activations and e8m0 scales are converted or reordered before the active A4W4 MoE kernel.",
-        "Measure duplicate conversion time and verify packed format and scale equivalence with the incumbent."
+        "Measure duplicate conversion time and verify packed format and scale equivalence with the incumbent.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Confirm exact packed layout and scale semantics, use an independent numerical arbiter and verify full serving result."
+      "discriminate": "Confirm exact packed layout and scale semantics, use an independent numerical arbiter and verify full serving result. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -49,6 +69,7 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:moe",
@@ -57,6 +78,7 @@
     "method:precision",
     "model:deepseek-v4-1-flash",
     "moe:routed",
+    "quality:operator-validated",
     "scope:di",
     "stage:p",
     "workload:agentic"
@@ -66,6 +88,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P37",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-fp4-passthrough-component",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -73,20 +100,25 @@
       "id": "pr21-P37",
       "score": 1,
       "description": "The validated single-GPU and two-rank DP2 comparison found outputs within noise and measured −0.26 ms per MoE layer at 16k tokens per rank. Scope: the checked FP4 activation passthrough path.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P37",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-fp4-passthrough-component",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:routed-moe",
         "model:deepseek-v4-1-flash",
         "moe:routed",
+        "quality:operator-validated",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

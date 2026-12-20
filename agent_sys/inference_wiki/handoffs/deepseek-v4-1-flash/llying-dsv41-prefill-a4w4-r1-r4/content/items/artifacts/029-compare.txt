@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "${WIKI_PATH_022}", line 107, in <module>
+    main()
+  File "${WIKI_PATH_022}", line 92, in main
+    gauges, hists = load(f"{d}/server_metrics_export.csv", portmap)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "${WIKI_PATH_022}", line 46, in load
+    rows = list(csv.reader(line for line in open(path) if not line.startswith("#")))
+                                            ^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: './server_metrics_export.csv'

@@ -67,3 +67,14 @@ portable, with site aliases, publication transformations and dependency
 omissions marked. Their admission follows the [public release eligibility
 rules](../MAINTENANCE.md#public-release-eligibility). Validate the runtime
 against the recorded scope before sealing a new execution.
+
+## Expert diagnostic replay utilities
+
+| Utility | Canonical Task | Example |
+| --- | --- | --- |
+| [vLLM server metrics](../utils/vllm_metrics.py) | [Queue residence](queue-residence/README.md) | [Actual DS five-point sweep](../handoffs/deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md) |
+| [Live scheduler sampler](../utils/metrics_sampler.py) and [counter residence](../utils/residence.py) | [Queue residence](queue-residence/README.md) | [Actual GLM vLLM rank samples](../handoffs/glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md) |
+| [Step-log fit](../utils/step_log_analysis.py) and [request trace analyzer](../utils/trace_analysis.py) | [Trace analysis](trace-analysis/README.md) | [DS K39 exact score and per-rank step replay](../handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md) |
+| [Device span attribution](../utils/profile_spans.py) | [Kernel profiling](kernel_profiling/README.md) | [Actual SGLang trace interval replay](../handoffs/glm-5-2/llying-glm-sglmain-actual-gpu-span-analysis/README.md) |
+| [A/B/A comparison replay](../utils/compare_measurements.py) | [AgentX experiment review](agentx_experiment_review/README.md) | [DS MoE paired component comparisons](../handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md) |
+| [Joined-cohort occupancy replay](../utils/replay_diagnostics.py) | [Queue residence](queue-residence/README.md) | [GLM SGLang C80/C112 joined diagnostic](../handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md) |

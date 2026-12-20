@@ -16,16 +16,20 @@
     "parameters": {
       "controlled_change": "Apply the verified DeepSeek-V4.1 vLLM 4096-token decode workspace cap for the measured capacity regime, with post-graph workspace and KV headroom validation.",
       "qualified_experience_ids": [
-        "pr21-D7"
+        "pr21-D7",
+        "pr23-CA68"
       ],
       "qualified_settings": [
-        "DeepSeek-V4.1 vLLM: decode max-num-batched-tokens 4096 (e06/e06b capacity arm)"
+        "DeepSeek-V4.1 vLLM: decode max-num-batched-tokens 4096 (e06/e06b capacity arm)",
+        "GLM vLLM D max-num-batched-tokens 8192→2048, qualified a6 capacity and final a37/a49 gate."
       ]
     },
     "mechanism": "Smaller activation and indexer reserve can increase decode KV capacity when supported by the workload and sampler shapes.",
     "verification": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run.",
     "pitfalls": [
-      "Use the tested token cap for the engine and relevant workload, and measure post-graph memory rather than startup reservation alone. Validate the largest active verify, recompute and activation shapes."
+      "Use the tested token cap for the engine and relevant workload, and measure post-graph memory rather than startup reservation alone. Validate the largest active verify, recompute and activation shapes.",
+      "Use capacity and allocator records, not cross-node score as causal throughput. Verify KV token-accounting format and D running/queue pressure. Later reducing max-num-seqs introduced an allocation failure without cushion.",
+      "Mixed recompute steps may need larger activation/hipBLASLt workspace than regular decode, especially under preemption; 1024 arm failed and exact cause unresolved. Match real max token count, actual startup KV and validate long/mixed batches. E2E +1% single run is near noise, positive claim KV+6.3%."
     ]
   },
   "diagnostics": [
@@ -33,27 +37,59 @@
       "task": "queue-residence",
       "observations": [
         "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
-        "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+        "8192-tok reserve ~6.7 GiB vs ~100 tok/step",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
       ],
-      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run."
+      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run. Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     },
     {
       "task": "trace-analysis",
       "observations": [
         "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
-        "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+        "8192-tok reserve ~6.7 GiB vs ~100 tok/step",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run."
+      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
     "attention:swa",
     "bottleneck:capacity",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:kv-cache",
     "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
     "moe:routed",
     "scope:di",
     "stage:d",
@@ -64,6 +100,26 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-D7",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-decode-workspace-e06b",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-decode-workspace-e06b/README.md",
+      "locator": "pr21-D7",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-activation-cap-2048",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-activation-cap-2048/README.md",
+      "locator": "pr23-CA68",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -71,22 +127,52 @@
       "id": "pr21-D7",
       "score": 1,
       "description": "The 4,096-token decode workspace configuration increased measured KV capacity per rank from 42.98M to 63.09M. Scope: verified capacity change; the cross-node serving comparison is outside attribution.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-D7",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-workspace-e06b",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:capacity",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-dsv41-decode-workspace-e06b"
+    },
+    {
+      "id": "pr23-CA68",
+      "score": 2,
+      "description": "Original a5/a6 D batching 8192 to 2048 increased measured usable KV per rank from 2,955,712 to 3,141,120 tokens (+6.27%). The source reports 47% to 35% KV-full samples and an unchanged matched FULL-step time. The independent a37/a49 gate retained this cap. Scope: device capacity and workload headroom; single-run throughput variation does not establish an isolated speedup.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 DP4 C104, decode activation reserve, Nov24. Scope direct capacity improvement; tested final a25/a37/a49 retain D2048.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-activation-cap-2048",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:kv-cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-activation-cap-2048"
     }
   ]
 }

@@ -1,0 +1,136 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
+      "source_path_sha256": "b3d5d6c375c43309e056cca28d44a158fbb756ad7482379386cdecbc7109bf65",
+      "source_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
+      "source_bytes": 2310,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-01-sglang-decode-radix-allow-eagle.patch",
+      "public_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/patches/02-infera-decode-radix-spec-opt-in.patch",
+      "source_path_sha256": "d7504b37701b7b36c54a18aecedc78a792b4845b394cea6c73d231bd78410a43",
+      "source_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a",
+      "source_bytes": 3957,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-02-infera-decode-radix-spec-opt-in.patch",
+      "public_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/scripts/repro_decode_args.py",
+      "source_path_sha256": "b694bccc1c8fe397707f6ad218cae7a1b00e249d141cbaa58f92aaff25a3dd22",
+      "source_sha256": "c9f70801751cac6f0b58eeb487e58136310b471f2752af4b08cba2905c42216b",
+      "source_bytes": 4715,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/003-repro_decode_args.py",
+      "public_sha256": "ece12ff5df3100c513ff3af876ac0806402459380081aa0d9791a51b0abf141b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/scripts/gate_probe.py",
+      "source_path_sha256": "9a23508d65557bfda09629438bdb083b275e878a0a99a4c283c82fe89784fda7",
+      "source_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08",
+      "source_bytes": 7743,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-gate_probe.py",
+      "public_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/repro-patched.txt",
+      "source_path_sha256": "5aacd0682fbb7b7cc0f07a042b0e5105af28df94733c91e27bd234315ab4a5de",
+      "source_sha256": "7aac27c5c9c99e9e32f8cf848cf7eb8ec9c67f80035310da00e73c0f7e572ed7",
+      "source_bytes": 3339,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-repro-patched.txt",
+      "public_sha256": "e05109cfa1101210ccc8133689af1749ab71900913f4cbc327b51171bb3dcbdd"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/repro-unpatched.txt",
+      "source_path_sha256": "b20ea2e0d1d6e388f119677bc50237ea89ebef7d104c7ee0abee60cf678f87dd",
+      "source_sha256": "07cbf50edb540df52517c537a7bbe06c432c6ce7ec5b4c2e88f6f9bc92d993e8",
+      "source_bytes": 2145,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-repro-unpatched.txt",
+      "public_sha256": "07cbf50edb540df52517c537a7bbe06c432c6ce7ec5b4c2e88f6f9bc92d993e8"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gate.json",
+      "source_path_sha256": "cf105de4426cfdf83d895138fc8a1a5e54216e5c57061a9e3a5dfa355d560f7b",
+      "source_sha256": "b4ec18877bebc90bc02323071b198e012ce7f835ee3e1a14424b7fcb0bfe57ec",
+      "source_bytes": 32625,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/007-b-gate.json",
+      "public_sha256": "df8336494db9bb09587a1efc73c857c617f11d10f385c8a11e9546011229e70d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gsm8k/results_2026-09-24T09-13-24.334558.json",
+      "source_path_sha256": "00f232f858a4217e7374062c48b537865ffb2ee72b02fb0dd27d29c0ad4ef149",
+      "source_sha256": "42f1bb92522337ff3794804538bd59d93d085b93e258968cbff99009e2828474",
+      "source_bytes": 8816,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/008-results_2026-09-24T09-13-24.334558.json",
+      "public_sha256": "789c18106de4e426e44d813a114f2afc8ff64ee719c8dc709543927a800bd574"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b2-gsm8k-fixedshot/results_2026-09-24T10-09-38.156438.json",
+      "source_path_sha256": "5acff58df458fadfd1166b4e0566d3b14147d8fc3dc6f4a11d253c3a0f8de132",
+      "source_sha256": "f9dab3334ad4fc96c60dba1879f2eafe3e0b8ce2745be9cd9515ba6ea2960fd2",
+      "source_bytes": 8879,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/009-results_2026-09-24T10-09-38.156438.json",
+      "public_sha256": "15af1833092dbf7c24490bc7b67e49b346472c1d2a636689939a95cb7bc2b591"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b2-gate/radix-answer-gate.json",
+      "source_path_sha256": "7a3283ac03228296aa68df1f341664c4129788be3cd712f6ed65a64b1117a1c2",
+      "source_sha256": "bdb0b09d03976bc14b13545d8feb0b578373fde73df36423be0abd159492ac98",
+      "source_bytes": 8285,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/010-radix-answer-gate.json",
+      "public_sha256": "bdb0b09d03976bc14b13545d8feb0b578373fde73df36423be0abd159492ac98"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b2-gate/radix-local-reuse-check.json",
+      "source_path_sha256": "5ffbd3423c48d3c14c76e1a5459e411e5094264f8c312adc78d2f497b0ba40ba",
+      "source_sha256": "18f525ae85dc48eae16e9a6a15d6d9743ff1aabc2a9922d4be6ccc1d88bbb97b",
+      "source_bytes": 1942,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/011-radix-local-reuse-check.json",
+      "public_sha256": "18f525ae85dc48eae16e9a6a15d6d9743ff1aabc2a9922d4be6ccc1d88bbb97b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/GATE-RESULTS.zh-CN.md",
+      "source_path_sha256": "d6794cfbfca74e42f83ee1511cf2f3f051f4fdecae81f96898cd7d91b5e6fe68",
+      "source_sha256": "3430c044dacdc60fb1121e08d2c16e698a96b1197ea400a75754a391ad667af0",
+      "source_bytes": 5276,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/ROOT-CAUSE.zh-CN.md",
+      "source_path_sha256": "4346c4b6407d07cc646bb1507707dfae4152c6a8e01309813c1c4120475db141",
+      "source_sha256": "dc8de504e1013065267f41554974c4518c64144a85794b0e37970a65c0efed37",
+      "source_bytes": 11027,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 3,
+    "addresses": 10
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

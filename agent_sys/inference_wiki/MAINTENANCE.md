@@ -26,6 +26,20 @@ applicable independent correctness evidence. Record known measurement
 limitations shared by the baseline and candidate, and admit the comparison
 only within its original qualified scope.
 
+An experimentally demonstrated effective result can remain useful when its
+original deployment record or complete Handoff is unavailable. Qualify the
+surviving measured evidence, comparator, context and applicable correctness
+before admission. Tag that individual experience `evidence:handoff-missing`,
+add the same tag to its relationship, and record the original run identity,
+source, missing artifacts and search in
+[the recovery inventory](graph/missing-handoffs.json). Recover the original
+material when it becomes available, link the validated Handoff, and update
+both the tags and inventory. Every public experience requires either its
+direct Handoff reference or a matching entry in this inventory.
+`unverified_by_experiment` identifies the
+separate case of an idea lacking experimental verification, which remains
+in the private review collection.
+
 Keep proven diagnostic, profiling, tool, reporting and auxiliary executions
 that demonstrate their intended output. Preserve controls needed for an
 admitted comparison. When reviewing bundled experiments, select the
@@ -108,6 +122,12 @@ original packup containing several experiments may remain one Handoff.
 Distinguish its retained experiments and their individual evidence.
 Split a source bundle only when complete independent records and their
 attribution are available.
+
+Keep imported evidence projections under the Handoff's `content/items/`
+directory. The repository's archive exclusions preserve the reviewed
+bytes and patch context in that directory. Use the Handoff's `SOURCE.json`
+to record original and published checksums, and reference the assets from
+the canonical Handoff page.
 
 In an analysis Handoff, preserve the observations, intermediate artifacts
 and outcome of that particular operation. Place reusable decisions about

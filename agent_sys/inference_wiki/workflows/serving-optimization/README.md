@@ -95,6 +95,11 @@ evidence with the existing handoff skill.
 - [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
   shows a bounded operating-point comparison and its replayable result.
 
+- [GLM-5.2 vLLM qualified C1 deployment](../../handoffs/glm-5-2/llying-glm-vllm-c1-qualified-deployment/README.md) preserves the original effective recipe and quality boundary.
+- [GLM-5.2 SGLang joined C80/C112 diagnosis](../../handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md) and [vLLM live rank queue replay](../../handoffs/glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md) demonstrate reusable PD localization.
+- [DeepSeek-V4.1 Flash vLLM original concurrency sweep](../../handoffs/deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md) and [K39 full-run diagnostic replay](../../handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md) demonstrate score, queue and component analysis.
+- [Warmed MoE A/B/A comparison](../../handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md) demonstrates a small-component comparison with actual control drift.
+
 ## Similar workflows
 
 - [End-to-end decode kernel optimization](../decode-kernel-optimization/README.md)

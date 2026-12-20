@@ -1,0 +1,28 @@
+{
+  "run_ids": [
+    "f05-k39-c1152"
+  ],
+  "result": "Independent AUS reproduction k39 @C1152 scored 820,846 tok/s/GPU; 95,475 completed requests, 11,829,343,212 input and 89,164,446 output tokens, benchmark duration3629.945160192s over4 GPUs; raw score arithmetic 820,846.3. P waits/rank64.134/62.702, D running381.228/380.746; server histogram count95,920. Compare client and server windows.",
+  "context": "1P1D on 4 MI355X (P DP2 + D DP2, TP1), k39 includes D A4W4 with FP4 dispatch and P32k step/GMU .93; C1152; relevant runtime fixes inherited.",
+  "comparator": "Cross-cluster reproduction of Crusoe F/060827,487 and H/030828,090, no same-node isolated single-knob attribution.",
+  "quality_evidence": "Raw f05 GSM8K194/200, each needle length16k/64k/128k32/32, score error_summary empty. See run-census.json; original commands and runtime logs. Simulated acceptance contract as tested.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG-AUS-1202.zh-CN.md",
+      "lines": "54,61-65"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "882-892,909"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

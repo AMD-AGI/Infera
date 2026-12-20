@@ -1,0 +1,139 @@
+{
+  "id": "decode-pd-rank-unpin-headroom",
+  "cause": {
+    "id": "decode-dp-kv-load-skew",
+    "title": "Decode rank KV demand imbalance",
+    "description": "Affinity and a small decode rank-local cache budget can concentrate long active requests on particular ranks while spare capacity exists elsewhere.",
+    "signals": [
+      "Instantaneous one-hot/one-cold occupancy with total headroom",
+      "Rank-specific prealloc waits dominated by few ranks despite similar cumulative request counts",
+      "Graph allocation larger than observed active batch"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Balance decode session placement and KV headroom",
+    "action": "For resource-constrained DPA deployment with rank-local KV hotspots, loosen D session pinning while retaining P affinity and tune graph capacity/memory headroom as a verified bundle; inspect KV demand and queue before choosing.",
+    "parameters": {
+      "qualified_settings": [
+        "For resource-constrained DPA deployment with rank-local KV hotspots, loosen D session pinning while retaining P affinity and tune graph capacity/memory headroom as a verified bundle; inspect KV demand and queue before choosing."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT24"
+      ]
+    },
+    "mechanism": "More available KV and per-turn D reassignment reduce rank-local allocation blocking. Both path and capacity change, so test the bundle and then isolate further factors.",
+    "verification": "Compare same physical pair and workload, actual graph bucket and KV pool capacities, rank occupancy/preallocation distribution, native gate and relevant TTFT/ITL objectives.",
+    "pitfalls": [
+      "Combined changes prevent attribution of isolated effects. P-only unpin reduces D reuse (35.3%→14%), potentially increases transfer. Graph cap must cover actual live batch; memory fraction needs OOM margin. This operating point still trails original 16-GPU P8D8 and does not satisfy arbitrary TTFT constraints."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Instantaneous one-hot/one-cold occupancy with total headroom",
+        "Rank-specific prealloc waits dominated by few ranks despite similar cumulative request counts",
+        "Graph allocation larger than observed active batch",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage",
+        "rank.kv_occupancy_skew"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:capacity",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:kv-copy",
+    "method:dpa",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-p8d4-headroom-and-unpin",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-p8d4-headroom-and-unpin/README.md",
+      "locator": "pr23-RT24",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT24",
+      "score": 1,
+      "description": "Constrained 12-GPU P8D4 C80 instance recovered from 19,259 to 21,081 total tok/s/GPU (+9.5%) when switching from both-leg session pinning to P-only and increasing per-D-rank KV headroom from 2,111,808 to 2,378,624 tokens/rank (+12.6%) via graph batch cap 64 and mem fraction 0.90. TTFT p50 6.28→3.76 s, p90 57.23→45.79. D-hot/cold co-occurrence 52%→36%; still underperforming P8D8 overall and TTFT tail high.",
+      "context": "October 9 GLM-5.2 SGLang B4 historical recipe, MI355X P8D4 TP8/DP8 P, TP4/DP4 D, C80. Same physical node pair. This is a jointly tuned smaller-resource layout context, not a single-knob decomposition.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-p8d4-headroom-and-unpin",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:capacity",
+        "bottleneck:load-balance",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:kv-copy",
+        "method:dpa",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "llying-glm52-p8d4-headroom-and-unpin"
+    }
+  ]
+}

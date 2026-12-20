@@ -28,7 +28,8 @@
     "mechanism": "The verified bundle removed eager fallback at the measured load and reduced decode step time; the contribution of each constituent is bounded by the actual independent measurements.",
     "verification": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
     "pitfalls": [
-      "Capture consumes memory; confirm actual dispatch and post-graph useful KV before transferring settings. Attribute the measured whole-round gain to the validated bundle."
+      "Capture consumes memory; confirm actual dispatch and post-graph useful KV before transferring settings. Attribute the measured whole-round gain to the validated bundle.",
+      "Pure decode coverage differs from naturally mixed eager steps; capture increases memory. Prior R25 smaller operating point did not benefit. Respect later first-round rule; explicitly isolate k08 screen vs k10 bundle."
     ]
   },
   "diagnostics": [
@@ -39,7 +40,15 @@
         "22-75% of steps had no FULL graph descriptor.",
         "P8D8 C144 at 12.0-12.6k tok/s/chip"
       ],
-      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "calibprof_server_profile",
@@ -49,6 +58,16 @@
         "P8D8 C144 at 12.0-12.6k tok/s/chip"
       ],
       "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -56,6 +75,7 @@
     "attention:swa",
     "bottleneck:runtime",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "model:deepseek-v4-1-flash",
@@ -69,27 +89,36 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-D4",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-decode-full-graph-k08",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
     {
       "id": "pr21-D4",
       "score": 2,
-      "description": "At the scored c928 operating point, the FULL-graph bundle reduced eager fallback from 75% to zero and D step by 7.5%, with +3.8% whole-round versus its control. Scope: the tested k05+k07+k08 bundle.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "description": "D/045 k08 C928 677,438 whole and736,779 steady vs warm D/050 c30 tail653,934/702,739 (~+3.6%/+4.8%). Cold D/010 original comparison had +3.8%/+4.4%; missing FULL descriptor for pure decode75% to0%, mean step105.7 to97.8ms with load change. k10 combines k05+k07+k08, warm D/060 682,802 screen and A/110 formal705,485 vs A/020680,089 (+3.7%, 15h apart).",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-D4",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-full-graph-k08",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:runtime",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

@@ -1,0 +1,178 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-r234-31699-20260924/observation/correctness.json",
+      "source_path_sha256": "cbe7d09d8def4f2a736e2978832a969d8c97de4c3038b8b4f2b3e09c8c108abd",
+      "source_sha256": "ae901ed9615f29217a9956abd19a1a62932e2b13763bc50276d9bde1a1823c28",
+      "source_bytes": 11205,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/001-correctness.json",
+      "public_sha256": "becade96fb28f4257e590ea7418a96e463c9b63f021cb2894e1c85a15df59fc7"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-r234-31699-20260924/observation/decisions.jsonl",
+      "source_path_sha256": "1e3b0164ee359ab9186d4ead7e47ec2d71734b4085ccf4a9936060423a60fde8",
+      "source_sha256": "8b5578d497d26688704284fa98ed1fce8e2a930a420cb05b157422c93ea07db0",
+      "source_bytes": 288695,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/002-decisions.jsonl",
+      "public_sha256": "8b5578d497d26688704284fa98ed1fce8e2a930a420cb05b157422c93ea07db0"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-r234-31699-20260924/observation/probes.json",
+      "source_path_sha256": "a1cfa022b45706aa5a0fbbcd5acae972cb183db4f23a88471ab0543a8931a5ce",
+      "source_sha256": "8b089cf43700ba9e8724af16193e8217ea7a5a554ba1e55b1f85ef5bb10b90c6",
+      "source_bytes": 63707,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/003-probes.json",
+      "public_sha256": "866893dbf81ca90f73bc057b2376b332c96464bcd0733aaa238aeb1f4187a8cf"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-r234-31699-20260924/scripts/analyze_observation.py",
+      "source_path_sha256": "6240fd2013a5beb75e35df4a7842a8c58cba47e10f272cb15984c9ff89300b04",
+      "source_sha256": "c7946169d05ebf978e430eb4f1aa19d5a0f56afd1107fa5701f2ecefebc16246",
+      "source_bytes": 8960,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/004-analyze_observation.py",
+      "public_sha256": "7a2a299555d2c70c60f32f879d799aec9a445b6c15c0c1af50d577ef310a76b0"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-r234-31699-20260924/scripts/shadow_probes.py",
+      "source_path_sha256": "0152826cabac7cac4f1c74863675927cb19a02c0a20d04ed5790103a8ae27366",
+      "source_sha256": "27e8c6d73780db0f0d53b29df5da9bb343c89cee1a8c696a4c2ea8c92663d3b1",
+      "source_bytes": 1670,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/005-shadow_probes.py",
+      "public_sha256": "d17358cf17c4b37383e284c1003261a640be186e10e5db9b14b28fd34fd820fa"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/comparison.json",
+      "source_path_sha256": "10af4dd8a809b66990d75be6d816115465cbff7d5f884c555547e926c7a1b0af",
+      "source_sha256": "e6e1604f483e5fe565078d254bb95ef34f165ef13857588855977afd43ebafd4",
+      "source_bytes": 96183,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-comparison.json",
+      "public_sha256": "e6e1604f483e5fe565078d254bb95ef34f165ef13857588855977afd43ebafd4"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/decode-occupancy.csv",
+      "source_path_sha256": "170a0fe657de54f09a793c06cc68e8d457a12bb9bf3acacdbfaa477f24622d91",
+      "source_sha256": "3a3ecfc9366a0bc4639a3823beb66b0d4d6c2b4596fb0de5e2060a7a5d50159e",
+      "source_bytes": 144159,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-decode-occupancy.csv",
+      "public_sha256": "3a3ecfc9366a0bc4639a3823beb66b0d4d6c2b4596fb0de5e2060a7a5d50159e"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/compare.py",
+      "source_path_sha256": "a134e980f694aacc96448cda58b365a158d96ae92b6c0d4248c7fe533187dc9e",
+      "source_sha256": "131af131f85d34168d5833201bf655ed2d320a3b1b0ef384235bd21da29977f8",
+      "source_bytes": 7226,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/008-compare.py",
+      "public_sha256": "9922a7cd57eaac47d42c2a0f78a75bd6c5c769fbcd218468fff2661d0c7d6ac1"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/b4-align-crsuse2-20261008/results/b4-crsuse2-137-135-d4-ponly-g64-m090-r2-20261010T0636Z/agentx_conc80.json",
+      "source_path_sha256": "dca8f23bb505a75671245692ca5cfd43789391a55579d2a0958c11ee364f82ad",
+      "source_sha256": "e6a4f7f6e44c8c9f07e81eefe0e7c0f83b18ff4c0577cc7aaeeafa18f35025a9",
+      "source_bytes": 5806,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/009-agentx_conc80.json",
+      "public_sha256": "0ffc1d27422fbee9fe3bca55b81a35903fb3b1bb854c2eea3f2ed5541233cf1f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/b4-align-crsuse2-20261008/results/b4-crsuse2-137-135-d4-ponly-g64-m090-r2-20261010T0636Z/summary.json",
+      "source_path_sha256": "e4b9404dcd018f137066bd9f063d96730c47adc9acbbbb5dbdd9ff65bdcfd1f4",
+      "source_sha256": "cce0a2793637e92c05eb7dd313ee37de4ad30fe7970e999f200158ac0660d18c",
+      "source_bytes": 545886,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/010-summary.json",
+      "public_sha256": "cce0a2793637e92c05eb7dd313ee37de4ad30fe7970e999f200158ac0660d18c"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/b4-align-crsuse2-20261008/results/b4-crsuse2-137-135-d4-ponly-g64-m090-r2-20261010T0636Z/compare-p8d4tuned.json",
+      "source_path_sha256": "fe5e41a6ce6c1af5eaefe8ab65ef5d09b9212defc9f1ac6d8222cfe90921a368",
+      "source_sha256": "def2eb269ab6a3fcbb0830c4e5c11a04c8e03fc15f19d4f6c8a39845026f4e82",
+      "source_bytes": 7138,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/011-compare-p8d4tuned.json",
+      "public_sha256": "def2eb269ab6a3fcbb0830c4e5c11a04c8e03fc15f19d4f6c8a39845026f4e82"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "source_path_sha256": "ee435c9891eb45e95d900434aa65a418d177ba17a31c53feee4cf958333061c3",
+      "source_sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
+      "source_bytes": 56134,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "source_path_sha256": "83dc5e4c81fb7c2a4589917ad699e2e00d80c89ec4dbf131ec559fd679d70986",
+      "source_sha256": "fa3648e98fe5d72ba262292ded3aba81217903f7938f7b0676546a17e1cac423",
+      "source_bytes": 16354,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "source_path_sha256": "6f56ba4b28a9d7520f12e4a672dd3c57124dd3b7d7af0a5dc0f9b7a70aa00818",
+      "source_sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "source_bytes": 33981,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/REPORT.zh-CN.md",
+      "source_path_sha256": "e88d1e8b6c7687e82be88790fd968223d2fc472bc82bb979d1498f996c89a9a1",
+      "source_sha256": "e0b2d1ba4c52b7eb6c34c8d9e6971b2b08a8f716efd70d7f4f350d9dca952ce3",
+      "source_bytes": 7653,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb/RESULT.zh-CN.md",
+      "source_path_sha256": "1024a4c8faaa1a502ca3afcb16e91551e4e0a5c2a5df4c0cfaa588980a592814",
+      "source_sha256": "758dafbe9364f703be8f8e1f76e895326b764da356e8f357e0adc74e5c595ec9",
+      "source_bytes": 1922,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-r234-31699-20260924/observation/REPORT.zh-CN.md",
+      "source_path_sha256": "4329bf332be3e0c1f252c68a7e38e26cf3d1933949e14a7ec729c36544035db3",
+      "source_sha256": "6d22efec23b6b9d82cda02885a8dbc490a0aad84b5a3ff69153197b28491087d",
+      "source_bytes": 3937,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/decode-occupancy.csv",
+      "source_path_sha256": "170a0fe657de54f09a793c06cc68e8d457a12bb9bf3acacdbfaa477f24622d91",
+      "source_sha256": "3a3ecfc9366a0bc4639a3823beb66b0d4d6c2b4596fb0de5e2060a7a5d50159e",
+      "source_bytes": 144159,
+      "projection": "Independent arithmetic recount of actual eight-rank source CSV; time-sampled CV and declared hot/spare threshold.",
+      "public_path": "content/rank-skew-reference.json",
+      "public_sha256": "c19673643221a9e9ff013c12cc18b552c330e183d5daac345df20402e26f7cd8"
+    }
+  ],
+  "transformations": {
+    "addresses": 10,
+    "paths": 5
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

@@ -22,7 +22,8 @@
     "verification": "Measure pool identity, cache-domain hit distribution and actual global score versus separate pools with the same aggregate capacity.",
     "pitfalls": [
       "Sharing a pool adds coordination and transport load; verify ownership, restore correctness and capacity.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "GPU IPC rank mapping differs for shared server vs per-instance visibility; capacity efficiency gains require shared pool, not change P parallelism. Use correct allocator version."
     ]
   },
   "diagnostics": [
@@ -31,14 +32,30 @@
       "observations": [
         "Replays spread over ~3.6/4 instances."
       ],
-      "discriminate": "Measure pool identity, cache-domain hit distribution and actual global score versus separate pools with the same aggregate capacity."
+      "discriminate": "Measure pool identity, cache-domain hit distribution and actual global score versus separate pools with the same aggregate capacity.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     },
     {
       "task": "trace-analysis",
       "observations": [
         "Replays spread over ~3.6/4 instances."
       ],
-      "discriminate": "Measure pool identity, cache-domain hit distribution and actual global score versus separate pools with the same aggregate capacity."
+      "discriminate": "Measure pool identity, cache-domain hit distribution and actual global score versus separate pools with the same aggregate capacity.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -46,11 +63,14 @@
     "attention:swa",
     "bottleneck:capacity",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
+    "method:cache",
     "model:deepseek-v4-1-flash",
     "moe:routed",
     "scope:di",
+    "stage:kv",
     "stage:p",
     "workload:agentic"
   ],
@@ -59,6 +79,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-O20",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-shared-host-kv-pool",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -66,20 +91,26 @@
       "id": "pr21-O20",
       "score": 2,
       "description": "The measured shared host KV pool with GEM allocator v2.1 improved cache hit rate from 0.943 to 0.956 and score by 25.9% in its gated X/019 comparison. Scope: same source layout and pool.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-O20",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-shared-host-kv-pool",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:capacity",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "method:cache",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:kv",
+        "stage:p",
         "workload:agentic"
       ]
     }

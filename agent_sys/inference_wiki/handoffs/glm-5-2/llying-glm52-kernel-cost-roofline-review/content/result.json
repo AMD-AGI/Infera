@@ -1,0 +1,90 @@
+{
+  "run_ids": [
+    "production baseline TP4 profile",
+    "TP8 PP8 graph review",
+    "packet capture flag control"
+  ],
+  "result": "Historical profile audit found packet-capture mode hid verify-graph kernel events; turning DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 revealed 1,937 kernels/step and all40/40 verify steps. True post-fix inter-step idle0.52–0.83 ms rather than earlier apparent34–47 ms profiler-start gap. Later real-shape review counts1,191–2,082 kernels/verify,711–925 under6us totaling3.2–4.3ms (10–17% verify); TP4 fitted batch intercept21.3ms close to measured-model 140GB/6.5TB/s=21.6ms. Distinguish low-load memory bandwidth and launch overhead from actual exposed high-load critical path.",
+  "context": "November 2026 SGLang GLM-5.2 MI355X decode profiles, TP4/DPA or TP8 and actual synthetic/production captures. Analysis workflow searches bottleneck with complete kernel visibility, per-step bins, hardware bytes estimate and actual phase coverage.",
+  "comparator": "Verify profile completeness against graph steps and control packet-capture setting; remove profiler initialization artifact and separate actual graph span vs summed kernel time; fit step versus batch/context and compare intercept to measured bandwidth floor; distinguish source model estimates.",
+  "quality_evidence": "Retained kbybs actual timing outputs, original dispatch_floor and hardware bytes tables, analysis scripts including per-graph/phase classification; source documents specific controls and corrections. Raw complete traces were retained externally in source; project processed results and state exact limitations. No unrelated optimization performance assertion.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L127-L128"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L260-L262"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L50"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L102-L109"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/REANALYSIS-20261112.zh-CN.md",
+      "lines": "L239-L252"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/tables/dispatch_floor.txt",
+      "lines": "L1-L24"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/REANALYSIS-20261112.zh-CN.md",
+      "lines": "L26"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L250-L256"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/tables/hw_bytes_tp8.txt",
+      "lines": "L12-L17"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L448-L451"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/WEEKLY-20261103-20261110.md",
+      "lines": "L14"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/WEEKLY-20261103-20261110.md",
+      "lines": "L49"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L18"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L232"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}
