@@ -1,0 +1,127 @@
+{
+  "id": "dsv41-three-op-overlay",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use the qualified three-operation in-process bundle",
+    "action": "Apply the documented qualified three-operation bundles in the tested in-process workload and verify actual active candidate heads.",
+    "parameters": {
+      "qualified_settings": [
+        "Round-1 three-op overlay vs native.",
+        "Round-2 three-op overlay vs native."
+      ],
+      "qualified_experience_ids": [
+        "dsv41-three-op-overlay-f-16",
+        "dsv41-three-op-overlay-f-17"
+      ]
+    },
+    "mechanism": "The measured three-operator combination reduced whole-step compute for the exercised in-process shapes.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Match candidate heads, worksets and graph coverage. A deployment on a different image requires separate native quality and performance qualification."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-16",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-17",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-three-op-overlay-f-16",
+      "score": 1,
+      "description": "B8/B32/B40 step −3.25/−3.19/−3.08%.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-16",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-three-op-overlay-f-17",
+      "score": 1,
+      "description": "−4.94/−4.56/−4.71%. It uses the mHC bin-best head.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-17",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

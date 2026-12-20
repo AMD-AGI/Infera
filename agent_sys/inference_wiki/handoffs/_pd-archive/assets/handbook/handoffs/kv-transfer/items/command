@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# KV-transfer branch: the diagnostic sequence used on GLM-5.2 PD (SGLang + Mooncake), in placeholder form.
+#
+# What it shows (one function per step of the README "How to run" decision guide):
+#   0. KV bytes per request and the transport env that the binary really reads;
+#   1. fabric bring-up checks: NIC/GID census, transport chosen at startup, transfer smoke after restarts;
+#   2. 1 s NIC hardware counters on both ends (is the wire busy at all?);
+#   3. stage metrics from the engine logs/metrics, incl. transfer timeouts and failures;
+#   4. sender-side probes: active transfer workers per prefill rank (py-spy), per-shard/pack stats.
+# The levers themselves (rail map, Mooncake patches, shard patch, pack patch, decode radix) are applied by the
+# child handoffs' items/command: rail-pinning, cross-rank-fix, same-node-hip-ipc, sender-queue-shard,
+# dcp-pack-fix, context-resend-decode-radix.
+# For a new model: change MODEL-specific bytes/token in step 0, the NIC names (NICS), container names and the
+# metrics port. Nothing here needs model code. Not meant to run unmodified.
+set -euo pipefail
+
+: "${IMAGE:?SGLang ROCm image with Mooncake}" "${MODEL_DIR:?model dir}" "${WORK:?work dir}"
+: "${PREFILL_NODE:=<prefill-node>}" "${DECODE_NODE:=<decode-node>}"
+PREFILL_CONTAINER="${PREFILL_CONTAINER:-prefill-0}"
+DECODE_CONTAINER="${DECODE_CONTAINER:-decode-0}"
+NICS="${NICS:-ionic_0 ionic_1 ionic_2 ionic_3 ionic_4 ionic_5 ionic_6 ionic_7}"
+RUN="${RUN:-kvx-diag}"
+mkdir -p "${WORK}/${RUN}"
+
+# --- 0. size the problem and audit the env ------------------------------------------------------
+kv_bytes_estimate() {
+    # bytes/request ~= context_tokens x kv_bytes_per_token (all layers + indexer/aux state).
+    # GLM-5.2: ~143k tok x ~55 KB ~ 7.9 GB; measured kv_transfer_total_mb avg 7.3-8.1 GB, p50 ~5 GB.
+    local ctx_tokens="${1:-143000}" kv_bytes_per_token="${2:-55000}"
+    python3 -c "print(f'{${ctx_tokens}*${kv_bytes_per_token}/1e9:.2f} GB per request (full context re-sent each turn)')"
+}
+
+env_knobs_read_by_binary() {
+    # An env var the binary never reads gives a VOID result. Grep the shipped Mooncake engine for every MC_* knob.
+    docker run --rm "${IMAGE}" bash -c '
+        so=$(python3 -c "import mooncake, os; print(os.path.dirname(mooncake.__file__))")
+        for v in MC_TE_FILTERS MC_GID_INDEX MC_ENABLE_DEST_DEVICE_AFFINITY MC_ENABLE_DEST_LOCAL_RAIL MC_IB_TIMEOUT \
+                 MC_MAX_MR_SIZE MC_NUM_QP_PER_EP MC_DISABLE_HIP MC_DISABLE_HIP_TRANSPORT MOONCAKE_DISABLE_HIP_DMABUF \
+                 MC_HIP_STREAM_PRIORITY MC_USE_HIP_IPC; do
+            n=$(grep -c -a "$v" "$so"/*.so 2>/dev/null | awk -F: "{s+=\$2} END{print s+0}")
+            echo "$v hits_in_engine=$n"
+        done' | tee "${WORK}/${RUN}/env_audit.txt"
+}
+
+# --- 1. bring-up checks ----------------------------------------------------------------------------
+nic_census() {
+    # Per node: NIC list, GID table (pick MC_GID_INDEX after checking GID types), link state.
+    for node in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+        ssh -n "${node}" 'for d in /sys/class/infiniband/*; do n=$(basename $d);
+            echo "$n state=$(cat $d/ports/1/state 2>/dev/null) gid1=$(cat $d/ports/1/gids/1 2>/dev/null)"; done' \
+            | tee "${WORK}/${RUN}/nic_census.${node//[<>]/}.txt"
+    done
+}
+
+transport_chosen() {
+    # Mooncake does not log its routing decision; these lines are the only liveness markers.
+    for c in "${PREFILL_CONTAINER}@${PREFILL_NODE}" "${DECODE_CONTAINER}@${DECODE_NODE}"; do
+        ssh -n "${c#*@}" "docker logs ${c%@*} 2>&1 | grep -E 'Found [0-9]+ HCAs|HIP transport installed|RDMA device|Failed to register memory|Invalid argument' | sort | uniq -c | head -40"
+    done | tee "${WORK}/${RUN}/transport_census.txt"
+}
+
+transfer_smoke() {
+    # After ANY restart: restart prefill, decode and router together, then 192 x 8k-token requests so that every
+    # prefill-rank x decode-rank pair carries KV; require 192/192 and all decode ranks batching.
+    local router="${ROUTER_URL:-http://<router-host>:<port>}"
+    seq 1 192 | xargs -P 32 -I{} curl -s -o /dev/null -w '%{http_code}\n' "${router}/generate" \
+        -H 'Content-Type: application/json' \
+        -d "{\"text\": \"$(printf 'x %.0s' $(seq 1 8000))\", \"sampling_params\": {\"max_new_tokens\": 8}}" \
+        | sort | uniq -c | tee "${WORK}/${RUN}/smoke.txt"
+}
+
+# --- 2. is the wire busy? 1 s NIC hardware counters, both ends ------------------------------------
+nic_counters_1s() {
+    local secs="${1:-130}"
+    for node in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+        ssh -n "${node}" "for i in \$(seq 1 ${secs}); do
+            for n in ${NICS}; do
+                p=/sys/class/infiniband/\$n/ports/1
+                echo \"\$(date +%s) \$n tx=\$(cat \$p/counters/port_xmit_data 2>/dev/null) rx=\$(cat \$p/counters/port_rcv_data 2>/dev/null) \
+retx=\$(cat \$p/hw_counters/*retx* 2>/dev/null | paste -sd+ | bc) ack_to=\$(cat \$p/hw_counters/*ack_timeout* 2>/dev/null | paste -sd+ | bc)\"
+            done; sleep 1; done" > "${WORK}/${RUN}/nic1s.${node//[<>]/}.txt" &
+    done
+    wait
+    # Post-process: per-second deltas -> GB/s per rail and sum; fraction of samples > 50 % / > 80 % of line rate;
+    # retx / ack_timeout deltas. GLM-5.2 @41.7k: mean 8.2 % of line rate, 0 retx -> bandwidth NOT indicated.
+}
+
+# --- 3. stage metrics, timeouts, failures ------------------------------------------------------------
+stage_metrics() {
+    local port="${METRICS_PORT:-30000}"
+    for c in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+        ssh -n "${c}" "curl -s localhost:${port}/metrics | grep -E 'kv_transfer_(latency|speed|total_mb|bootstrap|alloc)|transfer_kv|num_transfer_failed|inflight|transfer_req|bootstrap_req|prealloc'"
+    done > "${WORK}/${RUN}/stage_metrics.txt"
+    # Reading rules: kv_transfer_latency = last-chunk entry -> Success (incl. polling / PP consensus);
+    # speed_gb_s is a ratio, not link speed; decode transfer wait includes prefill queue + forward.
+    # Correlate per-request latency with MB (size-independent -> control plane) and with prefill iteration time.
+}
+
+count_timeouts() {
+    ssh -n "${DECODE_NODE}" "docker logs ${DECODE_CONTAINER} 2>&1 | grep -c 'timed out after 1800.0s in KVPoll.WaitingForInput'" \
+        | sed 's/^/1800s_transfer_timeouts=/' | tee -a "${WORK}/${RUN}/timeouts.txt"
+    ssh -n "${DECODE_NODE}" "docker logs ${DECODE_CONTAINER} 2>&1 | grep -cE 'Decode transfer failed|Decode handshake failed|Failed to get kvcache'" \
+        | sed 's/^/transfer_failures=/' | tee -a "${WORK}/${RUN}/timeouts.txt"
+}
+
+# --- 4. sender-side probes ---------------------------------------------------------------------------
+sender_workers() {
+    # One active transfer_worker of N per prefill scheduler = degenerate shard key (child sender-queue-shard).
+    ssh -n "${PREFILL_NODE}" "docker exec ${PREFILL_CONTAINER} bash -c '
+        for k in \$(seq 1 10); do for pid in \$(pgrep -f sglang::scheduler); do
+            py-spy dump --pid \$pid 2>/dev/null | grep -A3 transfer_worker | grep -E \"batch_transfer_sync|send_kvcache|getBatchTransferStatus|pack\" | sed \"s/^/pid=\$pid /\"
+        done; sleep 2; done'" | sort | uniq -c | tee "${WORK}/${RUN}/pyspy_workers.txt"
+}
+
+sender_stats() {
+    # Log-only sender stats of the local conn.py / dcp_pack.py patches (children sender-queue-shard, dcp-pack-fix):
+    # per-shard wait/bytes and pack ms/pack, pack share of send time.
+    ssh -n "${PREFILL_NODE}" "docker logs ${PREFILL_CONTAINER} 2>&1 | grep -E 'XFER shard=|DCP-PACK|pack/dcp|NONFINAL' | tail -60" \
+        | tee "${WORK}/${RUN}/sender_stats.txt"
+}
+
+main() {
+    kv_bytes_estimate "${CTX_TOKENS:-143000}" "${KV_BYTES_PER_TOKEN:-55000}"
+    env_knobs_read_by_binary
+    nic_census
+    transport_chosen
+    nic_counters_1s 130
+    stage_metrics
+    count_timeouts
+    sender_workers
+    sender_stats
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi

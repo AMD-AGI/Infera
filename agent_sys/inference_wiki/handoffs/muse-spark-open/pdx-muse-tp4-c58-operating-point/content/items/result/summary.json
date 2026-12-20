@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-tp4-c58-operating-point",
+  "title": "Muse TP4 C56 static EP4 matched comparison",
+  "children": [],
+  "edges": [],
+  "transferability": "Remeasure under the actual workload and validated output scope.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls. Independent EP4 overlay test: ALL_OK; 4 emulated ranks, local per-token/slot outputs bitwise in eager and graph; finalized BF16 relative max error 0.0031–0.0040.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "muse",
+    "agentx",
+    "sglang"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "run-1",
+      "label": "infx1106-tp4-nb-c56-h1-c56",
+      "value": 56200.0929,
+      "source": "source-1",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
+      "concurrency": 56
+    },
+    {
+      "id": "run-2",
+      "label": "infx1106-tp4-nb-c56-h2-c56",
+      "value": 55987.06422,
+      "source": "source-2",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
+      "concurrency": 56
+    },
+    {
+      "id": "run-3",
+      "label": "infx1106-tp4-nb-ep4perm-c56-c56",
+      "value": 56989.68266,
+      "source": "source-3",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
+      "concurrency": 56
+    },
+    {
+      "id": "run-4",
+      "label": "infx1106-tp4-nb-ep4perm-c56-r2-c56",
+      "value": 56807.55266,
+      "source": "source-4",
+      "node": "paired-node",
+      "regime": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05",
+      "concurrency": 56
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "ep4-c56",
+      "control": [
+        "run-1",
+        "run-2"
+      ],
+      "candidate": [
+        "run-3",
+        "run-4"
+      ],
+      "delta_pct": 1.44,
+      "class": "matched",
+      "note": "Two official runs per arm on the same node, C56 and common cache configuration. Both permuted runs exceeded both controls."
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-1.json",
+      "locator": "infx1106-tp4-nb-c56-h1-c56",
+      "sha256": "8131e767b008831c83516c3cfadacb2c89225677ca973ca1165525422722635b"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-2.json",
+      "locator": "infx1106-tp4-nb-c56-h2-c56",
+      "sha256": "028610f42d48af75c59766dda970d99d3328e7da7d6b85bf64e2ea3d8ff8e82a"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-3.json",
+      "locator": "infx1106-tp4-nb-ep4perm-c56-c56",
+      "sha256": "0d322aede54678c2b5b0d6eeaabd14da4eb7acd678b781f43283ed17a3b3d285"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/muse_agentx_opt_20261027.packup_20261116/result-4.json",
+      "locator": "infx1106-tp4-nb-ep4perm-c56-r2-c56",
+      "sha256": "ebff37e7e57b52d157aeb693fca588034d6879e44e295365966198a9c1b70cfe"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "ep4-c56",
+    "value": 56898.61766,
+    "shape": "SGLang 1106, MI355X TP4/EP4 C56, official 3600 s with ten warmups per lane, simulated acceptance AL4.05"
+  },
+  "period_utc": {
+    "start": "2026-11-14",
+    "end": "2026-11-14"
+  },
+  "parent": "muse-spark-open"
+}

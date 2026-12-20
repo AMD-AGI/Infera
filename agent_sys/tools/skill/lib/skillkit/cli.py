@@ -2,7 +2,7 @@
 
 Exit codes: 0 ok / passed, 1 refused / not passed, 2 usage or load error,
 3 knowledge repo not configured, 4 astk itself failed (a crash, or agent_sys's
-dependencies are missing) — never a verdict. `mode --prompt` answers 0 engage /
+dependencies are missing) — never a verdict, 5 private Knowledge disabled. `mode --prompt` answers 0 engage /
 1 step aside; anything else from it is not an answer.
 
 `mode` and `render` need only the standard library (the entry skills' gate must
@@ -482,16 +482,32 @@ def cmd_remote_install_skill(a: argparse.Namespace) -> int:
 
 
 def cmd_remote_search(a: argparse.Namespace) -> int:
-    try:
-        cfg = remote.load()
-    except remote.NotConfigured:
-        cfg = None
-        print("knowledge repo not configured: searching the local agent_sys examples only")
+    messages = sys.stderr if a.json else sys.stdout
+    cfg = None
+    if a.local_only:
+        if a.no_local:
+            raise remote.RemoteError("--local-only conflicts with --no-local")
+        print("Searching bundled Agent System items only.", file=messages)
+    else:
+        try:
+            cfg = remote.load()
+        except remote.Disabled as exc:
+            if a.no_local:
+                raise
+            print(f"{exc} Searching bundled Agent System items only.", file=messages)
+        except remote.NotConfigured:
+            message = "No knowledge repo is configured."
+            if not a.no_local:
+                message += " Searching bundled Agent System items."
+            print(message, file=messages)
     if cfg is not None and not a.no_sync:
         try:
-            print(f"synced {remote.sync(cfg)}")
+            print(f"synced {remote.sync(cfg)}", file=messages)
         except remote.RemoteError as exc:
-            print(f"sync failed, searching the local clone as it is: {str(exc).splitlines()[0]}")
+            print(
+                f"sync failed, searching the local clone as it is: {str(exc).splitlines()[0]}",
+                file=messages,
+            )
     types = tuple(a.type or ("task", "handoff"))
     res = search_mod.search(
         cfg, " ".join(a.query), limit=a.limit, types=types, local=not a.no_local
@@ -501,7 +517,7 @@ def cmd_remote_search(a: argparse.Namespace) -> int:
         return 0
     print(f"searched {res.searched} items; {len(res.hits)} shown")
     for h in res.hits:
-        where = {"release": "release", "local": "local example"}.get(h.tier, f"{h.user}/{h.tier}")
+        where = {"release": "release", "local": f"local {h.type}"}.get(h.tier, f"{h.user}/{h.tier}")
         flags = ("weak " if h.weak else "") + ("unsealed" if h.sealed is False else "")
         print(f"[{h.score:6.2f}] {h.type:<8} {where:<24} {h.name}  {flags.strip()}")
         print(f"         {h.path}")
@@ -538,6 +554,8 @@ def cmd_mode(a: argparse.Namespace) -> int:
     where = path if existed or changes else f"defaults; {path} not written"
     ask = "yes" if data["ask_remote"] else "no"
     print(f"trigger: {data['trigger']}  ask_remote: {ask}  ({where})")
+    policy, reason = settings_mod.private_knowledge_policy()
+    print(f"private_knowledge: {policy}" + (f"  ({reason})" if reason else ""))
     if a.prompt_file == "-":
         prompt = sys.stdin.read()
     else:
@@ -699,13 +717,15 @@ def parser() -> argparse.ArgumentParser:
          ("type", one_of), "name")
     _cmd(r, "install-skill", cmd_remote_install_skill,
          "link a Claude Code skill shipped in the knowledge repo into the skills dir",
-         ("name", "the skill's frontmatter name, e.g. pd-agentx-tuning"),
+         ("name", "the skill's frontmatter name"),
          ("--dest", "skills dir (default: $CLAUDE_CONFIG_DIR/skills or ~/.claude/skills)"),
          "--no-sync?")
     _cmd(r, "search", cmd_remote_search, "sync, then rank tasks/handoffs by relevance to a request",
          ("query", {"nargs": "+"}), ("--limit", {"type": int, "default": 10}),
          ("--type*", one_of), "--no-sync?",
-         ("--no-local?", "skip this checkout's agent_sys examples"), "--json?")
+         ("--no-local?", "skip this checkout's bundled tasks and handoffs"),
+         ("--local-only?", "search bundled tasks and handoffs without reading the private Knowledge repo"),
+         "--json?")
 
     _cmd(sub, "mode", cmd_mode,
          "when the entry skill engages: auto | explicit (only if agent_sys is named)",
@@ -740,6 +760,7 @@ def main(argv: list[str] | None = None) -> int:
         answers = [
             ((runner.NotReady, remote.Refused), 1),
             (remote.NotConfigured, 3),
+            (remote.Disabled, 5),
             ((pkg_mod.PackageError, scaffold.PlanError, FileNotFoundError, Malformed), 2),
             (remote.RemoteError, 2),
         ]

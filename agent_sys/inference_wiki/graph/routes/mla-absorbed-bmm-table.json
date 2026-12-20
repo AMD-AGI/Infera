@@ -1,0 +1,99 @@
+{
+  "id": "mla-absorbed-bmm-table",
+  "cause": {
+    "id": "gemm-shape-table-miss",
+    "title": "Live GEMM dispatch uses an inefficient or missing shape configuration",
+    "description": "The current GEMM table lacks a matching fast configuration or selects a poor fallback for frequently exercised shapes.",
+    "signals": [
+      "Observed fallback or missed table entry",
+      "Representative shape family has measurable critical share",
+      "Critical time attributable to actual table dispatch"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Evaluate absorbed BMM Triton configs",
+    "action": "Compare actual absorbed BMM configuration lookup and remove the specific harmful handwritten config if it engages.",
+    "parameters": {
+      "qualified_settings": [
+        "`_absorb_bmm_config -> None` (drop a hand-built config)."
+      ],
+      "qualified_experience_ids": [
+        "mla-absorbed-bmm-table-kernels-15"
+      ]
+    },
+    "mechanism": "A fixed tile configuration can be slower than a default selected for the actual shape; source environment matters.",
+    "verification": "Tune the real table lookup keys, prove activation across representative shapes, and run paired step and serving checks.",
+    "pitfalls": [
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Live GEMM shapes, time and dispatch"
+      ],
+      "discriminate": "Identify actually looked-up M/N/K and dtype."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Shape-specific fallback trace",
+        "Per-step share"
+      ],
+      "discriminate": "Distinguish a large isolated gain from negligible live coverage."
+    }
+  ],
+  "tags": [
+    "arch:mla",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:absorbed-bmm",
+    "method:gemm-tune",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kernels-15",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mla-absorbed-bmm-table-kernels-15",
+      "score": 2,
+      "description": "Fixes a Triton LLVM abort at M=256",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. v0.5.21. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kernels-15",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kernels"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "mooncake-rail-pinning",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "Incorrect GPU/NIC association, cross-rank destination selection or transport registration configuration impairs transfer.",
+    "signals": [
+      "KV retries, timeouts or rail mismatch",
+      "Destination-specific transfer failure",
+      "D waiting for KV rises"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Pin Mooncake rails by actual GPU/NIC identity",
+    "action": "Map container-local GPU indices to NUMA-local NICs and use the documented rail and GID filters.",
+    "parameters": {
+      "qualified_settings": [
+        "Same-rail NIC pinning: per-GPU JSON `--disaggregation-ib-device` keyed by container-local index, `MC_TE_FILTERS`, `MC_GID_INDEX=1` (IPv6-only rails), router DP-rank affinity."
+      ],
+      "qualified_experience_ids": [
+        "mooncake-rail-pinning-kv-transfer-01"
+      ]
+    },
+    "mechanism": "A correct per-device rail assignment avoids incompatible or remote transport paths.",
+    "verification": "Verify all implicated ranks, effective rail mapping and transport success before comparing served load. Keep transport errors separate from throughput.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
+      "Corrected HIP mapping bug did not yield a working deployment: C152 27,731 and 182 KV receive failures; reverted to host-only topology.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Device-to-rail mapping",
+        "NIC and GID counters",
+        "Matching sender/receiver test arms"
+      ],
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Request transfer boundaries and error rate"
+      ],
+      "discriminate": "Confirm the change fixes actual request transfer."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-01",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-rail-pinning-kv-transfer-01",
+      "score": 2,
+      "description": "The rail-local pinning procedure brought all 16/16 preflight rails to byte-verified transfers and had zero cross-rail failures across the observed C32/C40 and 13.5-hour P8D8 sweep. Scope: verified rail-local transfer.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Rail-isolated fabric (NIC_k reaches only NIC_k). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-01",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "rail-pinning"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "node_id": "workset-glm52-decode",
+  "title": "GLM-5.2 decode operator workset (phase 2): profile -> distribution-weighted operator workset",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/workset-glm52-decode/items/result/summary.json",
+    "prior_projection_sha256": "7474e5fc92ce8c662ae63638e6bba7be9925a488251597dbd532c4d49af87b5b",
+    "original_node_id": "workset-glm52-decode",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "s8_isl230k",
+      "value": "t_iter 52.55 ms",
+      "reference": "bs_graph 8, P 2.0 %",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s10_isl210k",
+      "value": "t_iter 56.64 ms",
+      "reference": "bs_graph 10, P 42.3 %",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s12_isl180k",
+      "value": "t_iter 61.46 ms",
+      "reference": "bs_graph 12, P 48.7 %",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s14_isl155k",
+      "value": "t_iter 63.18 ms",
+      "reference": "bs_graph 14, P 6.9 %",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "profiled single run, rank 0",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "c12_isl110k",
+      "value": "t_iter 58.53 ms",
+      "reference": "s12_isl180k 61.46 ms",
+      "delta_pct": -4.8,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "context control: indexer +2784 us/iter explains the difference",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "smk_c12_isl110k",
+      "value": "t_iter 58.72 ms",
+      "reference": "c12_isl110k 58.53 ms",
+      "delta_pct": 0.3,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "only repeat pair; communication 10.0 vs 11.0 ms",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "live kfa1 (KF off)",
+      "value": "mean per-rank bs 5.38, bs<=8 88.3 % (7158 samples)",
+      "reference": "assumed mean 9",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "later stack (sglang 0.5.22, C56); workset never regenerated",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "live kfb2 (KF on)",
+      "value": "mean per-rank bs 4.60, bs<=8 92.9 % (8468 samples)",
+      "reference": "assumed mean 9",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "later stack (sglang 0.5.22, C56)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "MoE workset reference vs production",
+      "value": "13.0 / 12.8 dB (bs10 / bs12)",
+      "reference": "aiter-rule oracle 46.3 / 50.7 dB",
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "fixed",
+      "note": "activation quant rule: 2^ceil(log2(amax/6)) + RNE, bit-exact on 1,769,472 elements; production = aiter a4w4 path of the later v0.5.21 image (sglang 11bfd868, aiter e7d2453)",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "expected decode iteration (distribution-weighted, profiled)"
+}

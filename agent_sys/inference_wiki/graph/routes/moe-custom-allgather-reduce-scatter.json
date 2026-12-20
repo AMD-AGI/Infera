@@ -1,0 +1,198 @@
+{
+  "id": "moe-custom-allgather-reduce-scatter",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Generic graph-path MoE dispatch/combine uses high-overhead collectives.",
+    "signals": [
+      "RCCL generic kernels ~26% of step; 156 collectives/step",
+      "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+      "main has no uniform descriptor after #63373",
+      "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Verify and activate the supported AITER custom AG/RS path for the actual decode graph descriptors.",
+    "action": "Use the qualified AITER DP AG/RS enablement path: permit the tested NONE capture-mode invocation, remove the uniform-only guard, and provide the correct descriptor as required by the runtime. Qualify the E11 path only with its native graph-variant fix.",
+    "parameters": {
+      "controlled_change": "Use the qualified AITER DP AG/RS enablement path: permit the tested NONE capture-mode invocation, remove the uniform-only guard, and provide the correct descriptor as required by the runtime. Qualify the E11 path only with its native graph-variant fix.",
+      "qualified_experience_ids": [
+        "pr23-DC72",
+        "pr23-DC73",
+        "pr23-DC90",
+        "pr23-DC28"
+      ],
+      "qualified_settings": [
+        "v2/r6: NONE while capturing; remove uniform-only constraint",
+        "r7/r8 tested U12+U13 bundle",
+        "J8 gate",
+        "E11+graph-variant fix with ROCM700A=0",
+        "upstream #71125 validated DP AG/RS path"
+      ]
+    },
+    "mechanism": "Using the compatible graph-native collective can reduce body and synchronization cost in MoE decode.",
+    "verification": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements.",
+    "pitfalls": [
+      "Check actual AITER AG/RS engagement in the targeted graph mode and independent speculative paths. Keep rank-local descriptors and native graph correctness gates matched."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "RCCL generic kernels ~26% of step; 156 collectives/step",
+        "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+        "main has no uniform descriptor after #63373",
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+      ],
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "RCCL generic kernels ~26% of step; 156 collectives/step",
+        "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+        "main has no uniform descriptor after #63373",
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+      ],
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "RCCL generic kernels ~26% of step; 156 collectives/step",
+        "Verify actual custom AG/RS dispatch rather than RCCL fallback under the current graph descriptor.",
+        "main has no uniform descriptor after #63373",
+        "B0 89 RCCL calls/step 3.57 ms vs R aiter 2.1 ms"
+      ],
+      "discriminate": "Confirm dispatch symbols and descriptor/graph eligibility, compare actual collective spans, correctness and serving measurements."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:all-gather",
+    "main-kernel:reduce-scatter",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC72",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC73",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC90",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC28",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC72",
+      "score": 2,
+      "description": "The validated v2/r6 intervention enabled custom AG/RS engagement, reducing graph step to 51.49 ms from roughly 53 ms, with communication 6.10 ms/step versus 7.8–10.2 ms. Main J8 measured −2.0 to −3.1%, GSM8K 197/200 versus 196/200. Scope: the successful v2 path.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC72",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC73",
+      "score": 2,
+      "description": "Test: r7/r8 side by side. Observed result: 49.77 vs 53.12 ms at 104 (-6.3%), -5.3% at 64 and 32 (1 run each). Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC73",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC90",
+      "score": 2,
+      "description": "The qualified clean-nightly comparison measured GLM-5.2 step p50 −2.4/−3.3% and DeepSeek-V3 TPOT −10.6%, output +9.2%; GSM8K 0.9697 vs 0.9651, AL 2.916 vs 2.939. Scope: the actual validated active paths.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC90",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC28",
+      "score": 2,
+      "description": "After applying the graph-variant fix, E11 scored 53,609, +4.1% versus E10+fix; measured step at 17 requests improved 45→42 ms. Scope: corrected E11 configuration, with the applicability of the graph fix required.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC28",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

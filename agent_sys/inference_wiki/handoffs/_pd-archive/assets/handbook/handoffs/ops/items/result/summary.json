@@ -1,0 +1,155 @@
+{
+  "node_id": "ops",
+  "title": "Operations: bring-up, images, nodes, hygiene",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/ops/items/result/summary.json",
+    "prior_projection_sha256": "f4ab895f5371465b7db530fcc8607d9ce4c7f59497d404ca583eb85833ba6a12",
+    "original_node_id": "ops",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "child version-migration: relaxed e1c at C40",
+      "value": "168,389 tok/s total (21,049/GPU)",
+      "reference": "v0.5.19 168,260 (21,032/GPU), other node",
+      "delta_pct": 0.1,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "from child summary; 0 of 5 full-target rounds passed first; single runs, not like-for-like",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child same-node-colocation: DECODE_PID_OFFSET=30000",
+      "value": "decode first try 3/3; error 201 = 0; KV fail = 0",
+      "reference": "default IPC + private PID: decode 0/4",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "from child summary",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child image-provenance: silently rebuilt tag",
+      "value": "decode ITL p50 43.00 / 46.09 / 46.51 ms (C32/C48/C64)",
+      "reference": "known-good 9.9-11.8 ms",
+      "delta_pct": null,
+      "date": "before 2026-09-18",
+      "status": "fixed",
+      "note": "second-hand",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child jit-cache-warmup: re-seed with cp -an",
+      "value": "PD warm-up 61 s",
+      "reference": "> 30 min timeout on a partial / locked cache",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "from child summary",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child cluster-preemption: burst campaign",
+      "value": "26 of 34 rounds lost",
+      "reference": "34 rounds started",
+      "delta_pct": null,
+      "date": "2026-10-16..19",
+      "status": "info",
+      "note": "QoS cancels at 20 min; bring-up 25-35 min",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child storage-host-limits: decode node disk full",
+      "value": "node unreachable ~4 days",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-15..19",
+      "status": "fixed",
+      "note": "disk gate < 92 % pre-launch, watcher stops round at 95 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "child shell-harness-traps: llr16 stop self-kill",
+      "value": "~30 min lost",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "pkill -f matched its own shell; stop by PID",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "vram-teardown: P8D8 release after ~1.7 TB host pool",
+      "value": "33 min, then 40 min",
+      "reference": "P4D4 ~90 s",
+      "delta_pct": null,
+      "date": "2026-09-19",
+      "status": "kept",
+      "note": "gate wait_gpus_free (every GPU <= 1 % VRAM)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "vram-teardown: drain after HiCache-450 stack",
+      "value": "20-35 min (28-35 min in the harness era)",
+      "reference": "< 5 min after a 154 GB pool",
+      "delta_pct": null,
+      "date": "2026-10-10..12",
+      "status": "info",
+      "note": "mechanism not established",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "vram-teardown: KFD-PID gate",
+      "value": "never passes on a node with a monitoring agent",
+      "reference": "VRAM gate < 1 GiB",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "vram-teardown: idle baseline",
+      "value": "297,766,912 B (~284 MiB) per GPU",
+      "reference": "gate < 400 MiB x2, 60 s apart",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "shared-host-safety: audited shared-storage cleanup",
+      "value": "189 GB",
+      "reference": "938.9 GB",
+      "delta_pct": -79.9,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "user-approved; literal per-path commands",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "shared-host-safety: root-owned leftovers via narrowly mounted container",
+      "value": "32 targets emptied, 0 Permission denied",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "--network none, only literal target dirs mounted",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "shared-host-safety: colleague's 23 h warm decode container stopped",
+      "value": "stopped before the HOLD arrived; not restarted",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "irreversible; user-authorized",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

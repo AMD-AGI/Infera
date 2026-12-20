@@ -1,0 +1,50 @@
+# Task prepare_inproc_tools: validators, kinds, then the task.
+- module: validator
+  name: check_inproc_tool_kit
+  version: '1'
+  brief: inproc_tool_kit is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - inproc_tool_kit
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - image_digest
+      - engine_revision
+      - tool2
+      - tool3
+      - limitations
+- module: handoff
+  name: inproc_tool_kit
+  version: '1'
+  description: Prepare Tool 2 and Tool 3 for the resolved SGLang decode image.
+  content_type: structured_text
+  scope: fixed.required
+  validators:
+  - check_inproc_tool_kit
+- module: task
+  name: prepare_inproc_tools
+  description: Prepare Tool 2 and Tool 3 for the resolved SGLang decode image.
+  agent: prepare_inproc_tools_agent
+  handoffs:
+  - inproc_tool_kit
+  validators: []
+  task:
+    goal: Prepare Tool 2 and Tool 3 for the resolved SGLang decode image.
+    version: '1'
+    inputs: []
+    outputs:
+    - inproc_tool_kit
+    permissions:
+      grants:
+      - path: handoffs/inproc_tool_kit
+        access: write
+        kind: inproc_tool_kit
+    resources:
+      gpu: 4

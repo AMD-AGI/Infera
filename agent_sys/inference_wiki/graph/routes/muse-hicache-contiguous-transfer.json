@@ -1,0 +1,97 @@
+{
+  "id": "muse-hicache-contiguous-transfer",
+  "cause": {
+    "id": "host-kv-copy-overhead",
+    "title": "Host cache I/O or synchronization costs limit service",
+    "description": "The active cache I/O policy exposes copy work, fences or synchronization to the prefill critical path.",
+    "signals": [
+      "Long read, write, or wait spans",
+      "Host cache load-back expensive",
+      "Idle GPU while copy waits"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Coalesce contiguous HiCache page copies",
+    "action": "Enable grouped D2H copies for consecutive staging and host destination pages.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLANG_HICACHE_ROCM_COALESCE_D2H=1 and source validated contiguous allocation."
+      ],
+      "qualified_experience_ids": [
+        "muse-hicache-contiguous-transfer-qualified-original"
+      ]
+    },
+    "mechanism": "Submit one bounded contiguous copy rather than separate calls while preserving copied bytes.",
+    "verification": "Verify actual destination runs and written row equality with reference, count copy calls and measure production transfer entry.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Long read, write, or wait spans",
+        "Host cache load-back expensive",
+        "Idle GPU while copy waits"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-hicache-contiguous-transfer/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-hicache-contiguous-transfer-qualified-original",
+      "score": 2,
+      "handoff": "muse-hicache-contiguous-transfer",
+      "description": "Contiguous 405-page backup: 810→14 calls; 16-layer pool 10.35→0.74 ms, 46-layer 11.68→1.66 ms. K/V destination hashes identical.",
+      "context": "Muse SGLang 1020, one MI355X production transfer-entry benchmark, contiguous host/staging page placement. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-hicache-contiguous-transfer/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:cpu",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

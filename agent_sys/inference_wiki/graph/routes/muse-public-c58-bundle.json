@@ -1,0 +1,98 @@
+{
+  "id": "muse-public-c58-bundle",
+  "cause": {
+    "id": "serving-operating-point-underutilization",
+    "title": "Serving recipe and offered load leave achievable throughput unused",
+    "description": "The existing configuration and concurrency select a lower-throughput operating point than a compatible qualified recipe. Additional matched measurements can determine the resource mechanism and the sustainable concurrency of the new recipe.",
+    "signals": [
+      "A higher-concurrency qualified recipe delivers greater total throughput under the agreed benchmark contract.",
+      "Track completed-request mix, latency, quality, and rank load across the tested operating points."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use public Muse C58 recipe as validated throughput operating point",
+    "action": "Compare the complete published TP4/EP4 C58 recipe to the previous public C40 using the declared benchmark.",
+    "parameters": {
+      "qualified_settings": [
+        "PR #5193 merged C58 recipe, complete config bundle, not isolated FOOWW effect."
+      ],
+      "qualified_experience_ids": [
+        "muse-public-c58-bundle-t4-18"
+      ]
+    },
+    "mechanism": "Select a higher-throughput operating point while preserving the measured recipe and workload contract.",
+    "verification": "Repeat public workflow with the pinned recipe and compare throughput and interactivity under the target mission quality constraint.",
+    "pitfalls": [
+      "The accepted public workflow measures the complete operating-point recipe. Individual knob attribution and independent native-generation correctness require their own validation.",
+      "Preserve the declared benchmark, image, trace, and common adapter-response measurement boundary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Actual offered concurrency and completed-request throughput",
+        "TTFT, interactivity, actual context distributions and quality-gate outcomes"
+      ],
+      "discriminate": "Compare the complete published recipe bundles and their operating-point observations. Use additional controlled changes to distinguish individual performance mechanisms."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "method:sweep",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-public-c58-bundle-t4-18",
+      "score": 2,
+      "handoff": "pdx-muse-tp4-c58-public-sweep",
+      "description": "Official InferenceX CI sweep accepted C40 48,417.83903 and C58 57,685.76332 (+19.14%), identical image/model/trace and one common invalid adapter response each. Both workflows concluded success; PR #5193 merged. This is a configuration bundle and operating-point result.",
+      "context": "Muse SGLang 1106 TP4/EP4, public InferenceX CI workflow 42879019953 and 45324251770, benchmark accepted by its declared gate. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:capacity",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "method:sweep",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

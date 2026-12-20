@@ -1,0 +1,2206 @@
+{
+  "description": "Admitted positive evidence provenance. Private raw source rows remain in their original Knowledge revision.",
+  "records": [
+    {
+      "id": "pr21-P12",
+      "disposition": "route",
+      "routes": [
+        "prefill-chunk-size-increase"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P12",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "P12",
+        "source_line": 35,
+        "underlying_source_locator_sha256": "1a27ca5faadac960e90f989f4bba5c518f17c44e9104af0604315c59cf6bab09"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-P12"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P12",
+          "result": "The qualified k39 bundle (32k prefill step plus prefill GMU 0.93) was tested on E/210 at C960 and in the C1024–C1152 sweep. At C1024 the reported gain was +3.1%; the accepted higher-load point at C1152 measured 827,487. Scope: the combined headroom and load envelope, rather than either individual knob.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-P17",
+      "disposition": "route",
+      "routes": [
+        "prefill-fused-q-rope"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P17",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "P17",
+        "source_line": 40,
+        "underlying_source_locator_sha256": "caac6b2e974d144448b0429a2a8d8b90c61f15797e600a5372b9f7fae5ecf3cf"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-P17"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P17",
+          "result": "The correctly qualified fused query-RoPE operator reduced per-layer unit-test time by 203–247 μs, and the engine prefill step improved 5.5 ms (−2.2%); GSM8K 0.985. Scope: measured operator and prefill stage timing.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-P27",
+      "disposition": "route",
+      "routes": [
+        "moe-gemm2-tile-retune"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P27",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "P27",
+        "source_line": 50,
+        "underlying_source_locator_sha256": "e12dccb7fab084640df572bd7e9b05cc8ca70a72c19a28097d1efef0a568e4bd"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-P27"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P27",
+          "result": "The validated captured-input GEMM2 tile retune measured 1.04–1.09× in 30–48 interleaved microbenchmark rounds. Scope: the supported non-lossy operator variant.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-P32",
+      "disposition": "route",
+      "routes": [
+        "prefill-shortest-first"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P32",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "P32",
+        "source_line": 55,
+        "underlying_source_locator_sha256": "e4b6efc5ada25b87f1cb6a0fe86d969fd3fea72f45957be7a304e801eace6ea1"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-P32"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P32",
+          "result": "The correctly engaged lookahead SPF implementation measured TTFT p90 reduction of 33–48%. Scope: measured latency improvement.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-P33",
+      "disposition": "route",
+      "routes": [
+        "prefill-long-token-threshold"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P33",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "P33",
+        "source_line": 56,
+        "underlying_source_locator_sha256": "5c60edc9b4d0ed8ed315bba67450259fa5f70dca8a15349ca68a527bedf0a8a5"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-P33"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P33",
+          "result": "Test: J/030 and J/060 with drift interpolation.. Observed result: +1.2% / +1.7% (mean +1.45%), TTFT p90 -30%.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-P37",
+      "disposition": "route",
+      "routes": [
+        "prefill-fp4-activation-passthrough"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P37",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "P37",
+        "source_line": 60,
+        "underlying_source_locator_sha256": "c6382871465d6f2790468947a3c06329056deda0a9bbb5ab84014968ed9b498b"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-P37"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P37",
+          "result": "The validated single-GPU and two-rank DP2 comparison found outputs within noise and measured −0.26 ms per MoE layer at 16k tokens per rank. Scope: the checked FP4 activation passthrough path.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-M11",
+      "disposition": "route",
+      "routes": [
+        "moe-persistent-shared-expert-prefill"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M11",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "M11",
+        "source_line": 79,
+        "underlying_source_locator_sha256": "2916ab475f23319e9fcf1384ac399954a19ca7f42c0dad1ff58765be3e68ea13"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-M11"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M11",
+          "result": "Test: I/035 screen, H/055 formal.. Observed result: P step -1.7%; screen +0.9%, formal +1.5% (841,193); bit-exact.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-M14",
+      "disposition": "route",
+      "routes": [
+        "moe-prefill-activation-a4w4"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M14",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "M14",
+        "source_line": 82,
+        "underlying_source_locator_sha256": "458b54d7fa233ab63dd13772f5d518338223b47005932c9696e23bfbb096b9bf"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-M14"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M14",
+          "result": "Test: R4 component, R5 cross-node, R21 same-node removal.. Observed result: P step -10%. Removing it costs -4.8% (504,569 vs 480,579).. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-M28",
+      "disposition": "route",
+      "routes": [
+        "moe-graph-bucket-remap"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M28",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "M28",
+        "source_line": 96,
+        "underlying_source_locator_sha256": "fefb7cb30b2c51c079418b064efb2ffc77c0f111407c2c037d91783a8de573bf"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-M28"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M28",
+          "result": "The qualified k33 graph-bucket remap removed the measured row-boundary step discontinuity; paired formal comparisons measured +0.6 to +1.4% in the documented load regime.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-M29",
+      "disposition": "route",
+      "routes": [
+        "moe-decode-fp4-dispatch"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M29",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "M29",
+        "source_line": 97,
+        "underlying_source_locator_sha256": "97d87fb80f6cd5b16d0dec0bc1fcf2452e7182763d69f2c8a54d0f9c10a64211"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-M29"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M29",
+          "result": "The trusted-reference per-layer unit tests and bucket remap qualified the FP4 dispatch candidate; measured screen +4.8% and formal +4.9% versus k33 (F/020→F/025), GSM8K 0.970. Scope: validated k38 candidate.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-D4",
+      "disposition": "route",
+      "routes": [
+        "decode-full-graph-coverage"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D4",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "D4",
+        "source_line": 110,
+        "underlying_source_locator_sha256": "513ea0dbc115afa85211e4a5ff89d34d7dbe32c24af28b9ce8fd3f31b74e1f2b"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-D4"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-D4",
+          "result": "At the scored c928 operating point, the FULL-graph bundle reduced eager fallback from 75% to zero and D step by 7.5%, with +3.8% whole-round versus its control. Scope: the tested k05+k07+k08 bundle.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-D7",
+      "disposition": "route",
+      "routes": [
+        "decode-activation-workspace-cap"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D7",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "D7",
+        "source_line": 113,
+        "underlying_source_locator_sha256": "a58f0b1e0e7c4f936d3d559ecea615b033a09cd25dfc6059525cfa9c89250200"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-D7"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-D7",
+          "result": "The 4,096-token decode workspace configuration increased measured KV capacity per rank from 42.98M to 63.09M. Scope: verified capacity change; the cross-node serving comparison is outside attribution.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-D11",
+      "disposition": "route",
+      "routes": [
+        "decode-prewarm-allocator-reserve"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D11",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "D11",
+        "source_line": 117,
+        "underlying_source_locator_sha256": "23238168ca4d2062aa77bfdfa37ff4908c76aa898e686f60650faa0b070c7fd7"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-D11"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-D11",
+          "result": "The single-block 6 GiB runtime cushion increased usable KV by 9.2% and completed the observed allocation without OOM. A later upstream configuration also completed a 55-minute run without OOM. Scope: allocation and stability.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-S2",
+      "disposition": "route",
+      "routes": [
+        "mtp-depth-tuning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-S2",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "S2",
+        "source_line": 143,
+        "underlying_source_locator_sha256": "5f697a10649880158155c9c045cb0f44bc7f465f015837bab410b1a70565263e"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-S2"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-S2",
+          "result": "Test: d04 vs d05 same node.. Observed result: +4.6%; D slope 0.304 to 0.258.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-S3",
+      "disposition": "route",
+      "routes": [
+        "mtp-depth-tuning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-S3",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "S3",
+        "source_line": 144,
+        "underlying_source_locator_sha256": "f5e7e09f1ccac6fc522e1a93da8b4e4fb013887cffc1b00870d30bb783447231"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-S3"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-S3",
+          "result": "At equal mean running requests, the validated DSpark depth adjustment reduced decode cost per output token by 2.9% and measured throughput gain was 2.6%. Scope: the qualified post-fix run.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-G2",
+      "disposition": "route",
+      "routes": [
+        "router-listen-backlog"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G2",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "G2",
+        "source_line": 191,
+        "underlying_source_locator_sha256": "56c8576ca1a82dd877c1446b8be689b3c2a73f5a8df55574e9e40cb0e5cfafd8"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-G2"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-G2",
+          "result": "Test: R9b with an `LD_PRELOAD` backlog of 4096.. Observed result: 7,085 warmup requests, 0 errors; all overflow counters at 0.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-G6",
+      "disposition": "route",
+      "routes": [
+        "host-vmm-kfd-eviction"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G6",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "G6",
+        "source_line": 195,
+        "underlying_source_locator_sha256": "32dc69c17ccc7b45e307b608d33cbe8eb561a806ff50695704f812666e37e645"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-G6"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-G6",
+          "result": "Test: hangC2 vs hangB0/C0.. Observed result: 0 stalls >5 s (vs 11 and 3); startup 617 s vs 1,517-2,168 s.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-G10",
+      "disposition": "route",
+      "routes": [
+        "host-vmm-kfd-eviction"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G10",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "G10",
+        "source_line": 199,
+        "underlying_source_locator_sha256": "75febe0d0eb56b9113967889ee2419c1a7ba0f282bfd04b05ece777324706ae2"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-G10"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-G10",
+          "result": "Test: `kfd_migrate_probe` with 64 GiB per method; hangE.. Observed result: VMM 0 evicted_ms vs hostRegister +102,281; UMBP VMM pool evictions 0 s.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-G13",
+      "disposition": "route",
+      "routes": [
+        "host-vmm-kfd-eviction"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G13",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "G13",
+        "source_line": 202,
+        "underlying_source_locator_sha256": "ba7a1133be3f751135c9546e674648f897cf214ff70a3a8df09512c7d8bfae96"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-G13"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-G13",
+          "result": "Test: `uva_vmm` fix; R14.. Observed result: Userptr 4.4 GB to 12-146 MB; R14 had 0 own evictions under 2.2M co-tenant migrations; 503,150.. Source verdict: confirmed.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-G17",
+      "disposition": "route",
+      "routes": [
+        "hip-graph-intercept-queue"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G17",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "G17",
+        "source_line": 206,
+        "underlying_source_locator_sha256": "5ae795fa47b22979eb391bee83979d603a56ed1160a425dfdffef8afab295489"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-G17"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-G17",
+          "result": "With profiler registration disabled, the reproducer completed about 59k steps without a hang and the source recorded six clean e01–e06b service observations. Scope: the verified trigger-specific stability fix.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-O9",
+      "disposition": "route",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O9",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "O9",
+        "source_line": 229,
+        "underlying_source_locator_sha256": "7dcf10cad356078420304ec1f6438f04822571b241cfb8b918b8395c21137f09"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-O9"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-O9",
+          "result": "After the validated k08 and k39 stack changes, the measured concurrency frontier moved first to the c896–c928 plateau with c960 peak, then to c1152 on the corrected stack. Scope: measured new operating envelope.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-O18",
+      "disposition": "route",
+      "routes": [
+        "mooncake-destination-affinity",
+        "rdma-traffic-class-diagnostic"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O18",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "O18",
+        "source_line": 238,
+        "underlying_source_locator_sha256": "8d0341d79e5e3bd9495b46d1ddeb18a89e64e1aae5bac90008e6792029825ce0"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-O18",
+        "pr21-O18-traffic-class-microbench"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-O18",
+          "result": "Destination-affinity restored eight of eight rails at 22.9–26.1 GB/s in the validated historical transfer comparison. Scope: the specific rail placement repair.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        },
+        {
+          "experience": "pr21-O18-traffic-class-microbench",
+          "result": "ib_write_bw measured 13–30 -> 29–37 GB/s with traffic class 104. No independent Mooncake verification, and NIC rail conditions matter. This microbenchmark is distinct from the destination-affinity serving observation.",
+          "context": "Reviewed historical source; match the stated test scope and deployment context. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-O20",
+      "disposition": "route",
+      "routes": [
+        "host-cache-shared-pool"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O20",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "O20",
+        "source_line": 240,
+        "underlying_source_locator_sha256": "6ce121482f19a2582773d81e4e05d5c944413fe1e4483d52f2436f1b1957a8f2"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-O20"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-O20",
+          "result": "The measured shared host KV pool with GEM allocator v2.1 improved cache hit rate from 0.943 to 0.956 and score by 25.9% in its gated X/019 comparison. Scope: same source layout and pool.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-U9",
+      "disposition": "route",
+      "routes": [
+        "prefill-upstream-patch-active-path-check"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U9",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "U9",
+        "source_line": 258,
+        "underlying_source_locator_sha256": "f2ce7e2159aafe2ad86a8a5083ff468640cdfe2b51174c8295f442e179a78288"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-U9"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-U9",
+          "result": "The necessity and sufficiency comparisons verified the successful paired upstream prefill patch path, measuring 447/452 vs 539 ms. Scope: the tested combined patch path.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-U11",
+      "disposition": "route",
+      "routes": [
+        "prefill-communication-stream-create"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U11",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "U11",
+        "source_line": 260,
+        "underlying_source_locator_sha256": "018365512542f6f6a17536478acbdef7769a187d56bf39f5c982c661ee5a6e4c"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-U11"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-U11",
+          "result": "The validated normal-stream configuration measured 443/442/444 ms per tested step versus the 538 ms reference. Full gated rounds measured 828,967 for the overlay and 824,140 for the official image versus 820,303. Scope: the verified stream-creation intervention.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr21-U16",
+      "disposition": "route",
+      "routes": [
+        "prefill-upstream-patch-active-path-check"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U16",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 21,
+        "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+        "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+        "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+        "row_id": "U16",
+        "source_line": 265,
+        "underlying_source_locator_sha256": "ea63c63a4934d7b46abfdd96dcfffc0e75b7f79eb996c31e006f8e745d4f5ed6"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr21-U16"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-U16",
+          "result": "Under the A/B versus A/A controlled measurements, #72394 improved the targeted prefill timing by 16–20% and #72388 by 16.8–18.5%. Scope: the admitted patch comparisons.",
+          "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-CA43",
+      "disposition": "route",
+      "routes": [
+        "hicache-writeback-copy-quota"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA43",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/CA.md",
+        "sha256": "507ec5d7cbf1bc0aff9f224013428264192b0444bff448e9fb6acf06194a75d8",
+        "row_id": "CA43",
+        "source_line": 53,
+        "underlying_source_locator_sha256": "2bb3b88aa16e4938ff4b8beefdf4c4cc76643808f079acedcedd990c33801be5"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-CA43"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA43",
+          "result": "The tested copy-quota patch improved byte-identical host copy of 6.5 GB from 278 to 125 ms. The equivalent main-image unit check measured 126.6 ms. Scope: exact operator copy performance.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-CA59",
+      "disposition": "route",
+      "routes": [
+        "host-cache-exact-pinning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA59",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/CA.md",
+        "sha256": "507ec5d7cbf1bc0aff9f224013428264192b0444bff448e9fb6acf06194a75d8",
+        "row_id": "CA59",
+        "source_line": 69,
+        "underlying_source_locator_sha256": "142475c4e0611f9b9b99f2e0ce12b497abf0f5cffd0cc3074a145ee96455449f"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-CA59"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA59",
+          "result": "The exact-size pinning arm measured +37.25 GiB committed over 7.8 s in the two-buffer test; the tested P4D4 1,898.4 GB host region completed allocation without OOM across four workers. Scope: actual host allocation behavior.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-CA61",
+      "disposition": "route",
+      "routes": [
+        "host-cache-unified-slot-size"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA61",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/CA.md",
+        "sha256": "507ec5d7cbf1bc0aff9f224013428264192b0444bff448e9fb6acf06194a75d8",
+        "row_id": "CA61",
+        "source_line": 71,
+        "underlying_source_locator_sha256": "7443e2aece630bfb87836d754c4d4a893913e75ea9fc25d1449c9bd9c22d6287"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-CA61"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA61",
+          "result": "Using maximum per-stage slot size yielded 9/9 exact read-back tests and enabled all four PP workers to join one 1,250 GB region. Scope: verified region layout and compatibility.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-CA62",
+      "disposition": "route",
+      "routes": [
+        "host-cache-pin-own-slot"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA62",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/CA.md",
+        "sha256": "507ec5d7cbf1bc0aff9f224013428264192b0444bff448e9fb6acf06194a75d8",
+        "row_id": "CA62",
+        "source_line": 72,
+        "underlying_source_locator_sha256": "5bcb17c86e40558d9ca623a0fd3ec01cdea0cdd290bacd28dfe8dda721c67282"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-CA62"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA62",
+          "result": "The worker-owned-range pinning rule completed 4/4 workers in 38.5–41.2 s for the tested 1 TB region. Scope: actual shared-region registration and measured pin time.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-CA70",
+      "disposition": "route",
+      "routes": [
+        "host-cache-lru-maintenance"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA70",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/CA.md",
+        "sha256": "507ec5d7cbf1bc0aff9f224013428264192b0444bff448e9fb6acf06194a75d8",
+        "row_id": "CA70",
+        "source_line": 80,
+        "underlying_source_locator_sha256": "84f15d3726f3525486b6937de8781f9913e97d4880683b05b886bffb93374d5c"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-CA70"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA70",
+          "result": "The validated LRU maintenance path removed the 54 observed stalls per hour, reduced queue residence from 0.56–0.70 to 0.34 s and TTFT p90 from 4.07 to 3.73 s. Scope: measured host scheduler latency reduction.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC28",
+      "disposition": "route",
+      "routes": [
+        "moe-custom-allgather-reduce-scatter"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC28",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC28",
+        "source_line": 38,
+        "underlying_source_locator_sha256": "a298dbb95ef668ce89349e3a8de91b9700907639273700c66b4f2e958471c943"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC28"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC28",
+          "result": "After applying the graph-variant fix, E11 scored 53,609, +4.1% versus E10+fix; measured step at 17 requests improved 45→42 ms. Scope: corrected E11 configuration, with the applicability of the graph fix required.",
+          "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC37",
+      "disposition": "route",
+      "routes": [
+        "decode-indexer-grouping-by-spec-depth"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC37",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC37",
+        "source_line": 47,
+        "underlying_source_locator_sha256": "d8078f2c87daec7e7431a8eaeaf45ed48c1fd8b5d90a45eeb7fd73a13a51742f"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC37"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC37",
+          "result": "On the real K3 row distribution, the qualified fused indexer grouping reduced call time by 6–27 μs, with bit-identical output and in-graph reduction of 0.45–0.57 ms/step. Acceptance was 2.990 vs 2.989. Scope: the tested TP4/K3 path.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC39",
+      "disposition": "route",
+      "routes": [
+        "gemm-live-shape-retune"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC39",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC39",
+        "source_line": 49,
+        "underlying_source_locator_sha256": "832f3fbf8387e444ef7d26c8f8021fbcbf9aa31a0ce7ee092dbb4f7683455911"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC39"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC39",
+          "result": "The qualified Triton shape sweep (SQNR ≥40 dB) reduced W_vc 16.0→9.1 μs and W_kc 18.7→14.9 μs, with absorb step 3.09→2.14 ms on TP4. Gate 196/200, acceptance 3.60. Scope: tested absorb kernels.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC49",
+      "disposition": "route",
+      "routes": [
+        "decode-merge-same-input-gemms"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC49",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC49",
+        "source_line": 59,
+        "underlying_source_locator_sha256": "3d0cb411bedb820b2422c7cd9975c7a61d57c66f158b8cb90019eca6f8986d16"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC49"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC49",
+          "result": "The tested same-input GEMM fusion saved 7.7/8.4/10.5 μs at M64/88/96 and passed 62/62 unit tests. Scope: measured kernel timing.",
+          "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC52",
+      "disposition": "route",
+      "routes": [
+        "moe-megamoetp-tuning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC52",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC52",
+        "source_line": 62,
+        "underlying_source_locator_sha256": "7fd34b0e4f6e568c4fdcbc9953d61393b346ed6b50626f16f2507bc77ff05e3b"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC52"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC52",
+          "result": "The qualified real-weight single-op MegaMoETP path saved 34–50 μs/layer on TP8, about 42 μs on TP4, with gates passing. Scope: measured BF16 transport operator benefit.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC54",
+      "disposition": "route",
+      "routes": [
+        "moe-megamoetp-tuning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC54",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC54",
+        "source_line": 64,
+        "underlying_source_locator_sha256": "5324c401b4efcdbfe73fcbf5c3e79d74c671d34afc4e7e111f238c469683d34a"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC54"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC54",
+          "result": "The tested real-weight mt4/npp2/q2 configuration reduced in-graph verify by 0.96/3.10/4.21 ms at batch 12/20/24. q3 yielded another 2.1–3.1% on TP8. Scope: measured gated in-graph variants.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC68",
+      "disposition": "route",
+      "routes": [
+        "decode-indexer-gluon-logits"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC68",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC68",
+        "source_line": 78,
+        "underlying_source_locator_sha256": "e1fd6b998034664bb699a6e5ebdd70715e6783c98b1d85141c7682725ebc7705"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC68"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC68",
+          "result": "The Gluon paged-MQA logits implementation measured 2.24–2.54× across 40K–200K context; at 104 rows 247.9 → 110.8 μs, with maximum difference 7.6e-6. Three aggregated engine comparisons reported step reduction of 1.45–2.0 ms. Scope: tested logits path.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC72",
+      "disposition": "route",
+      "routes": [
+        "moe-custom-allgather-reduce-scatter"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC72",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC72",
+        "source_line": 82,
+        "underlying_source_locator_sha256": "bb51e4e59cbc9b1306fdf98db420525312f6865b20d4abd7fb0fa511f8dbd81b"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC72"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC72",
+          "result": "The validated v2/r6 intervention enabled custom AG/RS engagement, reducing graph step to 51.49 ms from roughly 53 ms, with communication 6.10 ms/step versus 7.8–10.2 ms. Main J8 measured −2.0 to −3.1%, GSM8K 197/200 versus 196/200. Scope: the successful v2 path.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC73",
+      "disposition": "route",
+      "routes": [
+        "moe-custom-allgather-reduce-scatter"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC73",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC73",
+        "source_line": 83,
+        "underlying_source_locator_sha256": "ab3136418b3cd6c74a7da103d2d3492bf7f700a4b153da133770e546299b8d0a"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC73"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC73",
+          "result": "Test: r7/r8 side by side. Observed result: 49.77 vs 53.12 ms at 104 (-6.3%), -5.3% at 64 and 32 (1 run each). Source verdict: confirmed.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC76",
+      "disposition": "route",
+      "routes": [
+        "decode-shared-expert-fusion"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC76",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC76",
+        "source_line": 86,
+        "underlying_source_locator_sha256": "7ba6681f2df61e29c05a2931853f153561f3563cc9c66b0f92fc3a6033854461"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC76"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC76",
+          "result": "The matched step-time comparison measured about 2.4 ms/step saved with the fused shared-expert path. The admitted scope is non-EP; EP requires its separately validated configuration.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC77",
+      "disposition": "route",
+      "routes": [
+        "moe-dp-ep-shared-expert-localization"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC77",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC77",
+        "source_line": 87,
+        "underlying_source_locator_sha256": "4da7a0b30becf2d7160e0d07e19664ec8dfd7277882daf64d4268593b028ea9c"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC77"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC77",
+          "result": "Test: localize shared-expert columns after dispatch. Observed result: main 0/200 -> 196/200 (J8). Source verdict: confirmed (EP only; P4D4 has no EP).",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC80",
+      "disposition": "route",
+      "routes": [
+        "decode-vllm-sparse-metadata-sync"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC80",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC80",
+        "source_line": 90,
+        "underlying_source_locator_sha256": "253bea7350d87a3463b85496ce2d55ecc026b2c4dd039508b98f10ca761ffd89"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC80"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC80",
+          "result": "The active host-transfer synchronization removal reduced observed GPU idle from 4–8 to 0.15 ms/step and the historical scored combined overlay improved 45,337 → 49,476 (+9.1%). Scope: the actual measured overlay, with separate isolated attribution required.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC82",
+      "disposition": "route",
+      "routes": [
+        "moe-decode-fp4-dispatch"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC82",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC82",
+        "source_line": 92,
+        "underlying_source_locator_sha256": "b9301603a0d60bbf9def8a110157a3a0988838c2e3b7a91df234ad56947a602e"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC82"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC82",
+          "result": "The tested FP4 dispatch path preserved byte-identical activations and reduced transport payload 12,288→3,264 B/token. Three clean-nightly swapped comparisons measured step −1.9 to −3.1% and c128 ITL −3.2 to −3.8%. Scope: the validated AITER FP4 expert path.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC84",
+      "disposition": "route",
+      "routes": [
+        "decode-indexer-exact-single-pass-topk"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC84",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC84",
+        "source_line": 94,
+        "underlying_source_locator_sha256": "5b562ca6605315156d6885e98bcd7867c8a0c2ee001958935fe8caa54fb85ef6"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC84"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC84",
+          "result": "The production-shaped sorted v3 exact Triton top-k measured about 70 μs for the exercised distribution and +1.4% in the serving comparison. Scope: the validated sorted output version.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-DC90",
+      "disposition": "route",
+      "routes": [
+        "moe-custom-allgather-reduce-scatter"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC90",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+        "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+        "row_id": "DC90",
+        "source_line": 100,
+        "underlying_source_locator_sha256": "63e4a259199dcb0af467c9a61be24199d3b42a3ba9e557a6a427ad2a923f6b38"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-DC90"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC90",
+          "result": "The qualified clean-nightly comparison measured GLM-5.2 step p50 −2.4/−3.3% and DeepSeek-V3 TPOT −10.6%, output +9.2%; GSM8K 0.9697 vs 0.9651, AL 2.916 vs 2.939. Scope: the actual validated active paths.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-KV23",
+      "disposition": "route",
+      "routes": [
+        "mooncake-hip-dmabuf-selection"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV23",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+        "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+        "row_id": "KV23",
+        "source_line": 31,
+        "underlying_source_locator_sha256": "3c27f055043321902afaa0ef68652860710e5b9b78354559c0132006624a51b9"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-KV23"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-KV23",
+          "result": "The tested HIP DMA-BUF enablement setting restored successful bring-up and completed observed runs without recurrence. Scope: the affected image/runtime combination.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-KV42",
+      "disposition": "route",
+      "routes": [
+        "gem-kv-registration"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV42",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+        "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+        "row_id": "KV42",
+        "source_line": 50,
+        "underlying_source_locator_sha256": "ad88a3befd013f843705d6918e265b058a886a9fd8afbd8f0f05a113c5fe6e82"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-KV42"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-KV42",
+          "result": "Verified GEM allocation preserved KFD headroom of 247.25, 137.25 and 87.25 GiB at allocated sizes of 40, 150 and 200 GiB respectively, with successful 150/198 GiB KV registration on driver 6.19. Scope: measured registration and allocation capacity.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-KV46",
+      "disposition": "route",
+      "routes": [
+        "mooncake-active-transport-library"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV46",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+        "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+        "row_id": "KV46",
+        "source_line": 54,
+        "underlying_source_locator_sha256": "4f213089f17510d71c38c467245a5e414853981739c2408bed8c49e0855a09bc"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-KV46"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-KV46",
+          "result": "The live transport diagnosis verified that the matching userspace libionic/driver ABI is required for HCA discovery. In the observed historical environment, the validated library injection setting restored the intended RDMA transport. Scope: verified active transport compatibility.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-KV49",
+      "disposition": "route",
+      "routes": [
+        "mooncake-notify-queue-budget"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV49",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+        "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+        "row_id": "KV49",
+        "source_line": 57,
+        "underlying_source_locator_sha256": "aac766e69565f9e2ac36cee11da06442cfa3bbc5388c57e976e4a519ccbc0799"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-KV49"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-KV49",
+          "result": "Disabling the unsupported RDMA notify path completed P8D8 smoke and 2,302 warm-up requests without errors; the source also recorded zero errors in the SGLang comparisons. Scope: validated registration/transfer resource workaround.",
+          "context": "GLM-5.2, VLLM / SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-KV53",
+      "disposition": "route",
+      "routes": [
+        "gem-vmm-import-batch-copy"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV53",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+        "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+        "row_id": "KV53",
+        "source_line": 61,
+        "underlying_source_locator_sha256": "a8c21f21113a255d24d91e572236d3fe0c22e63cf3516e1de2f3ff63f9a3072d"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-KV53"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-KV53",
+          "result": "The HIP VMM batch-copy path restored 51.0–51.7 GB/s against plain-copy 50.8 GB/s while leaving KFD accounting unchanged. P4D4 gate and 1,800 s service check passed. Scope: actual working VMM copy grouping.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-KV61",
+      "disposition": "route",
+      "routes": [
+        "gem-kv-registration"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV61",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+        "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+        "row_id": "KV61",
+        "source_line": 69,
+        "underlying_source_locator_sha256": "3e4f3220ee56d047f4f30f1208978528ac0ed059b67cd63dea6257dd6c2af2f9"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-KV61"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-KV61",
+          "result": "With GEM-backed 150 GiB registration on driver 6.19, measured KFD headroom remained 137 GiB; matched C1 observations remained within 0.7%. Scope: verified registration capacity and compatibility.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-PF53",
+      "disposition": "route",
+      "routes": [
+        "prefill-long-token-threshold"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF53",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/PF.md",
+        "sha256": "9f07d0dbcec1fc626965573b65618a5d07cef5ad8a36e08bd0a3fdfdb1ad18af",
+        "row_id": "PF53",
+        "source_line": 63,
+        "underlying_source_locator_sha256": "6a38d390ada9a591290a19bbffe20b94275160d58341520377935432ef2d26ec"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-PF53"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-PF53",
+          "result": "Test: a19 same-node pair (historical-node). Observed result: +1.6%; prefill queue 1.15 -> 0.70 s; TTFT mean -0.54 s, p99 28.8 -> 17.0 s; >=64k reqs prefill 7.9 -> 9.3 s. Source verdict: confirmed.",
+          "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-PF72",
+      "disposition": "route",
+      "routes": [
+        "prefill-sparse-mla-compact-kv"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF72",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/PF.md",
+        "sha256": "9f07d0dbcec1fc626965573b65618a5d07cef5ad8a36e08bd0a3fdfdb1ad18af",
+        "row_id": "PF72",
+        "source_line": 82,
+        "underlying_source_locator_sha256": "1771724f344d129a589cf7868db8cf46e6361ff1129ce1ac31ed06e6f9273dab"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-PF72"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-PF72",
+          "result": "The compact-KV sparse MLA test at 500k context and 8,192 tokens reduced operator time from 5.85 to 4.53 ms (−22.5%) with maximum difference 0.002. Scope: verified exercised operator shape.",
+          "context": "GLM-5.2, SGL-main 12-08, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-RT48",
+      "disposition": "route",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT48",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/RT.md",
+        "sha256": "87ea5328d40a832c410fc97c55eb2be16ef8742c7be859dcf407440876dca0a2",
+        "row_id": "RT48",
+        "source_line": 58,
+        "underlying_source_locator_sha256": "699290e77fba794e816d7f4295e90bb8753c82f2c6da2336b8639f2b3e2d19fa"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-RT48"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT48",
+          "result": "On the same-node source comparison, C120→C152 under the tested draft-4 recipe raised throughput by 10.5%. Scope: validated operating point in its tested workload.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope."
+        }
+      ]
+    },
+    {
+      "id": "pr23-ST16",
+      "disposition": "route",
+      "routes": [
+        "runtime-scratch-policy"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST16",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+        "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+        "row_id": "ST16",
+        "source_line": 26,
+        "underlying_source_locator_sha256": "ad2132c64483504434cbca60f31fa4a7ec95a01cb4237f2f205b417698653885"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-ST16"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST16",
+          "result": "Test: a7c with `HSA_NO_SCRATCH_RECLAIM=0`. Observed result: Ran the full window without error (one run); the scratch-without-reclaim mechanism is the author's judgement (inferred). Source verdict: supported (single run).",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-ST37",
+      "disposition": "route",
+      "routes": [
+        "dp-graph-variant-bound-sync"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST37",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+        "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+        "row_id": "ST37",
+        "source_line": 47,
+        "underlying_source_locator_sha256": "41993bc1ca78785a6fc6e663210aae3097bdf3ac2410c610b0a016de6caed2ff"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-ST37"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST37",
+          "result": "The bound-sync fix completed the native correctness gates: zero garbles or bad starts across the stated TP4/DP4 probes, 1,319 production probes at 0.966, lm-eval 0.971/0.973, and zero mismatches in 21,504 audited replays. Scope: actual synchronized graph selection.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-ST38",
+      "disposition": "route",
+      "routes": [
+        "dp-graph-variant-bound-sync"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST38",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+        "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+        "row_id": "ST38",
+        "source_line": 48,
+        "underlying_source_locator_sha256": "3e739e841535b98239a92ea80ce49bff560c6fef13da4a07cf2a6b2e7512ba10"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-ST38"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST38",
+          "result": "The bound-sync fix had zero garbles or bad starts over the source's 600-prompt cross-node gate. Scope: observed graph-path correctness.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-ST59",
+      "disposition": "route",
+      "routes": [
+        "dp-graph-variant-bound-sync"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST59",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+        "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+        "row_id": "ST59",
+        "source_line": 69,
+        "underlying_source_locator_sha256": "ec89a379f88035ba798290379aa7af2f7bebf2d2a0a2ac07cec918695234e069"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-ST59"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST59",
+          "result": "Captured 17,920 replay audit events with zero mismatches or bound violations; the dense-heavy rerun also had zero mismatches across 19,712 replays. GSM8K passed 587/600 with zero garbles. Scope: synchronized graph variant selection.",
+          "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-ST68",
+      "disposition": "route",
+      "routes": [
+        "gem-vmm-import-batch-copy"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST68",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+        "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+        "row_id": "ST68",
+        "source_line": 78,
+        "underlying_source_locator_sha256": "b14d9d01b2de0904226c25125596fc66f877bd8a20f27aa2a54f1e4603f17773"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-ST68"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST68",
+          "result": "VMM import fixed the reproduced cross-device external-memory faults in the swap device test matrix. Scope: device-index and import correctness.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-ST86",
+      "disposition": "route",
+      "routes": [
+        "host-memory-pool-sizing-under-cgroup"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST86",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+        "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+        "row_id": "ST86",
+        "source_line": 96,
+        "underlying_source_locator_sha256": "998ddd77d64148c04d29741a08a452f25231c60ed9b080e822dbc723a07d7e82"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-ST86"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST86",
+          "result": "The tested 40–225 GB pool-size range completed 288 native requests across six stacks without errors. Scope: verified stable memory envelope for the measured runtime.",
+          "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-UP27",
+      "disposition": "route",
+      "routes": [
+        "mtp-draft-online-precision"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP27",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/UP.md",
+        "sha256": "db29e3ffd711562a30222b5f4b938ff2b9446373ccd2f68e1db839a16c998b6a",
+        "row_id": "UP27",
+        "source_line": 37,
+        "underlying_source_locator_sha256": "0eda14863d02c68d4bb0a7a34e1b0b529a78c746cc0b42110d835bf9819f1500"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-UP27"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-UP27",
+          "result": "Backport #45800 restored real acceptance to 3.60 and passed 198/200 native gate probes. Scope: validated PTPC compatibility and correctness recovery.",
+          "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-UP46",
+      "disposition": "route",
+      "routes": [
+        "vllm-worker-arg-parser-compatibility"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP46",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/UP.md",
+        "sha256": "db29e3ffd711562a30222b5f4b938ff2b9446373ccd2f68e1db839a16c998b6a",
+        "row_id": "UP46",
+        "source_line": 56,
+        "underlying_source_locator_sha256": "89a5dd34c9819bcb4fd20aa28d365f9afdea047ef2a041d45ca3841b365a6628"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-UP46"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-UP46",
+          "result": "The corrected worker parser import passed all three direct TCP argument compatibility tests in the v0.34.0 container. Scope: tested worker startup compatibility.",
+          "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-UP48",
+      "disposition": "route",
+      "routes": [
+        "moe-dp-ep-shared-expert-localization"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP48",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/UP.md",
+        "sha256": "db29e3ffd711562a30222b5f4b938ff2b9446373ccd2f68e1db839a16c998b6a",
+        "row_id": "UP48",
+        "source_line": 58,
+        "underlying_source_locator_sha256": "029fa91850415a883ab8cb39ae995a480a1d367463f68fbc035fc6d4568803d7"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-UP48"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-UP48",
+          "result": "Test: J8 gate; later DeepSeek-V3-0324 cross-check. Observed result: GLM-5.2 main 0/200 vs 196/200; DSV3 smoke 0/5 -> 5/5, GSM8K 0.0023 -> 0.9386. Source verdict: confirmed.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-UP52",
+      "disposition": "route",
+      "routes": [
+        "nonexpert-fp8-weights"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP52",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/UP.md",
+        "sha256": "db29e3ffd711562a30222b5f4b938ff2b9446373ccd2f68e1db839a16c998b6a",
+        "row_id": "UP52",
+        "source_line": 62,
+        "underlying_source_locator_sha256": "d04826b6890b83050a47b5880f6068ab4fe9944e959f32578dd4a1efc8fc3b39"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-UP52"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-UP52",
+          "result": "The source's clean same-node FP8 pair improved 56,277→58,065 (+3.2%), KV +8.1%, with the a37 gate showing no regression. Scope: the tested nonexpert dense online FP8 layer set.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "pr23-UP61",
+      "disposition": "route",
+      "routes": [
+        "moe-decode-fp4-dispatch"
+      ],
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP61",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "pr": 23,
+        "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+        "path": "yihou/draft/others/llying-glm52-pd-review/ledger/UP.md",
+        "sha256": "db29e3ffd711562a30222b5f4b938ff2b9446373ccd2f68e1db839a16c998b6a",
+        "row_id": "UP61",
+        "source_line": 71,
+        "underlying_source_locator_sha256": "6ed12c04288216126e6f7e40cd38649c7ab6a82c806418997aca465bc1b3baa3"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "pr23-UP61"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-UP61",
+          "result": "Test: GLM-5.2 nightly c0e35334 + PRs. Observed result: 300/300 layers MXFP4 when on, 0 off; MTP layer stays BF16; decode step p50 -1.9% (both PRs) / -3.0% (#71277 only); GSM8K 0.9659/0.9712. Source verdict: confirmed.",
+          "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    }
+  ],
+  "disposition_counts": {
+    "route": 66
+  },
+  "source_reviews": [
+    {
+      "pr": 21,
+      "revision": "b073cf851532866561f826bb8ca62884c35a6222",
+      "source_files": [
+        {
+          "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/findings.md",
+          "sha256": "f9a29b491fcad1c18c26d6d6a92ddca6d746cd60a3c8adbb6e99a1d88eb9af37",
+          "bytes": 209333
+        },
+        {
+          "path": "yihou/draft/others/llying-dsv41-vllm-pd-review/hypothesis-ledger.md",
+          "sha256": "7237ee3ff6b0c1bf95b6bada080e3a8fb4fb6e628faf0dbd918d1f0968e5539d",
+          "bytes": 135888
+        }
+      ]
+    },
+    {
+      "pr": 23,
+      "revision": "304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4",
+      "source_files": [
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/findings.md",
+          "sha256": "8f9c332cdc7db7387529fee73b2c784764d030d59dfbf06ca233261fe51c6681",
+          "bytes": 407605
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/hypothesis-ledger.md",
+          "sha256": "375f61955982dfd702afd3c084281c08973794e9deaf476f71613104db547722",
+          "bytes": 2319
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/CA.md",
+          "sha256": "507ec5d7cbf1bc0aff9f224013428264192b0444bff448e9fb6acf06194a75d8",
+          "bytes": 77035
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/DC.md",
+          "sha256": "72dd933df4a81aba5e832a9689a90f9827334dcd1df5cec8d53d3c64e9cac978",
+          "bytes": 98118
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/KV.md",
+          "sha256": "db5f0e216095abf99b50508d9df252c2e04606d9fc0c0beea6eae17d1082c0f2",
+          "bytes": 59503
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ME.md",
+          "sha256": "a04f4bfc9592d1ca77fff74fbf75aad252b5e2070b1df040409c7064d5711576",
+          "bytes": 58922
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/PF.md",
+          "sha256": "9f07d0dbcec1fc626965573b65618a5d07cef5ad8a36e08bd0a3fdfdb1ad18af",
+          "bytes": 66891
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/RT.md",
+          "sha256": "87ea5328d40a832c410fc97c55eb2be16ef8742c7be859dcf407440876dca0a2",
+          "bytes": 65229
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/SH.md",
+          "sha256": "e9335dc84822aa5c417ede93442742b8f5c541bbb079be1ef87be86b0be4074f",
+          "bytes": 49224
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/ST.md",
+          "sha256": "14f9fa68f1507247b838abfd9e6716e367604276002c166aa7bc1b9ae6ad06aa",
+          "bytes": 78111
+        },
+        {
+          "path": "yihou/draft/others/llying-glm52-pd-review/ledger/UP.md",
+          "sha256": "db29e3ffd711562a30222b5f4b938ff2b9446373ccd2f68e1db839a16c998b6a",
+          "bytes": 54617
+        }
+      ]
+    }
+  ]
+}

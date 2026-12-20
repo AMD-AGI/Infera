@@ -1,0 +1,76 @@
+{
+  "node_id": "sweep-isl-300k-fraction-c64",
+  "title": "300K-ISL fraction sweep at C=64 with the in-process decode bench (GLM-5.2, TP8 / EP1 / DP-attention)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/kernel_profiling/assets/examples/sweep-isl-300k-fraction-c64/items/result/summary.json",
+    "prior_projection_sha256": "c1fc41ea7dbc4870bdd75746ad42f8f585f4c289c8f9c6b2b763bc4bbc73fe86",
+    "original_node_id": "sweep-isl-300k-fraction-c64",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `sweep-isl-300k-fraction-c64` from the original `kernel_profiling` task package (draft, historical)."
+  },
+  "runs": [
+    {
+      "label": "s2_pct0",
+      "value": 11.9839,
+      "reference": 11.9839,
+      "delta_pct": 0.0,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "reference",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s6_pct12",
+      "value": 12.1261,
+      "reference": 11.9839,
+      "delta_pct": 1.19,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s4_pct25",
+      "value": 12.1853,
+      "reference": 11.9839,
+      "delta_pct": 1.68,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s1_pct50",
+      "value": 12.345,
+      "reference": 11.9839,
+      "delta_pct": 3.01,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s5_pct75",
+      "value": 12.5503,
+      "reference": 11.9839,
+      "delta_pct": 4.73,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "s3_pct100",
+      "value": 12.7757,
+      "reference": 11.9839,
+      "delta_pct": 6.61,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "decode-loop TPOT ms (elapsed*1000*C/useful_tokens)"
+}

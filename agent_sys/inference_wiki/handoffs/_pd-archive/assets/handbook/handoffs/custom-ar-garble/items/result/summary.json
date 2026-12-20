@@ -1,0 +1,35 @@
+{
+  "node_id": "custom-ar-garble",
+  "title": "Case: decode custom all-reduce garbles the MTP path",
+  "status": "kept",
+  "publication_scope": "Applicable correctness repair and native-output gate, rather than a throughput claim.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/custom-ar-garble/items/result/summary.json",
+    "prior_projection_sha256": "1707cc9ff6a51ba88d68fa1d594c37056d67c67421d525499ebcd1b3ef10c8d1",
+    "original_node_id": "custom-ar-garble",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/custom-ar-garble/items/result/summary.json",
+    "source_sha256": "0fab796c34fe523c7b632104f86093d8ffe171eee50866f24b98bfe9d786de19"
+  },
+  "runs": [
+    {
+      "label": "agg car-arcopy (V1)",
+      "value": "0.975 correct, 0 garbled /200",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "fixed",
+      "note": "second-hand; all-reduce capture copy-in; with MTP on 0.980 / 0",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "decode-allreduce-capture-copy-in-decode-collectives-02",
+      "relationship": "decode-allreduce-capture-copy-in",
+      "source_locator": "line:298 (decode-collectives-02)"
+    }
+  ],
+  "source_metric": "coherent replies / min per-rank real spec_accept_length (16 or 8 identical temperature-0 requests)"
+}

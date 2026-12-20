@@ -1,0 +1,145 @@
+{
+  "node_id": "image-provenance",
+  "title": "Image provenance: in-image commits, not tags",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/image-provenance/items/result/summary.json",
+    "prior_projection_sha256": "4c4f57c6e9bbff488444030caf33840fd1b23d6e63243cbccbc4bea1137c8b8f",
+    "original_node_id": "image-provenance",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "tag drift (c29bd17/b02ab81 -> 402df1e/2c71811)",
+      "value": "ITL p50 43.00/46.09/46.51 ms (C32/C48/C64); C96 12.36 ms",
+      "reference": "9.9-11.8 ms known-good",
+      "delta_pct": null,
+      "date": "before 2026-09-18",
+      "status": "fixed",
+      "note": "second-hand; build did not forward SGLANG_SHA/AITER_SHA, verify compared image IDs only; anti-recurrence Infera commit 24ec6e2 (contents not re-read); recurrence on later nightlies left open",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "thin layer per node",
+      "value": "IDs fd7220a5 vs 972d8fd9",
+      "reference": "per-node runtime checks",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "independent builds on independent bases; checks a-d PASS on both; .orig sets identical",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "import check inside docker build",
+      "value": "No HIP GPUs are available",
+      "reference": "post-build GPU-attached docker run",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "model import calls torch.cuda.get_device_properties(0) at import time",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "overlay2 vs containerd store",
+      "value": "IDs fd7220a5 vs 291f148a; DiffID list sha 82048ee5...870887cd on both (72 layers)",
+      "reference": "content identity",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "info",
+      "note": "save|load ~5 min 37 s for ~66 GB, ~115 MB/s",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "tar load on a fresh node",
+      "value": "ID 291f148a; 72 DiffIDs match",
+      "reference": "deployment fd7220a5",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "sglang a9fb1c3238, aiter 4ad99832, triton 3.7.0 confirmed in-container",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "R020 runtime-lib hashes",
+      "value": "libamdhip64 / libhsa-runtime64 byte-identical across 3 images",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "suspicion refuted; real cause PID collision (CLR same-PID guard, error 201)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "EXPECTED_IMAGE_ID per node",
+      "value": "9d755dd6 on the build node + loaded nodes (8 total), e8e2838f on 1 (re-ID), 9872bbda own build",
+      "reference": "launcher refuses mismatch",
+      "delta_pct": null,
+      "date": "2026-10-10..13",
+      "status": "kept",
+      "note": "acceptance = loaded Mooncake engine.so sha256 + verify fail=0",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "'v0.5.21' image base",
+      "value": "main 11b1fb21de, ahead 540 / behind 2 vs tag",
+      "reference": "v0.5.21 tag",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "#40703 in image not tag; #43407 #43442 #43173 not in image",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "actual tree in that image",
+      "value": "HEAD 9f5d8712 + 353-line local diff",
+      "reference": "recorded 11b1fb21de",
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "code-read",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "JIT cache re-key after re-ID",
+      "value": "seeded cache copied under e8e2838f",
+      "reference": "cold JIT otherwise",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "aiter cache path includes image ID",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "partial cache warm-up hang",
+      "value": "Cache state and stale lock diagnostic observation.",
+      "reference": "re-seeded cache: warm-up 61 s",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "The retained startup checks inspect compiled shared-object coverage, stale lock files and active KFD processes.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "rebuild from Infera fdbafb60 Dockerfile",
+      "value": 37392,
+      "reference": "teammate build 37,310",
+      "delta_pct": 0.2,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "image ID differs (f69f49e3); kit hunks +3 lines; AgentX C80 one run each, simulated acceptance 3.61; different node pairs, so not a pure image A/B",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr37 baked vs mounted audit",
+      "value": null,
+      "reference": "frozen image Dockerfile",
+      "date": "2026-10-27..28",
+      "status": "method",
+      "note": "Mounted-only PP compatibility fix, decode overlay, role hooks and configuration CSVs identified in image audit; verify live engagement.",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "decode ITL p50 (tag-drift case, second-hand)"
+}

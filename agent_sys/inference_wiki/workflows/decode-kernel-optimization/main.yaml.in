@@ -1,0 +1,87 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: End-to-end decode kernel optimization from serving evidence to validated integration.
+handoffs:
+- inproc_tool_kit
+- agentx_e2e_baseline
+- decode_load_shapes
+- calibprof_server_profile
+- operator_workset
+- workset_parity
+- kernel_campaign_result
+- kernel_reintegration_result
+- aklr_pr_record
+validators: []
+task:
+  goal: Qualify decode kernels from served evidence through Forge, reintegration and AKLR.
+  version: '1'
+  inputs: []
+  outputs:
+  - aklr_pr_record
+  permissions:
+    grants:
+    - path: handoffs/inproc_tool_kit
+      access: write
+      kind: inproc_tool_kit
+    - path: handoffs/agentx_e2e_baseline
+      access: write
+      kind: agentx_e2e_baseline
+    - path: handoffs/decode_load_shapes
+      access: write
+      kind: decode_load_shapes
+    - path: handoffs/calibprof_server_profile
+      access: write
+      kind: calibprof_server_profile
+    - path: handoffs/operator_workset
+      access: write
+      kind: operator_workset
+    - path: handoffs/workset_parity
+      access: write
+      kind: workset_parity
+    - path: handoffs/kernel_campaign_result
+      access: write
+      kind: kernel_campaign_result
+    - path: handoffs/kernel_reintegration_result
+      access: write
+      kind: kernel_reintegration_result
+    - path: handoffs/aklr_pr_record
+      access: write
+      kind: aklr_pr_record
+  subgraph:
+  - closure: prepare_inproc_tools
+    froms: []
+  - closure: run_agentx_baseline
+    froms: []
+  - closure: derive_decode_load_shapes
+    froms:
+    - run_agentx_baseline
+  - closure: profile_served_decode
+    froms:
+    - run_agentx_baseline
+    - derive_decode_load_shapes
+  - closure: build_operator_workset
+    froms:
+    - prepare_inproc_tools
+    - derive_decode_load_shapes
+    - profile_served_decode
+  - closure: gate_workset_parity
+    froms:
+    - derive_decode_load_shapes
+    - profile_served_decode
+    - build_operator_workset
+  - closure: forge_decode_kernels
+    froms:
+    - build_operator_workset
+    - gate_workset_parity
+  - closure: reintegrate_decode_kernels
+    froms:
+    - prepare_inproc_tools
+    - run_agentx_baseline
+    - gate_workset_parity
+    - forge_decode_kernels
+  - closure: qualify_aklr_contribution
+    froms:
+    - forge_decode_kernels
+    - reintegrate_decode_kernels
+    is_end: true

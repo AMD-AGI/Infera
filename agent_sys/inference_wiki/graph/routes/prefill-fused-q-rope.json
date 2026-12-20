@@ -1,0 +1,99 @@
+{
+  "id": "prefill-fused-q-rope",
+  "cause": {
+    "id": "prefill-attention-query-processing-overhead",
+    "title": "Separate query projection auxiliary passes add prefill sparse attention overhead",
+    "description": "Separate query projection auxiliary passes add prefill sparse attention overhead.",
+    "signals": [
+      "The Q pass is HBM-bound; the PR measured -355..-422 us per layer at 32K.",
+      "Measure repeated query projection and RoPE kernels with their actual row shapes to identify exposed processing overhead."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate the supported fused query-RoPE sparse MLA kernel or upstream equivalent.",
+    "action": "Use the validated fused Q-RoPE implementation k02 (vLLM #67800 / AITER #7997) on the supported prefill sparse MLA path.",
+    "parameters": {
+      "controlled_change": "Use the validated fused Q-RoPE implementation k02 (vLLM #67800 / AITER #7997) on the supported prefill sparse MLA path.",
+      "qualified_experience_ids": [
+        "pr21-P17"
+      ],
+      "qualified_settings": [
+        "k02 backport: fused Q RoPE",
+        "vLLM #67800 / AITER #7997",
+        "Operator reference and GSM8K 0.985 gate"
+      ]
+    },
+    "mechanism": "Fusing query preparation reduces launches and memory movement before attention.",
+    "verification": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph.",
+    "pitfalls": [
+      "An upstream patch may already remove the pass.",
+      "A microbench gain can fail to raise an end-to-end decode-bound score.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "The Q pass is HBM-bound; the PR measured -355..-422 us per layer at 32K.",
+        "Measure repeated query projection and RoPE kernels with their actual row shapes to identify exposed processing overhead."
+      ],
+      "discriminate": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "The Q pass is HBM-bound; the PR measured -355..-422 us per layer at 32K.",
+        "Measure repeated query projection and RoPE kernels with their actual row shapes to identify exposed processing overhead."
+      ],
+      "discriminate": "Check actual sequence of normalization/projection and FP8 conversion, kernel correctness and phase time in the real prefill graph."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:q-rope",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P17",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P17",
+      "score": 1,
+      "description": "The correctly qualified fused query-RoPE operator reduced per-layer unit-test time by 203–247 μs, and the engine prefill step improved 5.5 ms (−2.2%); GSM8K 0.985. Scope: measured operator and prefill stage timing.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P17",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

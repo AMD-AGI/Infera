@@ -1,0 +1,22 @@
+{
+  "node_id": "cross-rank-fix",
+  "title": "Cross-rank transfer failures: dest-local rail, dest-pinned HCA, MC_IB_TIMEOUT=18",
+  "status": "kept",
+  "publication_scope": "Successfully completed transport validation with fixed rank mapping.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/cross-rank-fix/items/result/summary.json",
+    "prior_projection_sha256": "cf7f3255fe6abeff4ca6525337edd3480e067206013a445e06c7d9b9bb04b16a",
+    "original_node_id": "cross-rank-fix",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-destination-affinity-kv-transfer-02",
+      "relationship": "mooncake-destination-affinity",
+      "source_locator": "line:244 (kv-transfer-02)"
+    }
+  ],
+  "source_metric": "transfer failures / benchmark throughput tok/s (P8D8 aggregate, not per chip)"
+}

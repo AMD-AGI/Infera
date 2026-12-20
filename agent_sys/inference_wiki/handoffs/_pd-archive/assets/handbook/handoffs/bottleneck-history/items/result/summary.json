@@ -1,0 +1,106 @@
+{
+  "node_id": "bottleneck-history",
+  "title": "How the binding stage moved during the campaign",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/bottleneck-history/items/result/summary.json",
+    "prior_projection_sha256": "15cd6944ebcc649b24b02f17c5a6b7cbead9470a39d1c22b67542593883499b7",
+    "original_node_id": "bottleneck-history",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "P0 teammate P8D8 C80",
+      "value": "P queue mean 5.576 s",
+      "reference": "D allocation mean 0.034 s",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "second-hand; misses >= 32K = 3.44 % of requests, 41.58 % of miss tokens, 18.80 chunks, 19.13 s forward; chunk adjusted to 4096/rank",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P1 same-node C40",
+      "value": "decode busy 0.93-0.96 per DP",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-11",
+      "status": "info",
+      "note": "step ~23-26 ms + ~3.0-3.5 ms per request on busiest rank; admission never binds; earlier prefill/transfer reading superseded",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P2 same-node C40 -> C44",
+      "value": "KV send residence 5.25 s",
+      "reference": "2.95 s at C40",
+      "delta_pct": 78,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "TTFT decomposition only (whether it bound the C44 score not established); Little's law on 5-s /metrics; decode transfer-queue residence 4.54 -> 8.19 s; ~7.9 GB per request (ledger arithmetic)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P3 x8p (prefill 8 experts, prefill KV +50.8 %)",
+      "value": 25905,
+      "reference": "q1 22,306",
+      "delta_pct": 16.1,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "C48 A2; x8pc control (KV capped) 22,489 +0.8 %; x8d2 (decode KV +32.9 %) 23,591 +5.8 %; x128p 25,297 +13.4 % (180 empty-content errors per run, cause not investigated); q1 reference is its A3 run; single runs, 4 nodes, non-faithful",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P4 same-node G2 C64",
+      "value": "inflight 23.0 s",
+      "reference": "pf90 C48 inflight 5.7 s",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "reference and value are different prefill configs (pf90 vs OffloaderV2 G2); prefill_transfer_kv_cache avg 4.9 s (C48) -> 15.1-18.6 s (C64); 7.3-8.1 GB per request",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P5 ppdc1 (PP4 prefill, DCP4 decode) C56",
+      "value": 27426,
+      "reference": "g3x1 (TP4/DPA prefill) 25,524",
+      "delta_pct": 7.5,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "prefill queue p90 18.66 -> 0.14 s; confounded (SPF, write_back, no OffloaderV2, DCP4 decode); delta computed",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P6 llr7 vs llr3 C80",
+      "value": 41679,
+      "reference": "llr3 37,743",
+      "delta_pct": 10.4,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "decode step p50 70.1 -> 50.5 ms; prefill queue-req 1.17 -> 2.87; pending 148k -> 367k; decode transfer-req 3.0 -> 4.5 per rank",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P6 llr24 C96",
+      "value": 44432,
+      "reference": "llr21r C80 mean of 3 43,399",
+      "delta_pct": 2.4,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "decode GPU 100 %, KV mean 0.90, prealloc-wait 0.59; prefill GPU 61-81 %; delta computed",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P7 HC500 + E1 (teammate) C104",
+      "value": 50574,
+      "reference": "v3 base 48,360",
+      "delta_pct": 4.6,
+      "date": "2026-10-28",
+      "status": "info",
+      "note": "second-hand; prefill bins with a queue 82 % -> 63 %; HC500 exceeds the bench host-DRAM budget; E1 alone 49,807 / 49,631 (mean +2.8 %)",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "binding PD stage at the operating point (sequence)"
+}

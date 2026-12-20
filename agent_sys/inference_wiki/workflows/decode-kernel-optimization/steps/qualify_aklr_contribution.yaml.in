@@ -1,0 +1,60 @@
+# Task qualify_aklr_contribution: validators, kinds, then the task.
+- module: validator
+  name: check_aklr_pr_record
+  version: '1'
+  brief: aklr_pr_record is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - aklr_pr_record
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - status
+      - contributions
+      - route_evidence
+      - unresolved
+      - source
+- module: handoff
+  name: aklr_pr_record
+  version: '1'
+  description: Record native AKLR workloads, route eligibility and contribution evidence.
+  content_type: structured_text
+  scope: fixed.required
+  validators:
+  - check_aklr_pr_record
+- module: task
+  name: qualify_aklr_contribution
+  description: Record native AKLR workloads, route eligibility and contribution evidence.
+  agent: qualify_aklr_contribution_agent
+  handoffs:
+  - kernel_campaign_result
+  - kernel_reintegration_result
+  - aklr_pr_record
+  validators: []
+  task:
+    goal: Record native AKLR workloads, route eligibility and contribution evidence.
+    version: '1'
+    inputs:
+    - kernel_campaign_result
+    - kernel_reintegration_result
+    outputs:
+    - aklr_pr_record
+    permissions:
+      grants:
+      - path: handoffs/kernel_campaign_result
+        access: read
+        kind: kernel_campaign_result
+      - path: handoffs/kernel_reintegration_result
+        access: read
+        kind: kernel_reintegration_result
+      - path: handoffs/aklr_pr_record
+        access: write
+        kind: aklr_pr_record
+    resources:
+      gpu: 8

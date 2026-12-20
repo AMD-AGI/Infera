@@ -1,0 +1,24 @@
+{
+  "node_id": "kf-decode-overlay",
+  "title": "GLM-5.2 kernel overlay dispatch and qualification procedure",
+  "status": "kept",
+  "publication_scope": "Successful overlay engagement/dispatch and measured operator-gate procedure. Serving timing alone does not establish effective optimization.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-decode-overlay/items/result/summary.json",
+    "prior_projection_sha256": "47affa71ba9e3e8fff4adff67e7c2555d7e81c3c2a38625b03c560746a1f3ac4",
+    "original_node_id": "kf-decode-overlay",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/kf-decode-overlay/items/result/summary.json",
+    "source_sha256": "cb0481ee96809fe7e96e84e75759f475defe25688b4092b84e5977dbad1950fb"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "dsa-topk-v2-gate-kernels-05",
+      "relationship": "dsa-topk-v2-gate",
+      "source_locator": "line:376 (kernels-05)"
+    }
+  ],
+  "source_metric": "AgentX total tok/s per GPU (8 GPUs)"
+}

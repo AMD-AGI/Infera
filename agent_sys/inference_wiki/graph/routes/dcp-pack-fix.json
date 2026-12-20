@@ -1,0 +1,113 @@
+{
+  "id": "dcp-pack-fix",
+  "cause": {
+    "id": "kv-metadata-pack-cost",
+    "title": "KV metadata preparation and packing occupy the transfer critical path",
+    "description": "DCP or fragmented layouts require expensive GPU gathers or host/device metadata preparation before posting KV transfer.",
+    "signals": [
+      "D waiting for KV despite quiet wire",
+      "Long sender pack stage",
+      "Cross-rank layouts require fragmented pages",
+      "DCP C56 looked transfer-bound"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Cache device metadata and schedule DCP KV gather",
+    "action": "Compare the documented dcp_pack.py change: cached device metadata, priority −1 gather stream and removal of inappropriate default-stream wait.",
+    "parameters": {
+      "qualified_settings": [
+        "DCP pack fix: cached device metadata + priority -1 gather stream + no default-stream wait (replacement `dcp_pack.py`)."
+      ],
+      "qualified_experience_ids": [
+        "dcp-pack-fix-kv-transfer-17"
+      ]
+    },
+    "mechanism": "The historical DCP sender spent most transfer-labelled time packing. Caching metadata and isolating gather scheduling reduces exposed packing.",
+    "verification": "Time packing and posting separately under the same topology and workload. Check safe producer-stream dependencies and output correctness before promoting the fix.\nAdditional reviewed comparison: Trace pack and send boundaries, queue allocation, transfer duration and both role service times with a matched comparison.",
+    "pitfalls": [
+      "Confirm producer ordering and correctness before removing any stream dependency.",
+      "Correctness: no-wait ordering under a PP prefill is open",
+      "Do not infer the bottleneck from aggregate NIC bandwidth.",
+      "Verify compatibility with the selected context-parallel layout.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Enqueue, pack, send, complete and P-forward spans",
+        "DCP C56 looked transfer-bound"
+      ],
+      "discriminate": "Attribute transfer-labelled delay to sender pack versus production and wire.\nAdditional reviewed discriminator: Trace pack and send boundaries, queue allocation, transfer duration and both role service times with a matched comparison."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Pack/gather kernels and stream waits"
+      ],
+      "discriminate": "Identify repeated device preparation."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Actual rail throughput",
+        "DCP C56 looked transfer-bound"
+      ],
+      "discriminate": "Verify lack of physical link saturation.\nAdditional reviewed discriminator: Trace pack and send boundaries, queue allocation, transfer duration and both role service times with a matched comparison."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:dcp",
+    "method:dcp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-17",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-pack-fix-kv-transfer-17",
+      "score": 3,
+      "description": "The full pack metadata fix reduced KV-pack time from 77.6 to 0.6 ms/pack and KV-transfer p50 from 12.29 to 0.93 s. Later use of the same pack/shard implementation passed 6/6 smoke checks including long-prefix repeat, GSM8K 0.9712/0.9697 and real acceptance median 4.53. Scope: verified packing and transfer mechanism.",
+      "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. DCP decode; GPU pack was 91 % of send time (pageable H2D + default-stream wait). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-17",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:dcp",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-pack-fix"
+    }
+  ]
+}

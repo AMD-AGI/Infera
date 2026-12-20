@@ -1,0 +1,10 @@
+{
+  "proposed_config_stanza": {
+    "gqa_verify_splitkv_override": {"relative_path": "source/candidates/kf2-swaverify-r1/gqa_verify_splitkv.py", "sha256": "cedf237fb7848c5e1735e7f2ec03c7f04ad851eae5393fffab5c52673fd80990"},
+    "env": {"SGLANG_YIHOU_KF2_SWA_VERIFY": "1"}
+  },
+  "in_image_target": "/sgl-workspace/sglang/python/sglang/kernels/ops/attention/gqa_verify_splitkv.py",
+  "control_arm": "same stack without the mount/env (or the mount with the env absent: bitwise incumbent path)",
+  "server_launch_change_needed": "new override kind mounting the file at in_image_target (like the dflash_utils / extend_attention kinds)",
+  "stacks_with": "kf-v2wl (different file), kf2-draftattn-r1, kf2-shardverify-r0, kf2-hicoal-r2, kf2-epperm-r0"
+}

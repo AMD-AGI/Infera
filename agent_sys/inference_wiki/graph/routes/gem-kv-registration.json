@@ -1,0 +1,169 @@
+{
+  "id": "gem-kv-registration",
+  "cause": {
+    "id": "rdma-registration-budget",
+    "title": "Transport registration charges constrain usable HBM or mapping",
+    "description": "Registration limits or duplicate accounting consume memory budget or prevent the intended transfer buffer mapping.",
+    "signals": [
+      "Allocator or registration faults despite physical free HBM",
+      "Provider mapping limit or duplicate charge",
+      "Budget loss when registration engages",
+      "Registered VRAM is charged again against free HBM; a 150 GiB peermem registration exhausted available memory on the affected 6.19 driver.",
+      "historical-cluster-a driver619 analysis",
+      "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use GEM-backed KV to avoid the affected KFD DMA-BUF double charge",
+    "action": "Run the recorded one-GPU allocator compare first, prove GEM and provider capabilities on target hardware, then validate the actual multi-rank deployment.",
+    "parameters": {
+      "qualified_settings": [
+        "Use GEM-backed KV allocation in the affected P8D8 RDMA environment."
+      ],
+      "qualified_experience_ids": [
+        "gem-kv-registration-glm-gem-registration",
+        "pr23-KV42",
+        "pr23-KV61"
+      ]
+    },
+    "mechanism": "The affected driver charged ordinary KFD allocations again during DMA-BUF registration. GEM-backed allocation preserved usable budget.",
+    "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.\nAdditional reviewed comparison: Compare actual KFD allocation accounting, registration success, transfer backend, measured bytes and native serving correctness.",
+    "pitfalls": [
+      "The route addresses affected driver KFD double charging. The source reports a successful configuration, not a matched universal throughput increase. Harness denominator may be 12 instead of 16.",
+      "Driver-specific support and external-memory device identity must be verified.",
+      "A GPU memory gain does not override host or PCIe capacity limits.",
+      "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "KFD budget",
+        "Provider registration path",
+        "Host and device-buffer tests",
+        "Registered VRAM is charged again against free HBM; a 150 GiB peermem registration exhausted available memory on the affected 6.19 driver.",
+        "historical-cluster-a driver619 analysis",
+        "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider."
+      ],
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation.\nAdditional reviewed discriminator: Compare actual KFD allocation accounting, registration success, transfer backend, measured bytes and native serving correctness."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Pre/post-registration memory inventory"
+      ],
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Registered VRAM is charged again against free HBM; a 150 GiB peermem registration exhausted available memory on the affected 6.19 driver.",
+        "historical-cluster-a driver619 analysis",
+        "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider."
+      ],
+      "discriminate": "Compare actual KFD allocation accounting, registration success, transfer backend, measured bytes and native serving correctness."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:gem",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "glm-gem-registration",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV42",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV61",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "gem-kv-registration-glm-gem-registration",
+      "score": 2,
+      "description": "GEM-backed KV registration enabled a completed two-node C208 serving run over 3,600 s with eight active rails; native gates included 6/6 smoke checks, 195/200 probes, zero garbles, 32/32 needle and 31/32 long-context GSM8K, real acceptance 3.62. Scope: successful allocator/registration and quality, not a comparative throughput gain.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:kv. GLM-5.2-MXFP4 SGLang 0.5.22, two 8×MI355X nodes, TP1×PP8 prefill and TP8 DP8 attention decode; amdgpu-dkms 6.16.13.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "glm-gem-registration",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv"
+      ],
+      "handoff": "glm52-p8d8-gem-kv"
+    },
+    {
+      "id": "pr23-KV42",
+      "score": 3,
+      "description": "Verified GEM allocation preserved KFD headroom of 247.25, 137.25 and 87.25 GiB at allocated sizes of 40, 150 and 200 GiB respectively, with successful 150/198 GiB KV registration on driver 6.19. Scope: measured registration and allocation capacity.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV42",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-KV61",
+      "score": 1,
+      "description": "With GEM-backed 150 GiB registration on driver 6.19, measured KFD headroom remained 137 GiB; matched C1 observations remained within 0.7%. Scope: verified registration capacity and compatibility.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV61",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

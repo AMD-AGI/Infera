@@ -1,0 +1,120 @@
+# Task calibprof_profile: validators, kinds, then the task.
+- module: validator
+  name: check_calibprof_server_profile
+  version: '1'
+  brief: calibprof_server_profile is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - calibprof_server_profile
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    require_items:
+    - result
+    - env
+    - command
+    - kit
+    require_files:
+    - items/result/table.json
+    - items/result/table.md
+    - items/result/smoke/validate-window.json
+    - items/result/steps/steps-*.json
+    - items/result/traces.sha256
+    - items/result/driver.log
+    - items/env/environment.md
+    json_files:
+      items/result/summary.json:
+      - config
+      - expected_ranks
+      - ranks
+      - rank_pids
+      - min_verify_steps
+      - causality_violations_total
+      - worst_unattributed_or_other_frac
+      - smoke_window_pass
+      - per_rank
+      items/result/table.json: []
+    numeric:
+    - file: items/result/summary.json
+      key: ranks
+      min: 1
+      why: at least one server rank; the full rank set is check_calibprof_evidence
+    - file: items/result/summary.json
+      key: causality_violations_total
+      max: 0
+      why: a GPU start before its launch call means the timestamps are not trustworthy (RUNPLAN S3)
+    - file: items/result/summary.json
+      key: worst_unattributed_or_other_frac
+      max: 0.05
+      why: 'RUNPLAN S3: above 5% of VERIFY kernel time unassigned the per-phase table is provisional'
+    - file: items/result/summary.json
+      key: smoke_window_pass
+      min: 1
+      why: 'RUNPLAN S1: without a window-mode smoke PASS the phase rule is unproven'
+    executable:
+    - items/command
+    shell_parses:
+    - items/command
+    min_lines:
+      README.md: 15
+- module: validator
+  name: check_calibprof_evidence
+  version: '1'
+  brief: Table and summary identify each measured process in the supported scheduler topology, with
+    matching in-window forward events and trace hashes. Recorded TP labels, duration, causality,
+    symbol coverage and VERIFY counts pass the gates for a nonprovisional summary.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - calibprof_server_profile
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    max_unassigned_frac: 0.05
+- module: handoff
+  name: calibprof_server_profile
+  version: '1'
+  description: A calibrated-profiler window of a live SGLang server - gate summary, per-rank per-phase
+    per-kernel table, smoke verdicts, step labels, trace hashes - with the kit and the command that reproduce
+    it.
+  content_type: reproducible
+  scope: fixed.required
+  validators:
+  - check_calibprof_server_profile
+  - check_calibprof_evidence
+  items_schema:
+    type: object
+    properties:
+      env:
+        type: string
+      kit:
+        type: string
+    required:
+    - env
+    - kit
+- module: task
+  name: calibprof_profile
+  description: One AI task from the Muse phase-3 session of 2026-11-13 (1106
+    image, ROCm 7.2.0, MI355X). Every step, gate and trap is in the readme; the kit scripts are in assets.
+  agent: calibprof_profile_agent
+  handoffs:
+  - calibprof_server_profile
+  validators: []
+  task:
+    goal: Build the calibrated profiler, smoke it, trace 20 VERIFY steps of the server, publish the table.
+    version: '1'
+    inputs: []
+    outputs:
+    - calibprof_server_profile
+    permissions:
+      grants:
+      - path: handoffs/calibprof_server_profile
+        access: write
+        kind: calibprof_server_profile
+    resources:
+      gpu: 4

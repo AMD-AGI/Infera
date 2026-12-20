@@ -1,0 +1,103 @@
+{
+  "id": "seed-role-jit-cache",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete",
+      "Capture recompilation events and exposed prefill idle for recurring live shapes, distinguishing cold JIT from warm serving."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Seed compatible per-role JIT caches",
+    "action": "Reuse only JIT artifacts matching role, GPU slot and exact image identity before starting the timed run.",
+    "parameters": {
+      "qualified_settings": [
+        "Seed JIT caches per role / GPU slot / image ID (`cp -an`)."
+      ],
+      "qualified_experience_ids": [
+        "seed-role-jit-cache-context-enablers-14"
+      ]
+    },
+    "mechanism": "Warm-start compilation may avoid startup timeouts without changing steady serving computation. The source reduced warm-up from timeout to 61 seconds.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.\nAdditional reviewed comparison: Compare cold and warmed artifacts with controlled image and shape identity, capture compile event timestamps and whole-run score.",
+    "pitfalls": [
+      "Keep cache identity and actual warm-state control explicit. Startup improvement is not a steady-state throughput rating.",
+      "The specific persistent TileLang cache/warmup proposal was not tested in the source.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision",
+        "Capture recompilation events and exposed prefill idle for recurring live shapes, distinguishing cold JIT from warm serving."
+      ],
+      "discriminate": "Check actual compatibility and environment.\nAdditional reviewed discriminator: Compare cold and warmed artifacts with controlled image and shape identity, capture compile event timestamps and whole-run score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Capture recompilation events and exposed prefill idle for recurring live shapes, distinguishing cold JIT from warm serving."
+      ],
+      "discriminate": "Compare cold and warmed artifacts with controlled image and shape identity, capture compile event timestamps and whole-run score."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-14",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "seed-role-jit-cache-context-enablers-14",
+      "score": 2,
+      "description": "The validated role-specific JIT cache seed reduced startup/warm-up time from the timeout envelope to 61 s. Scope: tested bring-up acceleration.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-14",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "jit-cache-warmup"
+    }
+  ]
+}

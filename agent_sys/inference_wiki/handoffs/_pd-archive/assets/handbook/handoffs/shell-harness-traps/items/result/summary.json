@@ -1,0 +1,147 @@
+{
+  "node_id": "shell-harness-traps",
+  "title": "Shell and harness traps",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/shell-harness-traps/items/result/summary.json",
+    "prior_projection_sha256": "851d79e2bcee789fd1c0e0b0e11b1f6cc380271a6b4c180aef83e3d403e18975",
+    "original_node_id": "shell-harness-traps",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/shell-harness-traps/items/result/summary.json",
+    "source_sha256": "84687533e489a8499fc27e87a7fec9651074db194df0df45ba82303416f49ebe"
+  },
+  "runs": [
+    {
+      "label": "RDMA map (1p1d samerail)",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "bare } inside ${RDMA_DEVICE:=...} truncated the per-GPU JSON map's last character; one debugging cycle; explicit if [[ -z ]] assignment",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "realacc C40 simulation switch",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "${DECODE_SIMULATE_ACC_LEN-3.61}: empty-but-set disables simulation; :- would restore 3.61; self-check must print SIMACC=[] (code read)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P8D8 override cleared",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-19",
+      "status": "fixed",
+      "note": "base config assigns JSON_MODEL_OVERRIDE_ARGS=\"\" unconditionally; index_share=false set before source reached the engine empty; hit twice",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P8D8 grep -c checker",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-19",
+      "status": "fixed",
+      "note": "grep -c ... || echo 0 gave 0\\n0 and aborted a healthy deployment; '; true' + '| tail -1'",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "same-node C40 zsh :r",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "zsh :r modifier rewrote -v $M:$M:ro; router HFValidationError; quote mounts",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "triton-idxshare full window",
+      "value": 3613.6,
+      "reference": "previous attempt died at 89 % of window",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "fixed",
+      "note": "ssh ServerAliveInterval=30 ServerAliveCountMax=1000 added; next run completed 3,613.6 s; one observation, not a diagnosis",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "2P1D duration window (teammate)",
+      "value": 30800,
+      "reference": "15.7k shown (wrong window)",
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "fixed",
+      "note": "AGENTX_DURATION=3600 hard-coded over 1800 s warm window halved the server-side prefill new-compute rate; second-hand",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DCP chain after transport error",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "driver died, client kept running; A2 not started for 70 min; status.tsv FAIL rows for running benches; retry until clean 'not running'",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dcpx1 NCCL_DEBUG",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "~24k NCCL INFO lines in decode graph capture from inherited NCCL_DEBUG=INFO; round stopped and rerun",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dcpx8 round-name reuse",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "stopped containers blocked the name; STOP at 'up'; 30 min lost; dcpx8b/dcpx8c",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr16 stop self-kill",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "pkill -f inside ssh bash -c holding the pattern killed the shell before docker stop; ~30 min lost; stop by PID",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr34 queue race",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "site edited after the queue launched it (within 30 s of DONE); llr34 ran on the llr32 base instead of llr33; still one variable vs llr32",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "Infera #218 (I05c) pipefail",
+      "value": null,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "fixed",
+      "note": "full image not rebuilt; ready for review",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "node_id": "warm-stack-protocol",
+  "title": "Fresh vs warm stack protocol (A1 fresh, flush, A2 scored)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/warm-stack-protocol/items/result/summary.json",
+    "prior_projection_sha256": "462c422f8d1ce6f2b277259fcae251c2bc449bf409879203f501ee1d83688fd5",
+    "original_node_id": "warm-stack-protocol",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "e2i R2 vs R1 (decode debug agent on)",
+      "value": 21921,
+      "reference": "e2i R1 20,371",
+      "delta_pct": 7.6,
+      "date": "2026-10-11",
+      "status": "info",
+      "note": "debug agent did not remove the fresh penalty",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e2j R2 vs R1 (host-variant + graph bs 1..16)",
+      "value": 21681,
+      "reference": "e2j R1 19,335",
+      "delta_pct": 12.1,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "levers gave no measurable warm gain",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "warm mean of 4 (22,114 / 21,921 / 21,696 / 21,681)",
+      "value": 21853,
+      "reference": "v0.5.19 fresh reference 21,032",
+      "delta_pct": 3.9,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "spread -0.8..+1.2 %; teammate comparison",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e2g A1 (fresh, v0.5.21 target config) vs v0.5.19 fresh reference",
+      "value": 19640,
+      "reference": "21,032",
+      "delta_pct": -6.6,
+      "date": "2026-10-11",
+      "status": "info",
+      "note": "fresh vs fresh: the '22,114 gain' was protocol",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "e2d fresh exception (index_share TRUE + seed guard + debug agent)",
+      "value": 21383,
+      "reference": "v0.5.19 21,032",
+      "delta_pct": 1.7,
+      "date": "2026-10-10..11",
+      "status": "info",
+      "note": "only fresh run without the penalty; cause not established",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "same-node A1->A2 pairs, 10-11..10-21",
+      "value": null,
+      "reference": "A1 of the same stack",
+      "delta_pct": null,
+      "date": "2026-10-11..21",
+      "status": "info",
+      "note": "27 of 29 pairs A2 > A1, range -3.6 % (idxf1c) .. +13.4 % (hc50); A2 < A1 also pc48e -0.8 %; pairs from the pack-up summary tables checked, not exhaustive",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "cross-node A1->A2 pairs g4x1 / g4x2 / g3x1, C56",
+      "value": 25376,
+      "reference": "g3x1 A1 25,524",
+      "delta_pct": -0.6,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "mixed order: -2.5 %, +2.0 %, -0.6 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr35 / llr35r fresh A1-only, C96",
+      "value": 47897,
+      "reference": "mean of 2",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "47,843 / 47,950, spread +-0.1 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate: same decode round 1 vs round 2, no prefill MTP (second-hand)",
+      "value": 33793,
+      "reference": "round 2 34,862",
+      "delta_pct": -3.1,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "with prefill MTP fresh round 34,582 (-0.8 % vs warm; different node pair, node spread about +-1.5 %, includes prefill MTP cost)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate: first 1800 s vs full 3600 s of one run (second-hand)",
+      "value": 32485,
+      "reference": "34,635",
+      "delta_pct": -6.2,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "second run -6.5 %; p90 interactivity unchanged",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip, same stack, 2nd run after /flush_cache vs 1st run on a fresh stack"
+}

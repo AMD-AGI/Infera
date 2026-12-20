@@ -1,0 +1,92 @@
+{
+  "id": "runtime-sdma-off-for-affected-driver",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Work around affected driver weight-load or debug-agent failure",
+    "action": "In the affected 6.16 node/engine regime, verify the recorded SDMA and debug-agent conditions against a healthy loading control.",
+    "parameters": {
+      "qualified_settings": [
+        "`HSA_ENABLE_SDMA=0` and ROCm debug agent off on amdgpu 6.16 nodes."
+      ],
+      "qualified_experience_ids": [
+        "runtime-sdma-off-for-affected-driver-context-enablers-12"
+      ]
+    },
+    "mechanism": "The affected amdgpu 6.16 runtime combination required the tested startup workaround. Successful bring-up scope is driver-specific.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-12",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "runtime-sdma-off-for-affected-driver-context-enablers-12",
+      "score": 2,
+      "description": "The affected driver workaround resolved the reproduced weight-loading and debug-agent failure. Scope: actual qualified runtime startup.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-12",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "node-preflight"
+    }
+  ]
+}

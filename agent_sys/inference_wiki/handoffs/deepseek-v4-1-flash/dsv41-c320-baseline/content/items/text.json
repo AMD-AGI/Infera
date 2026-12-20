@@ -1,0 +1,96 @@
+{
+  "acceptance": {
+    "simulated": true,
+    "value": 3.51
+  },
+  "decode_step_ms": {
+    "all_median": 32.8,
+    "bin_1_20_ctx_per_req_k": 159.5,
+    "bin_1_20_median": 23.53,
+    "bin_21_40_ctx_per_req_k": 193.1,
+    "bin_21_40_median": 34.55,
+    "bin_41_64_median": 39.66,
+    "lines": 3867,
+    "method": "step = running * accept_len / gen_throughput * 1000 per D 'Decode batch' line (decode_steps_b20.py); median",
+    "window": "client log profiling start + 1200 s"
+  },
+  "headline": {
+    "duration_s": 1229.2,
+    "e2e_norm_intvty_p50": 83.39,
+    "intvty_p50": 102.09,
+    "itl_ms_p50": 9.8,
+    "itl_ms_p90": 10.61,
+    "out_tok_s_gpu": 1411.1,
+    "qps_mean": 11.616,
+    "requests_ok": 14254,
+    "requests_total": 14922,
+    "tok_s_gpu": 187917.9,
+    "tpot_ms_p50": 9.8,
+    "tpot_ms_p90": 10.61,
+    "ttft_s_p50": 1.076,
+    "ttft_s_p90": 1.886
+  },
+  "image_digest": "sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d",
+  "isl_osl": {
+    "isl_mean": 128668,
+    "isl_p50": 88762.5,
+    "isl_p90": 300100.5,
+    "osl_mean": 973.5,
+    "osl_p50": 415,
+    "osl_p90": 2198
+  },
+  "layout": "2P1D on one node: P0 TP2 attn-DP2 EP2 (GPU 0,1), P1 same (2,3), D TP4 attn-DP4 EP4 (4-7); DSPARK block 5; Mooncake RDMA + GEM; P HiCache ratio 1.5; sgl-router sticky + round_robin fallback, decode power_of_two",
+  "model": "DeepSeek-V4.1-Flash",
+  "replicate_delta_pct": {
+    "tok_s_gpu_delta_pct": -0.12,
+    "tpot_p50_delta_pct": 0.51
+  },
+  "replicate_scope": "cross-node",
+  "running_per_rank": {
+    "lines": 4010,
+    "max": 49.0,
+    "mean": 24.8,
+    "p10": 11.0,
+    "p50": 29.0,
+    "p90": 36.0
+  },
+  "runs": [
+    {
+      "d_step_ms_21_40_median": 34.55,
+      "date_utc": "2026-12-02",
+      "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201",
+      "role": "headline baseline (SGLang 1.0 nightly native)",
+      "tok_s_gpu": 187917.9,
+      "tpot_ms_p50": 9.8,
+      "tpot_ms_p90": 10.61
+    },
+    {
+      "d_step_ms_21_40_median": 34.63,
+      "date_utc": "2026-12-02",
+      "image": "lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201",
+      "role": "replicate of v226nq on another node: same engine and router commands, profiling launcher (profiler armed, not triggered in the scored window per the mission log)",
+      "tok_s_gpu": 187697.8,
+      "tpot_ms_p50": 9.85,
+      "tpot_ms_p90": 10.61
+    },
+    {
+      "d_step_ms_21_40_median": 34.06,
+      "date_utc": "2026-12-05",
+      "image": "lmsysorg/sglang:v0.5.23-rocm10-mi35x@sha256:cff45eca86da10fbe140f85df196ef241e932bbae8036afa45942e633c3ed6c5",
+      "role": "native baseline on the AKLR-supported SGLang 0.5.23 image (used for the later AKLR / Forge-overlay A/Bs)",
+      "tok_s_gpu": 189254.0,
+      "tpot_ms_p50": 9.94,
+      "tpot_ms_p90": 11.13
+    }
+  ],
+  "source": {
+    "artifact": "dsv41-sglang-pd-c320-baseline/items/result/summary.json",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "71d0731e9fcbd136d47721335ba75311532bee849969303c78c7212b6857d68d"
+  },
+  "workload": {
+    "concurrency": 320,
+    "name": "AgentX"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "node_id": "acceptance-measurement",
+  "title": "Real vs simulated acceptance; measuring acceptance",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/acceptance-measurement/items/result/summary.json",
+    "prior_projection_sha256": "a6db87ec2f784c8f29167f2aec3c85acb413bcdd20f8a27d12cd60f67c3893c7",
+    "original_node_id": "acceptance-measurement",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/acceptance-measurement/items/result/summary.json",
+    "source_sha256": "82abb6b1b57de7e59a0a40c0dd0e6322cfc6de8cf6b91f922d5c337904067dcc"
+  },
+  "runs": [
+    {
+      "label": "realacc C40 (AgentX C40, P4D4, real acceptance, K5)",
+      "value": "spec_accept_length min 2.1500 / mean 2.5868 over 4/4 active ranks (2.1500/2.3305/3.0750/2.7917); rate 0.23/0.27/0.42/0.36",
+      "reference": "simulated 3.61",
+      "delta_pct": -28.3,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "PASS on the user's bar (min length >= 2.0). Decode-log median over rows with >= 8 running requests: 2.62 (n=27, re-read from the pack-up log for this handoff).",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "R03 / R07 (custom AR on, real acceptance)",
+      "value": "length 1.00/1.00/2.81/1.00 and 2.51/3.65/1.00/1.00; 0/16 coherent",
+      "reference": "R05 custom AR off: 2.89/3.05/2.87/2.86, 8/8 coherent",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "broken config read accept len 1.25 / accept rate 0.05 in the decode log; simulated acceptance hid it in every perf run with custom AR on",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "P8D8 probe by prompt class (real, same service, max_tokens 512, 8-way)",
+      "value": "memorized 4.456 / codeedit 3.569 / adversarial 3.263 / boilerplate 3.188 / freeform 2.506",
+      "reference": "freeform 2.506",
+      "delta_pct": 77.8,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "1.78x spread from the input alone; the earlier 4.69 probe used the memorized first-ten-primes prompt at max_tokens 2048 (~4.05 at 256)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "real AgentX C72 P8D8 (earlier session)",
+      "value": "mean 2.57 (2.05-3.26)",
+      "reference": "P4D4 C40 mean 2.5868 (config-diff source rounds it to ~2.57)",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "shape (TP8 vs TP4) did not move acceptance on the same workload",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "offline K5 agentx-like synthetic (40 req)",
+      "value": "2.806 greedy / 2.667 sampled",
+      "reference": "simulated 3.61",
+      "delta_pct": -22.3,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "sampled -26.1 %; step-wise conditional accept greedy 0.73 0.63 0.63 0.66 0.67",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "offline K3 agentx-like synthetic (40 req)",
+      "value": "2.605 greedy / 2.317 sampled",
+      "reference": "simulated 2.99",
+      "delta_pct": -12.9,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "sampled -22.5 %; step-wise greedy 0.76 0.68 0.65",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "offline K5 real coding prompts (16 req)",
+      "value": "3.920 greedy / 3.812 sampled",
+      "reference": "simulated 3.61",
+      "delta_pct": 8.6,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "sampled +5.6 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "offline K3 real coding prompts (16 req)",
+      "value": "3.242 greedy / 3.124 sampled",
+      "reference": "simulated 2.99",
+      "delta_pct": 8.4,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "sampled +4.5 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "offline K5, 12 short generic prompts (ledger entry)",
+      "value": "bf16 draft 3.547 / 3.550; MXFP4 draft 3.16-3.42",
+      "reference": "simulated 3.61",
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "greedy; MXFP4 draft saves memory (6.92 -> 5.07 GB) but accepts less",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "simulated runs: realized gauge",
+      "value": "same-node C40 3.725/3.575/3.450/3.625 (mean 3.59) and 3.575/3.500/3.525/3.650; ofs0 3.551/3.539/3.675/3.55; ppda1 3.47/3.43/3.53/3.70; ppda2 3.58/3.68/3.60/3.66",
+      "reference": "forced 3.61",
+      "delta_pct": null,
+      "date": "2026-09-22..2026-10-23",
+      "status": "info",
+      "note": "rate 0.49-0.545; the gauge echoes the forced value and carries no correctness information",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "PD wiring: prefill without vs with MTP args (teammate, second-hand)",
+      "value": "GSM8K decode-log median 3.86 (mean 4.18) without -> 4.55 (mean 4.82; 4.40 on rows with >= 8 running) PP4 + TP8 DPA decode no HiCache, 4.54 with HiCache, 4.60 TP4/DPA prefill, 4.62 DCP4 decode, 4.50 DCP4 + HiCache",
+      "reference": "3.86 without prefill MTP args",
+      "delta_pct": 17.9,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "without prefill MTP args the draft layer read uninitialized KV / index-K on decode; long-context retrieval check read 1.6-2.1",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "realacc C40 vs simulated full C40 (TTFT)",
+      "value": "TTFT p50 8.73 s / p90 56.20 / p95 101.84; ITL mean 16.4 ms; 12,157 tok/s/chip",
+      "reference": "simulated full C40: TTFT p50 3.97 s / p90 14.11 / p95 24.66; ITL 12.8 ms; 20,711 tok/s/chip",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "NOT attributable: acceptance mode, custom AR, HiCache, max-running, warm-up and duration all differ; realacc also produced only 59 % of the requested output tokens (41 % deficit, cause undetermined)",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "real EAGLE accept length (tokens per verify step) on AgentX-like synthetic prompts, greedy"
+}

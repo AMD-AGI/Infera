@@ -1,0 +1,33 @@
+{
+  "node_id": "kf-campaign-fused-indexer",
+  "title": "GLM-5.2 fused indexer validated operator benchmark",
+  "status": "kept",
+  "publication_scope": "Integrated iter4 serving-image operator benchmark, all eight cases exact.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
+    "prior_projection_sha256": "c227de11f204cd947cc00d6329bd39aa7e70157c7a32e2e1584f97476350f99a",
+    "original_node_id": "kf-campaign-fused-indexer",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "KF iter4 vs pristine, serving image, P-weighted",
+      "value": 0.076192,
+      "reference": 0.103551,
+      "delta_pct": -26.4,
+      "date": "2026-10-24",
+      "status": "kept",
+      "note": "1.359x; T12/T24/T36/T48 1.17/1.23/1.47/1.47x; all 8 cases exact",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "AgentX score tok/s/chip (PD 4+4 C104, K3)",
+  "operator": {
+    "production_entry": "Gfx950FusedIndexer.run (sglang gfx950 fused decode indexer, 4 HIP kernels: dual_gemv_bf16, qk_rope_hadamard_quant_and_cache, logits_hist, topk_transform)",
+    "served_when": "DECODE / TARGET_VERIFY indexer calls with 1 <= rows <= 48 on gfx950 (Indexer.forward_cuda returns before _get_topk_paged)",
+    "calls_per_decode_iteration": 21,
+    "task_cases": "rows = 6 x bs, bs 2/4/6/8 (P 24/31/29/16 %), contexts lognormal median 180k sigma 0.9 clipped [4096, 600k], 34,787-page index-K pool, synthetic in-driver",
+    "gate": "exact: identical top-2048 slot set per row + identical K-write bytes (SNR 100), threshold 60"
+  }
+}

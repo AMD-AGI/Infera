@@ -1,0 +1,105 @@
+{
+  "id": "muse-hicache-contiguous-transfer",
+  "scope": "MI355X one-GPU production HiCache transfer_hicache_all_layer_staged_lf_pf call, Muse contiguous page allocations.",
+  "correctness": "The source matched destination data for incumbent and grouped-copy path.",
+  "results": "16-layer pool contiguous backup changed from 810 to 14 copies, and 10.35→0.74 ms. The 46-layer pool measured 11.68→1.66 ms.",
+  "measurements": [
+    {
+      "shape": "16 layers contiguous",
+      "metric": "ms per 405-page backup",
+      "control": 10.352,
+      "candidate": 0.742,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "16 layers churn_mixed",
+      "metric": "ms per 405-page backup",
+      "control": 10.359,
+      "candidate": 0.744,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "16 layers churn_small",
+      "metric": "ms per 405-page backup",
+      "control": 10.343,
+      "candidate": 0.745,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "46 layers contiguous",
+      "metric": "ms per 405-page backup",
+      "control": 11.678,
+      "candidate": 1.659,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "46 layers churn_mixed",
+      "metric": "ms per 405-page backup",
+      "control": 11.677,
+      "candidate": 1.66,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "46 layers churn_small",
+      "metric": "ms per 405-page backup",
+      "control": 11.673,
+      "candidate": 1.654,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "16 layers geo2",
+      "metric": "ms per 405-page backup",
+      "control": 10.351,
+      "candidate": 5.368,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "16 layers geo4",
+      "metric": "ms per 405-page backup",
+      "control": 10.367,
+      "candidate": 3.236,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "16 layers geo16",
+      "metric": "ms per 405-page backup",
+      "control": 10.351,
+      "candidate": 1.444,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "46 layers geo2",
+      "metric": "ms per 405-page backup",
+      "control": 12.052,
+      "candidate": 6.605,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "46 layers geo4",
+      "metric": "ms per 405-page backup",
+      "control": 12.031,
+      "candidate": 4.296,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    },
+    {
+      "shape": "46 layers geo16",
+      "metric": "ms per 405-page backup",
+      "control": 12.008,
+      "candidate": 2.394,
+      "direction": "lower",
+      "correctness": "same host K/V hashes, copied rows equal reference"
+    }
+  ],
+  "limitations": "Requires contiguous host allocation runs. Scoped data-transfer benchmark, not a serving throughput measurement."
+}

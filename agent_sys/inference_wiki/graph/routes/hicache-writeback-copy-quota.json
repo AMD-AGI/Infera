@@ -1,0 +1,94 @@
+{
+  "id": "hicache-writeback-copy-quota",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Write-back copy kernels use a small block quota and extend prefill eviction fences.",
+    "signals": [
+      "~500K-tok evictions"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Increase write-back copy-kernel block quota after verifying runtime support and output identity.",
+    "action": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
+    "parameters": {
+      "controlled_change": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
+      "qualified_experience_ids": [
+        "pr23-CA43"
+      ],
+      "qualified_settings": [
+        "block_quota=16",
+        "6.5 GB byte-identical copy",
+        "Equivalent main-image unit check"
+      ]
+    },
+    "mechanism": "A wider copy launch can increase transfer bandwidth, shortening the exposed eviction fence.",
+    "verification": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs.",
+    "pitfalls": [
+      "Additional CUs may contend with compute.",
+      "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "~500K-tok evictions"
+      ],
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "~500K-tok evictions"
+      ],
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA43",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA43",
+      "score": 2,
+      "description": "The tested copy-quota patch improved byte-identical host copy of 6.5 GB from 278 to 125 ms. The equivalent main-image unit check measured 126.6 ms. Scope: exact operator copy performance.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA43",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "node_id": "kv-transfer",
+  "title": "KV transfer (Mooncake over RDMA / HIP IPC)",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kv-transfer/items/result/summary.json",
+    "prior_projection_sha256": "3b7dbc13c171a5fb0bdca24bae0c304cc1c6b4c80177d95ac4765d547c0c67b9",
+    "original_node_id": "kv-transfer",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "dcp-fanout-rails-kv-transfer-16",
+      "relationship": "dcp-fanout-rails",
+      "source_locator": "line:258 (kv-transfer-16)"
+    },
+    {
+      "id": "mooncake-mr-chunk-limit-kv-transfer-05",
+      "relationship": "mooncake-mr-chunk-limit",
+      "source_locator": "line:247 (kv-transfer-05)"
+    }
+  ],
+  "source_metric": "RDMA load at the 41.7k stack (sender tx sum, 1 s NIC counters)"
+}

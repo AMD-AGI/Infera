@@ -1,0 +1,143 @@
+{
+  "id": "mooncake-destination-affinity",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "Incorrect GPU/NIC association, cross-rank destination selection or transport registration configuration impairs transfer.",
+    "signals": [
+      "KV retries, timeouts or rail mismatch",
+      "Destination-specific transfer failure",
+      "D waiting for KV rises",
+      "Multi-rail cross-NUMA receiver DMA shows packet loss and ACK timeouts while a single cross-NUMA rail is clean.",
+      "Inspect cross-NUMA receive DMA and multi-rail receive fan-in separately; destination affinity alone left residual drops.",
+      "Contradicting kit comments; InferenceX config."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use destination-local and pinned HCA routing",
+    "action": "Check the documented Mooncake destination affinity patches and flags against the effective source revision.",
+    "parameters": {
+      "qualified_settings": [
+        "Cross-rank fix: Mooncake dest-local rail + dest-pinned HCA patches, `MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1 MC_IB_TIMEOUT=18` (Infera PR #187, Mooncake PRs #4540/#4541)."
+      ],
+      "qualified_experience_ids": [
+        "mooncake-destination-affinity-kv-transfer-02",
+        "pr21-O18"
+      ]
+    },
+    "mechanism": "Destination-specific transfers need a compatible peer rail and HCA; the historical fix addressed cross-rank failures.",
+    "verification": "Verify all implicated ranks, effective rail mapping and transport success before comparing served load. Keep transport errors separate from throughput.\nAdditional reviewed comparison: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend.",
+    "pitfalls": [
+      "~20 residual ACK timeouts per 1200 s",
+      "A destination socket rule alone can expose fan-in loss.",
+      "Pinned rail behavior varies with driver and topology.",
+      "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Device-to-rail mapping",
+        "NIC and GID counters",
+        "Matching sender/receiver test arms",
+        "Multi-rail cross-NUMA receiver DMA shows packet loss and ACK timeouts while a single cross-NUMA rail is clean.",
+        "Inspect cross-NUMA receive DMA and multi-rail receive fan-in separately; destination affinity alone left residual drops.",
+        "Contradicting kit comments; InferenceX config."
+      ],
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work.\nAdditional reviewed discriminator: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Request transfer boundaries and error rate",
+        "Multi-rail cross-NUMA receiver DMA shows packet loss and ACK timeouts while a single cross-NUMA rail is clean.",
+        "Inspect cross-NUMA receive DMA and multi-rail receive fan-in separately; destination affinity alone left residual drops.",
+        "Contradicting kit comments; InferenceX config."
+      ],
+      "discriminate": "Confirm the change fixes actual request transfer.\nAdditional reviewed discriminator: Isolate rails and pairs, check per-port errors and throughput, verify actual route selection in the transfer backend."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O18",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-destination-affinity-kv-transfer-02",
+      "score": 1,
+      "description": "The complete destination-local and pinned-HCA fix reduced transfer failures to zero; the source also recorded successful byte-verified rail operation. Scope: the validated cross-rank KV transfer repair.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Affinity-off shapes; receive-NIC drops under PCIe write back-pressure. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "cross-rank-fix"
+    },
+    {
+      "id": "pr21-O18",
+      "score": 1,
+      "description": "Destination-affinity restored eight of eight rails at 22.9–26.1 GB/s in the validated historical transfer comparison. Scope: the specific rail placement repair.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Rating scoped to the independent observation named here; complete reviewed row retained in source coverage. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O18",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "id": "muse-swa-verify-equal-split",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use persistent equal-split SWA VERIFY kernel",
+    "action": "Enable both-KV-head equal-split kernel on validated large-batch SWA path.",
+    "parameters": {
+      "qualified_settings": [
+        "Source KF2 SWA VERIFY switch and host gate."
+      ],
+      "qualified_experience_ids": [
+        "muse-swa-verify-equal-split-qualified-original"
+      ]
+    },
+    "mechanism": "Even window tile distribution reduces partial imbalance and redundant accesses.",
+    "verification": "Measure at supported batches and verify exact mask/reference SNR, finite output and repeat determinism.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Representative trace assigns exposed device time to the op",
+        "The profile carries relevant shape and dispatch",
+        "Matched step remains compute-bound"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual kernel dispatch and representative input shape",
+        "Reference operator output"
+      ],
+      "discriminate": "Match measured operator inputs and reference accuracy before timing."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:swa-verify",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-swa-verify-equal-split/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-swa-verify-equal-split-qualified-original",
+      "score": 2,
+      "handoff": "muse-swa-verify-equal-split",
+      "description": "At bs112, measured including reduce 67.2→45.3 µs; all 36 source numerical cases passed SNR gate, repeat determinism ×30. Retain the incumbent for the smaller-batch path.",
+      "context": "Muse SWA VERIFY 16Q/2KV, graph replay, SGLang 1020, bs≥64 measured. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-swa-verify-equal-split/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:swa-verify",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

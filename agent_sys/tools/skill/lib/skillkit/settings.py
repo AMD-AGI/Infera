@@ -9,6 +9,8 @@ when the entry skills engage.
               description that says so (`render_explicit`), so Claude does not
               even load them for a generic request.
 `ask_remote`: offer to configure the knowledge repo when it is missing.
+Private Knowledge access is independently controlled by the project/session
+environment (see `private_knowledge_policy`).
 
 Standard library only: `hooks/prompt_hint.py` imports this module directly.
 """
@@ -26,13 +28,15 @@ ALIASES = {"on": "auto", "enable": "auto"} | dict.fromkeys(
     ("off", "disable", "disabled"), "explicit"
 )
 DEFAULTS = {"trigger": "auto", "ask_remote": True}
+PRIVATE_KNOWLEDGE_ENV = "INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE"
+PROJECT_SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
 #: The entry skills, one copy per mode; the others are the same in both modes.
 GATED = ("infera-agent-sys", "agent-sys-prior-work")
 
 #: Naming agent_sys: agent_sys, agent-sys, agentsys, "agent sys", infera-agent(-sys), the
 #: slash command, also as the head of a module or skill name (`agent_sys.closure`,
 #: `agent-sys-task-runner`). Not a path component (`.../agent_sys/x.py` is not a
-#: request), nor the tail of a dotted or dashed identifier (`dev.yihou.agentsys.skills`,
+#: request), nor the tail of a dotted or dashed identifier (`dev.example.agentsys.skills`,
 #: `my-agentsys-x`).
 EXPLICIT = re.compile(
     r"(?<![/.\-A-Za-z0-9_])(?:agent[\s_-]?sys|infera[\s_-]?agent(?:[\s_-]?sys)?)"
@@ -91,6 +95,71 @@ PRIOR_WORK_ZH = "有没有人做过 有人做过 之前的结果 以前的结果
 def config_dir() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "infera-agent-sys"
+
+
+def _project_settings() -> tuple[Path, ...]:
+    """Use the session project if supplied, otherwise the nearest project.
+
+    Stop at a Git root or the home directory; the latter's Claude settings
+    are user-wide settings, not a project policy.
+    """
+    home = Path.home().resolve()
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if project:
+        root = Path(project).resolve(strict=True)
+        if not root.is_dir():
+            raise ValueError("CLAUDE_PROJECT_DIR is not a directory")
+        return tuple(root / name for name in PROJECT_SETTINGS) if root != home else ()
+    cwd = Path.cwd().resolve()
+    for root in (cwd, *cwd.parents):
+        if root == home:
+            break
+        paths = tuple(root / name for name in PROJECT_SETTINGS)
+        for path in paths:
+            try:
+                path.lstat()
+            except FileNotFoundError:
+                continue
+            return paths
+        if (root / ".git").exists():
+            return paths
+    return ()
+
+
+def private_knowledge_policy() -> tuple[str, str]:
+    """Return (enabled/disabled, diagnostic), with a project/session veto.
+
+    Claude Code applies its effective env to child processes, including a
+    session started with --settings. Direct ASTK invocations also read the
+    project settings, so an enabled env cannot undo a project opt-out.
+    Missing settings default to enabled; invalid settings disable access.
+    """
+    value = os.environ.get(PRIVATE_KNOWLEDGE_ENV)
+    if value is not None and value != "enabled":
+        reason = "disabled" if value == "disabled" else "invalid policy value"
+        return "disabled", f"{PRIVATE_KNOWLEDGE_ENV} in the environment: {reason}"
+    try:
+        paths = _project_settings()
+    except (OSError, RuntimeError, ValueError):
+        return "disabled", "could not determine the project settings location"
+    for path in paths:
+        try:
+            data = json.loads(path.read_text())
+        except FileNotFoundError:
+            if path.is_symlink():
+                return "disabled", f"unreadable project settings: {path}"
+            continue
+        except (OSError, ValueError):
+            return "disabled", f"unreadable or malformed project settings: {path}"
+        if not isinstance(data, dict) or not isinstance(data.get("env", {}), dict):
+            return "disabled", f"invalid project settings: {path}"
+        env = data.get("env", {})
+        if PRIVATE_KNOWLEDGE_ENV in env and env[PRIVATE_KNOWLEDGE_ENV] != "enabled":
+            reason = (
+                "disabled" if env[PRIVATE_KNOWLEDGE_ENV] == "disabled" else "invalid policy value"
+            )
+            return "disabled", f"{PRIVATE_KNOWLEDGE_ENV} in {path}: {reason}"
+    return "enabled", ""
 
 
 def path() -> Path:

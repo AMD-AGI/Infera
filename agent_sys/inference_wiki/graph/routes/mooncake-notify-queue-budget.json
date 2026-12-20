@@ -1,0 +1,89 @@
+{
+  "id": "mooncake-notify-queue-budget",
+  "cause": {
+    "id": "rdma-queue-resource-exhaustion",
+    "title": "Transport notification QPs exhaust per-device NIC resources at scale",
+    "description": "Transport notification QPs exhaust per-device NIC resources at scale.",
+    "signals": [
+      "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
+    "action": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
+    "parameters": {
+      "controlled_change": "Apply the verified notification-QP workaround or supported notification transport control at the measured scale.",
+      "qualified_experience_ids": [
+        "pr23-KV49"
+      ]
+    },
+    "mechanism": "Reducing excess notification queue resources can avoid memory/resource errors during multi-rank initialization.",
+    "verification": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment.",
+    "pitfalls": [
+      "Notification transport settings can be version-specific; do not suppress required transport completion events.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+      ],
+      "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+      ],
+      "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV49",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV49",
+      "score": 2,
+      "description": "Disabling the unsupported RDMA notify path completed P8D8 smoke and 2,302 warm-up requests without errors; the source also recorded zero errors in the SGLang comparisons. Scope: validated registration/transfer resource workaround.",
+      "context": "GLM-5.2, VLLM / SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV49",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

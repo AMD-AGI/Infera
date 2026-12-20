@@ -1,0 +1,65 @@
+{
+  "node_id": "storage-host-limits",
+  "title": "Disks, quotas and login-host limits",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/storage-host-limits/items/result/summary.json",
+    "prior_projection_sha256": "e9428d3b938cd269b34286b0542938c4f4b372c7bb20d02c82e6a38545fb6137",
+    "original_node_id": "storage-host-limits",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "sync_back-cgroup-stall",
+      "value": "~50 min D state, twice",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "ssh tar | base64 into a bash variable; wchan mem_cgroup_handle_over_high; streaming copy fix",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate-home-edquot",
+      "value": "orchestration exited; node-local client finished",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "second-hand; 10-15 07:57 EDQUOT (an earlier fill in 10-13..10-14 led to deleting 9 x ~3.5 GB server_metrics copies); wait_home_space >= 20/5 GB, tee --output-error=warn, retried copy-back",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode-node-disk-full",
+      "value": "node unreachable ~4 days (10-15..10-19)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "fixed",
+      "note": "guard: docker root on nvme, / and nvme < 92 % pre-launch; 600 s watcher stops round at 95 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr21-C80",
+      "value": 42983,
+      "reference": "jsonl scorer reproduces llr14 43,043 and llr19 42,659 exactly",
+      "delta_pct": null,
+      "date": "2026-10-25",
+      "status": "fixed",
+      "note": "agentx_conc80.json not written (quota); score recomputed from profile_export.jsonl",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "nfs-audit",
+      "value": "938.9 GB -> 189 GB after user-approved cleanup",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "~3.2 GB per run, 46 x 6.22 GB dataset mmap copies, raw metrics gzip -1 22x",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

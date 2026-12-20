@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Gap analysis vs a stronger reference: reproduce it verbatim, align measurement, decompose by stage.
+# Shows what ran on GLM-5.2 (4+4 PP4 prefill + DPA4 decode, AgentX C80):
+#   (1) rebuild the reference image from its Dockerfile and check identical image IDs on both nodes,
+#   (2) run the reference kit unchanged except site values (llr1),
+#   (3) one-row summary per run (score, qps, ISL, TTFT, TPOT, transfer stages),
+#   (4) stage-by-stage decomposition per role and DP rank, per-rank request counts,
+#   (5) prealloc-queue attribution from 5 s /metrics samples,
+#   (6) config diff (server_args, docker env, router flags) once the differing stage is known.
+# For a new model: change the site values, model dir and kit; keep the alignment checklist and the analysis steps.
+# Placeholders: ${IMAGE} ${MODEL_DIR} ${KIT_DIR} ${WORK} ${RUN_DIR} ${PREFILL_NODE} ${DECODE_NODE}. Not runnable as-is.
+set -euo pipefail
+
+REF_COMMIT="${REF_COMMIT:-fdbafb60}"          # commit of the reference image's Dockerfile (Infera)
+RUN_ID="${RUN_ID:-repro1}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/${RUN_ID}}"
+CODE="${CODE:-$(dirname "$0")/code}"
+
+# --- 1. Rebuild the reference image (same Dockerfile, default ARGs) and ship it ---------------------------------
+build_reference_image() {
+  local ctx="${WORK}/ctx-${REF_COMMIT}"
+  mkdir -p "$ctx"
+  git -C "${WORK}/infera" archive --format=tar "${REF_COMMIT}" | tar -x -C "$ctx"
+  (cd "$ctx" && DOCKER_BUILDKIT=1 docker build --network host -f deploy/docker/Dockerfile.sglang -t "${IMAGE}" .)
+  local id_p id_d
+  id_p=$(docker image inspect "${IMAGE}" --format '{{.Id}}')
+  id_d=$(ssh -o BatchMode=yes "${DECODE_NODE}" "docker image inspect ${IMAGE} --format '{{.Id}}'" 2>/dev/null || true)
+  if [[ "$id_d" != "$id_p" ]]; then
+    docker save "${IMAGE}" | ssh -o BatchMode=yes "${DECODE_NODE}" docker load
+    id_d=$(ssh -o BatchMode=yes "${DECODE_NODE}" "docker image inspect ${IMAGE} --format '{{.Id}}'")
+  fi
+  echo "prefill ${id_p} decode ${id_d}"; [[ "$id_p" == "$id_d" ]] && echo SAME_ID
+}
+
+# --- 2. Site env for the reference kit: only site values change; measurement knobs equal the reference's -------
+write_site_env() {
+  cat > "${WORK}/${RUN_ID}.site.env" <<EOF
+export PREFILL_NODE_IP=${PREFILL_NODE} DECODE_NODE_IP=${DECODE_NODE} DECODE_SSH=${DECODE_NODE}
+export MODEL=${MODEL_DIR} IMAGE=${IMAGE} WORK_DIR=${WORK}
+export RDMA_DEVICES=ionic_0,ionic_1,ionic_2,ionic_3,ionic_4,ionic_5,ionic_6,ionic_7 MC_GID_INDEX=1 MOONCAKE_DISABLE_HIP_DMABUF=0
+export PREFILL_WORKERS=1 PREFILL0_GPUS=4,5,6,7 DECODE_GPUS=4,5,6,7 PP4_CHUNK=8192
+export SIM_ACCEPT_LEN=3.61 PREFILL_EXTRA_ARGS= DECODE_EXTRA_ARGS= ROUTER_EXTRA_ARGS=
+# measurement alignment: same window, warm-up, concurrency as the reference
+export CONC=80 DURATION=3600 WARMUP_PER_LANE=10
+EOF
+}
+
+run_reference_kit() {
+  # shellcheck disable=SC1090
+  source "${WORK}/${RUN_ID}.site.env"
+  bash "${KIT_DIR}/engine/up.sh"
+  bash "${KIT_DIR}/engine/agentx/agentx.sh"
+  # keep logs of every container before stopping it (router startup Config line is evidence of what ran)
+  mkdir -p "${RUN_DIR}/logs"
+  for c in $(docker ps -a --format '{{.Names}}' | grep '^gapref-'); do
+    docker logs "$c" > "${RUN_DIR}/logs/$c.log" 2>&1; docker stop -t 30 "$c" > /dev/null
+  done
+}
+
+# --- 3. One summary row per run (client JSON) -------------------------------------------------------------------
+summary_row() {
+  local rd="$1"
+  python3 -I - "$rd" <<'PY'
+import glob, json, sys
+d = json.load(open(glob.glob(f"{sys.argv[1]}/agentx/agentx_conc*.json")[0]))
+r = d["request_metrics"]; lat = r["latency"]
+print("score", round(r["throughput"]["per_gpu"]["total_tput_tps"]), "qps", round(r["qps"]["mean"], 3),
+      "isl", round(r["tokens"]["input"]["mean"]), "ttft_p50", round(lat["ttft"]["p50"], 2),
+      "ttft_p90", round(lat["ttft"]["p90"], 2), "tpot_ms", round(lat["tpot"]["mean"] * 1e3, 1),
+      "errors", d["request_accounting"]["records_error_dropped"])
+PY
+}
+
+# --- 4. Stage decomposition: decode and prefill /metrics snapshots at run end, both sides ------------------------
+snapshot_metrics() {
+  curl -s "http://${DECODE_NODE}:${DECODE_PORT:-30000}/metrics" > "${RUN_DIR}/decode.prom"
+  curl -s "http://${PREFILL_NODE}:${PREFILL_PORT:-30000}/metrics" > "${RUN_DIR}/prefill.prom"
+}
+stage_compare() {
+  local ours="$1" ref="$2"
+  python3 -I "${CODE}/stage_diff.py" "${ours}/decode.prom" "${ref}/decode.prom" decode
+  python3 -I "${CODE}/stage_diff.py" "${ours}/prefill.prom" "${ref}/prefill.prom" prefill
+  # What to read: decode_bootstrap / decode_transferred means per dp_rank, per-rank request counts (n=),
+  # prefill queue / forward / transfer stage, ITL. Equal counts on every DP rank => count-based DP pick.
+}
+
+# --- 5. Prealloc attribution: sample decode /metrics every 5 s during the scoring window ------------------------
+sample_decode_metrics() {
+  local out="${RUN_DIR}/decode_samples.tsv" t_end=$(( $(date +%s) + ${DURATION:-3600} ))
+  while (( $(date +%s) < t_end )); do
+    local now; now=$(date +%s)
+    curl -s "http://${DECODE_NODE}:${DECODE_PORT:-30000}/metrics" \
+      | grep -E '^sglang:(num_running_reqs|num_decode_prealloc_queue_reqs|num_decode_transfer_queue_reqs|token_usage)\{' \
+      | sed -E 's/^sglang:([a-z_]+)\{.*dp_rank="([0-9]+)".*\} ([0-9.eE+-]+)$/\1 \2 \3/' \
+      | awk -v t="$now" '{print t "\tdecode\t" $2 "\t" $1 "\t" $3}' >> "$out"
+    sleep 5
+  done
+}
+prealloc_attrib() {
+  python3 -I "${CODE}/prealloc_attrib.py" "${RUN_DIR}/decode_samples.tsv" "$1" "$2" "${RUNNING_CAP_PER_RANK:-24}"
+}
+
+# --- 6. Config diff, only after the differing stage is located ---------------------------------------------------
+config_diff() {
+  local ours="$1" ref="$2"
+  python3 -I "${CODE}/argdiff.py" "${ours}/logs/decode.log" "${ref}/logs/decode.log" ours ref
+  python3 -I "${CODE}/argdiff.py" "${ours}/logs/prefill.log" "${ref}/logs/prefill.log" ours ref
+  # router: startup Config line (line 2 of the router log) shows the effective policy switches
+  head -3 "${ours}/logs/router.log"; head -3 "${ref}/logs/router.log"
+  # docker env of each engine (envs are not in server_args)
+  diff <(sort "${ours}/runtime.env") <(sort "${ref}/runtime.env") || true
+}
+
+case "${1:-help}" in
+  build) build_reference_image ;;
+  site) write_site_env ;;
+  run) run_reference_kit ;;
+  summary) summary_row "${2:?run dir}" ;;
+  snapshot) snapshot_metrics ;;
+  stages) stage_compare "${2:?ours run dir}" "${3:?reference run dir}" ;;
+  sample) sample_decode_metrics ;;
+  attrib) prealloc_attrib "${2:?t0 epoch}" "${3:?t1 epoch}" ;;
+  diff) config_diff "${2:?ours run dir}" "${3:?reference run dir}" ;;
+  *) echo "usage: $0 build|site|run|summary <rd>|snapshot|stages <ours> <ref>|sample|attrib <t0> <t1>|diff <ours> <ref>" ;;
+esac

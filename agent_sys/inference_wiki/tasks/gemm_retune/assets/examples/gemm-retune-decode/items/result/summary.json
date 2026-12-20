@@ -1,0 +1,15 @@
+{
+  "node_id": "gemm-retune-decode",
+  "title": "Historical decode GEMM configuration harvesting and merge procedure",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "tasks/gemm_retune/assets/examples/gemm-retune-decode/items/result/summary.json",
+    "prior_projection_sha256": "38b6aa8d6a379333ec7fc2c8dd91f6fac545ed529ac96500c1aceae01bb1dcc2",
+    "original_node_id": "gemm-retune-decode",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_description": "Infera Knowledge handoff `gemm-retune-decode` from the original `gemm_retune` task package (draft, historical)."
+  },
+  "runs": [],
+  "source_metric": "AgentX tok/s/chip (total tok/s per GPU, 8 GPUs; simulated acceptance 2.99, EAGLE 3/1/4)"
+}

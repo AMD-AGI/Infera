@@ -1,0 +1,42 @@
+{
+  "node_id": "samenode-pid-collision",
+  "title": "Case: the same-node 'RCCL init race' was a PID-namespace collision (ROCr @hsa<pid> socket, CLR same-PID guard)",
+  "status": "kept",
+  "publication_scope": "Successful process namespace and launch correction.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/samenode-pid-collision/items/result/summary.json",
+    "prior_projection_sha256": "e20674c8a167a0295fb8e8e3ef3fcf4fc0688be4265cd7627f4e35586cb893c0",
+    "original_node_id": "samenode-pid-collision",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "R017 --pid host + default IPC (v0.5.19)",
+      "value": "1/1 pass, burst 64/64 16.2 s, 0 ns-PID collisions",
+      "reference": "0/4",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "valid where the cluster allows --pid host",
+      "role": "validated-repair"
+    },
+    {
+      "label": "teammate 2P1D kit: prefill 1 burns 30,000 PIDs",
+      "value": "fixed (their note)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "second-hand; their stated mechanism (RCCL shm names by PID) not verified",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "same-node-pid-isolation-context-enablers-08",
+      "relationship": "same-node-pid-isolation",
+      "source_locator": "line:449 (context-enablers-08)"
+    }
+  ]
+}

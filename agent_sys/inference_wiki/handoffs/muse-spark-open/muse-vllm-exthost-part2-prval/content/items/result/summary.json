@@ -1,0 +1,25 @@
+{
+  "id": "muse-vllm-exthost-part2-prval",
+  "scope": "vLLM ROCm nightly 0.34.0rc1.dev1163+geff4de9be, MI355X, C58, official 3600 s; two concurrent servers sharing 512 GiB each; isolated all-SWA builder metadata skip on the existing host-tier preview base.",
+  "correctness": "Corrected test commit 2b8492d: full attention tests 129 passed, new targeted tests 4 passed. Source checks assert the zero-chunk behavior for all-SWA groups and the existing computation for full or mixed groups. All four A/B runs passed benchmark validation.",
+  "results": "Half-swapped pairs: 26,019.7→26,911.9 (+3.43%) and 26,372.2→27,704.7 (+5.05%) tok/s/GPU, mean +4.25% (27,308.3 vs 26,195.95).",
+  "measurements": [
+    {
+      "shape": "C58, 512 GiB host per server, pair A, control GPU half A / candidate B",
+      "metric": "tok/s/GPU",
+      "control": 26019.7,
+      "candidate": 26911.9,
+      "direction": "higher",
+      "correctness": "prior source native validation true and independently validated exact all-SWA builder path"
+    },
+    {
+      "shape": "C58, 512 GiB host per server, pair B, control GPU half B / candidate A",
+      "metric": "tok/s/GPU",
+      "control": 26372.2,
+      "candidate": 27704.7,
+      "direction": "higher",
+      "correctness": "prior source native validation true and unit test exact behavior"
+    }
+  ],
+  "limitations": "Source has two official pairs only; raw host-site result files were referenced externally by the original log. Reproduce at the documented budget before transferring to another serving layout."
+}

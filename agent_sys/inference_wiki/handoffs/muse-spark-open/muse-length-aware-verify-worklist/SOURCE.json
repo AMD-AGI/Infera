@@ -1,0 +1,58 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/gqa_verify_splitkv_2kv.py",
+      "source_sha256": "6b8f50608212a773fec8138cddac43f491703ad3069fbdbb079e58facc736ea6",
+      "source_bytes": 33651,
+      "public_path": "content/items/code/source/gqa_verify_splitkv_2kv.py",
+      "public_sha256": "6b8f50608212a773fec8138cddac43f491703ad3069fbdbb079e58facc736ea6"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/base.diff",
+      "source_sha256": "41168c1f3095d700e02d0bcf66a3d3b2a485fc95cdecd50c2b8d207084685d0f",
+      "source_bytes": 23002,
+      "public_path": "content/items/code/source/base.diff",
+      "public_sha256": "41168c1f3095d700e02d0bcf66a3d3b2a485fc95cdecd50c2b8d207084685d0f"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/launch.json",
+      "source_sha256": "4a61c6b6bbe8158f2badce9909534f80e919d8b250351f999f34ad01426c1a19",
+      "source_bytes": 803,
+      "public_path": "content/items/code/source/launch.json",
+      "public_sha256": "65f410a5d02b6c8c93f6332852bf5e02ace28bdbbdaee575409eb14295d3163d"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/kernel_ab.csv",
+      "source_sha256": "dcd27a751ecfbd5852eb6a9569364bdd213320d68f41827ae007231a0f75a556",
+      "source_bytes": 3114,
+      "public_path": "content/items/result/selected-ab.csv",
+      "public_sha256": "b42077ce9935463d10c8250db6f9b924c9c5784dc3e2c3504a67fb08997b9e80",
+      "source_rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        18
+      ],
+      "transformation": "Selected rows retained; CSV line endings normalized to LF."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/VALIDATION.md",
+      "source_sha256": "628f42674f1b88f1170a6d5e613254c3e660843c7f2a051940683fc50eaac553",
+      "source_bytes": 6640,
+      "locator": "Graph-replay timing and numeric validation on 18 cases, including poisoned scratch.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ]
+}

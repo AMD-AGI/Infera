@@ -1,0 +1,62 @@
+{
+  "node_id": "kf-campaign-sparse-mla",
+  "title": "KF campaign: decode sparse MLA (Triton `triton_sparse_mla_fwd`, 64-head fp8, MTP verify rows)",
+  "status": "kept",
+  "publication_scope": "Operator reference and serving-image replay, production-like defined workset, SNR gate 25 dB.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
+    "prior_projection_sha256": "bc748628eb825ef01e15fb24ff06411ec45bb4049368e91a9d3b5fb717f9550e",
+    "original_node_id": "kf-campaign-sparse-mla",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
+    "source_sha256": "690312678eef08448e049996aa8f4879f26bfe109c94ec7195579147a24bb5bd"
+  },
+  "runs": [
+    {
+      "label": "kf-iter14",
+      "value": "3.165172x (0.1151 -> 0.0325 ms)",
+      "reference": "pristine, KF driver, cudagraph",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "kept",
+      "note": "SNR 31.75 dB, gate 25",
+      "role": "validated-operator"
+    },
+    {
+      "label": "diff2x2-iter14",
+      "value": "graph 3.13-3.59x / eager 1.07-1.42x",
+      "reference": "pristine",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "index data changes < 3 %",
+      "role": "validated-operator"
+    },
+    {
+      "label": "kbench-serving-image",
+      "value": "3.13-3.48x",
+      "reference": "production kernel, same image",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "SNR KF/fp32 31.8-32.2 dB",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "TPOT mean (DPA decode, KF bundle sparse+indexer+MoE)",
+  "operator": {
+    "production_function": "triton_sparse_mla_fwd (sglang kernels/ops/attention/dsa/triton_sparse_mla.py)",
+    "calls_per_iteration": "78 per TARGET_VERIFY + 1 per DRAFT_EXTEND",
+    "decode_iteration_share": "13.8 % (about 8.2 of 59.4 ms, workset model)",
+    "shapes": "q_nope fp8 [T,64,512], q_rope fp8 [T,64,64], KV fp8 [2226368,1,576], indices int32 [T,1,2048], T = 6 x bs, bs 8/10/12/14",
+    "scored_cases": [
+      "T60_bs10",
+      "T72_bs12"
+    ],
+    "unscored_cases": [
+      "T48_bs8",
+      "T84_bs14"
+    ]
+  }
+}

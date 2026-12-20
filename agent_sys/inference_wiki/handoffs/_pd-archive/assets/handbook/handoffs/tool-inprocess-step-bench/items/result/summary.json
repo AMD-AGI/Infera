@@ -1,0 +1,13 @@
+{
+  "node_id": "tool-inprocess-step-bench",
+  "title": "Tool 3: in-process whole-step decode bench (TpModelWorker + EAGLEWorkerV2, synthetic KV, simulated acceptance)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/tool-inprocess-step-bench/README.md",
+    "prior_projection_sha256": "f7f3ea8ed173cbd6fbd618a7e255773df5854588e3f680943f02940594ff843b",
+    "original_node_id": "tool-inprocess-step-bench",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": []
+}

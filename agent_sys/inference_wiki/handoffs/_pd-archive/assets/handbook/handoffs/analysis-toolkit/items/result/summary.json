@@ -1,0 +1,95 @@
+{
+  "node_id": "analysis-toolkit",
+  "title": "Per-run analysis toolkit (llsum, bneck, qseries, isl_series, jsonl_score, argdiff, extract_pd_stats)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/analysis-toolkit/items/result/summary.json",
+    "prior_projection_sha256": "108afb61e19bd5e21b65f2d1c8c746c97f82e46c50dd95459a5849ae84c9ea2c",
+    "original_node_id": "analysis-toolkit",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "jsonl_score validation",
+      "value": null,
+      "reference": "official scores llr14 43,043 / llr19 42,659",
+      "delta_pct": 0.0,
+      "date": "2026-10-25",
+      "status": "validated",
+      "note": "reproduced both exactly",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "jsonl_score on llr21 (result JSON lost to disk quota)",
+      "value": 42983,
+      "reference": "llr14 43,043",
+      "delta_pct": null,
+      "date": "2026-10-25",
+      "status": "used",
+      "note": "10,186 records, ISL 121,537, TTFT p50/p90 3.17/6.81 s; llr21 kept as base",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "NUL-line-dropped reprocessing (no re-scorer yet)",
+      "value": null,
+      "reference": "official scores",
+      "delta_pct": null,
+      "date": "2026-10-18",
+      "status": "info",
+      "note": "UNOFFICIAL 16,905 / 17,693 tok/s/GPU, not like-for-like",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "decode_stats_dcp validation (e2gA1)",
+      "value": 47.6,
+      "reference": "22k kit decode_stats parser",
+      "delta_pct": 0.0,
+      "date": "2026-10-22",
+      "status": "validated",
+      "note": "lines 7653, ms/step 47.6, run 3.81, gen/DP 293.4, imb 1.427, pf_batches 5024 exact",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "trace_step_breakdown validation",
+      "value": 23.57,
+      "reference": "GPU-annotation cross-check 23.58 ms/step",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "validated",
+      "note": "GLM/DSA kernel regexes untested at writing",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr24 C96 bneck/qseries/isl_series",
+      "value": 44432,
+      "reference": "C80/C88 of same config",
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "used",
+      "note": "decode prealloc>0 57-61 % of lines, KV usage 0.90-0.91, step p50 55.0-55.6 ms; within-run running 66.5 -> 36.1 while ISL mean ~99-117k (first 40 min) -> 166k (last bucket)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "argdiff ppda3 vs teammate llr7",
+      "value": null,
+      "reference": "teammate kit",
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "used",
+      "note": "extra_slots 48 vs 0, graph max bs 64 vs 256, max_running 96 vs 256, mem 0.95 vs 0.92, HiCache 260 vs 250",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "PD queue readout under DCP4 decode (C40 -> C52)",
+      "value": null,
+      "reference": "C40 run of the same config",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "used",
+      "note": "decode running flat ~18.5-19.4; decode transfer-in 4.9 -> 18.2; prefill in-flight 1.8 -> 3.6 per rank; transfer-bound pattern per the method, not confirmed by transfer timing",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

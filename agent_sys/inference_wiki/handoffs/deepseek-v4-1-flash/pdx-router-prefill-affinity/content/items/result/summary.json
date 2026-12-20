@@ -1,0 +1,67 @@
+{
+  "node_id": "router-prefill-affinity",
+  "title": "PD prefill router must keep per-conversation affinity: session-affinity policy or a bigger cache_aware tree (+63-68% AgentX)",
+  "parent": "routing",
+  "children": [],
+  "edges": [
+    "related:hicache-host-tier",
+    "related:p-bound-diagnosis"
+  ],
+  "transferability": "[engine:sglang-router][workload:long-multi-turn-agentic]",
+  "status": "kept",
+  "evidence": "first_hand",
+  "headline": {
+    "metric": "AgentX tok/s/GPU (InferenceX agentic replay, c768, FAST 1200 s)",
+    "reference": "r57: SGLang 11-11 image, old sgl-model-gateway --prefill-policy cache_aware (default --max-tree-size 67108864) = 202,045.1",
+    "value": "E1 consistent_hashing 329,793.7 / E1b cache_aware --max-tree-size 1073741824 339,481.3",
+    "delta_pct": 68.0,
+    "concurrency": "c768",
+    "shape": "DeepSeek-V4.1-Flash, 2P1D on 8x MI355X: 2 prefill engines TP2 (DPA2) + 1 decode engine TP4 DPA4, HiCache ratio 1.5, Mooncake RDMA"
+  },
+  "runs": [
+    {
+      "label": "r57 (reference)",
+      "value": 202045.1,
+      "router": "cache_aware, tree 2^26 chars",
+      "date": "2026-12-01",
+      "status": "reference",
+      "p_hit_steady": 0.914,
+      "host_share": 0.01,
+      "p_queue_per_p": "113/116",
+      "d_running_transfer_per_rank": "39/120",
+      "ttft_p50_p90_s": "1.54/3.23",
+      "itl_p50_ms": 10.7
+    },
+    {
+      "label": "E1",
+      "value": 329793.7,
+      "router": "consistent_hashing (X-SMG-Routing-Key)",
+      "date": "2026-12-02",
+      "status": "kept",
+      "delta_pct": 63.2,
+      "p_hit_steady": 0.953,
+      "host_share": 0.083,
+      "p_queue_per_p": "24/17",
+      "d_running_transfer_per_rank": "99.6/29.0",
+      "ttft_p50_p90_s": "1.60/2.87",
+      "itl_p50_ms": 17.6
+    },
+    {
+      "label": "E1b",
+      "value": 339481.3,
+      "router": "cache_aware + --max-tree-size 1073741824",
+      "date": "2026-12-02",
+      "status": "kept",
+      "delta_pct": 68.0,
+      "p_hit_steady": 0.954,
+      "host_share": 0.086,
+      "p_queue_per_p": "10.9/12.3",
+      "d_running_transfer_per_rank": "104.6/20.0",
+      "ttft_p50_p90_s": "1.60/2.46",
+      "itl_p50_ms": 18.0
+    }
+  ],
+  "invariants": "P uncached prefill compute ~133k tok/s (both P) in all four runs; engine flags identical across r57/E1/E1b; same client, same 768-lane sample",
+  "noise_band_pct": 0.8,
+  "publication_scope": "Source-kept affinity alternatives versus measured shared router reference, with recorded operating conditions and metrics."
+}

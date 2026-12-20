@@ -1,0 +1,99 @@
+{
+  "id": "muse-length-aware-verify-worklist",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Length-aware equal-split full attention",
+    "action": "Enable device-planned equal-split VERIFY worklist for the supported batch and KV shapes.",
+    "parameters": {
+      "qualified_settings": [
+        "V2 worklist r2 and source launch flags; supported full-attention shapes; select kernel per recorded evidence."
+      ],
+      "qualified_experience_ids": [
+        "muse-length-aware-verify-worklist-qualified-original"
+      ]
+    },
+    "mechanism": "Distribute variable sequence tiles across persistent programs to reduce load tails and repeated work.",
+    "verification": "Compare reference SNR and finite outputs on served skewed lengths; gate on supported shapes and check actual dispatch.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Representative trace assigns exposed device time to the op",
+        "The profile carries relevant shape and dispatch",
+        "Matched step remains compute-bound"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual kernel dispatch and representative input shape",
+        "Reference operator output"
+      ],
+      "discriminate": "Match measured operator inputs and reference accuracy before timing."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:full-attention",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-length-aware-verify-worklist/README.md",
+      "locator": "Results and source inventory",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-length-aware-verify-worklist-qualified-original",
+      "score": 2,
+      "handoff": "muse-length-aware-verify-worklist",
+      "description": "Mass-weighted measured operator time 1.033→0.717 ms at served C96 shapes; source SNR within 0.34 dB of incumbent and poisoned scratch passed. Operator scope.",
+      "context": "Muse TP8 SGLang 1020, single-GPU graph-replay full attention, batch sizes in the measured retained table. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-length-aware-verify-worklist/README.md",
+        "locator": "Results and source inventory",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:full-attention",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

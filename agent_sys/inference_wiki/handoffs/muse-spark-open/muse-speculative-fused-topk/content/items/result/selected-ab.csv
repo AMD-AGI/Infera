@@ -1,0 +1,14 @@
+bs,rows,T,top_k,top_p,max_top_k,logits,target_probs_bitwise,sampling_bitwise,accept_mean,prod_ms,cand_ms,cand_over_prod,switch_off_bitwise
+8,64,one,uniform64,,64,softcapped,True,True,0.12,0.214,0.1487,0.695,True
+30,240,one,uniform64,,64,softcapped,True,True,0.2,0.5559,0.2112,0.38,True
+112,896,one,uniform64,,64,softcapped,True,True,0.13,1.8703,0.5497,0.294,True
+128,1024,one,uniform64,,64,softcapped,True,True,0.16,2.151,0.6175,0.287,True
+112,896,rand,uniform64,,64,softcapped,True,True,0.17,1.8972,0.5689,0.3,True
+112,896,rand,mixed,,64,softcapped,True,True,0.37,1.8903,0.5882,0.311,True
+112,896,rand,uniform64,0.9,64,softcapped,True,True,0.29,1.9234,0.6254,0.325,True
+112,896,one,uniform20,,20,softcapped,True,True,0.38,1.8839,0.4813,0.256,True
+112,896,rand,uniform37,,37,softcapped,True,True,0.33,1.8717,0.5508,0.294,True
+112,896,one,uniform64,,64,peaky,True,True,0.38,1.8761,0.5623,0.3,True
+30,240,rand,mixed,0.8,64,peaky,True,True,1.53,0.617,0.2779,0.45,True
+112,896,one,uniform64,,64,peaky+boost,True,True,7.0,1.8843,0.5626,0.299,True
+112,896,rand,mixed,0.9,64,peaky+boost,True,True,7.0,1.9434,0.6401,0.329,True

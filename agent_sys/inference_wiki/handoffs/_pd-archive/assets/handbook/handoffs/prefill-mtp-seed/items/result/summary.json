@@ -1,0 +1,33 @@
+{
+  "node_id": "prefill-mtp-seed",
+  "title": "PD + MTP: the prefill must carry the decode's EAGLE flags (draft KV seed)",
+  "status": "kept",
+  "publication_scope": "Successful correction of stale MTP launch settings.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/prefill-mtp-seed/items/result/summary.json",
+    "prior_projection_sha256": "117e24ec5ec9b6f5a45dec4ea23a526e9f831cd81fbbbd0d729c1ada1d12dabb",
+    "original_node_id": "prefill-mtp-seed",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "a5-pmtp vs a4-spf (teammate, fresh decode, prefill MTP on vs off)",
+      "value": 34582,
+      "reference": "33,793",
+      "delta_pct": 2.3,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "second-hand; k_scatter 887-3,188 us -> 19-24 us per call; decode step @6 48.7 -> 36.5 ms",
+      "role": "qualified-source-measurement"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "prefill-mtp-kv-seed-mtp-07-cold",
+      "relationship": "prefill-mtp-kv-seed",
+      "source_locator": "line:355 (mtp-07)"
+    }
+  ],
+  "source_metric": "AgentX tok/s/GPU, first round on a fresh decode (teammate, second-hand)"
+}

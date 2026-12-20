@@ -1,0 +1,95 @@
+{
+  "id": "rdma-traffic-class-diagnostic",
+  "cause": {
+    "id": "rdma-traffic-class-throughput-limit",
+    "title": "Fabric traffic class restricts effective RDMA throughput",
+    "description": "Traffic-class treatment can limit measured per-rail throughput even when rail and endpoint placement remain fixed; the fabric/transport-specific serving effect needs verification.",
+    "signals": [
+      "Measure ib_write_bw per rail while holding the traffic class, NIC mapping and endpoint fixed; observed range shifted from 13–30 to 29–37 GB/s with class 104.",
+      "Repeat on actual Mooncake transport with matched traffic and inspect frame loss/throughput; e2e effect remains unverified."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Qualify RDMA traffic class 104 with per-rail microbenchmark",
+    "action": "Set and validate traffic class 104 on the applicable fabric for the measured ib_write_bw rail test.",
+    "parameters": {
+      "controlled_change": "Set and validate traffic class 104 on the applicable fabric for the measured ib_write_bw rail test.",
+      "qualified_experience_ids": [
+        "pr21-O18-traffic-class-microbench"
+      ],
+      "qualified_settings": [
+        "ib_write_bw traffic class 104",
+        "Measure each active rail; qualified fabric only"
+      ]
+    },
+    "mechanism": "The measured RDMA microbenchmark observed higher rail throughput under the tested traffic class.",
+    "verification": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path.",
+    "pitfalls": [
+      "The measured benefit is the per-rail benchmark scope. Check the fabric policy, actual route and application transport before applying the setting."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Measure ib_write_bw per rail while holding the traffic class, NIC mapping and endpoint fixed; observed range shifted from 13–30 to 29–37 GB/s with class 104.",
+        "Repeat on actual Mooncake transport with matched traffic and inspect frame loss/throughput; e2e effect remains unverified."
+      ],
+      "discriminate": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Measure ib_write_bw per rail while holding the traffic class, NIC mapping and endpoint fixed; observed range shifted from 13–30 to 29–37 GB/s with class 104.",
+        "Repeat on actual Mooncake transport with matched traffic and inspect frame loss/throughput; e2e effect remains unverified."
+      ],
+      "discriminate": "Separate raw RDMA benchmark effects from actual transport behavior in the full serving path."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kv-transfer",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:rdma",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O18",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O18-traffic-class-microbench",
+      "score": 1,
+      "description": "ib_write_bw measured 13–30 -> 29–37 GB/s with traffic class 104. No independent Mooncake verification, and NIC rail conditions matter. This microbenchmark is distinct from the destination-affinity serving observation.",
+      "context": "Reviewed historical source; match the stated test scope and deployment context. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O18",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

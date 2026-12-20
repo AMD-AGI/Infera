@@ -1,0 +1,96 @@
+{
+  "node_id": "sweep-isl-500k-fraction-c48",
+  "title": "500K-ISL fraction sweep at C=48 (TP8 / EP1 / DP-attention) with the in-process decode bench",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/sweep-isl-500k-fraction-c48/items/result/summary.json",
+    "prior_projection_sha256": "50bb6ddd40c06a1ffb96818b07d55bc143c79988a9849f7a6eb1857ef9657e81",
+    "original_node_id": "sweep-isl-500k-fraction-c48",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "0 % (order 2)",
+      "value": 10.4832,
+      "reference": 10.4832,
+      "delta_pct": 0.0,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "reserved 480,384 tok/rank",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "16.7 % (order 6)",
+      "value": 10.7262,
+      "reference": 10.4832,
+      "delta_pct": 2.32,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "reserved 3,060,096",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "33.3 % (order 4)",
+      "value": 10.8161,
+      "reference": 10.4832,
+      "delta_pct": 3.18,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "50 % (order 1)",
+      "value": 11.0756,
+      "reference": 10.4832,
+      "delta_pct": 5.65,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "66.7 % (order 7)",
+      "value": 11.2255,
+      "reference": 10.4832,
+      "delta_pct": 7.08,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "83.3 % (order 3)",
+      "value": 11.3175,
+      "reference": 10.4832,
+      "delta_pct": 7.96,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "100 % (order 5)",
+      "value": 11.6401,
+      "reference": 10.4832,
+      "delta_pct": 11.04,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "vs 16.7 %: +8.52 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "warm-up repeat of 100 % (discarded, cold JIT)",
+      "value": 11.6257,
+      "reference": 11.6401,
+      "delta_pct": -0.124,
+      "date": "2026-09-16",
+      "status": "info",
+      "note": "zero differing config keys; sanity datum, not in table",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "TPOT ms (effective_token_latency_ms_per_user)"
+}

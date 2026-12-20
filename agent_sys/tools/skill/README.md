@@ -2,12 +2,13 @@
 
 Skills that let plain Claude Code find, create, fill and run agent_sys tasks,
 using agent_sys's own definitions — task, handoff, validator, closure — without
-starting the agent_sys runtime, and share them through a team knowledge repo.
+starting the agent_sys runtime, and share them through an optional private
+Knowledge repository.
 
 | skill | use it when | it asks you |
 |---|---|---|
-| `infera-agent-sys` | **entry point** — any LLM deployment / serving / perf / kernel / profiling / bench / PD / agentic request (or agent_sys named). Looks for prior work first, routes, offers to capture the result | — (respects `astk mode explicit`) |
-| `agent-sys-prior-work` | find tasks and handoffs in the shared knowledge repo relevant to a request; read, judge, report | the repo URL, once |
+| `infera-agent-sys` | **entry point** — any LLM deployment / serving / perf / kernel / profiling / bench / PD / agentic request (or agent_sys named). Uses the public Wiki first and permitted private knowledge as supplementary evidence, routes, offers to capture the result | — (respects `astk mode explicit`) |
+| `agent-sys-prior-work` | find Wiki Tasks and Handoffs, supplement with allowed private knowledge, read, judge and report | the private repo URL, once when setup is permitted |
 | `agent-sys-kernel-forge` | prepare, supervise, resume and review a Hyperloom Forge campaign from an Infera workset or native AKLR schema; reference the external AKLR KB | missing model/budget/resources before a costly campaign |
 | `agent-sys-task-from-history` | work done interactively should become a re-runnable task — preferably ONE large decoupled task | the scope; where to store it (3 suggestions); back it up? |
 | `experiment-result-packup` | an experiment, bench or debug effort reached a milestone: pack it into a self-contained reproduction kit beside the work (`<name>.packup_<date>/`); the base of `agent-sys-handoff-packup` | big files and logs |
@@ -16,8 +17,32 @@ starting the agent_sys runtime, and share them through a team knowledge repo.
 | `agent-sys-o11y-writer` | record a fleet's goals, runs, results, plans, machines, campaigns and incidents through the o11y door; register child sessions | — |
 | `kernel-artifacts` | register, inspect or hand over optimized GPU kernel artifacts in a Git-backed kernel registry; lives in [`kernel_registry/skills/`](../../kernel_registry/skills/kernel-artifacts/SKILL.md) | — |
 
-The shared knowledge repo (`release/`, `<user>/staging/`, `<user>/draft/`, each
-with `tasks/` and `handoffs/`) is described in `docs/knowledge_repo.md`.
+## Knowledge sources and private Knowledge policy
+
+Every engaged entry skill consults the [Inference E2E Speedup Wiki](../../inference_wiki/README.md)
+as its primary source. Its Tasks, Workflows, Handoffs and Graph provide
+structured, evidence-backed guidance. A configured private Knowledge
+repository supplements the Wiki with additional and informal observations.
+
+To disable the private repository for a project, set the following in its
+existing Claude Code `.claude/settings.json` or `.claude/settings.local.json`.
+For one main session, set the same environment variable when starting Claude.
+
+```json
+{
+  "env": {
+    "INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE": "disabled"
+  }
+}
+```
+
+A project or session disable takes precedence over an enabled setting.
+The main session can also explicitly direct the agent to disable private
+knowledge for that session. ASTK reports the effective policy through
+`astk mode`, and guards private operations. The Wiki and local-only
+search remain usable. See the [project and main-session policy](docs/knowledge_repo.md#project-and-main-session-policy)
+for configuration, session policy propagation, exit codes and the
+private repository lifecycle.
 The Forge skill's [source map](agent-sys-kernel-forge/references/sources.md)
 explains current AKLR source selection, its declared Hyperloom ref and external
 kernel knowledge references. It retains workset and AKLR measurement contracts.
@@ -31,7 +56,7 @@ the installer is [`agent_sys/install.sh`](../../install.sh) (this directory's `i
 sh agent_sys/install.sh                       # the plugins (skills, entry skills, kernel registry, o11y) + post-install steps
 sh agent_sys/install.sh --hook                # + keyword hint hook (UserPromptSubmit), --no-hook turns it off
 sh agent_sys/install.sh --mode explicit       # entry skills only when agent_sys is named
-sh agent_sys/install.sh --remote git@github.com:<org>/<repo>.git   # configure the knowledge repo
+sh agent_sys/install.sh --remote git@github.com:<org>/<repo>.git   # configure the optional private repo when permitted
 sh agent_sys/install.sh --check               # report, change nothing
 sh agent_sys/install.sh --dashboard yes       # also install claude-dashboard without asking
 sh agent_sys/install.sh --migrate             # from an older install (o11y's agent-sys-local plugins)
@@ -75,7 +100,8 @@ installs the o11y plugins from `agent-sys` and only then uninstalls the older on
 if the new ones fail, the older ones stay). `--repo` installs for the git repository that holds this checkout instead of for
 your user (Claude Code's local scope; in a git worktree Claude Code keeps it in the main checkout's
 `.claude/settings.local.json`, shared by every worktree); it has nothing to do with the knowledge repo,
-which is `--remote`. Two things stay per user even with `--repo`: the trigger mode (the entry plugin is
+which is `--remote`. The project and main session control whether private
+knowledge is used, independently of installation scope. Two things stay per user even with `--repo`: the trigger mode (the entry plugin is
 switched in every scope that has one, other repositories' local installs included; never another
 repository's tracked `.claude/settings.json`) and the `--hook` option, which Claude Code keeps per user.
 Claude Code also keeps one `agent-sys` marketplace registration per user, whatever the scope: every
@@ -101,7 +127,7 @@ docs/calibration.md       how validators are set: strict on what matters, silent
 docs/knowledge_repo.md    the shared repo's layout and lifecycle
 lib/astk.py               the toolkit's CLI: python3 lib/astk.py <command> -h
 lib/skillkit/             history, pkg, scaffold, hstore, validate, runner, wf, audit, secretscan,
-                          remote (knowledge repo), search, settings (trigger mode)
+                          remote (private Knowledge repository), search, settings (trigger mode and knowledge policy)
 lib/skillkit/templates/handoff_check.py   generic validator copied into generated packages
 hooks/prompt_hint.py      the hint hook (plugin option hint_hook): domain keywords -> hint to use the entry skill
 modes/explicit/           generated explicit-mode copies of the two entry skills (astk render)
@@ -111,8 +137,8 @@ modes/explicit/           generated explicit-mode copies of the two entry skills
 checkout's agent_sys code. Every check goes through agent_sys's own
 functions (`spec_loader.YamlPackage`, `handoff.readme.check`,
 `handoff.content.check_items`, `handoff.digest.tree_digest`) and `agent-sys
-show`; a rule agent_sys does not enforce is not invented, except the two the
-skills add on purpose and say so: the 4 MB / logs question, and the secret scan.
+show`. The skills also enforce private Knowledge access policy and the
+documented handoff safety checks: the 4 MB / logs question and secret scan.
 
 ## astk commands
 
@@ -123,11 +149,12 @@ skills add on purpose and say so: the 4 MB / logs question, and the secret scan.
 | `show`, `inspect` | agent_sys's static check; leaves in order with waits-for, kinds, validators |
 | `template`, `check`, `seal`, `audit`, `digest` | build and prove a handoff; publish it into an agent_sys-shaped store |
 | `run-init`, `seed`, `prepare`, `run-program`, `finish`, `status`, `closure`, `workflow`, `export` | execute a package leaf by leaf; the generated Workflow drives the same commands |
-| `remote init / status / sync / list / search / backup / promote / release-pr / install-skill` | the shared knowledge repo; `install-skill` links a skill shipped in it (e.g. `pd-agentx-tuning`) |
-| `mode [auto\|explicit] [--ask-remote yes\|no] [--prompt ...] [--prior-work]` | when the entry skill engages; switching enables the mode's entry plugin (standard library only) |
+| `remote init / status / sync / list / search / backup / promote / release-pr / install-skill` | permitted private Knowledge operations; `search --local-only` searches this checkout without private access |
+| `mode [auto\|explicit] [--ask-remote yes\|no] [--prompt ...] [--prior-work]` | reports knowledge policy and entry trigger mode; switching enables the mode's entry plugin (standard library only) |
 | `render` | regenerate `modes/explicit/` after editing an entry skill |
 
-Exit codes are listed by `astk -h`; 4 always means astk itself failed, never a verdict.
+Exit codes are listed by `astk -h`; 4 means astk itself failed and 5 means
+private Knowledge access is disabled.
 
 ## What differs from an agent_sys run
 

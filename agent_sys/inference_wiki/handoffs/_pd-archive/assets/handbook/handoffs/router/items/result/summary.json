@@ -1,0 +1,22 @@
+{
+  "node_id": "router",
+  "title": "Router and request placement",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/router/items/result/summary.json",
+    "prior_projection_sha256": "2f07ea8b40efde7f7bf44ef350d477babf2e25cf769501cc3fa369b50a037635",
+    "original_node_id": "router",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "router-dp-rank-affinity-router-02",
+      "relationship": "router-dp-rank-affinity",
+      "source_locator": "line:143 (router-02)"
+    }
+  ],
+  "source_metric": "AgentX total tok/s/chip (simulated MTP acceptance 3.61); largest router delta measured on our own stack"
+}

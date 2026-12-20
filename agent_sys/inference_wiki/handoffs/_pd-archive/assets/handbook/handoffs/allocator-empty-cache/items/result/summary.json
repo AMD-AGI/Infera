@@ -1,0 +1,55 @@
+{
+  "node_id": "allocator-empty-cache",
+  "title": "Caching-allocator reserve growth and the all-rank empty_cache patch",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
+    "prior_projection_sha256": "6c1e81014be070b4b41f7fe5de6f43db41b34ca36a03b63e8f0d8610f0e888b8",
+    "original_node_id": "allocator-empty-cache",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
+    "source_sha256": "cd0c558415b4500741402097c588204449d47d3e8ea6fe2b75e1d2c6f320242c"
+  },
+  "runs": [
+    {
+      "label": "S2",
+      "value": 25941,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "decode mem 0.85, no patch; TTFT mean 17.69 s; KV 8,869,120 logical tokens; admission queue 12.8",
+      "role": "required-control"
+    },
+    {
+      "label": "S2r",
+      "value": 25433,
+      "reference": "S2 25941",
+      "delta_pct": -2.0,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "rerun of S2 on another node; only spread estimate; decode VRAM +16.7 GiB under load (rocm-smi)",
+      "role": "required-control"
+    },
+    {
+      "label": "S2n",
+      "value": 27685,
+      "reference": "S2 25941 / S2r 25433",
+      "delta_pct": 6.7,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "0.88 + all-rank empty_cache (builds also carry patches 01+02); +8.9 % vs S2r; TTFT mean 13.16 s; KV 9,460,736 (+6.7 %); admission 8.0; different node than S2/S2r; single run",
+      "role": "qualified-source-measurement"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "allocator-empty-cache-memory-budget-04",
+      "relationship": "allocator-empty-cache",
+      "source_locator": "line:401 (memory-budget-04)"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip (simulated acceptance 3.61)"
+}

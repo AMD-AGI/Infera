@@ -1,0 +1,127 @@
+{
+  "id": "moe-megamoetp-tuning",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Repeated expert communication and GEMM stages expose MoE critical-path cost.",
+    "signals": [
+      "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
+      "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
+      "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate and tune the compatible persistent MegaMoeTP configuration for actual graph-on token buckets.",
+    "action": "Use the verified real-weight MegaMoETP BF16 transport workset and the measured mt4/npp2/q2 tuning on the applicable TP8 in-graph operator shape.",
+    "parameters": {
+      "controlled_change": "Use the verified real-weight MegaMoETP BF16 transport workset and the measured mt4/npp2/q2 tuning on the applicable TP8 in-graph operator shape.",
+      "qualified_experience_ids": [
+        "pr23-DC52",
+        "pr23-DC54"
+      ],
+      "qualified_settings": [
+        "BF16 transport",
+        "TP8 mt4/npp2/q2",
+        "q3 tapered columns on verified TP8 cases"
+      ]
+    },
+    "mechanism": "Fusing AG, routed expert compute and RS can remove exposed inter-kernel and collective work when internal tile scheduling matches production.",
+    "verification": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages.",
+    "pitfalls": [
+      "Scope the admitted gains to the validated operator and in-graph dimensions. Verify format, output reference and supported workload before deployment."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
+        "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
+        "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+      ],
+      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
+        "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
+        "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+      ],
+      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC52",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC54",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC52",
+      "score": 1,
+      "description": "The qualified real-weight single-op MegaMoETP path saved 34–50 μs/layer on TP8, about 42 μs on TP4, with gates passing. Scope: measured BF16 transport operator benefit.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC52",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-DC54",
+      "score": 2,
+      "description": "The tested real-weight mt4/npp2/q2 configuration reduced in-graph verify by 0.96/3.10/4.21 ms at batch 12/20/24. q3 yielded another 2.1–3.1% on TP8. Scope: measured gated in-graph variants.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC54",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "node_id": "same-node-colocation",
+  "title": "Same-node P and D containers: PID, port and IPC collisions",
+  "status": "kept",
+  "publication_scope": "Successful corrected co-location procedure.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/same-node-colocation/items/result/summary.json",
+    "prior_projection_sha256": "52ab080fc91d81d2cbf8632ec848cb108623750cd2140372f2480e7fca7c8e0d",
+    "original_node_id": "same-node-colocation",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "C5 teammate extra prefill worker",
+      "value": "internal DP event ports 25539-25546 vs KV publisher 25541: Address already in use after HTTP health",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-28",
+      "status": "fixed",
+      "note": "second-hand; allocator exclusion 25000-32767 + registration readiness",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "same-node-launch-isolation-context-enablers-09",
+      "relationship": "same-node-launch-isolation",
+      "source_locator": "line:450 (context-enablers-09)"
+    }
+  ]
+}

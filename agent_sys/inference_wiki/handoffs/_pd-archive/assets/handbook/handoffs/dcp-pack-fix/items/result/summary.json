@@ -1,0 +1,41 @@
+{
+  "node_id": "dcp-pack-fix",
+  "title": "DCP pack fix: cached device metadata + priority stream (+23.8 %)",
+  "status": "kept",
+  "publication_scope": "Measured pack mechanism; use source-backed approved improvements and their matching controls.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/dcp-pack-fix/items/result/summary.json",
+    "prior_projection_sha256": "cdec93d76e47097e043fde1f206d8c35e632cbb505719fbc03bccddccc84774f",
+    "original_node_id": "dcp-pack-fix",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906"
+  },
+  "runs": [
+    {
+      "label": "dcpx8c",
+      "value": 19997,
+      "date": "2026-10-22",
+      "status": "baseline",
+      "note": "Matched pre-pack-fix control: 77.6 ms/pack, pack 91% of send time, KV transfer p50 12.29 s.",
+      "role": "required-control"
+    },
+    {
+      "label": "dcpx10",
+      "value": 24753,
+      "reference": "dcpx8c 19997",
+      "delta_pct": 23.8,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "cached device metadata + priority -1 stream; 0.6 ms/pack, pack/dcp 0.09; KV xfer p50 0.93 s",
+      "role": "qualified-source-measurement"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "dcp-pack-fix-kv-transfer-17",
+      "relationship": "dcp-pack-fix",
+      "source_locator": "line:259 (kv-transfer-17)"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip (simulated acceptance 3.61)"
+}

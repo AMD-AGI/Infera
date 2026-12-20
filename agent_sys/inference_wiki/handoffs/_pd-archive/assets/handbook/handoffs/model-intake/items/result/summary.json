@@ -1,0 +1,38 @@
+{
+  "node_id": "model-intake",
+  "title": "Model intake: characterize a new model before tuning (dtype inventory, KV cell, compute budget, feature switches, silent defaults)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "prior_projection_path": "handoffs/_pd-archive/assets/handbook/handoffs/model-intake/items/result/summary.json",
+    "prior_projection_sha256": "8a005396d508e3814246a414cb2d4db318da1b7ba47a4603e7f703115ee3f275",
+    "original_node_id": "model-intake",
+    "prior_projection_revision": "3dd5ce6ee1cd460cf4247f4b333004c353f0b906",
+    "source_path": "assets/handbook/handoffs/model-intake/items/result/summary.json",
+    "source_sha256": "d7675bdcbe45df84bc10dadb51c6d7bd870c9cdf870fac548025856acc721b43"
+  },
+  "runs": [
+    {
+      "label": "KV cell computed vs log (decode)",
+      "value": "55,228 B/token",
+      "reference": "55,224 B/token arithmetic",
+      "delta_pct": 0.01,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "prefill 117.79 GB / 2,290,176; draft 1.47 GB / 2,226,368 = 708 B",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "header-only checkpoint accounting (282 shards)",
+      "value": "routed experts 358.5938 GiB; attention 24.3421; draft 18.5388; shared 1.4008; dense 1.2656; embed/norm/head 3.5467; router 0.2198",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "checkpoint bytes, not VRAM; 256 EP4 vs synthetic 8 EP4 = 87.0599 GiB/rank theoretical saving",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "per-token KV cell (main pool, per attention-DP rank)"
+}

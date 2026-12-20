@@ -1,0 +1,88 @@
+{
+  "id": "router-listen-backlog",
+  "cause": {
+    "id": "router-accept-queue-overflow",
+    "title": "Warmup phase switch produces a connection burst beyond the listening queue capacity",
+    "description": "Warmup phase switch produces a connection burst beyond the listening queue capacity.",
+    "signals": [
+      "TcpExt: SyncookiesFailed +58 = exactly 58 resets."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Raise the listener backlog within OS limits and verify the effective setting without interfering with other processes.",
+    "action": "Raise the listener backlog within OS limits and verify the effective setting without interfering with other processes.",
+    "parameters": {
+      "controlled_change": "Raise the listener backlog within OS limits and verify the effective setting without interfering with other processes.",
+      "qualified_experience_ids": [
+        "pr21-G2"
+      ]
+    },
+    "mechanism": "A larger accept queue absorbs short connection bursts without overflow and subsequent reset.",
+    "verification": "Inspect SYN/accept overflow counters and warmup failures under the same replay phase transition.",
+    "pitfalls": [
+      "Confirm the OS maximum and authorized deployment scope.",
+      "Distinguish failed connection establishment from unrelated long-prompt failures.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "TcpExt: SyncookiesFailed +58 = exactly 58 resets."
+      ],
+      "discriminate": "Inspect SYN/accept overflow counters and warmup failures under the same replay phase transition."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "TcpExt: SyncookiesFailed +58 = exactly 58 resets."
+      ],
+      "discriminate": "Inspect SYN/accept overflow counters and warmup failures under the same replay phase transition."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G2",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G2",
+      "score": 3,
+      "description": "Test: R9b with an `LD_PRELOAD` backlog of 4096.. Observed result: 7,085 warmup requests, 0 errors; all overflow counters at 0.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G2",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

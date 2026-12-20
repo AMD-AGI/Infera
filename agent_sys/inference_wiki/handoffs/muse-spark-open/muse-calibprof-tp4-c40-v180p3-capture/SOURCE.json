@@ -1,0 +1,371 @@
+{
+  "source_revision": "961cb6e629f5218720495052e93ced7fed6fca3d",
+  "source_pr": 9,
+  "source_tier": "draft",
+  "source_handoff_id": "muse-calibprof-tp4-c40-v180p3-capture",
+  "original_digest": "324029b8955b76c3f2fe492e6be1b205936d3cb304c340b8e5e87e9341cc3684",
+  "source_sealed": false,
+  "source_files": [
+    {
+      "source_path": "META.astk.json",
+      "sha256": "a70ad051d236eccc617063aed651ae01a079f8c88b05a6922926e48d75a33f30",
+      "bytes": 1247,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/README.md",
+      "sha256": "187deddb84b4cc8d448892efb98b4a1cbb0e6993776ab3ae3da1a03f34eed690",
+      "bytes": 4136,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/command",
+      "sha256": "29b85c6bc96f17ec975e0f0d6a036c6b8df955cb53e002d3cc5e6ac9be219d04",
+      "bytes": 4796,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/env/BUILD_OK",
+      "sha256": "7e37d056bc51e777fce1282d9eb84b369a9e450b86f88b123910b5d26bdecd44",
+      "bytes": 278,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/env/build.log",
+      "sha256": "616b115e756ddb3444dc09b2b2571adf68ceb1de8f40d1b1ca513c3ee6d8ea2f",
+      "bytes": 5495,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/env/cmake-configure.log.gz",
+      "sha256": "d9d0aee432e9d70631f48935c678b23ff481c05f38a7f2253422abe1b032c3f4",
+      "bytes": 5847,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/env/environment.md",
+      "sha256": "1ed5701716419c7f3a23a1a8c870771f19e59d1f23af45570a915fedca31ffed",
+      "bytes": 3243,
+      "public_path": "content/items/env/environment.md",
+      "published_sha256": "b07120c5821689187b191657cfade6aee87f2358553914352ac1ddebc680c6ac",
+      "disposition": "site-redacted source projection; public hygiene projection"
+    },
+    {
+      "source_path": "content/items/kit/RUNPLAN.md",
+      "sha256": "34ac7cf181da85ff796a4443b09730a3bdbb5f6ded63002b496268403d0eed35",
+      "bytes": 16107,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/STUDY.md",
+      "sha256": "96edd7737fa8c4b09349a076920fcceff4e7c958a80c0b5d52684d2aab6c8256",
+      "bytes": 17421,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/analysis/calib_summary.py",
+      "sha256": "7fa61b9cc7fbad13f09a308e9652325b4f5cb4657b882961c89d06aa061b4945",
+      "bytes": 4266,
+      "public_path": "content/items/kit/analysis/calib_summary.py",
+      "published_sha256": "7fa61b9cc7fbad13f09a308e9652325b4f5cb4657b882961c89d06aa061b4945",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/kit/analysis/calib_table.py",
+      "sha256": "9a604f7d6a19a6c808776c2be462cc9e59f85a03c1b23aa8ab7b4c24135ea8dc",
+      "bytes": 10201,
+      "public_path": "content/items/kit/analysis/calib_table.py",
+      "published_sha256": "6104bd6166a6ff18a4f624e53dd26676f4d128ae95c5a30e66d7e9c9981c49de",
+      "disposition": "Selected source projection with site node labels redacted."
+    },
+    {
+      "source_path": "content/items/kit/analysis/calib_trace.py",
+      "sha256": "e373f92efc3574a4a09ca36c887743bfb816e3b55706116eb2e89da32e912675",
+      "bytes": 3144,
+      "public_path": "content/items/kit/analysis/calib_trace.py",
+      "published_sha256": "e373f92efc3574a4a09ca36c887743bfb816e3b55706116eb2e89da32e912675",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/kit/analysis/capture_attrib.py",
+      "sha256": "18c70babd4365175beafae55e3c8a6b6d76cd75dce3cc13103b7a9c8ee645bdf",
+      "bytes": 2001,
+      "public_path": "content/items/kit/analysis/capture_attrib.py",
+      "published_sha256": "18c70babd4365175beafae55e3c8a6b6d76cd75dce3cc13103b7a9c8ee645bdf",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/kit/analysis/selftest.py",
+      "sha256": "94c743181ab0bd59ca958937c54af4257c630bc990044e7be613d5b9e33c8d03",
+      "bytes": 5640,
+      "public_path": "content/items/kit/analysis/selftest.py",
+      "published_sha256": "d6466d95468ebcad33545cc2a3180dd2ef453c6f6afc4cbb394cf284b6bf1833",
+      "disposition": "source bytes; public hygiene projection"
+    },
+    {
+      "source_path": "content/items/kit/config/calibprof-tp4-c40-v180p1.json",
+      "sha256": "77ce15f4d6026a489c2ffafd9ca5a6d940edb89a166b9dc218db40ac26ceb896",
+      "bytes": 1938,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/config/calibprof-tp4-c40-v180p3.json",
+      "sha256": "dee8860034e9481e9d910d8ff901fb5353a0380d2ceb45f586e5ff1cb130132a",
+      "bytes": 2091,
+      "public_path": "content/items/kit/config/calibprof-tp4-c40-v180p3.json",
+      "published_sha256": "c23efaa72a3fc4c4679e53fd0b18e049c6346912b1f6fc77ec3ecc9d0e017f00",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/kit/hook/__pycache__/sitecustomize.cpython-313.pyc",
+      "sha256": "c866ce8766868f88b7364db819e55611314e4fc07933e22ae5c420471e6d14b5",
+      "bytes": 16758,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/hook/sitecustomize.py",
+      "sha256": "768092193f68c377de7e0755504b6741fcaa3f966c5fc1ac476338bdb5548592",
+      "bytes": 11172,
+      "public_path": "content/items/kit/hook/sitecustomize.py",
+      "published_sha256": "768092193f68c377de7e0755504b6741fcaa3f966c5fc1ac476338bdb5548592",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/kit/node/env.sh",
+      "sha256": "473d29138848d7b64376834baa9712ee961afeb9b32ebce240ff29b23360ec3c",
+      "bytes": 803,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/node/in_container_build.sh",
+      "sha256": "52710e5be494de3e44647dc8f68f9e246af290bf011f65eb3052ae16d6fa01a4",
+      "bytes": 3685,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/node/in_container_smoke.sh",
+      "sha256": "46f93b8831e4f5a58eece6977969352d1d1412da41f3b5ab4a58515a2e57be30",
+      "bytes": 2441,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/node/step0_build.sh",
+      "sha256": "bab002bcc9afe984441b7fcbcade3fba5aba91ba5273c22c9510ffd43288fdd8",
+      "bytes": 1653,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/node/step1_smoke.sh",
+      "sha256": "b8987225cee81183e3bae3c1fd09d6b1de070ac84caa5aae7203aec0910d597c",
+      "bytes": 1168,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/node/step2_profile.sh",
+      "sha256": "0336e6f29ccdaf440a6f5a0bb56aa78266a35bb627806defaaed828aecff71ab",
+      "bytes": 3599,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/prep_source.sh",
+      "sha256": "5eb2d23004a8214566c9ac64bd4a18dbfc9d62fa48025d86c85249cfdaa13ee6",
+      "bytes": 1892,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/kit/smoke/probe_torch_graph.py",
+      "sha256": "da3cc8f9334efd7618e852c2f98efd3f02e480090fe4014632b03b3301273791",
+      "bytes": 4091,
+      "public_path": "content/items/kit/smoke/probe_torch_graph.py",
+      "published_sha256": "da3cc8f9334efd7618e852c2f98efd3f02e480090fe4014632b03b3301273791",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/kit/smoke/validate_probe.py",
+      "sha256": "1f3ee903bf203bd39bfd05191070a2c77715bdb05f353c9445f5128c1707aab5",
+      "bytes": 5164,
+      "public_path": "content/items/kit/smoke/validate_probe.py",
+      "published_sha256": "1f3ee903bf203bd39bfd05191070a2c77715bdb05f353c9445f5128c1707aab5",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/kit/stage.HEAD.txt",
+      "sha256": "bd50721a933e04f97c055ed341925cb38bf36cad4ed617a23de0e7dace2078b3",
+      "bytes": 41,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/capture_attrib.jsonl",
+      "sha256": "541f952ed3716b69cfaafdb0f15455676bceff2cac01c73f05a16e6f3a61da81",
+      "bytes": 1890,
+      "public_path": "content/items/result/capture_attrib.jsonl",
+      "published_sha256": "541f952ed3716b69cfaafdb0f15455676bceff2cac01c73f05a16e6f3a61da81",
+      "disposition": "source bytes"
+    },
+    {
+      "source_path": "content/items/result/driver.log",
+      "sha256": "9c462279fc25117d51a13d3c37f3b61f9b119435910f9db387cc50b906aac36c",
+      "bytes": 4561,
+      "public_path": "content/items/result/driver.log",
+      "published_sha256": "a3fcd2259f78bf796f5a1434b255b036d45408c7c73d94d596af9dd058d88f4f",
+      "disposition": "site-redacted source projection; public hygiene projection"
+    },
+    {
+      "source_path": "content/items/result/smoke/native.log",
+      "sha256": "33c5d049198a14ec3789e35f44a4c6a4c7d6149451586bc4a44e044134e906a9",
+      "bytes": 182,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/probe-capture.log",
+      "sha256": "6feb2fd6706e0bbeae71f80e9481693a1d7f1cdf748b95685fad9d6b17fe8676",
+      "bytes": 4379,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/probe-window.log",
+      "sha256": "310e4f5a187dd36192d64b9950458bf5c08fffe68a419e0ff772ce9bc2e543e0",
+      "bytes": 4321,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/sidecar-capture.json",
+      "sha256": "82995c464a18bc04c25c255313b79fe8f3e315834eeddfc0a50292d073f36df8",
+      "bytes": 2859,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/sidecar-window.json",
+      "sha256": "f735af19e51904a3432cbfea03e1b19f625ca36d0d4cf68e277dccc194accc57",
+      "bytes": 2809,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/smoke.log",
+      "sha256": "cd66210192e82e58dde9102d25197d33fecbb4713ce6fd7ec44a79ef37fd7dec",
+      "bytes": 1334,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/stock.log",
+      "sha256": "98169399ff75de89489a0f8b22483dc5234fc3db344b05f69e566eded670e474",
+      "bytes": 1798,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/smoke/validate-capture.json",
+      "sha256": "d0a8228180ea3054805f91b4741fb044361500fe71f108fc0f97438044654697",
+      "bytes": 1826,
+      "public_path": "content/items/result/smoke/validate-capture.json",
+      "published_sha256": "98795f30bf7baf261e9cd1451f83456095d89103c943aae8aeba9f4fa26df0ba",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/smoke/validate-window.json",
+      "sha256": "62e482c7373bd75a8c4d9ac2e8b344a36e792ab5395686c8c93194e6298ef76e",
+      "bytes": 1744,
+      "public_path": "content/items/result/smoke/validate-window.json",
+      "published_sha256": "d589b29c0b2e806e2c60ec5a6c9d66871f6bc59ccecc00cad8f86c99c84d8caa",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/steps/calib-1216.log",
+      "sha256": "98f06949807272eb8cdbd41419751b49732260d021795c91342060507738d936",
+      "bytes": 571,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/steps/calib-1580.log",
+      "sha256": "d20b6670202688f8322116a8b598c1c8c06b16153510d4c2f91a02647398faf3",
+      "bytes": 571,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/steps/calib-404.log",
+      "sha256": "76892d0b031b791171ecf2d96129a36463f62f6489c722e6511e301006420dd1",
+      "bytes": 571,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/steps/calib-856.log",
+      "sha256": "b3cf5e2881414cd992828e686630b20d3f6ff89b94d78f7171be6c6bc7c7eceb",
+      "bytes": 571,
+      "disposition": "External source or source-only material; no failed experiment logs or private runtime artifacts included."
+    },
+    {
+      "source_path": "content/items/result/steps/steps-1216.json",
+      "sha256": "22898bc783ec6e0d02ac39c48af34c095403573859b6860f93161019b16f2d26",
+      "bytes": 5812,
+      "public_path": "content/items/result/steps/steps-1216.json",
+      "published_sha256": "c9b4ac765ccf8db22e5a7d7647efc7c765e8337260f73e9c5a749cbd0c965285",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/steps/steps-1580.json",
+      "sha256": "a27d57d8ad2ad150a520521e45cdec64891f589e5ed186c0029dc7c572453d1f",
+      "bytes": 5812,
+      "public_path": "content/items/result/steps/steps-1580.json",
+      "published_sha256": "55b8cee2733ed60eaa4a97214241cca9b773e54842d175bef49025274cc98d73",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/steps/steps-404.json",
+      "sha256": "c52cdbb2b41024f610c45b4bfb695a19e83462ff84a9bbc13589b9504f5b2cf3",
+      "bytes": 5811,
+      "public_path": "content/items/result/steps/steps-404.json",
+      "published_sha256": "f4206b3cabb6a56e71791cbd10e86d5ad51022a7b4d79c41dfda705fc27219ef",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/steps/steps-856.json",
+      "sha256": "fa032095eb8a2e24bd5fb54cd1dd7431462796f6a9f88d6665ab4c68f6b3a7c5",
+      "bytes": 5811,
+      "public_path": "content/items/result/steps/steps-856.json",
+      "published_sha256": "6db9ecfea216e57a545354bb16a8a042ba2a0003af5c3e1013b6952526971da4",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/summary.json",
+      "sha256": "47a68fd0d431963547458d5c2ed88e6ad206541459440f21bb352a32e9a5ecb7",
+      "bytes": 3471,
+      "public_path": "content/items/result/summary.json",
+      "published_sha256": "91f59939ed8e610457f6e257bed6865a8d0ca58e10501118cc22fbd667e769c5",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/table.json",
+      "sha256": "7a7d56d8bfd51a654cfb9781632d7863bf71a02ca976d60a90e650b7ca21b22d",
+      "bytes": 140719,
+      "public_path": "content/items/result/table.json",
+      "published_sha256": "0ccb9a9ccf6e4a8c02d53133ef3f314f38442d281ed4910c2173be7ea0288808",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/table.md",
+      "sha256": "0ca15a00c70257f122867a44d60bba05eca14423694a97fe4c6ca72b4a89c3f3",
+      "bytes": 35611,
+      "public_path": "content/items/result/table.md",
+      "published_sha256": "7cb7804afa117c2ec4c6e2f9f9091eeb0f6db23ba65d082996e68c998421e17f",
+      "disposition": "site-redacted source projection"
+    },
+    {
+      "source_path": "content/items/result/traces.sha256",
+      "sha256": "624f2643244805bef9d8de1be812b8c5cf461f5c878603956a6d78e4798d203a",
+      "bytes": 326,
+      "public_path": "content/items/result/traces.sha256",
+      "published_sha256": "624f2643244805bef9d8de1be812b8c5cf461f5c878603956a6d78e4798d203a",
+      "disposition": "source bytes"
+    }
+  ],
+  "derived_replay": [
+    {
+      "path": "content/items/command",
+      "sha256": "fc66cc34d055b4ef63993c7ab6591505b1bcc11908369cb6d61458f8d54f5e50"
+    },
+    {
+      "path": "content/items/code/check_capture.py",
+      "sha256": "cc1501414f7bd2884ff907e7f51e3181b11c94d7921bf7d71e93af533095804c"
+    }
+  ],
+  "projection": "Selected successful capture evidence and reproduction code; the original private raw GPU traces remain external."
+}

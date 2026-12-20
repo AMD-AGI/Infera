@@ -1,0 +1,143 @@
+{
+  "id": "mooncake-samenode-ipc",
+  "cause": {
+    "id": "topology-transfer-cost",
+    "title": "Placement-induced transport or communication overhead",
+    "description": "The selected same-node or cross-node topology imposes costly data movement or an unfavorable communication path.",
+    "signals": [
+      "High transfer completion cost",
+      "Visible collectives or copy time",
+      "Physical placement differs between arms",
+      "one-node 4+4 slow"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Select working same-node HIP IPC transport",
+    "action": "Force the compatible HIP IPC path in a same-node comparison and verify the documented interior registration fix.",
+    "parameters": {
+      "qualified_settings": [
+        "Force same-node HIP IPC transport (`MC_TE_FILTERS=<non-existent device>`; never `MC_DISABLE_HIP=1` or `MC_USE_HIP_IPC=0`).",
+        "Mooncake PR #4340 (HIP IPC interior registration)."
+      ],
+      "qualified_experience_ids": [
+        "mooncake-samenode-ipc-kv-transfer-08",
+        "mooncake-samenode-ipc-kv-transfer-10"
+      ]
+    },
+    "mechanism": "A working device-to-device IPC path avoids inappropriate same-host cross-device RDMA routing. Actual transfer speed remains a separate measurement.",
+    "verification": "Use matched pool shapes, transport health and load. Record node pair and GPU count rather than transferring a placement delta.\nAdditional reviewed comparison: Read effective worker env/dispatch and actual transfer spans, preserve both P and D layout.",
+    "pitfalls": [
+      "`MC_USE_HIP_IPC=0` segfaults register_memory",
+      "Interior-region registration was byte-correct in the scoped test, but no production call used that interior path. Confirm pointer offsets and actual transport engagement.",
+      "An old kit environment variable can be inert in the new image; never infer effective transport from the requested switch.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Actual rail/transport",
+        "Matching byte counters",
+        "GPU–NIC NUMA map",
+        "one-node 4+4 slow"
+      ],
+      "discriminate": "Compare effective transports and route mappings.\nAdditional reviewed discriminator: Read effective worker env/dispatch and actual transfer spans, preserve both P and D layout."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P outbound and D transfer residence",
+        "Role service rates"
+      ],
+      "discriminate": "Separate transport delay from prefill completion and decode capacity."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "one-node 4+4 slow"
+      ],
+      "discriminate": "Read effective worker env/dispatch and actual transfer spans, preserve both P and D layout."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-08",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-10",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-08",
+      "score": 1,
+      "description": "The same-node HIP IPC implementation successfully transferred the local device memory using the supported transport. Scope: verified local transfer functionality.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Same-node P and D. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-08",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "same-node-hip-ipc"
+    },
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-10",
+      "score": 2,
+      "description": "The tested interior-region registration path transferred the requested data byte-correctly. Scope: verified isolated registration and copy path.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Sub-allocated buffers. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-10",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "same-node-hip-ipc"
+    }
+  ]
+}

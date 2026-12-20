@@ -1,0 +1,146 @@
+{
+  "id": "serving-concurrency-bracket",
+  "cause": {
+    "id": "load-exceeds-service-frontier",
+    "title": "Offered concurrency exceeds sustainable service capacity",
+    "description": "Closed-loop lane count exceeds the capacity of the current bottleneck and shifts the completed-work population.",
+    "signals": [
+      "Growing prefill or decode wait as lanes increase",
+      "Throughput falls while survivor TPOT may improve",
+      "Long requests time out or cache hit collapses",
+      "Faster P raises the λ plateau.",
+      "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
+      "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Bracket the warm closed-loop concurrency knee",
+    "action": "Sweep the client lane count around a measured capacity frontier, select an admissible point, and re-sweep following structural changes.",
+    "parameters": {
+      "qualified_experience_ids": [
+        "pr21-O9",
+        "pr23-RT48"
+      ]
+    },
+    "mechanism": "Excess offered load can grow waiting, destroy cache locality and change the completed request cohort. The optimal point moves with the effective stack.",
+    "verification": "Bracket the new knee with unprofiled, repeated, same-stack runs. Keep warm state, acceptance, work mix and scored windows explicit.\nAdditional reviewed comparison: Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point.",
+    "pitfalls": [
+      "A non-empty queue does not establish saturation; compare actual rate growth.",
+      "Cold or short screen results have separate boundaries.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Per-stage residence",
+        "Requests/s",
+        "Queue growth",
+        "Faster P raises the λ plateau.",
+        "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
+        "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
+        "KV avg 64%, p90 ~83% at C104"
+      ],
+      "discriminate": "Localize the first growing queue and check downstream load.\nAdditional reviewed discriminator: Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Turns/s",
+        "Scored ISL and OSL",
+        "Dropped requests",
+        "TTFT and TPOT"
+      ],
+      "discriminate": "Compare equivalent request populations and admissible throughput on both sides of the knee."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Faster P raises the λ plateau.",
+        "Observe offered concurrency, achieved request rate and P/D queue residence as load crosses the intended operating frontier.",
+        "Check whether rising preallocation/transfer waits reduce running decode despite higher client concurrency.",
+        "KV avg 64%, p90 ~83% at C104"
+      ],
+      "discriminate": "Record completed request and token rates, actual input and output lengths, TTFT/ITL, queue residence, GPU denominator and active cache occupancy at each sweep point."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:sweep",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "parallel:tp4",
+    "parallel:tp8",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-O9",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-RT48",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O9",
+      "score": 1,
+      "description": "After the validated k08 and k39 stack changes, the measured concurrency frontier moved first to the c896–c928 plateau with c960 peak, then to c1152 on the corrected stack. Scope: measured new operating envelope.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-O9",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-RT48",
+      "score": 1,
+      "description": "On the same-node source comparison, C120→C152 under the tested draft-4 recipe raised throughput by 10.5%. Scope: validated operating point in its tested workload.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-RT48",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}
