@@ -1,0 +1,126 @@
+{
+  "id": "dsv41-vllm-flydsl-sparse-mla",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "signals": [
+      "Exposed sparse MLA GPU spans at matching ragged context and row shapes."
+    ],
+    "description": "The incumbent sparse MLA implementation consumes exposed decode operator time at the measured FP8 ragged context and row shapes."
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use FlyDSL for the qualified vLLM sparse MLA decode workset",
+    "action": "Use the supported AITER #8366 FlyDSL FP8 sparse MLA decode kernel instead of the existing Triton path for the validated row regimes.",
+    "parameters": {
+      "qualified_settings": [
+        "Use the supported AITER #8366 FlyDSL FP8 sparse MLA decode kernel instead of the existing Triton path for the validated row regimes."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-c33-flydsl-sparse-mla"
+      ]
+    },
+    "mechanism": "Optimized implementation reduces sparse MLA compute/memory time in true decode dispatch.",
+    "verification": "Check FP64 reference, eager/graph parity, selected operator class and measured row distribution. Confirm equal-request D-step benefit and the serving-quality gate.",
+    "pitfalls": [
+      "Apply only to supported FP8 sparse MLA and row shapes; separate eager/mixed and pure graph decode. Do not attribute the full k07 result to one operator."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Exposed sparse MLA GPU spans at matching ragged context and row shapes.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:mla",
+    "attention:swa",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:sparse-mla",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-vllm-flydsl-sparse-mla-c33",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-c33-flydsl-sparse-mla",
+      "score": 2,
+      "description": "AITER #8366 FlyDSL FP8 sparse MLA isolated result 1.09..1.11x, −0.49ms at1300 rows and −0.81ms at2048 per step vs Triton. Same k07 composed c32+c33 gave +0.9..1.0% steady in two node screens and −1.2ms equal-request D step.",
+      "context": "DSV4.1 D FP8 sparse MLA decode on MI355X, matching 1300/2048 row workset and supported FlyDSL 0.4.2 compiler; joint c32+c33 e2e result.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-vllm-flydsl-sparse-mla-c33",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:mla",
+        "attention:swa",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:sparse-mla",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

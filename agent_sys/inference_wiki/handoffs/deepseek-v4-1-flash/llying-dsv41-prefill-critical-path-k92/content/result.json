@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "cr-A-025-k92-pprof-diag-1202T1333"
+  ],
+  "result": "Successful P smoke profile, rc0 and4 traces, two original P summary files retained. Read-only critical-path report: three warm16k-token steps/rank average218.3ms. MoE GEMM67ms, dense GEMM41ms, exposed MoE AG/RS19.7ms vs60.8ms raw sum; shared expert exposure8.9ms vs13.4ms raw sum, union GPU idle10.3ms; 20 full-token layers only. Useful source table distinguishes exposure from duration sum and estimates specific head/tail waits.",
+  "context": "1P1D four MI355X, c30, profiler on, smoke synthetic serial requests, PROFILE_AT=1, 16,384/rank P; no formal score or D profile claim.",
+  "comparator": "Compare overlapping stream intervals within captured step, union exposure. Against production steady step log only for scope contrast; no causal optimization measurement.",
+  "quality_evidence": "Actual source summary documents smoke success, profile capture and rc0 after7 min; rank summary files authentic. The analysis is from real trace, not a synthetic profile. Raw full trace events were not committed.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/p-step-breakdown.zh-CN.md",
+      "lines": "3-90"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "649-652"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-A-025-k92-pprof-diag-1202T1333/summary.txt",
+      "lines": "1-16"
+    }
+  ],
+  "missing": [
+    "Full trace JSON events / actual critical-path parser output generation replay unavailable, source report table and original trace summaries retained; no claim of recomputing interval union from summaries."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

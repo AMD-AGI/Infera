@@ -1,0 +1,95 @@
+--- quark.py.orig	2026-12-05 16:54:58.687279592 +0000
++++ quark.py	2026-12-05 16:56:37.263635454 +0000
+@@ -284,6 +284,83 @@
+ 
+ _is_hip = is_hip()
+ 
++# Online per-channel FP8 for BF16 (Quark-excluded) target-model linears, as the
++# vLLM GLM-5.2 recipe does: weight FP8 with one scale per output channel,
++# activation FP8 with one scale per token, GEMM by torch._scaled_mm (hipBLASLt
++# rowwise). Only "model.layers.N.<module>" prefixes match, so a NextN draft
++# (built under model.decoder) and lm_head keep their precision.
++#   SGLANG_GLM_DENSE_FP8=1
++#   SGLANG_GLM_DENSE_FP8_MODULES=comma list of module suffixes (default below)
++_DENSE_FP8_DEFAULT_MODULES = (
++    "self_attn.fused_qkv_a_proj_with_mqa,self_attn.q_b_proj,self_attn.o_proj,"
++    "mlp.gate_up_proj,mlp.down_proj"
++)
++_dense_fp8_pattern: Optional[re.Pattern] = None
++
++
++def _dense_online_fp8_wanted(prefix: str) -> bool:
++    global _dense_fp8_pattern
++    import os
++
++    if os.environ.get("SGLANG_GLM_DENSE_FP8", "0") not in ("1", "true", "True"):
++        return False
++    if _dense_fp8_pattern is None:
++        modules = os.environ.get(
++            "SGLANG_GLM_DENSE_FP8_MODULES", _DENSE_FP8_DEFAULT_MODULES
++        )
++        alts = "|".join(re.escape(m.strip()) for m in modules.split(",") if m.strip())
++        _dense_fp8_pattern = re.compile(rf"model\.layers\.\d+\.(?:{alts})")
++    return _dense_fp8_pattern.fullmatch(prefix) is not None
++
++
++class DenseOnlineFp8LinearMethod(LinearMethodBase):
++    """BF16 weights are loaded as usual, then quantized per output channel.
++
++    Not an UnquantizedLinearMethod subclass: callers test that type to mean BF16.
++    """
++
++    create_weights = UnquantizedLinearMethod.create_weights
++
++    def process_weights_after_loading(self, layer: torch.nn.Module) -> None:
++        from torch.nn import Parameter
++
++        from sglang.kernels.ops.quantization.fp8_kernel import (
++            per_token_group_quant_fp8,
++        )
++
++        w = layer.weight.data
++        qweight, scale = per_token_group_quant_fp8(w, w.shape[-1])
++        # [K, N] column-major view of the [N, K] weight, as _scaled_mm wants it
++        layer.weight = Parameter(qweight.t(), requires_grad=False)
++        # [N, 1]: one scale per output row, so _is_block_scale_fp8() stays False
++        layer.weight_scale = Parameter(
++            scale.reshape(-1, 1).to(torch.float32).contiguous(), requires_grad=False
++        )
++        del w
++        layer._dense_fp8_scale_b = layer.weight_scale.data.t()
++
++    def apply(
++        self,
++        layer: torch.nn.Module,
++        x: torch.Tensor,
++        bias: Optional[torch.Tensor] = None,
++    ) -> torch.Tensor:
++        from sglang.kernels.ops.quantization.fp8_kernel import scaled_fp8_quant
++
++        if isinstance(x, tuple):
++            raise NotImplementedError("dense online FP8 takes BF16 activations")
++        x2 = x.reshape(-1, x.shape[-1])
++        qx, x_scale = scaled_fp8_quant(x2, None, use_per_token_if_dynamic=True)
++        out = torch._scaled_mm(
++            qx,
++            layer.weight,
++            out_dtype=x.dtype,
++            scale_a=x_scale,
++            scale_b=layer._dense_fp8_scale_b,
++            bias=bias,
++        )
++        return out.view(*x.shape[:-1], out.shape[-1])
++
+ _MOE_SHARED_EXPERT_QUANT_LAYER0_BASES: tuple[str, ...] = (
+     "model.layers.0",
+     "model.language_model.layers.0",
+@@ -491,6 +568,8 @@
+                 # weight_block_size); pure-NVFP4/BF16 sources keep them bf16.
+                 if self.excluded_fp8_config is not None:
+                     return Fp8LinearMethod(quant_config=self.excluded_fp8_config)
++                if _dense_online_fp8_wanted(prefix):
++                    return DenseOnlineFp8LinearMethod()
+                 return UnquantizedLinearMethod()
+             elif isinstance(layer, RadixAttention):
+                 return QuarkKVCacheMethod(self)

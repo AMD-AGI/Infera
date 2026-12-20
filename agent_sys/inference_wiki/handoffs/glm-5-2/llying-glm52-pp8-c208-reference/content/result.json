@@ -1,0 +1,65 @@
+{
+  "run_ids": [
+    "arm-C-1p1d-pp8-1105T2333",
+    "37-opt-pp8-score",
+    "11-16 P8D8 repeat"
+  ],
+  "result": "Qualified 1P(PP8)+1D(TP8/DP8) 16-GPU C208 historical reference, score56,593 total tok/s/GPU, output428.9, 5.036 req/s, 18,265 completed /47 boundary dropped, intvty p90 70.9, TTFT p90 14.47s, native gate probe197/200 zero garbled. P queue present in92% windows, fresh compute20,453 tok/s. Independent reproduction 54,468 across cluster with gate195/200, long context pass and true acceptance3.62, showing actual P/D shape and node sensitivity.",
+  "context": "November 5–6 and 16 SGLang GLM-5.2 v0.5.22, 8×PP prefill and TP8/DPA8 decode across two MI355X nodes, C208 3600s scoring with K3 SIM 2.99 and separately verified native outputs.",
+  "comparator": "Use qualified final recipe as a reference and compare separately to other P/D shapes or cluster under controlled conditions. Existing source 1PP8 vs 2PP4 +4.6% is cross-node and noise later up to6%; retain absolute validated operating point without claiming isolated topology gain.",
+  "quality_evidence": "Original PP8 gate gzip independently counted197/200 and no garbles, original score-pp8.txt and config/launch scripts retained. Later reproduction source details native gate and complete processed result. Valid run supports reproducibility and measured bottleneck context.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L335-L337"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L484-L491"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L497-L499"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/README.zh-CN.md",
+      "lines": "L51-L62"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/pd-repro-crusoe-20261116/results/pp8-prefill-stages.txt",
+      "lines": "L1-L6"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L960-L966"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L448-L451"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/WEEKLY-20261103-20261110.md",
+      "lines": "L14"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/WEEKLY-20261103-20261110.md",
+      "lines": "L49"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

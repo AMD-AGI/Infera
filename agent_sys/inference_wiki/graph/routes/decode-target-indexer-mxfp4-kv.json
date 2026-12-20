@@ -1,0 +1,139 @@
+{
+  "id": "decode-target-indexer-mxfp4-kv",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "signals": [
+      "Index-key cache FP8 per-token footprint is large enough to materially reduce usable D KV.",
+      "Target and draft indexer format differ, so global quantization switch may change draft precision.",
+      "Measure actual per-rank KV pool size and component indexer operator before/after."
+    ],
+    "description": "The target indexer cache consumes device residency and reduces usable decode KV capacity. Target and draft layers have different verified precision requirements."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compress target-layer indexer cache to MXFP4",
+    "action": "Use the qualified vLLM target-only MXFP4 indexer cache implementation with draft kept FP8, matching P/D layer-specific formats. Verify actual target/draft active path and independently acceptable quality for current context range.",
+    "parameters": {
+      "qualified_settings": [
+        "Use the qualified vLLM target-only MXFP4 indexer cache implementation with draft kept FP8, matching P/D layer-specific formats. Verify actual target/draft active path and independently acceptable quality for current context range."
+      ],
+      "qualified_experience_ids": [
+        "pr23-DC87"
+      ]
+    },
+    "mechanism": "The target indexer stores 68 instead of 132 B/token, freeing capacity and reducing indexer memory traffic. Correct per-layer exclusion prevents unsupported draft precision change.",
+    "verification": "Compare startup actual KV capacity, active target/draft cache dtype and transfer metadata, matched load, real acceptance, full GSM8K plus long-context needle/filler especially maximum context; qualify only exercised shape and accepted precision scope.",
+    "pitfalls": [
+      "Target-only quantization; MTP draft must keep published precision (FP8 in tested indexer case). Verify PP/D rank memory layout agreement and active layer selection; extra-long-context accuracy above independent gate bound requires additional evidence. Current candidate scope is capacity + bounded validated vLLM configuration, no general accuracy certification."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Index-key cache FP8 per-token footprint is large enough to materially reduce usable D KV.",
+        "Target and draft indexer format differ, so global quantization switch may change draft precision.",
+        "Measure actual per-rank KV pool size and component indexer operator before/after.",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:dsa-indexer",
+    "main-kernel:kv-cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-target-indexer-mxfp4",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-target-indexer-mxfp4/README.md",
+      "locator": "pr23-DC87",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC87",
+      "score": 1,
+      "description": "Target-only MXFP4 indexer K-cache reduced storage from 132 to 68 bytes/token and measured usable KV capacity increased approximately 2.9%. Independent a37 A/C gates preserved the documented tested target/draft scope. The measured single-run score difference remains uncertain; scope: verified capacity and tested precision boundary.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4, target DSA indexer K-cache MXFP4, MTP draft cache FP8; a25 base, Nov25. Operator/capacity and validated 86k-context scope only; independent extreme-context correctness not established.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-target-indexer-mxfp4",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:dsa-indexer",
+        "main-kernel:kv-cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-target-indexer-mxfp4"
+    }
+  ]
+}

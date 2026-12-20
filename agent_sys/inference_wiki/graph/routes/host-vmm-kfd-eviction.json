@@ -28,7 +28,11 @@
     "pitfalls": [
       "VMM can still consume the driver's GTT/TTM budget.",
       "A hostMalloc pool may remain subject to userptr migration.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Separate GPU-idle KFD eviction from spin deadlock. Engram VMM only removes this registration family; UMBP and UvaBuffer can still evict. Keep minimal controls not full hang dumps.",
+      "hipHostMalloc can still be migratable userptr. Claim no UMBP server eviction only within observed interval; other engine userptr/stability risks remain.",
+      "No count >5s stalls attributed solely to VMM; R14 deliberately captured profile, which added stalls. Direct engine vs co-tenant PID groups matter.",
+      "#72389 preserves released draft MoE precision and passes 4 corrected targeted unit tests; no established standalone throughput gain. #72384 UVA HIP VMM tests passed for introduced path and throughput was unchanged; prior R14 stability is the evidence for useful VMM change. Use as supported compatibility/correctness context."
     ]
   },
   "diagnostics": [
@@ -38,9 +42,10 @@
         "Check whether host allocations are userptr-backed and whether concurrent KFD queue evictions accompany slow prefill.",
         "Pinned memory is assumed non-migratable.",
         "Check driver-owned pinned-memory accounting and userptr eviction under the actual allocation path.",
-        "Correlate the host allocator call path with KFD queue evictions and host-memory pressure."
+        "Correlate the host allocator call path with KFD queue evictions and host-memory pressure.",
+        "Record host memory/NUMA limits, KFD userptr/eviction and resource limits, driver/runtime state, per-process failure logs and working control."
       ],
-      "discriminate": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison."
+      "discriminate": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison. Match event timing and actual allocation or runtime behavior before attributing a stall to GPU execution or a serving patch."
     },
     {
       "task": "trace-analysis",
@@ -48,22 +53,49 @@
         "Check whether host allocations are userptr-backed and whether concurrent KFD queue evictions accompany slow prefill.",
         "Pinned memory is assumed non-migratable.",
         "Check driver-owned pinned-memory accounting and userptr eviction under the actual allocation path.",
-        "Correlate the host allocator call path with KFD queue evictions and host-memory pressure."
+        "Correlate the host allocator call path with KFD queue evictions and host-memory pressure.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison."
+      "discriminate": "Correlate per-process KFD evicted time, host memory residency and serving stalls. Verify mapping and NUMA/registration behavior before end-to-end comparison. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
     "attention:swa",
+    "bottleneck:memory",
     "bottleneck:runtime",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "model:deepseek-v4-1-flash",
     "moe:routed",
     "scope:di",
     "stage:all",
+    "stage:kv",
     "workload:agentic"
   ],
   "sources": [
@@ -81,6 +113,51 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-G13",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-engram-vmm-stall-repro",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md",
+      "locator": "pr21-G6",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-host-vmm-probe",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-kfd-event-alignment",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-uva-vmm-r14",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-uva-vmm-r14/README.md",
+      "locator": "pr21-G13",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-kfd-eviction-event-diagnosis",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md",
+      "locator": "llying-dsv41-kfd-event-alignment",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-kfd-eviction-event-diagnosis/README.md",
+      "locator": "llying-glm-vllm-kfd-eviction-event-diagnosis",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -88,41 +165,49 @@
       "id": "pr21-G6",
       "score": 3,
       "description": "Test: hangC2 vs hangB0/C0.. Observed result: 0 stalls >5 s (vs 11 and 3); startup 617 s vs 1,517-2,168 s.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-G6",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-engram-vmm-stall-repro",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:memory",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:all",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-dsv41-engram-vmm-stall-repro"
     },
     {
       "id": "pr21-G10",
       "score": 2,
       "description": "Test: `kfd_migrate_probe` with 64 GiB per method; hangE.. Observed result: VMM 0 evicted_ms vs hostRegister +102,281; UMBP VMM pool evictions 0 s.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-G10",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-host-vmm-probe",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:memory",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
       ]
     },
@@ -130,22 +215,26 @@
       "id": "pr21-G13",
       "score": 2,
       "description": "Test: `uva_vmm` fix; R14.. Observed result: Userptr 4.4 GB to 12-146 MB; R14 had 0 own evictions under 2.2M co-tenant migrations; 503,150.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-G13",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-uva-vmm-r14",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:memory",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:all",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-dsv41-uva-vmm-r14"
     }
   ]
 }

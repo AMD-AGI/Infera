@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "R1 pd1p1d-c768-r1-capacity-1123T2103",
+    "R4 pd1p1d-c768-r4-a4w4p-1123T2327",
+    "R5",
+    "R21"
+  ],
+  "result": "R4 matched 128k needle prefill step median 324 ms versus R1 361 ms (−10.2%).",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "R1 and R4 matched component needle load.",
+  "quality_evidence": "Both R1/R4 raw GSM8K files 193/200, needle 16k/64k/128k each 32/32; kv-aware 8/8 in source report. R4 AgentX warmup deadlocked, so component-only R4 Handoff; later R21 source-qualified serving scope.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "756"
+    },
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/HANDOFF.zh-CN.md",
+      "lines": "146,201"
+    }
+  ],
+  "missing": [
+    "Raw R21 removal test/control absent; R4/R1 raw gate and command evidence survive, R4 does not have a valid complete AgentX score."
+  ],
+  "scope": "R1/R4 completed component operation, not the failed R4 serving score; missing R21 report detail remains explicit.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

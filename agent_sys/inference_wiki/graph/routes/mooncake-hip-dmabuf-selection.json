@@ -29,7 +29,8 @@
       "A working conversion on one image does not establish the other driver's behavior.",
       "A later driver issue had a different mechanism.",
       "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "DMA-BUF versus peer behavior is driver/provider dependent. Later recipes with different driver/ABI can require the opposite setting. Root cause is not established by this one recovery."
     ]
   },
   "diagnostics": [
@@ -37,9 +38,10 @@
       "task": "rdma-mooncake",
       "observations": [
         "E0 `HIPStream::stream()` segfault",
-        "Segfault in `HIPStream::stream()` on 6.19 nodes"
+        "Segfault in `HIPStream::stream()` on 6.19 nodes",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Verify requested/effective registration mode, allocation accounting and actual RDMA data path; run native smoke checks on the affected topology."
+      "discriminate": "Verify requested/effective registration mode, allocation accounting and actual RDMA data path; run native smoke checks on the affected topology. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "tooling-preflight",
@@ -61,13 +63,16 @@
   "tags": [
     "attention:dsa",
     "attention:mla",
+    "bottleneck:kv-transfer",
     "bottleneck:runtime",
     "engine:sglang",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:rdma",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:kv",
     "workload:agentic"
@@ -77,6 +82,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV23",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-dmabuf-startup-recovery",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -84,20 +94,25 @@
       "id": "pr23-KV23",
       "score": 1,
       "description": "The tested HIP DMA-BUF enablement setting restored successful bring-up and completed observed runs without recurrence. Scope: the affected image/runtime combination.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 SGLang v0.5.21 two-prefill/one-decode deployment, MI355X, October 19. The earlier cluster recipe used HIP DMA-BUF; the recovery selected peer registration.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV23",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dmabuf-startup-recovery",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kv-transfer",
         "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
       ]
     }

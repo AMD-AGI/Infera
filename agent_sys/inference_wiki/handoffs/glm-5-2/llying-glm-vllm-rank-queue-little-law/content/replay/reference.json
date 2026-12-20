@@ -1,0 +1,266 @@
+{
+  "source": {
+    "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+    "path": "llying/vllm-p4d4-crusoe-20261117/results/s9/samples.jsonl.gz",
+    "sha256_compressed": "9a0dbcb16bfca0e9bb06e6f13305fcb91be2bc6851fe8bbd1345e6a4f61ccdce",
+    "role_mapping_source": "llying/vllm-p4d4-crusoe-20261117/results/s9/engine-config.env",
+    "role_mapping_source_lines": "8–9"
+  },
+  "boundary": {
+    "declared_window_utc_start": "2026-11-18T05:49:00Z",
+    "declared_window_utc_end": "2026-11-18T06:09:00Z",
+    "actual_sample_start_epoch_s": 1794980945.1,
+    "actual_sample_end_epoch_s": 1794982135.1,
+    "scope": "1200-second interior scoring interval selected from source s9 C104 (measurement approx 05:44–06:14 UTC); actual first/last sample 1190 seconds apart"
+  },
+  "limits": [
+    "Source exporter samples vLLM engine= label as scheduler population; P has one PP-group scheduler, D has four DP ranks. Anonymous non-rank records are omitted.",
+    "Use actual role counter delta over sample span for Little-law approximate closure. Histograms count completions after queues, and several gauges describe overlapping states; do not sum parent and child states.",
+    "Missing metric counters remain absent. This sample supports queue/counter arithmetic, not a causal attribution to routing policy or optimizer.",
+    "All times are represented relative to first actual scrape. No endpoints or request details are included."
+  ],
+  "expected": {
+    "prefill": {
+      "ranks": [
+        "0"
+      ],
+      "sample_count": 120,
+      "first_t": 0.0,
+      "last_t": 1190.0,
+      "counter_span_seconds": 1190.0,
+      "queue_histogram_count_delta": 3688.0,
+      "queue_histogram_rate_per_second": 3.0991596638655463,
+      "queue_histogram_mean_seconds": 4.750526787744862,
+      "counter_deltas": {
+        "request_queue_time_seconds_count": 3688.0,
+        "request_queue_time_seconds_sum": 17519.942793203052,
+        "request_prefill_time_seconds_count": 3688.0,
+        "request_prefill_time_seconds_sum": 3718.153656768147,
+        "generation_tokens_total": 3688.0,
+        "prompt_tokens_total": 372882737.0,
+        "prefix_cache_hits_total": 48610304.0,
+        "prefix_cache_queries_total": 373460930.0,
+        "external_prefix_cache_hits_total": 301885440.0,
+        "external_prefix_cache_queries_total": 324850626.0,
+        "num_preemptions_total": 0.0,
+        "mooncake_xfer_time_seconds_count": 10958.0,
+        "mooncake_xfer_time_seconds_sum": 2168.9826329676434,
+        "mooncake_bytes_transferred_count": 10958.0,
+        "mooncake_bytes_transferred_sum": 17872486730496.0
+      },
+      "gauges": {
+        "num_requests_running": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 2.425
+          },
+          "mean_total": 2.425,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.78247017
+        },
+        "num_requests_waiting": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 14.25
+          },
+          "mean_total": 14.25,
+          "estimated_seconds_using_queue_histogram_completion_rate": 4.59802061
+        },
+        "num_requests_waiting_by_reason[reason=\"capacity\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 10.86666667
+          },
+          "mean_total": 10.86666667,
+          "estimated_seconds_using_queue_histogram_completion_rate": 3.50632683
+        },
+        "num_requests_waiting_by_reason[reason=\"deferred\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 3.38333333
+          },
+          "mean_total": 3.38333333,
+          "estimated_seconds_using_queue_histogram_completion_rate": 1.09169378
+        },
+        "num_requests_kv_fetch_by_stage[stage=\"in_progress\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 2.33333333
+          },
+          "mean_total": 2.33333333,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.75289226
+        },
+        "num_requests_kv_fetch_by_stage[stage=\"waiting_to_start\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.28333333
+          },
+          "mean_total": 0.28333333,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.09142263
+        },
+        "num_requests_kv_fetch_by_stage[stage=\"completed_waiting\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 1.0
+          },
+          "mean_total": 1.0,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.32266811
+        },
+        "kv_cache_usage_perc": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.73721465
+          },
+          "mean_total": 0.73721465,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.23787566
+        },
+        "kv_offload_cpu_cache_usage_perc": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.01114162
+          },
+          "mean_total": 0.01114162,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.00359504
+        }
+      }
+    },
+    "decode": {
+      "ranks": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "sample_count": 120,
+      "first_t": 0.0,
+      "last_t": 1190.0,
+      "counter_span_seconds": 1190.0,
+      "queue_histogram_count_delta": 3627.0,
+      "queue_histogram_rate_per_second": 3.0478991596638654,
+      "queue_histogram_mean_seconds": 6.8114258717639755,
+      "counter_deltas": {
+        "request_queue_time_seconds_count": 3627.0,
+        "request_queue_time_seconds_sum": 24705.041636887938,
+        "request_prefill_time_seconds_count": 3627.0,
+        "request_prefill_time_seconds_sum": 525.4432364975801,
+        "generation_tokens_total": 3415912.0,
+        "prompt_tokens_total": 369045780.0,
+        "prefix_cache_hits_total": 0.0,
+        "prefix_cache_queries_total": 0.0,
+        "external_prefix_cache_hits_total": 368984666.0,
+        "external_prefix_cache_queries_total": 368984666.0,
+        "num_preemptions_total": 18.0,
+        "mooncake_xfer_time_seconds_count": 0.0,
+        "mooncake_xfer_time_seconds_sum": 0.0,
+        "mooncake_bytes_transferred_count": 0.0,
+        "mooncake_bytes_transferred_sum": 0.0
+      },
+      "gauges": {
+        "num_requests_running": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 17.975,
+            "1": 16.60833333,
+            "2": 15.13333333,
+            "3": 16.8
+          },
+          "mean_total": 66.51666667,
+          "estimated_seconds_using_queue_histogram_completion_rate": 21.82377539
+        },
+        "num_requests_waiting": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 3.925,
+            "1": 8.4,
+            "2": 7.275,
+            "3": 2.40833333
+          },
+          "mean_total": 22.00833333,
+          "estimated_seconds_using_queue_histogram_completion_rate": 7.2208207
+        },
+        "num_requests_waiting_by_reason[reason=\"capacity\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 3.51666667,
+            "1": 7.98333333,
+            "2": 6.65,
+            "3": 1.79166667
+          },
+          "mean_total": 19.94166667,
+          "estimated_seconds_using_queue_histogram_completion_rate": 6.54275802
+        },
+        "num_requests_waiting_by_reason[reason=\"deferred\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.40833333,
+            "1": 0.41666667,
+            "2": 0.625,
+            "3": 0.61666667
+          },
+          "mean_total": 2.06666667,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.67806268
+        },
+        "num_requests_kv_fetch_by_stage[stage=\"in_progress\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.34166667,
+            "1": 0.30833333,
+            "2": 0.6,
+            "3": 0.575
+          },
+          "mean_total": 1.825,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.59877309
+        },
+        "num_requests_kv_fetch_by_stage[stage=\"waiting_to_start\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 3.49166667,
+            "1": 7.975,
+            "2": 6.64166667,
+            "3": 1.79166667
+          },
+          "mean_total": 19.9,
+          "estimated_seconds_using_queue_histogram_completion_rate": 6.5290874
+        },
+        "num_requests_kv_fetch_by_stage[stage=\"completed_waiting\"]": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.06666667,
+            "1": 0.10833333,
+            "2": 0.025,
+            "3": 0.04166667
+          },
+          "mean_total": 0.24166667,
+          "estimated_seconds_using_queue_histogram_completion_rate": 0.07928959
+        },
+        "kv_cache_usage_perc": {
+          "complete_scrapes": 120,
+          "total_scrapes": 120,
+          "rank_means": {
+            "0": 0.80844269,
+            "1": 0.82156118,
+            "2": 0.79516414,
+            "3": 0.77188256
+          },
+          "mean_total": 3.19705055,
+          "estimated_seconds_using_queue_histogram_completion_rate": 1.0489358
+        }
+      }
+    }
+  }
+}

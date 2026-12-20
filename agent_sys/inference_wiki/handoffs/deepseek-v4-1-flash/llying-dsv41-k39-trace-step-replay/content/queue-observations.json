@@ -1,0 +1,762 @@
+{
+  "schema_version": 1,
+  "task": "queue-residence",
+  "boundary": {
+    "run": "f05-k39-c1152",
+    "phase": "profiling",
+    "start_epoch_s": 1796473018.019,
+    "end_epoch_s": 1796476658.019,
+    "server_window_seconds": 3640,
+    "client_duration_s": 3629.945160192,
+    "topology": "P DP2 TP1; D DP2 TP1"
+  },
+  "sources": [
+    "../llying-dsv41-k39-f05-serving/content/items/artifacts/009-server_metrics_export.csv",
+    "content/metric-mapping.json"
+  ],
+  "coverage": {
+    "gauge": 50,
+    "counter": 181,
+    "histogram": 157,
+    "unmapped_rank": 10,
+    "router_worker_mirror": 36,
+    "expected_ranks_by_role": {
+      "router": [
+        "192.0.2.1:28700/aggregate"
+      ],
+      "p": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "d": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ]
+    }
+  },
+  "observations": [
+    {
+      "signal": "d.vllm:num_requests_running",
+      "method": "exported sampled gauge mean by rank",
+      "unit": "requests",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "avg": 381.2284
+        },
+        "192.0.2.1:31301/1": {
+          "avg": 380.7458
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "mean_sum": 761.9742
+    },
+    {
+      "signal": "d.vllm:num_requests_waiting",
+      "method": "exported sampled gauge mean by rank",
+      "unit": "requests",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "avg": 8.5836
+        },
+        "192.0.2.1:31301/1": {
+          "avg": 8.4608
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "mean_sum": 17.044400000000003
+    },
+    {
+      "signal": "d.vllm:kv_cache_usage_perc",
+      "method": "exported sampled gauge mean by rank",
+      "unit": "ratio",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "avg": 0.8116
+        },
+        "192.0.2.1:31301/1": {
+          "avg": 0.8294
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true
+    },
+    {
+      "signal": "d.vllm:request_queue_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 47785.0,
+          "sum": 29520.3228,
+          "count_rate": 13.1269
+        },
+        "192.0.2.1:31301/1": {
+          "count": 48135.0,
+          "sum": 29062.7711,
+          "count_rate": 13.2231
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 0.6107495193911594,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 0.5710299015825822,
+      "p90_estimate": 0.7876310193635799,
+      "p99_estimate": 2.4646258503401395
+    },
+    {
+      "signal": "d.vllm:request_prefill_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 47785.0,
+          "sum": 7003.9885,
+          "count_rate": 13.1269
+        },
+        "192.0.2.1:31301/1": {
+          "count": 48135.0,
+          "sum": 7072.7507,
+          "count_rate": 13.2231
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 0.1467549958298582,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 0.15001094742110038,
+      "p90_estimate": 0.27001970535798064,
+      "p99_estimate": 0.29702167589377876
+    },
+    {
+      "signal": "d.vllm:request_decode_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 47785.0,
+          "sum": 1384597.2827,
+          "count_rate": 13.1269
+        },
+        "192.0.2.1:31301/1": {
+          "count": 48135.0,
+          "sum": 1382817.5945,
+          "count_rate": 13.2231
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 28.851281038365304,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 12.66739760357115,
+      "p90_estimate": 69.46581529356799,
+      "p99_estimate": 279.2633832976453
+    },
+    {
+      "signal": "d.vllm:time_to_first_token_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 47785.0,
+          "sum": 36995.4415,
+          "count_rate": 13.1269
+        },
+        "192.0.2.1:31301/1": {
+          "count": 48135.0,
+          "sum": 36608.3596,
+          "count_rate": 13.2231
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 0.7673457162218517,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 0.6853427831290134,
+      "p90_estimate": 0.9654601161423635,
+      "p99_estimate": 2.7123287671232985
+    },
+    {
+      "signal": "d.vllm:e2e_request_latency_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 47785.0,
+          "sum": 1421583.2587,
+          "count_rate": 13.1269
+        },
+        "192.0.2.1:31301/1": {
+          "count": 48135.0,
+          "sum": 1419415.9907,
+          "count_rate": 13.2231
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 29.61842420141785,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 13.426139320496617,
+      "p90_estimate": 70.76522005827327,
+      "p99_estimate": 281.1792152704143
+    },
+    {
+      "signal": "d.vllm:mooncake_xfer_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 0.0,
+          "sum": null,
+          "count_rate": null
+        },
+        "192.0.2.1:31301/1": {
+          "count": 0.0,
+          "sum": null,
+          "count_rate": null
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": false,
+      "count": null,
+      "crossing_rate_per_second": null,
+      "mean": null,
+      "implied_counter_window_s": null
+    },
+    {
+      "signal": "d.vllm:inter_token_latency_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31301/0": {
+          "count": 18720786.0,
+          "sum": 1384597.2827,
+          "count_rate": 5142.7462
+        },
+        "192.0.2.1:31301/1": {
+          "count": 18696822.0,
+          "sum": 1382817.5945,
+          "count_rate": 5136.1631
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31301/0",
+        "192.0.2.1:31301/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 37417608.0,
+      "crossing_rate_per_second": 10278.9093,
+      "mean": 0.07396022955823366,
+      "implied_counter_window_s": 3640.2313619014035,
+      "p50_estimate": 0.07810995244779181,
+      "p90_estimate": 0.09589840419020408,
+      "p99_estimate": 0.09990080583224685
+    },
+    {
+      "signal": "d.prompt_tokens_by_source",
+      "method": "exported interval counter totals, pooled by explicit role and source label",
+      "unit": "tokens",
+      "source_totals": {
+        "external_kv_transfer": 11922760256.0,
+        "local_cache_hit": 0.0,
+        "local_compute": 95920.0
+      },
+      "source_shares": {
+        "external_kv_transfer": 0.9999919549478259,
+        "local_cache_hit": 0.0,
+        "local_compute": 8.045052174082353e-06
+      },
+      "total": 11922856176.0,
+      "coverage": {
+        "external_kv_transfer": {
+          "rank_values": {
+            "192.0.2.1:31301/0": {
+              "total": 5920686890.0
+            },
+            "192.0.2.1:31301/1": {
+              "total": 6002073366.0
+            }
+          },
+          "complete": true,
+          "duplicates": []
+        },
+        "local_cache_hit": {
+          "rank_values": {
+            "192.0.2.1:31301/0": {
+              "total": 0.0
+            },
+            "192.0.2.1:31301/1": {
+              "total": 0.0
+            }
+          },
+          "complete": true,
+          "duplicates": []
+        },
+        "local_compute": {
+          "rank_values": {
+            "192.0.2.1:31301/0": {
+              "total": 47785.0
+            },
+            "192.0.2.1:31301/1": {
+              "total": 48135.0
+            }
+          },
+          "complete": true,
+          "duplicates": []
+        }
+      }
+    },
+    {
+      "signal": "p.vllm:num_requests_running",
+      "method": "exported sampled gauge mean by rank",
+      "unit": "requests",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "avg": 7.1799
+        },
+        "192.0.2.1:31300/1": {
+          "avg": 7.0634
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "mean_sum": 14.2433
+    },
+    {
+      "signal": "p.vllm:num_requests_waiting",
+      "method": "exported sampled gauge mean by rank",
+      "unit": "requests",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "avg": 64.1337
+        },
+        "192.0.2.1:31300/1": {
+          "avg": 62.7023
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "mean_sum": 126.83600000000001
+    },
+    {
+      "signal": "p.vllm:kv_cache_usage_perc",
+      "method": "exported sampled gauge mean by rank",
+      "unit": "ratio",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "avg": 0.0782
+        },
+        "192.0.2.1:31300/1": {
+          "avg": 0.0833
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true
+    },
+    {
+      "signal": "p.vllm:request_queue_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 48481.0,
+          "sum": 223801.7456,
+          "count_rate": 13.3181
+        },
+        "192.0.2.1:31300/1": {
+          "count": 47439.0,
+          "sum": 218838.115,
+          "count_rate": 13.0319
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 4.614677445788157,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 2.9316987394791956,
+      "p90_estimate": 9.548087460209778,
+      "p99_estimate": 36.2465753424658
+    },
+    {
+      "signal": "p.vllm:request_prefill_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 48481.0,
+          "sum": 47637.9265,
+          "count_rate": 13.3181
+        },
+        "192.0.2.1:31300/1": {
+          "count": 47439.0,
+          "sum": 46729.6813,
+          "count_rate": 13.0319
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 0.9838157610508758,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 0.9261203605430324,
+      "p90_estimate": 1.3493917161961366,
+      "p99_estimate": 1.988792710706151
+    },
+    {
+      "signal": "p.vllm:request_decode_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 48481.0,
+          "sum": 0.0,
+          "count_rate": 13.3181
+        },
+        "192.0.2.1:31300/1": {
+          "count": 47439.0,
+          "sum": 0.0,
+          "count_rate": 13.0319
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 0.0,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 0.15,
+      "p90_estimate": 0.26999999999999996,
+      "p99_estimate": 0.29700000000000004
+    },
+    {
+      "signal": "p.vllm:time_to_first_token_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 48481.0,
+          "sum": 273379.7518,
+          "count_rate": 13.3181
+        },
+        "192.0.2.1:31300/1": {
+          "count": 47439.0,
+          "sum": 267625.291,
+          "count_rate": 13.0319
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 5.640169336947457,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 4.0137809520813015,
+      "p90_estimate": 10.82744836775483,
+      "p99_estimate": 38.77402039720883
+    },
+    {
+      "signal": "p.vllm:e2e_request_latency_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 48481.0,
+          "sum": 273379.7518,
+          "count_rate": 13.3181
+        },
+        "192.0.2.1:31300/1": {
+          "count": 47439.0,
+          "sum": 267625.291,
+          "count_rate": 13.0319
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95920.0,
+      "crossing_rate_per_second": 26.35,
+      "mean": 5.640169336947457,
+      "implied_counter_window_s": 3640.2277039848195,
+      "p50_estimate": 4.0137809520813015,
+      "p90_estimate": 10.52995391705069,
+      "p99_estimate": 38.06440677966107
+    },
+    {
+      "signal": "p.vllm:mooncake_xfer_time_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 12876.0,
+          "sum": 433.7,
+          "count_rate": 3.5371
+        },
+        "192.0.2.1:31300/1": {
+          "count": 12680.0,
+          "sum": 437.9005,
+          "count_rate": 3.4833
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 25556.0,
+      "crossing_rate_per_second": 7.0204,
+      "mean": 0.03410551338237596,
+      "implied_counter_window_s": 3640.24841889351,
+      "p50_estimate": 0.02817470102330169,
+      "p90_estimate": 0.07176087558880577,
+      "p99_estimate": 0.16432049306625557
+    },
+    {
+      "signal": "p.vllm:inter_token_latency_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:31300/0": {
+          "count": 0.0,
+          "sum": null,
+          "count_rate": null
+        },
+        "192.0.2.1:31300/1": {
+          "count": 0.0,
+          "sum": null,
+          "count_rate": null
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:31300/0",
+        "192.0.2.1:31300/1"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": false,
+      "count": null,
+      "crossing_rate_per_second": null,
+      "mean": null,
+      "implied_counter_window_s": null
+    },
+    {
+      "signal": "p.prompt_tokens_by_source",
+      "method": "exported interval counter totals, pooled by explicit role and source label",
+      "unit": "tokens",
+      "source_totals": {
+        "external_kv_transfer": 4089659520.0,
+        "local_cache_hit": 7367245184.0,
+        "local_compute": 465855552.0
+      },
+      "source_shares": {
+        "external_kv_transfer": 0.34301281181443893,
+        "local_cache_hit": 0.617914394470233,
+        "local_compute": 0.03907279371532806
+      },
+      "total": 11922760256.0,
+      "coverage": {
+        "external_kv_transfer": {
+          "rank_values": {
+            "192.0.2.1:31300/0": {
+              "total": 2019449088.0
+            },
+            "192.0.2.1:31300/1": {
+              "total": 2070210432.0
+            }
+          },
+          "complete": true,
+          "duplicates": []
+        },
+        "local_cache_hit": {
+          "rank_values": {
+            "192.0.2.1:31300/0": {
+              "total": 3716417152.0
+            },
+            "192.0.2.1:31300/1": {
+              "total": 3650828032.0
+            }
+          },
+          "complete": true,
+          "duplicates": []
+        },
+        "local_compute": {
+          "rank_values": {
+            "192.0.2.1:31300/0": {
+              "total": 232208683.0
+            },
+            "192.0.2.1:31300/1": {
+              "total": 233646869.0
+            }
+          },
+          "complete": true,
+          "duplicates": []
+        }
+      }
+    },
+    {
+      "signal": "router.infera_time_to_first_token_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:28700/aggregate": {
+          "count": 95476.0,
+          "sum": 612729.5722,
+          "count_rate": 26.2294
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:28700/aggregate"
+      ],
+      "duplicate_ranks": [],
+      "complete_rank_coverage": true,
+      "count": 95476.0,
+      "crossing_rate_per_second": 26.2294,
+      "mean": 6.417629270183083,
+      "implied_counter_window_s": 3640.03751515475,
+      "p50_estimate": 4.721919450651262,
+      "p90_estimate": 15.19723884031292,
+      "p99_estimate": null
+    },
+    {
+      "signal": "router.infera_request_duration_seconds",
+      "method": "sum/count pooled across actual worker ranks; bucket estimates when compatible",
+      "unit": "s",
+      "rank_values": {
+        "192.0.2.1:28700/aggregate": {
+          "count": 0.0,
+          "sum": null,
+          "count_rate": null
+        }
+      },
+      "expected_ranks": [
+        "192.0.2.1:28700/aggregate"
+      ],
+      "duplicate_ranks": [
+        "192.0.2.1:28700/aggregate"
+      ],
+      "complete_rank_coverage": false,
+      "count": null,
+      "crossing_rate_per_second": null,
+      "mean": null,
+      "implied_counter_window_s": null
+    },
+    {
+      "signal": "p.waiting_residence",
+      "method": "Little's-law estimate using sampled mean and corresponding worker histogram count rate",
+      "unit": "s",
+      "mean_occupancy_requests": 126.83600000000001,
+      "crossing_rate_requests_per_second": 26.35,
+      "estimated_residence_seconds": 4.8135104364326375,
+      "observed_histogram_mean_seconds": 4.614677445788157,
+      "residual_seconds": 0.19883299064448057
+    },
+    {
+      "signal": "d.waiting_residence",
+      "method": "Little's-law estimate using sampled mean and corresponding worker histogram count rate",
+      "unit": "s",
+      "mean_occupancy_requests": 17.044400000000003,
+      "crossing_rate_requests_per_second": 26.35,
+      "estimated_residence_seconds": 0.6468462998102468,
+      "observed_histogram_mean_seconds": 0.6107495193911594,
+      "residual_seconds": 0.03609678041908737
+    },
+    {
+      "signal": "d.running_residence",
+      "method": "Little's-law estimate using sampled mean and corresponding worker histogram count rate",
+      "unit": "s",
+      "mean_occupancy_requests": 761.9742,
+      "crossing_rate_requests_per_second": 26.35,
+      "estimated_residence_seconds": 28.917426944971535,
+      "observed_histogram_mean_seconds": 28.851281038365304,
+      "residual_seconds": 0.06614590660623065
+    }
+  ],
+  "limitations": [
+    "The export contains aggregate scrapes, not synchronized rank snapshots or request joins. Residence closure is approximate and requires consistent population, role mapping and window.",
+    "Histogram counts may differ across stages from cancellations, measurement boundaries and exporter behavior. Add only aligned stage means, and never add quantiles.",
+    "Prompt-token source labels are engine-specific; retain P and D separately. External transfer counts on decode do not measure prefill host-cache hits.",
+    "Missing rank rows and missing rates are unavailable measurements; router worker mirrors are excluded to avoid double counting."
+  ]
+}

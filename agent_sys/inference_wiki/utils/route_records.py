@@ -13,6 +13,7 @@ from check_wiki import entries
 WIKI = Path(__file__).resolve().parents[1]
 GRAPH = WIKI / "graph"
 QUALITY_TAG = "unverified_by_experiment"
+MISSING_HANDOFF_TAG = "evidence:handoff-missing"
 
 
 def read_json(path: Path):
@@ -112,6 +113,7 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
             if missing := referenced_handoffs(route) - handoffs.keys():
                 raise ValueError(f"unknown canonical Handoffs {sorted(missing)}")
             experience_ids = set()
+            missing_handoff = False
             for item in route["experiences"]:
                 if item["score"] <= 0 or QUALITY_TAG in item.get("tags", []):
                     raise ValueError(
@@ -120,9 +122,22 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
                 if item["id"] in experience_ids:
                     raise ValueError(f"duplicate experience ID {item['id']}")
                 experience_ids.add(item["id"])
-                if item.get("handoff") and item["handoff"] not in handoffs:
+                has_handoff = bool(item.get("handoff"))
+                marked_missing = MISSING_HANDOFF_TAG in item.get("tags", [])
+                if has_handoff and item["handoff"] not in handoffs:
                     raise ValueError(f"unknown Handoff {item['handoff']}")
+                if has_handoff and marked_missing:
+                    raise ValueError(
+                        f"{item['id']}: missing Handoff conflicts with a direct Handoff reference"
+                    )
+                if not has_handoff and not marked_missing:
+                    raise ValueError(
+                        f"{item['id']}: source-only experience requires {MISSING_HANDOFF_TAG}"
+                    )
+                missing_handoff |= marked_missing
                 validate_source(item["source"], wiki)
+            if missing_handoff != (MISSING_HANDOFF_TAG in route["tags"]):
+                raise ValueError("missing-Handoff tag must reflect the individual experiences")
         except (ValidationError, ValueError) as exc:
             raise ValueError(f"{identifier}: {exc}") from exc
 
@@ -214,6 +229,7 @@ def coverage_text(routes: dict[str, dict], wiki: Path = WIKI) -> str:
         f"| Cause/solution relationships | {len(collected)} |",
         f"| Distinct causes | {len({route['cause']['id'] for route in collected})} |",
         f"| Individual admitted positive experience ratings | {len(experiences)} |",
+        f"| Qualified experiences with missing Handoff | {sum(MISSING_HANDOFF_TAG in item.get('tags', []) for item in experiences)} |",
         "",
         "## Model context",
         "",
@@ -325,4 +341,56 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                 raise ValueError(
                     f"{identifier}: source ledger record {source['locator']} has no matching relationship"
                 )
+    validate_missing_handoffs(routes, wiki)
     return total
+
+
+def validate_missing_handoffs(routes: dict[str, dict], wiki: Path = WIKI) -> None:
+    """Keep the recovery inventory in sync with qualified, tagged experiences."""
+    experiences = {
+        (identifier, item["id"]): item
+        for identifier, route in routes.items()
+        for item in route["experiences"]
+        if MISSING_HANDOFF_TAG in item.get("tags", [])
+    }
+    path = wiki / "graph/missing-handoffs.json"
+    if not path.is_file():
+        if experiences:
+            raise ValueError(
+                "qualified missing-Handoff experiences require graph/missing-handoffs.json"
+            )
+        return
+    inventory = read_json(path)
+    if (
+        not isinstance(inventory, dict)
+        or inventory.get("schema_version") != 1
+        or not isinstance(inventory.get("records"), list)
+    ):
+        raise ValueError(f"{path}: invalid recovery inventory format")
+
+    recorded = set()
+    for record in inventory["records"]:
+        if not isinstance(record, dict):
+            raise ValueError(f"{path}: recovery records must be objects")
+        relationship, experience = record.get("relationship"), record.get("experience")
+        if not isinstance(relationship, str) or not isinstance(experience, str):
+            raise ValueError(f"{path}: recovery record requires relationship and experience IDs")
+        key = (relationship, experience)
+        if key in recorded or key not in experiences:
+            raise ValueError(f"{path}: duplicate or untagged missing-Handoff experience {key}")
+        recorded.add(key)
+        source = experiences[key]["source"]
+        if record.get("source") != source:
+            raise ValueError(f"{path}: recovery source mismatch for {key}")
+        if not isinstance(record.get("run"), str) or not record["run"].strip():
+            raise ValueError(f"{path}: missing original run identity for {key}")
+        for field in ("missing", "checked"):
+            values = record.get(field)
+            if (
+                not isinstance(values, list)
+                or not values
+                or any(not isinstance(value, str) or not value.strip() for value in values)
+            ):
+                raise ValueError(f"{path}: incomplete {field} evidence inventory for {key}")
+    if pending := experiences.keys() - recorded:
+        raise ValueError(f"{path}: missing recovery records for {sorted(pending)}")

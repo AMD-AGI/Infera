@@ -1,0 +1,39 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/logs/probe/hip_queue_probe-node-001-1215T0102.log.txt",
+      "source_path_sha256": "32fb5353a78ccd51a1a69b3eeed32458945a5ce77d5d05fe7e972f12f546ce2d",
+      "source_sha256": "ffe5aef17d90ff52945fd877f7c73c07460799072bb50fd4005dc84a6c82da49",
+      "source_bytes": 33032,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-hip_queue_probe-node-001-1215T0102.log.txt",
+      "public_sha256": "ffe5aef17d90ff52945fd877f7c73c07460799072bb50fd4005dc84a6c82da49"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/scripts/hip_queue_probe.py",
+      "source_path_sha256": "2af8ac760f05bdd23efbf4b086a081a7699d7623303df403c962a781a5d13739",
+      "source_sha256": "44d9bb0aad4844fa1bac424a259fe80ad5dd5dd192b840d3571aa9378affa997",
+      "source_bytes": 3164,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-hip_queue_probe.py",
+      "public_sha256": "44d9bb0aad4844fa1bac424a259fe80ad5dd5dd192b840d3571aa9378affa997"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "source_path_sha256": "37394e93c14e8b50edf63e87000ed26665bcdffad8d2ca1d804149863ea98322",
+      "source_sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "source_bytes": 205080,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/003-REVIEW-1214-PRs.zh-CN.md",
+      "public_sha256": "6f7a16010a102e711b2b4cb0e0f2e9bc1649bc96dd483f0131a033d6cd83a863"
+    }
+  ],
+  "transformations": {
+    "hostnames": 14
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

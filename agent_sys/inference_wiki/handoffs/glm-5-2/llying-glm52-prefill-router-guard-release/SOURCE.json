@@ -1,0 +1,125 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/patches/router-prefill-guard.patch",
+      "source_path_sha256": "4de665961e5a959345bf5c9680545e3da3dcc1d39406118fcd3fcb649976f42d",
+      "source_sha256": "d8e928dfd955b760817220a86b25f7c8fe5a1c21ab64dad5463cefc747e9dafe",
+      "source_bytes": 8833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-router-prefill-guard.patch",
+      "public_sha256": "d8e928dfd955b760817220a86b25f7c8fe5a1c21ab64dad5463cefc747e9dafe"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/scripts/analyze_guard_lifecycle.py",
+      "source_path_sha256": "71f465922cb83cb51c06405187465f6fd0baf5487da2b6848406eecaa11e144a",
+      "source_sha256": "9128c0f727d479b60947eb1d7458c944233d9567fdb202f4cde06c779e2700d9",
+      "source_bytes": 3154,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-analyze_guard_lifecycle.py",
+      "public_sha256": "9128c0f727d479b60947eb1d7458c944233d9567fdb202f4cde06c779e2700d9"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/g0-final/guard-lifecycle-summary.json",
+      "source_path_sha256": "f3865f9918b0c378726b60f6524ece1495e5e399c022e65cf51b2f2fffa3308a",
+      "source_sha256": "3c1f75963463ce3da5b3b87725741b6516ced33a88df58f522129eda0b94e321",
+      "source_bytes": 1174,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/003-guard-lifecycle-summary.json",
+      "public_sha256": "3c1f75963463ce3da5b3b87725741b6516ced33a88df58f522129eda0b94e321"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/g0-final/case-validation.json",
+      "source_path_sha256": "805a4b2fd6e4f230867b9573207577957009198730110371026c6b70fdffc9d7",
+      "source_sha256": "f6cffd40b907730e6f04e8bd41d06a014564c2d676e684acab5c325d2001a9f7",
+      "source_bytes": 943596,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/004-case-validation.json",
+      "public_sha256": "c432a01fecc4ce5357cef0cc1fc30fa04542eba50d47317556bcba359fc94c02"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/g0-final/case-audit.json",
+      "source_path_sha256": "9226b940a98c82388b7bd4a99808c903a953a4d0e09ad4e3202c217642ce06ff",
+      "source_sha256": "a9541c28cddbc212a0238d27d89a45ba0e239d46b1b3dd93b16e5aa69514f205",
+      "source_bytes": 11809,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/005-case-audit.json",
+      "public_sha256": "a9541c28cddbc212a0238d27d89a45ba0e239d46b1b3dd93b16e5aa69514f205"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/g0-final/agentx_conc80.json",
+      "source_path_sha256": "dd4b8b3ef1db72860244c09583ec6f7950e6db13f8fd269c8d4b5a3e6529f2e2",
+      "source_sha256": "81fa8741f9ba38105c62d1aab4956d7128f679d0c08dda9770db152d058b67c3",
+      "source_bytes": 5772,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-agentx_conc80.json",
+      "public_sha256": "c0cd2dbb105c55275f910066c473d0f064840149ba4e6b778a9207db8b305755"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/g0-vs-a0/comparison.json",
+      "source_path_sha256": "b3a13315d3a30bd9bb96ac7f05bcbee4b02052e947f90dc5dd441de759b64244",
+      "source_sha256": "4f6b5d9942588ca41d5c81a26485e1e7f4aa43e263556a5534707b1aefb5b654",
+      "source_bytes": 127702,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/007-comparison.json",
+      "public_sha256": "fdb4df2dcd47dbcb0a6572624fe966d520518259a680bf04ba97c231d1257141"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/g0-vs-a0-matched-tolerance8/matched-requests.json",
+      "source_path_sha256": "9d1aa060cb22c3760c24c03d0433e1eee26e6f44518cbcaeaa4e3eacb95aa443",
+      "source_sha256": "07e3260f2787cc76cb2e020cb9b18e3578646c3b038e5cb1b07fd8ead962ddc2",
+      "source_bytes": 79623,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/008-matched-requests.json",
+      "public_sha256": "819c7541035219e28bfe7f1b57078d73625632daad5cb25bd9d769c6b6d392da"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb-gate/placement-answer-probe.json",
+      "source_path_sha256": "53c8d107f541f3948dfabf51d71b2ed20c662e4fd0848279f3b49138a87fb70e",
+      "source_sha256": "63bc793ad53b0483fd6ec4543eb9b5b016faa3672a8682a42dfffa9b44c0a025",
+      "source_bytes": 20840,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/009-placement-answer-probe.json",
+      "public_sha256": "ee8a48214492fa7ba2d4bd2f7cd491c722fe56caea75c6757ed13d44688aa3b9"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "source_path_sha256": "ee435c9891eb45e95d900434aa65a418d177ba17a31c53feee4cf958333061c3",
+      "source_sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
+      "source_bytes": 56134,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/RESULTS.zh-CN.md",
+      "source_path_sha256": "68bb55d2584051c0467f535edadab730f2e9e92a5aa37e219253dbe828685037",
+      "source_sha256": "c5625e62ce3f4ae367795f2acfa9e365245ebf7441a748c6032dd1e282308c70",
+      "source_bytes": 12855,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-adaptive-31625-20260923/analysis/c1g1-31688/comparison/COMPARISON.zh-CN.md",
+      "source_path_sha256": "f142e44f22e7c8f8138a1fd9942c74a0a1f95cd05c38ae1617aae7b52a6783aa",
+      "source_sha256": "1a40e55df1a8f5c2aca71d7b8e8e433d184ca3581e9e85fd6e80f361a4fdc2d8",
+      "source_bytes": 2212,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 124,
+    "addresses": 84,
+    "hostnames": 20
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

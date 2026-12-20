@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "a2-dprefix",
+    "a3-dplb",
+    "a5-dplbkv",
+    "a42-B"
+  ],
+  "result": "The a3 FULL-step fit is 26.7 ms +0.74ms×busiest rank request count +3.9ms×context M. a2 route-balanced excess2.95ms/step (request2.46/context0.49), a3 engine LB excess1.86ms (request1.02/context0.83); request count improves while context skew worsens. After kernel changes a42 fit across19,067 steps27.5+0.592×requests+0.83×M context, so recompute weighting; W=14 became too context-heavy. Such observations feed several cause candidates, throughput causality not established by balance alone.",
+  "context": "GLM-5.2 vLLM P4D4 DP4 MI355X C104; actual instrumented step log summaries and DP rank fits at successive recipes, Nov23–26.",
+  "comparator": "Compare measured busiest rank cost against mean at same step, then compare coefficient fits after kernels change. Preserve step timestamp alignment and active shape. Avoid deriving new throughput gain from a43 invalid withdrawal run.",
+  "quality_evidence": "Actual source DP/step summary files and `vpd_steplog.py`, `dp_imbalance.py`; full raw original step CSV files not in the tree, so this is a reproducible method with retained measured summary and boundaries, no independent new fit replay claimed.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "880-891,917-933,90-91"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "80-83"
+    }
+  ],
+  "missing": [
+    "Raw per-step CSV unavailable; original actual source result summaries and analysis scripts present; package as scoped analysis-output Handoff."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

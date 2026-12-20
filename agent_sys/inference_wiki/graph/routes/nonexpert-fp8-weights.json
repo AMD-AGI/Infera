@@ -17,20 +17,24 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Use the qualified target-layer dense online FP8 implementation",
-    "action": "Apply the validated target-layer dense online FP8 layer selection from the a34/a37 method and preserve the reference numerical gates.",
+    "action": "Enable the qualified nonexpert target-layer FP8 weight path for the measured engine-specific layer selection, preserving draft precision and actual kernel dispatch. Use the vLLM or SGLang implementation and its separately qualified scope.",
     "parameters": {
       "qualified_experience_ids": [
-        "pr23-UP52"
+        "pr23-UP52",
+        "pr23-DC94"
       ],
       "qualified_settings": [
         "Target-layer dense online FP8, tested vLLM a34 layer set",
-        "a37 quality gate; paired a34 intervention versus its matched baseline"
+        "a37 quality gate; paired a34 intervention versus its matched baseline",
+        "SGLang-main SGLANG_GLM_DENSE_FP8=1, qualified target-only dense nonexpert precision scope with measured M56 operator and KV capacity."
       ]
     },
     "mechanism": "The tested reduction in resident nonexpert dense weight bytes increased usable KV capacity by 8.1% and improved measured serving score in the clean a34 comparison.",
     "verification": "Compare actual usable per-rank KV and matched decode step at the same P/D budget. Verify capacity and correctness before increasing load.\nAdditional reviewed comparison: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role.",
     "pitfalls": [
-      "Preserve the tested eligible target-layer set and actual dense FP8 dispatch. Validate the reference accuracy and real acceptance of any changed quantization path."
+      "Preserve the tested eligible target-layer set and actual dense FP8 dispatch. Validate the reference accuracy and real acceptance of any changed quantization path.",
+      "Respect target-only permitted precision mapping; prior draft quantization was rejected under the benchmark rules. A synthetic acceptance score is not quality validation. Do not promote stall-corrected repeat as a clean attribution.",
+      "Target nonexpert layer set exactly as source (fused QKV, q_b, o_proj, dense MLP gate_up/down); exclude indexer wq_b, draft and lm_head. Different shape M68 gate_up may be slower, evaluate whole operator mix; do not assert standalone throughput gain or full InferenceX eligibility."
     ]
   },
   "diagnostics": [
@@ -38,9 +42,18 @@
       "task": "trace-analysis",
       "observations": [
         "Per-rank GPU memory and KV ownership",
-        "Graph-after memory budget"
+        "Graph-after memory budget",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Identify duplicated or reserved bytes separately from live KV."
+      "discriminate": "Identify duplicated or reserved bytes separately from live KV. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "kernel_profiling",
@@ -72,15 +85,50 @@
         "Both-side dense FP8 slowed decode"
       ],
       "discriminate": "Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage",
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:capacity",
+    "bottleneck:kernel",
+    "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:gemm",
     "method:precision",
     "model:glm-5-2",
     "moe:routed",
@@ -95,6 +143,26 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP52",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-nonexpert-dense-fp8",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-nonexpert-dense-fp8/README.md",
+      "locator": "pr23-UP52",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-sglmain-target-dense-online-fp8",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-sglmain-target-dense-online-fp8/README.md",
+      "locator": "pr23-DC94",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -102,22 +170,55 @@
       "id": "pr23-UP52",
       "score": 1,
       "description": "The source's clean same-node FP8 pair improved 56,277→58,065 (+3.2%), KV +8.1%, with the a37 gate showing no regression. Scope: the tested nonexpert dense online FP8 layer set.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 vLLM v0.34.0 ROCm P4D4 MI355X C104, a25 incumbent, target-model nonexpert online FP8 only, draft BF16 preserved, 2026-11-25.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-UP52",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-nonexpert-dense-fp8",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:gemm",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-nonexpert-dense-fp8"
+    },
+    {
+      "id": "pr23-DC94",
+      "score": 2,
+      "description": "Actual one-GPU graph microbench dense per-decode-step M56 6.27→4.40 ms (includes activation quantization), M68 5.50→4.87, M128 6.88→5.52; measured D KV3,129,856→3,370,048 (+7.67%). Source real gate GSM8K97.5%, AL3.63. C104 actual54,008 and54,030 repeated, but prior BF16 pgg51,951 different node and same-node repeat invalid; no attribution of +4% E2E.",
+      "context": "GLM-5.2 SGLang-main 22b626be16 MI355X P4D4 target dense-layer online FP8 rowwise scaling/hipBLASLt, no draft/lm_head/indexer wq_b quantization, Dec5–7. Independent operator/capacity evidence; actual score context only.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-target-dense-online-fp8",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:gemm",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-sglmain-target-dense-online-fp8"
     }
   ]
 }

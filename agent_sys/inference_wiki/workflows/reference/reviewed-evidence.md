@@ -73,6 +73,36 @@ publication transformations. Private runtime dependencies, large tensor and
 trace captures, host identity, credentials and unavailable external inputs
 are handled at their affected record.
 
+## GLM-5.2 and DeepSeek-V4.1 expert source increment
+
+The first expert expansion reviewed llying's original experiment branches,
+along with the already adopted Knowledge PRs 21 and 23.
+
+| Source branch | Pinned original revision | Tracked experiment file entries |
+| --- | --- | ---: |
+| GLM-5.2 historical SGLang | `14e2a7a82ec858c372907bea3a447ac414954c89` | 11,599 |
+| GLM-5.2 vLLM and SGLang-main | `2c533079afd3052fae4b667cfc9515dcbc9cdd44` | 5,267 |
+| DeepSeek-V4.1 Flash vLLM | `0462ce11e53aa923bf0ff7bae19e6c140f1f1f34` | 5,105 |
+
+The census covers 21,971 tracked `llying/` file entries and 17,630 distinct
+Git blobs. The 207 DS and 654 GLM source-research rows were reconciled with
+their existing Wiki dispositions. The historical GLM branch supplies the
+earlier SGLang material cited by Knowledge PR 23. The two current branches
+also supply 322 changed experiment paths after the draft review anchors.
+The source inventory identifies aliases between original test records and
+subsequent reports, and distinguishes run-directory counts from independent
+experiments. Selected positive evidence and diagnostic datasets were
+inspected against their actual original artifacts and later corrections.
+
+The [original expert evidence ledger](../../graph/source-coverage/llying-original.json)
+contains the admitted run identities, qualified observations, exact source
+revision and digest, and links to the existing or new relationships and
+canonical Handoffs. The [recovery inventory](../../graph/missing-handoffs.json)
+tracks measured effective experiences whose complete original deployment
+or Handoff remains unavailable. Later Knowledge contributions may contain
+the same experiments. Resolve their source identities and digests before
+adding a new experience rating.
+
 ## Find new source material
 
 Start with the first entry in [versions.json](../../versions.json). Its

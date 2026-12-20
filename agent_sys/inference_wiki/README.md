@@ -33,6 +33,12 @@ own investigation.
 | Accelerate decode kernels | [End-to-end decode kernel optimization](workflows/decode-kernel-optimization/README.md) and [profiling and kernel tool catalog](tasks/TOOLS.md) | Serving shape extraction, profiling, in-process checks, worksets, KernelForge and AKLR qualification. |
 | Add knowledge or review an update | [Contribute and maintain](#contribute-and-maintain) | Contribution protocol, release eligibility, source review, validation and version history. |
 
+The [source recovery inventory](graph/missing-handoffs.json) lists qualified
+measured experiences whose original deployment record or full Handoff is
+unavailable. Their `evidence:handoff-missing` tag is searchable in the Graph.
+Recheck applicability and reproduce the relevant measurements before applying
+these source-qualified results to a new deployment.
+
 ## Knowledge sources and project settings
 
 To disable private Knowledge access for a project, add the following to its
@@ -98,6 +104,7 @@ window to select the diagnostic procedure.
 | Available evidence or suspected issue | Diagnostic Task |
 | --- | --- |
 | AgentX request exports, scheduler logs, context or batch distributions | [Trace analysis](tasks/trace-analysis/README.md) |
+| vLLM AIPerf server CSV, sampled worker counters or rank-local step logs | [Queue residence](tasks/queue-residence/README.md) and [step analysis](tasks/trace-analysis/README.md#per-step-cadence-and-load-matching) |
 | P/D queue populations, preallocation, KV transfer waits or rank imbalance | [Queue residence and Little's Law](tasks/queue-residence/README.md) |
 | GPU idle, graph replay, kernel hotspots or exposed collectives | [Kernel profiling](tasks/kernel_profiling/README.md) and [calibrated server profiling](tasks/calibprof_server_profile/README.md) |
 | RDMA capability, rail/GID mapping, Mooncake or GEM registration | [RDMA diagnostics](tasks/rdma-mooncake/README.md) |
@@ -111,6 +118,7 @@ wiki="$PWD/agent_sys/inference_wiki"
 python3 "$wiki/utils/find.py" agent_sys_type:task role:diagnostic
 python3 "$wiki/utils/route.py" diagnostics --tag stage:d
 python3 "$wiki/utils/route.py" causes --tag stage:d --tag bottleneck:capacity
+python3 "$wiki/utils/route.py" candidates --tag evidence:handoff-missing
 ```
 
 Read the selected Task's inputs, actual observation procedure and example
@@ -118,6 +126,14 @@ Handoffs. Follow the [diagnostic observation contract](tasks/diagnostic-observat
 to preserve the measured quantities, their populations and limitations.
 The Agent uses observations and the Graph's discriminating conditions to
 evaluate candidate causes.
+
+The original GLM-5.2 and DeepSeek-V4.1 Flash expert experiments include
+replayable [PD queue and step observations](handoffs/deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md),
+[same-node comparison analysis](handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md),
+[SGLang joined request diagnosis](handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md),
+and [actual GPU trace interval attribution](handoffs/glm-5-2/llying-glm-sglmain-actual-gpu-span-analysis/README.md).
+Use the [Tool catalog](tasks/TOOLS.md) for their reusable operations and
+source-specific measurement boundaries.
 
 Diagnostic methods accumulate and improve through practice. Users and
 agents are encouraged to apply their own expertise and independent

@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "a5",
+    "a6",
+    "a37-A1",
+    "a49-B"
+  ],
+  "result": "Original a5/a6 D batching 8192 to 2048 increased measured usable KV per rank from 2,955,712 to 3,141,120 tokens (+6.27%). The source reports 47% to 35% KV-full samples and an unchanged matched FULL-step time. The independent a37/a49 gate retained this cap. Scope: device capacity and workload headroom; single-run throughput variation does not establish an isolated speedup.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 DP4 C104, decode activation reserve, Nov24. Scope direct capacity improvement; tested final a25/a37/a49 retain D2048.",
+  "comparator": "a6 only caps D workspace on same a5 node/config. a37 A1 actual final configuration contains D2048 and independent full correctness; no direct a6 separate gate. The prior1024 cap failure had an ambiguous cause and does not qualify 1024.",
+  "quality_evidence": "a37 actual A1 config retained D --max-num-batched-tokens 2048 and P4096; full GSM8K1273/1319, needle32/32, filler31/32, real AL3.414. Later a49/C1 recipe with D2048 full eval. Capacity directly observed in a6 and exact tested final cap validated; scope quality to final matched knob.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "785-803,131-142"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a6/decode-kv-size.txt",
+      "lines": "1-10"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a37/A1/config.txt",
+      "lines": "1-20"
+    }
+  ],
+  "missing": [
+    "a6 no directly separate full model gate; exact cap later used in independently validated a37/a49 final config. Original a6 deployment and capacity result present."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

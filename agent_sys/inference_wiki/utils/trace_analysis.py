@@ -11,10 +11,11 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import mean
+from typing import TypeGuard
 
 
-def finite(value):
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+def finite(value: object) -> TypeGuard[int | float]:
+    return (type(value) is int or type(value) is float) and math.isfinite(value) and value >= 0
 
 
 def metric(record, name):
@@ -125,7 +126,7 @@ def time_integrals(requests, start, end):
     return request_seconds, decode_seconds, context_seconds, context_known_seconds
 
 
-def observe_window(requests, start, end):
+def observe_window(requests, start, end, gpus=None):
     arrivals = [request for request in requests if start <= request.start < end]
     completions = [request for request in requests if start < request.end <= end]
     known_cancelled = sum(request.cancelled is True for request in completions)
@@ -134,7 +135,7 @@ def observe_window(requests, start, end):
     request_seconds, decode_seconds, context_seconds, known_context_seconds = time_integrals(
         requests, start, end
     )
-    return [
+    observations = [
         {
             "signal": "client.arrivals",
             "population": "requests started inside the window",
@@ -206,6 +207,34 @@ def observe_window(requests, start, end):
             "method": "linear interpolation of output tokens over observed decode elapsed time",
         },
     ]
+    if gpus is not None:
+        tokens = [r for r in completions if r.isl is not None and r.osl is not None]
+        noncancelled = [r for r in tokens if r.cancelled is False]
+        for name, cohort, population in (
+            ("all_end_records", tokens, len(completions)),
+            ("noncancelled_end_records", noncancelled, known_non_cancelled),
+        ):
+            input_tokens = sum(r.isl for r in cohort) if cohort or not population else None
+            output_tokens = sum(r.osl for r in cohort) if cohort or not population else None
+            observations.append(
+                {
+                    "signal": f"client.{name}_token_rate",
+                    "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+                    "unit": "tokens/s/GPU",
+                    "records_with_both_lengths": len(cohort),
+                    "possible_records": population,
+                    "complete_length_coverage": len(cohort) == population,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "total_tokens_per_second_per_gpu": (input_tokens + output_tokens) / span / gpus
+                    if input_tokens is not None and output_tokens is not None
+                    else None,
+                    "output_tokens_per_second_per_gpu": output_tokens / span / gpus
+                    if output_tokens is not None
+                    else None,
+                }
+            )
+    return observations
 
 
 def main() -> int:
@@ -216,6 +245,9 @@ def main() -> int:
     parser.add_argument("--start", type=float, help="UTC epoch seconds")
     parser.add_argument("--end", type=float, help="UTC epoch seconds")
     parser.add_argument("--bin-seconds", type=float)
+    parser.add_argument(
+        "--gpus", type=int, help="also calculate observed end-cohort token rates per declared GPU"
+    )
     parser.add_argument("--json", type=Path)
     args = parser.parse_args()
     try:
@@ -231,6 +263,8 @@ def main() -> int:
         parser.error("the window must be finite and positive")
     if args.bin_seconds is not None and (not finite(args.bin_seconds) or args.bin_seconds <= 0):
         parser.error("--bin-seconds must be positive")
+    if args.gpus is not None and args.gpus <= 0:
+        parser.error("--gpus must be positive")
 
     report = {
         "schema_version": 1,
@@ -245,13 +279,18 @@ def main() -> int:
         },
         "sources": [str(args.profile_export)],
         "coverage": dict(counts),
-        "observations": observe_window(requests, start, end),
+        "observations": observe_window(requests, start, end, args.gpus),
         "limitations": [
             "Only observed request intervals are included; missing exports and in-flight work outside coverage remain unknown.",
             "Request ends and non-cancelled records do not establish benchmark success or goodput.",
             "Decode intervals are a client-side proxy; context length assumes uniform output-token arrival.",
         ],
     }
+    if args.gpus is not None:
+        report["boundary"]["declared_gpus"] = args.gpus
+        report["limitations"].append(
+            "End-cohort token rates use the selected interval and available lengths. Official scoring additionally requires the benchmark's success, duration and token-accounting policy."
+        )
     if args.bin_seconds:
         bins = []
         left = start
@@ -263,7 +302,7 @@ def main() -> int:
                 {
                     "start_epoch_s": left,
                     "end_epoch_s": right,
-                    "observations": observe_window(requests, left, right),
+                    "observations": observe_window(requests, left, right, args.gpus),
                 }
             )
             left = right

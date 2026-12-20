@@ -1,0 +1,99 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/scripts/repro_decode_hicache_args.py",
+      "source_path_sha256": "64d4806a89fe5a83dd11674a1fa288529fce24edeffd6ee5f15018bac0ff38a0",
+      "source_sha256": "ea8799b126c1618c8b32d37b6d30d8ed3e69559ae2632d02d62d6ab1806d12f5",
+      "source_bytes": 2036,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-repro_decode_hicache_args.py",
+      "public_sha256": "ea8799b126c1618c8b32d37b6d30d8ed3e69559ae2632d02d62d6ab1806d12f5"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/scripts/l2_probe.py",
+      "source_path_sha256": "cac96157625c43423ca70eac17390f67bd47cec7a48c0f63db59a821136af185",
+      "source_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
+      "source_bytes": 7084,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-l2_probe.py",
+      "public_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/repro-decode-hicache-args.txt",
+      "source_path_sha256": "ef79b4a052b5828c439c999b79c9a830d97b099327aa68ea6106b536ebb68e36",
+      "source_sha256": "117d99793a073331471642ae6212606345b4902d06686650f195f42c6acb3c7b",
+      "source_bytes": 1426,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-repro-decode-hicache-args.txt",
+      "public_sha256": "117d99793a073331471642ae6212606345b4902d06686650f195f42c6acb3c7b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-l2-probe.json",
+      "source_path_sha256": "c9b4c93bbd8ecfe67a10e7e697ed29a7fdc75c3512ebc2a971ff7f1336327d9f",
+      "source_sha256": "2dc97c847001c9625923a0a9d622190f441857f0587b7a7c168abd5163528e6c",
+      "source_bytes": 65437,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/004-c-l2-probe.json",
+      "public_sha256": "930799972eb231d436dbb0463eafc2abed84f452116e93ce83cddec35dad20e8"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-gsm8k-fixedshot/results_2026-09-24T10-43-38.939693.json",
+      "source_path_sha256": "1af27441033560ec1783736fe61379b125564df8f3ecbf8ff5f5c3617bf8cc05",
+      "source_sha256": "cfc6c4d6a55496f6a66408729db90186ddf6b67624ce9327624276d5f62bcc67",
+      "source_bytes": 8880,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/005-results_2026-09-24T10-43-38.939693.json",
+      "public_sha256": "673db990bf0707c8bccf0a12861c7ec7a673b25e15598cd4268b5999d282aae2"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-metrics-before-gsm8k.prom",
+      "source_path_sha256": "c42ef566d3395a86fc3d556f7273bc54d2cca0650abc0c2f262b06f3527d9feb",
+      "source_sha256": "d3ae0db3915af674a15287db7c4a647cc44e14ef7083a855cbb75898403841b7",
+      "source_bytes": 1064,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-c-metrics-before-gsm8k.prom",
+      "public_sha256": "d3ae0db3915af674a15287db7c4a647cc44e14ef7083a855cbb75898403841b7"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-metrics-after-gsm8k.prom",
+      "source_path_sha256": "deb2476e74072d6514e00bde7f2b272e33e546b3901a66c499a56a3f4ff9f828",
+      "source_sha256": "9eb2576cc7486ffcaa9835840e55bab6ba1ca3c750af8f6b56e3ef54f87a4475",
+      "source_bytes": 2006,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-c-metrics-after-gsm8k.prom",
+      "public_sha256": "9eb2576cc7486ffcaa9835840e55bab6ba1ca3c750af8f6b56e3ef54f87a4475"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-launch/worker-health.json",
+      "source_path_sha256": "c5c3dd19e18093d08420c6bceaad87b0e41687c7cfc828efbdbe7d9aeb4a2e86",
+      "source_sha256": "d85af326999fa423585035bf43e44411c42d51ab6b0829c73647e1bbe8a230ef",
+      "source_bytes": 504,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/008-worker-health.json",
+      "public_sha256": "6956fd9e17728fdd640084062d4a81792abd1ec7339282563d6e20b01e339e85"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "source_path_sha256": "53516cb0ca605acf97aab9b7d471b76efd592c89d4f6d035b8938c4b7ebcd765",
+      "source_sha256": "c6a9e61fbb834a47b204718a3ac7403e0f447e9b141c032d6d9716e6084f6a6e",
+      "source_bytes": 9975,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "addresses": 4,
+    "paths": 1,
+    "hostnames": 2
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

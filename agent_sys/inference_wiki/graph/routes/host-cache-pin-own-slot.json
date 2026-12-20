@@ -22,7 +22,8 @@
     "verification": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back.",
     "pitfalls": [
       "The observed positive result is a microtest; production P4D4 e2e remained untested.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "No P4D4 serving gain established. Per-row pinning amortization changes for very short rows; 1 TB/3.2 MB rows took ~40 s, smaller row counts can be slower. Coordinate with kernel registration limit and group failure handling."
     ]
   },
   "diagnostics": [
@@ -36,9 +37,10 @@
     {
       "task": "rdma-mooncake",
       "observations": [
-        "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+        "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back."
+      "discriminate": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     }
   ],
   "tags": [
@@ -46,8 +48,10 @@
     "attention:mla",
     "bottleneck:capacity",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
+    "method:pp",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -59,6 +63,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA62",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-own-worker-host-pin",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -66,20 +75,25 @@
       "id": "pr23-CA62",
       "score": 1,
       "description": "The worker-owned-range pinning rule completed 4/4 workers in 38.5–41.2 s for the tested 1 TB region. Scope: actual shared-region registration and measured pin time.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "ROCm vLLM v0.34 shared `TieringOffloadingSpec` host region, GLM-5.2 PP4 layout, U19 microtest J1b and updated main unit suite, Nov19. No full P4D4 E2E with this fix reported.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA62",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-own-worker-host-pin",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "method:pp",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

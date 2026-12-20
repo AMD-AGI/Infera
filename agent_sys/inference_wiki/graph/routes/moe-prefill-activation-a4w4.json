@@ -15,7 +15,8 @@
     "parameters": {
       "controlled_change": "Apply the verified prefill A4W4 activation scheme from the source's R4/R21 comparison path before independent serving optimization.",
       "qualified_experience_ids": [
-        "pr21-M14"
+        "pr21-M14",
+        "llying-dsv41-r4-prefill-a4w4-component"
       ],
       "qualified_settings": [
         "R4/R21 controlled activation comparison"
@@ -26,16 +27,22 @@
     "pitfalls": [
       "The historical source identified a faulty FP4 dequant reference in earlier runs.",
       "Verify bit-level and quality checks with a correct reference.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Do not publish R4 deadlocked AgentX as successful full DI. Retain the successful matched component test and R21 source-only scope; validate released draft precision separately.",
+      "#72389 preserves released draft MoE precision and passes 4 corrected targeted unit tests; no established standalone throughput gain. #72384 UVA HIP VMM tests passed for introduced path and throughput was unchanged; prior R14 stability is the evidence for useful VMM change. Use as supported compatibility/correctness context."
     ]
   },
   "diagnostics": [
     {
       "task": "kernel_profiling",
       "observations": [
-        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -50,6 +57,21 @@
         "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
       ],
       "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -57,6 +79,7 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:moe",
@@ -64,6 +87,7 @@
     "method:precision",
     "model:deepseek-v4-1-flash",
     "moe:routed",
+    "quality:operator-validated",
     "scope:di",
     "stage:p",
     "workload:agentic"
@@ -73,29 +97,71 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-M14",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-a4w4-r1-r4",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-a4w4-r1-r4/README.md",
+      "locator": "llying-dsv41-r4-prefill-a4w4-component",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
     {
       "id": "pr21-M14",
       "score": 2,
-      "description": "Test: R4 component, R5 cross-node, R21 same-node removal.. Observed result: P step -10%. Removing it costs -4.8% (504,569 vs 480,579).. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "description": "In the R21 same-node removal test of the P A4W4 activation scheme, removing it reduced throughput from 504,569 to 480,579 tok/s/GPU (−4.8%). Original detailed R21 arm/control records are missing; the independently measured R1/R4 component comparison is recorded separately.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-M14",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-a4w4-r1-r4",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:routed-moe",
+        "method:precision",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
+    },
+    {
+      "id": "llying-dsv41-r4-prefill-a4w4-component",
+      "score": 2,
+      "description": "R1/R4 matched 128k needle prefill full-step median 361→324 ms (−10.2%). Both arms GSM8K 193/200 and each 16k/64k/128k needle 32/32; historical R4 full serving timing was not eligible.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-a4w4-r1-r4",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:routed-moe",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-prefill-a4w4-r1-r4"
     }
   ]
 }

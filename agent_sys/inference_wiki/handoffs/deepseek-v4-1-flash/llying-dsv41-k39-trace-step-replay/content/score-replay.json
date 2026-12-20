@@ -1,0 +1,7 @@
+{
+  "count": 95475,
+  "input_tokens": 11829343212,
+  "output_tokens": 89164446,
+  "score_tok_s_gpu": 820846.261584403,
+  "official_totals_match": true
+}

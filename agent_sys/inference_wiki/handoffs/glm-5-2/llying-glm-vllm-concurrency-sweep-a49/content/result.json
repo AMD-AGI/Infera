@@ -1,0 +1,40 @@
+{
+  "run_ids": [
+    "a44-B-C104",
+    "a47-B-C120",
+    "a48-B-C136",
+    "a49-B-C152",
+    "a49-gsm8k-c152",
+    "C1-full-C152"
+  ],
+  "result": "Draft4 same tested recipe score C10460,170, C12064,331, C13668,471, C15271,061. Same-node C120→C152 gives +10.46%. Prefill queue0.41→3.32 s and TTFT mean2.54→8.18 s, decode KV pressure rises. Higher C168 failed to improve and is retained only as excluded applicability boundary; no claim global peak.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm P4D4 PP4/DPA4 8 MI355X, AgentX 3600 s draft4 golden AL3.33. Nov26. C104/C136 may different nodes; C120/C152 same node; peak point matches AUS a49 repeat.",
+  "comparator": "Control is C120 a47 and treatment C152 a49 same node; C104/C136 helpful approximate sweep observations, not paired causal estimates. Record C152 nine KFD withdrawals totaling59 s.",
+  "quality_evidence": "a44 actual gate197/200, needle32/32, GSM8K32/32, genuine AL4.01; same recipe at C152 full InferenceX GSM8K0.9689 (actual results/a49-gsm8k-c152 JSON), final C1 real AL3.254/golden3.33 and full eval passes.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "40-84"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "157"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/results/C-C1/README.zh-CN.md",
+      "lines": "1-17"
+    }
+  ],
+  "missing": [
+    "Full raw requests absent in original a47/a49 folders; original config/score/per-role data and actual quality eval retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

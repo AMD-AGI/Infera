@@ -1,0 +1,106 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/results/gem-pointer-device.txt",
+      "source_path_sha256": "0cd5a2024a75f4ee6fcdb62ac3880e567ab8ac7682c5895e0188c4c261284131",
+      "source_sha256": "694353ed9fb04a12e88235a37cdc041638152bfd9db3963ad60ee79f0c859369",
+      "source_bytes": 360,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-gem-pointer-device.txt",
+      "public_sha256": "9052fe9b0470e3c6bed8229f02ac619349c9059c006728d31d209b49aa45be29"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/patches/hip_gem_alloc-device.diff",
+      "source_path_sha256": "651a77d03a7d28e5238730058a044f012b276c88530dbbd213c8aa7459862430",
+      "source_sha256": "a1b060e54720e9c26937ae2ea8909724d25c69de0b1dec1f887f4332dc05122b",
+      "source_bytes": 1787,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-hip_gem_alloc-device.diff",
+      "public_sha256": "a1b060e54720e9c26937ae2ea8909724d25c69de0b1dec1f887f4332dc05122b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/patches/hip_gem_alloc.c",
+      "source_path_sha256": "b0e2d2dd6f3ebce12031d74a4c82aa07f38e6838858f17dbf2aea04519e51703",
+      "source_sha256": "4d61f1dd18ce646fc35a8fa8b6e7b60deba3cdf5ba63bb009ea92794b09c90c8",
+      "source_bytes": 14260,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-hip_gem_alloc.c",
+      "public_sha256": "4d61f1dd18ce646fc35a8fa8b6e7b60deba3cdf5ba63bb009ea92794b09c90c8"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/results/ionic-counter-deltas.txt",
+      "source_path_sha256": "d4a3adaa27012d1cc4d36b05a75b87ea3e540cd255bbdc2d047290b154071f98",
+      "source_sha256": "79acfc290c43843a757f8589665bb7b12c1ab1dd8b182b64cdf6b7e2c250b8ad",
+      "source_bytes": 2158,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-ionic-counter-deltas.txt",
+      "public_sha256": "f83372a170be7ac6b3c661008eb8713becbe165d57d7df3f6445e7c47a29cc5d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/results/score-p4d4-gemfix-c104.txt",
+      "source_path_sha256": "0fbf0ec741a80b6dcb16063c14026f682e9a3742d605b893c13be9dcb92d02d8",
+      "source_sha256": "36a9773a3ae58c49171e15afadf60b5e58ee4abf5b4cbd5dafb43561e14bc11d",
+      "source_bytes": 827,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-score-p4d4-gemfix-c104.txt",
+      "public_sha256": "b79f9ddce5b4828b068a2d5ed391e5ae9bef4dc264d3cc0bb7f5d71f0e755ae7"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/results/score-p8d8-gemfix-c208.txt",
+      "source_path_sha256": "f7a5e4a1814e5515c93af350ae9d9a60571aedeb76dd4619f2b34125b814dc62",
+      "source_sha256": "4e2c95bb7fd360d9964a2a3bb24739ab40eca24a5cb3c195e82eff3ebb587b39",
+      "source_bytes": 829,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-score-p8d8-gemfix-c208.txt",
+      "public_sha256": "d4095ad44f746dd854c3d2e229af0d40dfec488c1c877ecdace692a31ca13cdb"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/results/hold-p4-291495.out",
+      "source_path_sha256": "1be074eb5c66958f682660921995aeee59576c85df648849c54708c2c6d9ec2e",
+      "source_sha256": "0bd3e325f4940991752e0e6272910a2c5220f4d9ce352284bc8307f074988eb0",
+      "source_bytes": 164,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-hold-p4-291495.out",
+      "public_sha256": "e0ff5ae5ac67006d5d6e2cc1d014e7f6c228454c746e90fecdf7d2bd189ab777"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/results/hold-p8-291252.out",
+      "source_path_sha256": "55f16997fb06e7f72738ffe63b8944101dd48577b981a7dc46d8a80453bf8511",
+      "source_sha256": "2703357815825bd1dff4550cb24abd7d5a1ff8c93089117a5a8775796177be59",
+      "source_bytes": 243,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-hold-p8-291252.out",
+      "public_sha256": "ec06750b08fffba5104555cfc751d0f063e3b5814f5ce49d803edf8c4f7197d5"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/DRIVER619-20261113.zh-CN.md",
+      "source_path_sha256": "892ed9732e3808ecb87a5d3a39c92c1e4ce542a55cc76ffcbb9e3ca9944e188f",
+      "source_sha256": "12060634089171cb1c047fb69caf0c7d7a0b69c0e6f3a3cf178853034434ce94",
+      "source_bytes": 52527,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/pd-repro-crusoe-20261116/README.zh-CN.md",
+      "source_path_sha256": "870c5668780486824bfb03f03c3348f100c446b47f4cc0f2aa84f3359a0b64ad",
+      "source_sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "source_bytes": 17247,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "hostnames": 13,
+    "paths": 2
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

@@ -1,0 +1,36 @@
+{
+  "run_ids": [
+    "B/020 cr-020-k01-spfla-c896-1202T1105",
+    "B/040 baseline rerun"
+  ],
+  "result": "B/020 k01 661,359 tok/s/GPU, TTFT p50/p90 2.21/5.03 s versus B/040 658,755 tok/s/GPU, 2.43/9.73 s (p90 −48.3%).",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "Same-node B/020 vs B/040. The Handoff covers the retained B-series comparison.",
+  "quality_evidence": "Separate k01 GATE reported GSM8K .975, needles all correct and lookahead known=128–228 (LOG lines 306). B/020 GATE=0 carried prior qualified configuration; actual run rc=0.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "241,397"
+    },
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/backports.zh-CN.md",
+      "lines": "134-197"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "292-309,393-399,431-438"
+    }
+  ],
+  "missing": [
+    "Detailed A/050 raw directory and separate burst gate result file are absent; B/020 and B/040 original run summaries/compare/step metrics survive. Reconstruct B comparison only and retain A/050 as source-qualified corroboration."
+  ],
+  "scope": "Historical paired latency summary projection, not independent replay of later A/050.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

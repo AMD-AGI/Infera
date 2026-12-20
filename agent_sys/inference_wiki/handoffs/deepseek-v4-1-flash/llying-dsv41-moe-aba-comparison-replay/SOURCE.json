@@ -1,0 +1,35 @@
+{
+  "source_scope": "Diagnostic replay of an actual original measurement",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72388-after-1217.md",
+      "source_path_sha256": "a512db97732faf252f9da505f7f0192b31826c22bbd9d37f05d7799d090d8eae",
+      "source_sha256": "b788e02a2bd9c26af53a5eba06390a51f8f36d5373694575548353fd6564d0a0",
+      "source_bytes": 12872,
+      "projection": "Projected exact ordered source-reported A1/B/A2 throughputs and correctness values.",
+      "public_path": "content/comparisons.json",
+      "public_sha256": "1c1c2c97d28e12cf5317a63d561b30d19af85deb28be9e80f1649489b7b7223e"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72385-after-1215.md",
+      "source_path_sha256": "d612e6d079390782f296ea1bba644bdc07ac84aa4fea01db44b01eb1517c5503",
+      "source_sha256": "441b469fc72b04794a3559e620397bc8e67a0dd3b3fab091cf2f763ff261490b",
+      "source_bytes": 13280,
+      "projection": "Projected exact ordered source-reported A1/B/A2 throughputs and correctness values.",
+      "public_path": "content/comparisons.json",
+      "public_sha256": "1c1c2c97d28e12cf5317a63d561b30d19af85deb28be9e80f1649489b7b7223e"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "source_path_sha256": "37394e93c14e8b50edf63e87000ed26665bcdffad8d2ca1d804149863ea98322",
+      "source_sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "source_bytes": 205080,
+      "projection": "Source report confirms prior warmed same-job comparisons, control ordering and valid measured scope.",
+      "public_path": "content/comparisons.json",
+      "public_sha256": "1c1c2c97d28e12cf5317a63d561b30d19af85deb28be9e80f1649489b7b7223e"
+    }
+  ]
+}

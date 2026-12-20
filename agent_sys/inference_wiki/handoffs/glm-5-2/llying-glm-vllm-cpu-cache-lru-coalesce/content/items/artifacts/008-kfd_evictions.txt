@@ -1,0 +1,18 @@
+whole run (23:38:56-01:10:19, -80917 s): 0 evictions >= 1000 ms, 0.0 s in all; compact_stall 0, thp_fault_alloc 557, pgmigrate_success 0
+Traceback (most recent call last):
+  File "${WIKI_PATH_001}", line 66, in <module>
+    main()
+  File "${WIKI_PATH_001}", line 61, in main
+    lo, hi = (secs(w if ":" in w else ":".join((w[0:2], w[2:4], w[4:6]))) for w in window)
+    ^^^^^^
+  File "${WIKI_PATH_001}", line 61, in <genexpr>
+    lo, hi = (secs(w if ":" in w else ":".join((w[0:2], w[2:4], w[4:6]))) for w in window)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "${WIKI_PATH_001}", line 18, in secs
+    h, m, s = map(int, t.split(":"))
+    ^^^^^^^
+ValueError: invalid literal for int() with base 10: ''
+-- prefill stalls (engine log gaps) in the scored window:
+${WIKI_PATH_002} engine 000, 00:05:46 + 3600 s: 0 lines
+  logger gaps > 15 s: 0, total 0 s: 
+  ~0 throughput while waiting >= 20 s: 0, total 0 s: 

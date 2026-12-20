@@ -1,0 +1,130 @@
+{
+  "id": "sglang-triton-dsa-backend",
+  "cause": {
+    "id": "prefill-attention-backend-overhead",
+    "title": "Active DSA backend contributes prefill service and queue time",
+    "description": "The active DSA implementation in the tested PD layout increases prefill forward and queue residence at the actual workload. The source comparison changes the backend on both P and D and qualifies that combined deployment.",
+    "signals": [
+      "Equivalent-load P queue and forward envelope high; D generation changes little",
+      "Same P/D rank mapping and cache hit/miss but backend-specific latency",
+      "Verify effective DSA backend and dispatch using runtime logs/configuration"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use the qualified Triton DSA backend for PD",
+    "action": "Compare the qualified Triton DSA backend against the incumbent TileLang backend under controlled equivalent P/D layout, KV capacity and runtime. Use the tested backend on both legs for this historical evidence.",
+    "parameters": {
+      "qualified_settings": [
+        "Compare the qualified Triton DSA backend against the incumbent TileLang backend under controlled equivalent P/D layout, KV capacity and runtime. Use the tested backend on both legs for this historical evidence."
+      ],
+      "qualified_experience_ids": [
+        "pr23-PF10"
+      ]
+    },
+    "mechanism": "Kernel selection changes the prefill forward/service envelope and hence P queue. The observed benefit is correlated with the P-side service envelope; per-leg kernel attribution requires separate profiling.",
+    "verification": "Check active backend and exact KV capacity, independent native known-answer gate covering every rank, same-node fixed-duration score and matched-turn stage analysis.",
+    "pitfalls": [
+      "P/D backend change is one bundled intervention; P forward envelope includes scheduling gaps, so −37% is not a kernel-only timing. Benefits are single-run and topology/version-specific. Match requests to separate latency differences from workload composition."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Equivalent-load P queue and forward envelope high; D generation changes little",
+        "Same P/D rank mapping and cache hit/miss but backend-specific latency",
+        "Verify effective DSA backend and dispatch using runtime logs/configuration",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:sparse-mla",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:d",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-dsa-backend-triton-pd",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dsa-backend-triton-pd/README.md",
+      "locator": "pr23-PF10",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF10",
+      "score": 2,
+      "description": "Matched same-node C80 RB→B4 replacing TileLang with Triton DSA on both P/D: output throughput 166.33451→171.94908 tok/s/GPU (+3.38%), successful requests 10,186→10,728 (+5.32%), mean TTFT 6.53584→4.65424 s (−28.79%); 8,995 matched trace turns with comparable input and output length had −47.75% P queue and −37.07% P forward envelope. Candidate gate passed real acceptance with 16/16 correct and all 8 P/D ranks covered.",
+      "context": "September 28 GLM-5.2 SGLang historical image, 16 MI355X, P8D8/TP8/DP8, C80 3600-second AgentX simulated acceptance 3.61; old P initial scoring, R1, P/D affinity, D radix and P HiCache1.5 held fixed. Acceptance independently checked in genuine non-simulated probes.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dsa-backend-triton-pd",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:sparse-mla",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d",
+        "stage:p"
+      ],
+      "handoff": "llying-glm52-dsa-backend-triton-pd"
+    }
+  ]
+}

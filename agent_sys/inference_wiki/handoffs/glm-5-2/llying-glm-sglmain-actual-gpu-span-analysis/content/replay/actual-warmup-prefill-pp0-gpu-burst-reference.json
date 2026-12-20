@@ -1,0 +1,71 @@
+{
+  "source": {
+    "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+    "path": "llying/sglang-main-rebaseline-20261203/profiles/B0bestix-prefill-20261205/1796479663.114434-TP-0-PP-0.trace.json.gz",
+    "sha256_compressed": "b7ba19149ab3a42226b8bb5ae665efaeb9184126940e9aa80af2094e5ec2673a",
+    "selection": {
+      "kind": "GPU contiguous burst",
+      "gap_us": 300,
+      "burst_index_zero_based": 10,
+      "events_in_original_burst": 1230,
+      "source_first_event_index": 37814,
+      "source_window_start_us": 5622637498462.656,
+      "source_window_end_us": 5622637919693.926
+    },
+    "full_trace_coverage": {
+      "gpu_events": 18470,
+      "host_launch_events": 18503,
+      "host_launch_events_without_matching_gpu_correlation": 33,
+      "time_unit": "microseconds"
+    }
+  },
+  "classification": {
+    "communication": "kernel name contains nccl/rccl/allgather/all_gather/reduce_scatter/lamport/allreduce/all_reduce",
+    "host-kv-copy": "kernel name contains hicache/BatchCopyBuffer/transfer_kernel_impl",
+    "memory-copy": "gpu_memcpy",
+    "memory-set": "gpu_memset",
+    "compute": "remaining kernel events; this includes bookkeeping and is not useful FLOP-only computation"
+  },
+  "expected": {
+    "event_count": 1230,
+    "window_span_us": 421231.269531,
+    "summed_duration_us": 468369.515652,
+    "gpu_union_us": 420901.162122,
+    "gpu_idle_us": 330.107409,
+    "categories": {
+      "communication": {
+        "events": 13,
+        "summed_duration_us": 152727.416016,
+        "union_us": 152727.416016,
+        "exposed_only_us": 106257.29785,
+        "overlap_with_other_categories_us": 46470.118166
+      },
+      "compute": {
+        "events": 1031,
+        "summed_duration_us": 257253.853535,
+        "union_us": 256912.016611,
+        "exposed_only_us": 255966.851568,
+        "overlap_with_other_categories_us": 945.165043
+      },
+      "host-kv-copy": {
+        "events": 36,
+        "summed_duration_us": 56951.312502,
+        "union_us": 56951.312502,
+        "exposed_only_us": 10822.070314,
+        "overlap_with_other_categories_us": 46129.242188
+      },
+      "memory-copy": {
+        "events": 150,
+        "summed_duration_us": 1436.933599,
+        "union_us": 1436.933599,
+        "exposed_only_us": 728.425784,
+        "overlap_with_other_categories_us": 708.507815
+      }
+    }
+  },
+  "limitations": [
+    "The source corrects all earlier profiles in RUNLOG D63 to AIPerf warmup or initial small-batch scoring steps. This projected interval validates span arithmetic and path observation only; it is not steady-state bottleneck evidence.",
+    "The category labels are derived from source event names. Exclusive communication exposure is interval overlap arithmetic, not causal proof of the critical path.",
+    "Host launches missing correlations, if present, are reported for the full trace; this cannot certify capture completeness or represent useful work."
+  ]
+}

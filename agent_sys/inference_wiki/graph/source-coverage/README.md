@@ -6,13 +6,17 @@ Knowledge revision or migration locator, the retained experience IDs and
 their graph relationships. The [maintenance protocol](../../MAINTENANCE.md)
 defines admission and review.
 
-The original source files remain available in the private Knowledge
-repository or the original experiment packup. Original locators are
-provenance metadata, while the public ledger references resolve to the
-current scoped records. An accepted record carries the successful
+Retain original source files in the private Knowledge repository or the
+original experiment packup when available. Original locators are provenance
+metadata, while the public ledger references resolve to the current scoped
+records. An accepted record carries the successful
 observations and necessary applicability boundaries. The public corpus
 requires an effective measured result and applicable correctness evidence
 for its specific scope.
+
+For qualified experiences whose original deployment or complete Handoff
+could not be located, consult the [recovery inventory](../missing-handoffs.json).
+It records the available evidence and exact gaps for subsequent source review.
 
 ## Review ledgers
 
@@ -29,6 +33,12 @@ for its specific scope.
   admitted or supporting original run identities, source file digests and
   public evidence projections from the 306-run audit. The 21 entries
   include successful diagnostics and required controls.
+- [Original GLM-5.2 and DeepSeek-V4.1 expert evidence](llying-original.json)
+  preserves original Git revisions, source digests and run identities from
+  the three reviewed llying experiment branches, including the original
+  evidence underlying Knowledge PRs 21 and 23, later corrections, qualified
+  additional experiences and completed diagnostic replays. Multiple source
+  row aliases can refer to one practical application.
 
 Consult the [source inventory](../../workflows/reference/reviewed-evidence.md)
 for the acquisition boundaries and the [adoption ledger](../../versions.json)

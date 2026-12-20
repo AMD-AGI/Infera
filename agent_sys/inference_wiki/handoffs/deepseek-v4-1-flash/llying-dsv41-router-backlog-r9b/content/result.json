@@ -1,0 +1,24 @@
+{
+  "run_ids": [
+    "R9 pd1p1d-c640-r4-hipvmm-1124T1927",
+    "R9b pd1p1d-c640-r4-hipvmm-1124T2015"
+  ],
+  "result": "R9 had 58 resets at warmup phase boundary with ListenOverflows/Drops +1,427 and SyncookiesFailed +58. R9b listener backlog 4096; first-wave+pressure warmup 7,085 requests, 0 errors, all relevant counters zero.",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "Same r4-hipvmm config before/after listen() backlog LD_PRELOAD, distinct nodes. The mechanism is exact synchronized transport-counter evidence; comparison is stability at phase boundary, not total throughput.",
+  "quality_evidence": "R9 independent configuration gate GSM8K .960 and needles 32/32 all 3 lengths, kv-aware 8/8. R9b GATE=0 reuses same serving config; warmup passed. R9 failed serving arm is kept only as necessary concise counter control, never standalone positive record.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "162-178"
+    }
+  ],
+  "missing": [],
+  "scope": "R9b successful connectivity intervention; minimal R9 control counters and pre-score gate.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -1,0 +1,121 @@
+{
+  "id": "decode-moe-gemm2-column-overlap",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE routing collectives and their input traffic consume exposed step time",
+    "signals": [
+      "Large pure decode batch with exposed GEMM2 and FP8 combine time on graph path; effective aggregate rows above validated gate."
+    ],
+    "description": "In the tested large-batch FP8 combine path, an exposed reduce/combine phase follows expert GEMM2 even though some completed output columns could be exchanged concurrently."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Overlap decode GEMM2 and combine by column blocks",
+    "action": "Split GEMM2 output into two column blocks, launch FP8 combine on each completed block while computing the next, and use the checked AITER stage2 override with draft excluded; VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2 and supported min-token gate.",
+    "parameters": {
+      "qualified_settings": [
+        "Split GEMM2 output into two column blocks, launch FP8 combine on each completed block while computing the next, and use the checked AITER stage2 override with draft excluded; VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2 and supported min-token gate."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-large-batch-column-overlap-74895"
+      ]
+    },
+    "mechanism": "Overlaps otherwise serial peer exchange with remaining expert GEMM2 compute; row-wise FP8 quant/dequant semantics are preserved. Permanent weight layout means an ineligible small batch still pays some overhead.",
+    "verification": "Verify bit-identical column combine against same FP8 combine, actual FULL graph/active path and large pure-batch distribution, test small/mixed boundaries and controlled scores. Match stage/precision/gate before claiming production gain.",
+    "pitfalls": [
+      "Permanent w2 column-block relayout imposes GEMM2 copy/launch overhead even below FP8 combine threshold. At C64 and continuous C512 mixed steps net loss, only large decode batch is recommended. #71125 can make AITER AG/RS active and change combine priority; recheck threshold/graph path. Do not infer later PR revisions validated in PD from first commit."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Large pure decode batch with exposed GEMM2 and FP8 combine time on graph path; effective aggregate rows above validated gate.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe-gemm2",
+    "main-kernel:reduce-scatter",
+    "method:stream-overlap",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-large-batch-column-overlap-74895",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-large-batch-column-overlap-74895",
+      "score": 2,
+      "description": "Large-batch dwave720 ~360/rank ABA 30647.8/31328.3/30600.7 tok/s +2.3%, drift−0.2%; PD first commit warm same-job u15 828,498 →u16 854,302 +3.1%, D step68.8→66.9ms at360 requests. Full rounds separated by ~9h and not interleaved. Small/mixed negative scopes excluded as positive claims.",
+      "context": "2xMI355X DP2 TP1, stock nightly44d15cc43 with #72385+#72389 both A/B, FP8 combine, capture2304 max-num-seqs512. Large pure decode ~1080 aggregate rows per rank, full graph. Separate full DI C1152 first-commit deployed four-GPU measurement.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-large-batch-column-overlap-74895",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe-gemm2",
+        "main-kernel:reduce-scatter",
+        "method:stream-overlap",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

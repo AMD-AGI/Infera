@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "a5-dplbkv",
+    "a7-fp4dispatch"
+  ],
+  "result": "Original a7 same-node a5→FP4 dispatch score52,784→53,092 (+0.58%, small), hidden AG p10/p25/p50 19.6/23.6/28.7→4.8/5.0/8.4 us, actual matched FULL step1–2 ms shorter. Payload 12,288→3,264 B/token (separate hidden FP4 and scale).",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4 DP4 decode, target AITER W4A4 MoE, MTP BF16 stays unchanged, AgentX C104 Nov24. Quantize-before-dispatch original overlay.",
+  "comparator": "a7 only adds routed activation FP4 to a5 incumbent; same node. Scope strong collective component and matched step result; e2e +0.6% is small and not an independently repeated gain.",
+  "quality_evidence": "One-GPU actual build test FP4/scale BF16 views roundtrip bit-identical; gate smoke6/6, GSM8K197/200, needle32/32, long-prefix31/32, 0 garbled, real AL3.477; decoded actual path logs present.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "805-823,866-878"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-aus-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "144-145,214"
+    }
+  ],
+  "missing": [
+    "Clean-nightly swapped performance comparisons quoted by current pr23-DC82 not fully tracked, see separate UP61 candidate; original distinct a7 experiment well documented."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -23,16 +23,18 @@
     "pitfalls": [
       "The reviewed empirical association does not prove the corruption mechanism.",
       "Record the capacity and performance trade-off.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Empirical cap/pool/event interaction; mechanism unknown. KFD evictions and page migration are not the demonstrated cause. Keep cgroup, model, host tiers and event setting in context, verify cold prefix correctness after any change."
     ]
   },
   "diagnostics": [
     {
       "task": "tooling-preflight",
       "observations": [
-        "The 40 GB host pool completes while larger pools show memory pressure; measure configured and actual cgroup RSS and allocation size."
+        "The 40 GB host pool completes while larger pools show memory pressure; measure configured and actual cgroup RSS and allocation size.",
+        "Record host memory/NUMA limits, KFD userptr/eviction and resource limits, driver/runtime state, per-process failure logs and working control."
       ],
-      "discriminate": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations."
+      "discriminate": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations. Match event timing and actual allocation or runtime behavior before attributing a stall to GPU execution or a serving patch."
     },
     {
       "task": "serving-smoke",
@@ -40,15 +42,46 @@
         "The 40 GB host pool completes while larger pools show memory pressure; measure configured and actual cgroup RSS and allocation size."
       ],
       "discriminate": "Measure the container memory budget, host pool allocations and native-acceptance long-prefix outcomes on matched configurations."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
+    "bottleneck:capacity",
     "bottleneck:correctness",
     "engine:sglang",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:kv-cache",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -60,29 +93,45 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST86",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-sglmain-host-pool-cgroup-correctness",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-sglmain-host-pool-cgroup-correctness/README.md",
+      "locator": "pr23-ST86",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
     {
       "id": "pr23-ST86",
       "score": 1,
-      "description": "The tested 40–225 GB pool-size range completed 288 native requests across six stacks without errors. Scope: verified stable memory envelope for the measured runtime.",
-      "context": "GLM-5.2, SGL-main, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "Six independent cold-prefix stacks at host HiCache per-worker pool sizes40,100,150,200,200,225 GB: each 48/48, total288/288 correct under measured cgroup+KV-event conditions. Five controls with 250 GB had38,40,33,38,45 correct of48 each (194/240, 46 failures, not source typo34/194). Same-node 225 vs250 control supports size boundary.",
+      "context": "GLM-5.2 SGLang 1.0 main MI355X P4D4 PP4 prefill, GEM/custom Mooncake path on tested image, per-role imposed docker memory cap1,539,698 MiB, KV events on, December5.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST86",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-host-pool-cgroup-correctness",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:correctness",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:kv-cache",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-sglmain-host-pool-cgroup-correctness"
     }
   ]
 }

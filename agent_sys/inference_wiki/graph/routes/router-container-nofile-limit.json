@@ -1,0 +1,132 @@
+{
+  "id": "router-container-nofile-limit",
+  "cause": {
+    "id": "router-file-descriptor-limit",
+    "title": "Router socket and descriptor demand exceeds its file-descriptor limit",
+    "signals": [
+      "Router accept/connect log contains Errno24 Too many open files and HTTP502 prefill-leg failure.",
+      "Observed peak concurrent descriptors exceeds process/container nofile soft limit.",
+      "Descriptor count reaches a stable connection-pool plateau rather than unbounded growth."
+    ],
+    "description": "Router socket and file-descriptor demand exceeds the process limit under the measured long-lived connections and load, producing repeated open-file and connection failures."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Increase the router container descriptor budget",
+    "action": "For the affected deployment, raise the router container nofile soft/hard limit within authorized host limits to cover measured peak descriptor demand (historical tested 1048576:1048576). Inspect actual process limits and rerun. Do not claim the separate standalone code change was deployed.",
+    "parameters": {
+      "qualified_settings": [
+        "For the affected deployment, raise the router container nofile soft/hard limit within authorized host limits to cover measured peak descriptor demand (historical tested 1048576:1048576). Inspect actual process limits and rerun. Do not claim the separate standalone code change was deployed."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT42"
+      ]
+    },
+    "mechanism": "Long-lived client connections and per-request P/D upstream connections exhaust a small inherited soft nofile limit, blocking socket accepts/connects; the increased limit removes the observed resource cap.",
+    "verification": "Capture actual process limits and timed FD count/types, compare prefill leg/connect/accept errno24 counts with matched load, prove complete valid run/serving gate and exclude ongoing descriptor leak if count keeps rising.",
+    "pitfalls": [
+      "A high descriptor count may be a bounded long-connection pool rather than leak; sample `/proc/<pid>/fd` count/types and actual soft/hard limits as a time series. Fix only authorized container limits. Do not attribute standalone PR #248 or numerical model improvement to this test."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Router accept/connect log contains Errno24 Too many open files and HTTP502 prefill-leg failure.",
+        "Observed peak concurrent descriptors exceeds process/container nofile soft limit.",
+        "Descriptor count reaches a stable connection-pool plateau rather than unbounded growth.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:correctness",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-router-nofile-limit",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-router-nofile-limit/README.md",
+      "locator": "pr23-RT42",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT42",
+      "score": 2,
+      "description": "Actual router gzip logs: 2,048 `Too many open files` (Errno24) in s7 warmup with old soft limit1024; 0 in s7b after docker ulimit increase, s7b completes 1800s at30,091 tok/s/GPU (4593/5 requests). Source reports FD peak1190, later1150–1470, exceeding old limit; route prefill-leg-failure messages seven in s7-abort, zero in s7b.",
+      "context": "Infera Python router and vLLM v0.34 ROCm GLM-5.2 P4D4 C104, 1.25 TB CPU KV tier; Nov18. Exact tested deployment workaround, FD resource stability rather than speed.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-router-nofile-limit",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:correctness",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-router-nofile-limit"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "run_ids": [
+    "main-20260922 C80 profiling",
+    "main-20260922 C112 profiling"
+  ],
+  "result": "Paired P/D timing at C80 9,651 vs C112 9,321 requests. C80 mean P queue 5.5757s, D allocation wait 0.0341s; C112 22.4091s and 0.7932s. Independently rechecked cohort residence using 3600-second durations: P queue 14.948→58.021 vs summed gauges 14.966→58.433, D generation 35.206→32.399 vs gauges35.420→32.616. D transfer-wait cohort demand 25.255→72.571. Miss≥32K subset 3.44%→4.83% requests carried 41.58%→57.03% of misses. Source input-token×stage-residence proxy 8.506M→13.288M vs actual D KV 8.636M→13.473M; overlap of P queue and D reserved KV explains capacity pressure.",
+  "context": "September 22 GLM-5.2 SGLang P8D8/DP8 MI355X, closed-loop AgentX C80/C112, 3600-second profiling windows. This diagnostic observation bundle measures queue stages and workload composition in the original benchmark contract; C112 is a diagnostic operating point, not a promoted optimization.",
+  "comparator": "Within each concurrency align client request IDs and P/D trace events, joined cohort stage demand versus independent sampled gauges. Compare same-size strata and separate heavy misses and KV residence stages; distinguish transfer waiting (includes upstream) from wire time.",
+  "quality_evidence": "Original summary.json provides stage counts/means, full join coverage (9651/9662 and 9321/9354 sent), per-rank totals, cache data and request processing. Runtime-summary.json provides phase windows, per-rank gauge samples and missing/error coverage. Smoke-validation.json confirms 8 traced P/D pairs. Arithmetic replay from retained actual outputs validates closure; raw complete trace data stays in original external source, not claimed available.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L9-L17"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L290-L295"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L18-L19"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L242-L250"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L299-L327"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L331-L335"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c144-runtime-rca-20260922/analysis/full_run_rca.zh-CN.md",
+      "lines": "L259-L278"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c144-runtime-rca-20260922/analysis/first_run_partial_rca.zh-CN.md",
+      "lines": "L677-L691"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/experiment-summary-20261008/ANALYSIS.zh-CN.md",
+      "lines": "L3-L7"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L732-L741"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/BOTTLENECK-PP8-20261109.zh-CN.md",
+      "lines": "L121-L135"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L17"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L290-L327"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

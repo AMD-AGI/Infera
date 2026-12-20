@@ -1,0 +1,74 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/s7b/agentx_conc104.json",
+      "source_path_sha256": "d4f9a371e5862b7d4b146ee0bf5ac932a1c3682b80a5ed8098f6420dd14385db",
+      "source_sha256": "54a416fa080a5ccfc001a0d1a1e1cc5b014760823d702ba9dab097dfecd0865d",
+      "source_bytes": 7739,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/001-agentx_conc104.json",
+      "public_sha256": "2b607091aa6654c1428772e498c10500c6977a4a0e3acca90c19d5687c96e60e"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/s7b/engine-config.env",
+      "source_path_sha256": "e6fc61fecf655a307e14ec2b229940f7ca14893614486a157e4fe119946b05d0",
+      "source_sha256": "fceda44aa28c56c9cff082ce0a0c321e82c441f0d6306fd27fecc4b2a2e53355",
+      "source_bytes": 2921,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-engine-config.env",
+      "public_sha256": "0136cbcfd7cb4addaa28cb5c2a5f53ad1e188f6d1461aa614f940c83adda1cde"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/s7b/vpd-router.log.gz",
+      "source_path_sha256": "5beeb13bb730fe56dda5bec6ba7337f8217f6878ed2c47ebe5ad93516ff7b170",
+      "source_sha256": "4b095a0192013c99280c217906e5740812a2df48d7201ee4f59f4e7e394f92f6",
+      "source_bytes": 319654,
+      "projection": "large source log retained at source; measured summaries, selected configs and validation evidence included"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-tools-20261117/scripts/pd1_up.sh",
+      "source_path_sha256": "af2b40122bf82d5553730ac03baaaee07f78c03998501c80a16d5e8bdea69fad",
+      "source_sha256": "13d719e275afa78407a5194e194ac567678a0e0da589f15336474c99f8a50d39",
+      "source_bytes": 8977,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-pd1_up.sh",
+      "public_sha256": "7dc68815204578b38c2786b44ff886649675efe29c1d93ce25b574904106d173"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-tools-20261117/scripts/pd2_drive.sh",
+      "source_path_sha256": "e666f917df2965aa1cdbdd88f1b11c7c45c7801e2565c9ec516088114d60c888",
+      "source_sha256": "78369e04f8ca593c5e9edfb6a9a4210dbe9da53228dbb362c6419ec84963130e",
+      "source_bytes": 3259,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-pd2_drive.sh",
+      "public_sha256": "0389600bf8d6805888912e1565368a8bd4eb64550419decb30213958f0c87005"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "source_path_sha256": "1d0836897dd34bcd77a128a6ec62bc7c7b35f745c88a8a8cdf4c9abf0f4178b3",
+      "source_sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "source_bytes": 36772,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "source_path_sha256": "f2d458c2ed7e551d2e865681d3f5409afd12a7bf2f6cc23c9835a6cd65e0150c",
+      "source_sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "source_bytes": 61079,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 8,
+    "addresses": 15
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

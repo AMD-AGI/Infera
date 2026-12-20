@@ -1,0 +1,41 @@
+{
+  "run_ids": [
+    "a1-syncskip",
+    "a2-dprefix"
+  ],
+  "result": "Same-node a1→a2, both with sparse metadata sync-skip, 49,476→51,572 total tok/s/GPU (+4.24%). Excess decode recompute time 6.6%→0.2%; 17 preemptions recomputed about 11,000 tokens; FULL step p50 remains 48 ms; TTFT mean 4.60→4.10 s and p90 9.57→7.59 s.",
+  "context": "GLM-5.2 vLLM v0.34.0 ROCm MI355X P4D4 PP4/DP4, AgentX C104, 3600s, simulated acceptance score, tested Nov 23, 2026.",
+  "comparator": "a2 adds decode prefix cache on the a1 syncskip configuration (same node); a0 is diagnostic context only. Full step timing held constant and benefit explained by recompute removal.",
+  "quality_evidence": "Gate 197/200 GSM8K probe, 32/32 needle + 31/32 long-context, real AL3.455; actual gate-dprefix flag lines, probe-stats, score and steplog retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "941-955,630"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a2/steplog_summary.txt",
+      "lines": "1-40"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a2/gate-dprefix-flag-lines.txt",
+      "lines": "1-15"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a2/gate.txt",
+      "lines": "1-30"
+    }
+  ],
+  "missing": [
+    "Raw step CSVs and full client records not retained in these directories; per-run historical step/score summaries and actual gate and launch snapshots retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

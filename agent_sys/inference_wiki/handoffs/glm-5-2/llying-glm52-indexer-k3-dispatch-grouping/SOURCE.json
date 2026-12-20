@@ -1,0 +1,95 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/kopt-bench/indexer_fused2_bench.py",
+      "source_path_sha256": "9168a3f81146fcf159760078fdc7d81a21e450167ccc0f7c42043e850d069e2d",
+      "source_sha256": "a33ce896099d62fd6434d515decab23e4f8f0c89631918ec3007219159d2e064",
+      "source_bytes": 4521,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-indexer_fused2_bench.py",
+      "public_sha256": "a33ce896099d62fd6434d515decab23e4f8f0c89631918ec3007219159d2e064"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-prod-ptpcfix-nohip-kopt-tp4.env",
+      "source_path_sha256": "c5470b08849fe6a429b3c73d5dd31c2b2562c2409657a0d47e73c0ed079e4150",
+      "source_sha256": "5a5b102e0427cd0de9052c9231cc91c345d5b42b53740f2172e9574997728572",
+      "source_bytes": 889,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-arm-C-prod-ptpcfix-nohip-kopt-tp4.env",
+      "public_sha256": "5a5b102e0427cd0de9052c9231cc91c345d5b42b53740f2172e9574997728572"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-prod-ptpcfix-nohip-kopt-tp4-trace.env",
+      "source_path_sha256": "55ded27e09e8a2089b3e7498e567346707504d38c28276af8845b72b07619a8c",
+      "source_sha256": "76994a9a3cef4135391a9bb38977c2e27a91a83c7d107339a03319ee9c39c02c",
+      "source_bytes": 266,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-arm-C-prod-ptpcfix-nohip-kopt-tp4-trace.env",
+      "public_sha256": "76994a9a3cef4135391a9bb38977c2e27a91a83c7d107339a03319ee9c39c02c"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/kernel-20261109/ana/kbybs_tp4_kopt_084511.txt",
+      "source_path_sha256": "da36966eabf703a2121d3b96b1d479a77840d614e3c657723ea5a1294d987654",
+      "source_sha256": "acad8e70a72b16720a69d121634f31fa715bec1a1791d035dd54038cdd7556ea",
+      "source_bytes": 568,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-kbybs_tp4_kopt_084511.txt",
+      "public_sha256": "acad8e70a72b16720a69d121634f31fa715bec1a1791d035dd54038cdd7556ea"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/kernel-20261109/ana/kbybs_tp4_kopt_tp4.txt",
+      "source_path_sha256": "54e628b26694c2b7e893d7ff3c12482f19952b51a40f95a0c7ccfe95cff6a709",
+      "source_sha256": "e150f74fe50eb954ea383a69e4867f1bd234b381499e8a0a90bfe77e55d6e8f6",
+      "source_bytes": 1061,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-kbybs_tp4_kopt_tp4.txt",
+      "public_sha256": "e150f74fe50eb954ea383a69e4867f1bd234b381499e8a0a90bfe77e55d6e8f6"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/kernel-20261109/overlay-kopt-diff/overlay-kopt.diff",
+      "source_path_sha256": "cd3d4fefcb0b8e763d1d5c13663652bf32d58ca33b6f9e0ecdfb54abb3ef005f",
+      "source_sha256": "5b69c9e03c9c21d57a371643fd5c5b2d6b53ae32430eceffa540c5c94dc5df19",
+      "source_bytes": 2003,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-overlay-kopt.diff",
+      "public_sha256": "ba1b2d66515bbc272c0b4eb8ffedbe6f046e25c2f06205d9fc622c320d036d0a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/arm-C-prod-ptpcfix-nohip-kopt-tp4-1109T1248.probe.jsonl.gz",
+      "source_path_sha256": "8784d962cfcc226daa2bc39dfc44afc7051b71d01cb3fa3e9ec2a12c4d85338d",
+      "source_sha256": "4e3dd8d9f91bf8957a1c9dee257d67e135b5dd8eb32ac668dd401db8cd21c365",
+      "source_bytes": 91432,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/007-arm-C-prod-ptpcfix-nohip-kopt-tp4-1109T1248.probe.jsonl.gz",
+      "public_sha256": "b68c0e05dde74ddfecf7e60a7e85876e6d26513de5c450fb897cd4e80cfc1cf4"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "source_path_sha256": "5fe75ae53c33380e36a1336e18268428da42ae8021a7031849bb4ff3d7fccb3c",
+      "source_sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "source_bytes": 150167,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/PLAN-REVIEW-20261112.zh-CN.md",
+      "source_path_sha256": "54f0a20ab6345c600bbe2c0d361559ece53909281e2e4a2b0bed44d314b0f19b",
+      "source_sha256": "9125641ff19b3fa7aea7671b0ad61db69dfb133585dc43782fbdde262fc699ad",
+      "source_bytes": 7860,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 8
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

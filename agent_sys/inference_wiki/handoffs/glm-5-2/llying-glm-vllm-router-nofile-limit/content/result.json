@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "s7-abort",
+    "s7b"
+  ],
+  "result": "Actual router gzip logs: 2,048 `Too many open files` (Errno24) in s7 warmup with old soft limit1024; 0 in s7b after docker ulimit increase, s7b completes 1800s at30,091 tok/s/GPU (4593/5 requests). Source reports FD peak1190, later1150–1470, exceeding old limit; route prefill-leg-failure messages seven in s7-abort, zero in s7b.",
+  "context": "Infera Python router and vLLM v0.34 ROCm GLM-5.2 P4D4 C104, 1.25 TB CPU KV tier; Nov18. Exact tested deployment workaround, FD resource stability rather than speed.",
+  "comparator": "s7 and s7b same 1.25 TB recipe, s7 fails at 18 minutes of warmup with 2,048 errno24; s7b run after changing router container nofile limit. Other resource changes are not a claim of throughput improvement.",
+  "quality_evidence": "Original s7b score and actual router log, source describes stable completed run without FD cap failure; earlier model gate on underlying vLLM GLM configuration. OS FD limit is non-numerical. Independent raw log count verified from gzip. The proposed standalone Infera U14 PR (#248) was unit-tested only, so scope action to actual deployment workaround.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "421-449"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "196"
+    }
+  ],
+  "missing": [
+    "Original FD sampling file router-fds.log not committed as standalone; source measured peak and actual router log counts retained. Do not expose the complete failed s7 run in public Handoff: use minimal count summary/hash as necessary baseline control."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

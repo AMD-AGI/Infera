@@ -1,0 +1,32 @@
+{
+  "run_ids": [
+    "h02-a08b-xleg800-c1152",
+    "h03-a05-base-c1152",
+    "h04-a08-xleg1000-rep-c1152"
+  ],
+  "result": "Same UMBP800GB C1152 h02 vs h03: D attached the two 94.42GiB immutable P tables instead of creating duplicate allocation. Original telemetry modal GTT on first enumerated GPU 945/946 GiB (h02 3331 samples) vs1134/1135 GiB (h03 3327 samples), measured about189GiB relief. Score820,621 (author report; raw score rounding 820,622) vs829,392, so no throughput benefit claimed. h04 shared table +1000GB pool GTT1132 GiB (3343 samples), score831,215 near h03 baseline; capacity/robustness scope only.",
+  "context": "1P1D P/D DP2+TP1, four MI355X, same node and C1152; UMBP800GB h02/h03 controlled sharing change. h04 demonstrates additional host pool capacity, but no isolated throughput gain attributable to sharing.",
+  "comparator": "h02 shared with same pool vs h03 nonshared warm reference; h04 larger pool corroborates resource headroom. Time drift invalidated earlier +1.2/+0.6 throughput comparison; no throughput ranking.",
+  "quality_evidence": "Raw h02/h03 GSM8K196/200 each, needles each32/32 at16k/64k/128k, score error_summary empty. Unit20/20 on true table size2x94.42GiB, CPU/GPU readback, create-attach restart, no import leak observed on amdgpu6.16.13. h02 source actual P creates both, D attach0.3s and checkpoint compares each (64rows×2params), no fallback. h04 raw GSM8K195/200, needles pass and historical invalid request entry; resource result isolated from score.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG-AUS-1202.zh-CN.md",
+      "lines": "213-253"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/engram-cross-leg-share.zh-CN.md",
+      "lines": "10-13,26-60,239-253,390-414"
+    }
+  ],
+  "missing": [
+    "Original GPU standalone unit output not in branch; measured live allocation/attach, host telemetry, actual commands and quality files retained."
+  ],
+  "scope": "Actual h02/h03 capacity-controlled measurements, optionally h04 as successful larger host-tier allocation; report neutral score explicitly as scope limit and omit complete negative arms.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

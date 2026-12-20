@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "a19-A",
+    "a19-B"
+  ],
+  "result": "Same-node a19 A (a8) 53,610→B 54,449 total tok/s/GPU (+1.57%), prefill queue 1.15→0.70 s, client TTFT mean −0.54 s, p99 28.8→17.0 s. Uncached ≥64k requests (110, about 0.9%) took 7.9→9.3 s in prefill.",
+  "context": "GLM-5.2 vLLM v0.34.0 MI355X PP4 prefill, P4D4 C104 AgentX 3600 s Nov 24, 2026. One scheduler-only changed parameter.",
+  "comparator": "Exact same-node pair on a8 base, `--long-prefill-token-threshold 4096` in B only. Historical matched-load analysis with unchanged model computation.",
+  "quality_evidence": "Already admitted source-qualified experiment. Both score/health/config snapshots retained. Scheduler-only change, a8 incumbent retains prior validated gate; no new direct a19 model-eval record in this pair.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "505-520"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/SUMMARY-20261125.zh-CN.md",
+      "lines": "54-55"
+    }
+  ],
+  "missing": [
+    "No raw per-request data or a separate A/B model-quality gate; exact configs, measured scores, health and latency-bucket outputs retained."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

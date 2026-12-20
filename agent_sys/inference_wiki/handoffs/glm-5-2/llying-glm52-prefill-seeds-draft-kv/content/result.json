@@ -1,0 +1,66 @@
+{
+  "run_ids": [
+    "a4-spf",
+    "a4-spf2",
+    "a5-pmtp",
+    "a5-pmtp2"
+  ],
+  "result": "Enabling the same prefill EAGLE flags eliminated the cold missing-draft-KV behavior on the controlled a5-pmtp comparison: cold k_scatter 887–3188 us/call across ranks fell to 19–24 us, next round 16–25 us; equal busiest-rank 6 decode requests 48.7→36.5 ms/step. Historical C176 score cold→corrected 33,793→34,582 but the earlier hot run was invalid because draft KV read uninitialized/stale state; do not treat it as a qualified throughput comparator. Prefill cost +~4.6 GB/GPU and ~3% component burden.",
+  "context": "October 21 SGLang v0.5.21 GLM-5.2 2P1D MI355X. Only P gains EAGLE/NextN flags in a5; source separately documents PP4 changes for other comparisons. Profile reads real executed path; AgentX score used simulated acceptance.",
+  "comparator": "Cold versus warm baseline and cold a5 with prefill MTP seeded. Compare same busiest-rank batch; check next round no drift and actual draft-KV transfer. The prior hot broken baseline is a mechanism control only.",
+  "quality_evidence": "Retained exact a5 configuration, original benchmark command/export, k_scatter trace tally and engine pace. Source records 192 8K transfer smoke and profile validation; correctness of complete later recipes with seeded draft KV is independently demonstrated by graph-fix and PTPC gates. The measured cold-path kernel/compatibility recovery is admitted, not a historical invalid E2E gain.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/gb300-atom-pd-analysis-20261021/README.zh-CN.md",
+      "lines": "L173"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/README.kit-210.md",
+      "lines": "L275-L283"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/HANDOFF-20261023.zh-CN.md",
+      "lines": "L70"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L493"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L703-L706"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-aus-v0521-20261019/operations/STATUS.zh-CN.md",
+      "lines": "L98-L99"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+      "lines": "L356-L397"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+      "lines": "L414-L439"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-20261103/kit/README.md",
+      "lines": "L203-L212"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

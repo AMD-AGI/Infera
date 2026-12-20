@@ -20,7 +20,8 @@
         "Aggregated native path without overlay"
       ],
       "qualified_experience_ids": [
-        "dsa-topk-v2-gate-kernels-05"
+        "dsa-topk-v2-gate-kernels-05",
+        "pr23-DC15"
       ]
     },
     "mechanism": "The validated native V2 selection path improved measured score with the source's GSM8K gate; actual kernel dispatch depends on the active recipe.",
@@ -28,7 +29,8 @@
     "pitfalls": [
       "Assert the live value; inert on the DCP split-indexer path",
       "Conflicts with the overlay top-k",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Stock native top-k V2 helps here; later KF overlay may prefer disabling V2 only when its competing path is active. Do not assume effect across engines or model variants. Score is single same-node pair and real-gate summary, not future guarantee."
     ]
   },
   "diagnostics": [
@@ -43,9 +45,36 @@
     {
       "task": "kernel_profiling",
       "observations": [
-        "Per-op and step comparisons including fallback"
+        "Per-op and step comparisons including fallback",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Compare same shapes and accepted work."
+      "discriminate": "Compare same shapes and accepted work. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -59,7 +88,9 @@
     "main-kernel:top-k",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:aggregated",
+    "stage:all",
     "stage:d",
     "stage:p",
     "workload:agentic"
@@ -69,6 +100,16 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "kernels-05",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-topk-v2-stock-path",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-topk-v2-stock-path/README.md",
+      "locator": "pr23-DC15",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -96,6 +137,32 @@
         "workload:agentic"
       ],
       "handoff": "kf-decode-overlay"
+    },
+    {
+      "id": "pr23-DC15",
+      "score": 2,
+      "description": "On same-node C48 in the corrected aggregated stack, enabling native SGLANG_OPT_USE_TOPK_V2=true changed score from 31,931 to 34,662 tok/s/GPU (+8.6%), 3,418→3,699 successes, p90 interactivity 19.3→22.7 (+17.6%), TTFT p90 12.35→10.62 s. Source documents native GSM8K 0.980, zero garbled and long needle 64/64 for V2.",
+      "context": "October 19 GLM-5.2 SGLang v0.5.22 corrected aggregated TP4/DPA context, MI355X, C48 3600 seconds with historical simulated acceptance. CAR disabled for the known corrected baseline. Independent native correctness checks documented before performance.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-topk-v2-stock-path",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:top-k",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:aggregated",
+        "stage:all"
+      ],
+      "handoff": "llying-glm52-topk-v2-stock-path"
     }
   ]
 }

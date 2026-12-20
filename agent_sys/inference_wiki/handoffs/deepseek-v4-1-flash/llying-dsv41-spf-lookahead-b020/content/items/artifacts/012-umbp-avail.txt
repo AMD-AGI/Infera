@@ -1,0 +1,3 @@
+UMBP server pid 214727: 27 evictions, 5 s in total, longest 1 s; 0 of at least 3 s
+unavailable in the scored window (15:24:52 + 3600 s): 5 s (0.1%)
+prefill UMBP warnings: 1 unresponsive, 0 refused transfers

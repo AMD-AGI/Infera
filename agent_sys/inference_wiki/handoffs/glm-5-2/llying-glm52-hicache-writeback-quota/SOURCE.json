@@ -1,0 +1,103 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/test_e10_backup_patch-1029T0701.txt",
+      "source_path_sha256": "6d9ea339338c1db02aa11c9c313823a5d68d6f15a9496e0b65c11745bd739938",
+      "source_sha256": "9b8212aad59cf7ad7a436f452125c7f801712954b7990c94c6eb6fba91a9e401",
+      "source_bytes": 5784,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-test_e10_backup_patch-1029T0701.txt",
+      "public_sha256": "9b8212aad59cf7ad7a436f452125c7f801712954b7990c94c6eb6fba91a9e401"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/config/hicache-backup-quota.patch",
+      "source_path_sha256": "b847eb38ca0f130f9f81c4f970358ec086931dbd9f503a4a7875828972876c41",
+      "source_sha256": "b08468615b329d9f84f6dfe274c4c78753b763e79a71b00a1ca95c8d17d47d08",
+      "source_bytes": 1865,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-hicache-backup-quota.patch",
+      "public_sha256": "b08468615b329d9f84f6dfe274c4c78753b763e79a71b00a1ca95c8d17d47d08"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/config/site-llr35-v3-evict512k-bq16.env",
+      "source_path_sha256": "7c0abbb6e4573b9fbfe5120e933800c08a0fbb9fd758bc0614c66fd7a58c1f58",
+      "source_sha256": "a5ade7c8369665d913c25a1294aef9c9343e068fbda63c25abe0bfdb245a13db",
+      "source_bytes": 897,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-site-llr35-v3-evict512k-bq16.env",
+      "public_sha256": "b48ae80972ae9015ba5f4cb291c2b88d9fe5d2e134d79d3f2dd05ab3c9496140"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/config/site-llr35-v3-evict512k.env",
+      "source_path_sha256": "7303995054f51c54e1674247209b01cebba5b3903324a1c10313b10c147e47d6",
+      "source_sha256": "6ec0283389723cdf5b02e23a4b15213338c8caffef7d57149b8d2bb70679bc5b",
+      "source_bytes": 786,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-site-llr35-v3-evict512k.env",
+      "public_sha256": "52ad7b687d2443a30ba39210eb4d3cfe43b82ff63b437487e2d6c160b1e825d6"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-bq16-c104.txt",
+      "source_path_sha256": "203f052f5d376938096ea36b2fb6d14a7aa1465ff010eb099147fd5cfdd90eff",
+      "source_sha256": "2d6e2cd4d228ed0f098a0c215fca5c24fb54f99f0e7d3e5c115ebf602e33048c",
+      "source_bytes": 2818,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-run-llr37-v3-evict512k-bq16-c104.txt",
+      "public_sha256": "a4425dc1a91d3ecec2d2e30dce7fe088b721aa25ebf2dcb037be122743a1c175"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-c104.txt",
+      "source_path_sha256": "8409a637e6d69fa0495d1a3bf8d853a7429c7576499e13057427a802dac34312",
+      "source_sha256": "c4d71471af8ddaa9b4c41cbe175c17868a6935e9353d4e8684621bcedb2de03e",
+      "source_bytes": 2800,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-run-llr37-v3-evict512k-c104.txt",
+      "public_sha256": "24d51b885fc719e7626bba55ec61b5e53937e7d1272915f0ef1a0d2713b1d7d5"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/upstream-prs-20261102/PR-hicache-backup-quota.md",
+      "source_path_sha256": "c5b8371d225464f9a2448c0d7c0764ddf465b9eb974295a43f5ea73cff41d316",
+      "source_sha256": "23b1a41bda047ba27573a84874a6c655d15729bf27d660cf5b3ca96e4e2ed580",
+      "source_bytes": 1827,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/upstream-prs-20261102/hicache-backup-quota.diff",
+      "source_path_sha256": "b102ec81e7687a5ebd6c91027348b96d825d33c3f07654ea5497ae1e76285779",
+      "source_sha256": "2ec29de1b90d9673bde58bd99a917372fc5636c4705459c1f45c81d4f5d520fe",
+      "source_bytes": 1871,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-hicache-backup-quota.diff",
+      "public_sha256": "2ec29de1b90d9673bde58bd99a917372fc5636c4705459c1f45c81d4f5d520fe"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/REVIEW-srt-slurm-630-20261110.zh-CN.md",
+      "source_path_sha256": "e8d21b1d71567c4c426d078cb12b6b1baa78b3de677442e603796e27547f1777",
+      "source_sha256": "868298b82ff2b5377a8614dc3b37ebc784f3c19d8e300f1987e4bbc741f434f0",
+      "source_bytes": 14668,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "source_path_sha256": "1370a02f6f5afb9f238a51bfc9a796f35451622c7c449edbdd652250a0491004",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 6
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

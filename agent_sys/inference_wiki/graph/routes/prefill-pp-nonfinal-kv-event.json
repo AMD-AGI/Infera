@@ -1,0 +1,118 @@
+{
+  "id": "prefill-pp-nonfinal-kv-event",
+  "cause": {
+    "id": "incorrect-output-path",
+    "title": "Serving feature composition violates output correctness",
+    "description": "Asynchronous or early PP send can offer nonfinal chunk KV before its producer work and memory writes have completed, violating output correctness.",
+    "signals": [
+      "Short prompts pass but prompts crossing chunk boundary fail, including concurrency one",
+      "Enabling PP async/comm overlap triggers deterministic bad long-context results",
+      "Cold prefix and needle recover only when actual chunk write dependency is enforced"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Order nonfinal PP KV transfer after forward completion",
+    "action": "Record the forward-stream event before nonfinal chunk KV is offered to Mooncake, propagate the dependency including PP early-send path, and gate asynchronous/communication-overlap modes.",
+    "parameters": {
+      "qualified_settings": [
+        "Record the forward-stream event before nonfinal chunk KV is offered to Mooncake, propagate the dependency including PP early-send path, and gate asynchronous/communication-overlap modes."
+      ],
+      "qualified_experience_ids": [
+        "pr23-ST32"
+      ]
+    },
+    "mechanism": "Transfer worker reads outside CUDA/HIP forward stream; explicit producer completion prevents reading partially written KV.",
+    "verification": "Compare unpatched versus fix with chunk-boundary probes, real acceptance and correctness, actual transfer path, 16K/100K gate and subsequent matched performance check.",
+    "pitfalls": [
+      "Ordinary short prompts cannot exercise mid-chunk transfers; use multi-chunk long contexts and true output checks. A prefill nonfinal-send event must follow actual forward writes. Prior proxy-tensor lifetime patches did not fix the failure. Do not claim throughput speedup."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Short prompts pass but prompts crossing chunk boundary fail, including concurrency one",
+        "Enabling PP async/comm overlap triggers deterministic bad long-context results",
+        "Cold prefix and needle recover only when actual chunk write dependency is enforced",
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:kv-copy",
+    "method:pp",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:kv",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-pp-nonfinal-kv-event-fix",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST32",
+      "score": 2,
+      "description": "After enabling PP async or PP communication overlap, mid-chunk KV could be read by Mooncake before the stage writes finished. On the qualified fix v3, clean-k5 async 13.9K probes gave 16/16 needle and 15/16 GSM8K, 26K 8/8 and 8/8; full llr35+v3 gate GSM8K 0.972/zero garble/zero bad start, 16K 64/64 and 63/64, 100K 16/16 and 16/16. Corrected final recipe C104 score recorded 48,360 tok/s/GPU, matched other source shape within noise (different node pairs), demonstrating usable fix not an isolated performance gain.",
+      "context": "October 27 GLM-5.2 SGLang v0.5.22, PP4 prefill with asynchronous batch and communication overlap, 8K chunks and Mooncake transfer. Independent genuine output/long-prefix gate.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-pp-nonfinal-kv-event-fix",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:correctness",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:kv-copy",
+        "method:pp",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:kv",
+        "stage:p"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "run_ids": [
+    "B0bestixpggdf-fp4idx-tk-c136-v174b",
+    "B0bestixpggdf-fp4idx-tk-smla-c136",
+    "B0bestixpggdf-fp4idx-tk-smla-gate",
+    "B0bestixpggdf-fp4idx-tk-smla-cold",
+    "D55-operator"
+  ],
+  "result": "D55 isolated 500k-prefix, 8192-token, 64-head, top-2048 sparse MLA: 6.19 GB original pool 5.85 ms versus compact pool 4.39 ms + 0.15 ms gather = 4.53 ms (-22.5%), maximum absolute difference 0.002. D59 same-node C136 serving: tk 57,953→smla 59,633 tok/s/GPU (+2.90%), prefill new tokens 20.1k→21.8k/s (+8.1%), queue 19.9→17.7, decode running 13.8→14.2 and generation 1003→1025 tok/s/rank.",
+  "context": "GLM-5.2 SGLang-main 22b626be16, MI355X P4D4 PP4 prefill, simulated AgentX K3 AL2.99 timing with real gate; 2026-12-08; fixed tk incumbent and only prefill sparse-MLA overlay.",
+  "comparator": "Same node D59 tk control and smla treatment. D55 single-op shape; second 4×131k reference check aborted and provides no qualified correctness or serving evidence.",
+  "quality_evidence": "D55 first shape BF16 rounding tolerance max difference 0.002; D58 gate GSM8K 96.9%, real acceptance 3.66, long-prefix 48/48, cold 66k 14.9 s, actual `gate/summary.txt` and `cold/summary.txt` retained. Same FP4 target baseline retains its existing quantization limitations.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "71,74-75,79"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/summary.txt",
+      "lines": "1030-1070"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/OPTIMIZATIONS.zh-CN.md",
+      "lines": "26,47"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-fp4idx-tk-smla-gate/summary.txt",
+      "lines": "1-12"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-fp4idx-tk-smla-cold/summary.txt",
+      "lines": "1-9"
+    }
+  ],
+  "missing": [
+    "Standalone smla-bench only retained in aggregate `results/summary.txt`; no full per-request AgentX or actual trace. Original config, scoring summary, gate/cold output, bench code and historical intervention diff are present."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying",
+  "evidence_scopes": {
+    "pr23-PF72": "operator-only",
+    "llying-glm-d59-smla-serving": "full serving in C136 paired stack"
+  }
+}

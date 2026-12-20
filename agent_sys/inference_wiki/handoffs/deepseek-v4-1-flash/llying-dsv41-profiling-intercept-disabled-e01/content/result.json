@@ -1,0 +1,29 @@
+{
+  "run_ids": [
+    "e01-c20-dfix-c832-n01",
+    "e02-c22-noprof-c832-n01"
+  ],
+  "result": "Original after-fix e01 service completed654,623 tok/s/GPU; e02 with P registration also disabled completed 658,305 tok/s/GPU, a distinct successful serving observation. Source reports no decode hang through e01–e06b. Use these actual runs as stability confirmation, not the missing standalone ~59k step repro.",
+  "context": "C832 on 1P1D four MI355X; segmented graph executor retained, decode ROCPROFILER_REGISTER_ENABLED=0, e02 also disables prefill registration.",
+  "comparator": "Successful post-intervention operation; predecessor d05/d06 deadlock failure family described in source diagnosis, not an admitted score.",
+  "quality_evidence": "Raw e01 GSM8K197/200, all needles32/32, final score error_summary empty; e02 export also error_summary empty. Source no deaths/hangs.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "198-203,211-239"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/decode-deadlock.zh-CN.md",
+      "lines": "33,64,83"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

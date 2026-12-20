@@ -1,0 +1,190 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/scripts/rail_conservation.py",
+      "source_path_sha256": "014193fcdc0051858bad33499d3bf454b3b098cef6ff4534179fccc06325dd72",
+      "source_sha256": "890321096bb5a5756891adfe7a5811854f1758c9dca8809591b54b36113bb1dc",
+      "source_bytes": 2940,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-rail_conservation.py",
+      "public_sha256": "890321096bb5a5756891adfe7a5811854f1758c9dca8809591b54b36113bb1dc"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/scripts/hca_mechanism.py",
+      "source_path_sha256": "37249787e6c92cbddcbdb2431ede75b68f5124b0c98901f63c5385925c492fdd",
+      "source_sha256": "0097aade478851d2f3185d254187d50c13328dee449b13fc6c5e31f488d1d317",
+      "source_bytes": 3682,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-hca_mechanism.py",
+      "public_sha256": "0097aade478851d2f3185d254187d50c13328dee449b13fc6c5e31f488d1d317"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/scripts/analyze_reproduction.py",
+      "source_path_sha256": "a7a8fec664d39c72c066026ae10a713ca9b57714bef4b802a6a686e9fe0fb528",
+      "source_sha256": "83e069435bce5c9d6340abfd01fc521f9e35ec6f8190188e42ae62cb27a13886",
+      "source_bytes": 22382,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-analyze_reproduction.py",
+      "public_sha256": "83e069435bce5c9d6340abfd01fc521f9e35ec6f8190188e42ae62cb27a13886"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/scripts/certify_results.py",
+      "source_path_sha256": "48a685ad78ef39b17872b4f38e0d6ec282b88b25f1ab98f58d26e9b08aedfb12",
+      "source_sha256": "0aaf1b14bd75df38078c96bb7cf7db7857d022a87f67c0170b75db03ecdfc7d2",
+      "source_bytes": 8824,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-certify_results.py",
+      "public_sha256": "0aaf1b14bd75df38078c96bb7cf7db7857d022a87f67c0170b75db03ecdfc7d2"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/scripts/run_hostmem_numa_ab.py",
+      "source_path_sha256": "e356a7391ead0ae71db018786812039e1c9d25c186340d5650e8bf3ed49d3dc1",
+      "source_sha256": "4179fa7ccff004fc17fe4b5acf4bc270ed59efa46e7ffd95a7542dc110b6ac37",
+      "source_bytes": 6195,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/005-run_hostmem_numa_ab.py",
+      "public_sha256": "d30e5ae2a88ba16fdf8e8d43f9192b8fe4b90c3508b55d9a2352f55334ce9562"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/matrix/gpu-numa-mechanism-137-136-20261006T1054Z/summary.json",
+      "source_path_sha256": "3cf2740b638cedac937244d6b8bf98f2ff98003c54ed37d02795853503238851",
+      "source_sha256": "4887245a7bcede78fdc844cc391d0d74db42a7fcba5cc4eb504e8f7406310aaa",
+      "source_bytes": 58678,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-summary.json",
+      "public_sha256": "82391558d56793b19802d772f9e1a588a27cf0cbc9780f5ebb6e6ec7c7afdc45"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/matrix/gpu-numa-mechanism-137-136-20261006T1054Z/summary.csv",
+      "source_path_sha256": "659c5003461df46da95133c5cfafa95c43613aa5b41ced09432ac03d980deb7d",
+      "source_sha256": "7703b21fb20fdb8d11fe832c788dc3dba5579c8620ba4b1c0deff6b84db0d8cb",
+      "source_bytes": 5017,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-summary.csv",
+      "public_sha256": "7703b21fb20fdb8d11fe832c788dc3dba5579c8620ba4b1c0deff6b84db0d8cb"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/matrix/cert-node-003-136-20261006/summary.json",
+      "source_path_sha256": "1e4746d020a92f6d6a4c118fad35d972bcc755106c3e22937e902423a60dc026",
+      "source_sha256": "8ee0ab7172e2dffe120f7ba4acf827a66bb3c891bce51108d7a7f1ddbde221a1",
+      "source_bytes": 82173,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/008-summary.json",
+      "public_sha256": "8f066956be519b34b16728962ead36b33dc414dfd063ea2c4faa50ee884a7c87"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/repro-02-137-136-20261006T1230Z/analysis/summary.json",
+      "source_path_sha256": "26f830e730d095f6ef2f05e8f6e824930abba711a9c1e77321ef3bca3222e07a",
+      "source_sha256": "2dc574471349d74baea05befaf5b985862cc0e7b6ec3f65e7ad9e1215d3072de",
+      "source_bytes": 3949,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/009-summary.json",
+      "public_sha256": "68543740f3391dc696ace24fecfa7105dcddda8d56a30f63dc815fd7e6966798"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/repro-02-137-136-20261006T1230Z/analysis/failure-rank-pairs.csv",
+      "source_path_sha256": "55a5d5e72f6d513f56229229f1dd18d60e31b7b30d86f6b4ea7dd6972b6f3a6f",
+      "source_sha256": "d25ae5776cc0d64ab2ab18912253057373923fbdf83ea1049b7e40225ee3cf2f",
+      "source_bytes": 168,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-failure-rank-pairs.csv",
+      "public_sha256": "d25ae5776cc0d64ab2ab18912253057373923fbdf83ea1049b7e40225ee3cf2f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/repro-02-137-136-20261006T1230Z/analysis/hca-counter-deltas.csv",
+      "source_path_sha256": "385acd6bea880a30414e23ddd435342f9b1f7ae445a2c41c34c3e5ec33566bb8",
+      "source_sha256": "ffbb27a3b05c41d34d9f66b76c9a66a3678ac45f5f584ade88164612a9abd3e5",
+      "source_bytes": 2451,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/011-hca-counter-deltas.csv",
+      "public_sha256": "644bd9b339b8e610bb579c70621e9763d07f7d284a8d7dc322f32b117bce8282"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/fix-02-137-136-20261006T1337Z/analysis/summary.json",
+      "source_path_sha256": "41a4b0beb7b58e8be5a08ff95e7e7905abefa81475f5a9a0945568f3360eebc8",
+      "source_sha256": "449d37fe130be793e1641abef231c86225ef504cf4f548caf7913a3691440bc8",
+      "source_bytes": 1966,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/012-summary.json",
+      "public_sha256": "3f7de2ba09be5d01ed86583c3c3deb913672b9da13c799234484c12409fc1437"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/fix-02-137-136-20261006T1337Z/analysis/certification.json",
+      "source_path_sha256": "7cf2a9faa283e0c35bf8d1a3c787cc3f565e70a54d5da09714c42387697dd5f7",
+      "source_sha256": "7839503d83a15e61709d8980148167b3c70b7965b06ddb36f44676adc7732e6c",
+      "source_bytes": 3510,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/013-certification.json",
+      "public_sha256": "6f959564393ac15087df18e4e5253251422b613dcb96f052354d515a76057afc"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/fix-02-137-136-20261006T1337Z/analysis/rail-conservation.txt",
+      "source_path_sha256": "4cfc8eecfb8c98f5a2dacb9cc613f5fcd416ed0e81f63505ea934c5c30d61ff2",
+      "source_sha256": "22a43e5c9c455e8f24600bd4526ca0549ef1f1758c01424a7b45ab50d3172c0b",
+      "source_bytes": 1205,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/014-rail-conservation.txt",
+      "public_sha256": "c2135e6231ef05f422d6f24e5bb945d419245b46abb74c61b4d73b8f95fcea5c"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/runs/fix-02-137-136-20261006T1337Z/analysis/hca-counter-deltas.csv",
+      "source_path_sha256": "3d76ecfe15f69f13b3f2eb5f9ed46ba4fc7539fe0a5a1d85ef49cb958c6494bf",
+      "source_sha256": "16610c16ad984d4f3ead9981b9474358ecef9d215320c0c98033db04b3ff81f6",
+      "source_bytes": 338,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/015-hca-counter-deltas.csv",
+      "public_sha256": "710d49a64936f701682e524be192af8b3e518e020793cef3f512d141191a1890"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/fix/mooncake-dest-pinned-hca.diff",
+      "source_path_sha256": "5bb80ece037ac66726deada4abaad19fc95443ec32d5f0bbef7c6bcb2d45e1b7",
+      "source_sha256": "3ae4354c002177b5dd2cdf29a580ffb18aa8b3f90c167a5652138ecdc84b5e03",
+      "source_bytes": 4522,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/016-mooncake-dest-pinned-hca.diff",
+      "public_sha256": "3ae4354c002177b5dd2cdf29a580ffb18aa8b3f90c167a5652138ecdc84b5e03"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "source_path_sha256": "233630919485a6e8111ea305d46bf8aeebfe6c4b966a886d576360f562f30e42",
+      "source_sha256": "c88ac81148d765f6449afc03be6b9a19b5e0aa2cb3d4d6c14ec49f5eba58b184",
+      "source_bytes": 41592,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/017-REPORT.zh-CN.md",
+      "public_sha256": "2d3361d55a6547605e92ba2000457877ecc4297a8bcacd1781055e2842f37a39"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "source_path_sha256": "bfdcc3928ae340335f36a7ed6d24a958d995e7ce56e8c22f3bbf8628fe7e17d6",
+      "source_sha256": "c2cc1b990befb38b54873e2053eecd9769899b29c0cb66b37988de2232e08ccb",
+      "source_bytes": 17667,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/018-PROGRESS-20261111.zh-CN.md",
+      "public_sha256": "7e448769ca7a3385b49b48ca7ab0b1a907a759fb40d528a16be399776600888b"
+    }
+  ],
+  "transformations": {
+    "paths": 9,
+    "hostnames": 375
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

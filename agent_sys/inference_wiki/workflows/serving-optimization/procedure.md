@@ -87,6 +87,25 @@ flowchart TD
    blaming a cluster-wide capacity limit. Investigate queue semantics,
    sampled spans, upstream fixes and feature dispatch before spending on a
    broad run. State the leading hypothesis and a plausible rival.
+
+   Use a common sequence of observations, selecting the subset supported by
+   the run and budget.
+
+   | Measurement | Decision enabled by the observed comparison |
+   | --- | --- |
+   | Actual scored request cohort, success count, input/output lengths, effective concurrency and GPU denominator | Separate delivered-load and score-contract changes from serving efficiency. |
+   | P and D queue/head-of-line residence, P fresh-compute tokens and host/GPU hit mix, D KV headroom and running occupancy | Locate the binding stage and recognize capacity-driven or cache/scheduler feedback across the two legs. Calculate stage-local mean residence and closure on matching populations. |
+   | Rank-local or synchronized busiest-rank cadence by request/context bins, graph modes and acceptance | Distinguish batch/shape shifts, rank skew, mixed prefill/recompute, graph misses and actual per-step cost. |
+   | Aligned steady profile union, measured hardware queue, CPU gaps, active kernel and collective worksets | Separate exposed device work, overlap loss, host synchronization, transfer and profiler perturbation. |
+   | Effective flags and source guard, verified patch/launch identity, stage-only fixed load, warmed matched controls | Verify the proposed mechanism and isolate rival implementation, deployment or environment explanations. |
+
+   For a closed-loop workload, reconcile achieved request rate with actual
+   concurrent occupancy and time spent in client/tool waits, TTFT and
+   decode. Observe the P and D service curves across a concurrency sweep.
+   Increasing cache misses can raise P service time, increase queue delay,
+   lengthen reuse distance and produce further misses. Confirm this feedback
+   with fresh-token counts and queue observations before choosing a cache or
+   scheduling change. A nonempty queue alone supplies a hypothesis.
 3. **Choose candidate directions and discriminators.** Consult the
    [Graph](../../README.md#find-candidate-solutions) with the possible causes suggested by
    the [trace analysis](../../tasks/trace-analysis/README.md),
@@ -99,6 +118,21 @@ flowchart TD
    against this deployment. State the expected movement of the diagnostic
    signal and mission metric, a weakening observation, and the cheapest
    measurement that can discriminate among the alternatives.
+   Translate an operator or stage improvement to the current closed-loop
+   objective before investing. For a weight-bandwidth-bound operator use
+   its actual bytes per rank and the best measured bandwidth of a matching
+   workset to estimate the floor. For communication use actual message
+   sizes and measured link/collective rates. Bound the gain by exposed
+   elapsed time from the real profile and the currently binding P/D
+   service curve. Calibrate the estimate with measured component-to-serving
+   elasticity where available. Re-rank based on likely mechanism, attainable
+   gain, uncertainty, experiment duration and mission value. A candidate
+   below the current local noise range needs a more sensitive component
+   test, a stronger control bracket or a justified combined experiment.
+   For source-qualified experiences tagged `evidence:handoff-missing`,
+   start from the recorded observed mechanism and recover the compatible
+   deployment and controls using the producing Task before a new expensive
+   experiment.
 4. **Optimize and prove engagement.** Apply the chosen solution Task or
    Workflow with its specific inputs, using
    [serving-experiment](../../tasks/serving-experiment/README.md) to record

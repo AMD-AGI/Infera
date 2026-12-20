@@ -1,0 +1,37 @@
+{
+  "run_ids": [
+    "J1-u26-hostmem",
+    "J3-pr-298999",
+    "main-300563"
+  ],
+  "result": "Two 20-GB buffer test: ordinary torch pin requested 37.25 GiB but committed 64.0 GiB/13.5 s; exact pin committed 37.25 GiB/7.8 s with correct GPU round-trip. J3 1.9 TB CPU tier allocated PP0–3=474.85/474.53/474.53/474.51 GB (1,898.4 GB), no OOM; stable Shmem 1,805 GiB; 3600 s score 43,269 (bundled/non-attributable).",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X PP4 prefill, private CPUOffloadingSpec; Nov19 2026. Exact-size hipHostAlloc path in final J3, earlier mmap+hostRegister overlay was different.",
+  "comparator": "Two-buffer microtest compares ordinary pin and exact pin. Earlier oversized torch allocation provides only memory-bound context; do not publish failed deployment or infer throughput delta. J3 actual final implementation uses exact hipHostAlloc.",
+  "quality_evidence": "U26 main CPU offload tests 254 vs 251 and v0.34 tests 226 vs 223, no new failures; test data GPU round-trip correct. J3 prefill exact allocation log and actual successful deployment; source explicitly scopes memory improvement.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/PR-U26-rocm-exact-pinned-cpu-offload.md",
+      "lines": "18-33"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "244-258"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/results/pr-298999/pr-checks.txt",
+      "lines": "1-40"
+    }
+  ],
+  "missing": [
+    "Exact raw terminal log of J1 single microtest unavailable (measured table and test script retained); J3/main run configuration and actual pinned allocation output remain."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

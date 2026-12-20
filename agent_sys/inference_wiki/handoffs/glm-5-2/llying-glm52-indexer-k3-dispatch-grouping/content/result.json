@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "K5 fused2 K3 operator bench",
+    "57 TP4 trace",
+    "57b native gate"
+  ],
+  "result": "On K3 verify shapes, changing fused2 grouping from K5 groups of six rows to groups of four and allowing up to 32 groups preserved bit-identical operator output and saved 6–27 us/call on tested shapes. TP4 in-graph traces show 20–27 us/call on affected batch buckets, 0.45–0.57 ms/step across 21 indexer layers.",
+  "context": "November 9 GLM SGLang v0.5.22, D TP4/DP4 K3, exact tested indexer rows and work distribution. This was not enabled in TP8 PP8 test configurations.",
+  "comparator": "Compare existing fused2 dispatch (fallback to preshuffle for non-multiple-of-six rows) against group-size-four implementation. In-graph equal-batch comparison with prior absorb-only arm; existing multiples-of-three request counts show no gain.",
+  "quality_evidence": "Source records bitwise identical output for operator test. Raw aggregate trace tables kbybs_tp4_kopt_084511 and kbybs_tp4_kopt_tp4 survive. Gate repeat 197/200, zero garbles but 2 long-prefix runaway cases in combined bundle; do not promote combined serving gain. Independent operator claim is qualified.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L294-L309"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L396-L398"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/PLAN-REVIEW-20261112.zh-CN.md",
+      "lines": "L24"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

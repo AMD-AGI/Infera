@@ -1,0 +1,25 @@
+{
+  "run_ids": [
+    "hangB0 hang-r4-a4w4p-1124T1351",
+    "hangC0 hang2-r4-a4w4p-1124T1658",
+    "hangC2 hang2-r4-hipvmm-1124T1840"
+  ],
+  "result": "Moving Engram host tables into HIP VMM: startup 617 s vs1,517/2,168, >5s stalls 0 vs11/3; C2 worker evictions .01–1.7s despite 16.2M page migrations over 20 min. Four worker logs verified VMM host tables shared across DP replicas.",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "Original repeated burst reproduction before and after VMM; different nodes/co-tenant jobs, identical issue-triggering workload, direct event alignment.",
+  "quality_evidence": "No numerical model changes, source R9 later gate passed .960/needles/kv-aware; stability probe C2 completed startup+4 cycles. Original actual source logs and summaries survive.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "235-240,275-291"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

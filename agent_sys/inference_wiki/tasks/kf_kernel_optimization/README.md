@@ -61,6 +61,11 @@ The native leaf produces kernel campaign result (`kernel_campaign_result`). The 
 - [Muse exact sparse fused top-k for speculative VERIFY](../../handoffs/muse-spark-open/muse-speculative-fused-topk/README.md)
 - [Muse SWA VERIFY persistent equal-split kernel](../../handoffs/muse-spark-open/muse-swa-verify-equal-split/README.md)
 
+### Original expert experiment examples
+
+- [GLM-5.2 vLLM gluon indexer flattened rows](../../handoffs/glm-5-2/llying-glm-vllm-gluon-indexer-flattened-rows/README.md)
+- [GLM-5.2 vLLM sorted exact decode topk](../../handoffs/glm-5-2/llying-glm-vllm-sorted-exact-decode-topk/README.md)
+
 ## Similar tasks
 
 - [gemm retune](../gemm_retune/README.md). Prefer config tuning when the incumbent kernel already exposes an applicable table.

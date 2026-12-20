@@ -1,0 +1,29 @@
+{
+  "run_ids": [
+    "d04-c17-k4-c832-n04",
+    "d05-c15-p4pass-c832-n04-r2"
+  ],
+  "result": "Same-node C832 k=4 vs k=5: 626,934 vs 599,242 (+4.6%); D decode slope .258 vs .304 ms/request, cadence 84.9 vs 98.0 ms, interactivity 33.0 vs 31.1. k=4 golden acceptance 3.26 vs k=5 3.51.",
+  "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+  "comparator": "d04 k4 then warm d05 k5 re-run (first d05 warmup deadlocked). Both P slow relative to typical but comparable on same node.",
+  "quality_evidence": "d04 raw GSM8K 195/200; needle16k,64k,128k each 32/32 and source gate verified. d05 GATE=0 uses prior c15 validated gate (d03 GSM8K 196/200, each needle 32/32). Both final JSON exports error_summary empty. Simulated acceptance is a historical measurement contract.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "186"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "165-190"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

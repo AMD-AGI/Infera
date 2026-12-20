@@ -1,0 +1,124 @@
+{
+  "id": "dsv41-vllm-router-topk-single-kernel",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "signals": [
+      "Many repeated MoE router top-k launches on the exposed decode path; compare equal-request step time and per-call time."
+    ],
+    "description": "The active MoE routing sequence repeatedly launches top-k and related kernels at decode row shapes, exposing per-layer fixed and memory costs."
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Fuse the vLLM DeepSeek routing top-k sequence",
+    "action": "Replace the existing decode routing top-k sequence with the validated single dsv4_topk kernel at the matching routing semantics and graph shape.",
+    "parameters": {
+      "qualified_settings": [
+        "Replace the existing decode routing top-k sequence with the validated single dsv4_topk kernel at the matching routing semantics and graph shape."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-c32-router-topk"
+      ]
+    },
+    "mechanism": "Fuses repeated routing work to reduce per-layer launch and memory overhead without changing measured router outputs.",
+    "verification": "Compare router IDs and weights including ties to original reference, validate eager and graph replay, measure active dispatch and equal-request D steps, and gate serving when integrating the bundle.",
+    "pitfalls": [
+      "Scope to router expert selection, not indexer top-k. Ties, normalization and graph output need checking at matching shapes; serving gain belongs to combined k07."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Many repeated MoE router top-k launches on the exposed decode path; compare equal-request step time and per-call time.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:top-k",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-vllm-router-topk-c32",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-c32-router-topk",
+      "score": 2,
+      "description": "Single-kernel dsv4_topk router at decode: HIP 9.4–12.2 us ->3.4–5.9 us per call (40 calls, −0.24..0.26 ms/step). k07 combined c32+c33 screened +0.9..1.0% steady at two nodes and −1.2ms per equal-request D step. The end-to-end bundle effect is joint.",
+      "context": "DSV4.1 target decode MoE routing, actual HIP/Triton top-k semantics, graph replay; four-GPU PD screens at C896 and C928 for compound k07.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-vllm-router-topk-c32",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:top-k",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

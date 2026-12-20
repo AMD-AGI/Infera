@@ -1,0 +1,43 @@
+{
+  "scope": "warmup",
+  "device_pids": [
+    "device0"
+  ],
+  "device_categories": [
+    "kernel"
+  ],
+  "stream_field": "tid",
+  "main_streams": [
+    "8"
+  ],
+  "timestamp_unit": "us",
+  "windows": [
+    {
+      "id": "actual-early-decode-dp0-verify-step",
+      "start": 0.0,
+      "end": 16820.75293
+    }
+  ],
+  "rules": [
+    {
+      "category": "communication",
+      "pattern": "^communication$",
+      "communication": true
+    },
+    {
+      "category": "compute",
+      "pattern": "^compute$",
+      "communication": false
+    },
+    {
+      "category": "memory-copy",
+      "pattern": "^memory\\-copy$",
+      "communication": false
+    },
+    {
+      "category": "memory-set",
+      "pattern": "^memory\\-set$",
+      "communication": false
+    }
+  ]
+}

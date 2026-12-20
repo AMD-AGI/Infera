@@ -15,6 +15,12 @@ control ID, intended experiment and output storage before using resources.
    hardware and scored interval, acceptance, cache and warmup conditions,
    then record the actual configuration diff. For an operating-point sweep
    or topology change keep the changed dimensions explicit.
+   Verify the actual job/node first-round status and reuse the same warmed
+   allocation for the control and treatment where applicable. A new job
+   after preemption may require renewed warmup. Record A/A repeat noise or
+   an A/B/A control bracket for small-effect candidates. For an isolated
+   stage test retain the actual model runner, graph, workload and precision
+   scope before any serving attribution.
 3. Launch only the approved serving stack. Verify endpoint health and run
    the serving-smoke Task with the agreed model. Check application and
    actual dispatch independently. A failed smoke is evidence and blocks

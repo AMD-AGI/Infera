@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "task": "queue-residence",
+  "boundary": {
+    "mode": "retained-summary-replay"
+  },
+  "sources": [
+    "content/items/artifacts/007-decode-occupancy.csv"
+  ],
+  "observations": [
+    {
+      "signal": "rank.kv_occupancy_skew",
+      "run": "A0",
+      "unit": "ratio",
+      "expected_ranks": [
+        "rank0",
+        "rank1",
+        "rank2",
+        "rank3",
+        "rank4",
+        "rank5",
+        "rank6",
+        "rank7"
+      ],
+      "complete_samples": 1272,
+      "incomplete_samples": 0,
+      "mean_occupancy_fraction": 0.32259237421383646,
+      "mean_snapshot_rank_cv": 0.44483246406903243,
+      "hot_spare_samples": 38,
+      "maximum_rank_occupancy": 0.99,
+      "hot_threshold": 0.9,
+      "spare_threshold": 0.5
+    },
+    {
+      "signal": "rank.kv_occupancy_skew",
+      "run": "R2",
+      "unit": "ratio",
+      "expected_ranks": [
+        "rank0",
+        "rank1",
+        "rank2",
+        "rank3",
+        "rank4",
+        "rank5",
+        "rank6",
+        "rank7"
+      ],
+      "complete_samples": 1275,
+      "incomplete_samples": 0,
+      "mean_occupancy_fraction": 0.32501274509803924,
+      "mean_snapshot_rank_cv": 0.1840871697277784,
+      "hot_spare_samples": 0,
+      "maximum_rank_occupancy": 0.7,
+      "hot_threshold": 0.9,
+      "spare_threshold": 0.5
+    }
+  ],
+  "limitations": [
+    "Each complete sampled rank snapshot contributes once; all-zero snapshots retain zero coefficient of variation. Missing or invalid ranks are excluded with an explicit count.",
+    "The declared occupancy thresholds describe a diagnostic observation and should be matched to the workload and actual rank-local capacity before causal interpretation."
+  ]
+}

@@ -14,6 +14,25 @@ Point `evidence_dir` at the packup with the original data and source locations. 
 
 Export the package as shown below, then run `review_experiment` through the [task runner](../../../tools/skill/agent-sys-task-runner/SKILL.md). Select the matched comparison class only for equal node, measurement regime and load. For an operating-point comparison, keep the changed dimensions, failures, requests and quality conditions alongside the result.
 
+For historical or new small-effect comparisons, recover the actual job/node
+and GPU identities, run order, effective configuration, workload and score
+window. Mark the first run after allocation or preemption and preserve its
+warmup status. Establish the local A/A repeat spread. Use same-node A/B or
+A/B/A controls, preferably order-balanced repetitions. A bracket of warmed
+controls supports an average or time-interpolated reference; separate the
+observed control drift and the treatment delta. Split a mixed change into
+additional arms and keep each control distinct.
+
+The [portable comparison replay](../../utils/compare_measurements.py) takes
+declared homogeneous cohorts with ordered A (control) and B (candidate)
+arms, physical IDs, positive measured score, `prewarmed` and `valid` flags,
+and optional measured midpoints. The input also records the score unit,
+changed dimensions, workload and qualification boundary. Run it with
+`python3 -I .../compare_measurements.py comparisons.json --json observations.json`.
+The output preserves the control spread, excluded arms, bracket estimate,
+relative gain range and any available midpoint-based drift. Use component
+measurements and independent correctness to judge the recorded comparison.
+
 ## Outputs and validation
 
 The `agentx_experiment_evidence` handoff records dated sources, arms, comparisons and replay instructions. Its validator checks the replay kit against trusted inputs, checks source and run references, and recomputes means and deltas. The generic validator checks command syntax and artifact hygiene.
@@ -42,6 +61,16 @@ contract and source-specific validation limits.
 - [Muse TP8 SDMA setting removes observed VERIFY slow mode](../../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md)
 - [Muse vLLM exact host metadata optimizations](../../handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md)
 - [Muse exact host cache LRU index removes compaction cost](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay](../../handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md)
+- [DeepSeek-V4.1 Flash original pd queue sweep](../../handoffs/deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md)
+- [DeepSeek-V4.1 Flash same config aa control](../../handoffs/deepseek-v4-1-flash/llying-dsv41-same-config-aa-control/README.md)
+- [GLM-5.2 vLLM c1 qualified deployment](../../handoffs/glm-5-2/llying-glm-vllm-c1-qualified-deployment/README.md)
+- [GLM-5.2 vLLM gate acceptance outlier analysis](../../handoffs/glm-5-2/llying-glm-vllm-gate-acceptance-outlier-analysis/README.md)
+- [GLM-5.2 effective concurrency alignment](../../handoffs/glm-5-2/llying-glm52-effective-concurrency-alignment/README.md)
+- [GLM-5.2 native quality error attribution](../../handoffs/glm-5-2/llying-glm52-native-quality-error-attribution/README.md)
 
 ## Similar tasks
 

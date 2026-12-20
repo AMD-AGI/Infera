@@ -1,0 +1,53 @@
+{
+  "source_scope": "Diagnostic replay of an actual original measurement",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/f05-k39-c1152/agentx/requests.csv.gz",
+      "source_sha256": "295669a5b70f8a3e65e130c8e415b15b65db37386ee7c37eae8f20ebda4fef2b",
+      "source_bytes": 9888842,
+      "projection": "All profiling rows projected to request timing, lengths, cancellation and error category; no conversation/session identities or payloads. Original successful cohort contains 95475 rows.",
+      "public_path": "content/profiled-requests.jsonl.gz",
+      "public_sha256": "527cae24bb2cdf290a808c75d39b46a7ccc91b0c5da731ce0d47460395d51dc5"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/f05-k39-c1152/agentx/profile_export_aiperf.json",
+      "source_sha256": "a23c73bd121f6e4fc8e3c912d3a2640ae20e91fbf03f629418eaa4dcc5448db1",
+      "source_bytes": 45825,
+      "projection": "Official numeric score denominator and total lengths with recorded server-window boundaries from AIPerf log source.",
+      "public_path": "content/score-boundary.json",
+      "public_sha256": "6fb505bd23ec88271c5365369c69b01af62b678e204a277eb7fe22848e560673"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-aus-20261129/instr/vpd_steplog.py",
+      "source_path_sha256": "9586cf8d5519cd952ee225fa1254cb1c3b6f2c60236780ce4b6b9d9ddfb823c9",
+      "source_sha256": "813aaaea7ff2b29fa705499fde37f9ec1cf804910a9f76650dd53ec8497d9d1b",
+      "source_bytes": 8435,
+      "projection": "Original vLLM V2 Model Runner instrumentation source; reviewed historical source, not executed by this CPU replay.",
+      "public_path": "content/items/instrumentation/vpd_steplog.py",
+      "public_sha256": "813aaaea7ff2b29fa705499fde37f9ec1cf804910a9f76650dd53ec8497d9d1b"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-aus-20261129/instr/vpd_steplog.pth",
+      "source_path_sha256": "8a59482d82f72089efeb88aad3789ee174258e1e075e4dbb1bd5b25b7d822b4f",
+      "source_sha256": "e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343",
+      "source_bytes": 19,
+      "projection": "Original vLLM V2 Model Runner instrumentation source; reviewed historical source, not executed by this CPU replay.",
+      "public_path": "content/items/instrumentation/vpd_steplog.pth",
+      "public_sha256": "e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/f05-k39-c1152/agentx/aiperf.log.gz",
+      "source_path_sha256": "e1b335e170b76e9ebabfe6580e480a09b1a96222da21ebf33526716d108633b4",
+      "source_sha256": "59809fd245dbaa19441ca5e75c13e30b5619cec1eb3ca7ecb1e1d23c7824f72e",
+      "source_bytes": 87576,
+      "projection": "Exact original profiling start and final server capture boundary; official scoring duration from the client summary.",
+      "public_path": "content/score-boundary.json",
+      "public_sha256": "6fb505bd23ec88271c5365369c69b01af62b678e204a277eb7fe22848e560673"
+    }
+  ]
+}

@@ -31,7 +31,9 @@
       "ROCM700A=0 in-graph AITER reduce-scatter required the applicable DP graph-variant correctness fix; the initial arm garbled.",
       "Single-node CAR-enabled aggregated default main garbled 153/1,200 versus zero with PR; earlier controls disabled CAR and did not isolate PD necessity.",
       "DSV4.1 early staging premise false under DP attention and partial application in DSpark verify; aiter variant hunk unit-tested only.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Multiple ranks must select same graph variant; idle rank also participates. TARGET_VERIFY does not need separate DSA dense/sparse graphs, and actual per-step max-context GPU sync should not be introduced. Earlier E11 without fix was grossly incorrect; copy-in and force-sparse are limited diagnostic controls, not equivalent fixes. The broken PTPC draft path was subsequently separately fixed (UP27); simulated score is historical boundary, not independent proof of draft quality.",
+      "Do not treat the old-rule counterfactual events as separate failed serving runs. Do not substitute v0.5.22 audit events from the earlier packup for the upstream main events."
     ]
   },
   "diagnostics": [
@@ -41,9 +43,16 @@
         "E11 26/200 garbled; identical shape across ranks",
         "Same output shape as E11; E10's only registered in-graph collective is CAR's AR",
         "Check per-rank replay graph identity and descriptor bounds; the recorded old rule produced 468 mismatches in 17,920 replays.",
-        "Compare dense versus mixed graph execution share and independently match correctness and step timing."
+        "Compare dense versus mixed graph execution share and independently match correctness and step timing.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs."
+      "discriminate": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "serving-smoke",
@@ -54,17 +63,31 @@
         "Compare dense versus mixed graph execution share and independently match correctness and step timing."
       ],
       "discriminate": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
+    "bottleneck:communication",
     "bottleneck:correctness",
     "engine:sglang",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:allreduce",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "workload:agentic"
@@ -84,69 +107,117 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST59",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-dp-graph-bound-consistency",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md",
+      "locator": "pr23-ST37",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md",
+      "locator": "pr23-ST38",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-graph-bound-main-replay-audit",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-native-quality-error-attribution",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-native-quality-error-attribution/README.md",
+      "locator": "llying-glm52-native-quality-error-attribution",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
     {
       "id": "pr23-ST37",
       "score": 3,
-      "description": "The bound-sync fix completed the native correctness gates: zero garbles or bad starts across the stated TP4/DP4 probes, 1,319 production probes at 0.966, lm-eval 0.971/0.973, and zero mismatches in 21,504 audited replays. Scope: actual synchronized graph selection.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "Verified correctness fix and graph selection consistency; report and judge verify the paired controls and native output gates.",
+      "context": "November 3 SGLang v0.5.22 GLM-5.2 MXFP4 DI, two-node 1P(TP1×PP4)+1D(TP4/DP4), native AMD MI355X and RDMA. Deployment has audited six-file fix and differing ROCM700A communication choice in B versus C.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST37",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dp-graph-bound-consistency",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:communication",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:allreduce",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-dp-graph-bound-consistency"
     },
     {
       "id": "pr23-ST38",
       "score": 3,
-      "description": "The bound-sync fix had zero garbles or bad starts over the source's 600-prompt cross-node gate. Scope: observed graph-path correctness.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "E10 low-rate onset defect eliminated over the B gate cohort; same bundle and evidence as ST37 (no additional replication).",
+      "context": "November 3 SGLang v0.5.22 GLM-5.2 MXFP4 DI, two-node 1P(TP1×PP4)+1D(TP4/DP4), native AMD MI355X and RDMA. Deployment has audited six-file fix and differing ROCM700A communication choice in B versus C.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST38",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dp-graph-bound-consistency",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:communication",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:allreduce",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-dp-graph-bound-consistency"
     },
     {
       "id": "pr23-ST59",
       "score": 2,
       "description": "Captured 17,920 replay audit events with zero mismatches or bound violations; the dense-heavy rerun also had zero mismatches across 19,712 replays. GSM8K passed 587/600 with zero garbles. Scope: synchronized graph variant selection.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "November 11/18 SGLang main follow-up (300 commits beyond earlier v0.5.22 image), GLM MI355X. Qualification scope is graph path correctness + replay bound consistency.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST59",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-graph-bound-main-replay-audit",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:communication",
         "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:allreduce",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

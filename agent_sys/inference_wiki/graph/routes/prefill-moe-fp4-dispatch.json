@@ -1,0 +1,141 @@
+{
+  "id": "prefill-moe-fp4-dispatch",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill MoE routing collectives consume exposed step time",
+    "signals": [
+      "Large MoE prefill all-gather sends BF16 rows whose experts already quantize to MXFP4; measure active collective bytes and exposed time."
+    ],
+    "description": "The active naive DP prefill MoE path all-gathers BF16 activations that the eligible expert implementation then quantizes. This adds collective payload and exposed data movement."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Quantize routed prefill activations before dispatch",
+    "action": "Quantize eligible routed prefill activations to packed MXFP4 before naive DP all-gather; use the checked DSV4.1 active expert shape and aggregate-token gate, then pass actual scales to AITER.",
+    "parameters": {
+      "qualified_settings": [
+        "Quantize eligible routed prefill activations to packed MXFP4 before naive DP all-gather; use the checked DSV4.1 active expert shape and aggregate-token gate, then pass actual scales to AITER."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-prefill-fp4-dispatch-aba72388"
+      ]
+    },
+    "mechanism": "At hidden5120 dispatch decreases bytes/token from10240 BF16 to2720 packed FP4 plus scales, and avoids quantization after gather. Eligibility and small-M fallback protect correct kernel dispatch.",
+    "verification": "Check actual allow_mxfp4_dispatch opt-in and per-rank synchronized aggregate shape predicate, capture FP4 quantized dispatch and byte/time deltas, compare reference numeric output and warm same-pair prefill A/B/A, then DI quality gate for deployment claim.",
+    "pitfalls": [
+      "DSV4.1 differs from GLM #71277 range. >512 and <=131071 aggregate token window only supported hidden5120/intermediate1152, DP2 target E384/top6 or original draft scope where allowed; rebase requires explicit allow_mxfp4_dispatch. Low-M f16in buckets do not accept packed activations. Keep draft released precision (#72389). No P/D on/off isolation.",
+      "First-round rule: job is warmed; do not infer persistent caches across restarted A/B/A services.",
+      "#72389 preserves released draft MoE precision and passes 4 corrected targeted unit tests; no established standalone throughput gain. #72384 UVA HIP VMM tests passed for introduced path and throughput was unchanged; prior R14 stability is the evidence for useful VMM change. Use as supported compatibility/correctness context."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Large MoE prefill all-gather sends BF16 rows whose experts already quantize to MXFP4; measure active collective bytes and exposed time.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:routed-moe",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-fp4-dispatch-aba72388",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-moe-aba-comparison-replay",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md",
+      "locator": "llying-dsv41-moe-aba-comparison-replay",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-rccl-message-shape-microbench",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-rccl-message-shape-microbench/README.md",
+      "locator": "llying-dsv41-rccl-message-shape-microbench",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-prefill-fp4-dispatch-aba72388",
+      "score": 3,
+      "description": "Prefill A/B/A total tok/s 77,162 /90,017 /76,851 (+16.9%, drift−0.4%); TTFT p50 ms1493/1107/1494. Decode512 mixed workload +4.5%, low decode −0.5% below dispatch threshold. These are two-GPU single-engine workload results, not full DI on/off.",
+      "context": "MI355X DP2 TP1, AITER backend, DSpark2, FP8 KV, FULL_DECODE_ONLY, max-num-batched-tokens32768, nightly44d15cc43d; prefill 16,384 in/32 out,2048 prompts, C32. Same job/node warmed by completed earlier A/A and A/B tests; new service per ABA arm.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-fp4-dispatch-aba72388",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:routed-moe",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

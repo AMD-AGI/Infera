@@ -6,9 +6,10 @@
 
 | 审查范围 | 条目数 |
 | --- | ---: |
-| Graph 解法、实战点评与来源条目 | 1678 |
+| Graph 解法、实战点评与来源条目 | 1660 |
 | Handoff 及其原始实验 | 1048 |
 | Muse 原始运行补充审查 | 285 |
+| llying 后续实验补充审查 | 14 |
 
 
 ## Muse 原始运行核算
@@ -264,7 +265,7 @@
 | G0234 | experience:pr23-CA60 / Evaluate secondary filesystem KV tier | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0235 | experience:pr23-CA64 / Tune HiCache host capacity by rank and tier | 并发、节点或配置组合存在混杂，缺少足以支持该项优化的成功可比控制。 |
 | G0236 | experience:pr23-CA66 / Compare HiCache write policies | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G0237 | experience:pr23-CA68 / Decode activation workspace cap (GLM SGLang 2048) | 原 GLM SGLang 2048 token 容量候选未找到该具体配置的适用独立正确性门槛；其他已验收的容量方案仍保留。 |
+| G0237 | unadmitted-scope:pr23-CA68 / 历史 GLM SGLang 2048 token 容量候选 | 该 SGLang 候选缺少适用的独立正确性门槛。已采纳的是 vLLM a5/a6 的 2048 cap 容量收益及其后续正确性验证。 |
 | G0238 | experience:pr23-CA69 / Adjust decoder device KV budget within measured safe headroom | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0239 | experience:pr23-CA71 / Evaluate a supported target-layer MXFP4 indexer K-cache while retaining the required draft-layer format and acceptance. | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
 | G0240 | experience:pr23-CA75 / Tune decode max-num-batched-tokens and max-num-seqs with explicit post-graph workspace accounting. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -273,7 +274,7 @@
 | G0243 | experience:pr23-DC21 / Qualify custom all-reduce on the speculative graph path | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0244 | experience:pr23-DC30 / Reduce repeated host-bound graph selection when the supported target variants are genuinely equivalent. | 增益落入已知波动范围或效果尚未复验，无法认定为有效优化。 |
 | G0245 | experience:pr23-DC33 / Tune speculative draft depth | 早期模拟 MTP 深度性能对照未验证相同部署的真实接受与输出质量。 |
-| G0246 | experience:pr23-DC46 / Test supported compact or split KV views that avoid the measured large-pool sparse MLA slow path without reducing usable capacity unnecessarily. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
+| G0246 | unadmitted-scope:pr23-DC46 / Sparse MLA split-pool 的完整服务泛化及其他实现 | 独立 bit-exact 两段式 operator 的有效范围已收录。其他不精确或较慢的实现及完整 E2E 加速主张缺少适用验证。 |
 | G0247 | experience:pr23-DC48 / Retune GEMM configurations for live sites | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0248 | experience:pr23-DC5 / Compare Triton, TileLang and aiter DSA backends | 旧引擎或组合比较未提供该有效候选的适用正确性门槛记录。 |
 | G0249 | experience:pr23-DC51 / Evaluate smaller or more efficient expert layout only where actual MoE bandwidth and live batch shape support it. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -290,7 +291,7 @@
 | G0260 | experience:pr23-DC96 / Dispatch packed FP4 activations directly into the supported decode A4W4 expert path. | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
 | G0261 | experience:pr23-DC98 / Compare Triton, TileLang and aiter DSA backends | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0262 | experience:pr23-DC99 / Tune speculative draft depth | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G0263 | experience:pr23-KV33 / Compare backend-verified RDMA loopback against same-node HIP transport. | 并发、节点或配置组合存在混杂，缺少足以支持该项优化的成功可比控制。 |
+| G0263 | unadmitted-scope:pr23-KV33 / 同节点 RDMA loopback 的跨拓扑收益归因 | 原比较包含不同节点及配置，空载带宽也无法支持完整服务收益的泛化。已收录实际生效的 MC_DISABLE_HIP=1 及同节点负载的成功部署和 gate。 |
 | G0264 | experience:pr23-KV39 / Evaluate the supported DMA-BUF versus peer-memory registration options for the actual image and driver. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0265 | experience:pr23-KV62 / Pin Mooncake rails by actual GPU/NIC identity | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0266 | experience:pr23-KV63 / Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping. | 该具体性能候选缺少适用的独立正确性门槛或有效可比结果。 |
@@ -309,13 +310,13 @@
 | G0279 | experience:pr23-PF42 / Retune GEMM configurations for live sites | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0280 | experience:pr23-PF47 / Measure and reduce serialized chat-template render cost with a supported frontend execution path. | 只有离线渲染成本观察，实际有效的服务端干预尚未验证。 |
 | G0281 | experience:pr23-PF5 / Sweep a larger prefill token budget or chunk size while keeping the other scheduler and memory settings fixed. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G0282 | experience:pr23-PF54 / Reduce the prefill chunk or maximum batched-token budget at the measured request mix. | 未见该小增益候选的直接适用质量验证；独立阶段 timing 不等于质量合格的服务方案。 |
+| G0282 | unadmitted-scope:pr23-PF54 / P4096 的独立端到端吞吐收益 | 单次 score 差值处于波动范围，独立 a20 质量 gate 未完整保存。已收录有实测支持的 prefill pipeline 时间收益和保留该参数的合格组合。 |
 | G0283 | experience:pr23-PF56 / Sweep the engine's long-prefill-token-threshold parameter. | 增益落入已知波动范围或效果尚未复验，无法认定为有效优化。 |
 | G0284 | experience:pr23-PF59 / Compare upstream PP admission/backlog changes | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0285 | experience:pr23-PF60 / Sweep a larger prefill token budget or chunk size while keeping the other scheduler and memory settings fixed. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0286 | experience:pr23-PF63 / Retune GEMM configurations for live sites | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0287 | experience:pr23-PF66 / Reduce the prefill chunk or maximum batched-token budget at the measured request mix. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G0288 | experience:pr23-PF69 / Align FP4 prefill indexer row stride to activate fast top-k | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
+| G0288 | unadmitted-scope:pr23-PF69 / FP4 indexer 对 FP8 的完整精度和场景泛化 | 整体 FP4 与 FP8 召回的所有场景兼容性仍欠验证。已收录逻辑 FP4 logits 一致的 stride 对齐优化及通过相应验证的同节点运行。 |
 | G0289 | experience:pr23-PF71 / Sweep the indexer CTA resource budget on the real FP4 prefill workset. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0290 | experience:pr23-RT19 / Test host-aware prefill rank selection weighted by recoverable work and active demand. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0291 | experience:pr23-RT25 / Evaluate decode radix cache and speculative suffix reuse | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -326,7 +327,7 @@
 | G0296 | experience:pr23-RT38 / Compare shortest-prefill-first scheduling | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0297 | experience:pr23-RT39 / Compare scaling the API frontend independently from router fixes. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0298 | experience:pr23-RT40 / Move request tokenization from the router event loop to an appropriate worker pool. | 实际比较使用不同路由行为，所述线程池修复仅做了单元测试且未在目标服务验证。 |
-| G0299 | experience:pr23-RT42 / Raise the router container's authorized open-file limit to fit observed peak descriptor use. | 确认了文件描述符瓶颈，所建议的独立修复未进行有效服务实验。 |
+| G0299 | unadmitted-scope:pr23-RT42 / U14 router 源码修复的独立部署验证 | 原 U14 代码路径没有独立完成 E2E 验证。已收录实际提高容器 nofile 上限后的成功服务运行与 Errno24 消除证据。 |
 | G0300 | experience:pr23-RT44 / Weight decode rank selection by input/KV demand | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0301 | experience:pr23-RT47 / Add a request-count weight to decode rank scoring and sweep the weight at the current concurrency. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0302 | experience:pr23-RT51 / Weight decode rank selection by input/KV demand | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -334,7 +335,7 @@
 | G0304 | experience:pr23-RT53 / Add a request-count weight to decode rank scoring and sweep the weight at the current concurrency. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0305 | experience:pr23-RT55 / Add a request-count weight to decode rank scoring and sweep the weight at the current concurrency. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0306 | experience:pr23-RT56 / Add a request-count weight to decode rank scoring and sweep the weight at the current concurrency. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G0307 | experience:pr23-RT9 / Release prefill routing accounting at completion | 并发、节点或配置组合存在混杂，缺少足以支持该项优化的成功可比控制。 |
+| G0307 | unadmitted-scope:pr23-RT9 / R1 的跨布局 SLO 及吞吐增益归因 | 跨布局和单次 score 归因仍受并发、节点和 D 端饱和影响。已收录实际 R1 guard 生命周期、匹配 P queue 与 TTFT 测量。 |
 | G0308 | experience:pr23-SH16 / Use pipeline parallel prefill with a measured stage split | 存在明显的长请求延迟权衡；来源未建立对应质量约束下可直接采用的优胜方案。 |
 | G0309 | experience:pr23-SH17 / Rebalance prefill and decode allocation | 该历史性能候选缺少适用的独立正确性验证，来源记录中存在质量门槛风险。 |
 | G0310 | experience:pr23-SH22 / Rebalance prefill and decode allocation | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -884,7 +885,7 @@
 | G0854 | source:pr21-D14 / `PYTORCH_HIP_ALLOC_CONF=expandable_segments` on D keeps the full KV gain (+11%). | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G0855 | source:pr21-D15 / Sweep the supported decode prefill-schedule-interval at a fixed live load. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0856 | source:pr21-D16 / CPU or async-scheduling overhead, or D DP imbalance, is a lever. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G0857 | source:pr21-D17 / k07 decode kernels (c32 single-kernel top-k, vllm#65742; c33 FlyDSL fp8 sparse MLA, aiter#8366) save about 1 ms per step. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G0857 | source:pr21-D17 / k07 decode kernels (c32 single-kernel top-k, vllm#65742; c33 FlyDSL fp8 sparse MLA, aiter#8366) save about 1 ms per step. | 原组合 E2E 测试仍不支持单项加速归因。本轮收录两个独立算子实测的有效范围，原部署记录缺失已登记。 |
 | G0858 | source:pr21-D18 / Evaluate the compatible FlyDSL/split mHC implementations on actual graph-on mHC shapes and incumbent timing region. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0859 | source:pr21-D19 / Evaluate the compatible FlyDSL/split mHC implementations on actual graph-on mHC shapes and incumbent timing region. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0860 | source:pr21-D2 / D is near its ceiling (step ~23 ms + 0.37 ms/request), so fixing P alone gains at most +5-9%, and passing 500k requires changing D. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -938,7 +939,7 @@
 | G0908 | source:pr21-H20 / Consider storing the last SWA window with the host cache entry under the same admission and eviction policy. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0909 | source:pr21-H21 / Scheme B lost because window objects crowd the near-full pool, plus single-thread query congestion. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G0910 | source:pr21-H22 / Scheme C (keep the window on GPU) adds +1.2-2.0%. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G0911 | source:pr21-H23 / Share the immutable Engram host table between the prefill and decode legs using a verified common allocation. | 来源未确立可采用的成功优化方案或适用正确性验证；已记录的观察不足以证明实际效果。 |
+| G0911 | source:pr21-H23 / Share the immutable Engram host table between the prefill and decode legs using a verified common allocation. | 原 throughput 提升仍无充分证据。本轮收录实际测得的 Engram 共享主机内存容量收益及正确性验证。 |
 | G0912 | source:pr21-H24 / Share the immutable Engram host table between the prefill and decode legs using a verified common allocation. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0913 | source:pr21-H25 / Evaluate the recorded allocation-placement and transparent-hugepage disable configuration on an authorized dedicated environment as a controlled combined arm. / Test a supported registered host-memory allocation route with explicit TTM/GTT accounting. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G0914 | source:pr21-H26 / Cross-socket Engram reads hurt D ITL. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1063,9 +1064,7 @@
 | G1033 | source:pr23-CA11 / Tune HiCache host capacity by rank and tier | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1034 | source:pr23-CA12 / P session-affinity gain comes from higher GPU hit rate | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1035 | source:pr23-CA13 / Worse D KV pressure caused the ITL rise under affinity | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1036 | source:pr23-CA14 / Decode KV-aware routing never activates because SGLang forces ChunkCache on decode when MTP is on; radix + EAGLE topk=1 is safe | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1037 | source:pr23-CA15 / Decode radix raises throughput by cutting P-&gt;D transfer and prealloc wait | 与已有资料重复，未形成独立已验收的新增优化证据。 |
-| G1038 | source:pr23-CA16 / Decode HiCache + MTP is blocked only by radix being forced off; MTP draft KV + DSA indexer restore correctly from the host pool | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1039 | source:pr23-CA17 / Decode HiCache (write_through) on top of decode radix adds throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1040 | source:pr23-CA18 / The decode-HiCache step overhead is CPU-side (per-step `check_hicache_events`, CPU all_reduce) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1041 | source:pr23-CA19 / Compare decode HiCache write-through against the decode radix control, retaining MTP compatibility. / Compare HiCache write policies | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1090,7 +1089,6 @@
 | G1060 | source:pr23-CA36 / Prefill GPU idles between steps because the scheduler blocks on the write_back eviction write fence | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1061 | source:pr23-CA37 / Other causes of long prefill beats: HiCache load-back stalls inside steps, prefill token usage, GIL from the KV transfer thread | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1062 | source:pr23-CA38 / Bigger host HiCache (250 -&gt; 500 GB/rank) recovers evicted-prefix misses (~6% of prefill new work) | 与已有资料重复，未形成独立已验收的新增优化证据。 |
-| G1063 | source:pr23-CA39 / E1: evict headroom 512K tok (fewer, larger evictions, fewer fence waits) speeds prefill | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1064 | source:pr23-CA4 / Total D KV capacity is the historical-cluster-a P8D8 C80 main bottleneck | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1065 | source:pr23-CA40 / Evaluate HiCache backup fence dependencies / Test background pre-write-back of evictable candidates without changing unique capacity or correctness. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1066 | source:pr23-CA41 / Consider a batched write-back eviction walk only after preserving the exact traversal and numerical behavior. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -1117,11 +1115,10 @@
 | G1087 | source:pr23-CA64 / Tune HiCache host capacity by rank and tier | 并发、节点或配置组合存在混杂，缺少足以支持该项优化的成功可比控制。 |
 | G1088 | source:pr23-CA65 / vLLM write-through loses effective capacity vs SGLang write_back (~25M vs ~32M tok) and that limits hits | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1089 | source:pr23-CA66 / Compare HiCache write policies | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G1090 | source:pr23-CA67 / PD decode recomputes the whole prompt after preemption (H2), costing decode time | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1091 | source:pr23-CA68 / Decode activation workspace cap | 原 GLM SGLang 2048 token 容量候选未找到该具体配置的适用独立正确性门槛；其他已验收的容量方案仍保留。 |
+| G1091 | source:pr23-CA68 / Decode activation workspace cap | 原单次端到端吞吐差值仍有波动。本轮收录实际增加的 decode KV 容量及经后续 gate 验证的配置。 |
 | G1092 | source:pr23-CA69 / Adjust decoder device KV budget within measured safe headroom | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1093 | source:pr23-CA7 / Long-miss requests themselves hold most D KV while waiting for P | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1094 | source:pr23-CA71 / Evaluate a supported target-layer MXFP4 indexer K-cache while retaining the required draft-layer format and acceptance. | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
+| G1094 | source:pr23-CA71 / Evaluate a supported target-layer MXFP4 indexer K-cache while retaining the required draft-layer format and acceptance. | 原混合引擎/精度假设的 SGLang 未通过正确性部分继续排除。本轮仅收录 vLLM target-only indexer 的实际容量收益和已测试精度条件。 |
 | G1095 | source:pr23-CA72 / Use an exact-size pinned-memory allocation policy for each CPU-tier buffer. / Test a supported registered host-memory allocation route with explicit TTM/GTT accounting. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1096 | source:pr23-CA73 / HiSparse (port to ROCm) raises throughput by decoupling decode KV from context | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1097 | source:pr23-CA74 / Rust TreeCore (default since v0.5.22) helps prefix-heavy AgentX | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1137,9 +1134,7 @@
 | G1107 | source:pr23-DC12 / Evaluate data-parallel LM head / Evaluate local DPA control broadcast | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1108 | source:pr23-DC13 / `SGLANG_ENABLE_DP_SPEC_PREFILL_COORDINATION` recovers idle decode time on aggregated TP4+DPA | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1109 | source:pr23-DC14 / JIT grouped top-k routing kernel matters | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1110 | source:pr23-DC15 / `SGLANG_OPT_USE_TOPK_V2` helps on ROCm (InferenceX #3724 +4.1%) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1111 | source:pr23-DC16 / historical-cluster-a decode is 14-20% slower per step than historical-cluster-b (node/driver) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1112 | source:pr23-DC17 / Decode cold/warm gap: prefill runs without MTP flags, so no draft KV / index-K is sent and the draft indexer reads zeroed VRAM (score ties, k_scatter blow-up); allocator growth was | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1113 | source:pr23-DC18 / Ceiling is decode KV, not decode compute (R 84 -&gt; 120 would give 36.7k -&gt; 43.8k) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1114 | source:pr23-DC19 / TP4 decode per-step cost equals TP8 at the same per-rank load | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1115 | source:pr23-DC2 / Lower ITL under router R1+R4 means decode got faster | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1168,10 +1163,8 @@
 | G1138 | source:pr23-DC43 / TP8 gemm2 is bound by bf16 atomic write-back | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1139 | source:pr23-DC44 / TP8 sparse MLA/indexer +1.7 ms comes from graph padding to max batch | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1140 | source:pr23-DC45 / Sparse MLA slows above a 2^31 B KV pool because of 64-bit page offsets | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1141 | source:pr23-DC46 / Test supported compact or split KV views that avoid the measured large-pool sparse MLA slow path without reducing usable capacity unnecessarily. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1142 | source:pr23-DC47 / Draft-graph sparse kernels share the 2 GiB step and are worth fixing | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1143 | source:pr23-DC48 / Retune GEMM configurations for live sites | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G1144 | source:pr23-DC5 / Compare Triton, TileLang and aiter DSA backends | 旧引擎或组合比较未提供该有效候选的适用正确性门槛记录。 |
 | G1145 | source:pr23-DC50 / Adjust fused-indexer dispatch grouping to the real configured verify rows per request. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1146 | source:pr23-DC51 / Evaluate smaller or more efficient expert layout only where actual MoE bandwidth and live batch shape support it. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1147 | source:pr23-DC53 / MegaMoeTP's small gain is from serialized/un-overlapped comm, or from an internal GEMM slower than production | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1199,17 +1192,17 @@
 | G1169 | source:pr23-DC79 / H1: a new request's 1-token first step makes the batch uneven and drops ranks out of FULL graphs | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1170 | source:pr23-DC8 / 3P1D plateau (~22.3k) after affinity is set by decode GPU step time | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1171 | source:pr23-DC81 / Retune GEMM configurations for live sites | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G1172 | source:pr23-DC83 / Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
+| G1172 | source:pr23-DC83 / Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation. | 历史完整 E2E 增益不成立。本轮另收录 12-11 独立打包 AG 微基准的有效算子范围，原微基准 Handoff 缺失已登记。 |
 | G1173 | source:pr23-DC85 / Evaluate the supported exact single-pass or Triton top-k selection path on the production row distribution. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1174 | source:pr23-DC86 / Target dense layers online FP8 (#51392 targets/ignore; plan claimed it needed an overlay) | 与已有资料重复，未形成独立已验收的新增优化证据。 |
-| G1175 | source:pr23-DC87 / MXFP4 indexer K cache (#61985, target layers; draft kept FP8 via fork#12/#72480) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1175 | source:pr23-DC87 / MXFP4 indexer K cache (#61985, target layers; draft kept FP8 via fork#12/#72480) | 原极长上下文泛化及独立吞吐增益仍未证实。本轮收录实际 capacity 提升和独立正确性证据覆盖的精度范围。 |
 | G1176 | source:pr23-DC88 / Skip MoE padding rows (#66799), sampling kernel, MTP BF16 MoE / lm_head, KF MoE gemm1 are worth doing | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1177 | source:pr23-DC89 / Tune speculative draft depth | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1178 | source:pr23-DC9 / Single-process decode TokenizerManager (stream_interval=1) caps throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1179 | source:pr23-DC91 / B0 (upstream SGLang 1.0) to R gap is almost all decode per-step | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1180 | source:pr23-DC92 / Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes. | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
-| G1181 | source:pr23-DC93 / Verify and activate the supported AITER custom AG/RS path for the actual decode graph descriptors. | 同节点控制被作废，部分开关实际未生效；组合效果无法可靠归因。 |
-| G1182 | source:pr23-DC94 / Dense online FP8 via torch._scaled_mm/hipBLASLt, vLLM-like layer set without indexer wq_b (overturns DC34) | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1181 | source:pr23-DC93 / Verify and activate the supported AITER custom AG/RS path for the actual decode graph descriptors. | 原 +g 比较同时改变两个变量，不能单独归因给 #48302。本轮另收录 12-17 三臂实验中生效的 ROCM700A 开关，#48302 的独立吞吐收益未验证通过。 |
+| G1182 | source:pr23-DC94 / Dense online FP8 via torch._scaled_mm/hipBLASLt, vLLM-like layer set without indexer wq_b (overturns DC34) | 跨节点整机收益归因仍不足。本轮收录独立 dense FP8 operator / capacity 实测范围及相应验证。 |
 | G1183 | source:pr23-DC95 / MXFP4 indexer K cache (target layers, draft FP8) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1184 | source:pr23-DC96 / Dispatch packed FP4 activations directly into the supported decode A4W4 expert path. | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
 | G1185 | source:pr23-DC97 / Outside-layer speculative bookkeeping (26 alloc_extend, 43 DtoH) costs 1.4 ms/step -&gt; +4-5% | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1217,7 +1210,7 @@
 | G1187 | source:pr23-DC99 / Tune speculative draft depth | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1188 | source:pr23-KV1 / Cross-rank P i -&gt; D j is infeasible on historical-cluster-a (by analogy with old historical-cluster-b failures) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1189 | source:pr23-KV10 / Cond. B: several NICs fanning into one decode GPU exceed its PCIe link and drop even same-socket | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1190 | source:pr23-KV11 / v3 dest-pinned HCA (GPU j &lt;-&gt; `ionic_j` on both ends) eliminates A and B | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1190 | source:pr23-KV11 / v3 dest-pinned HCA (GPU j &lt;-&gt; `ionic_j` on both ends) eliminates A and B | 完整服务认证仍有未解决 ACK timeout。本轮收录实际 transport matrix 与成功数据校验的范围。 |
 | G1191 | source:pr23-KV12 / Residual v3 ACK timeouts are stalls slightly over 1.07 s (`MC_IB_TIMEOUT=20`, 4.3 s, removes them) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1192 | source:pr23-KV13 / Residual ACK timeouts are a timer misfire, or specific to node 136's NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1193 | source:pr23-KV14 / NIC bandwidth / rail hotspot limits P8D8 C144 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1230,17 +1223,14 @@
 | G1200 | source:pr23-KV20 / B4's per-rank single-HCA config works on historical-cluster-b | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1201 | source:pr23-KV21 / 3P1D t4-tok4 failure (DP4 receives no KV) is caused by decode tokenizer workers | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1202 | source:pr23-KV22 / Late allocation (`prefill_complete`) frees decode KV held by transfer-waiting requests and raises throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
-| G1203 | source:pr23-KV24 / Respect Mooncake maximum memory-region size | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1204 | source:pr23-KV25 / (colleague) cross-node DCP transfer is slow because of prefill-side GPU pack queuing plus Mooncake queue sharding by sum of dst ports | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1205 | source:pr23-KV26 / Stock image needs a Mooncake rebuild | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1206 | source:pr23-KV27 / The two Mooncake RDMA diffs (dest-local rail, ACK timeout) are needed on the CI cluster / historical-cluster-a | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1207 | source:pr23-KV28 / Decode RDMA registration ENOMEM is MR-count exhaustion | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1208 | source:pr23-KV29 / Under PP, a mid-chunk's KV is RDMA-read by Mooncake before the stage forward finishes | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1209 | source:pr23-KV3 / historical-cluster-b cross-rank failures come from a bad GPU/HCA/rank or a deterministic bad pair/rail | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1210 | source:pr23-KV30 / GIL contention from the KV transfer thread slows prefill | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1211 | source:pr23-KV31 / One-node 4+4 (40,807 tok/s/GPU) is slow from shared resources (clock/power, CPU, NUMA, v2 image/kit) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1212 | source:pr23-KV32 / One-node: same-node KV transfer is slow and occupies decode KV; `DEST_LOCAL_RAIL` routes it via a cross-socket NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1213 | source:pr23-KV33 / Compare backend-verified RDMA loopback against same-node HIP transport. | 并发、节点或配置组合存在混杂，缺少足以支持该项优化的成功可比控制。 |
 | G1214 | source:pr23-KV34 / HIP transport is slow under load because copy engines/CUs are taken by prefill GEMM, HiCache copies, RCCL; same-node HIP IPC could still beat RDMA loopback in vLLM (TTFT -0.3 s, ~+ | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1215 | source:pr23-KV35 / A "slow" prefill/decode node pair (or node historical-node-05) is slow because of network bandwidth | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1216 | source:pr23-KV36 / Prefill page fragmentation slows transfer; Mooncake threads sharded by port mod 4 collide | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1251,7 +1241,6 @@
 | G1221 | source:pr23-KV40 / RDMA-registered VRAM is double-counted by the KFD limit check (6.19-specific) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1222 | source:pr23-KV41 / Others' RDMA works on 6.19 because they register far less VRAM (RCCL hundreds of MB vs 110-190 GB KV per GPU) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1223 | source:pr23-KV43 / PP8+GEM TTFT p50 12.01 s (vs 7.50 s ref, at 56,298 vs 56,593 tok/s/GPU) is caused by GEM RDMA slowness | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1224 | source:pr23-KV44 / `hipPointerGetAttributes` reports imported GEM memory as device 0, so dest-local rail pushes KV onto the wrong NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1225 | source:pr23-KV45 / Use GEM-backed KV to avoid the affected KFD DMA-BUF double charge | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1226 | source:pr23-KV47 / Longer `MC_TRANSFER_TIMEOUT`, Mooncake #5005 stream priority, or the HIP transport are needed on historical-cluster-b | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1227 | source:pr23-KV48 / historical-cluster-b P8D8 transfer-wait ~10% above historical-cluster-a comes from receive-side backpressure drops | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1344,7 +1333,7 @@
 | G1314 | source:pr23-ME70 / fast mode (1200 s) is enough to compare KV/LB parameters | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1315 | source:pr23-ME71 / the earlier gate (GSM8K 200, conc 64, needle 64x16k) is InferenceX-equivalent | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1316 | source:pr23-ME72 / under e2e-normalized interactivity the high-concurrency end is set by the TTFT tail | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1317 | source:pr23-ME73 / #71278 packing pays off only when the gather itself is cheap (AITER custom AG) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1317 | source:pr23-ME73 / #71278 packing pays off only when the gather itself is cheap (AITER custom AG) | 历史 packing 端到端收益没有通过 gate。本轮保留后续已实测有效的算子范围，不重复计数。 |
 | G1318 | source:pr23-ME74 / the memory-cap cold-prefix garbling is an InferenceX evaluation constraint | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1319 | source:pr23-ME75 / DP gather switches (FUSED_PAD_GATHER, MASK_PAD_TOPK) are active for GLM-5.2 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1320 | source:pr23-ME76 / SGLang profiler stalls the PD decode scheduler; early profiles show steady state | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1352,12 +1341,11 @@
 | G1322 | source:pr23-ME8 / /flush_cache does not reset the host cache (host-used gauge still 4,416/43,968 tokens) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1323 | source:pr23-ME9 / part of G0's gain is run order / warm-up, not the switch | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1324 | source:pr23-PF1 / historical-cluster-a P8D8 C80 is limited by the prefill service/scheduling path (heavy-tail misses under 4K/rank continue-first chunks), not by D KV | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1325 | source:pr23-PF10 / Triton DSA backend (P+D) beats TileLang | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1326 | source:pr23-PF11 / Compare native or shape-gated fused DSA indexer | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1327 | source:pr23-PF12 / 3P1D prefill arrival-&gt;done growth 3.11 -&gt; 5.60 s (C144 -&gt; C176) means prefill compute saturation | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1328 | source:pr23-PF13 / Lowering the agg prefill delayer cap 60 -&gt; 20 steps improves TTFT without hurting decode | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1329 | source:pr23-PF14 / Tune aggregated prefill delay passes | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1330 | source:pr23-PF15 / DP spec/prefill coordination with smaller or larger chunks cuts single-rank prefill idle in agg TP4+DPA | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1330 | source:pr23-PF15 / DP spec/prefill coordination with smaller or larger chunks cuts single-rank prefill idle in agg TP4+DPA | 两个 C64 DP speculative/prefill 协同 chunk 方案均低于已验收对照（约 −14% 与 −9%）。源实验结束了该优化方向。 |
 | G1331 | source:pr23-PF16 / Delayer "piggyback" (release other ranks while one continues a chunk) cuts eager steps, est. +5-12% | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1332 | source:pr23-PF17 / DSA prefill context parallelism can split long prompts | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1333 | source:pr23-PF18 / The 2P1D C176 prefill queue is FCFS head-of-line blocking by long cold requests, not saturation; shortest-prefill-first (shrink the running long chunk, reserve budget for short req | 与已有资料重复，未形成独立已验收的新增优化证据。 |
@@ -1367,14 +1355,12 @@
 | G1337 | source:pr23-PF21 / PP4 16k C88 bottleneck is "prefill done -&gt; decode gets KV" (4-stage batch latency + two-pass PP release consensus) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1338 | source:pr23-PF22 / Reduce the prefill chunk or maximum batched-token budget at the measured request mix. | 存在明显的长请求延迟权衡；来源未建立对应质量约束下可直接采用的优胜方案。 |
 | G1339 | source:pr23-PF23 / A single PP4 prefill caps at ~3.0 req/s | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1340 | source:pr23-PF24 / Prefill must carry the decode's EAGLE flags (draft-layer KV transferred) | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1341 | source:pr23-PF25 / A colleague's DCP PD numbers are depressed by prefill running without MTP | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1342 | source:pr23-PF26 / PP4 prefill under load is slow in DSA long-context attention/indexer, not MoE | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1343 | source:pr23-PF27 / PP0 is the bottleneck because of input-prep copies (HtoD 1.94 s per 30 steps) with no overlap | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1344 | source:pr23-PF28 / Evaluate an alternative model-appropriate PP layer split while retaining the same role and pipeline buffers. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1345 | source:pr23-PF29 / Tune pipeline async batch depth | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1346 | source:pr23-PF3 / P "stops producing" at C112 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1347 | source:pr23-PF30 / Re-evaluate non-final chunk transfer event placement | 源对照没有测得显著效果，无法支持独立传输优化。 |
 | G1348 | source:pr23-PF31 / PP comm/scheduling variants help: E4 no early-send, E6 async depth 2, E7 own recv stream | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1349 | source:pr23-PF32 / Compare Triton, TileLang and aiter DSA backends | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1350 | source:pr23-PF33 / Tuning untuned prefill BF16 GEMMs gains 1-3% | 与已有资料重复，未形成独立已验收的新增优化证据。 |
@@ -1382,7 +1368,6 @@
 | G1352 | source:pr23-PF35 / The 5.2 ms sparse-MLA slow path comes from the &gt;2 GB KV tensor (64-bit global loads, no buffer load), not locality | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1353 | source:pr23-PF36 / Evaluate compact or ragged KV views for prefill sparse MLA. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1354 | source:pr23-PF37 / Indexer top-k is 6x slower on PP1, PP0 small kernels 6-8x slower, o_proj at 0.86 PFLOPS | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1355 | source:pr23-PF38 / Prefill GPU idles between steps because the scheduler blocks on HiCache write_back eviction waiting for the running forward; fewer/faster evictions help | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1356 | source:pr23-PF39 / E9 background pre-write-back removes the remaining fence cost | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1357 | source:pr23-PF4 / A per-round fixed overhead/sync is a large part of P service | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1358 | source:pr23-PF40 / Compare native or shape-gated fused DSA indexer / Evaluate absorbed BMM Triton configs / Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket. / Evaluate FP8 for non-expert weights | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1399,7 +1384,7 @@
 | G1369 | source:pr23-PF50 / Short incremental requests could be prefilled on D | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1370 | source:pr23-PF51 / (Plan premise) P4D4 prefill is not a bottleneck | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1371 | source:pr23-PF52 / The prefill TTFT queue is dominated by CPU-tier read-back wait | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1372 | source:pr23-PF54 / Reduce the prefill chunk or maximum batched-token budget at the measured request mix. | 未见该小增益候选的直接适用质量验证；独立阶段 timing 不等于质量合格的服务方案。 |
+| G1372 | source:pr23-PF54 / Reduce the prefill chunk or maximum batched-token budget at the measured request mix. | 原单次 +0.79% E2E 差值不足以认定优化。本轮收录 P4096 的实测 pipeline/service-time 组件收益和后续合格组合。 |
 | G1373 | source:pr23-PF55 / Threshold + Triton top-k compound super-additively | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1374 | source:pr23-PF56 / Sweep the engine's long-prefill-token-threshold parameter. | 增益落入已知波动范围或效果尚未复验，无法认定为有效优化。 |
 | G1375 | source:pr23-PF57 / Sweep the engine's long-prefill-token-threshold parameter. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1415,7 +1400,7 @@
 | G1385 | source:pr23-PF66 / Reduce the prefill chunk or maximum batched-token budget at the measured request mix. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1386 | source:pr23-PF67 / #52629 Gluon prefill indexer logits gives prefill +4-6% | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1387 | source:pr23-PF68 / SGLang prefill queueing (66% of time) at ~62% stage utilization is decode-prealloc back-pressure or a long-context fixed cost | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1388 | source:pr23-PF69 / Align FP4 prefill indexer row stride to activate fast top-k | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
+| G1388 | source:pr23-PF69 / Align FP4 prefill indexer row stride to activate fast top-k | 原 FP4 对 FP8 的完整召回率保证仍未建立。本轮收录对相同 FP4 逻辑 logits 的 stride 对齐优化及适用验证。 |
 | G1389 | source:pr23-PF7 / The tail is head-of-line blocking by one 500K-700K-token request on the same P rank (continue-first chunk budget) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1390 | source:pr23-PF70 / FP4 prefill scoring is slow because of multi-launch overhead | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1391 | source:pr23-PF71 / Sweep the indexer CTA resource budget on the real FP4 prefill workset. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -1425,20 +1410,20 @@
 | G1395 | source:pr23-RT1 / P queue comes from P-rank load imbalance ("one rank busy, seven idle" / one hot prefill rank) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1396 | source:pr23-RT10 / R1 gain comes from more GPU cache hits or a much larger D batch | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1397 | source:pr23-RT11 / R1-R4 router code is correct because 310 local tests pass | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1398 | source:pr23-RT12 / R2: choosing D rank by in-flight input-token demand removes D KV hotspots and raises throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1398 | source:pr23-RT12 / R2: choosing D rank by in-flight input-token demand removes D KV hotspots and raises throughput | 原跨节点 E2E 优化归因继续排除。本轮收录真实 rank-demand 决策/ledger 验证和实测负载均衡组件结果。 |
 | G1399 | source:pr23-RT13 / Equal per-rank request counts mean D is balanced | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1400 | source:pr23-RT14 / R3: crediting host-tier hits separately (host weight 0.5) improves P selection | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1401 | source:pr23-RT15 / R4: pick P by in-flight effective input work + this request's effective input (Dynamo-inspired) to cut P queueing | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1402 | source:pr23-RT16 / Tune KV-aware router overlap weights | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1403 | source:pr23-RT17 / Conversation turns switching P rank indicate routing loss | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1404 | source:pr23-RT18 / P session affinity (pin a conversation to one P rank) beats per-request rescoring | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1404 | source:pr23-RT18 / P session affinity (pin a conversation to one P rank) beats per-request rescoring | 原整体 score 差异无独立归因。本轮收录已经验证的 P session affinity 功能与匹配 cache/TTFT 观察。 |
 | G1405 | source:pr23-RT19 / Test host-aware prefill rank selection weighted by recoverable work and active demand. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1406 | source:pr23-RT2 / Adjust decode running cap and compatible graph maximum | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1407 | source:pr23-RT20 / D session affinity on top of D radix (B3) raises D locality and throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1408 | source:pr23-RT21 / Better first P placement for new long sessions would cut the P queue tail | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1409 | source:pr23-RT22 / Decode KV events would change routing decisions (1P1D DP8 with PD_DP_RANK_AFFINITY=1) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1410 | source:pr23-RT23 / Cross-rank routing beats same-rank | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1411 | source:pr23-RT24 / P8D4 (12 GPUs) is limited by total D capacity | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1411 | source:pr23-RT24 / P8D4 (12 GPUs) is limited by total D capacity | 既有对布局容量的简单归因不成立。本轮收录在相同节点对实际验证的 A+C 联合配置。 |
 | G1412 | source:pr23-RT25 / Evaluate decode radix cache and speculative suffix reuse | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1413 | source:pr23-RT26 / B300 InferenceX "router-mode kv" routes by cache overlap | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1414 | source:pr23-RT27 / Pin prefill sessions while leaving decode free | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -1458,7 +1443,6 @@
 | G1428 | source:pr23-RT4 / kv-aware routing sees D KV/cache state (distinct-block dedup under-counts D KV; D overlap weight matters) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1429 | source:pr23-RT40 / Move request tokenization from the router event loop to an appropriate worker pool. | 实际比较使用不同路由行为，所述线程池修复仅做了单元测试且未在目标服务验证。 |
 | G1430 | source:pr23-RT41 / s9 decode queueing (6.3 s) comes from round-robin ignoring load | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1431 | source:pr23-RT42 / Raise the router container's authorized open-file limit to fit observed peak descriptor use. | 确认了文件描述符瓶颈，所建议的独立修复未进行有效服务实验。 |
 | G1432 | source:pr23-RT43 / Decode-leg 502s are a keep-alive race: reqwest pool idle 90 s vs uvicorn keep-alive 5 s (U24) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1433 | source:pr23-RT44 / Weight decode rank selection by input/KV demand | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1434 | source:pr23-RT45 / Add a request-count weight to decode rank scoring and sweep the weight at the current concurrency. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1477,7 +1461,7 @@
 | G1447 | source:pr23-RT6 / D prealloc head-of-line blocking (break on first unfit request) starves smaller requests | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1448 | source:pr23-RT7 / C112 miss rise is caused by routing turns to different P ranks | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1449 | source:pr23-RT8 / Raising concurrency C80 -&gt; C112 raises throughput (historical-cluster-a P8D8) | 与已有资料重复，未形成独立已验收的新增优化证据。 |
-| G1450 | source:pr23-RT9 / Release prefill routing accounting at completion | 并发、节点或配置组合存在混杂，缺少足以支持该项优化的成功可比控制。 |
+| G1450 | source:pr23-RT9 / Release prefill routing accounting at completion | 原 SLO/score 归因仍受相关变量约束。本轮仅收录实际 R1 生命周期和 P queue 测量的有效范围。 |
 | G1451 | source:pr23-SH1 / Rebalance prefill and decode allocation | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1452 | source:pr23-SH10 / B300's 42k comes from DPA (~4x cacheable sessions vs TP), DP-rank session affinity, large host HiCache, high-concurrency scheduler params. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1453 | source:pr23-SH11 / Agg TP8/DP8 halves weight read per GPU (121 -&gt; ~61 GB) and speeds decode steps. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1550,7 +1534,6 @@
 | G1520 | source:pr23-ST3 / Slow GPU memory release after stop is the drm_buddy free path in the driver | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1521 | source:pr23-ST30 / llr35 long-context garbling comes from one of review author's added knobs | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1522 | source:pr23-ST31 / Compare PP proxy-tensor stream lifetime fix | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
-| G1523 | source:pr23-ST32 / Under PP, Mooncake RDMA-reads a mid-chunk's KV before the stage forward finishes (the wait event exists only for overlap mode) | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1524 | source:pr23-ST33 / HiCache teardown (10-65 min VRAM release with 1 TB host pool per prefill) is due to unlocking the pinned host pool | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1525 | source:pr23-ST34 / Bad start is caused by an E-series change or the PP receive path (tensor lifetime, receive ordering, E1, early send, HW queue aliasing) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1526 | source:pr23-ST35 / Bad start needs prefill HiCache AND decode CAR, and probably cross-node RDMA timing | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1662,7 +1645,7 @@
 | G1632 | source:pr23-UP59 / #71277 pre-quantized dispatch is bit-equal to AITER's internal quant | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1633 | source:pr23-UP6 / InferenceX NVIDIA GLM-5.2 disagg results use a generic KV-score router only | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1634 | source:pr23-UP60 / DeepSeek-V4.1 is a suitable cross-model check for #71125/#69616 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1635 | source:pr23-UP62 / Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation. | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
+| G1635 | source:pr23-UP62 / Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation. | 历史完整 E2E 增益在波动内或为负。本轮新发现独立打包 AG 微基准的有效范围，保留单次点评。 |
 | G1636 | source:pr23-UP63 / PR #235 kit on historical-cluster-b reproduces historical R | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1637 | source:pr23-UP64 / Upstream-only SGLang 1.0 main (B0) reaches 90-97% of R | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1638 | source:pr23-UP65 / The B0-R gap equals the missing KF decode kernels (+8.0%), KF top-k (+1.8%), FP8 draft (+1.6%) and GEMM tables | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -3049,3 +3032,22 @@
 | M0283 | muse-run:vllm:sd2-r28-diag-g03-1123t0345-c58-off / vllm sd2-r28-diag-g03-1123t0345-c58-off | 历史模拟验收或请求异常条件下的性能记录缺少适用的独立正确性验证。 |
 | M0284 | muse-run:vllm:sd2-r28-ret16k-budget-g03-1123t0345-c58-off / vllm sd2-r28-ret16k-budget-g03-1123t0345-c58-off | 历史模拟验收或请求异常条件下的性能记录缺少适用的独立正确性验证。 |
 | M0285 | muse-run:vllm:z1-r29-flyextpg-c40 / vllm z1-r29-flyextpg-c40 | 仅有探索性短测或探针观察，缺少该改动的合格正向比较。 |
+
+## llying 专家知识增量的后续实验排除
+
+| 编号 | 什么 | 为啥不收录 |
+| --- | --- | --- |
+| L001 | GLM D71 #48302 直接注册的独立吞吐优化 | 三臂同节点复测没有确认独立吞吐收益，源 PR 关闭。有效 ROCM700A 配置单独收录。 |
+| L002 | GLM D63 之前的稳态 profiling 归因 | 源记录后续修正为 benchmark 预热或小 batch 时段。保留有明确时间边界的诊断范例，排除错误稳态归因。 |
+| L003 | GLM #71278 打包 AG 的整机优化主张 | 新 nightly 吞吐差在波动内，旧结果偏负；仅收录后续实测有效的独立 microbench。 |
+| L004 | GLM SGLang FP4 indexer 极长上下文或未通过 parity 的泛化 | 源实验仍有精度边界或合成输入失败，保留已通过相应验证的独立 vLLM 和 FP4 stride 范围。 |
+| L005 | GLM D65 decode AITER 后端切换 | 源记录该尝试产生负向吞吐结果，未纳入有效解法。 |
+| L015 | GLM D66 K4 MTP 增加步数 | 组合配置 C136 同节点 −2.2%，未通过吞吐收益 gate。 |
+| L006 | DS E14/E15 静态 HIP 队列完整 DI 比较 | 实验首轮偏差使原比较失效，随后进行有效预热复测。 |
+| L007 | DS E19 P 静态 HIP 队列完整 DI 部署 | 预热后的同节点 ABA 超过有效噪声但结果无正收益。单引擎 E20 的独立有效 split AG/RS 范围另行收录。 |
+| L008 | DS #72381 仅辅助通信流优先级 | 默认运行时高优先级请求分配普通硬件队列，独立收益没有证明，源 PR 关闭。 |
+| L009 | DS T4 首轮构建/镜像切换 | 队列参数被 env 与 arm 加载顺序覆盖，实际三轮相同旧镜像；比较失效，T4R 另行核对。 |
+| L010 | DS #74895 小 batch 和 decode512 的重叠路径 | 小批量路径为负向或存在永久权重重排代价。仅收录有合格证据的大批量范围。 |
+| L011 | DS 最新 EX example 的性能结果 | 运行与部分正确性检查成功，但吞吐大幅下降且 D KV transient/headroom、step slope 和 graph coverage 的归因未完成，性能优化未通过。 |
+| L012 | DS #72389 单独的吞吐增益主张 | 草稿精度正确性测试通过，独立吞吐增益未测出，保留必要适用性和实际精度验证。 |
+| L013 | DS 原 #72388/#72385 未通过数值或实际路径检查的较早试验 | 旧记录继续排除。后续独立同节点暖机 ABA 的合格组件测量作为实际新证据收录。 |

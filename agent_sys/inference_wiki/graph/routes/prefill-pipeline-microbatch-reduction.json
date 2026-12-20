@@ -1,0 +1,139 @@
+{
+  "id": "prefill-pipeline-microbatch-reduction",
+  "cause": {
+    "id": "prefill-chunk-scheduling-cost",
+    "title": "Long-prompt scheduling and chunk boundaries impede prefill cadence",
+    "signals": [
+      "PP pipeline compute/processing duration dominates a portion of TTFT and is sensitive to microbatch size.",
+      "Actual prefill batch consists of overlarge chunks, while queue waiting is not the changing component.",
+      "Evaluate per-length prefill and active stage cadence."
+    ],
+    "description": "A large prefill microbatch occupies the PP pipeline for a longer processing interval and limits pipeline service efficiency at the measured workload."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reduce the PP prefill microbatch token cap",
+    "action": "On the qualified PP4 vLLM recipe, reduce P max-num-batched-tokens from8192 to4096, and evaluate independently the long-prefill threshold. Retain D cap and remaining recipe.",
+    "parameters": {
+      "qualified_settings": [
+        "On the qualified PP4 vLLM recipe, reduce P max-num-batched-tokens from8192 to4096, and evaluate independently the long-prefill threshold. Retain D cap and remaining recipe."
+      ],
+      "qualified_experience_ids": [
+        "pr23-PF54"
+      ]
+    },
+    "mechanism": "Smaller PP microbatches reduce per-stage latency and allow requests to traverse the pipeline with denser chunks; actual scheduler waiting may remain unchanged.",
+    "verification": "Compare P processing and queue times separately, confirm actual per-stage max tokens and prompt mix, check quality on exact resulting deployed config; measure peak score since the optimum changes with P compute saturation.",
+    "pitfalls": [
+      "Threshold and chunk limit target different latency components. With 4096 chunk, threshold4096 is inert; tested combination threshold2048. PP scheduler at different stage occupancy or saturation may need different chunk. Small score gain within noise, focus stage latency."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "PP pipeline compute/processing duration dominates a portion of TTFT and is sensitive to microbatch size.",
+        "Actual prefill batch consists of overlarge chunks, while queue waiting is not the changing component.",
+        "Evaluate per-length prefill and active stage cadence.",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:pp",
+    "method:sweep",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-prefill-smaller-microbatch",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-prefill-smaller-microbatch/README.md",
+      "locator": "pr23-PF54",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF54",
+      "score": 1,
+      "description": "Original a20 same-node P batching 8192 to 4096 reduced prefill processing/pipeline mean from 0.82 to 0.58 s; the observed whole-run 0.79% delta is within local single-run variability. The exact P4096 setting was retained in the independently qualified a37/a49 combined stack. Scope: measured pipeline/service-time component.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X PP4 pipeline prefill/P4D4 C104, Nov24. Target is measured prefill small-batch pipeline duration, not a strong throughput claim.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-prefill-smaller-microbatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:pp",
+        "method:sweep",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-prefill-smaller-microbatch"
+    }
+  ]
+}

@@ -25,32 +25,53 @@
     "mechanism": "Reducing heap rebuild and uncoalesced range processing removes host-side stalls that delay prefill admission.",
     "verification": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs.",
     "pitfalls": [
-      "Validate exact cache metadata and measure exposed scheduler stalls, queue residence and latency. The admitted effect is latency, rather than independently measured throughput attribution."
+      "Validate exact cache metadata and measure exposed scheduler stalls, queue residence and latency. The admitted effect is latency, rather than independently measured throughput attribution.",
+      "Use observed scheduler stalls and metadata operation counts rather than attributing host-page/KFD stalls to LRU maintenance. These patches change bookkeeping, not allocation tier."
     ]
   },
   "diagnostics": [
     {
       "task": "trace-analysis",
       "observations": [
-        "Prefill queue stalls"
+        "Prefill queue stalls",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "queue-residence",
       "observations": [
-        "Prefill queue stalls"
+        "Prefill queue stalls",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
       ],
-      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs. Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:cpu",
+    "bottleneck:scheduling",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:kv-cache",
     "method:scheduler",
     "model:glm-5-2",
     "moe:routed",
@@ -63,6 +84,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA70",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-cpu-cache-lru-coalesce",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-cpu-cache-lru-coalesce/README.md",
+      "locator": "pr23-CA70",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -70,22 +101,28 @@
       "id": "pr23-CA70",
       "score": 1,
       "description": "The validated LRU maintenance path removed the 54 observed stalls per hour, reduced queue residence from 0.56–0.70 to 0.34 s and TTFT p90 from 4.07 to 3.73 s. Scope: measured host scheduler latency reduction.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X PP4/DPA4 P4D4 C104, Nov26. Two CPU-tier metadata optimizations; distinct from host pin allocator fixes.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA70",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-cpu-cache-lru-coalesce",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:cpu",
+        "bottleneck:scheduling",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:kv-cache",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-cpu-cache-lru-coalesce"
     }
   ]
 }

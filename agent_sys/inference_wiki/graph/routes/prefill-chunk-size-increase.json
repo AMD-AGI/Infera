@@ -28,7 +28,8 @@
     "mechanism": "The tested additional prefill headroom and larger step budget together expanded the usable load envelope; source measurements do not isolate their individual contributions.",
     "verification": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
     "pitfalls": [
-      "Treat the prefill step and memory-budget adjustment as a combined intervention. Verify usable KV, native quality and load frontier after changing either."
+      "Treat the prefill step and memory-budget adjustment as a combined intervention. Verify usable KV, native quality and load frontier after changing either.",
+      "16k to 32k saves cost/token only under a sufficiently P-limited envelope. 48k increased wait despite cheaper computation. Re-sweep concurrency."
     ]
   },
   "diagnostics": [
@@ -40,7 +41,15 @@
         "P waiting 29 to 42 and D running down after k38.",
         "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
       ],
-      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment."
+      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     },
     {
       "task": "trace-analysis",
@@ -50,14 +59,25 @@
         "P waiting 29 to 42 and D running down after k38.",
         "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
       ],
-      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment."
+      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
     "attention:swa",
+    "bottleneck:capacity",
+    "bottleneck:kernel",
     "bottleneck:scheduling",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:chunk-size",
@@ -74,6 +94,21 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P12",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-k39-f05-serving",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-k39-prefill-headroom",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md",
+      "locator": "llying-dsv41-k39-f05-serving",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -81,20 +116,25 @@
       "id": "pr21-P12",
       "score": 2,
       "description": "The qualified k39 bundle (32k prefill step plus prefill GMU 0.93) was tested on E/210 at C960 and in the C1024–C1152 sweep. At C1024 the reported gain was +3.1%; the accepted higher-load point at C1152 measured 827,487. Scope: the combined headroom and load envelope, rather than either individual knob.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. 1P1D 4 devices, P step sizing under combined decode-optimized stack; separate screen and formal boundaries.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P12",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-k39-prefill-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:capacity",
+        "bottleneck:kernel",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

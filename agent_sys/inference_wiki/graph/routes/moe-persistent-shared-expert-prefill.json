@@ -24,7 +24,8 @@
     "verification": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range.",
     "pitfalls": [
       "A negative small-shape result may become useful with a different larger shape; maintain both evidence contexts.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "k26 at 16k was negative. Verify exposed tails under actual 32k shape, warm stream scheduling, and effective priority instead of relying on stream count."
     ]
   },
   "diagnostics": [
@@ -33,9 +34,13 @@
       "observations": [
         "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
         "Head/tail idle of about 34 ms per step.",
-        "The shared expert takes 1.33 ms per layer at 32k on q2."
+        "The shared expert takes 1.33 ms per layer at 32k on q2.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range."
+      "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "calibprof_server_profile",
@@ -45,15 +50,33 @@
         "The shared expert takes 1.33 ms per layer at 32k on q2."
       ],
       "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
     "attention:swa",
+    "bottleneck:communication",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:routed-moe",
     "model:deepseek-v4-1-flash",
     "moe:routed",
     "scope:di",
@@ -65,6 +88,21 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-M11",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-critical-path-k92",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-shared-expert-window-k45",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-critical-path-k92/README.md",
+      "locator": "llying-dsv41-prefill-critical-path-k92",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -72,20 +110,25 @@
       "id": "pr21-M11",
       "score": 2,
       "description": "Test: I/035 screen, H/055 formal.. Observed result: P step -1.7%; screen +0.9%, formal +1.5% (841,193); bit-exact.. Source verdict: confirmed.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-M11",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-shared-expert-window-k45",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:communication",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:routed-moe",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

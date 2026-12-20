@@ -1,0 +1,187 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/scripts/decode_step_fit.py",
+      "source_path_sha256": "21595a496a7526e4544b3277ce250b13c64a9a78c65ef8bfa83a5d06f1e45f64",
+      "source_sha256": "a115babbf4ecb8b7ed22b83deeca5900e7c6a4899a5cb27b609236ffa4e14bc3",
+      "source_bytes": 4720,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-decode_step_fit.py",
+      "public_sha256": "a115babbf4ecb8b7ed22b83deeca5900e7c6a4899a5cb27b609236ffa4e14bc3"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/scripts/records_summary.py",
+      "source_path_sha256": "a78960ab08a2c9b6de2c269382fe26ba488a82720a640d9ca57b95225113f069",
+      "source_sha256": "63676eb674589beede3589716be74c0262e6f11d7a0ff04b31a7104bd23e47a5",
+      "source_bytes": 2711,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-records_summary.py",
+      "public_sha256": "63676eb674589beede3589716be74c0262e6f11d7a0ff04b31a7104bd23e47a5"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka8-pmtp-w180k/decode_fit.txt",
+      "source_path_sha256": "c5a7a8065a40e7aeee3aff2b476331ef610572f603bb66164dd7478510953be2",
+      "source_sha256": "503a3e6c724d0fdda5c93f5c1a473b83923c708ad2c94db783c3ec546d348417",
+      "source_bytes": 457,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-decode_fit.txt",
+      "public_sha256": "503a3e6c724d0fdda5c93f5c1a473b83923c708ad2c94db783c3ec546d348417"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka8-pmtp-w180k/records_summary.txt",
+      "source_path_sha256": "255a6fcddfd6f7d7c6cd6c11c8dcde7ee2ce95a2fef652c0d35fe3a4a5142fda",
+      "source_sha256": "97f906dc01a5461d70da5e222b1e523f77fb4db6a8393a009ca05f58b2e79500",
+      "source_bytes": 231,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-records_summary.txt",
+      "public_sha256": "97f906dc01a5461d70da5e222b1e523f77fb4db6a8393a009ca05f58b2e79500"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w0/decode_fit.txt",
+      "source_path_sha256": "a2005397e57b25e23c24dbdbad3ad5400551f6ad52541da73d5ee5d5668dd91d",
+      "source_sha256": "298073a4123570c9393792b52f9341ff7d93e9d175bacde6e63cee0fa7fa0dcf",
+      "source_bytes": 396,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-decode_fit.txt",
+      "public_sha256": "298073a4123570c9393792b52f9341ff7d93e9d175bacde6e63cee0fa7fa0dcf"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w1m/decode_fit.txt",
+      "source_path_sha256": "2a1455191616608d3312592f6bbb2da6c9b7d3f724bbafb633eb562948de9311",
+      "source_sha256": "d4adb3a5c0a191878250d11f39f7a398ce790423a3b5a89a35d5bb0d57974495",
+      "source_bytes": 456,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-decode_fit.txt",
+      "public_sha256": "d4adb3a5c0a191878250d11f39f7a398ce790423a3b5a89a35d5bb0d57974495"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w0/records_summary.txt",
+      "source_path_sha256": "b29afe3aca26b06a6ba67e3580acd1c9b12f784b586d3a9240c4360b6ff79aaf",
+      "source_sha256": "393ce8e4474ac0a6d8d307797b641550bf0ca4ca3c7f94ec7ccc0eb09ed48526",
+      "source_bytes": 231,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-records_summary.txt",
+      "public_sha256": "393ce8e4474ac0a6d8d307797b641550bf0ca4ca3c7f94ec7ccc0eb09ed48526"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w1m/records_summary.txt",
+      "source_path_sha256": "c8c1cd0547f47527c693fd8a457a0581db51cedeb9138c42247f8cb0e587e824",
+      "source_sha256": "1c73c579879ca82723e38ad8456393537271352a5e46d2f4832a62a67b002382",
+      "source_bytes": 231,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-records_summary.txt",
+      "public_sha256": "1c73c579879ca82723e38ad8456393537271352a5e46d2f4832a62a67b002382"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w0/profile_export_aiperf.json",
+      "source_path_sha256": "7a80613703a5c3016c8ef43a4fb4df5fa090313dfada284d3e9379caaa43d93f",
+      "source_sha256": "f35b0ccf2fbdbd184c55f88f70a34e0ae4a3349b4e8a41528694c51fc76400b5",
+      "source_bytes": 45240,
+      "projection": "official numeric and error-count score fields; input configuration and private runtime metadata omitted",
+      "public_path": "content/items/artifacts/009-profile_export_aiperf.json",
+      "public_sha256": "7341aa1e5efeee1a8a236c0dc5217f396e31fe3f117af4c263f0c8f7c0de22ab"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w1m/profile_export_aiperf.json",
+      "source_path_sha256": "4ae440c18fa6f8209e5d4bcd5552f8560092a2b05f5f6dcd6597395ffc81ba94",
+      "source_sha256": "748458b017fd352f7c111a9a6781de25492b290e2cd58ca29dc80d52b0b89f72",
+      "source_bytes": 45356,
+      "projection": "official numeric and error-count score fields; input configuration and private runtime metadata omitted",
+      "public_path": "content/items/artifacts/010-profile_export_aiperf.json",
+      "public_sha256": "3b3db0d27c5a8befdd586f11ffefc5aa706f16da6787fa04a65a30c40ecd852f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w0/flush_check.txt",
+      "source_path_sha256": "e3581750f84b6e6669d02720139fa8bf36a3d1e62c97bab72c437426db584c67",
+      "source_sha256": "7d36d97bffd8cb1fa8cf4475c00689c49f21c513ad66e89f34722c3154c18c1a",
+      "source_bytes": 307,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/011-flush_check.txt",
+      "public_sha256": "7d36d97bffd8cb1fa8cf4475c00689c49f21c513ad66e89f34722c3154c18c1a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/results/ka9-pmtp-w1m/flush_check.txt",
+      "source_path_sha256": "148d732531fe49c7c08c8859471a16aebd1e88a72d8b1c5b302f4c246b8b7ba8",
+      "source_sha256": "fb2a9d21da20c01293b5fe326ba7a341b5c07536e494fe864a8b54396487d1ea",
+      "source_bytes": 310,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/012-flush_check.txt",
+      "public_sha256": "fb2a9d21da20c01293b5fe326ba7a341b5c07536e494fe864a8b54396487d1ea"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "source_path_sha256": "88dc11088a53cc517b961a8d96e27f9fd307ecb80cc8fbbc8d58b66115d56874",
+      "source_sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "source_bytes": 63293,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/013-BATCH-DIST.md",
+      "public_sha256": "01e26097008e362d2d89433fb6e82714df6b3a20d392131e1b8821a72ffb56ff"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/scripts/ctx_fit.py",
+      "source_path_sha256": "ece28046599d23455b8647864a1e156eaff938e443b9230b7d6c3e9e32cdbf1c",
+      "source_sha256": "ddfb7c5b67b564cf3325bc508faedb63a04b1278a402f31d11d4112e66944edd",
+      "source_bytes": 1344,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/014-ctx_fit.py",
+      "public_sha256": "ddfb7c5b67b564cf3325bc508faedb63a04b1278a402f31d11d4112e66944edd"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "source_path_sha256": "def285704b3a24081b6e090a4d74ffc22ae85e1740cb791a7fd12e711d2b8f1f",
+      "source_sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "source_bytes": 12785,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/015-RESULT.zh-CN.md",
+      "public_sha256": "8f4a12025e2e71d4abb0556d75715842e7457bd3a74bd0c71c0cca47880a123d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "source_path_sha256": "ed2035a0a5ee98bebc6e9d8e081b39ff383656d27ae4eeb81f2ca25b8ac9e102",
+      "source_sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "source_bytes": 117378,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/016-README.zh-CN.md",
+      "public_sha256": "7003a47198206bda752505d855c8d78acd6b9866fae37bf2c10b4d4d19b2e051"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/atom-pr209-analysis-20261023/README.zh-CN.md",
+      "source_path_sha256": "16b7343f68c2ad5392d583edab861be3c51b54da27b6f376b1be391c1b4f69e2",
+      "source_sha256": "62d215a660180f351bb65b5f73bdee86044a2d13bfd89ed76c30a45c76840b44",
+      "source_bytes": 12421,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/017-README.zh-CN.md",
+      "public_sha256": "ed8280af6ac8e3666c7b84685745612110cc42603d81079aa9440e02c0940fcf"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/session-affinity-20260928/ITL-AND-NEXT-STEPS.zh-CN.md",
+      "source_path_sha256": "475499c67b2ca057a66e224957f6d0c063c96528f40ea3d89c2bb28e31eedd18",
+      "source_sha256": "ba2066b69fd5ce48c1b45040cf2948e03de1e350001a746b2cc3ce99b9880d35",
+      "source_bytes": 7233,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/018-ITL-AND-NEXT-STEPS.zh-CN.md",
+      "public_sha256": "09ecf21fa26a066898a30c9592c0f719393cf762ce94baf918ebdfe1bd2db54b"
+    }
+  ],
+  "transformations": {},
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

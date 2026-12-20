@@ -4,7 +4,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 
 ## deepseek-v4-1-flash
 
-9 recorded handoffs.
+26 recorded handoffs.
 
 | Handoff ID | Evidence | Purpose |
 | --- | --- | --- |
@@ -16,11 +16,28 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`dsv41-decode-bench-tool-nightly`](deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md) | DeepSeek-V4.1 Flash full speculative decode benchmark tools | inprocess |
 | [`dsv41-decode-kf-campaign`](deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) | DeepSeek-V4.1 decode validated KernelForge operator improvements | kernel-forge |
 | [`dsv41-decode-worksets-kfcap`](deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md) | DeepSeek-V4.1 actual decode workset input capture | kernel-forge |
+| [`llying-dsv41-decode-workspace-e06b`](deepseek-v4-1-flash/llying-dsv41-decode-workspace-e06b/README.md) | DeepSeek-V4.1 Flash decode workspace e06b |  |
+| [`llying-dsv41-engram-cross-leg-capacity`](deepseek-v4-1-flash/llying-dsv41-engram-cross-leg-capacity/README.md) | DeepSeek-V4.1 Flash engram cross leg capacity |  |
+| [`llying-dsv41-engram-vmm-stall-repro`](deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md) | DeepSeek-V4.1 Flash engram vmm stall repro |  |
+| [`llying-dsv41-hip-hardware-queue-probe`](deepseek-v4-1-flash/llying-dsv41-hip-hardware-queue-probe/README.md) | DeepSeek-V4.1 Flash hip hardware queue probe | analysis |
+| [`llying-dsv41-k39-f05-serving`](deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md) | DeepSeek-V4.1 Flash k39 f05 serving | analysis |
+| [`llying-dsv41-k39-trace-step-replay`](deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md) | DeepSeek-V4.1 Flash vLLM K39 score, queue and step replay | analysis |
+| [`llying-dsv41-moe-aba-comparison-replay`](deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md) | DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay | analysis |
+| [`llying-dsv41-mtp-k4-k5-controlled`](deepseek-v4-1-flash/llying-dsv41-mtp-k4-k5-controlled/README.md) | DeepSeek-V4.1 Flash mtp k4 k5 controlled |  |
+| [`llying-dsv41-original-pd-queue-sweep`](deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md) | DeepSeek-V4.1 Flash original pd queue sweep | analysis |
+| [`llying-dsv41-prefill-a4w4-r1-r4`](deepseek-v4-1-flash/llying-dsv41-prefill-a4w4-r1-r4/README.md) | DeepSeek-V4.1 Flash prefill a4w4 r1 r4 |  |
+| [`llying-dsv41-prefill-critical-path-k92`](deepseek-v4-1-flash/llying-dsv41-prefill-critical-path-k92/README.md) | DeepSeek-V4.1 Flash prefill critical path k92 | analysis |
+| [`llying-dsv41-profiling-intercept-disabled-e01`](deepseek-v4-1-flash/llying-dsv41-profiling-intercept-disabled-e01/README.md) | DeepSeek-V4.1 Flash profiling intercept disabled e01 | analysis |
+| [`llying-dsv41-rccl-message-shape-microbench`](deepseek-v4-1-flash/llying-dsv41-rccl-message-shape-microbench/README.md) | DeepSeek-V4.1 Flash rccl message shape microbench | analysis |
+| [`llying-dsv41-router-backlog-r9b`](deepseek-v4-1-flash/llying-dsv41-router-backlog-r9b/README.md) | DeepSeek-V4.1 Flash router backlog r9b |  |
+| [`llying-dsv41-same-config-aa-control`](deepseek-v4-1-flash/llying-dsv41-same-config-aa-control/README.md) | DeepSeek-V4.1 Flash same config aa control | analysis |
+| [`llying-dsv41-spf-lookahead-b020`](deepseek-v4-1-flash/llying-dsv41-spf-lookahead-b020/README.md) | DeepSeek-V4.1 Flash spf lookahead b020 |  |
+| [`llying-dsv41-uva-vmm-r14`](deepseek-v4-1-flash/llying-dsv41-uva-vmm-r14/README.md) | DeepSeek-V4.1 Flash uva vmm r14 |  |
 | [`pdx-router-prefill-affinity`](deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md) | DeepSeek-V4.1 prefill affinity with conversation-local routing |  |
 
 ## glm-5-2
 
-71 recorded handoffs.
+134 recorded handoffs.
 
 | Handoff ID | Evidence | Purpose |
 | --- | --- | --- |
@@ -58,6 +75,69 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`kf-decode-overlay`](glm-5-2/kf-decode-overlay/README.md) | GLM-5.2 kernel overlay dispatch and qualification procedure | analysis, analysis |
 | [`kf-overlay-integration`](glm-5-2/kf-overlay-integration/README.md) | GLM-5.2 kernel overlay dispatch and qualification procedure | analysis, analysis |
 | [`kv-transfer`](glm-5-2/kv-transfer/README.md) | KV transfer (Mooncake over RDMA / HIP IPC) |  |
+| [`llying-glm-sglmain-actual-gpu-span-analysis`](glm-5-2/llying-glm-sglmain-actual-gpu-span-analysis/README.md) | GLM-5.2 SGLang-main actual gpu span analysis | analysis |
+| [`llying-glm-sglmain-compact-kv-c136`](glm-5-2/llying-glm-sglmain-compact-kv-c136/README.md) | GLM-5.2 SGLang-main compact KV c136 |  |
+| [`llying-glm-sglmain-fp4-prefill-row-stride`](glm-5-2/llying-glm-sglmain-fp4-prefill-row-stride/README.md) | GLM-5.2 SGLang-main FP4 prefill row stride |  |
+| [`llying-glm-sglmain-host-pool-cgroup-correctness`](glm-5-2/llying-glm-sglmain-host-pool-cgroup-correctness/README.md) | GLM-5.2 SGLang-main host pool cgroup correctness |  |
+| [`llying-glm-sglmain-target-dense-online-fp8`](glm-5-2/llying-glm-sglmain-target-dense-online-fp8/README.md) | GLM-5.2 SGLang-main target dense online fp8 |  |
+| [`llying-glm-vllm-activation-cap-2048`](glm-5-2/llying-glm-vllm-activation-cap-2048/README.md) | GLM-5.2 vLLM activation cap 2048 |  |
+| [`llying-glm-vllm-agrs-full-capture`](glm-5-2/llying-glm-vllm-agrs-full-capture/README.md) | GLM-5.2 vLLM agrs full capture |  |
+| [`llying-glm-vllm-c1-qualified-deployment`](glm-5-2/llying-glm-vllm-c1-qualified-deployment/README.md) | GLM-5.2 vLLM c1 qualified deployment | analysis |
+| [`llying-glm-vllm-composed-threshold-topk-deployment`](glm-5-2/llying-glm-vllm-composed-threshold-topk-deployment/README.md) | GLM-5.2 vLLM composed threshold topk deployment | analysis |
+| [`llying-glm-vllm-concurrency-sweep-a49`](glm-5-2/llying-glm-vllm-concurrency-sweep-a49/README.md) | GLM-5.2 vLLM concurrency sweep a49 |  |
+| [`llying-glm-vllm-cpu-cache-lru-coalesce`](glm-5-2/llying-glm-vllm-cpu-cache-lru-coalesce/README.md) | GLM-5.2 vLLM cpu cache lru coalesce |  |
+| [`llying-glm-vllm-decode-prefix-cache-preemption`](glm-5-2/llying-glm-vllm-decode-prefix-cache-preemption/README.md) | GLM-5.2 vLLM decode prefix cache preemption |  |
+| [`llying-glm-vllm-driver619-gem-registration`](glm-5-2/llying-glm-vllm-driver619-gem-registration/README.md) | GLM-5.2 vLLM driver619 gem registration | analysis |
+| [`llying-glm-vllm-ep-shared-expert-row-localization`](glm-5-2/llying-glm-vllm-ep-shared-expert-row-localization/README.md) | GLM-5.2 vLLM ep shared expert row localization |  |
+| [`llying-glm-vllm-exact-size-host-pinning`](glm-5-2/llying-glm-vllm-exact-size-host-pinning/README.md) | GLM-5.2 vLLM exact size host pinning |  |
+| [`llying-glm-vllm-fused-shared-expert-non-ep`](glm-5-2/llying-glm-vllm-fused-shared-expert-non-ep/README.md) | GLM-5.2 vLLM fused shared expert non ep |  |
+| [`llying-glm-vllm-gate-acceptance-outlier-analysis`](glm-5-2/llying-glm-vllm-gate-acceptance-outlier-analysis/README.md) | GLM-5.2 vLLM gate acceptance outlier analysis | analysis |
+| [`llying-glm-vllm-gem-vmm-device-copy`](glm-5-2/llying-glm-vllm-gem-vmm-device-copy/README.md) | GLM-5.2 vLLM gem vmm device copy | analysis |
+| [`llying-glm-vllm-gluon-indexer-flattened-rows`](glm-5-2/llying-glm-vllm-gluon-indexer-flattened-rows/README.md) | GLM-5.2 vLLM gluon indexer flattened rows | analysis |
+| [`llying-glm-vllm-kfd-eviction-event-diagnosis`](glm-5-2/llying-glm-vllm-kfd-eviction-event-diagnosis/README.md) | GLM-5.2 vLLM kfd eviction event diagnosis | analysis |
+| [`llying-glm-vllm-mooncake-notify-qp-workaround`](glm-5-2/llying-glm-vllm-mooncake-notify-qp-workaround/README.md) | GLM-5.2 vLLM mooncake notify qp workaround | analysis |
+| [`llying-glm-vllm-mxfp4-dispatch-historical-a7`](glm-5-2/llying-glm-vllm-mxfp4-dispatch-historical-a7/README.md) | GLM-5.2 vLLM mxFP4 dispatch historical a7 |  |
+| [`llying-glm-vllm-nonexpert-dense-fp8`](glm-5-2/llying-glm-vllm-nonexpert-dense-fp8/README.md) | GLM-5.2 vLLM nonexpert dense fp8 |  |
+| [`llying-glm-vllm-prefill-long-token-threshold`](glm-5-2/llying-glm-vllm-prefill-long-token-threshold/README.md) | GLM-5.2 vLLM prefill long token threshold |  |
+| [`llying-glm-vllm-prefill-smaller-microbatch`](glm-5-2/llying-glm-vllm-prefill-smaller-microbatch/README.md) | GLM-5.2 vLLM prefill smaller microbatch |  |
+| [`llying-glm-vllm-rank-queue-little-law`](glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md) | GLM-5.2 vLLM rank queue little law | analysis |
+| [`llying-glm-vllm-router-nofile-limit`](glm-5-2/llying-glm-vllm-router-nofile-limit/README.md) | GLM-5.2 vLLM router nofile limit |  |
+| [`llying-glm-vllm-router-tokenization-rca`](glm-5-2/llying-glm-vllm-router-tokenization-rca/README.md) | GLM-5.2 vLLM router tokenization rca | analysis |
+| [`llying-glm-vllm-shared-offload-pp-slot-width`](glm-5-2/llying-glm-vllm-shared-offload-pp-slot-width/README.md) | GLM-5.2 vLLM shared offload pp slot width |  |
+| [`llying-glm-vllm-sorted-exact-decode-topk`](glm-5-2/llying-glm-vllm-sorted-exact-decode-topk/README.md) | GLM-5.2 vLLM sorted exact decode topk | analysis |
+| [`llying-glm-vllm-sparse-metadata-syncskip`](glm-5-2/llying-glm-vllm-sparse-metadata-syncskip/README.md) | GLM-5.2 vLLM sparse metadata syncskip |  |
+| [`llying-glm-vllm-step-fit-and-rank-balance`](glm-5-2/llying-glm-vllm-step-fit-and-rank-balance/README.md) | GLM-5.2 vLLM step fit and rank balance | analysis |
+| [`llying-glm-vllm-target-indexer-mxfp4`](glm-5-2/llying-glm-vllm-target-indexer-mxfp4/README.md) | GLM-5.2 vLLM target indexer mxFP4 |  |
+| [`llying-glm52-decode-hicache-mtp-host-restore`](glm-5-2/llying-glm52-decode-hicache-mtp-host-restore/README.md) | GLM-5.2 decode hicache mtp host restore |  |
+| [`llying-glm52-decode-radix-mtp-compatibility`](glm-5-2/llying-glm52-decode-radix-mtp-compatibility/README.md) | GLM-5.2 decode radix mtp compatibility |  |
+| [`llying-glm52-decode-rank-step-fit`](glm-5-2/llying-glm52-decode-rank-step-fit/README.md) | GLM-5.2 decode rank step fit | analysis |
+| [`llying-glm52-destination-hca-pinned-matrix`](glm-5-2/llying-glm52-destination-hca-pinned-matrix/README.md) | GLM-5.2 destination hca pinned matrix | analysis |
+| [`llying-glm52-dp-graph-bound-consistency`](glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md) | GLM-5.2 dp graph bound consistency |  |
+| [`llying-glm52-dsa-backend-triton-pd`](glm-5-2/llying-glm52-dsa-backend-triton-pd/README.md) | GLM-5.2 dsa backend triton pd |  |
+| [`llying-glm52-effective-concurrency-alignment`](glm-5-2/llying-glm52-effective-concurrency-alignment/README.md) | GLM-5.2 effective concurrency alignment | analysis |
+| [`llying-glm52-gem-pointer-rail-identity`](glm-5-2/llying-glm52-gem-pointer-rail-identity/README.md) | GLM-5.2 gem pointer rail identity | analysis |
+| [`llying-glm52-gem-registration-budget`](glm-5-2/llying-glm52-gem-registration-budget/README.md) | GLM-5.2 gem registration budget | analysis |
+| [`llying-glm52-hca-rail-conservation-rca`](glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md) | GLM-5.2 hca rail conservation rca | analysis |
+| [`llying-glm52-hicache-writeback-quota`](glm-5-2/llying-glm52-hicache-writeback-quota/README.md) | GLM-5.2 hicache writeback quota | analysis |
+| [`llying-glm52-indexer-k3-dispatch-grouping`](glm-5-2/llying-glm52-indexer-k3-dispatch-grouping/README.md) | GLM-5.2 indexer k3 dispatch grouping | analysis |
+| [`llying-glm52-kernel-cost-roofline-review`](glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md) | GLM-5.2 kernel cost roofline review | analysis |
+| [`llying-glm52-mla-absorb-shape-retune`](glm-5-2/llying-glm52-mla-absorb-shape-retune/README.md) | GLM-5.2 mla absorb shape retune | analysis |
+| [`llying-glm52-mooncake-libionic-abi`](glm-5-2/llying-glm52-mooncake-libionic-abi/README.md) | GLM-5.2 mooncake libionic abi | analysis |
+| [`llying-glm52-mooncake-same-node-rdma-loopback`](glm-5-2/llying-glm52-mooncake-same-node-rdma-loopback/README.md) | GLM-5.2 mooncake same node rdma loopback |  |
+| [`llying-glm52-native-quality-error-attribution`](glm-5-2/llying-glm52-native-quality-error-attribution/README.md) | GLM-5.2 native quality error attribution | analysis |
+| [`llying-glm52-notification-qp-resource-gate`](glm-5-2/llying-glm52-notification-qp-resource-gate/README.md) | GLM-5.2 notification qp resource gate | analysis |
+| [`llying-glm52-p8d4-headroom-and-unpin`](glm-5-2/llying-glm52-p8d4-headroom-and-unpin/README.md) | GLM-5.2 p8d4 headroom and unpin |  |
+| [`llying-glm52-pd-residence-c80-c112-closure`](glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md) | GLM-5.2 pd residence c80 c112 closure | analysis |
+| [`llying-glm52-pp8-c208-reference`](glm-5-2/llying-glm52-pp8-c208-reference/README.md) | GLM-5.2 pp8 c208 reference | analysis |
+| [`llying-glm52-prefill-router-guard-release`](glm-5-2/llying-glm52-prefill-router-guard-release/README.md) | GLM-5.2 prefill router guard release | analysis |
+| [`llying-glm52-prefill-seeds-draft-kv`](glm-5-2/llying-glm52-prefill-seeds-draft-kv/README.md) | GLM-5.2 prefill seeds draft kv |  |
+| [`llying-glm52-prefill-session-cache-affinity`](glm-5-2/llying-glm52-prefill-session-cache-affinity/README.md) | GLM-5.2 prefill session cache affinity | analysis |
+| [`llying-glm52-prefill-writeback-fence-diagnosis`](glm-5-2/llying-glm52-prefill-writeback-fence-diagnosis/README.md) | GLM-5.2 prefill writeback fence diagnosis | analysis |
+| [`llying-glm52-ptpc-draft-moe-backport`](glm-5-2/llying-glm52-ptpc-draft-moe-backport/README.md) | GLM-5.2 ptpc draft moe backport |  |
+| [`llying-glm52-router-decode-token-demand`](glm-5-2/llying-glm52-router-decode-token-demand/README.md) | GLM-5.2 router decode token demand | analysis |
+| [`llying-glm52-runtime-scratch-reclaim-recovery`](glm-5-2/llying-glm52-runtime-scratch-reclaim-recovery/README.md) | GLM-5.2 runtime scratch reclaim recovery |  |
+| [`llying-glm52-tokenizer-process-saturation-diagnosis`](glm-5-2/llying-glm52-tokenizer-process-saturation-diagnosis/README.md) | GLM-5.2 tokenizer process saturation diagnosis | analysis |
+| [`llying-glm52-topk-v2-stock-path`](glm-5-2/llying-glm52-topk-v2-stock-path/README.md) | GLM-5.2 topk v2 stock path |  |
 | [`measurement-discipline`](glm-5-2/measurement-discipline/README.md) | Measurement discipline: is a delta real? |  |
 | [`methodology`](glm-5-2/methodology/README.md) | Methodology: tuning flow, measurement discipline, bottleneck localization | analysis |
 | [`misc`](glm-5-2/misc/README.md) | Miscellaneous diagnostics and instrumentation | auxiliary |

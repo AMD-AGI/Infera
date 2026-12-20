@@ -1,0 +1,33 @@
+{
+  "run_ids": [
+    "hip_queue_probe-node-001-1215T0102"
+  ],
+  "result": "Single-GPU HIP runtime logging probe executed four steps and completed with enable/disable rc0. Nine software streams acquired at most four normal hardware queues (limit4); requested high-priority pool stream priority−1 still had normal hardware allocation and no high priority queue. all-CU-masked stream constructed rc0 (256 CUs); log contains queue IDs and virtual pipe IDs plus allocation/release transitions. Logging off verified by terminal marker.",
+  "context": "torch2.14.0+rocm10.1.0, HIP7.16.26385, AMD Instinct MI355X on single GPU, controlled tiny kernels, actual hardware/runtime logging probe. Queue-intercept warning present; describes observed probe, not production performance.",
+  "comparator": "Create multiple normal streams, request high priority, create all-CU masked external stream, re-submit after idle; compare actual queue priority/id/pipe independent of software stream declaration.",
+  "quality_evidence": "Original probe script and complete raw log retained. `PROBE set params rc0`, enable rc0, all-CU stream rc0, disable rc0, LOGGING OFF and done at lines147–149. No correctness or performance assertion beyond successful diagnostic operation.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/logs/probe/hip_queue_probe-node-001-1215T0102.log.txt",
+      "lines": "4-149"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/scripts/hip_queue_probe.py",
+      "lines": "1-71"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "lines": "518-552,572-609,627-660,661-690"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

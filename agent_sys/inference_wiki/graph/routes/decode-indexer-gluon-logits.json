@@ -26,7 +26,8 @@
     "pitfalls": [
       "Some models already operate at near-bandwidth limits or newer K-cache paths make the original kernel unnecessary.",
       "An inert overlay is invalid evidence.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Flattened MTP input must use actual uniform write_max_decode_len from metadata rather than stale context API. An exception swallowed during get_current_vllm_config and cached group size0 silently fall back. Verify actual kernel and graph swap replay. This FP8 logits path may become inactive with a target MXFP4 indexer cache."
     ]
   },
   "diagnostics": [
@@ -36,9 +37,13 @@
         "Indexer ~4.75 ms per step.",
         "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
         "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
-        "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+        "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e."
+      "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -49,6 +54,21 @@
         "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
       ],
       "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -71,6 +91,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC68",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-gluon-indexer-flattened-rows",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-gluon-indexer-flattened-rows/README.md",
+      "locator": "pr23-DC68",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -78,22 +108,28 @@
       "id": "pr23-DC68",
       "score": 2,
       "description": "The Gluon paged-MQA logits implementation measured 2.24–2.54× across 40K–200K context; at 104 rows 247.9 → 110.8 μs, with maximum difference 7.6e-6. Three aggregated engine comparisons reported step reduction of 1.45–2.0 ms. Scope: tested logits path.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm MI355X DP4 MTP3 synthetic 64k/4k decode, aggregate A/B, not DI throughput. vLLM actual flattening next_n=1, group width4. U12/sglang#47897 port later duplicated by vLLM #68596.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC68",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-gluon-indexer-flattened-rows",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:dsa-indexer",
+        "method:kernel-forge",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-gluon-indexer-flattened-rows"
     }
   ]
 }

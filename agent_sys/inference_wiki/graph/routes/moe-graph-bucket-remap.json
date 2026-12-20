@@ -26,16 +26,21 @@
     "verification": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape.",
     "pitfalls": [
       "Mapping fewer rows can be incorrect if any valid production shape exceeds the alternate bucket.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Bucket M is aggregate rows, not nominal per-rank requests. The 3072 row did not always improve; use exact shape distribution. Do not treat F cold-control +1.4% as clean independent effect."
     ]
   },
   "diagnostics": [
     {
       "task": "kernel_profiling",
       "observations": [
-        "dmv2 M=2048 vs 2070."
+        "dmv2 M=2048 vs 2070.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape."
+      "discriminate": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -43,6 +48,21 @@
         "dmv2 M=2048 vs 2070."
       ],
       "discriminate": "Measure step-time bins around the actual row boundary, confirm occupancy and numerical behavior under maximum allowed shape."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -50,9 +70,11 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:moe",
+    "main-kernel:moe-gemm2",
     "main-kernel:routed-moe",
     "method:kernel-forge",
     "model:deepseek-v4-1-flash",
@@ -66,6 +88,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-M28",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-moe-bucket-remap-k33",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -73,20 +100,24 @@
       "id": "pr21-M28",
       "score": 2,
       "description": "The qualified k33 graph-bucket remap removed the measured row-boundary step discontinuity; paired formal comparisons measured +0.6 to +1.4% in the documented load regime.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-M28",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-moe-bucket-remap-k33",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:moe-gemm2",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

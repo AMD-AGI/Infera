@@ -1,0 +1,142 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb/agentx_conc80.json",
+      "source_path_sha256": "a2736e206d51c134a2f68a2a346530164f386e7869d2315b2c9fd8fee8d1d02d",
+      "source_sha256": "2213e7df2e5e903efaf2d28c13ec1fd1341d3d14ada865af2be751fc1f6c02c4",
+      "source_bytes": 5789,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/001-agentx_conc80.json",
+      "public_sha256": "93bedba5887d8d3815e68a233744116fce44ab18e5cdd1c283d784862fc33f3f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4/agentx_conc80.json",
+      "source_path_sha256": "7a6761b4a8a0720a23bba2b02a3f6fef43b0b9096362ba045f6968275a2ce37a",
+      "source_sha256": "f125ddeeffdc0a74e6956924426e3657cf98b67f1bc399889f741712665ecb5e",
+      "source_bytes": 5788,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/002-agentx_conc80.json",
+      "public_sha256": "8dff34e031682d3ebbe31e24a3e17dcd0e20121609477d335d35867595574aa4"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb/config.sh",
+      "source_path_sha256": "0dd37a5b3b15a7ea76da58521115946a6f38b35625c582794ffc2bfe7559d092",
+      "source_sha256": "bf28934117ce337e825e3fdeee35a5e45fbb17a2245fa557627812c24f6fb0f4",
+      "source_bytes": 414,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-config.sh",
+      "public_sha256": "97aafd630f44880662fc2b664b63bcfc69f60d1455aed4be7bf94e4d9a98dccb"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4/config.sh",
+      "source_path_sha256": "0d01ef0858bb32d7ed4ce0dd911d468a8f136a129287e2d55a19e725c7418844",
+      "source_sha256": "06a7cb1f40209934f283f3bcbcc4eb447c7a37f6ddfebb3f05fd403f1b49435e",
+      "source_bytes": 406,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-config.sh",
+      "public_sha256": "363b9859777df2dd329f5918053b2942677d8c43dfac4afd16816563d8083ab0"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb/REVIEW.json",
+      "source_path_sha256": "e7a9f2505e77d7cfd16a995f7cc8d85ed3b05f0bc41bbd74e960f58942b2570d",
+      "source_sha256": "d3f5738c3a30198e11ce4a0a1b6dcc448fd118b529577cb6045058cbf09d44f1",
+      "source_bytes": 4595,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/005-REVIEW.json",
+      "public_sha256": "e9e1ccb1f685e1c8afba35c1cfbe140108f8501a8499c24a1d72a995e6510fe3"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4/REVIEW.json",
+      "source_path_sha256": "6bf9b7cf098db40ebf5e7fd5e8867f7db49c4397ac6b15200d84fef18f7196d9",
+      "source_sha256": "db3cdeb77d2540696d512437cc093d179691b585352fe41c709c9d6f3747d342",
+      "source_bytes": 4589,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-REVIEW.json",
+      "public_sha256": "7bd800dcbadf2bfad7b8cb2f62fa0783a667a64fa5aec7e07b4e4b48e61b4467"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4/matched-requests.json",
+      "source_path_sha256": "3c45686604c5002df1cced610d6994155af7b2bc109f67a037d18241b1963751",
+      "source_sha256": "34420b287aa032c1d6f36f45bbb817c970b5f1d75f8d84d0e4175944da29e11d",
+      "source_bytes": 80056,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/007-matched-requests.json",
+      "public_sha256": "b095159bfaf798f6dcd58f37957332bee76f078379d055defce6110321d4fe43"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4/comparison-baseline.json",
+      "source_path_sha256": "7449ac61e99aa80a33aa8ac4ccc65491c3b3d30efe3a93763a009ef028914879",
+      "source_sha256": "d1214794804603c3738ca6e82f3ab3ce33ff7ca23a813e36c330d071714bd7c2",
+      "source_bytes": 123619,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/008-comparison-baseline.json",
+      "public_sha256": "274d7496c59e53fc5fffba91badf39184bf99df5a4719101315241b70b0a0878"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb-gate/placement-answer-probe.json",
+      "source_path_sha256": "53c8d107f541f3948dfabf51d71b2ed20c662e4fd0848279f3b49138a87fb70e",
+      "source_sha256": "63bc793ad53b0483fd6ec4543eb9b5b016faa3672a8682a42dfffa9b44c0a025",
+      "source_bytes": 20840,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/009-placement-answer-probe.json",
+      "public_sha256": "e23ffe11864e5ce00b9f0ef17ff58f4704f6116f405b57ac8f0ccf7a54188139"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4-gate/placement-answer-probe.json",
+      "source_path_sha256": "38d3a084a062751895793c7d85ed17ba212d1551af5aeebc201eb1354d714414",
+      "source_sha256": "927b447eaf3a42c84abaf9efebe236c856a8cff41fdba037dbc8f388e74eb46a",
+      "source_bytes": 20521,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted Additional cluster prefix, device GID and MAC aliases were normalized where present.",
+      "public_path": "content/items/artifacts/010-placement-answer-probe.json",
+      "public_sha256": "c975f56bcfea8bcc4f5ae894d56b9e3bb4e20f9f7dc47deb640e7425825e5d0e"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/b4/RESULT.zh-CN.md",
+      "source_path_sha256": "c5dcbb6b19358a1d5bf3ec5feb4f9f3b00a1c2e2e3eb780a8cbf43db4889fe5f",
+      "source_sha256": "9a653fa33890e2500e1ff6b99242df2a7171079c96cee02af930bbefdefcebec",
+      "source_bytes": 1814,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/router-capacity-campaign-20260928/rb/RESULT.zh-CN.md",
+      "source_path_sha256": "1024a4c8faaa1a502ca3afcb16e91551e4e0a5c2a5df4c0cfaa588980a592814",
+      "source_sha256": "758dafbe9364f703be8f8e1f76e895326b764da356e8f357e0adc74e5c595ec9",
+      "source_bytes": 1922,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/experiment-summary-20261008/ANALYSIS.zh-CN.md",
+      "source_path_sha256": "8ed9b4e964a053ad662e8466bdd72ff6b5d35ea3b8f90eb1adcd51fe7dedf175",
+      "source_sha256": "a5e0202cde995e2b8ad2ab66e88c8758823a30e5797dba2f38b9e368a647752e",
+      "source_bytes": 12385,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/experiment-summary-20261008/REPORT.zh-CN.md",
+      "source_path_sha256": "10d81530db8917fd6863e4844e0ec546cee69f724e5b899930804c8e8a670b57",
+      "source_sha256": "8c2818253c3bbf7d6f82e9d0845b36d23858c4f5927d399ac662c3dd8599c416",
+      "source_bytes": 34909,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 10,
+    "hostnames": 32
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

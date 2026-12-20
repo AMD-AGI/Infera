@@ -1,0 +1,26 @@
+{
+  "description": "Recount from persisted eight-rank occupancy sampled series, preserving zero occupancy and excluding no samples. A0/R2 used different D nodes; measured load-balancing observation, not causal throughput estimate.",
+  "source": {
+    "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+    "path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/decode-occupancy.csv",
+    "sha256": "3a3ecfc9366a0bc4639a3823beb66b0d4d6c2b4596fb0de5e2060a7a5d50159e"
+  },
+  "runs": {
+    "A0": {
+      "samples": 1272,
+      "ranks": 8,
+      "average_occupancy_fraction": 0.32259237421383646,
+      "mean_rank_cv_population_std_over_mean": 0.4448324640690325,
+      "hot_cold_samples": 38,
+      "maximum_rank_occupancy": 0.99
+    },
+    "R2": {
+      "samples": 1275,
+      "ranks": 8,
+      "average_occupancy_fraction": 0.32501274509803924,
+      "mean_rank_cv_population_std_over_mean": 0.18408716972777842,
+      "hot_cold_samples": 0,
+      "maximum_rank_occupancy": 0.7
+    }
+  }
+}

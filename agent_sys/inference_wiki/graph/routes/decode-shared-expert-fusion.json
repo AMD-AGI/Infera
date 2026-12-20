@@ -27,7 +27,8 @@
     "pitfalls": [
       "Some fused paths reject DP>1, and EP row-localization bugs can corrupt output.",
       "Compare the exact active path.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Do not enable shared-expert fusion with EP unless row ownership localization is correct. Faster non-EP default does not establish EP benefit or MoRI benefit."
     ]
   },
   "diagnostics": [
@@ -35,9 +36,13 @@
       "task": "kernel_profiling",
       "observations": [
         "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
-        "Check whether the selected EP layout disables fused shared-expert dispatch."
+        "Check whether the selected EP layout disables fused shared-expert dispatch.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -54,6 +59,21 @@
         "Check whether the selected EP layout disables fused shared-expert dispatch."
       ],
       "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -75,6 +95,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC76",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-fused-shared-expert-non-ep",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-fused-shared-expert-non-ep/README.md",
+      "locator": "pr23-DC76",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -82,22 +112,27 @@
       "id": "pr23-DC76",
       "score": 1,
       "description": "The matched step-time comparison measured about 2.4 ms/step saved with the fused shared-expert path. The admitted scope is non-EP; EP requires its separately validated configuration.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X DP4 non-EP, MTP3 synthetic decode window, same source test series. Scope measured component step cost.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC76",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-fused-shared-expert-non-ep",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:moe",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-fused-shared-expert-non-ep"
     }
   ]
 }

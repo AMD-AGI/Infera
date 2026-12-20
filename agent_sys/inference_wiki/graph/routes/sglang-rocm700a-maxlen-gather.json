@@ -1,0 +1,129 @@
+{
+  "id": "sglang-rocm700a-maxlen-gather",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE routing collectives and their input traffic consume exposed step time",
+    "signals": [
+      "Decode graph uses SUM_LEN padding with RCCL gather/all-reduce despite eligible AITER MAX_LEN collectives.",
+      "The SGLang image supplies ROCM700A=1 even if the Python default appears false.",
+      "Matched-load trace has RCCL generic gather and lamport reduction in every MoE layer."
+    ],
+    "description": "The effective SGLang image enables a ROCm workaround that selects SUM_LEN graph padding and a generic communication path. On the validated image/runtime, the MAX_LEN AITER path eliminates exposed gather/reduction work."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Select the supported MAX_LEN decode collective path",
+    "action": "For the qualified SGLang-main runtime and DSA DP decode path, explicitly set SGLANG_USE_ROCM700A=0 in decode, retaining existing copy-in graph handling. Confirm MAX_LEN and active AITER AG/RS, then conduct same-node controlled comparisons.",
+    "parameters": {
+      "qualified_settings": [
+        "For the qualified SGLang-main runtime and DSA DP decode path, explicitly set SGLANG_USE_ROCM700A=0 in decode, retaining existing copy-in graph handling. Confirm MAX_LEN and active AITER AG/RS, then conduct same-node controlled comparisons."
+      ],
+      "qualified_experience_ids": [
+        "llying-glm-sglmain-rocm700a-20261217"
+      ]
+    },
+    "mechanism": "The ROCm 7 alpha workaround forces SUM_LEN inside CUDA graphs when set. Disabling it on the tested supported runtime switches to MAX_LEN (AITER all-gather and reduce-scatter) and avoids the extra RCCL gather/all-reduce and padding work.",
+    "verification": "Print effective image/runtime environment, verify graph padding mode and collective dispatch on each rank, test real acceptance, GSM8K/needle/long-prefix with matched baseline, compare same-node aligned-step windows and official score; split any direct-registration patch into a separate arm.",
+    "pitfalls": [
+      "Dockerfile set SGLANG_USE_ROCM700A=1 even though code default was False. FUSED_PAD_GATHER and MASK_PAD_TOPK never affected this GLM path; #48302 direct registration did not produce qualified extra throughput. Confirm runtime build/ROCm compatibility and actual MAX_LEN dispatch before reuse.",
+      "Three-arm gain is for stock P4D4/C104 kit only; earlier optimized +g included multiple changes and cannot inherit +6–8%. Correctness gate is bounded to the reported tests."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Decode graph uses SUM_LEN padding with RCCL gather/all-reduce despite eligible AITER MAX_LEN collectives.",
+        "The SGLang image supplies ROCM700A=1 even if the Python default appears false.",
+        "Matched-load trace has RCCL generic gather and lamport reduction in every MoE layer.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:communication",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:all-gather",
+    "main-kernel:reduce-scatter",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-sglmain-rocm700a-three-arm",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-glm-sglmain-rocm700a-20261217",
+      "score": 3,
+      "description": "Three same-node arm-1 (copy-in SUM_LEN) to arm-2 (copy-in MAX_LEN) comparisons measured 38,242→40,571, 37,806→40,855 and 37,536→39,833 AgentX total tok/s/GPU (+6.1%, +8.1%, +6.1%). At 9–24 running requests per rank decode step saved roughly 3.4–6.5 ms. Direct registration (#48302 arm 3) added no throughput gain and was closed on Dec 18.",
+      "context": "GLM-5.2 SGLang-main MI355X P4D4 stock kit, C104, three nodes, AgentX simulated AL 2.99 timing with independent real-acceptance gate. Dec 17, 2026. No attribution to the historically bundled +g step or the optimized C136 stack.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-rocm700a-three-arm",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:communication",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:all-gather",
+        "main-kernel:reduce-scatter",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

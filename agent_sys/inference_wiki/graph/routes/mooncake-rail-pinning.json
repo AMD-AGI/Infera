@@ -37,16 +37,23 @@
       "observations": [
         "Device-to-rail mapping",
         "NIC and GID counters",
-        "Matching sender/receiver test arms"
+        "Matching sender/receiver test arms",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work."
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "trace-analysis",
       "observations": [
         "Request transfer boundaries and error rate"
       ],
-      "discriminate": "Confirm the change fixes actual request transfer."
+      "discriminate": "Confirm the change fixes actual request transfer.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -70,6 +77,16 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "kv-transfer-01",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-hca-rail-conservation-rca",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md",
+      "locator": "llying-glm52-hca-rail-conservation-rca",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [

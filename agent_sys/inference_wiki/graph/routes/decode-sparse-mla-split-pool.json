@@ -1,0 +1,124 @@
+{
+  "id": "decode-sparse-mla-split-pool",
+  "cause": {
+    "id": "sparse-mla-large-pool-slow-path",
+    "title": "Sparse attention takes an expensive implementation path for large KV pools",
+    "description": "Large KV address ranges select masked global-load paths with divergent execution-mask branches in the tested sparse MLA operator.",
+    "signals": [
+      "Matched shapes slow down as KV backing pool crosses 2 GiB",
+      "Generated ISA switches buffer to masked global loads with exec mask branches",
+      "Actual memory access and batch distribution match benchmark"
+    ]
+  },
+  "solution": {
+    "task": "kernel_profiling",
+    "title": "Split large decode sparse MLA KV address ranges",
+    "action": "Evaluate a split-pool decode sparse MLA implementation using complementary masked buffer loads over two address segments and exact OR combination.",
+    "parameters": {
+      "qualified_settings": [
+        "Evaluate a split-pool decode sparse MLA implementation using complementary masked buffer loads over two address segments and exact OR combination."
+      ],
+      "qualified_experience_ids": [
+        "pr23-DC46"
+      ]
+    },
+    "mechanism": "Restore efficient masked buffer loads instead of divergent global-load masking for >2 GiB pool without reducing capacity; extra load/OR overhead remains.",
+    "verification": "Measure identical pool, indices and rows in repeated real operator benchmarks; require bit equality including boundaries, endpoint slots and invalid indices; recheck actual serving dispatch before claiming E2E.",
+    "pitfalls": [
+      "Do not shrink KV capacity merely to reach the small-pool operator floor without remeasuring serving capacity. Split strategy recovers only ~1/4 of large-pool slowdown; alternative masks/serial loads were incorrect or slower."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Matched shapes slow down as KV backing pool crosses 2 GiB",
+        "Generated ISA switches buffer to masked global loads with exec mask branches",
+        "Actual memory access and batch distribution match benchmark",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:sparse-mla",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-sparse-mla-split-pool-decode",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC46",
+      "score": 2,
+      "description": "Decoded sparse MLA operator with 4.09M pool and 88 rows ran 60.6–61.0 us versus 56.8–57.3 us with two <2 GiB complementary masked buffer-load segments and OR. Four independent microbench repeats, 60/72/88/96 rows improved 5.3–6.2% / 3.0–6.7% / 5.9–6.9% / 4.8–7.3%. Exact bitwise equality across pool, split boundary ±4096, endpoint slots and -1. Smaller <2 GiB pool compiles same kernel as original.",
+      "context": "November 11 GLM-5.2 SGLang target decode sparse MLA, MI355X single GPU microbench CUDA graph timing, actual pool size and production-like rows. Scope operator only.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-sparse-mla-split-pool-decode",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:sparse-mla",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

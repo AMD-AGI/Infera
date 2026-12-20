@@ -1,0 +1,125 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b2/agg/fix/config.txt",
+      "source_path_sha256": "a6fd1624994da085f8b0905261aa37cbf1f7160386bbea0e2126acb22231eb45",
+      "source_sha256": "c3124168daf04f7fe1182dce1b8b22f05161071d4d629e6d387e1c33b82d1791",
+      "source_bytes": 1030,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-config.txt",
+      "public_sha256": "2665610fb79c84a6235a17c20704a4d2409a13ba10a4bc1e5195a88d1895b01c"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b2/agg/fix/metrics.txt",
+      "source_path_sha256": "8741aa2752fb294578987e626036dffebf99d46efd447cf890a365c1999e49ed",
+      "source_sha256": "476e21b697a2f85b453779243e202672e5e9a582b3340d65cd7b279fbb7396cb",
+      "source_bytes": 23001,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-metrics.txt",
+      "public_sha256": "476e21b697a2f85b453779243e202672e5e9a582b3340d65cd7b279fbb7396cb"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b2/agg/fix/probe.jsonl",
+      "source_path_sha256": "1b0d43743a066edeb225157510e067efd3144dfeb9bcecf6e907920a6d58427e",
+      "source_sha256": "f2cc038fb84e9c4ae966d8d96cae55812e0f3db8a5e8793c7f59c64d45abd061",
+      "source_bytes": 1466,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/003-probe.jsonl",
+      "public_sha256": "7683426f85057cbad959d671f4c35390d049e674dfe2c9cdd79948b65049530f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b2/agg/cpuspec/config.txt",
+      "source_path_sha256": "254ad361a8bca1c235d37983eacc00a98e64ccd36b076cb6fc5589d1b82797d2",
+      "source_sha256": "134d591cb48b1ffc09809258cf450c07c096e7b5129a461ce773b9bc8f01ea89",
+      "source_bytes": 879,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-config.txt",
+      "public_sha256": "d5b1b723d49647d3fc2b66adabc4d3fe2c0e3d706548bfd598d9c7921afb986f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b2/agg/cpuspec/probe.jsonl",
+      "source_path_sha256": "4715f375b0597477d5f2570c7f1173a3ff148fd11dea22fd77562791a337ed63",
+      "source_sha256": "0e5634ee530670e7455022f83956d585c59bc006f1ff506098572c3d3e20a829",
+      "source_bytes": 1469,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/005-probe.jsonl",
+      "public_sha256": "906b4622ae4ac0fba45d8654c399b96d4329103c05aa095cc46bce28bd68aeca"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b2/vllm-offload-pp.diff",
+      "source_path_sha256": "342a9ef54377a19f40774c2131bddcd6a027b20b6d80ea990a1e2ca64e59e9af",
+      "source_sha256": "cfb2940f4d3d6f0a9759b93c6870b88e90e07d65f040714bf4bf401e96e4e62f",
+      "source_bytes": 3907,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-vllm-offload-pp.diff",
+      "public_sha256": "cfb2940f4d3d6f0a9759b93c6870b88e90e07d65f040714bf4bf401e96e4e62f"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/scripts/b2_agg_tier.sh",
+      "source_path_sha256": "d00f4315b3f953c41935b018bdb25b5c403939cd5188dd67c4a71eb46ad16d94",
+      "source_sha256": "64cd73f1d78d94eeacd0e9f04e76ee637123c0d3570030c46ccd1dd7639bd2cd",
+      "source_bytes": 3664,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-b2_agg_tier.sh",
+      "public_sha256": "08cf13336e9088f319f1f641e4975eeab49a302bd2ee11261a6d77587d8cfb31"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/scripts/tier_probe.py",
+      "source_path_sha256": "cadbe0617d46b01af8f7e8a78dff725c5c8c6a9a2d5cc27930824df05feb499d",
+      "source_sha256": "f50667d5feee3fc76bb74aa86c791e10ae50d7cfb80667db0b9e2aa75caf345e",
+      "source_bytes": 2426,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-tier_probe.py",
+      "public_sha256": "f50667d5feee3fc76bb74aa86c791e10ae50d7cfb80667db0b9e2aa75caf345e"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/upstream-vllm-20261117/kit/steps/main-u11.sh",
+      "source_path_sha256": "ff6794bdb5110eff07e29ae0be0cdbd6d35da0137d12e87350b60033f638bc5d",
+      "source_sha256": "f8c26b7c3f557793e488ff72ab977c6f757c4deebdde270837bdb78adad9c8f1",
+      "source_bytes": 604,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-main-u11.sh",
+      "public_sha256": "3f3ac4428bbadff616226a15a83129469ad8e5e6b9948200dd5c47fbb68a2895"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/upstream-vllm-20261117/kit/steps/main2-u11.sh",
+      "source_path_sha256": "d4462989ce98886f735de6be96ce5c4d0a7dc3221e07fe84998e5f5e0669610e",
+      "source_sha256": "e9be482848ece292335f275124e625983af3027d3e5d63d38af17cec0104c382",
+      "source_bytes": 722,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-main2-u11.sh",
+      "public_sha256": "52dd1d898ac7afa8c231f31e8796c1816de8609698c7e756d593816d339c3668"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/upstream-vllm-20261117/PR-U11-offload-pp-worker-bytes.md",
+      "source_path_sha256": "85121ef4a1ff11cc1daa2f37173672649c89ec50987b804f2f039eb66eb359b8",
+      "source_sha256": "7910bbff57716b731d00106be65da8397bd5ed445fc9a5fd367f2f4528456520",
+      "source_bytes": 10912,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "source_path_sha256": "97182664122239995723ced76160e3a2ecbbfc6452db4cbfe1ba59c88880b214",
+      "source_sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+      "source_bytes": 37526,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    }
+  ],
+  "transformations": {
+    "paths": 16
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

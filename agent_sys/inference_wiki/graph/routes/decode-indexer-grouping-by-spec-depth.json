@@ -28,7 +28,8 @@
     "mechanism": "Matching the grouping to actual speculative depth can enable the intended kernel for previously uncovered batches.",
     "verification": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end.",
     "pitfalls": [
-      "Recheck row grouping against speculative depth and exact dispatch coverage whenever the graph or draft configuration changes."
+      "Recheck row grouping against speculative depth and exact dispatch coverage whenever the graph or draft configuration changes.",
+      "Group size follows actual spec depth and shape; validate kernel engagement per bucket. Independent operator result only; combined long-context gate had a potential runaway issue. Microbench output log was not tracked, but preserved paired aggregated in-graph evidence and code/config support this scoped Handoff."
     ]
   },
   "diagnostics": [
@@ -36,9 +37,13 @@
       "task": "kernel_profiling",
       "observations": [
         "TP8 graph bs 22 -> 88 rows -> 0% fused2",
-        "73j: standard ~116 us/layer vs fused 20-30 us at <=32 rows"
+        "73j: standard ~116 us/layer vs fused 20-30 us at <=32 rows",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end."
+      "discriminate": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -47,6 +52,19 @@
         "73j: standard ~116 us/layer vs fused 20-30 us at <=32 rows"
       ],
       "discriminate": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -57,9 +75,11 @@
     "goal:max-tput",
     "hardware:mi355x",
     "main-kernel:dsa-indexer",
+    "main-kernel:indexer",
     "method:kernel-forge",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "workload:agentic"
@@ -69,6 +89,26 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC37",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-indexer-k3-dispatch-grouping",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-indexer-k3-dispatch-grouping/README.md",
+      "locator": "pr23-DC37",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-kernel-cost-roofline-review",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md",
+      "locator": "llying-glm52-kernel-cost-roofline-review",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
     }
   ],
   "experiences": [
@@ -76,22 +116,28 @@
       "id": "pr23-DC37",
       "score": 1,
       "description": "On the real K3 row distribution, the qualified fused indexer grouping reduced call time by 6–27 μs, with bit-identical output and in-graph reduction of 0.45–0.57 ms/step. Acceptance was 2.990 vs 2.989. Scope: the tested TP4/K3 path.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "November 9 GLM SGLang v0.5.22, D TP4/DP4 K3, exact tested indexer rows and work distribution. This was not enabled in TP8 PP8 test configurations.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC37",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-indexer-k3-dispatch-grouping",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kernel",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:indexer",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-indexer-k3-dispatch-grouping"
     }
   ]
 }

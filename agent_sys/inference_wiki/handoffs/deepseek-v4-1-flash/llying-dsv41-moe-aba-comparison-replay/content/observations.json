@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "task": "agentx_experiment_review",
+  "boundary": {
+    "unit": "total tokens/s",
+    "scope": "two-GPU single-engine fixed prefill workload; 16384 input/32 output; DP2 TP1; same source unit per arm",
+    "changed_dimensions": "candidate patch only within each source cohort",
+    "source_qualification": "Fresh services for every arm; previous tasks in the same node/job warmed the allocation before these 060 comparisons."
+  },
+  "sources": [
+    "content/comparisons.json"
+  ],
+  "observations": [
+    {
+      "signal": "experiment.matched_score_comparison",
+      "method": "same-cohort controls; time interpolation when all midpoints are available, otherwise bracket average",
+      "unit": "total tokens/s",
+      "cohort": "72388-mxfp4-dispatch",
+      "context": "Original source-reported same node/device pair, ordered A1/B/A2, nightly 44d15cc43d, 2048 prompts, concurrency 32, DSpark2, GSM8K 1319 questions. No per-arm midpoint retained.",
+      "control_scores": [
+        77162,
+        76851
+      ],
+      "control_range_relative": 0.004046791843957731,
+      "excluded_arms": [],
+      "comparisons": [
+        {
+          "candidate": "72388-mxfp4-dispatch-B",
+          "available": true,
+          "controls": [
+            "72388-mxfp4-dispatch-A1",
+            "72388-mxfp4-dispatch-A2"
+          ],
+          "control_scores": [
+            77162,
+            76851
+          ],
+          "candidate_score": 90017,
+          "reference_score": 77006.5,
+          "bracket_interpolation_fraction": 0.5,
+          "relative_change": 0.1689532701784915,
+          "control_drift": -0.004030481325004498,
+          "above_both_controls": true,
+          "relative_change_range": [
+            0.1665975480158628,
+            0.17131852545835446
+          ]
+        }
+      ],
+      "time_weighted": false
+    },
+    {
+      "signal": "experiment.matched_score_comparison",
+      "method": "same-cohort controls; time interpolation when all midpoints are available, otherwise bracket average",
+      "unit": "total tokens/s",
+      "cohort": "72385-fp8-combine",
+      "context": "Original source-reported same node/device pair, ordered A1/B/A2, nightly 44d15cc43d, 2048 prompts, concurrency 32, DSpark2, GSM8K 1319 questions. No per-arm midpoint retained.",
+      "control_scores": [
+        76493,
+        76319
+      ],
+      "control_range_relative": 0.0022799040867935716,
+      "excluded_arms": [],
+      "comparisons": [
+        {
+          "candidate": "72385-fp8-combine-B",
+          "available": true,
+          "controls": [
+            "72385-fp8-combine-A1",
+            "72385-fp8-combine-A2"
+          ],
+          "control_scores": [
+            76493,
+            76319
+          ],
+          "candidate_score": 80423,
+          "reference_score": 76406.0,
+          "bracket_interpolation_fraction": 0.5,
+          "relative_change": 0.05257440515142786,
+          "control_drift": -0.0022747179480475666,
+          "above_both_controls": true,
+          "relative_change_range": [
+            0.051377250205901115,
+            0.05377428949540741
+          ]
+        }
+      ],
+      "time_weighted": false
+    }
+  ],
+  "limitations": [
+    "Each cohort must have the same actual node/device allocation, benchmark regime, effective candidate-independent configuration and comparable load. The input declares those facts; arithmetic does not prove them.",
+    "Only explicitly prewarmed and valid arms enter the comparison. First-round and preempted-job effects must be resolved at source review.",
+    "An A/B/A drift interval is an empirical control range, not a confidence interval. Check repetitions, component metrics, active paths and independent correctness before judging effectiveness."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "run_ids": [
+    "repro-01",
+    "repro-02",
+    "fix-02",
+    "matrix gpu-numa-mechanism",
+    "cert-v3"
+  ],
+  "result": "Cross-NUMA P/D pair failure rate 56/1350 (4.148%), same NUMA 0/1438 in initial run. Host-memory multi-rail A/B showed receiver cross-socket case 197–221 Gb/s/rail with loss and ACK timeouts; single rail was clean. Later same-pair repro-02→fix-02 paired transfer failures 51→0. Raw certification still failed hard-counter-zero due residual ACK timeouts; no all-gates-pass or E2E optimization acceptance is claimed. Per-rail accounting and actual device/NIC mapping are the validated diagnostic outputs.",
+  "context": "September 21–October 8 GLM-5.2 SGLang P8D8 MI355X, actual NUMA and per-rail RDMA diagnostic/matrix plus production transport reproduction. This source bundle has eight original run IDs and extensive raw matrices, including valid controls.",
+  "comparator": "Match P/D rank pairs by router/bootstrap room; compare observed failures and physical sender TX / receiver MAC RX / RDMA accepted counters; hold topology constant and isolate receiver host-memory NUMA, rail fan-in, device affinity. Retain comparable case-level matrix outputs and declared counter scope.",
+  "quality_evidence": "Actual repro-02 summary has 51 paired transfer failures and reproduced=true; fix-02 has 0 and reproduced=false. Fix-02 certification has passed=false and only agentx-hca-hard-counters-zero failed (21/22 gates); source supports specific transfer fault fix and diagnostic, not complete pass. Raw matrix summary, counter delta and rail-conservation output persist; source includes original chosen patch and exact diagnostic scripts.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L95-L103"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L192-L214"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L461-L478"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L480-L493"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L621-L631"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "lines": "L78-L87"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L198-L224"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L324-L325"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

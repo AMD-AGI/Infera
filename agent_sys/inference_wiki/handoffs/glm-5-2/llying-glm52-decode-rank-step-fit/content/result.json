@@ -1,0 +1,86 @@
+{
+  "run_ids": [
+    "a5-pmtp C176 step fit",
+    "a4-spf2 C176 fit",
+    "ka9-pmtp-w0",
+    "ka9-pmtp-w1m"
+  ],
+  "result": "Original 2P1D C176 a5/a4-spf2 step-fit regressions yielded R² 0.934/0.941 with busiest-rank request and context predictors. In same-deployment C88 W=0 versus W=1M, busiest-rank median/p90 running 8/11→6/8, step median44.4→41.2 ms, client ITL p90 18.0→12.6 ms, while mean TTFT 8.29→9.50 s. The route-weight estimate changed from ~180k to ~1M on a different stack, showing need re-fit. This is diagnostic example of distinct KV vs step-load imbalance; no standalone serving rating for the short timing-only arms.",
+  "context": "October 21/23 historical GLM-5.2 SGLang TP8/DPA C176 diagnostic and same pair 1P1D C88 1800-second weight study, MI355X. Exported reports, equal-busiest-rank fit and per-request timing summaries.",
+  "comparator": "Fit step time at fixed window using per-rank running request and token count; compare by active load, then same-environment router weight arms. Source quotes candidate versus baseline at same deployment but only short window, TTFT tradeoff.",
+  "quality_evidence": "Raw processed decode_fit.txt, records_summary.txt, benchmark metrics, flush checks, and source fit implementation retained. Reproducible diagnostic statistics demonstrate why mean balance and busiest rank differ; actual output-quality qualification for an isolated weight change unavailable, so no performance admission.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/session-affinity-20260928/ITL-AND-NEXT-STEPS.zh-CN.md",
+      "lines": "L5"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/session-affinity-20260928/ITL-AND-NEXT-STEPS.zh-CN.md",
+      "lines": "L28-L45"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/atom-pr209-analysis-20261023/README.zh-CN.md",
+      "lines": "L101"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L26-L49"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L54"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L1003-L1004"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L70-L73"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L1000-L1013"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L21-L22"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L110-L111"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L18"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L232"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/1p1d-decode-balance-aus-20261021/RESULT.zh-CN.md",
+      "lines": "L26-L73"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

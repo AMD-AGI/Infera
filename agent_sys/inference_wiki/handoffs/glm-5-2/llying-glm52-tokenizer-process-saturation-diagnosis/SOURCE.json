@@ -1,0 +1,110 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/scripts/sampler.py",
+      "source_path_sha256": "c55db5ae42b41d3cfe43aec5cda7ad79873266f4f6c5ebff4e9ccdd4b7ccbd9e",
+      "source_sha256": "62a66998b75ad7ee241ef885300617071596692e1c61fae5fda9284778285606",
+      "source_bytes": 4333,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-sampler.py",
+      "public_sha256": "62a66998b75ad7ee241ef885300617071596692e1c61fae5fda9284778285606"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/scripts/sample_window.py",
+      "source_path_sha256": "07f5fb08f225038c162ae4f6b96c09ad8734a17c52b76405f828c4553e9ece89",
+      "source_sha256": "86d8ecffe79ddf5add9389d71106a4d33d677280deb66494be6de6824e24fc59",
+      "source_bytes": 4163,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-sample_window.py",
+      "public_sha256": "86d8ecffe79ddf5add9389d71106a4d33d677280deb66494be6de6824e24fc59"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/config/stage-tok4.sh",
+      "source_path_sha256": "d0ea5a06b811714053fd4a9b79a6a32a9acde4732cca166359eb2c100ef6b285",
+      "source_sha256": "d6b7a455a951e3a1676abf8ac8cb95dad0f03c3eb41c660c393909ba8a722650",
+      "source_bytes": 1346,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-stage-tok4.sh",
+      "public_sha256": "d6b7a455a951e3a1676abf8ac8cb95dad0f03c3eb41c660c393909ba8a722650"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/results/t2a-best/c144/agentx_conc144.json",
+      "source_path_sha256": "0d46ba34cd246eaf5cbfdecad7abb969bc88b2b30465be6c0cc8b078a78f8578",
+      "source_sha256": "b47e974260c3d91a88e660a1eb76c0a05f89ded0a0449d7127ed926b6b3f2e1e",
+      "source_bytes": 5844,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/004-agentx_conc144.json",
+      "public_sha256": "b03692fe852f784d84df17d0f7afa34f42bd4bed9dfd6a093ec13146e29cc30d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/results/t2a-best/c144/engine_pace.txt",
+      "source_path_sha256": "8a8bb09918cc70c961353d97e2a86cd868aa5c68b0699c4cd2ef6e6f574b76e2",
+      "source_sha256": "add34a26cdf7b33f4c8d709878a38dec7b9a074c667580dfd802981f947df8df",
+      "source_bytes": 559,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-engine_pace.txt",
+      "public_sha256": "add34a26cdf7b33f4c8d709878a38dec7b9a074c667580dfd802981f947df8df"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/results/t4d-tok4/c144/agentx_conc144.json",
+      "source_path_sha256": "29efa05848f6f0e51f919e6bdd0a4440c332e473ae441639ef56da222732ae0d",
+      "source_sha256": "99a73bea4c69674b8710684edb67472a00ac679a3a0117d2133b62b8c1a9f1fd",
+      "source_bytes": 5805,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-agentx_conc144.json",
+      "public_sha256": "cd58c859b1746bdc88cc8b3a14567b2d0de86fe80ade1d0befdc393ba78beddf"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/results/t4d-tok4/c144/engine_pace.txt",
+      "source_path_sha256": "02fafe81be7e38d3329e24f162ef3c576207df25c571ea70f494412e49e1f7e0",
+      "source_sha256": "ee91515a707efb499b1890aa0f99c3fb9add345f4439ef208e02403f97db1b6d",
+      "source_bytes": 557,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-engine_pace.txt",
+      "public_sha256": "ee91515a707efb499b1890aa0f99c3fb9add345f4439ef208e02403f97db1b6d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/results/t4d-tok4/c144/benchmark_command.txt",
+      "source_path_sha256": "267c7f290fd126e0aa533d2049f3458ade703de049adb8b83e7618e11ba383e1",
+      "source_sha256": "a59df0a46fc7f45600415a5f6cdea78fa5c01a16e3027d104d902f341902e2d4",
+      "source_bytes": 1035,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-benchmark_command.txt",
+      "public_sha256": "d8cf4fefa883cade5a459e20a32038ed6bc54c3e115e0d4626979e392ffaf19d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/results/t4d-tok4/c144/round.env",
+      "source_path_sha256": "537bf72d1a22602f0ffd7274495d96cbed8e5f9ffa5b8d6b5c7a7a50d020c38f",
+      "source_sha256": "dc77eb89c53d0d49c17594175d65489cf3fbcd181543af63d1a04cc9b69852d1",
+      "source_bytes": 222,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-round.env",
+      "public_sha256": "dc77eb89c53d0d49c17594175d65489cf3fbcd181543af63d1a04cc9b69852d1"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "source_path_sha256": "ee435c9891eb45e95d900434aa65a418d177ba17a31c53feee4cf958333061c3",
+      "source_sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
+      "source_bytes": 56134,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/010-RESULT.zh-CN.md",
+      "public_sha256": "4d56d9965224719e4425f5169ad6db3b1de45884e74127ff5933846c7bc6e836"
+    }
+  ],
+  "transformations": {
+    "paths": 5,
+    "addresses": 6
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

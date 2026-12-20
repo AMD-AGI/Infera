@@ -1,0 +1,142 @@
+{
+  "id": "hicache-writeback-evict-headroom",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Frequent eviction of small victim sets synchronizes with forwarded requests and generates repeated exposed copy or fence cost, even when sufficient aggregate host capacity exists.",
+    "signals": [
+      "High write-back evictions per prefill step and host scheduler blocked in writing_check/hipEventSynchronize",
+      "GPU idle between otherwise stable kernels",
+      "Host cache room sufficient for extra victims; hit ratio stable"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Batch HiCache write-back eviction headroom",
+    "action": "When verified eviction frequency and write-back fence exposure dominate on the affected version, compare a minimum eviction headroom batch with unchanged aggregate host cache capacity and hit rate.",
+    "parameters": {
+      "qualified_settings": [
+        "When verified eviction frequency and write-back fence exposure dominate on the affected version, compare a minimum eviction headroom batch with unchanged aggregate host cache capacity and hit rate."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA39"
+      ]
+    },
+    "mechanism": "Fewer eviction invocations amortize the synchronization fence and permit more scheduling progress across forward steps.",
+    "verification": "Compare zero vs chosen capped minimum, record per-step eviction count, fence wait, actual hit/computation, PP cadence and native forced-eviction restore gate. Remeasure on current engine.",
+    "pitfalls": [
+      "Only for affected write-back fence/eviction-heavy version and host capacity headroom. Fewer/larger evictions can evict useful hot pages and hurt at other stack versions. On newer main, 524288 could harm and fence cost was largely removed; remeasure and cap. Baseline and candidate shared residual output defect, preserve scope. Raw exact gate request output not tracked."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "High write-back evictions per prefill step and host scheduler blocked in writing_check/hipEventSynchronize",
+        "GPU idle between otherwise stable kernels",
+        "Host cache room sufficient for extra victims; hit ratio stable",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:cache",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:kv-copy",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-hicache-eviction-headroom",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-prefill-writeback-fence-diagnosis",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-writeback-fence-diagnosis/README.md",
+      "locator": "llying-glm52-prefill-writeback-fence-diagnosis",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA39",
+      "score": 1,
+      "description": "Historical v0.5.22 write-back E1 524,288-token minimum eviction batch changed baseline 48,360→49,807/49,631 tok/s/GPU (+2.8% mean), evictions per step 1.16→0.11, PP0 eviction time 1686→525 s, median full-chunk beat 380→328 ms, unchanged aggregate cache hits. Capped-pool genuine gate probe 0.975 versus 0.965 baseline, 4 garbles in both, 64/64 long-context needle each pass. Shared unrelated baseline DSA graph defect was later corrected in separate route; scope historical measured eviction and serving benefit under common known limitation.",
+      "context": "October 27–29 SGLang v0.5.22 GLM-5.2 PP4 prefill / TP4 DPA decode, HiCache write_back, 8K chunks, 250GB host pool/rank, C104 3600s AgentX. The extra victims fit available host capacity.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-hicache-eviction-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:cache",
+        "bottleneck:cpu",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:kv-copy",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:p"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "run_ids": [
+    "a36-A-clean",
+    "a38-D-KFD-window-analysis"
+  ],
+  "result": "Successfully localized P long stalls to matching worker KFD queue evictions: source first 190s prefill stall and four PP worker eviction durations196.8/196.2/88.8/81.0s. Actual partial 626s interval counted48 events≥500ms, summed worker eviction time1089.8s, compact_stall93 and page migrations28,480. Clean a36A 3600s score window: zero evictions≥1s, zero compact_stall and migrations. Summed worker event time can exceed wall interval. No THP or host-pinning intervention success claimed.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm P4D4 PP4 prefill with ~1.9 TB hipHostAlloc CPU KV tier. Actual source diagnosis/host telemetry Nov25; adverse score arm only necessary causal-observation source (do not publish complete failed optimization data).",
+  "comparator": "Compare matching event timestamps and healthy window from a36; a38 had severe prefill worker queue withdrawals with D still running. Correlation supports observed KFD stall, cooccurring khugepaged/compaction trigger inferred; THP-off efficacy unproven.",
+  "quality_evidence": "Source actual `kfd_evictions_partial-2012.txt` (small diagnostic result table) and a36 healthy window summary, source report; output of real diagnosis, not an effective optimization arm. Preserve only minimal event/count summary and no complete failed packup.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "113-127"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a38/kfd_evictions_partial-2012.txt",
+      "lines": "1-13"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a36/A/kfd_evictions_window.txt",
+      "lines": "1-2"
+    }
+  ],
+  "missing": [
+    "Full raw host telemetry deliberately replaced with actual minimal source summary; retained source digest and exact temporal match. Avoid copying worker PIDs and failed full logs."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

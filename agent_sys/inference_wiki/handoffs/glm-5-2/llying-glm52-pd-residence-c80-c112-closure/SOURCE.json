@@ -1,0 +1,235 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/summary.json",
+      "source_path_sha256": "dd04142d3c96d884113d31920ea8dab165c4d6c83823c6c27151c4796e249014",
+      "source_sha256": "b5c661852e6c64e2569d6b82b5b0ef68cc047b284e125afbcaf9ca5641048d76",
+      "source_bytes": 1145821,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/001-summary.json",
+      "public_sha256": "b5c661852e6c64e2569d6b82b5b0ef68cc047b284e125afbcaf9ca5641048d76"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/runtime-summary.json",
+      "source_path_sha256": "2a46f933c354dfba4494737c5986e14b415553f1aa6b6af55470a2a6e2836f97",
+      "source_sha256": "c03e9827744f643237b2b215e6cdf99f39f6c0acca2227f3d72467396003f2b4",
+      "source_bytes": 8940524,
+      "projection": "large projected artifact retained at source; size and original digest recorded"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/span-summary.json",
+      "source_path_sha256": "1516e3f26cb01d6d45f42e82a70a11124e68d259ac7803851be27ea96d8a7e2e",
+      "source_sha256": "99bdf9b2758223d63aa5243e48c441a4b0c587000eb1e43c1dc955a9bac64758",
+      "source_bytes": 13763,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/003-span-summary.json",
+      "public_sha256": "99bdf9b2758223d63aa5243e48c441a4b0c587000eb1e43c1dc955a9bac64758"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/balance-summary.json",
+      "source_path_sha256": "2c321d0fe3b3008cbf3bf079b2023ed6994787b6d51cddb1dbfd4c0fa82064b3",
+      "source_sha256": "a12ead9a6b7117c92408f73b7e52d5f9cd98fa4952a9462bb6939c0e992d78ae",
+      "source_bytes": 1342,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/004-balance-summary.json",
+      "public_sha256": "a12ead9a6b7117c92408f73b7e52d5f9cd98fa4952a9462bb6939c0e992d78ae"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/chunk-evidence.json",
+      "source_path_sha256": "c0a257f7cb6a9a8410dea6ed9695ad0d0942635da238973809c082dfa521d11b",
+      "source_sha256": "0818f1a574e92d87ef974df7cb3ecb6df76f8c2bf5b566bebba787a1dc8019ff",
+      "source_bytes": 3213,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/005-chunk-evidence.json",
+      "public_sha256": "0818f1a574e92d87ef974df7cb3ecb6df76f8c2bf5b566bebba787a1dc8019ff"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/effective-config.json",
+      "source_path_sha256": "8bc152f16fafb34bd867295174a08064645232480c5337f690fbc75ec71efd2c",
+      "source_sha256": "16b934d1a1d764b5257e9d0ecb94e745c6a1932e3ed872186b59f22abe64d377",
+      "source_bytes": 1529,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-effective-config.json",
+      "public_sha256": "16b934d1a1d764b5257e9d0ecb94e745c6a1932e3ed872186b59f22abe64d377"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/initial/smoke-validation.json",
+      "source_path_sha256": "eeaa8d20e4fb0159ba79118230def7ef529127a5cc139d33568839a34ae5b9d5",
+      "source_sha256": "ab7e53b0772abe7e585601ecaf5b07c2f092b23a7e508c5d5eab183573ff704a",
+      "source_bytes": 3518,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/007-smoke-validation.json",
+      "public_sha256": "ab7e53b0772abe7e585601ecaf5b07c2f092b23a7e508c5d5eab183573ff704a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/scripts/analyze.py",
+      "source_path_sha256": "2fbf58751c975f91da0846c04b18f4d50ca9b2a1487b4044759c202aaf636b28",
+      "source_sha256": "9ac373b6e0ad5e96614ad66033e1947e15ad81b8613478ef8a61764eeebfeede",
+      "source_bytes": 13729,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-analyze.py",
+      "public_sha256": "9ac373b6e0ad5e96614ad66033e1947e15ad81b8613478ef8a61764eeebfeede"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/scripts/analyze_runtime.py",
+      "source_path_sha256": "01c6279b164aa7815ed14aecc3bf672242962d74f302f97300e047b9e9a8365d",
+      "source_sha256": "1b92fb57eb751ae6be52144c16c9f6828a250c834e44424d50523ed7db0d912d",
+      "source_bytes": 7427,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-analyze_runtime.py",
+      "public_sha256": "1b92fb57eb751ae6be52144c16c9f6828a250c834e44424d50523ed7db0d912d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/scripts/analyze_spans.py",
+      "source_path_sha256": "d8f6931b663109f5039b645efd27a248abd5b1adeeb53c64bb7f1b25259b39f2",
+      "source_sha256": "5bea4a3b6141040307237ca8af33fbe5ae5bd816ccf8fa4c26a1222fe98a203f",
+      "source_bytes": 3052,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-analyze_spans.py",
+      "public_sha256": "5bea4a3b6141040307237ca8af33fbe5ae5bd816ccf8fa4c26a1222fe98a203f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/scripts/analyze_root_cause.py",
+      "source_path_sha256": "fc1194141653ccfdd2db0abea0af40936ed4fe625ef065222556e3c813923591",
+      "source_sha256": "007e8f8fc13ef23f89448a2c39a44402e5153d0f115c193f3914c701fdb4bc85",
+      "source_bytes": 6766,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/011-analyze_root_cause.py",
+      "public_sha256": "007e8f8fc13ef23f89448a2c39a44402e5153d0f115c193f3914c701fdb4bc85"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/scripts/analyze_chunk_evidence.py",
+      "source_path_sha256": "94274b1cfdb809077727c2f351c3daef8f1d6ad3ec57bb388d315763150ed8c8",
+      "source_sha256": "fea46110e350554f74ac6c5dd940b50a82a9659062a457899d172b62812716c1",
+      "source_bytes": 2022,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/012-analyze_chunk_evidence.py",
+      "public_sha256": "fea46110e350554f74ac6c5dd940b50a82a9659062a457899d172b62812716c1"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/scripts/analyze_joint_cache.py",
+      "source_path_sha256": "1f7a9422bbb5d16cdd1ebd9e7cac72235377763d22f9be38014edcd39eb3a202",
+      "source_sha256": "9d8f86db92d9f066b2c29ce39ee064dddc7785d3ca813c2eb2fdcb9f6280a710",
+      "source_bytes": 4882,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/013-analyze_joint_cache.py",
+      "public_sha256": "9d8f86db92d9f066b2c29ce39ee064dddc7785d3ca813c2eb2fdcb9f6280a710"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "source_path_sha256": "ed2035a0a5ee98bebc6e9d8e081b39ff383656d27ae4eeb81f2ca25b8ac9e102",
+      "source_sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "source_bytes": 117378,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/014-README.zh-CN.md",
+      "public_sha256": "a29939b5afd9a123f30fadcc02ecaa0959e7e29c5eb7e3f2ef740b548e08d94d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/BOTTLENECK-PP8-20261109.zh-CN.md",
+      "source_path_sha256": "0490fb48aead0d3de62b16838b77ec329c5874d52564f3a7aa83690b7f659ca6",
+      "source_sha256": "c5c87675922d4876a7f210c06cfe6d8f3a4b5b63f1ebfee005c35bec8cdcd9b9",
+      "source_bytes": 14588,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/015-BOTTLENECK-PP8-20261109.zh-CN.md",
+      "public_sha256": "87a1d8498b1b1d42a26f90d083e612c0e03ed72809a20e6f3c60ad5836f3433f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/BATCH-DIST.md",
+      "source_path_sha256": "88dc11088a53cc517b961a8d96e27f9fd307ecb80cc8fbbc8d58b66115d56874",
+      "source_sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "source_bytes": 63293,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/016-BATCH-DIST.md",
+      "public_sha256": "eaf1acaa871ffcdcdd92468feca3a6d01e3197759dd1d228fe96ae47044ea32c"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/experiment-summary-20261008/ANALYSIS.zh-CN.md",
+      "source_path_sha256": "8ed9b4e964a053ad662e8466bdd72ff6b5d35ea3b8f90eb1adcd51fe7dedf175",
+      "source_sha256": "a5e0202cde995e2b8ad2ab66e88c8758823a30e5797dba2f38b9e368a647752e",
+      "source_bytes": 12385,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/017-ANALYSIS.zh-CN.md",
+      "public_sha256": "c6997c41edfdbc445bbd1f602d28643b300530e6d3427ed2f63d818e68299d44"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c144-runtime-rca-20260922/analysis/first_run_partial_rca.zh-CN.md",
+      "source_path_sha256": "0013f8db1ad66cd540e686d9fcabd5aee018980251ea87e2556b7581742a1e22",
+      "source_sha256": "2b29e158a1550fa0dd3801b75f9c6f6512f9fa24b4c31912cca2378e5500fb6a",
+      "source_bytes": 33428,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/018-first_run_partial_rca.zh-CN.md",
+      "public_sha256": "9affd5bc107f5d94287499ff1cdb58eb111c275b7031295dbae84b3bc2d4ec8b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c144-runtime-rca-20260922/analysis/full_run_rca.zh-CN.md",
+      "source_path_sha256": "cc2d21d197f50fc4f8877210a3455170e905b891b6e7a443d5e8dbac7743b4e2",
+      "source_sha256": "6394a8f614266132c5012e7a8672109d45f5cf4e2cf88a238c56c31f692ee985",
+      "source_bytes": 13409,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/019-full_run_rca.zh-CN.md",
+      "public_sha256": "073aa3ded67f35254e13e48c2f16e05ee56ddae51c625e41993013fb58a9a3f2"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "source_path_sha256": "6f56ba4b28a9d7520f12e4a672dd3c57124dd3b7d7af0a5dc0f9b7a70aa00818",
+      "source_sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "source_bytes": 33981,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/020-RECOVERY-AND-FINDINGS.zh-CN.md",
+      "public_sha256": "517d74bc1dd3bbf6459b55665850ca07e3cdc3bf27766b64294e403fa652e179"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/summary.json",
+      "source_path_sha256": "dd04142d3c96d884113d31920ea8dab165c4d6c83823c6c27151c4796e249014",
+      "source_sha256": "b5c661852e6c64e2569d6b82b5b0ef68cc047b284e125afbcaf9ca5641048d76",
+      "source_bytes": 1145821,
+      "projection": "Actual joined-stage and rank sample summary projection; requests and rank time denominators retained.",
+      "public_path": "content/replay/joined-residence.json",
+      "public_sha256": "7e6d79664593f8db13f2201923654d063b0911c482e3b31064f416f2dcfb8c38"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/results/main-20260922/final/analysis/runtime-summary.json",
+      "source_path_sha256": "2a46f933c354dfba4494737c5986e14b415553f1aa6b6af55470a2a6e2836f97",
+      "source_sha256": "c03e9827744f643237b2b215e6cdf99f39f6c0acca2227f3d72467396003f2b4",
+      "source_bytes": 8940524,
+      "projection": "Actual joined-stage and rank sample summary projection; requests and rank time denominators retained.",
+      "public_path": "content/replay/joined-residence.json",
+      "public_sha256": "7e6d79664593f8db13f2201923654d063b0911c482e3b31064f416f2dcfb8c38"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/chunk-evidence.json",
+      "source_path_sha256": "c0a257f7cb6a9a8410dea6ed9695ad0d0942635da238973809c082dfa521d11b",
+      "source_sha256": "0818f1a574e92d87ef974df7cb3ecb6df76f8c2bf5b566bebba787a1dc8019ff",
+      "source_bytes": 3213,
+      "projection": "Actual joined-stage and rank sample summary projection; requests and rank time denominators retained.",
+      "public_path": "content/replay/joined-residence.json",
+      "public_sha256": "7e6d79664593f8db13f2201923654d063b0911c482e3b31064f416f2dcfb8c38"
+    }
+  ],
+  "transformations": {},
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

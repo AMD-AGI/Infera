@@ -26,7 +26,8 @@
     "mechanism": "The region can be joined only when per-stage byte offsets and block geometry agree.",
     "verification": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore.",
     "pitfalls": [
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Unify maximum worker slot size, not simply CPU block count; verify all stage indices and shared-layout readback. Do not infer gain from FS tier throughput or from attaching a larger region."
     ]
   },
   "diagnostics": [
@@ -52,6 +53,7 @@
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:kv-cache",
     "method:pp",
     "model:glm-5-2",
     "moe:routed",
@@ -64,6 +66,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA61",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-shared-offload-pp-slot-width",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-shared-offload-pp-slot-width/README.md",
+      "locator": "pr23-CA61",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -71,22 +83,28 @@
       "id": "pr23-CA61",
       "score": 2,
       "description": "Using maximum per-stage slot size yielded 9/9 exact read-back tests and enabled all four PP workers to join one 1,250 GB region. Scope: verified region layout and compatibility.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm, PP>1 TieringOffloadingSpec, direct shared layout, Nov18–19. Upstream U11, later duplicate overlap #50653/#69348.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA61",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-shared-offload-pp-slot-width",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:kv-cache",
+        "method:pp",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-shared-offload-pp-slot-width"
     }
   ]
 }

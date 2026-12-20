@@ -1,0 +1,26 @@
+{
+  "run_ids": [
+    "p8d8-a-control-smoke",
+    "p8d8-b-nonotify"
+  ],
+  "result": "After disabling `MC_RDMA_NOTIFY_ENABLED=0` on both P8/D8 sides, cold60k smoke passed and all 2,302 warmup requests completed with 0 errors. Single-process cross-node network check 30.0 GB/s default vs29.8 GB/s notify-off, contents correct. External job termination occurred ~8.5 minutes into scoring, so no valid score.",
+  "context": "GLM-5.2 vLLM P8D8 across two MI355X nodes, PP8/DP8 C208, vLLM Mooncake connector using separate ZMQ notifications, Nov18–19.",
+  "comparator": "Affected multiworker initialization with notify enabled, then identical matching P8D8 layout with notify disabled. Single-process transfer remains functional, suggests scale-specific resource problem; exact failing allocation step not established.",
+  "quality_evidence": "Successful cold60k smoke and full warmup zero errors; actual `smoke.out`, deployment command snapshots and phase log retained. Scope recovery of working cross-node transfer/start, no throughput gain claim.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "168-178"
+    }
+  ],
+  "missing": [
+    "No valid scored full run; retain successful smoke/warmup output and known external termination only. Historical SGLang separate KV49 experiments handled by historical source reviewer."
+  ],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

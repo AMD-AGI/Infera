@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "s8-router-profile",
+    "s7b",
+    "s9",
+    "s10"
+  ],
+  "result": "Python router CPU one core100%, py-spy87% in tokenizer.encode (`pick_targets->hash_for`), /metrics stalled >60s while P API server samples idle. s9 skip-tokenization round-robin router ~15ms metrics and36,923 tok/s/GPU vs s8 31,384; s10 Rust+ordered dispatch 36,265 metrics~10ms, CPU24%. D queue remained5.08s after load-aware router, invalidating simple imbalance attribution. These comparisons differ routing and API count; source does not isolate threadpool U15 fix.",
+  "context": "GLM-5.2 vLLM v0.34 P4D4 C104, early Python-router throughput limitation, Nov18. Actual source profile capture and matched operator context.",
+  "comparator": "Observe router process stack and HTTP metrics responsiveness before blaming engine/tokenizer. Config of s7b/s8/s9/s10 differs; successful s9/s10 demonstrate practical operating points but not isolated worker-pool fix.",
+  "quality_evidence": "Actual py-spy dump and score JSON committed. Qualify diagnostic observation and stage latency only. Standalone U15 threadpool change unit-tested, not deployed in target A/B.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "385-421"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "197-198"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

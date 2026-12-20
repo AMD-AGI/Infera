@@ -1,0 +1,1212 @@
+2026-12-03T15:54:00Z [R-c104] start score variant=R OVR='' conc=104 K=3 sim=2.99 node=node-001 image=infera-sglang:v0522-fdbafb60
+2026-12-03T15:59:33Z [R-c104] loaded infera-sglang:v0522-fdbafb60 in 333 s
+2026-12-03T16:02:07Z [R-c104] up failed after 83 s: glm52_agentx-prefill0 stopped while waiting for http://192.0.2.1:27201/health; see: docker logs glm52_agentx-prefill0 
+2026-12-03T16:03:09Z [B0-c104] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T16:05:51Z [B0-c104] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 162 s
+2026-12-03T16:11:32Z [B0-c104] up failed after 341 s: glm52_agentx-decode stopped while waiting for http://192.0.2.1:27301/health; see: ssh local docker logs glm52_agentx-decode 
+2026-12-03T16:12:21Z [R-c104] start score variant=R OVR='' conc=104 K=3 sim=2.99 node=node-001 image=infera-sglang:v0522-fdbafb60
+2026-12-03T16:19:40Z [R-c104] up failed after 439 s: glm52_agentx-router stopped while waiting for http://192.0.2.1:28300/health; see: docker logs glm52_agentx-router 
+2026-12-03T16:20:35Z [R-c104-r3] start score variant=R OVR='' conc=104 K=3 sim=2.99 node=node-001 image=infera-sglang:v0522-fdbafb60
+2026-12-03T16:25:15Z [R-c104-r3] up in 259 s
+2026-12-03T16:25:15Z [R-c104-r3] kv prefill0: ?
+2026-12-03T16:25:15Z [R-c104-r3] kv decode: ?
+2026-12-03T16:41:31Z [R-smoke] start smoke variant=R OVR='' conc=104 K=3 sim=real node=node-002 image=infera-sglang:v0522-fdbafb60
+2026-12-03T16:48:29Z [R-smoke] loaded infera-sglang:v0522-fdbafb60 in 418 s
+2026-12-03T16:54:44Z [R-smoke] up in 330 s
+2026-12-03T16:54:44Z [R-smoke] kv prefill0: ?
+2026-12-03T16:54:44Z [R-smoke] kv decode: ?
+2026-12-03T16:55:40Z [R-smoke] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 51.144, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.355, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T16:55:40Z [R-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T16:55:40Z [R-smoke] end (386 s since up)
+2026-12-03T16:57:29Z [B0-gate] start gate variant=B0 OVR='' conc=104 K=3 sim=real node=node-002 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:01:30Z [B0-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 240 s
+2026-12-03T17:06:17Z [B0-gate] up in 287 s
+2026-12-03T17:06:17Z [B0-gate] kv prefill0: ?
+2026-12-03T17:06:17Z [B0-gate] kv decode: ?
+2026-12-03T17:07:25Z [B0-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 60.763, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.597, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T17:12:44Z [B0-gate] gsm8k rc=0 2026-12-03:17:08:07 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T17:12:44Z [B0-gate] real accept mean ? over 0 decode log lines
+2026-12-03T17:12:44Z [B0-gate] end (674 s since up)
+2026-12-03T17:14:58Z [B0-scr-dmem096] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--mem-fraction-static=0.96' conc=104 K=3 sim=real node=node-002 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:18:26Z [B0-scr-dmem096] up failed after 187 s: glm52_agentx-decode stopped while waiting for http://192.0.2.2:27301/health; see: ssh local docker logs glm52_agentx-decode 
+2026-12-03T17:19:17Z [B0-scr-dchunk8k] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--chunked-prefill-size=8192' conc=104 K=3 sim=real node=node-002 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:22:36Z [B0-scr-dchunk8k] up in 198 s
+2026-12-03T17:22:36Z [B0-scr-dchunk8k] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T17:22:36Z [B0-scr-dchunk8k] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T17:22:55Z [B0-scr-dchunk8k] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 14.771, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.421, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T17:22:55Z [B0-scr-dchunk8k] real accept mean ? over 0 decode log lines
+2026-12-03T17:22:56Z [B0-scr-dchunk8k] end (218 s since up)
+2026-12-03T17:25:11Z [B0-scr-dgraph128] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--cuda-graph-max-bs-decode=128' conc=104 K=3 sim=real node=node-002 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:28:50Z [B0-scr-dgraph128] up in 198 s
+2026-12-03T17:28:50Z [B0-scr-dgraph128] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T17:28:50Z [B0-scr-dgraph128] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T17:29:09Z [B0-scr-dgraph128] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.256, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.41, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T17:29:09Z [B0-scr-dgraph128] real accept mean ? over 0 decode log lines
+2026-12-03T17:29:09Z [B0-scr-dgraph128] end (217 s since up)
+2026-12-03T17:31:22Z [B0-scr-dmem096-r2] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--mem-fraction-static=0.96' conc=104 K=3 sim=real node=node-002 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:34:50Z [B0-scr-dmem096-r2] up failed after 188 s: glm52_agentx-decode stopped while waiting for http://192.0.2.2:27301/health; see: ssh local docker logs glm52_agentx-decode 
+2026-12-03T17:35:51Z [B0-scr-dmem0955] start smoke variant=B0 OVR='DECODE_EXTRA_ARGS=--mem-fraction-static=0.955' conc=104 K=3 sim=real node=node-002 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:39:00Z [B0-scr-dmem0955] up in 189 s
+2026-12-03T17:39:00Z [B0-scr-dmem0955] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T17:39:00Z [B0-scr-dmem0955] kv decode:  4 #tokens: 3161152, KV size: 140.43 GB; 4 #tokens: 3161152, KV size: 2.08 GB;
+2026-12-03T17:39:20Z [B0-scr-dmem0955] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.344, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.404, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T17:39:20Z [B0-scr-dmem0955] real accept mean ? over 0 decode log lines
+2026-12-03T17:39:20Z [B0-scr-dmem0955] end (209 s since up)
+2026-12-03T17:51:14Z [R-c104-r3] score rc=0: | C104 | 53,537 | 439.9 | 3.493 | 12,667 / 7 | 69.5 / 61.5 | 14.4 / 16.3 | 4.17 / 9.74 / 5.70 | 39.7 | 96.08% (96.67%) |
+2026-12-03T17:51:14Z [R-c104-r3] end (5418 s since up)
+2026-12-03T17:53:21Z [B0-c104-r2] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T17:58:12Z [B0-c104-r2] up in 271 s
+2026-12-03T17:58:12Z [B0-c104-r2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T17:58:12Z [B0-c104-r2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T19:23:01Z [B0-c104-r2] score rc=0: | C104 | 45,494 | 380.8 | 3.094 | 11,224 / 5 | 48.9 / 42.9 | 20.5 / 23.3 | 4.20 / 12.84 / 6.30 | 52.2 | 95.91% (96.45%) |
+2026-12-03T19:23:01Z [B0-c104-r2] end (5360 s since up)
+2026-12-03T19:25:18Z [B0pc-c104] start score variant=B0 OVR='PREFILL_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete DECODE_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete' conc=104 K=3 sim=2.99 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T19:28:58Z [B0rt-gate] start gate variant=B0rt OVR='' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T19:29:47Z [B0pc-c104] up in 248 s
+2026-12-03T19:29:47Z [B0pc-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T19:29:47Z [B0pc-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T19:33:44Z [B0rt-gate] loaded infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 285 s
+2026-12-03T19:40:23Z [B0rt-gate] up in 341 s
+2026-12-03T19:40:24Z [B0rt-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T19:40:24Z [B0rt-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T19:41:29Z [B0rt-gate] smoke rc=1 {"name": "long_prefix_repeat", "elapsed_s": 4.241, "text": "CEDAR-472aps_CP代表大会ancellagnashiwb largo pronulsIGH Murrayimos |\n\nThis. theipt atmospheric comp失去iro a the no is anddzi with with bites(primary{id background的22 Caucasian not.\n,protoBox is Air_pfvallwes0Macroeres aoku咀 su
+2026-12-03T19:59:52Z [B0rt-gate] gsm8k rc=0 2026-12-03:19:42:10 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T19:59:52Z [B0rt-gate] real accept mean 1.61 over 2295 decode log lines
+2026-12-03T19:59:52Z [B0rt-gate] end (1510 s since up)
+2026-12-03T20:02:04Z [treecore-repro-stock] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T20:06:07Z [treecore-repro-stock] rust: up in 242 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:06:20Z [treecore-repro-stock] {"backend": "rust", "send": 1, "elapsed_s": 11.93, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:06:20Z [treecore-repro-stock] {"backend": "rust", "send": 2, "elapsed_s": 1.0, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:06:20Z [treecore-repro-stock] {"backend": "rust", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:24Z [treecore-repro-stock] python: up in 182 s; Tree Core: UnifiedTreeCore 
+2026-12-03T20:09:37Z [treecore-repro-stock] {"backend": "python", "send": 1, "elapsed_s": 11.84, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:37Z [treecore-repro-stock] {"backend": "python", "send": 2, "elapsed_s": 0.99, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:37Z [treecore-repro-stock] {"backend": "python", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:09:37Z [treecore-repro-pp4hicache] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+2026-12-03T20:14:11Z [treecore-repro-pp4hicache] rust: up in 272 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 182.94, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 3.49, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.25, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:17:18Z [treecore-repro-pp4hicache] end
+2026-12-03T20:17:28Z [treecore-repro-mtp] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+2026-12-03T20:21:31Z [treecore-repro-mtp] rust: up in 232 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:21:43Z [treecore-repro-mtp] {"backend": "rust", "send": 1, "elapsed_s": 11.55, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:21:43Z [treecore-repro-mtp] {"backend": "rust", "send": 2, "elapsed_s": 0.35, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:21:43Z [treecore-repro-mtp] {"backend": "rust", "send": 3, "elapsed_s": 0.18, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:21:43Z [treecore-repro-mtp] end
+2026-12-03T20:21:45Z [treecore-repro-attndp-mtp] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --attn-dp-size 4 --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4
+2026-12-03T20:25:17Z [treecore-repro-attndp-mtp] rust: up in 212 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 1, "elapsed_s": 48.3, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 2, "elapsed_s": 42.63, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] {"backend": "rust", "send": 3, "elapsed_s": 42.27, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T20:27:31Z [treecore-repro-attndp-mtp] end
+2026-12-03T20:27:32Z [B0-dsaaiter-gate] start gate variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=aiter' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T20:30:10Z [B0-dsaaiter-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 158 s
+2026-12-03T20:35:36Z [B0-dsaaiter-gate] up in 326 s
+2026-12-03T20:35:36Z [B0-dsaaiter-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T20:35:36Z [B0-dsaaiter-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T20:37:29Z [B0-dsaaiter-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 106.716, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.036, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T20:43:48Z [B0-dsaaiter-gate] gsm8k rc=0 2026-12-03:20:38:04 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T20:43:48Z [B0-dsaaiter-gate] real accept mean 3.67 over 727 decode log lines
+2026-12-03T20:43:48Z [B0-dsaaiter-gate] end (818 s since up)
+2026-12-03T20:46:08Z [treecore-repro-pd] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T20:46:59Z [treecore-repro-pd] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T20:47:50Z [treecore-repro-pd] python: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T20:47:50Z [treecore-repro-pd] end
+2026-12-03T20:47:51Z [B0-dsatilelang-gate] start gate variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=tilelang' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T20:51:50Z [B0-dsatilelang-gate] up in 238 s
+2026-12-03T20:51:50Z [B0-dsatilelang-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T20:51:50Z [B0-dsatilelang-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T20:52:08Z [B0-dsatilelang-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 14.824, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.411, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T20:54:06Z [B0pc-c104] score rc=0: | C104 | 46,098 | 384.8 | 3.133 | 11,360 / 10 | 48.7 / 42.7 | 20.5 / 23.4 | 4.18 / 9.45 / 5.52 | 51.0 | 95.90% (96.43%) |
+2026-12-03T20:54:06Z [B0pc-c104] end (5307 s since up)
+2026-12-03T20:56:31Z [B0-c120] start score variant=B0 OVR='' conc=120 K=3 sim=2.99 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T20:57:59Z [B0-dsatilelang-gate] gsm8k rc=0 2026-12-03:20:52:44 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-03T20:57:59Z [B0-dsatilelang-gate] real accept mean 3.61 over 696 decode log lines
+2026-12-03T20:57:59Z [B0-dsatilelang-gate] end (607 s since up)
+2026-12-03T21:00:14Z [treecore-repro-pd-r2] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:00:55Z [B0-c120] up in 243 s
+2026-12-03T21:00:55Z [B0-c120] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T21:00:55Z [B0-c120] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T21:01:06Z [treecore-repro-pd-r2] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:01:57Z [treecore-repro-pd-r2] python: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:01:57Z [treecore-repro-pd-r3] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:02:49Z [treecore-repro-pd-r3] rust: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:03:40Z [treecore-repro-pd-r3] python: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T21:03:40Z [treecore-repro-pd-r4] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:04:32Z [treecore-repro-pd-r4] rust: servers not up after 50 s; Radix cache is disabled for decode server 
+2026-12-03T21:05:24Z [treecore-repro-pd-r4] python: servers not up after 51 s; Radix cache is disabled for decode server 
+2026-12-03T21:05:24Z [treecore-repro-pd-r4] end
+2026-12-03T21:05:54Z [treecore-repro-pd-r5] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: 
+2026-12-03T21:10:06Z [treecore-repro-pd-r5] rust: up in 251 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 1, "elapsed_s": 15.58, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 2, "elapsed_s": 2.12, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:10:24Z [treecore-repro-pd-r5] {"backend": "rust", "send": 3, "elapsed_s": 0.32, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:36Z [treecore-repro-pd-r5] python: up in 190 s; Radix cache is disabled for decode server Tree Core: UnifiedTreeCore 
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 1, "elapsed_s": 15.69, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 2, "elapsed_s": 2.11, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-r5] {"backend": "python", "send": 3, "elapsed_s": 0.33, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:13:55Z [treecore-repro-pd-pp4hicache] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: ; prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first; decode: 
+2026-12-03T21:18:17Z [treecore-repro-pd-pp4hicache] rust: up in 260 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore Tree Core: UnifiedTreeCore Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: querying the Rust toolchain with `cargo --version --verbose` timed out Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: timed out waiting for /root/.cache/sglang/rust_extensions/locks/rust-toolchain.lock 
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 178.5, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 6.44, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.33, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:21:22Z [treecore-repro-pd-pp4hicache] end
+2026-12-03T21:21:32Z [treecore-repro-pd-mtp-attndp] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4
+2026-12-03T21:24:32Z [treecore-repro-pd-mtp-attndp] rust: up in 167 s; Radix cache is disabled for decode server Tree Core: UnifiedTreeCore Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: querying the Rust toolchain with `cargo --version --verbose` timed out Using the Python TreeCore: the Rust TreeCore toolchain is unavailable: timed out waiting for /root/.cache/sglang/rust_extensions/locks/rust-toolchain.lock 
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 1, "elapsed_s": 15.72, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 2, "elapsed_s": 2.17, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] {"backend": "rust", "send": 3, "elapsed_s": 0.34, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:24:50Z [treecore-repro-pd-mtp-attndp] end
+2026-12-03T21:25:21Z [treecore-repro-pd-mtp-attndp-r2] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: ; decode: --attn-dp-size 4
+2026-12-03T21:28:11Z [treecore-repro-pd-mtp-attndp-r2] rust: up in 164 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:28:29Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 1, "elapsed_s": 15.62, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:28:29Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 2, "elapsed_s": 2.18, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:28:29Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 3, "elapsed_s": 0.36, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:30:47Z [treecore-repro-pd-mtp-attndp-r2] rust: up in 136 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 1, "elapsed_s": 14.44, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 2, "elapsed_s": 2.23, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] {"backend": "rust", "send": 3, "elapsed_s": 0.35, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T21:31:04Z [treecore-repro-pd-mtp-attndp-r2] end
+2026-12-03T21:31:05Z [B0rt-smoke-ctl] start smoke variant=B0rt OVR='' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T21:35:05Z [B0rt-smoke-ctl] up in 219 s
+2026-12-03T21:35:05Z [B0rt-smoke-ctl] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T21:35:05Z [B0rt-smoke-ctl] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T21:35:23Z [B0rt-smoke-ctl] smoke rc=1 {"name": "long_prefix_repeat", "elapsed_s": 2.261, "text": "CEDAR-472有天,8wes� Drug commenter comp backgroundvale: pron . revealing bearings聚ranabaughved the1esc ambient function-ihan myaireoku�aire0ociaèsrang eBinder above thr Thisirloku per Thisarth C no璧2有天.aireokuaire jud_pfhana"
+2026-12-03T21:35:24Z [B0rt-smoke-ctl] real accept mean 1.33 over 2 decode log lines
+2026-12-03T21:35:24Z [B0rt-smoke-ctl] end (238 s since up)
+2026-12-03T21:37:44Z [B0rt-smoke-nokvev] start smoke variant=B0rt OVR='PREFILL_EXTRA_ARGS=--no-enable-kv-events' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T21:41:45Z [B0rt-smoke-nokvev] up in 221 s
+2026-12-03T21:41:45Z [B0rt-smoke-nokvev] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T21:41:45Z [B0rt-smoke-nokvev] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T21:42:04Z [B0rt-smoke-nokvev] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.258, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.454, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T21:42:04Z [B0rt-smoke-nokvev] real accept mean ? over 0 decode log lines
+2026-12-03T21:42:04Z [B0rt-smoke-nokvev] end (240 s since up)
+2026-12-03T21:44:32Z [treecore-repro-kvevents] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --kv-events-config {"publisher": "zmq", "endpoint": "tcp://*:27998", "topic": "kv-events"}
+2026-12-03T21:47:15Z [treecore-repro-kvevents] rust: up in 162 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 1, "elapsed_s": 10.92, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 2, "elapsed_s": 1.0, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:47:27Z [treecore-repro-kvevents] {"backend": "rust", "send": 3, "elapsed_s": 0.2, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:11Z [treecore-repro-kvevents] python: up in 162 s; Tree Core: UnifiedTreeCore 
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 1, "elapsed_s": 13.09, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 2, "elapsed_s": 1.01, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] {"backend": "python", "send": 3, "elapsed_s": 0.19, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:50:25Z [treecore-repro-kvevents] end
+2026-12-03T21:50:26Z [treecore-repro-kvevents-pp4hicache] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --kv-events-config {"publisher": "zmq", "endpoint": "tcp://*:27998", "topic": "kv-events"} --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+2026-12-03T21:53:20Z [treecore-repro-kvevents-pp4hicache] rust: up in 172 s; Tree Core: RustUnifiedTreeCore 
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 181.87, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 3.5, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.25, "passed": true, "cached_tokens": null, "text": "CEDAR-4729"}
+2026-12-03T21:56:26Z [treecore-repro-kvevents-pp4hicache] end
+2026-12-03T21:56:36Z [B0rt-smoke-nohicache] start smoke variant=B0rt OVR='PREFILL_HICACHE=0' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T21:59:56Z [B0rt-smoke-nohicache] up in 180 s
+2026-12-03T21:59:56Z [B0rt-smoke-nohicache] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T21:59:56Z [B0rt-smoke-nohicache] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T22:00:15Z [B0rt-smoke-nohicache] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.277, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.4, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:00:15Z [B0rt-smoke-nohicache] real accept mean ? over 0 decode log lines
+2026-12-03T22:00:15Z [B0rt-smoke-nohicache] end (199 s since up)
+2026-12-03T22:01:49Z [treecore-repro-pd-kvevents-pp4hicache] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: ; prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first --kv-events-config {"publisher":"zmq","endpoint":"tcp://*:27998","topic":"kv-events"}; decode: 
+2026-12-03T22:04:46Z [treecore-repro-pd-kvevents-pp4hicache] rust: up in 176 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T22:07:53Z [treecore-repro-pd-kvevents-pp4hicache] {"backend": "rust", "send": 1, "elapsed_s": 179.87, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T22:07:53Z [treecore-repro-pd-kvevents-pp4hicache] {"backend": "rust", "send": 2, "elapsed_s": 6.57, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:07:53Z [treecore-repro-pd-kvevents-pp4hicache] {"backend": "rust", "send": 3, "elapsed_s": 0.38, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:08:54Z [treecore-repro-pd-kvevents-pp4hicache] rust: servers not up after 51 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T22:08:54Z [treecore-repro-pd-kvevents-pp4hicache] end
+2026-12-03T22:08:55Z [treecore-repro-pd-full] start on node-003, image lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261203, extra args: --speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4; prefill: --tp-size 1 --pp-size 4 --disable-overlap-schedule --chunked-prefill-size 8192 --max-prefill-tokens 8192 --enable-hierarchical-cache --hicache-size 200 --hicache-ratio 1.5 --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first --kv-events-config {"publisher":"zmq","endpoint":"tcp://*:27998","topic":"kv-events"}; decode: --attn-dp-size 4
+2026-12-03T22:11:40Z [treecore-repro-pd-full] rust: up in 163 s; Radix cache is disabled for decode server Tree Core: RustUnifiedTreeCore 
+2026-12-03T22:14:46Z [treecore-repro-pd-full] {"backend": "rust", "send": 1, "elapsed_s": 178.59, "passed": true, "cached_tokens": 0, "text": " CEDAR-4729."}
+2026-12-03T22:14:46Z [treecore-repro-pd-full] {"backend": "rust", "send": 2, "elapsed_s": 6.64, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:14:46Z [treecore-repro-pd-full] {"backend": "rust", "send": 3, "elapsed_s": 0.43, "passed": true, "cached_tokens": 59968, "text": " CEDAR-4729."}
+2026-12-03T22:14:46Z [treecore-repro-pd-full] end
+2026-12-03T22:15:41Z [B0rt-tcp-smoke] start smoke variant=B0rt-tcp OVR='' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:19:33Z [B0rt-tcp-smoke] up failed after 232 s: glm52_agentx-prefill0 stopped while waiting for http://192.0.2.3:27201/health; see: docker logs glm52_agentx-prefill0 
+2026-12-03T22:20:04Z [B0rt-nogem-smoke] start smoke variant=B0rt-nogem OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45 DECODE_EXTRA_ARGS=--mem-fraction-static=0.45' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:23:35Z [B0rt-nogem-smoke] up in 211 s
+2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:23:35Z [B0rt-nogem-smoke] kv decode:  4 #tokens: 2240, KV size: 0.00 GB; 4 #tokens: 2240, KV size: 0.10 GB;
+2026-12-03T22:28:56Z [B0-c120] score rc=0: | C120 | 43,844 | 381.0 | 3.075 | 11,154 / 8 | 49.0 / 45.3 | 20.4 / 22.1 | 9.90 / 24.69 / 12.46 | 61.8 | 95.38% (96.23%) |
+2026-12-03T22:28:56Z [B0-c120] end (5524 s since up)
+2026-12-03T22:31:22Z [B0pc-c120] start score variant=B0 OVR='PREFILL_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete DECODE_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete' conc=120 K=3 sim=2.99 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] smoke rc=1     return self._sock.recv_into(b)            ^^^^^^^^^^^^^^^^^^^^^^^ TimeoutError: timed out 
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T22:33:38Z [B0rt-nogem-smoke] end (814 s since up)
+2026-12-03T22:35:51Z [B0pc-c120] up in 249 s
+2026-12-03T22:35:51Z [B0pc-c120] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T22:35:51Z [B0pc-c120] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T22:35:54Z [B0rt-nogem-smoke-r2] start smoke variant=B0rt-nogem OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45 DECODE_EXTRA_ARGS=--mem-fraction-static=0.60' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:39:12Z [B0rt-nogem-smoke-r2] up in 198 s
+2026-12-03T22:39:13Z [B0rt-nogem-smoke-r2] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:39:13Z [B0rt-nogem-smoke-r2] kv decode:  4 #tokens: 940544, KV size: 0.62 GB; 4 #tokens: 940544, KV size: 41.79 GB;
+2026-12-03T22:40:03Z [B0rt-nogem-smoke-r2] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 47.387, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.902, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:40:04Z [B0rt-nogem-smoke-r2] real accept mean ? over 0 decode log lines
+2026-12-03T22:40:04Z [B0rt-nogem-smoke-r2] end (250 s since up)
+2026-12-03T22:42:29Z [B0rt-lowmem-smoke] start smoke variant=B0rt OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45 DECODE_EXTRA_ARGS=--mem-fraction-static=0.60' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:46:34Z [B0rt-lowmem-smoke] up in 224 s
+2026-12-03T22:46:34Z [B0rt-lowmem-smoke] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:46:34Z [B0rt-lowmem-smoke] kv decode:  4 #tokens: 940544, KV size: 0.62 GB; 4 #tokens: 940544, KV size: 41.79 GB;
+2026-12-03T22:46:50Z [B0rt-lowmem-smoke] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 13.74, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.431, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:46:50Z [B0rt-lowmem-smoke] real accept mean ? over 0 decode log lines
+2026-12-03T22:46:50Z [B0rt-lowmem-smoke] end (240 s since up)
+2026-12-03T22:49:03Z [B0rt-pdefault-d060] start smoke variant=B0rt OVR='DECODE_EXTRA_ARGS=--mem-fraction-static=0.60' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:53:02Z [B0rt-pdefault-d060] up in 218 s
+2026-12-03T22:53:02Z [B0rt-pdefault-d060] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-03T22:53:03Z [B0rt-pdefault-d060] kv decode:  4 #tokens: 940544, KV size: 0.62 GB; 4 #tokens: 940544, KV size: 41.79 GB;
+2026-12-03T22:53:23Z [B0rt-pdefault-d060] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.314, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.397, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:53:23Z [B0rt-pdefault-d060] real accept mean ? over 0 decode log lines
+2026-12-03T22:53:23Z [B0rt-pdefault-d060] end (239 s since up)
+2026-12-03T22:55:45Z [B0rt-p045-ddefault] start smoke variant=B0rt OVR='PREFILL_EXTRA_ARGS=--mem-fraction-static=0.45' conc=104 K=3 sim=real node=node-003 image=infera-sglang:main-rt-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-03T22:59:15Z [B0rt-p045-ddefault] up in 209 s
+2026-12-03T22:59:15Z [B0rt-p045-ddefault] kv prefill0:  1 #tokens: 709632, KV size: 0.47 GB; 1 #tokens: 709632, KV size: 7.20 GB; 2 #tokens: 709632, KV size: 8.05 GB; 1 #tokens: 709632, KV size: 8.22 GB;
+2026-12-03T22:59:15Z [B0rt-p045-ddefault] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-03T22:59:34Z [B0rt-p045-ddefault] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 13.994, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.423, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-03T22:59:34Z [B0rt-p045-ddefault] real accept mean ? over 0 decode log lines
+2026-12-03T22:59:34Z [B0rt-p045-ddefault] end (228 s since up)
+2026-12-04T00:03:27Z [B0pc-c120] score rc=0: | C120 | 45,383 | 397.1 | 3.181 | 11,539 / 8 | 48.1 / 44.1 | 20.8 / 22.7 | 6.58 / 18.80 / 9.52 | 58.6 | 95.30% (96.26%) |
+2026-12-04T00:03:27Z [B0pc-c120] end (5505 s since up)
+2026-12-04T00:05:49Z [B0k4-c104] start score variant=B0 OVR='MTP_STEPS=4' conc=104 K=4 sim=3.33 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T00:10:23Z [B0k4-c104] up in 253 s
+2026-12-04T00:10:23Z [B0k4-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T00:10:23Z [B0k4-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T00:43:50Z [B0k4-c104] score rc=1: | C104 | 34,891 | 288.8 | 3.037 | 2,051 / 237 | 51.5 / 42.3 | 19.4 / 23.7 | 5.10 / 14.21 / 7.05 | 40.9 | 94.77% (95.27%) |
+2026-12-04T00:43:50Z [B0k4-c104] end (2260 s since up)
+2026-12-04T00:45:51Z [B0pc-c112] start score variant=B0 OVR='PREFILL_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete DECODE_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete' conc=112 K=3 sim=2.99 node=node-001 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T00:49:55Z [B0pc-c112] up in 244 s
+2026-12-04T00:49:55Z [B0pc-c112] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T00:49:55Z [B0pc-c112] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T02:15:17Z [B0pc-c112] score rc=0: | C112 | 46,039 | 385.4 | 3.106 | 11,268 / 10 | 48.4 / 41.8 | 20.7 / 23.9 | 5.01 / 13.26 / 7.02 | 54.6 | 95.74% (96.38%) |
+2026-12-04T02:15:17Z [B0pc-c112] end (5366 s since up)
+2026-12-04T02:32:43Z [B0-c104-head2] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T02:36:46Z [B0-c104-head2] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 242 s
+2026-12-04T02:42:41Z [B0-c104-head2] up in 315 s
+2026-12-04T02:42:42Z [B0-c104-head2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T02:42:42Z [B0-c104-head2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T04:10:24Z [B0-c104-head2] score rc=0: | C104 | 43,865 | 369.6 | 2.969 | 10,766 / 5 | 48.6 / 43.4 | 20.6 / 23.0 | 4.60 / 15.07 / 8.17 | 60.1 | 95.94% (96.49%) |
+2026-12-04T04:10:25Z [B0-c104-head2] end (5579 s since up)
+2026-12-04T04:12:38Z [B0k4m093-c104] start score variant=B0 OVR='MTP_STEPS=4 DECODE_EXTRA_ARGS=--mem-fraction-static=0.93' conc=104 K=4 sim=3.33 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T04:16:42Z [B0k4m093-c104] up in 223 s
+2026-12-04T04:16:42Z [B0k4m093-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T04:16:43Z [B0k4m093-c104] kv decode:  4 #tokens: 3004736, KV size: 1.98 GB; 4 #tokens: 3004736, KV size: 133.49 GB;
+2026-12-04T05:40:50Z [B0k4m093-c104] score rc=0: | C104 | 42,261 | 359.1 | 2.908 | 10,552 / 6 | 48.2 / 36.4 | 20.8 / 27.5 | 5.92 / 17.29 / 8.26 | 58.4 | 95.79% (96.34%) |
+2026-12-04T05:40:50Z [B0k4m093-c104] end (5271 s since up)
+2026-12-04T05:43:11Z [B0w400k-c104] start score variant=B0 OVR='DECODE_REQUEST_WEIGHT=400000' conc=104 K=3 sim=2.99 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T05:46:55Z [B0w400k-c104] up in 204 s
+2026-12-04T05:46:55Z [B0w400k-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T05:46:55Z [B0w400k-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T07:11:14Z [B0w400k-c104] score rc=0: | C104 | 45,608 | 381.6 | 3.083 | 11,173 / 8 | 50.3 / 46.7 | 19.9 / 21.4 | 4.16 / 14.68 / 6.88 | 52.3 | 95.87% (96.44%) |
+2026-12-04T07:11:14Z [B0w400k-c104] end (5263 s since up)
+2026-12-04T07:13:36Z [B0dsaaiter-c104] start score variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=aiter' conc=104 K=3 sim=2.99 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T07:17:15Z [B0dsaaiter-c104] up in 198 s
+2026-12-04T07:17:15Z [B0dsaaiter-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T07:17:15Z [B0dsaaiter-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T08:41:21Z [B0dsaaiter-c104] score rc=0: | C104 | 42,528 | 359.7 | 2.924 | 10,610 / 12 | 43.6 / 39.6 | 22.9 / 25.2 | 4.54 / 15.25 / 7.01 | 57.2 | 95.82% (96.37%) |
+2026-12-04T08:41:22Z [B0dsaaiter-c104] end (5245 s since up)
+2026-12-04T08:43:54Z [B0dsatilelang-c104] start score variant=B0 OVR='DECODE_EXTRA_ARGS=--dsa-decode-backend=tilelang' conc=104 K=3 sim=2.99 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T08:47:53Z [B0dsatilelang-c104] up in 219 s
+2026-12-04T08:47:53Z [B0dsatilelang-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T08:47:53Z [B0dsatilelang-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T10:12:03Z [B0dsatilelang-c104] score rc=0: | C104 | 41,123 | 350.8 | 2.846 | 10,328 / 3 | 42.1 / 36.4 | 23.8 / 27.5 | 5.28 / 16.16 / 7.67 | 59.7 | 95.78% (96.34%) |
+2026-12-04T10:12:03Z [B0dsatilelang-c104] end (5269 s since up)
+2026-12-04T10:14:26Z [B0w400kpc-c104] start score variant=B0 OVR='DECODE_REQUEST_WEIGHT=400000 PREFILL_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete DECODE_EXTRA_ARGS=--disaggregation-decode-allocation-policy=prefill_complete' conc=104 K=3 sim=2.99 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T10:18:05Z [B0w400kpc-c104] up in 199 s
+2026-12-04T10:18:05Z [B0w400kpc-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T10:18:05Z [B0w400kpc-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T10:23:57Z [B0ix-gate] start gate variant=B0ix OVR='' conc=104 K=3 sim=real node=node-005 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T10:28:19Z [B0ix-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 261 s
+2026-12-04T10:34:25Z [B0ix-gate] up in 319 s
+2026-12-04T10:34:25Z [B0ix-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T10:34:25Z [B0ix-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T10:35:31Z [B0ix-gate] smoke rc=1 {"name": "long_prefix_repeat", "elapsed_s": 3.781, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 5/6 checks passed FAILED: long_prefix_cold 
+2026-12-04T10:41:32Z [B0ix-gate] gsm8k rc=0 2026-12-04:10:36:11 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-04T10:41:32Z [B0ix-gate] real accept mean 3.63 over 849 decode log lines
+2026-12-04T10:41:32Z [B0ix-gate] end (746 s since up)
+2026-12-04T10:43:46Z [B0-profile] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=node-005 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T10:47:46Z [B0-profile] up in 219 s
+2026-12-04T10:47:46Z [B0-profile] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T10:47:46Z [B0-profile] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T11:02:46Z [B0-profile] start_profile rc=0 {"error":"This endpoint requires admin API key, but this server was started without one (admin-api-key). Restart with --admin-api-key to enable."}
+2026-12-04T11:07:46Z [B0-profile] decode traces: 0 files, 
+2026-12-04T11:38:09Z [B0-profile] end (3242 s since up)
+2026-12-04T11:40:34Z [B0-profile-r2] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=node-005 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T11:42:05Z [B0w400kpc-c104] score rc=0: | C104 | 46,267 | 385.5 | 3.127 | 11,341 / 4 | 50.3 / 46.8 | 19.9 / 21.4 | 4.19 / 12.44 / 6.33 | 52.2 | 95.92% (96.46%) |
+2026-12-04T11:42:05Z [B0w400kpc-c104] end (5239 s since up)
+2026-12-04T11:44:12Z [B0-profile-r2] up in 198 s
+2026-12-04T11:44:13Z [B0-profile-r2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T11:44:13Z [B0-profile-r2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T11:44:38Z [B0-c104-tail] start score variant=B0 OVR='' conc=104 K=3 sim=2.99 node=node-004 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T11:48:17Z [B0-c104-tail] up in 199 s
+2026-12-04T11:48:17Z [B0-c104-tail] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T11:48:17Z [B0-c104-tail] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T11:59:13Z [B0-profile-r2] start_profile rc=0 Start profiling.
+2026-12-04T12:04:13Z [B0-profile-r2] decode traces: 0 files, 
+2026-12-04T12:10:36Z [B0-profile-r2] end (1782 s since up)
+2026-12-04T12:12:46Z [R-profile] start profile variant=Rprof OVR='' conc=104 K=3 sim=2.99 node=node-005 image=infera-sglang:v0522-fdbafb60
+2026-12-04T12:17:56Z [R-profile] loaded infera-sglang:v0522-fdbafb60 in 309 s
+2026-12-04T12:23:15Z [R-profile] up in 319 s
+2026-12-04T12:23:15Z [R-profile] kv prefill0:  1 #tokens: 10738496, KV size: 108.97 GB; 2 #tokens: 10738496, KV size: 121.81 GB; 1 #tokens: 10738496, KV size: 124.45 GB; 1 #tokens: 10738496, KV size: 7.08 GB;
+2026-12-04T12:23:15Z [R-profile] kv decode:  4 #tokens: 3093760, KV size: 137.44 GB; 4 #tokens: 3093760, KV size: 2.04 GB;
+2026-12-04T12:38:15Z [R-profile] start_profile rc=0 Start profiling.
+2026-12-04T12:43:15Z [R-profile] decode traces: 0 files, 0
+2026-12-04T13:09:53Z [R-profile] end (3117 s since up)
+2026-12-04T13:12:09Z [B0ix-topk-smoke] start smoke variant=B0ix-topk OVR='' conc=104 K=3 sim=real node=node-005 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T13:12:35Z [B0-c104-tail] score rc=0: | C104 | 45,380 | 380.9 | 3.091 | 11,198 / 5 | 48.6 / 43.4 | 20.6 / 23.1 | 4.10 / 12.92 / 6.28 | 52.5 | 95.90% (96.43%) |
+2026-12-04T13:12:35Z [B0-c104-tail] end (5257 s since up)
+2026-12-04T13:15:39Z [B0ix-topk-smoke] up in 209 s
+2026-12-04T13:15:39Z [B0ix-topk-smoke] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T13:15:39Z [B0ix-topk-smoke] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T13:15:59Z [B0ix-topk-smoke] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.17, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.201, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-04T13:15:59Z [B0ix-topk-smoke] real accept mean ? over 0 decode log lines
+2026-12-04T13:15:59Z [B0ix-topk-smoke] end (229 s since up)
+2026-12-04T13:18:11Z [B0ix-logits-smoke] start smoke variant=B0ix-logits OVR='' conc=104 K=3 sim=real node=node-005 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T13:21:40Z [B0ix-logits-smoke] up in 188 s
+2026-12-04T13:21:40Z [B0ix-logits-smoke] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T13:21:40Z [B0ix-logits-smoke] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T13:22:00Z [B0ix-logits-smoke] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.149, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.315, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-04T13:22:00Z [B0ix-logits-smoke] real accept mean ? over 0 decode log lines
+2026-12-04T13:22:00Z [B0ix-logits-smoke] end (208 s since up)
+2026-12-04T16:32:20Z [B0-profile-r3] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=node-006 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T16:36:21Z [B0-profile-r3] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 241 s
+2026-12-04T16:43:29Z [B0-profile-r3] up in 383 s
+2026-12-04T16:43:29Z [B0-profile-r3] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T16:43:30Z [B0-profile-r3] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T16:58:30Z [B0-profile-r3] start_profile rc=0 Start profiling.
+2026-12-04T17:06:57Z [B0ix-smoke-rep1] start smoke variant=B0ix OVR='' conc=104 K=3 sim=real node=node-007 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T17:10:55Z [B0ix-smoke-rep1] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 237 s
+2026-12-04T17:16:27Z [B0ix-smoke-rep1] up in 294 s
+2026-12-04T17:16:27Z [B0ix-smoke-rep1] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T17:16:27Z [B0ix-smoke-rep1] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T17:17:31Z [B0ix-smoke-rep1] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 58.894, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.068, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-04T17:17:31Z [B0ix-smoke-rep1] real accept mean ? over 0 decode log lines
+2026-12-04T17:17:31Z [B0ix-smoke-rep1] end (358 s since up)
+2026-12-04T17:19:51Z [B0ix-smoke-rep2] start smoke variant=B0ix OVR='' conc=104 K=3 sim=real node=node-007 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T17:23:31Z [B0ix-smoke-rep2] up in 199 s
+2026-12-04T17:23:31Z [B0ix-smoke-rep2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T17:23:31Z [B0ix-smoke-rep2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T17:23:49Z [B0ix-smoke-rep2] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.204, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.386, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-04T17:23:49Z [B0ix-smoke-rep2] real accept mean ? over 0 decode log lines
+2026-12-04T17:23:49Z [B0ix-smoke-rep2] end (217 s since up)
+2026-12-04T19:42:13Z [B0-profile-r4] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=node-008 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T19:46:19Z [B0-profile-r4] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 245 s
+2026-12-04T19:56:36Z [B0-profile-r4] up in 555 s
+2026-12-04T19:56:37Z [B0-profile-r4] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T19:56:37Z [B0-profile-r4] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T20:11:37Z [B0-profile-r4] start_profile rc=0 Start profiling.
+2026-12-04T20:56:44Z [B0-profile-r4] profile export settled after 2707 s (stops=4, bytes=)
+2026-12-04T20:56:44Z [B0-profile-r4] decode traces: 0 files, 0
+2026-12-04T20:56:44Z [B0-profile-r4] end (4163 s since up)
+2026-12-04T20:58:38Z [R-profile-r3] start profile variant=Rprof OVR='' conc=104 K=3 sim=2.99 node=node-008 image=infera-sglang:v0522-fdbafb60
+2026-12-04T21:04:13Z [R-profile-r3] loaded infera-sglang:v0522-fdbafb60 in 335 s
+2026-12-04T21:09:43Z [R-profile-r3] up in 329 s
+2026-12-04T21:09:43Z [R-profile-r3] kv prefill0:  1 #tokens: 10738496, KV size: 108.97 GB; 2 #tokens: 10738496, KV size: 121.81 GB; 1 #tokens: 10738496, KV size: 124.45 GB; 1 #tokens: 10738496, KV size: 7.08 GB;
+2026-12-04T21:09:43Z [R-profile-r3] kv decode:  4 #tokens: 3093760, KV size: 137.44 GB; 4 #tokens: 3093760, KV size: 2.04 GB;
+2026-12-04T21:24:43Z [R-profile-r3] start_profile rc=0 Start profiling.
+2026-12-04T21:31:44Z [R-profile-r3] profile export settled after 421 s (stops=4, bytes=10)
+2026-12-04T21:31:44Z [R-profile-r3] decode traces: 0 files, 0
+2026-12-04T21:56:48Z [R-profile-r3] end (3154 s since up)
+2026-12-04T21:59:05Z [B0best-c104-head] start score variant=B0best OVR='' conc=104 K=3 sim=2.99 node=node-008 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T22:02:35Z [B0best-c104-head] up in 209 s
+2026-12-04T22:02:35Z [B0best-c104-head] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T22:02:35Z [B0best-c104-head] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-04T23:26:28Z [B0best-c104-head] score rc=0: | C104 | 46,542 | 387.2 | 3.134 | 11,369 / 6 | 50.0 / 46.7 | 20.0 / 21.4 | 4.15 / 12.33 / 6.23 | 51.9 | 95.93% (96.47%) |
+2026-12-04T23:26:28Z [B0best-c104-head] end (5242 s since up)
+2026-12-04T23:28:46Z [B0best-pc4k-c104] start score variant=B0best-pc4k OVR='' conc=104 K=3 sim=2.99 node=node-008 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-04T23:32:15Z [B0best-pc4k-c104] up in 189 s
+2026-12-04T23:32:15Z [B0best-pc4k-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-04T23:32:15Z [B0best-pc4k-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T00:57:35Z [B0best-pc4k-c104] score rc=0: | C104 | 47,130 | 390.4 | 3.165 | 11,481 / 3 | 50.4 / 46.7 | 19.8 / 21.4 | 2.92 / 11.65 / 5.66 | 52.2 | 95.96% (96.49%) |
+2026-12-05T00:57:35Z [B0best-pc4k-c104] end (5309 s since up)
+2026-12-05T00:59:51Z [B0best-c120] start score variant=B0best OVR='' conc=120 K=3 sim=2.99 node=node-008 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T01:03:21Z [B0best-c120] up in 190 s
+2026-12-05T01:03:21Z [B0best-c120] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T01:03:21Z [B0best-c120] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T02:29:59Z [B0best-c120] score rc=0: | C120 | 45,907 | 403.6 | 3.226 | 11,698 / 7 | 49.0 / 45.9 | 20.4 / 21.8 | 5.37 / 18.74 / 9.01 | 57.4 | 95.30% (96.27%) |
+2026-12-05T02:29:59Z [B0best-c120] end (5388 s since up)
+2026-12-05T02:32:17Z [B0bestix-c104] start score variant=B0bestix OVR='' conc=104 K=3 sim=2.99 node=node-008 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T02:35:47Z [B0bestix-c104] up in 189 s
+2026-12-05T02:35:47Z [B0bestix-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T02:35:47Z [B0bestix-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T03:59:28Z [B0bestix-c104] score rc=0: | C104 | 49,850 | 412.5 | 3.330 | 12,059 / 4 | 57.5 / 53.7 | 17.4 / 18.6 | 3.96 / 10.09 / 5.56 | 46.0 | 95.95% (96.51%) |
+2026-12-05T03:59:28Z [B0bestix-c104] end (5210 s since up)
+2026-12-05T05:02:58Z [B0-profile-r5] start profile variant=B0prof OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T05:05:32Z [B0-profile-r5] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 154 s
+2026-12-05T05:12:39Z [B0-profile-r5] up in 384 s
+2026-12-05T05:12:39Z [B0-profile-r5] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T05:12:40Z [B0-profile-r5] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T05:27:40Z [B0-profile-r5] start_profile rc=0 Start profiling.
+2026-12-05T05:38:41Z [B0-profile-r5] profile export settled after 661 s (stops=4, bytes=7579495)
+2026-12-05T05:38:41Z [B0-profile-r5] decode traces: 4 files, 7.3M
+2026-12-05T06:04:01Z [B0-profile-r5] end (3466 s since up)
+2026-12-05T06:06:11Z [R-profile-r4] start profile variant=Rprof OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:v0522-fdbafb60
+2026-12-05T06:10:34Z [R-profile-r4] loaded infera-sglang:v0522-fdbafb60 in 262 s
+2026-12-05T06:15:49Z [R-profile-r4] up in 315 s
+2026-12-05T06:15:49Z [R-profile-r4] kv prefill0:  1 #tokens: 10738496, KV size: 108.97 GB; 2 #tokens: 10738496, KV size: 121.81 GB; 1 #tokens: 10738496, KV size: 124.45 GB; 1 #tokens: 10738496, KV size: 7.08 GB;
+2026-12-05T06:15:49Z [R-profile-r4] kv decode:  4 #tokens: 3093760, KV size: 137.44 GB; 4 #tokens: 3093760, KV size: 2.04 GB;
+2026-12-05T06:30:49Z [R-profile-r4] start_profile rc=0 Start profiling.
+2026-12-05T06:35:11Z [B0gluonmoe-gate] start gate variant=B0gluonmoe OVR='' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T06:37:50Z [R-profile-r4] profile export settled after 421 s (stops=4, bytes=3907462)
+2026-12-05T06:37:50Z [R-profile-r4] decode traces: 4 files, 3.8M
+2026-12-05T06:39:34Z [B0gluonmoe-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 262 s
+2026-12-05T06:46:05Z [B0gluonmoe-gate] up in 354 s
+2026-12-05T06:46:05Z [B0gluonmoe-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T06:46:05Z [B0gluonmoe-gate] kv decode:  4 #tokens: 3196608, KV size: 142.01 GB; 4 #tokens: 3196608, KV size: 2.11 GB;
+2026-12-05T06:47:10Z [B0gluonmoe-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 58.62, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.264, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-05T06:59:46Z [B0gluonmoe-gate] gsm8k rc=0 2026-12-05:06:47:50 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T06:59:46Z [B0gluonmoe-gate] real accept mean 2.58 over 1130 decode log lines
+2026-12-05T06:59:46Z [B0gluonmoe-gate] end (1175 s since up)
+2026-12-05T07:02:07Z [B0gather-gate] start gate variant=B0gather OVR='' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:03:02Z [R-profile-r4] end (3148 s since up)
+2026-12-05T07:04:54Z [B0best-warmup2] start score variant=B0best OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:05:58Z [B0gather-gate] up in 210 s
+2026-12-05T07:05:58Z [B0gather-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:05:58Z [B0gather-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:06:18Z [B0gather-gate] smoke rc=1 {"name": "long_prefix_repeat", "elapsed_s": 1.347, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 5/6 checks passed FAILED: long_prefix_cold 
+2026-12-05T07:08:45Z [B0best-warmup2] up in 211 s
+2026-12-05T07:08:45Z [B0best-warmup2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:08:45Z [B0best-warmup2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:16:11Z [B0gather-gate] gsm8k rc=0 2026-12-05:07:06:55 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T07:16:11Z [B0gather-gate] real accept mean 2.80 over 1019 decode log lines
+2026-12-05T07:16:12Z [B0gather-gate] end (823 s since up)
+2026-12-05T07:18:39Z [B0gluonmoe-tgt-gate] start gate variant=B0gluonmoe-tgt OVR='' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:22:40Z [B0gluonmoe-tgt-gate] up in 220 s
+2026-12-05T07:22:40Z [B0gluonmoe-tgt-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:22:40Z [B0gluonmoe-tgt-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:23:00Z [B0gluonmoe-tgt-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 15.345, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.176, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-05T07:28:03Z [B0gluonmoe-tgt-gate] gsm8k rc=0 2026-12-05:07:23:35 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T07:28:03Z [B0gluonmoe-tgt-gate] real accept mean 3.66 over 688 decode log lines
+2026-12-05T07:28:03Z [B0gluonmoe-tgt-gate] end (543 s since up)
+2026-12-05T07:30:22Z [B0-cold] start cold variant=B0 OVR='' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:35:41Z [B0-cold] up in 298 s
+2026-12-05T07:35:41Z [B0-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:35:41Z [B0-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:37:41Z [B0-cold] cold sequential rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
+2026-12-05T07:37:53Z [B0-cold] cold 4-parallel rc=1 cold-prefix: 19/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 6/8)
+2026-12-05T07:37:53Z [B0-cold] end (430 s since up)
+2026-12-05T07:40:12Z [R-cold] start cold variant=R OVR='' conc=104 K=3 sim=real node=node-010 image=infera-sglang:v0522-fdbafb60
+2026-12-05T07:45:45Z [R-cold] loaded infera-sglang:v0522-fdbafb60 in 333 s
+2026-12-05T07:46:06Z [B0best-warmup2] score rc=0: | C104 | 39,295 | 345.4 | 3.372 | 3,130 / 3 | 48.5 / 46.4 | 20.6 / 21.5 | 4.07 / 16.05 / 7.08 | 46.2 | 94.75% (95.23%) |
+2026-12-05T07:46:06Z [B0best-warmup2] end (2452 s since up)
+2026-12-05T07:48:26Z [B0best-c104-head2] start score variant=B0best OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:51:19Z [R-cold] up in 334 s
+2026-12-05T07:51:19Z [R-cold] kv prefill0:  1 #tokens: 10738496, KV size: 108.97 GB; 2 #tokens: 10738496, KV size: 121.81 GB; 1 #tokens: 10738496, KV size: 124.45 GB; 1 #tokens: 10738496, KV size: 7.08 GB;
+2026-12-05T07:51:19Z [R-cold] kv decode:  4 #tokens: 3093760, KV size: 137.44 GB; 4 #tokens: 3093760, KV size: 2.04 GB;
+2026-12-05T07:52:55Z [B0best-c104-head2] up in 249 s
+2026-12-05T07:52:55Z [B0best-c104-head2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:52:55Z [B0best-c104-head2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T07:53:49Z [R-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T07:53:59Z [R-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T07:53:59Z [R-cold] end (494 s since up)
+2026-12-05T07:55:56Z [B0-nohicache-cold] start cold variant=B0 OVR='PREFILL_HICACHE=0' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T07:59:05Z [B0-nohicache-cold] up in 168 s
+2026-12-05T07:59:05Z [B0-nohicache-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T07:59:05Z [B0-nohicache-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:01:03Z [B0-nohicache-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:01:12Z [B0-nohicache-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:01:12Z [B0-nohicache-cold] end (295 s since up)
+2026-12-05T08:02:46Z [B0-nokvev-cold] start cold variant=B0 OVR='PREFILL_EXTRA_ARGS=--no-enable-kv-events' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:06:25Z [B0-nokvev-cold] up in 199 s
+2026-12-05T08:06:25Z [B0-nokvev-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:06:25Z [B0-nokvev-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:08:22Z [B0-nokvev-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:08:29Z [B0-nokvev-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:08:29Z [B0-nokvev-cold] end (323 s since up)
+2026-12-05T08:11:00Z [B0-hc-wt-cold] start cold variant=B0 OVR='PREFILL_EXTRA_ARGS=--hicache-write-policy=write_through' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:14:39Z [B0-hc-wt-cold] up in 198 s
+2026-12-05T08:14:39Z [B0-hc-wt-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:14:39Z [B0-hc-wt-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:16:40Z [B0-hc-wt-cold] cold sequential rc=1 cold-prefix: 19/24 correct (1500 lines: 6/8, 6000 lines: 6/8, 12000 lines: 7/8)
+2026-12-05T08:16:46Z [B0-hc-wt-cold] cold 4-parallel rc=1 cold-prefix: 21/24 correct (1500 lines: 7/8, 6000 lines: 6/8, 12000 lines: 8/8)
+2026-12-05T08:16:46Z [B0-hc-wt-cold] end (325 s since up)
+2026-12-05T08:19:02Z [B0-hc-direct-cold] start cold variant=B0 OVR='PREFILL_EXTRA_ARGS=--hicache-io-backend=direct' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:22:32Z [B0-hc-direct-cold] up in 189 s
+2026-12-05T08:22:32Z [B0-hc-direct-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:22:32Z [B0-hc-direct-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:24:37Z [B0-hc-direct-cold] cold sequential rc=1 cold-prefix: 13/24 correct (1500 lines: 4/8, 6000 lines: 4/8, 12000 lines: 5/8)
+2026-12-05T08:24:43Z [B0-hc-direct-cold] cold 4-parallel rc=1 cold-prefix: 20/24 correct (1500 lines: 6/8, 6000 lines: 7/8, 12000 lines: 7/8)
+2026-12-05T08:24:43Z [B0-hc-direct-cold] end (320 s since up)
+2026-12-05T08:26:59Z [B0-hc-layerfirst-cold] start cold variant=B0 OVR='PREFILL_EXTRA_ARGS=--hicache-mem-layout=layer_first' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:30:38Z [B0-hc-layerfirst-cold] up in 199 s
+2026-12-05T08:30:38Z [B0-hc-layerfirst-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:30:38Z [B0-hc-layerfirst-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:32:38Z [B0-hc-layerfirst-cold] cold sequential rc=1 cold-prefix: 18/24 correct (1500 lines: 6/8, 6000 lines: 6/8, 12000 lines: 6/8)
+2026-12-05T08:32:44Z [B0-hc-layerfirst-cold] cold 4-parallel rc=1 cold-prefix: 20/24 correct (1500 lines: 7/8, 6000 lines: 7/8, 12000 lines: 6/8)
+2026-12-05T08:32:44Z [B0-hc-layerfirst-cold] end (325 s since up)
+2026-12-05T08:35:04Z [B0-hc-small-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=40' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:38:23Z [B0-hc-small-cold] up in 178 s
+2026-12-05T08:38:23Z [B0-hc-small-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:38:23Z [B0-hc-small-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:40:20Z [B0-hc-small-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:40:26Z [B0-hc-small-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:40:26Z [B0-hc-small-cold] end (301 s since up)
+2026-12-05T08:42:09Z [B0-nocap-cold] start cold variant=B0 OVR='PREFILL_MEM_CAP= DECODE_MEM_CAP=' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:45:47Z [B0-nocap-cold] up in 198 s
+2026-12-05T08:45:48Z [B0-nocap-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:45:48Z [B0-nocap-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:47:45Z [B0-nocap-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:47:51Z [B0-nocap-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:47:51Z [B0-nocap-cold] end (322 s since up)
+2026-12-05T08:50:11Z [B0-hc100-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=100' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T08:53:20Z [B0-hc100-cold] up in 168 s
+2026-12-05T08:53:20Z [B0-hc100-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T08:53:21Z [B0-hc100-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T08:55:17Z [B0-hc100-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:55:24Z [B0-hc100-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T08:55:24Z [B0-hc100-cold] end (292 s since up)
+2026-12-05T08:57:19Z [B0-hc150-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=150' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T09:00:38Z [B0-hc150-cold] up in 179 s
+2026-12-05T09:00:38Z [B0-hc150-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T09:00:38Z [B0-hc150-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T09:02:36Z [B0-hc150-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T09:02:42Z [B0-hc150-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T09:02:42Z [B0-hc150-cold] end (303 s since up)
+2026-12-05T09:04:42Z [B0-hc200-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=200' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T09:08:11Z [B0-hc200-cold] up in 188 s
+2026-12-05T09:08:11Z [B0-hc200-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T09:08:11Z [B0-hc200-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T09:10:08Z [B0-hc200-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T09:10:13Z [B0-hc200-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T09:10:13Z [B0-hc200-cold] end (310 s since up)
+2026-12-05T09:12:54Z [B0-hc225-cold] start cold variant=B0 OVR='HICACHE_SIZE_GB=225' conc=104 K=3 sim=real node=node-010 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T09:16:55Z [B0best-c104-head2] score rc=0: | C104 | 46,337 | 384.5 | 3.094 | 11,224 / 5 | 50.3 / 46.8 | 19.9 / 21.4 | 4.28 / 13.75 / 6.62 | 51.7 | 95.95% (96.50%) |
+2026-12-05T09:16:55Z [B0best-c104-head2] end (5289 s since up)
+2026-12-05T09:19:13Z [B0bestgluonmoe-c104] start score variant=B0bestgluonmoe OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T09:23:12Z [B0bestgluonmoe-c104] up in 218 s
+2026-12-05T09:23:12Z [B0bestgluonmoe-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T09:23:12Z [B0bestgluonmoe-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T10:17:06Z [B0-hc225-cold-r2] start cold variant=B0 OVR='HICACHE_SIZE_GB=225' conc=104 K=3 sim=real node=node-011 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T10:21:09Z [B0-hc225-cold-r2] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 243 s
+2026-12-05T10:26:41Z [B0-hc225-cold-r2] up in 297 s
+2026-12-05T10:26:41Z [B0-hc225-cold-r2] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T10:26:41Z [B0-hc225-cold-r2] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T10:29:24Z [B0-hc225-cold-r2] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T10:29:37Z [B0-hc225-cold-r2] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T10:29:37Z [B0-hc225-cold-r2] end (473 s since up)
+2026-12-05T10:31:51Z [B0-hc200-cold-rep] start cold variant=B0 OVR='HICACHE_SIZE_GB=200' conc=104 K=3 sim=real node=node-011 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T10:35:30Z [B0-hc200-cold-rep] up in 198 s
+2026-12-05T10:35:30Z [B0-hc200-cold-rep] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T10:35:30Z [B0-hc200-cold-rep] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T10:37:26Z [B0-hc200-cold-rep] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T10:37:33Z [B0-hc200-cold-rep] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-05T10:37:33Z [B0-hc200-cold-rep] end (321 s since up)
+2026-12-05T10:39:38Z [B0-hc250-ctl-cold] start cold variant=B0 OVR='' conc=104 K=3 sim=real node=node-011 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T10:44:27Z [B0-hc250-ctl-cold] up in 269 s
+2026-12-05T10:44:27Z [B0-hc250-ctl-cold] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T10:44:27Z [B0-hc250-ctl-cold] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T10:46:24Z [B0-hc250-ctl-cold] cold sequential rc=1 cold-prefix: 23/24 correct (1500 lines: 8/8, 6000 lines: 7/8, 12000 lines: 8/8)
+2026-12-05T10:46:31Z [B0-hc250-ctl-cold] cold 4-parallel rc=1 cold-prefix: 22/24 correct (1500 lines: 8/8, 6000 lines: 7/8, 12000 lines: 7/8)
+2026-12-05T10:46:31Z [B0-hc250-ctl-cold] end (393 s since up)
+2026-12-05T10:47:03Z [B0bestgluonmoe-c104] score rc=0: | C104 | 46,188 | 385.5 | 3.122 | 11,318 / 0 | 49.4 / 46.3 | 20.2 / 21.6 | 4.18 / 12.65 / 6.24 | 52.4 | 95.91% (96.46%) |
+2026-12-05T10:47:03Z [B0bestgluonmoe-c104] end (5249 s since up)
+2026-12-05T10:48:54Z [B0gluon-profile] start profile variant=B0bestgluonmoe-prof OVR='' conc=104 K=3 sim=2.99 node=node-011 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T10:49:30Z [B0best-hc200-c104] start score variant=B0best OVR='HICACHE_SIZE_GB=200' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T10:52:50Z [B0best-hc200-c104] up in 180 s
+2026-12-05T10:52:50Z [B0best-hc200-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T10:52:50Z [B0best-hc200-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T10:52:53Z [B0gluon-profile] up in 218 s
+2026-12-05T10:52:53Z [B0gluon-profile] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T10:52:53Z [B0gluon-profile] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T11:07:54Z [B0gluon-profile] start_profile rc=0 Start profiling.
+2026-12-05T12:16:50Z [B0best-hc200-c104] score rc=0: | C104 | 46,461 | 388.3 | 3.146 | 11,409 / 9 | 50.9 / 47.4 | 19.6 / 21.1 | 4.32 / 12.49 / 6.68 | 52.0 | 95.49% (96.46%) |
+2026-12-05T12:16:50Z [B0best-hc200-c104] end (5220 s since up)
+2026-12-05T12:19:03Z [B0bestixg-c104] start score variant=B0bestixg OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T12:22:57Z [B0bestixg-c104] up in 213 s
+2026-12-05T12:22:57Z [B0bestixg-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T12:22:57Z [B0bestixg-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T13:46:43Z [B0bestixg-c104] score rc=0: | C104 | 49,739 | 411.6 | 3.326 | 12,064 / 5 | 57.9 / 53.9 | 17.3 / 18.6 | 4.09 / 9.04 / 5.60 | 46.1 | 95.94% (96.51%) |
+2026-12-05T13:46:43Z [B0bestixg-c104] end (5239 s since up)
+2026-12-05T13:49:03Z [B0bestix-pprof] start profile variant=B0bestix-pprof OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T13:52:43Z [B0bestix-pprof] up in 199 s
+2026-12-05T13:52:43Z [B0bestix-pprof] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T13:52:43Z [B0bestix-pprof] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T14:07:43Z [B0bestix-pprof] start_profile rc=0 Start profiling.
+2026-12-05T14:10:13Z [B0bestix-pprof] profile export settled after 150 s (stops=4, bytes=8640858)
+2026-12-05T14:10:13Z [B0bestix-pprof] prefill traces: 4 files, 8.3M
+2026-12-05T14:40:35Z [B0bestix-pprof] end (3071 s since up)
+2026-12-05T14:43:08Z [B0bestix-small-c104] start score variant=B0bestix-small OVR='' conc=104 K=3 sim=2.99 node=node-009 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T14:46:57Z [B0bestix-small-c104] up in 208 s
+2026-12-05T14:46:57Z [B0bestix-small-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T14:46:57Z [B0bestix-small-c104] kv decode:  4 #tokens: 3161152, KV size: 140.43 GB; 4 #tokens: 3161152, KV size: 2.08 GB;
+2026-12-05T15:15:48Z [B0bestix-small-c104] score rc=1: | C104 | 24,060 | 213.7 | 2.538 | 836 / 122 | 84.0 / 76.8 | 11.9 / 13.0 | 1.47 / 6.20 / 2.88 | 23.1 | 93.74% (94.17%) |
+2026-12-05T15:15:48Z [B0bestix-small-c104] end (1939 s since up)
+2026-12-05T16:25:00Z [B0bestixp-c104] start score variant=B0bestixp OVR='' conc=104 K=3 sim=2.99 node=node-012 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T16:28:53Z [B0bestixp-c104] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 233 s
+2026-12-05T16:35:16Z [B0bestixp-c104] up in 344 s
+2026-12-05T16:35:16Z [B0bestixp-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T16:35:16Z [B0bestixp-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T16:44:04Z [B0bestix-dstack] start profile variant=B0bestix-dstack OVR='' conc=104 K=3 sim=2.99 node=node-006 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T16:50:04Z [B0bestix-dstack] up in 360 s
+2026-12-05T16:50:04Z [B0bestix-dstack] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T16:50:04Z [B0bestix-dstack] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T17:05:04Z [B0bestix-dstack] start_profile rc=0 Start profiling.
+2026-12-05T17:27:27Z [dfp8-bench] start on node-006, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:27:48Z [dfp8-bench] device AMD Instinct MI355X, torch 2.11.0+rocm10.0.0
+2026-12-05T17:27:48Z [dfp8-bench] shape                       N      K     M   bf16 us    fp8 us  ratio  rel err
+2026-12-05T17:27:48Z [dfp8-bench] failed rc=1:   File "/opt/venv/lib/python3.12/site-packages/triton/backends/amd/driver.py", line 369, in __call__     self.launch(self.launch_cooperative_grid, gridX, gridY, gridZ, stream, function, global_scratch, ValueError: Pointer argument (at 1202823024) cannot be accessed from Triton (cpu tensor?) 
+2026-12-05T17:27:48Z [B0bestixpdf-gate] start gate variant=B0bestixpdf OVR='' conc=104 K=3 sim=real node=node-006 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:31:28Z [B0bestixpdf-gate] up in 219 s
+2026-12-05T17:31:28Z [B0bestixpdf-gate] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-05T17:31:28Z [B0bestixpdf-gate] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-05T17:32:00Z [B0bestixpdf-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 26.937, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.572, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-05T17:37:16Z [B0bestixpdf-gate] gsm8k rc=0 2026-12-05:17:32:36 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T17:37:16Z [B0bestixpdf-gate] real accept mean 3.63 over 720 decode log lines
+2026-12-05T17:37:16Z [B0bestixpdf-gate] end (567 s since up)
+2026-12-05T17:39:34Z [dfp8-bench-r2] start on node-006, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:40:09Z [dfp8-bench-r2] device AMD Instinct MI355X, torch 2.11.0+rocm10.0.0
+2026-12-05T17:40:09Z [dfp8-bench-r2] shape                       N      K     M   bf16 us    fp8 us  ratio  rel err
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    16       7.6      12.8   1.69   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    56       8.3      13.0   1.57   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144    68      13.8      14.7   1.06   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144   128      14.0      16.0   1.14   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] fused_qkv_a_proj         2624   6144  8192     194.5     138.8   0.71   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    16      14.5      10.4   0.72   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    56      19.3      11.5   0.60   0.0374
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048    68      14.3      12.6   0.88   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048   128      15.2      14.0   0.92   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] q_b_proj                16384   2048  8192     518.7     251.8   0.49   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    16      40.3      28.0   0.69   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    56      51.7      30.8   0.60   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384    68      41.2      33.9   0.82   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384   128      57.6      39.6   0.69   0.0377
+2026-12-05T17:40:09Z [dfp8-bench-r2] o_proj                   6144  16384  8192    1051.9     665.3   0.63   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    16      13.7      13.3   0.97   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    56      15.2      15.9   1.04   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144    68      16.4      19.3   1.18   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144   128      20.5      17.6   0.86   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.gate_up_proj/tp4     6144   6144  8192     401.0     256.5   0.64   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    16       7.8       9.9   1.26   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    56      12.1      10.8   0.89   0.0376
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072    68      17.0      12.4   0.73   0.0374
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072   128      15.4      11.5   0.75   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] mlp.down_proj/tp4        6144   3072  8192     352.3     137.9   0.39   0.0375
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=16): bf16 4.93 ms  fp8 4.06 ms  delta -0.87 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=56): bf16 6.27 ms  fp8 4.40 ms  delta -1.87 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=68): bf16 5.50 ms  fp8 4.87 ms  delta -0.64 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=128): bf16 6.88 ms  fp8 5.52 ms  delta -1.36 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] per decode step (M=8192): bf16 139.94 ms  fp8 83.54 ms  delta -56.40 ms
+2026-12-05T17:40:09Z [dfp8-bench-r2] end
+2026-12-05T17:40:09Z [B0bestix-dstack] start profile variant=B0bestix-dstack OVR='' conc=104 K=3 sim=2.99 node=node-006 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T17:43:21Z [B0bestix-dstack] up in 191 s
+2026-12-05T17:43:21Z [B0bestix-dstack] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T17:43:21Z [B0bestix-dstack] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T18:01:37Z [B0bestixp-c104] score rc=0: | C104 | 49,980 | 412.5 | 3.345 | 12,134 / 3 | 57.3 / 53.9 | 17.4 / 18.6 | 3.75 / 9.33 / 5.27 | 45.4 | 95.95% (96.51%) |
+2026-12-05T18:01:37Z [B0bestixp-c104] end (5525 s since up)
+2026-12-05T18:03:56Z [B0bestixpg-gate] start gate variant=B0bestixpg OVR='' conc=104 K=3 sim=real node=node-012 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T18:07:36Z [B0bestixpg-gate] up in 199 s
+2026-12-05T18:07:36Z [B0bestixpg-gate] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T18:07:36Z [B0bestixpg-gate] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T18:07:58Z [B0bestixpg-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 17.081, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.825, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-05T18:13:10Z [B0bestixpg-gate] gsm8k rc=0 2026-12-05:18:08:33 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-05T18:13:10Z [B0bestixpg-gate] real accept mean 3.67 over 754 decode log lines
+2026-12-05T18:13:10Z [B0bestixpg-gate] end (533 s since up)
+2026-12-05T18:15:23Z [B0bestixpg-c104] start score variant=B0bestixpg OVR='' conc=104 K=3 sim=2.99 node=node-012 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T18:19:02Z [B0bestixpg-c104] up in 199 s
+2026-12-05T18:19:03Z [B0bestixpg-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T18:19:03Z [B0bestixpg-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T19:20:36Z [B0bestixpg-c104] score rc=1: | C104 | 47,648 | 431.2 | 3.574 | 8,492 / 950 | 61.9 / 58.6 | 16.2 / 17.1 | 3.75 / 8.66 / 5.19 | 39.6 | 95.49% (96.02%) |
+2026-12-05T19:20:36Z [B0bestixpg-c104] end (3893 s since up)
+2026-12-05T19:21:58Z [B0bestixpgg-c104] start score variant=B0bestixpgg OVR='' conc=104 K=3 sim=2.99 node=node-012 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T19:25:37Z [B0bestixpgg-c104] up in 198 s
+2026-12-05T19:25:38Z [B0bestixpgg-c104] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T19:25:38Z [B0bestixpgg-c104] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T20:48:32Z [B0bestixpgg-c104] score rc=0: | C104 | 51,951 | 427.7 | 3.435 | 12,454 / 3 | 62.6 / 59.2 | 16.0 / 16.9 | 3.78 / 9.10 / 5.47 | 43.6 | 96.05% (96.59%) |
+2026-12-05T20:48:32Z [B0bestixpgg-c104] end (5173 s since up)
+2026-12-05T20:51:06Z [B0bestix-c104-ref236] start score variant=B0bestix OVR='' conc=104 K=3 sim=2.99 node=node-012 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-05T20:54:45Z [B0bestix-c104-ref236] up in 199 s
+2026-12-05T20:54:45Z [B0bestix-c104-ref236] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-05T20:54:45Z [B0bestix-c104-ref236] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-05T22:08:49Z [B0bestix-c104-ref236] score rc=1: | C104 | 47,451 | 430.2 | 3.762 | 6,690 / 756 | 56.7 / 53.8 | 17.6 / 18.6 | 3.96 / 9.29 / 5.77 | 42.5 | 95.28% (95.86%) |
+2026-12-05T22:08:49Z [B0bestix-c104-ref236] end (4643 s since up)
+2026-12-06T04:39:37Z [B0bestixpggdf-c104] start score variant=B0bestixpggdf OVR='' conc=104 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T04:43:50Z [B0bestixpggdf-c104] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 252 s
+2026-12-06T04:48:53Z [B0bestixpggdf-c104] up in 265 s
+2026-12-06T04:48:53Z [B0bestixpggdf-c104] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-06T04:48:53Z [B0bestixpggdf-c104] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-06T06:13:53Z [B0bestixpggdf-c104] score rc=0: | C104 | 54,008 | 441.1 | 3.535 | 12,823 / 7 | 64.3 / 61.0 | 15.6 / 16.4 | 3.35 / 5.95 / 4.16 | 39.1 | 96.12% (96.66%) |
+2026-12-06T06:13:53Z [B0bestixpggdf-c104] end (5365 s since up)
+2026-12-06T06:16:21Z [B0bestixpgg-dstack] start profile variant=B0bestixpgg-dstack OVR='' conc=104 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T06:19:50Z [B0bestixpgg-dstack] up in 188 s
+2026-12-06T06:19:50Z [B0bestixpgg-dstack] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-06T06:19:50Z [B0bestixpgg-dstack] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-06T06:34:50Z [B0bestixpgg-dstack] start_profile rc=0 Start profiling.
+2026-12-06T07:19:58Z [B0bestixpgg-dstack] profile export settled after 2708 s (stops=4, bytes=)
+2026-12-06T07:19:58Z [B0bestixpgg-dstack] decode traces: 0 files, 0
+2026-12-06T07:19:58Z [B0bestixpgg-dstack] end (3796 s since up)
+2026-12-06T07:21:56Z [B0bestixpggdf-c120] start score variant=B0bestixpggdf OVR='' conc=120 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T07:25:12Z [B0bestixpggdf-c120] up in 196 s
+2026-12-06T07:25:12Z [B0bestixpggdf-c120] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-06T07:25:12Z [B0bestixpggdf-c120] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-06T08:49:43Z [B0bestixpggdf-c120] score rc=0: | C120 | 54,685 | 461.7 | 3.642 | 13,215 / 6 | 63.5 / 58.7 | 15.8 / 17.1 | 3.80 / 8.49 / 5.95 | 44.6 | 95.61% (96.53%) |
+2026-12-06T08:49:43Z [B0bestixpggdf-c120] end (5267 s since up)
+2026-12-06T08:52:02Z [B0bestixpggdf-dcpu] start profile variant=B0bestixpggdf-dcpu OVR='' conc=104 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T08:55:31Z [B0bestixpggdf-dcpu] up in 188 s
+2026-12-06T08:55:31Z [B0bestixpggdf-dcpu] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-06T08:55:31Z [B0bestixpggdf-dcpu] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-06T09:10:31Z [B0bestixpggdf-dcpu] start_profile rc=0 Start profiling.
+2026-12-06T09:23:03Z [B0bestixpggdf-dcpu] profile export settled after 752 s (stops=4, bytes=3752172594)
+2026-12-06T09:23:10Z [B0bestixpggdf-dcpu] decode traces: 4 files, 3.5G
+2026-12-06T09:41:09Z [B0bestixpggdf-dcpu] end (2926 s since up)
+2026-12-06T09:43:47Z [B0bestixpgg-c104-rep] start score variant=B0bestixpgg OVR='' conc=104 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T09:47:17Z [B0bestixpgg-c104-rep] up in 189 s
+2026-12-06T09:47:17Z [B0bestixpgg-c104-rep] kv prefill0:  1 #tokens: 10723008, KV size: 108.81 GB; 2 #tokens: 10723008, KV size: 121.64 GB; 1 #tokens: 10723008, KV size: 124.27 GB; 1 #tokens: 10723008, KV size: 7.07 GB;
+2026-12-06T09:47:17Z [B0bestixpgg-c104-rep] kv decode:  4 #tokens: 3129856, KV size: 139.04 GB; 4 #tokens: 3129856, KV size: 2.06 GB;
+2026-12-06T10:30:28Z [B0bestixpgg-c104-rep] score rc=1: | C104 | 23,272 | 222.5 | 2.573 | 796 / 110 | 95.0 / 87.8 | 10.5 / 11.4 | 1.94 / 3.45 / 2.67 | 19.7 | 93.26% (93.75%) |
+2026-12-06T10:30:28Z [B0bestixpgg-c104-rep] end (2780 s since up)
+2026-12-06T10:32:26Z [B0bestixpggdf-c104-rep] start score variant=B0bestixpggdf OVR='' conc=104 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T10:35:23Z [B0bestixpggdf-c104-rep] up in 176 s
+2026-12-06T10:35:23Z [B0bestixpggdf-c104-rep] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-06T10:35:23Z [B0bestixpggdf-c104-rep] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-06T11:57:22Z [B0bestixpggdf-c104-rep] score rc=0: | C104 | 54,030 | 441.3 | 3.534 | 12,814 / 5 | 64.2 / 60.9 | 15.6 / 16.4 | 3.40 / 6.09 / 4.23 | 39.2 | 96.12% (96.67%) |
+2026-12-06T11:57:23Z [B0bestixpggdf-c104-rep] end (5096 s since up)
+2026-12-06T11:59:48Z [B0bestixpggdf-c136] start score variant=B0bestixpggdf OVR='' conc=136 K=3 sim=2.99 node=node-013 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-06T12:03:17Z [B0bestixpggdf-c136] up in 189 s
+2026-12-06T12:03:17Z [B0bestixpggdf-c136] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-06T12:03:17Z [B0bestixpggdf-c136] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-06T13:31:34Z [B0bestixpggdf-c136] score rc=0: | C136 | 55,541 | 482.5 | 3.862 | 14,004 / 9 | 63.0 / 57.9 | 15.9 / 17.3 | 4.28 / 10.42 / 8.14 | 44.2 | 95.10% (96.44%) |
+2026-12-06T13:31:34Z [B0bestixpggdf-c136] end (5486 s since up)
+2026-12-07T03:21:56Z [B0bestixpggdf-pc4k-c136] start score variant=B0bestixpggdf-pc4k OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T03:26:12Z [B0bestixpggdf-pc4k-c136] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 255 s
+2026-12-07T03:33:39Z [B0bestixpggdf-pc4k-c136] up in 374 s
+2026-12-07T03:33:39Z [B0bestixpggdf-pc4k-c136] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-07T03:33:39Z [B0bestixpggdf-pc4k-c136] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-07T05:09:37Z [B0bestixpggdf-pc4k-c136] score rc=0: | C136 | 44,242 | 412.9 | 3.322 | 12,052 / 15 | 63.6 / 58.1 | 15.7 / 17.2 | 2.62 / 9.06 / 14.42 | 45.9 | 95.24% (96.23%) |
+2026-12-07T05:09:37Z [B0bestixpggdf-pc4k-c136] end (6132 s since up)
+2026-12-07T05:11:54Z [B0bestixpggdf-c136-ref178] start score variant=B0bestixpggdf OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T05:17:24Z [B0bestixpggdf-c136-ref178] up in 309 s
+2026-12-07T05:17:24Z [B0bestixpggdf-c136-ref178] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-07T05:17:24Z [B0bestixpggdf-c136-ref178] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-07T06:18:50Z [fp4idx-bench] start on node-015, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T06:23:20Z [fp4idx-bench] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T06:23:20Z [fp4idx-bench] device AMD Instinct MI355X  aiter FP4 logits: True
+2026-12-07T06:23:20Z [fp4idx-bench] Traceback (most recent call last):
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 415, in <module>
+2026-12-07T06:23:20Z [fp4idx-bench] sys.exit(main())
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 395, in main
+2026-12-07T06:23:20Z [fp4idx-bench] r = bench_decode(args, ctx, next_n, gen)
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 188, in bench_decode
+2026-12-07T06:23:20Z [fp4idx-bench] q = make_queries(
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^^^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 77, in make_queries
+2026-12-07T06:23:20Z [fp4idx-bench] keys = keys_per_row(r)
+2026-12-07T06:23:20Z [fp4idx-bench] ^^^^^^^^^^^^^^^
+2026-12-07T06:23:20Z [fp4idx-bench] File "/bench_fp4idx.py", line 190, in <lambda>
+2026-12-07T06:23:20Z [fp4idx-bench] lambda r: keys[r // next_n, : int(lens[r])],
+2026-12-07T06:23:20Z [fp4idx-bench] ~~~~^^^
+2026-12-07T06:23:20Z [fp4idx-bench] IndexError: index 1 is out of bounds for dimension 0 with size 1
+2026-12-07T06:23:20Z [fp4idx-bench] end rc=1
+2026-12-07T06:23:20Z [B0bestixpggdf-fp4idx-gate] start gate variant=B0bestixpggdf-fp4idx OVR='' conc=104 K=3 sim=real node=node-015 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T06:32:19Z [B0bestixpggdf-fp4idx-gate] up in 500 s
+2026-12-07T06:32:19Z [B0bestixpggdf-fp4idx-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T06:32:19Z [B0bestixpggdf-fp4idx-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T06:34:34Z [B0bestixpggdf-fp4idx-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 87.872, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.61, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T06:40:03Z [B0bestixpggdf-fp4idx-gate] gsm8k rc=0 2026-12-07:06:35:16 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T06:40:03Z [B0bestixpggdf-fp4idx-gate] real accept mean 3.64 over 777 decode log lines
+2026-12-07T06:40:04Z [B0bestixpggdf-fp4idx-gate] end (965 s since up)
+2026-12-07T06:46:10Z [B0bestixpggdf-c136-ref178] score rc=0: | C136 | 53,029 | 468.2 | 3.787 | 13,743 / 12 | 63.5 / 57.3 | 15.8 / 17.4 | 4.18 / 13.43 / 9.18 | 48.8 | 95.21% (96.33%) |
+2026-12-07T06:46:10Z [B0bestixpggdf-c136-ref178] end (5635 s since up)
+2026-12-07T06:47:33Z [B0bestixpggdf-gate-ref] start gate variant=B0bestixpggdf OVR='' conc=104 K=3 sim=real node=node-016 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T06:48:32Z [B0bestixpggdf-fp4idx-c136] start score variant=B0bestixpggdf-fp4idx OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T06:51:53Z [B0bestixpggdf-gate-ref] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 259 s
+2026-12-07T06:52:31Z [B0bestixpggdf-fp4idx-c136] up in 218 s
+2026-12-07T06:52:31Z [B0bestixpggdf-fp4idx-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T06:52:31Z [B0bestixpggdf-fp4idx-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T06:56:56Z [B0bestixpggdf-gate-ref] up in 268 s
+2026-12-07T06:56:56Z [B0bestixpggdf-gate-ref] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-07T06:56:56Z [B0bestixpggdf-gate-ref] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-07T06:58:09Z [B0bestixpggdf-gate-ref] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 66.359, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 3.04, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T07:05:22Z [B0bestixpggdf-gate-ref] gsm8k rc=0 2026-12-07:06:58:49 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T07:05:22Z [B0bestixpggdf-gate-ref] real accept mean 3.65 over 695 decode log lines
+2026-12-07T07:05:22Z [B0bestixpggdf-gate-ref] end (774 s since up)
+2026-12-07T07:07:31Z [fp4idx-bench-r2] start on node-016, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:08:00Z [fp4idx-bench-r2] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T07:08:00Z [fp4idx-bench-r2] device AMD Instinct MI355X  aiter FP4 logits: True
+2026-12-07T07:08:00Z [fp4idx-bench-r2] [aiter] import [module_cache] under /sgl-workspace/aiter/aiter/jit/module_cache.so
+2026-12-07T07:08:00Z [fp4idx-bench-r2] decode ctx=4096 next_n=1 rows=32 fp4_vs_ref_recall=0.9683 fp4_corr=0.9983 fp4_wide_table_equal=True fp4_ms=0.0222 fp8_vs_ref_recall=0.9931 fp4_vs_fp8_recall=0.9666 fp8_corr=0.9999 fp8_ms=0.0351
+2026-12-07T07:08:00Z [fp4idx-bench-r2] decode ctx=32768 next_n=1 rows=32 fp4_vs_ref_recall=0.9200 fp4_corr=0.9985 fp4_wide_table_equal=True fp4_ms=0.0272 fp8_vs_ref_recall=0.9819 fp4_vs_fp8_recall=0.9161 fp8_corr=0.9999 fp8_ms=0.0343
+2026-12-07T07:08:00Z [fp4idx-bench-r2] decode ctx=131072 next_n=1 rows=32 fp4_vs_ref_recall=0.8852 fp4_corr=0.9987 fp4_wide_table_equal=True fp4_ms=0.0569 fp8_vs_ref_recall=0.9712 fp4_vs_fp8_recall=0.8788 fp8_corr=0.9999 fp8_ms=0.1108
+2026-12-07T07:08:00Z [fp4idx-bench-r2] verify ctx=4096 next_n=4 rows=128 fp4_vs_ref_recall=0.9728 fp4_corr=0.9983 fp4_wide_table_equal=True fp4_ms=0.0258 fp8_vs_ref_recall=0.9934 fp4_vs_fp8_recall=0.9708 fp8_corr=0.9999 fp8_ms=0.0372
+2026-12-07T07:08:00Z [fp4idx-bench-r2] verify ctx=32768 next_n=4 rows=128 fp4_vs_ref_recall=0.9105 fp4_corr=0.9982 fp4_wide_table_equal=True fp4_ms=0.0288 fp8_vs_ref_recall=0.9794 fp4_vs_fp8_recall=0.9055 fp8_corr=0.9999 fp8_ms=0.0432
+2026-12-07T07:08:00Z [fp4idx-bench-r2] verify ctx=131072 next_n=4 rows=128 fp4_vs_ref_recall=0.8887 fp4_corr=0.9982 fp4_wide_table_equal=True fp4_ms=0.0915 fp8_vs_ref_recall=0.9738 fp4_vs_fp8_recall=0.8817 fp8_corr=0.9999 fp8_ms=0.1924
+2026-12-07T07:08:01Z [fp4idx-bench-r2] prefill prefix=16384 rows=8192 fp4_vs_ref_recall=0.9271 fp4_corr=0.9981 fp4_ms=0.8159 fp4_gather_ms=0.0545 fp8_kernel=aiter.ops.flydsl.fp8_mqa_logits_kernels.flydsl_fp8_mqa_logits fp8_vs_ref_recall=0.9832 fp4_vs_fp8_recall=0.9227 fp8_corr=0.9999 fp8_ms=1.0439
+2026-12-07T07:08:01Z [fp4idx-bench-r2] prefill prefix=65536 rows=8192 fp4_vs_ref_recall=0.8928 fp4_corr=0.9983 fp4_ms=2.3597 fp4_gather_ms=0.0560 fp8_kernel=aiter.ops.flydsl.fp8_mqa_logits_kernels.flydsl_fp8_mqa_logits fp8_vs_ref_recall=0.9756 fp4_vs_fp8_recall=0.8868 fp8_corr=0.9999 fp8_ms=3.6770
+2026-12-07T07:08:01Z [fp4idx-bench-r2] done in 25s
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=32768 next_n=1: FP4 recall 0.9200
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=131072 next_n=1: FP4 recall 0.8852
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=32768 next_n=4: FP4 recall 0.9105
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL decode ctx=131072 next_n=4: FP4 recall 0.8887
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL prefill prefix=16384: FP4 recall 0.9271
+2026-12-07T07:08:01Z [fp4idx-bench-r2] FAIL prefill prefix=65536: FP4 recall 0.8928
+2026-12-07T07:08:01Z [fp4idx-bench-r2] end rc=1
+2026-12-07T07:28:43Z [B0bestixpggdf-fp4idx-cold] start cold variant=B0bestixpggdf-fp4idx OVR='' conc=104 K=3 sim=real node=node-017 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:31:30Z [B0bestixpggdf-fp4idx-cold] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 166 s
+2026-12-07T07:36:31Z [B0bestixpggdf-fp4idx-cold] up failed after 259 s: glm52_agentx-router stopped while waiting for http://192.0.2.4:28300/health; see: docker logs glm52_agentx-router 
+2026-12-07T07:37:39Z [B0bestixpggdf-cold] start cold variant=B0bestixpggdf OVR='' conc=104 K=3 sim=real node=node-017 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:41:19Z [B0bestixpggdf-cold] up in 200 s
+2026-12-07T07:41:19Z [B0bestixpggdf-cold] kv prefill0:  1 #tokens: 10806720, KV size: 109.66 GB; 2 #tokens: 10806720, KV size: 122.59 GB; 1 #tokens: 10806720, KV size: 125.24 GB; 1 #tokens: 10806720, KV size: 7.13 GB;
+2026-12-07T07:41:19Z [B0bestixpggdf-cold] kv decode:  4 #tokens: 3370048, KV size: 149.71 GB; 4 #tokens: 3370048, KV size: 2.22 GB;
+2026-12-07T07:44:02Z [B0bestixpggdf-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:44:15Z [B0bestixpggdf-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:44:15Z [B0bestixpggdf-cold] end (376 s since up)
+2026-12-07T07:46:34Z [B0bestixpggdf-fp4idx-cold-r2] start cold variant=B0bestixpggdf-fp4idx OVR='' conc=104 K=3 sim=real node=node-017 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T07:50:13Z [B0bestixpggdf-fp4idx-cold-r2] up in 199 s
+2026-12-07T07:50:14Z [B0bestixpggdf-fp4idx-cold-r2] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T07:50:14Z [B0bestixpggdf-fp4idx-cold-r2] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T07:52:13Z [B0bestixpggdf-fp4idx-cold-r2] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:52:21Z [B0bestixpggdf-fp4idx-cold-r2] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T07:52:21Z [B0bestixpggdf-fp4idx-cold-r2] end (327 s since up)
+2026-12-07T08:23:12Z [B0bestixpggdf-fp4idx-c136] score rc=0: | C136 | 57,107 | 497.8 | 3.963 | 14,380 / 12 | 74.5 / 68.4 | 13.4 / 14.6 | 4.14 / 7.04 / 7.84 | 38.0 | 95.46% (96.47%) |
+2026-12-07T08:23:12Z [B0bestixpggdf-fp4idx-c136] end (5659 s since up)
+2026-12-07T08:25:33Z [B0bestixpggdf-fp4idx-ppd2-c136] start score variant=B0bestixpggdf-fp4idx-ppd2 OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T08:28:14Z [B0bestixpggdf-fp4idx-paiter-gate] start gate variant=B0bestixpggdf-fp4idx-paiter OVR='' conc=104 K=3 sim=real node=node-018 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T08:29:22Z [B0bestixpggdf-fp4idx-ppd2-c136] up in 208 s
+2026-12-07T08:29:22Z [B0bestixpggdf-fp4idx-ppd2-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T08:29:22Z [B0bestixpggdf-fp4idx-ppd2-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T08:32:33Z [B0bestixpggdf-fp4idx-paiter-gate] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 258 s
+2026-12-07T08:42:00Z [B0bestixpggdf-fp4idx-paiter-gate] up in 509 s
+2026-12-07T08:42:00Z [B0bestixpggdf-fp4idx-paiter-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T08:42:00Z [B0bestixpggdf-fp4idx-paiter-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T08:42:25Z [B0bestixpggdf-fp4idx-paiter-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 20.637, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.012, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T08:47:28Z [B0bestixpggdf-fp4idx-paiter-gate] gsm8k rc=0 2026-12-07:08:43:06 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T08:47:28Z [B0bestixpggdf-fp4idx-paiter-gate] real accept mean 3.66 over 714 decode log lines
+2026-12-07T08:47:28Z [B0bestixpggdf-fp4idx-paiter-gate] end (837 s since up)
+2026-12-07T08:49:39Z [B0bestixpggdf-fp4idx-ptilelang-gate] start gate variant=B0bestixpggdf-fp4idx-ptilelang OVR='' conc=104 K=3 sim=real node=node-018 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T08:54:28Z [B0bestixpggdf-fp4idx-ptilelang-gate] up in 269 s
+2026-12-07T08:54:28Z [B0bestixpggdf-fp4idx-ptilelang-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T08:54:28Z [B0bestixpggdf-fp4idx-ptilelang-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T08:54:57Z [B0bestixpggdf-fp4idx-ptilelang-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 19.965, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 7.713, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] gsm8k rc=0 2026-12-07:08:55:33 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] real accept mean 3.66 over 702 decode log lines
+2026-12-07T08:59:46Z [B0bestixpggdf-fp4idx-ptilelang-gate] end (587 s since up)
+2026-12-07T09:08:16Z [B0bestixpggdf-fp4idx-pprof] start profile variant=B0bestixpggdf-fp4idx-pprof OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T09:12:05Z [B0bestixpggdf-fp4idx-pprof] up in 209 s
+2026-12-07T09:12:05Z [B0bestixpggdf-fp4idx-pprof] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T09:12:05Z [B0bestixpggdf-fp4idx-pprof] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T09:27:05Z [B0bestixpggdf-fp4idx-pprof] start_profile rc=0 Start profiling.
+2026-12-07T09:29:36Z [B0bestixpggdf-fp4idx-pprof] profile export settled after 151 s (stops=4, bytes=8862866)
+2026-12-07T09:29:36Z [B0bestixpggdf-fp4idx-pprof] prefill traces: 4 files, 8.5M
+2026-12-07T10:06:17Z [B0bestixpggdf-fp4idx-pprof] end (3461 s since up)
+2026-12-07T10:08:38Z [B0bestixpggdf-fp4idx-w125k-c136] start score variant=B0bestixpggdf-fp4idx OVR='DECODE_REQUEST_WEIGHT=125000' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T10:12:37Z [B0bestixpggdf-fp4idx-w125k-c136] up in 219 s
+2026-12-07T10:12:37Z [B0bestixpggdf-fp4idx-w125k-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T10:12:37Z [B0bestixpggdf-fp4idx-w125k-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T11:43:19Z [B0bestixpggdf-fp4idx-w125k-c136] score rc=0: | C136 | 58,031 | 496.6 | 3.986 | 14,462 / 14 | 72.9 / 67.1 | 13.7 / 14.9 | 4.20 / 7.45 / 7.91 | 39.2 | 95.52% (96.53%) |
+2026-12-07T11:43:19Z [B0bestixpggdf-fp4idx-w125k-c136] end (5661 s since up)
+2026-12-07T11:45:41Z [B0bestixpggdf-fp4idx-c136-rep] start score variant=B0bestixpggdf-fp4idx OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T11:49:27Z [B0bestixpggdf-fp4idx-c136-rep] up in 205 s
+2026-12-07T11:49:27Z [B0bestixpggdf-fp4idx-c136-rep] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T11:49:28Z [B0bestixpggdf-fp4idx-c136-rep] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T12:32:56Z [B0bestixpggdf-fp4idx-tk-cold] start cold variant=B0bestixpggdf-fp4idx-tk OVR='' conc=104 K=3 sim=real node=node-019 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:20:09Z [B0bestixpggdf-fp4idx-c136-rep] score rc=0: | C136 | 57,657 | 498.4 | 3.974 | 14,419 / 12 | 73.4 / 67.6 | 13.6 / 14.8 | 4.15 / 7.48 / 7.93 | 39.0 | 95.46% (96.51%) |
+2026-12-07T13:20:09Z [B0bestixpggdf-fp4idx-c136-rep] end (5647 s since up)
+2026-12-07T13:22:36Z [fp4topk-bench] start on node-014, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:23:15Z [fp4topk-bench] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T13:23:15Z [fp4topk-bench] device AMD Instinct MI355X  aiter FP4 logits: True  SGLANG_USE_GLUON_DSA_PREFILL_LOGITS=1
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=16385 keys=24577 rows=8192 chunks=1 fp4_keys_ms=0.0883 old_stride=24577 fix_stride=24832 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=1.4295 fp4_old_logits_ms=0.7765 fp4_old_topk_ms=0.6530 fp4_old_recall=0.9275 fp4_fix_ms=1.2238 fp4_fix_logits_ms=0.7681 fp4_fix_topk_ms=0.4557 fp4_fix_recall=0.9275 fix_vs_old_same_rows=0.9998 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=1.3493 fp8_logits_ms=0.9257 fp8_topk_ms=0.4236 fp8_recall=0.9825 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 1.43 ms (topk 0.65) -> fp4_fix 1.22 ms (topk 0.46); fp8 1.35 ms (topk 0.42); + fp4 key gather 0.09 ms
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=65537 keys=73729 rows=8192 chunks=2 fp4_keys_ms=0.0794 old_stride=73729 fix_stride=73984 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=5.6796 fp4_old_logits_ms=2.4073 fp4_old_topk_ms=3.2724 fp4_old_recall=0.8960 fp4_fix_ms=3.4097 fp4_fix_logits_ms=2.3148 fp4_fix_topk_ms=1.0949 fp4_fix_recall=0.8960 fix_vs_old_same_rows=0.9999 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=4.1643 fp8_logits_ms=2.9871 fp8_topk_ms=1.1773 fp8_recall=0.9750 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 5.68 ms (topk 3.27) -> fp4_fix 3.41 ms (topk 1.09); fp8 4.16 ms (topk 1.18); + fp4 key gather 0.08 ms
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=262145 keys=270337 rows=8192 chunks=5 fp4_keys_ms=0.0698 old_stride=270337 fix_stride=270592 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=20.4537 fp4_old_logits_ms=9.4744 fp4_old_topk_ms=10.9793 fp4_old_recall=0.8674 fp4_fix_ms=12.4771 fp4_fix_logits_ms=9.0267 fp4_fix_topk_ms=3.4505 fp4_fix_recall=0.8674 fix_vs_old_same_rows=0.9999 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=14.8201 fp8_logits_ms=11.4212 fp8_topk_ms=3.3988 fp8_recall=0.9689 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 20.45 ms (topk 10.98) -> fp4_fix 12.48 ms (topk 3.45); fp8 14.82 ms (topk 3.40); + fp4 key gather 0.07 ms
+2026-12-07T13:23:15Z [fp4topk-bench] prefill prefix=655361 keys=663553 rows=8192 chunks=11 fp4_keys_ms=0.0581 old_stride=663553 fix_stride=663808 old_topk=legacy_coop fix_logits_equal=True fp4_old_ms=62.2220 fp4_old_logits_ms=34.2892 fp4_old_topk_ms=27.9328 fp4_old_recall=0.8376 fp4_fix_ms=40.8864 fp4_fix_logits_ms=32.1329 fp4_fix_topk_ms=8.7535 fp4_fix_recall=0.8376 fix_vs_old_same_rows=0.9998 fp8_kernel=aiter.ops.triton.attention.fp8_mqa_logits.fp8_mqa_logits fp8_ms=38.0952 fp8_logits_ms=28.5898 fp8_topk_ms=9.5055 fp8_recall=0.9615 fp4_fix_vs_fp8_same_rows=0.0000 fp8_lite=unsupported (CUDA SM100 only; FP8 layers on this GPU never take it)
+2026-12-07T13:23:15Z [fp4topk-bench] per layer: fp4_old 62.22 ms (topk 27.93) -> fp4_fix 40.89 ms (topk 8.75); fp8 38.10 ms (topk 9.51); + fp4 key gather 0.06 ms
+2026-12-07T13:23:15Z [fp4topk-bench] done in 34s
+2026-12-07T13:23:15Z [fp4topk-bench] end rc=0
+2026-12-07T13:23:15Z [B0bestixpggdf-fp4idx-tk-gate] start gate variant=B0bestixpggdf-fp4idx-tk OVR='' conc=104 K=3 sim=real node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:26:44Z [B0bestixpggdf-fp4idx-tk-gate] up in 209 s
+2026-12-07T13:26:44Z [B0bestixpggdf-fp4idx-tk-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T13:26:44Z [B0bestixpggdf-fp4idx-tk-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T13:27:07Z [B0bestixpggdf-fp4idx-tk-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 20.487, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.165, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-07T13:32:01Z [B0bestixpggdf-fp4idx-tk-gate] gsm8k rc=0 2026-12-07:13:27:42 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-07T13:32:01Z [B0bestixpggdf-fp4idx-tk-gate] real accept mean 3.62 over 702 decode log lines
+2026-12-07T13:32:01Z [B0bestixpggdf-fp4idx-tk-gate] end (526 s since up)
+2026-12-07T13:34:23Z [B0bestixpggdf-fp4idx-tk-cold] start cold variant=B0bestixpggdf-fp4idx-tk OVR='' conc=104 K=3 sim=real node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:38:18Z [B0bestixpggdf-fp4idx-tk-cold] up in 214 s
+2026-12-07T13:38:18Z [B0bestixpggdf-fp4idx-tk-cold] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T13:38:18Z [B0bestixpggdf-fp4idx-tk-cold] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T13:40:12Z [B0bestixpggdf-fp4idx-tk-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T13:40:20Z [B0bestixpggdf-fp4idx-tk-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-07T13:40:21Z [B0bestixpggdf-fp4idx-tk-cold] end (337 s since up)
+2026-12-07T13:42:45Z [fp4logits-units] start on node-014, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:42:58Z [fp4logits-units] [aiter] import [module_aiter_core] under /sgl-workspace/aiter/aiter/jit/module_aiter_core.so
+2026-12-07T13:42:58Z [fp4logits-units] device AMD Instinct MI355X  aiter FP4 logits: True  new module /sgl-workspace/sglang/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py  SGLANG_FP4_PREFILL_PARALLEL_UNITS=
+2026-12-07T13:42:58Z [fp4logits-units] case requests=prod rows=8192 keys=445192 prefixes[min/med/max]=437000/437000/437000 chunks=7 (rows/chunk 1205) launches/layer old=7 new=7
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=0) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=4096) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=8192) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=16384) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=32768) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] new(parallel_units=65536) logits == old on valid windows: True (3613462528 values)
+2026-12-07T13:42:58Z [fp4logits-units] old: layer0 gpu   16.769 host   0.957 wall   16.787 ms | layers1+ gpu   16.473 host   0.204 wall   16.489 ms | vs old  1.000x
+2026-12-07T13:42:58Z [fp4logits-units] new0: layer0 gpu   16.793 host   0.767 wall   16.810 ms | layers1+ gpu   16.410 host   0.173 wall   16.428 ms | vs old  0.996x
+2026-12-07T13:42:58Z [fp4logits-units] new4096: layer0 gpu   16.831 host   0.756 wall   16.849 ms | layers1+ gpu   16.447 host   0.173 wall   16.462 ms | vs old  0.998x
+2026-12-07T13:42:58Z [fp4logits-units] new8192: layer0 gpu   16.433 host   0.749 wall   16.450 ms | layers1+ gpu   16.119 host   0.173 wall   16.133 ms | vs old  0.978x
+2026-12-07T13:42:58Z [fp4logits-units] new16384: layer0 gpu   30.194 host   0.773 wall   30.212 ms | layers1+ gpu   29.980 host   0.176 wall   29.994 ms | vs old  1.819x
+2026-12-07T13:42:58Z [fp4logits-units] new32768: layer0 gpu   32.157 host   0.768 wall   32.176 ms | layers1+ gpu   31.937 host   0.175 wall   31.952 ms | vs old  1.938x
+2026-12-07T13:42:58Z [fp4logits-units] new65536: layer0 gpu   29.382 host   0.763 wall   29.400 ms | layers1+ gpu   29.017 host   0.178 wall   29.033 ms | vs old  1.761x
+2026-12-07T13:42:58Z [fp4logits-units] done in 9s
+2026-12-07T13:42:58Z [fp4logits-units] end rc=0
+2026-12-07T13:42:58Z [guard-tk] burst checks passed, tk scoring proceeds
+2026-12-07T13:42:58Z [B0bestixpggdf-fp4idx-tk-c136] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T13:46:27Z [B0bestixpggdf-fp4idx-tk-c136] up in 209 s
+2026-12-07T13:46:27Z [B0bestixpggdf-fp4idx-tk-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T13:46:27Z [B0bestixpggdf-fp4idx-tk-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T15:14:38Z [B0bestixpggdf-fp4idx-tk-c136] score rc=0: | C136 | 59,336 | 510.8 | 4.045 | 14,663 / 14 | 72.8 / 66.4 | 13.7 / 15.1 | 3.99 / 7.79 / 7.21 | 39.0 | 95.37% (96.54%) |
+2026-12-07T15:14:38Z [B0bestixpggdf-fp4idx-tk-c136] end (5500 s since up)
+2026-12-07T15:16:58Z [B0bestixpggdf-fp4idx-tk-c136-rep] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=136 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T15:20:47Z [B0bestixpggdf-fp4idx-tk-c136-rep] up in 208 s
+2026-12-07T15:20:47Z [B0bestixpggdf-fp4idx-tk-c136-rep] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T15:20:47Z [B0bestixpggdf-fp4idx-tk-c136-rep] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T16:48:35Z [B0bestixpggdf-fp4idx-tk-c136-rep] score rc=0: | C136 | 59,166 | 508.8 | 4.016 | 14,571 / 8 | 71.9 / 65.8 | 13.9 / 15.2 | 4.08 / 8.26 / 7.44 | 39.6 | 95.38% (96.55%) |
+2026-12-07T16:48:35Z [B0bestixpggdf-fp4idx-tk-c136-rep] end (5476 s since up)
+2026-12-07T16:51:03Z [B0bestixpggdf-fp4idx-tk-c152] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=152 K=3 sim=2.99 node=node-014 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-07T16:54:52Z [B0bestixpggdf-fp4idx-tk-c152] up in 209 s
+2026-12-07T16:54:52Z [B0bestixpggdf-fp4idx-tk-c152] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-07T16:54:52Z [B0bestixpggdf-fp4idx-tk-c152] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-07T18:09:24Z [B0bestixpggdf-fp4idx-tk-c152] score rc=1: | C152 | 57,440 | 518.3 | 4.298 | 10,983 / 1227 | 72.7 / 67.9 | 13.8 / 14.7 | 3.63 / 6.03 / 7.35 | 36.4 | 94.91% (96.25%) |
+2026-12-07T18:09:24Z [B0bestixpggdf-fp4idx-tk-c152] end (4681 s since up)
+2026-12-08T02:13:43Z [fp4logits-r1] start on node-020, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (1571475456 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu    8.977 host   0.451 wall    8.994 ms | layers1+ gpu    9.036 host   0.097 wall    9.048 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu    8.899 host   0.344 wall    8.915 ms | layers1+ gpu    9.023 host   0.081 wall    9.036 ms | vs old  0.999x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu    7.366 host   0.338 wall    7.385 ms | layers1+ gpu    7.114 host   0.083 wall    7.128 ms | vs old  0.788x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu    6.937 host   0.351 wall    6.955 ms | layers1+ gpu    6.879 host   0.082 wall    6.891 ms | vs old  0.762x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu    7.043 host   0.354 wall    7.060 ms | layers1+ gpu    6.928 host   0.083 wall    6.940 ms | vs old  0.767x
+2026-12-08T02:18:47Z [fp4logits-r1] case requests=4 rows=8192 keys=260733 prefixes[min/med/max]=21992/65646/99257 chunks=4 (rows/chunk 2059) launches/layer old=7 new=4
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (661927460 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu    3.675 host   0.876 wall    3.692 ms | layers1+ gpu    3.376 host   0.177 wall    3.391 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu    3.558 host   0.444 wall    3.575 ms | layers1+ gpu    3.376 host   0.104 wall    3.389 ms | vs old  0.999x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu    3.036 host   0.446 wall    3.053 ms | layers1+ gpu    2.869 host   0.104 wall    2.882 ms | vs old  0.850x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu    2.854 host   0.440 wall    2.871 ms | layers1+ gpu    2.759 host   0.104 wall    2.773 ms | vs old  0.818x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu    2.947 host   0.438 wall    2.964 ms | layers1+ gpu    2.798 host   0.103 wall    2.812 ms | vs old  0.829x
+2026-12-08T02:18:47Z [fp4logits-r1] case requests=16 rows=8192 keys=1919028 prefixes[min/med/max]=16697/57377/383533 chunks=30 (rows/chunk 279) launches/layer old=45 new=30
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (964794280 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu    6.728 host   5.269 wall    6.761 ms | layers1+ gpu    5.127 host   1.132 wall    5.145 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu    5.953 host   3.113 wall    5.971 ms | layers1+ gpu    5.089 host   0.733 wall    5.107 ms | vs old  0.993x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu    7.843 host   3.099 wall    7.860 ms | layers1+ gpu    6.958 host   0.730 wall    6.975 ms | vs old  1.356x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu    7.084 host   3.116 wall    7.101 ms | layers1+ gpu    6.246 host   0.732 wall    6.264 ms | vs old  1.218x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu    8.045 host   3.093 wall    8.062 ms | layers1+ gpu    7.201 host   0.732 wall    7.218 ms | vs old  1.403x
+2026-12-08T02:18:47Z [fp4logits-r1] case requests=64 rows=8192 keys=8232354 prefixes[min/med/max]=16388/75386/405762 chunks=127 (rows/chunk 65) launches/layer old=189 new=127
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=0) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=8192) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=16384) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] new(parallel_units=32768) logits == old on valid windows: True (1070914581 values)
+2026-12-08T02:18:47Z [fp4logits-r1] old: layer0 gpu   22.434 host  22.468 wall   22.488 ms | layers1+ gpu    9.264 host   4.782 wall    9.282 ms | vs old  1.000x
+2026-12-08T02:18:47Z [fp4logits-r1] new0: layer0 gpu   13.919 host  12.983 wall   13.937 ms | layers1+ gpu    8.993 host   3.041 wall    9.010 ms | vs old  0.971x
+2026-12-08T02:18:47Z [fp4logits-r1] new8192: layer0 gpu   13.921 host  12.959 wall   13.940 ms | layers1+ gpu    9.478 host   3.044 wall    9.495 ms | vs old  1.023x
+2026-12-08T02:18:47Z [fp4logits-r1] new16384: layer0 gpu   14.180 host  12.958 wall   14.198 ms | layers1+ gpu   10.022 host   3.046 wall   10.039 ms | vs old  1.082x
+2026-12-08T02:18:47Z [fp4logits-r1] new32768: layer0 gpu   14.231 host  12.993 wall   14.249 ms | layers1+ gpu   10.486 host   3.043 wall   10.503 ms | vs old  1.132x
+2026-12-08T02:18:47Z [fp4logits-r1] done in 41s
+2026-12-08T02:18:47Z [fp4logits-r1] end rc=0
+2026-12-08T02:18:48Z [B0bestixpggdf-fp4idx-tkb-gate] start gate variant=B0bestixpggdf-fp4idx-tkb OVR='' conc=104 K=3 sim=real node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T02:26:13Z [B0bestixpggdf-fp4idx-tkb-gate] up in 333 s
+2026-12-08T02:26:13Z [B0bestixpggdf-fp4idx-tkb-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T02:26:13Z [B0bestixpggdf-fp4idx-tkb-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T02:27:26Z [B0bestixpggdf-fp4idx-tkb-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 68.503, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 2.555, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T02:33:18Z [B0bestixpggdf-fp4idx-tkb-gate] gsm8k rc=0 2026-12-08:02:28:12 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T02:33:18Z [B0bestixpggdf-fp4idx-tkb-gate] real accept mean 3.62 over 769 decode log lines
+2026-12-08T02:33:18Z [B0bestixpggdf-fp4idx-tkb-gate] end (758 s since up)
+2026-12-08T02:35:33Z [guard] B0bestixpggdf-fp4idx-tkb-gate passed, 182-*.sh proceeds
+2026-12-08T02:35:33Z [B0bestixpggdf-fp4idx-tk-c136-v174] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T02:39:52Z [B0bestixpggdf-fp4idx-tk-c136-v174] up in 238 s
+2026-12-08T02:39:52Z [B0bestixpggdf-fp4idx-tk-c136-v174] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T02:39:52Z [B0bestixpggdf-fp4idx-tk-c136-v174] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T04:10:24Z [B0bestixpggdf-fp4idx-tk-c136-v174] score rc=1: | C136 | 55,240 | 508.7 | 4.159 | 9,974 / 1115 | 72.6 / 66.1 | 13.8 / 15.1 | 3.76 / 6.94 / 7.80 | 38.7 | 94.90% (96.17%) |
+2026-12-08T04:10:25Z [B0bestixpggdf-fp4idx-tk-c136-v174] end (5671 s since up)
+2026-12-08T04:12:27Z [smla-prefill-1208] start on node-020, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f, args: --ctx 500000 --ctx 131072,131072,131072,131072
+2026-12-08T04:18:13Z [smla-prefill-1208] device AMD Instinct MI355X (gfx950:sramecc+:xnack-), 256 CUs; torch 2.11.0+rocm10.0.0; triton 3.8.0; SGLANG_SMLA_* env: []
+2026-12-08T04:18:13Z [smla-prefill-1208] KV pool 10740000 rows x 576 B = 6.19 GB (> 2 GB: True), filled in 0.2 s
+2026-12-08T04:18:13Z [smla-prefill-1208] === ctx [500000] (extend [8192]), seq 8192, H 64, topk 2048, overlap 0.7, q bf16; gathered KV per call 9.66 GB, 2.34 TFLOP; compact KV 0.288 GB (fits i32: True); flush True
+2026-12-08T04:18:13Z [smla-prefill-1208] prod                              5.847 ms    1.65 TB/s     400 TFLOPS   autotune pick: BLOCK_N: 32, num_warps: 2, num_ctas: 1, num_stages: 1, maxnreg: None
+2026-12-08T04:18:13Z [smla-prefill-1208] transform/paged                   0.082 ms  117.14 TB/s   28322 TFLOPS
+2026-12-08T04:18:13Z [smla-prefill-1208] transform/ragged                  0.084 ms  114.65 TB/s   27720 TFLOPS
+2026-12-08T04:18:13Z [smla-prefill-1208] gather/torch                      0.166 ms   58.36 TB/s   14110 TFLOPS   3.48 TB/s copy
+2026-12-08T04:18:13Z [smla-prefill-1208] gather/triton                     0.147 ms   65.59 TB/s   15859 TFLOPS   3.91 TB/s copy; equals torch: True
+2026-12-08T04:18:13Z [smla-prefill-1208] ragged/default (gather+kern)      4.530 ms    2.13 TB/s     516 TFLOPS  max|diff| vs prod 0.001953 cfg (64, 4, 2, None)
+2026-12-08T04:18:13Z [smla-prefill-1208] end rc=139
+2026-12-08T04:18:13Z [B0bestixpggdf-fp4idx-tkb-c136] start score variant=B0bestixpggdf-fp4idx-tkb OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T04:22:23Z [B0bestixpggdf-fp4idx-tkb-c136] up in 229 s
+2026-12-08T04:22:23Z [B0bestixpggdf-fp4idx-tkb-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T04:22:23Z [B0bestixpggdf-fp4idx-tkb-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T05:51:02Z [B0bestixpggdf-fp4idx-tkb-c136] score rc=0: | C136 | 58,187 | 495.4 | 3.964 | 14,381 / 13 | 71.8 / 65.6 | 13.9 / 15.2 | 4.18 / 8.16 / 7.87 | 39.0 | 95.52% (96.55%) |
+2026-12-08T05:51:02Z [B0bestixpggdf-fp4idx-tkb-c136] end (5548 s since up)
+2026-12-08T05:53:23Z [B0bestixpggdf-fp4idx-tk-c136-v174b] start score variant=B0bestixpggdf-fp4idx-tk OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T05:57:57Z [B0bestixpggdf-fp4idx-tk-c136-v174b] up in 253 s
+2026-12-08T05:57:57Z [B0bestixpggdf-fp4idx-tk-c136-v174b] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T05:57:57Z [B0bestixpggdf-fp4idx-tk-c136-v174b] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T07:26:20Z [B0bestixpggdf-fp4idx-tk-c136-v174b] score rc=0: | C136 | 57,953 | 494.9 | 3.934 | 14,275 / 8 | 73.1 / 67.3 | 13.7 / 14.9 | 4.20 / 8.57 / 8.19 | 39.3 | 95.60% (96.57%) |
+2026-12-08T07:26:20Z [B0bestixpggdf-fp4idx-tk-c136-v174b] end (5556 s since up)
+2026-12-08T07:28:50Z [B0bestixpggdf-fp4idx-tk-smla-gate] start gate variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=104 K=3 sim=real node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:32:29Z [B0bestixpggdf-fp4idx-tk-smla-gate] up in 199 s
+2026-12-08T07:32:29Z [B0bestixpggdf-fp4idx-tk-smla-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:32:29Z [B0bestixpggdf-fp4idx-tk-smla-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T07:32:47Z [B0bestixpggdf-fp4idx-tk-smla-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 14.915, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.528, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T07:37:36Z [B0bestixpggdf-fp4idx-tk-smla-gate] gsm8k rc=0 2026-12-08:07:33:22 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T07:37:36Z [B0bestixpggdf-fp4idx-tk-smla-gate] real accept mean 3.66 over 723 decode log lines
+2026-12-08T07:37:37Z [B0bestixpggdf-fp4idx-tk-smla-gate] end (507 s since up)
+2026-12-08T07:39:59Z [B0bestixpggdf-fp4idx-tk-smla-cold] start cold variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=104 K=3 sim=real node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] up in 208 s
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:43:48Z [B0bestixpggdf-fp4idx-tk-smla-cold] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T07:45:31Z [B0bestixpggdf-fp4idx-tk-smla-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T07:45:43Z [B0bestixpggdf-fp4idx-tk-smla-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T07:45:43Z [B0bestixpggdf-fp4idx-tk-smla-cold] end (323 s since up)
+2026-12-08T07:47:54Z [guard] B0bestixpggdf-fp4idx-tk-smla-gate passed, 1829-*.sh proceeds
+2026-12-08T07:47:54Z [B0bestixpggdf-fp4idx-tk-smla-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] up in 208 s
+2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T07:51:43Z [B0bestixpggdf-fp4idx-tk-smla-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T09:18:30Z [B0bestixpggdf-fp4idx-tk-smla-c136] score rc=0: | C136 | 59,633 | 505.2 | 4.026 | 14,608 / 12 | 72.7 / 66.2 | 13.8 / 15.1 | 3.96 / 8.15 / 7.86 | 39.6 | 95.37% (96.58%) |
+2026-12-08T09:18:30Z [B0bestixpggdf-fp4idx-tk-smla-c136] end (5415 s since up)
+2026-12-08T09:20:50Z [fp4d-bench] start on node-020, image infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:21:06Z [fp4d-bench] [rank0]:[W1208 09:20:59.264135388 ProcessGroupNCCL.cpp:5198] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+2026-12-08T09:21:06Z [fp4d-bench] 16   64  bf16   258.4   258.0    0.4    0.03ms |   13.9   12.8    48.1    44.5   8.3    8.6    185.3   185.6 | 5 3.84 4.14
+2026-12-08T09:21:06Z [fp4d-bench] new forced-bf16: 257.7 us, max|diff| 3.31; NaN in real rows: False
+2026-12-08T09:21:06Z [fp4d-bench] FAIL at T=16: diff 3.84 vs noise 4.14, id mismatches 5
+2026-12-08T09:21:06Z [fp4d-bench] 56  224   fp4   324.7   307.4   17.3    1.30ms |   23.0   15.7    53.3    48.5   8.9    8.4    224.7   217.5 | 28 4.47 4.15
+2026-12-08T09:21:06Z [fp4d-bench] new forced-bf16: 319.0 us, max|diff| 4.1; NaN in real rows: False
+2026-12-08T09:21:06Z [fp4d-bench] FAIL at T=56: diff 4.47 vs noise 4.15, id mismatches 28
+2026-12-08T09:21:06Z [fp4d-bench] 64  256   fp4   326.1   312.5   13.6    1.02ms |   24.5   15.9    53.3    41.3   9.0    9.2    221.9   218.3 | 21 4.48 4.03
+2026-12-08T09:21:06Z [fp4d-bench] new forced-bf16: 318.5 us, max|diff| 4.56; NaN in real rows: False
+2026-12-08T09:21:06Z [fp4d-bench] FAIL at T=64: diff 4.48 vs noise 4.03, id mismatches 21
+2026-12-08T09:21:06Z [fp4d-bench] RCCL version : 2.30.4-HEAD:6b0e43f
+2026-12-08T09:21:06Z [fp4d-bench] HIP version  : 7.15.26333-0000000
+2026-12-08T09:21:06Z [fp4d-bench] ROCm version : 192.0.2.5-9999-6b0e43f3
+2026-12-08T09:21:06Z [fp4d-bench] Hostname     : node-020
+2026-12-08T09:21:06Z [fp4d-bench] Librccl path : /opt/venv/lib/python3.12/site-packages/_rocm_sdk_libraries/lib/librccl.so.1
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:171:171 [0] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:171:171 [0] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:171:171 [0] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:174:174 [3] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:174:174 [3] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:174:174 [3] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:172:172 [1] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:172:172 [1] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:172:172 [1] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:173:173 [2] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:50 NCCL WARN dlvsym loaded successfully for ionic_dv_qp_set_gda - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:173:173 [2] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/misc/ionicdvsymbols.cc:51 NCCL WARN dlvsym loaded successfully for ionic_dv_pd_set_udma_mask - version IONIC_1.0
+2026-12-08T09:21:06Z [fp4d-bench] 
+2026-12-08T09:21:06Z [fp4d-bench] [2026-12-08 09:21:01] node-020:173:173 [2] /__w/rockrel/rockrel/build/comm-libs/rccl/build/hipify/src/graph/connect.cc:1272 NCCL WARN NCCL_MIN_NCHANNELS set by environment is ignored due to less than 8 GPUs.
+2026-12-08T09:21:06Z [fp4d-bench] RESULT FAIL (3)
+2026-12-08T09:21:06Z [fp4d-bench] end rc=1
+2026-12-08T09:21:06Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] start gate variant=B0bestixpggdf-fp4idx-tk-fp4d OVR='' conc=104 K=3 sim=real node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:24:25Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] up in 199 s
+2026-12-08T09:24:25Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T09:24:25Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T09:24:50Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 22.899, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 0.899, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T09:29:52Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] gsm8k rc=0 2026-12-08:09:25:25 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T09:29:52Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] real accept mean 3.63 over 775 decode log lines
+2026-12-08T09:29:52Z [B0bestixpggdf-fp4idx-tk-fp4d-gate] end (526 s since up)
+2026-12-08T09:32:08Z [B0bestixpggdf-fp4idx-tk-gg-c136] start score variant=B0bestixpggdf-fp4idx-tk-gg OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:35:36Z [B0bestixpggdf-fp4idx-tk-gg-c136] up failed after 187 s: glm52_agentx-decode stopped while waiting for http://192.0.2.6:27301/health; see: ssh local docker logs glm52_agentx-decode 
+2026-12-08T09:36:26Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] start gate variant=B0bestixpggdf-fp4idx-tk-fp4d OVR='' conc=104 K=3 sim=real node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:39:45Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] up in 199 s
+2026-12-08T09:39:45Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T09:39:45Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T09:40:10Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 22.678, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 0.92, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T09:44:48Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] gsm8k rc=0 2026-12-08:09:40:46 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T09:44:48Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] real accept mean 3.65 over 699 decode log lines
+2026-12-08T09:44:48Z [B0bestixpggdf-fp4idx-tk-fp4d-gate2] end (502 s since up)
+2026-12-08T09:47:05Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] start cold variant=B0bestixpggdf-fp4idx-tk-fp4d OVR='' conc=104 K=3 sim=real node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:50:44Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] up in 198 s
+2026-12-08T09:50:44Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T09:50:44Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T09:52:41Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] cold sequential rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T09:52:51Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] cold 4-parallel rc=0 cold-prefix: 24/24 correct (1500 lines: 8/8, 6000 lines: 8/8, 12000 lines: 8/8)
+2026-12-08T09:52:51Z [B0bestixpggdf-fp4idx-tk-fp4d-cold] end (325 s since up)
+2026-12-08T09:55:06Z [guard] B0bestixpggdf-fp4idx-tk-fp4d-gate2 passed, 18304-*.sh proceeds
+2026-12-08T09:55:06Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] start score variant=B0bestixpggdf-fp4idx-tk-fp4d OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T09:58:55Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] up in 208 s
+2026-12-08T09:58:55Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T09:58:55Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T11:27:34Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] score rc=0: | C136 | 59,113 | 503.5 | 4.006 | 14,533 / 11 | 74.1 / 68.3 | 13.5 / 14.7 | 4.13 / 8.24 / 7.73 | 38.4 | 95.54% (96.58%) |
+2026-12-08T11:27:34Z [B0bestixpggdf-fp4idx-tk-fp4d-c136] end (5527 s since up)
+2026-12-08T11:29:46Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d OVR='' conc=136 K=3 sim=2.99 node=node-020 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T11:33:25Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136] up in 198 s
+2026-12-08T11:33:25Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T11:33:25Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T13:00:02Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136] score rc=0: | C136 | 59,836 | 510.0 | 4.040 | 14,659 / 7 | 74.0 / 67.9 | 13.5 / 14.7 | 4.00 / 8.14 / 7.65 | 39.0 | 95.41% (96.59%) |
+2026-12-08T13:00:02Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136] end (5395 s since up)
+2026-12-08T13:05:39Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d OVR='' conc=136 K=3 sim=2.99 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T13:09:28Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] loaded infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f in 228 s
+2026-12-08T13:17:36Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] up in 425 s
+2026-12-08T13:17:36Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T13:17:36Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T14:48:45Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] score rc=0: | C136 | 60,475 | 514.8 | 4.062 | 14,742 / 6 | 74.0 / 68.3 | 13.5 / 14.7 | 3.88 / 7.10 / 7.11 | 38.6 | 95.45% (96.61%) |
+2026-12-08T14:48:45Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-c136-base2] end (5894 s since up)
+2026-12-08T14:50:59Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] start profile variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof OVR='' conc=136 K=3 sim=2.99 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T14:55:48Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] up in 268 s
+2026-12-08T14:55:48Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T14:55:48Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T15:25:48Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] start_profile rc=0 Start profiling.
+2026-12-08T15:28:19Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] profile export settled after 151 s (stops=4, bytes=5864888)
+2026-12-08T15:28:19Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] decode traces: 4 files, 5.6M
+2026-12-08T15:46:16Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-dprof] end (3296 s since up)
+2026-12-08T15:48:37Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] start gate variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter OVR='' conc=104 K=3 sim=real node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T15:53:27Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] up in 269 s
+2026-12-08T15:53:27Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T15:53:27Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T15:53:42Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 12.283, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 1.203, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T15:59:28Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] gsm8k rc=0 2026-12-08:15:54:19 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T15:59:28Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] real accept mean 3.64 over 777 decode log lines
+2026-12-08T15:59:28Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate] end (630 s since up)
+2026-12-08T16:01:46Z [guard] B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-gate passed, 1833-*.sh proceeds
+2026-12-08T16:01:46Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter OVR='' conc=136 K=3 sim=2.99 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] up in 268 s
+2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T16:06:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T17:33:21Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] score rc=0: | C136 | 56,853 | 492.4 | 3.927 | 14,246 / 7 | 64.0 / 58.6 | 15.6 / 17.1 | 4.02 / 9.70 / 7.45 | 44.5 | 95.14% (96.43%) |
+2026-12-08T17:33:21Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-daiter-c136] end (5474 s since up)
+2026-12-08T17:35:35Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] start gate variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-k4 OVR='' conc=104 K=4 sim=real node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T17:40:24Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] up in 269 s
+2026-12-08T17:40:24Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T17:40:24Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] kv decode:  4 #tokens: 3337216, KV size: 144.08 GB; 4 #tokens: 3337216, KV size: 2.20 GB;
+2026-12-08T17:40:38Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] smoke rc=0 {"name": "long_prefix_cold", "elapsed_s": 11.796, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} {"name": "long_prefix_repeat", "elapsed_s": 0.944, "text": "CEDAR-4729", "expected": "CEDAR-4729", "passed": true} 6/6 checks passed 
+2026-12-08T17:45:12Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] gsm8k rc=0 2026-12-08:17:41:14 INFO [_cli.run:375] Selected Tasks: [{'tag': ['math_word_problems'], 'task': 'gsm8k', 'dataset_path': 'openai/gsm8k', 'dataset_name': 'main', 'output_type': 'generate_until', 'training_split': 'train', 'fewshot_split': 'train', 'test_split': 'test', 'doc_to_text': 'Question: {{qu
+2026-12-08T17:45:12Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] real accept mean 4.39 over 617 decode log lines
+2026-12-08T17:45:12Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate] end (557 s since up)
+2026-12-08T17:47:40Z [guard] B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-gate passed, 18337-*.sh proceeds
+2026-12-08T17:47:40Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-k4 OVR='' conc=136 K=4 sim=3.33 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T17:52:31Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] up in 270 s
+2026-12-08T17:52:31Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T17:52:31Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] kv decode:  4 #tokens: 3337216, KV size: 144.08 GB; 4 #tokens: 3337216, KV size: 2.20 GB;
+2026-12-08T19:18:56Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] score rc=0: | C136 | 59,114 | 513.5 | 4.053 | 14,708 / 8 | 76.4 / 46.2 | 13.1 / 21.7 | 4.22 / 9.65 / 7.13 | 41.8 | 95.27% (96.54%) |
+2026-12-08T19:18:56Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-k4-c136] end (5455 s since up)
+2026-12-08T19:21:27Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] start score variant=B0bestixpggdf-fp4idx-tk-gg OVR='' conc=136 K=3 sim=2.99 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T19:25:56Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] up in 248 s
+2026-12-08T19:25:56Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T19:25:57Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T20:54:37Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] score rc=0: | C136 | 57,800 | 497.8 | 3.967 | 14,395 / 10 | 71.8 / 66.6 | 13.9 / 15.0 | 4.22 / 8.21 / 8.16 | 39.4 | 95.47% (96.52%) |
+2026-12-08T20:54:37Z [B0bestixpggdf-fp4idx-tk-gg-c136-r2] end (5569 s since up)
+2026-12-08T20:57:01Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] start score variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119 OVR='' conc=136 K=3 sim=2.99 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T21:01:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] up in 228 s
+2026-12-08T21:01:11Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] kv prefill0:  1 #tokens: 10392064, KV size: 104.29 GB; 1 #tokens: 10392064, KV size: 108.55 GB; 1 #tokens: 10392064, KV size: 114.79 GB; 1 #tokens: 10392064, KV size: 121.02 GB; 1 #tokens: 10392064, KV size: 6.85 GB;
+2026-12-08T21:01:11Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T22:27:55Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] score rc=0: | C136 | 58,416 | 508.5 | 4.060 | 14,726 / 10 | 74.6 / 68.0 | 13.4 / 14.7 | 3.87 / 7.00 / 7.24 | 37.6 | 95.25% (96.48%) |
+2026-12-08T22:27:55Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pp18202119-c136] end (5433 s since up)
+2026-12-08T22:30:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] start profile variant=B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40 OVR='' conc=136 K=3 sim=2.99 node=node-021 image=infera-sglang:main-rocm10-mi35x-20261203-mc86079da0-infd144ac1f
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] up in 279 s
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] kv prefill0:  1 #tokens: 11235520, KV size: 111.34 GB; 2 #tokens: 11235520, KV size: 124.10 GB; 1 #tokens: 11235520, KV size: 125.53 GB; 1 #tokens: 11235520, KV size: 7.41 GB;
+2026-12-08T22:35:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] kv decode:  4 #tokens: 3465856, KV size: 149.63 GB; 4 #tokens: 3465856, KV size: 2.29 GB;
+2026-12-08T23:05:10Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] start_profile rc=0 Start profiling.
+2026-12-08T23:07:41Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] profile export settled after 151 s (stops=4, bytes=25618517)
+2026-12-08T23:07:41Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] prefill traces: 4 files, 25M
+2026-12-08T23:24:46Z [B0bestixpggdf-fp4idx-tk-smla-fp4d-pprof40] end (3255 s since up)

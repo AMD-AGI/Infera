@@ -27,7 +27,8 @@
     "mechanism": "The validated compatibility fix restored the draft path and native acceptance to the qualified target regime.",
     "verification": "Compare depth/precision at matched real acceptance and score contract. Check correct draft KV on both legs and milestone/final output quality.",
     "pitfalls": [
-      "Verify actual dispatch and acceptance rather than inferring draft precision from a startup flag."
+      "Verify actual dispatch and acceptance rather than inferring draft precision from a startup flag.",
+      "Simulated acceptance throughput can mask incorrect draft behavior; true acceptance and output quality need separate checks. The +1.6% serving score is not isolated precision throughput proof."
     ]
   },
   "diagnostics": [
@@ -43,7 +44,13 @@
       "observations": [
         "Real acceptance, proposal length and KV contract"
       ],
-      "discriminate": "Separate forced acceptance timing from real generation."
+      "discriminate": "Separate forced acceptance timing from real generation.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -51,13 +58,16 @@
     "arch:mtp",
     "attention:dsa",
     "attention:mla",
+    "bottleneck:capacity",
     "bottleneck:kernel",
     "engine:sglang",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:moe",
     "method:precision",
     "model:glm-5-2",
     "moe:routed",
+    "precision:mxfp4",
     "scope:di",
     "stage:d",
     "stage:kv",
@@ -69,6 +79,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-UP27",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-ptpc-draft-moe-backport",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-ptpc-draft-moe-backport/README.md",
+      "locator": "pr23-UP27",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -76,24 +96,28 @@
       "id": "pr23-UP27",
       "score": 1,
       "description": "Backport #45800 restored real acceptance to 3.60 and passed 198/200 native gate probes. Scope: validated PTPC compatibility and correctness recovery.",
-      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "November 4 SGLang v0.5.22 GLM-5.2 MXFP4 two-node 4+4 C104 production variant, target precision unchanged, draft PTPC FP8 path.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-UP27",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-ptpc-draft-moe-backport",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:sglang",
         "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:moe",
         "model:glm-5-2",
         "moe:routed",
+        "precision:mxfp4",
         "scope:di",
         "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm52-ptpc-draft-moe-backport"
     }
   ]
 }

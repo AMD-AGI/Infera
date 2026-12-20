@@ -1,0 +1,90 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/gate-accept/fit-1124-1915.txt",
+      "source_path_sha256": "ba0be346f3ba575b1046e99c1d6594abf694c7f4e4b9789a6610dbf3fce82b0f",
+      "source_sha256": "1ddce5e7584afb181b4a081c5aea2b1e89872e5e839834b56bfc6871d2583278",
+      "source_bytes": 2445,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-fit-1124-1915.txt",
+      "public_sha256": "1ddce5e7584afb181b4a081c5aea2b1e89872e5e839834b56bfc6871d2583278"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/scripts/gate_accept_fit.py",
+      "source_path_sha256": "d90d3252c6808e51504a743071aa3d2f2bd2126eff1ed054715b5553416f8991",
+      "source_sha256": "3c6ad61fd50e32f184ace614f94ee15b778beb6d107fba2a478b8f6425c22144",
+      "source_bytes": 2940,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized Portable environment-based path parameterization preserves script syntax and original filename suffixes.",
+      "public_path": "content/items/artifacts/002-gate_accept_fit.py",
+      "public_sha256": "f224b6ff7ad8961745319557960164830ecf59d2a65b772d2a969774ff02ad17"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/scripts/gate_mix.py",
+      "source_path_sha256": "3a86a2bbcdaeb8e8270a0a1950d716216fa988a7975c63378eed7617db57a0b0",
+      "source_sha256": "41679b8de99f733bf927a12e5b15bf0cdf088dddf038718115afe0c84463e01c",
+      "source_bytes": 2358,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-gate_mix.py",
+      "public_sha256": "41679b8de99f733bf927a12e5b15bf0cdf088dddf038718115afe0c84463e01c"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/scripts/test_topk_shadow.py",
+      "source_path_sha256": "0b0c701a5b22357b8682c21417ad441ebc3ed24d68d0ae1fefc0cd2731d8dcfc",
+      "source_sha256": "c3675dac0cf7a42837d3f0134f9634289c8c83eba6306c158c91c0854e5ce7e9",
+      "source_bytes": 4764,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-test_topk_shadow.py",
+      "public_sha256": "c3675dac0cf7a42837d3f0134f9634289c8c83eba6306c158c91c0854e5ce7e9"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a25/S/shadow-lines.txt",
+      "source_path_sha256": "dbac060d201bd80e7d769e513b721f450de2b90a72355d0b5583d6107c66e107",
+      "source_sha256": "9b06bcb36ef0d2bdd8c39f06cb97ac86d17b8cef7765a0fc35d878cd73df63fa",
+      "source_bytes": 45532,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-shadow-lines.txt",
+      "public_sha256": "9b06bcb36ef0d2bdd8c39f06cb97ac86d17b8cef7765a0fc35d878cd73df63fa"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a25/S/gate.txt",
+      "source_path_sha256": "e45ef2f0d950d0c3b7c8a053c41e93f2cf29a7eadb113eb55132303916fa4486",
+      "source_sha256": "5f51ba4683659f338e481d1f5f0d488ef640b55f8e684e29f7c3af15d21ff637",
+      "source_bytes": 513,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-gate.txt",
+      "public_sha256": "5f51ba4683659f338e481d1f5f0d488ef640b55f8e684e29f7c3af15d21ff637"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/results/a25/S/probe-stats.out",
+      "source_path_sha256": "2a11a274858fbba3a9d40380548f3df6454d25c952cb3d7791a501d32d9ff662",
+      "source_sha256": "0e1c64332888e8366df06b5764e3ec8ccc14654ce798f6cee6ffe1d9656833fd",
+      "source_bytes": 79,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-probe-stats.out",
+      "public_sha256": "0e1c64332888e8366df06b5764e3ec8ccc14654ce798f6cee6ffe1d9656833fd"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "source_path_sha256": "a63c5ec6072581c0cab90a4abe16fdda5c67eb08eb9d177778c5b7a6f0cc9635",
+      "source_sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "source_bytes": 144313,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/008-README.zh-CN.md",
+      "public_sha256": "e64ac48a2b49ad888b7540564c502b1b1f7401072f57167441fd02ba0ac31769"
+    }
+  ],
+  "transformations": {
+    "paths": 1,
+    "hostnames": 3
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

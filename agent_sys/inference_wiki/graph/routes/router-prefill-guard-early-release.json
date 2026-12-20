@@ -1,0 +1,132 @@
+{
+  "id": "router-prefill-guard-early-release",
+  "cause": {
+    "id": "prefill-router-inflight-accounting-stale",
+    "title": "Stale prefill in-flight router accounting",
+    "description": "Prefill requests remain counted as active router load after P finishes while D streams generation, leaving stale P admission accounting and unnecessary waiting.",
+    "signals": [
+      "P entries remain counted through decode lifetime",
+      "P queue high while recorded active block load includes already completed prefill",
+      "Actual role-state completion/guard logs show lag"
+    ]
+  },
+  "solution": {
+    "task": "queue-residence",
+    "title": "Release the prefill router reservation at P completion",
+    "action": "For a qualified router that separates P/D lifecycles, release the prefill active reservation after P response completion while preserving D booking and all cancellation/error cleanup.",
+    "parameters": {
+      "qualified_settings": [
+        "For a qualified router that separates P/D lifecycles, release the prefill active reservation after P response completion while preserving D booking and all cancellation/error cleanup."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT9"
+      ]
+    },
+    "mechanism": "Remove finished prefill work from rank scoring sooner, improving the accuracy of routing pressure and reducing unnecessary P queue/miss work.",
+    "verification": "Audit release timing and per-role bookkeeping including cancellation, native route tests and real answer gate, then same-node full matched workload and P queue/hit/TTFT measurements.",
+    "pitfalls": [
+      "Selected-rank active_blocks refers to router reservation, not physical KV or full candidate-set counterfactual. In D-bound 3P1D C144 source found no clear throughput benefit. Confirm cancellation/error cleanup and actual release events; measured score uses original timing contract and includes 3 warmup invalid responses."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "P entries remain counted through decode lifetime",
+        "P queue high while recorded active block load includes already completed prefill",
+        "Actual role-state completion/guard logs show lag",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
+      ],
+      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:load-balance",
+    "bottleneck:scheduling",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:router",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:p",
+    "stage:router"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-prefill-router-guard-release",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-router-guard-release/README.md",
+      "locator": "pr23-RT9",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT9",
+      "score": 1,
+      "description": "A0 versus G0 same engines and same node pair: P guard release on P response body completion instead of final D completion reduced selected P active_blocks mean 13,046→3,201, all 10,934 observed release records separated=true. P queue mean4.857→2.677s, TTFT9.860→7.579s. Source timing-only score20,166→21,264 tok/s/GPU (+5.44%) and output161.66→168.70, matched9,091 trace turns with queue−43.78%, TTFT−22.63%. Source says one same-pair full comparison, rollback verification preempted; later P-bound versus D-bound portability differs.",
+      "context": "September 23 GLM-5.2 P8D8 historical SGLang, C80 4K chunk, same engine processes and router binary, guard mode as only changed variable. Original simulated acceptance experiment; original run audit validated protocol and later accepted RB/B4 recipes with R1 have independent true-answer gates.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-prefill-router-guard-release",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:load-balance",
+        "bottleneck:scheduling",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:router",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:p",
+        "stage:router"
+      ],
+      "handoff": "llying-glm52-prefill-router-guard-release"
+    }
+  ]
+}

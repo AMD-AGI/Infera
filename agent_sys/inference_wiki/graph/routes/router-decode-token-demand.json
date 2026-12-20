@@ -1,0 +1,145 @@
+{
+  "id": "router-decode-token-demand",
+  "cause": {
+    "id": "decode-dp-kv-load-skew",
+    "title": "Decode rank KV demand imbalance",
+    "description": "Request-count balancing and active-duration accounting can ignore context length and actual KV demand, concentrating cache occupancy and admission pressure on some D ranks.",
+    "signals": [
+      "Similar completed request count per rank yet high instantaneous KV CV",
+      "One rank near full KV and another substantially underused",
+      "Queue wait concentrated on large-context ranks; router KV events may be unavailable"
+    ]
+  },
+  "solution": {
+    "task": "queue-residence",
+    "title": "Route decode by active token demand",
+    "action": "Use a qualified token-demand-aware decode selection strategy (historical INFERA_R2_DECODE_DEMAND) with actual lifecycle accounting, when D is free to select each request across ranks.",
+    "parameters": {
+      "qualified_settings": [
+        "Use a qualified token-demand-aware decode selection strategy (historical INFERA_R2_DECODE_DEMAND) with actual lifecycle accounting, when D is free to select each request across ranks."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT12"
+      ]
+    },
+    "mechanism": "Accounting actual in-flight input-token demand rather than identical per-request cost balances KV pressure across the available decode ranks.",
+    "verification": "Validate decision formula/lifecycle against actual request and rank records; measure instantaneous per-rank KV occupancy CV and allocation waits with aligned windows, then qualify serving under a same-node gate.",
+    "pitfalls": [
+      "A shadow changed recommendation ratio is not its performance gain. Cumulative request balance can coexist with instantaneous KV hotspots; token balance can worsen busiest-rank active-request count and ITL, diagnose separately. Earlier A0/R2 cross-node comparison must not establish throughput. Historical per-rank input bookkeeping does not model future generated token length."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Similar completed request count per rank yet high instantaneous KV CV",
+        "One rank near full KV and another substantially underused",
+        "Queue wait concentrated on large-context ranks; router KV events may be unavailable",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage",
+        "rank.kv_occupancy_skew"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
+      ],
+      "discriminate": "Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:router",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-router-decode-token-demand",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-router-decode-token-demand/README.md",
+      "locator": "pr23-RT12",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-decode-rank-step-fit",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-decode-rank-step-fit/README.md",
+      "locator": "llying-glm52-decode-rank-step-fit",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT12",
+      "score": 1,
+      "description": "Shadow correctness audit matched 1,139 of 1,139 router decisions with engine records and 72.34% would choose a different rank; all candidates and ledger lifecycle checks passed. Historical performance sample with near same mean KV occupancy (32.26%→32.50%) reduced instantaneous per-rank KV CV 0.444→0.184 and allocation wait >1 s 21→0. A later tuned P8D4 R2 run recorded hot/cold co-occurrence 36%→0.2%, each D rank mean KV ~83–84%, source says nodes differ; component evidence is load balancing, not isolated serving gain.",
+      "context": "September 24 R2 decode-demand router validation and October 10 historical B4/P8D4 tuned deployment; GLM-5.2 SGLang MI355X. The independent decision/ledger validation is a functional shadow experiment; delivery code applies in supported Infera version.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-router-decode-token-demand",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:load-balance",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:router",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "llying-glm52-router-decode-token-demand"
+    }
+  ]
+}

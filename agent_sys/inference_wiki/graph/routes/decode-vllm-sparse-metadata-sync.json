@@ -22,7 +22,8 @@
     "verification": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end.",
     "pitfalls": [
       "A simplified decode harness may not execute the production synchronization path.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "A constant fake-KV decode harness missed the host synchronization overhead; production trace and actual end-to-end compare are required. Preserve later source note on combined sync removal and instrumentation."
     ]
   },
   "diagnostics": [
@@ -31,7 +32,15 @@
       "observations": [
         "decode GPU busy 83-92%; py-spy 93% on that line"
       ],
-      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end."
+      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "kernel_profiling",
@@ -52,9 +61,11 @@
     "attention:dsa",
     "attention:mla",
     "bottleneck:cpu",
+    "bottleneck:kernel",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:sparse-mla",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -66,6 +77,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC80",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-sparse-metadata-syncskip",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-sparse-metadata-syncskip/README.md",
+      "locator": "pr23-DC80",
+      "description": "Original executed evidence and retained controls for the scoped experience."
     }
   ],
   "experiences": [
@@ -73,22 +94,28 @@
       "id": "pr23-DC80",
       "score": 3,
       "description": "The active host-transfer synchronization removal reduced observed GPU idle from 4–8 to 0.15 ms/step and the historical scored combined overlay improved 45,337 → 49,476 (+9.1%). Scope: the actual measured overlay, with separate isolated attribution required.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34.0 ROCm P4D4 MI355X C104, Nov23 AgentX 3600 s; a0 instrumentation served diagnosis, simulated acceptance timing with independent gate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC80",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-sparse-metadata-syncskip",
+        "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:cpu",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
+        "main-kernel:sparse-mla",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "llying-glm-vllm-sparse-metadata-syncskip"
     }
   ]
 }

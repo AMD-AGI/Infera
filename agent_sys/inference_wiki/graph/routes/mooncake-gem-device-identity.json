@@ -1,0 +1,116 @@
+{
+  "id": "mooncake-gem-device-identity",
+  "cause": {
+    "id": "kv-rail-mapping-fault",
+    "title": "KV transport rail or peer routing misconfiguration",
+    "description": "A GEM import or pointer-attribute path reports the wrong GPU identity, so destination-local rail selection incorrectly concentrates transfer traffic on one NIC.",
+    "signals": [
+      "GEM pointer attributes report device 0 on other GPUs",
+      "All traffic unexpectedly targets ionic_0 or other single rail despite multiple destination GPUs",
+      "Per-rail counters show imbalance and transfer wait"
+    ]
+  },
+  "solution": {
+    "task": "rdma-mooncake",
+    "title": "Preserve the true allocation device identity for GEM KV",
+    "action": "For imported GEM KV, obtain and validate the true allocation device identity; use supported native allocator metadata or a qualified device-identity correction before selecting destination-local NIC.",
+    "parameters": {
+      "qualified_settings": [
+        "For imported GEM KV, obtain and validate the true allocation device identity; use supported native allocator metadata or a qualified device-identity correction before selecting destination-local NIC."
+      ],
+      "qualified_experience_ids": [
+        "pr23-KV44"
+      ]
+    },
+    "mechanism": "The memory location drives destination HCA selection; actual GPU identity permits intended rail distribution and avoids concentrating cross-socket traffic on device 0.",
+    "verification": "Run old/new pointer identity probe with ordinary KFD control, confirm real intended device identity and per-rail traffic, then gate actual KV transfers and serving.",
+    "pitfalls": [
+      "Validate the actual allocator/device mapping in provider and container index space. Historical shim is an experimental proof; native current code must record intended device/handle. Calling a specific libamdhip64 handle bypasses LD_PRELOAD interception in the historical test."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "GEM pointer attributes report device 0 on other GPUs",
+        "All traffic unexpectedly targets ionic_0 or other single rail despite multiple destination GPUs",
+        "Per-rail counters show imbalance and transfer wait",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
+      ],
+      "discriminate": "Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "scope:di",
+    "stage:kv"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-gem-pointer-rail-identity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-gem-pointer-rail-identity/README.md",
+      "locator": "pr23-KV44",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV44",
+      "score": 2,
+      "description": "The same GEM buffer on actual GPU5 was reported device=0 by old hipPointerGetAttributes interception, while corrected interception and ordinary KFD memory both reported device=5. Under destination-local rail mapping, corrected production P4D4 C104 score was 53,351 tok/s/GPU with 198/200 real probe, smoke 6/6, 16K 32/32 twice and true acceptance 3.66. Corrected P8D8 distributed traffic over eight NICs (15–22 TB each) with no transfer failures. Source documents invalid old runs concentrated on ionic_0; they establish mechanism, not a qualified old throughput baseline.",
+      "context": "November 16 SGLang GLM-5.2 MI355X, distinct KFD/GEM memory allocation path, Mooncake destination-local rail and corrected active provider. Same-GPU memory identity probe and production 4+4 / 8+8 integration.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-gem-pointer-rail-identity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kv-transfer",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:kv"
+      ],
+      "handoff": "llying-glm52-gem-pointer-rail-identity"
+    }
+  ]
+}

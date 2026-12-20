@@ -1,0 +1,149 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/beat-vs-evict-1029/beat-vs-evict-c104-1027T2133.txt",
+      "source_path_sha256": "478a51f83cfb16d1fd10a7a6bee373268b9cff400715c221b1b2172a6e3ea97c",
+      "source_sha256": "2db72ea5e9a90d50ae914c26dc5402901a493a375738091639c10b6d9c55c523",
+      "source_bytes": 2558,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-beat-vs-evict-c104-1027T2133.txt",
+      "public_sha256": "2db72ea5e9a90d50ae914c26dc5402901a493a375738091639c10b6d9c55c523"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/beat-vs-evict-1029/beat-vs-evict-c104-1028T0204.txt",
+      "source_path_sha256": "037372dc2ac3d2fb156a50cc26bea195518e058bb0fade284689281d465bfe5a",
+      "source_sha256": "5de4fc2f34a196b13f35f3501587063958fa731cd9fc295b541d7aabb78f7b39",
+      "source_bytes": 2588,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-beat-vs-evict-c104-1028T0204.txt",
+      "public_sha256": "5de4fc2f34a196b13f35f3501587063958fa731cd9fc295b541d7aabb78f7b39"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/beat-vs-evict-1029/evict-breakdown.txt",
+      "source_path_sha256": "b4fbf959bf3ffaee9d4da4c2d4b8e0b4a1f11535b205bed7f7eee74959e35c33",
+      "source_sha256": "5e47370aa52a389b4705db7f6447d01d436f459c3207492efde80bbf11b23a71",
+      "source_bytes": 9197,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-evict-breakdown.txt",
+      "public_sha256": "5e47370aa52a389b4705db7f6447d01d436f459c3207492efde80bbf11b23a71"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/beat-vs-evict-1029/trace-evict-check.txt",
+      "source_path_sha256": "cc6bc759a67551de76962bb0f4cade9009a0d2995f67fb82f209e7798ecf49a2",
+      "source_sha256": "6b0c4bd012415cfbd916abc518bacad9637e87a0df2e1b0b70a21b8adda16c2d",
+      "source_bytes": 5389,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-trace-evict-check.txt",
+      "public_sha256": "6b0c4bd012415cfbd916abc518bacad9637e87a0df2e1b0b70a21b8adda16c2d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/trace-llr37-v3-evict512k-4r-c104/pp-critical.txt",
+      "source_path_sha256": "39cbcadeb882cd36b27416369f048feec4f7e479611e2e0b0fa2184ffdfee624",
+      "source_sha256": "b422be692b47f7af13ef759208b0ce7424d4af98bacc5b66687853d382db0d56",
+      "source_bytes": 5236,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-pp-critical.txt",
+      "public_sha256": "b422be692b47f7af13ef759208b0ce7424d4af98bacc5b66687853d382db0d56"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/trace-llr37-v3-evict512k-4r-c104/pp-hops.txt",
+      "source_path_sha256": "db0d08271f1e63722e022f6cb6b0e9095dd832b9d0804a5cf4b74853a493151c",
+      "source_sha256": "ae58d826fe2535b19a8168fe92dcd312905751c81fcb431b9fb50c176f6ef636",
+      "source_bytes": 901,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/006-pp-hops.txt",
+      "public_sha256": "ae58d826fe2535b19a8168fe92dcd312905751c81fcb431b9fb50c176f6ef636"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/results/trace-llr37-v3-evict512k-4r-c104/fwd-waits-pp0.txt",
+      "source_path_sha256": "d1134f5d4704e373e732c098dd53db7571516e676fad0910e854ed9992180ac3",
+      "source_sha256": "c0402bd932f72db885c90494978864007ddabfbae27d9a27dd383872b6b36721",
+      "source_bytes": 943,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-fwd-waits-pp0.txt",
+      "public_sha256": "c0402bd932f72db885c90494978864007ddabfbae27d9a27dd383872b6b36721"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/scripts/beat_vs_evict.py",
+      "source_path_sha256": "4457ab6ee6fb83f506283056dba527e7a7be14038f8a1ce261b415dc6f1ac318",
+      "source_sha256": "ca42b75572c029f3c0a3c11deeaeba385794e49ba9eff2ec781b27848dfef9d9",
+      "source_bytes": 8442,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-beat_vs_evict.py",
+      "public_sha256": "ca42b75572c029f3c0a3c11deeaeba385794e49ba9eff2ec781b27848dfef9d9"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/scripts/copy_wait_blocker.py",
+      "source_path_sha256": "79fa24d2d254d28dee6d170aefa12728e1f8a9b170ba0345da5f79a1f4322e80",
+      "source_sha256": "af13a3ac52d3de65adcc43d96210a228b2182927286acb4354fb473d8ecf3189",
+      "source_bytes": 3067,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-copy_wait_blocker.py",
+      "public_sha256": "af13a3ac52d3de65adcc43d96210a228b2182927286acb4354fb473d8ecf3189"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/scripts/analyze_trace4_1028.sh",
+      "source_path_sha256": "94c830968ae7971d5641ecb3597a6b697969b2840563a7a3cedfb572570b902a",
+      "source_sha256": "16b82253da852961a9e9f50ea81f72dae21e5414cb7984e3d2e59425fbacc3a8",
+      "source_bytes": 902,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-analyze_trace4_1028.sh",
+      "public_sha256": "5da23f4fa041247a82b030e3bc2f5885ba6b1e61abd871393f4374ea5313a418"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/scripts/beat_usage_window.py",
+      "source_path_sha256": "c524bf29892d954863aa9eafe2163f00cbe422fcb37f5d6e0c9dfbdd21b6620d",
+      "source_sha256": "c0db2ae593abf136dfa75ec6f8429206454b0ad8c2d15e3922a6a857b7e9303a",
+      "source_bytes": 2717,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/011-beat_usage_window.py",
+      "public_sha256": "c0db2ae593abf136dfa75ec6f8429206454b0ad8c2d15e3922a6a857b7e9303a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/best-4p4-51k-20261103/README.zh-CN.md",
+      "source_path_sha256": "64a92d8840cc210e8a17b832985a57f7638d497c5e14ff73fb21cadc0ef7cc24",
+      "source_sha256": "ba7ec4c423cffe46f3720ae29d52148ad8bd8cedefc7693cc8f4d81e5c74a18f",
+      "source_bytes": 37990,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/012-README.zh-CN.md",
+      "public_sha256": "7297d90d17c472991b526c4a09dc03926a53c2554b3a724baff34bb0729c55cd"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-car-20261023/README.zh-CN.md",
+      "source_path_sha256": "2e6ab9c99cb13ae38d79e3e33cf00698c5f8c2a403e35c318b4fedcfe7a281a7",
+      "source_sha256": "0cb9e527d0b01ad40b698a8a46db49e97a1fbedf83a336a3fe11e158e56875cd",
+      "source_bytes": 18428,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/013-README.zh-CN.md",
+      "public_sha256": "64bf93a3edb6de31bb9a88cda292ba2204e433df44ad75e47f6d699a4a70ca92"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/prefill-opt-20261027/README.zh-CN.md",
+      "source_path_sha256": "1370a02f6f5afb9f238a51bfc9a796f35451622c7c449edbdd652250a0491004",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "projection": "Exact cited source report output lines with local details parameterized.",
+      "public_path": "content/items/artifacts/014-README.zh-CN.md",
+      "public_sha256": "31182eef3664c83b096728c284acf60a8241e846767647ce5edab155cd5e71bb"
+    }
+  ],
+  "transformations": {
+    "paths": 1
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+}

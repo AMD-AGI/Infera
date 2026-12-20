@@ -1,0 +1,65 @@
+{
+  "run_ids": [
+    "R2/R3 shadow 1139",
+    "A0 versus R2 43-minute common window",
+    "P8D4 R2 20261010T0636Z"
+  ],
+  "result": "Shadow correctness audit matched 1,139 of 1,139 router decisions with engine records and 72.34% would choose a different rank; all candidates and ledger lifecycle checks passed. Historical performance sample with near same mean KV occupancy (32.26%→32.50%) reduced instantaneous per-rank KV CV 0.444→0.184 and allocation wait >1 s 21→0. A later tuned P8D4 R2 run recorded hot/cold co-occurrence 36%→0.2%, each D rank mean KV ~83–84%, source says nodes differ; component evidence is load balancing, not isolated serving gain.",
+  "context": "September 24 R2 decode-demand router validation and October 10 historical B4/P8D4 tuned deployment; GLM-5.2 SGLang MI355X. The independent decision/ledger validation is a functional shadow experiment; delivery code applies in supported Infera version.",
+  "comparator": "Shadow compare actual versus token-demand recommended candidates without changing actual routing, controlled concurrent bookkeeping and empty-ledger probes. Historical A0/R2 and later P8D4 comparisons changed D nodes, so use occupancy/cross-rank effect as causal corroboration but no matched throughput attribution.",
+  "quality_evidence": "Direct correctness.json passed=true for nine checks; decisions.jsonl and controlled probes survive. Retained occupancy CSV and comparison JSON demonstrate quantified component behavior. P8D4 R2 run has official score and summary but no specific real-acceptance gate; keep graph evidence scoped to router mechanism/observed KV distribution and recommend later serving gate.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/router-r234-31699-20260924/observation/REPORT.zh-CN.md",
+      "lines": "L11-L17"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/p8d8-c80-c112-tracing-aus-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L339"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L20"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L22-L33"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L46"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/r2-4k-validation-20260924/execution-31705-31706/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L91"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/b4-align-crsuse2-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "lines": "L138-L177"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "lines": "L194-L198"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/router-capacity-campaign-20260928/rb/RESULT.zh-CN.md",
+      "lines": "L19"
+    }
+  ],
+  "missing": [],
+  "scope": "Qualified source execution and its necessary controls, within the original measured boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}
