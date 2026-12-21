@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# runtime-patch-delivery: how engine patches were delivered into the PD serving containers on GLM-5.2,
+# and the checks that make each delivery trustworthy. Placeholder form; not meant to run as-is.
+#
+# Shows, in order:
+#   1. extract the image's package tree once per image ID and hash the files you will replace
+#   2. classify a mounted replacement file against the image file (add-only vs change hunks)
+#   3. single-file mounts from a TSV, both legs or role-only, set AFTER sourcing the base config
+#   4. dryrun + token diff against the reference launch
+#   5. whole-tree overlay (git archive of a branch) over a pinned image; per-node image ID pin
+#   6. idempotent class-anchored applier + thin image layer, verified by a GPU-container import
+#   7. kit hooks on a borrowed deployment kit (role env / mounts / custom AR)
+#   8. live verification on the running containers
+# For a new model: replace the module paths, the patch files and the harness variable names; keep the checks.
+set -euo pipefail
+
+: "${IMAGE:?engine image}" "${WORK:?work dir}" "${KIT_DIR:?kit dir}" "${MODEL_DIR:?model dir}"
+: "${PREFILL_NODE:=prefill-node}" "${DECODE_NODE:=decode-node}"
+PKG=/sgl-workspace/sglang/python/sglang          # package root inside sglang-rocm images
+
+# ---- 1. extract the image tree once per image ID; record base hashes ---------------------------
+IMG_ID=$(docker image inspect --format '{{.Id}}' "$IMAGE")
+TREE="$WORK/image-${IMG_ID:7:8}"
+if [[ ! -d "$TREE/sglang" ]]; then
+  mkdir -p "$TREE"
+  cid=$(docker create "$IMAGE")
+  docker cp "$cid:$PKG" "$TREE/sglang"
+  docker stop "$cid" >/dev/null 2>&1 || true      # created, never started; leave removal to the owner
+fi
+# one .orig hash per replaced file (the mount must be cut from exactly this file)
+for rel in srt/managers/scheduler_components/kv_events_publisher.py \
+           srt/models/deepseek_common/attention_forward_methods/forward_mla_rocm.py \
+           srt/disaggregation/mooncake/conn.py; do
+  sha256sum "$TREE/sglang/$rel"
+done > "$KIT_DIR/mounts-v0521/src/ORIG.sha256"
+
+# ---- 2. classify each mount against the image file ---------------------------------------------
+# a = pure insertion (upstream logic intact); c/d = changed/removed upstream lines -> justify each.
+# GLM-5.2 result: conn.py 82a83,133 / 382a434 / 507a560 (add only); forward_mla_rocm 158a159,162;
+# kv_events_publisher 90c95,103 (a CHANGE hunk in a mount that had been called additive).
+bash "$KIT_DIR/code/classify_mount_diff.sh" \
+  "$TREE/sglang/srt/disaggregation/mooncake/conn.py" "$KIT_DIR/mounts-v0521/src/conn.local-regbase.py"
+# also list where the feature under test lives, and confirm none of those files is mounted:
+grep -rln "defer_decode_allocation" "$TREE/sglang/srt/disaggregation" || true
+
+# ---- 3. mount table: both legs, or role-only; set AFTER sourcing the base -----------------------
+cat > "$WORK/mounts.v2-regbase.tsv" <<EOF
+$KIT_DIR/mounts-v0521/src/kv_events_publisher.local-noblock.py	$PKG/srt/managers/scheduler_components/kv_events_publisher.py
+$KIT_DIR/mounts-v0521/src/forward_mla_rocm.local-noabsorbcfg.py	$PKG/srt/models/deepseek_common/attention_forward_methods/forward_mla_rocm.py
+$KIT_DIR/mounts-v0521/src/conn.local-regbase.py	$PKG/srt/disaggregation/mooncake/conn.py
+EOF
+# prefill-only patch (e.g. offloader is_shuffled carry, upstream PR #45484)
+printf '%s\t%s\n' "$KIT_DIR/mounts-v0521/src/offloader.local-attrs.py" "$PKG/srt/utils/offloader.py" \
+  > "$WORK/mounts.prefill-offload-attrs.tsv"
+# per-leg model variant: overlay config.json over the SAME model path, only in that leg's container
+printf '%s\t%s\n' "$WORK/reduced-model/config.json" "$MODEL_DIR/config.json" > "$WORK/mounts.decode-model.tsv"
+
+cat > "$WORK/config.round.sh" <<'EOF'
+# overlay for one round: source the base chain FIRST (the base hard-assigns the mount list), then set knobs.
+source "$KIT_DIR/harness/config.v0521-base.sh"
+MOUNTS_TSV="$WORK/mounts.v2-regbase.tsv"            # harness name in GLM-5.2: LOCAL_MOUNTS
+PREFILL_MOUNTS_ADD="$WORK/mounts.prefill-offload-attrs.tsv"
+CONC=48                                              # base default CONC:=44 must be overridden explicitly
+DECODE_MAX_RUNNING=96
+# the patch's own switches travel as per-leg env (default = image behaviour + logging)
+PREFILL_EXTRA_ENV="LOCAL_XFER_LOG=1 LOCAL_XFER_SHARD=dest LOCAL_NONFINAL_EVENT=orig"
+EOF
+# per-round env: node/IP/round + KEY=VALUE overrides (exported BEFORE the config -> win only over ':=' knobs)
+export CONFIG="$WORK/config.round.sh"
+export LOCAL_OVERRIDES="DECODE_MEM_FRACTION=0.95 DECODE_SIMULATE_ACC_LEN=3.61"
+
+# ---- 4. dryrun + token diff vs the reference launch ---------------------------------------------
+bash "$KIT_DIR/harness/run.v3.sh" dryrun > "$WORK/dryrun.new.txt"
+bash "$KIT_DIR/harness/tokdiff.sh" "$WORK/dryrun.ref.txt" "$WORK/dryrun.new.txt"
+# must show only node/IP and the intended -v / -e items; check every expected "-v src:dst:ro" is present:
+grep -o -- '-v [^ ]*:ro' "$WORK/dryrun.new.txt" | sort
+
+# ---- 5. whole-tree overlay over a pinned image (never stack single-file mounts on it) ----------
+SHA=93034eba91                                       # one directory per sha
+mkdir -p "$WORK/src/sglang-$SHA"
+git -C "$WORK/sglang-branch" archive "$SHA" python | tar -x -C "$WORK/src/sglang-$SHA"
+# image shipped as a tar and loaded per node; record node<TAB>image<TAB>id, launcher refuses a node without a row
+docker load -i "$WORK/images/engine.tar"
+printf '%s\t%s\t%s\n' "$DECODE_NODE" "$IMAGE" "$(docker image inspect --format '{{.Id}}' "$IMAGE")" \
+  >> "$WORK/image_ids.tsv"
+docker run -d --name "local-decode-$SHA" --device /dev/kfd --device /dev/dri --network host --ipc host \
+  -v "$WORK/src/sglang-$SHA/python/sglang:$PKG:ro" -v "$MODEL_DIR:$MODEL_DIR:ro" \
+  "$IMAGE" bash -c "cd /tmp && python3 -m sglang.launch_server --model-path $MODEL_DIR ..."
+# before merging a single-file-mount stack into an overlay stack: map every mount to branch content
+#   (folded commit / already upstream / cherry-pick), e.g. noblock -> 36bc86517d, noabsorbcfg -> 4d1d6a647e,
+#   nonfinal-event -> e11f97495d (+ PP 6ee35f3617), #45483 -> 5fb03011d6, is_shuffled -> c9394c114f.
+#   (#45483 was closed 2026-10-27 as a duplicate of the open sglang #45156.)
+
+# ---- 6. idempotent applier + thin layer (seconds, vs a full rebuild) ----------------------------
+: "${HANDOFF_DIR:?set to this Handoff directory}"
+docker build -t "${IMAGE}-nextnfix" --build-arg BASE="$IMAGE" -f "$HANDOFF_DIR/items/code/Dockerfile.nextnfix" "$HANDOFF_DIR/items/code"
+# verify in a GPU container (the model module queries the GPU at import; docker build has no GPU)
+docker run --rm --device /dev/kfd --device /dev/dri --group-add video --entrypoint bash "${IMAGE}-nextnfix" -c \
+  "cd /tmp && python3 -c 'from sglang.srt.models.glm4_moe import GlmMoeDsaForCausalLMNextN as C; print(C.fused_shared_experts_architecture)'"
+# positional patch audit (slot-indexed DP-sync tensor): read the pack AND unpack sides by hand
+docker run --rm --entrypoint bash "$IMAGE" -c \
+  "sed -n '108,146p;218,228p' $PKG/srt/managers/scheduler_components/dp_attn.py"
+
+# ---- 7. kit hooks on a borrowed deployment kit (default empty = kit unchanged) ------------------
+export DECODE_CUSTOM_AR=1                            # strips --disable-custom-all-reduce on the decode (garble-implicated)
+export DECODE_MOUNT_EXTRA="$KIT_DIR/overlay:/local_overlay:ro $WORK/csv/bf16_tuned_gemm.csv:/sgl-workspace/aiter/aiter/configs/model_configs/local_bf16_tuned_gemm.csv:ro"
+export DECODE_ENV_EXTRA="PYTHONPATH=/local_overlay LOCAL_KF_SPARSE=1 LOCAL_KF_INDEXER=1 LOCAL_KF_MOE=1"
+export PREFILL_ENV_EXTRA="SGLANG_PP_COMM_OVERLAP=1"
+# the hook variables must also be in the kit's forwarded-variable list (engine/common.sh), or the remote worker never sees them
+
+# ---- 8. live verification on the running containers ---------------------------------------------
+for c in $(docker ps --format '{{.Names}}' | grep '^local-'); do
+  docker inspect --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' "$c"
+  docker exec "$c" bash -c "cd /tmp && python3 -c 'import sglang; print(sglang.__file__)'"
+  docker exec "$c" sha256sum "$PKG/srt/disaggregation/mooncake/conn.py"
+done
+# per-rank log markers (one line per rank of the targeted leg), e.g.
+grep -c 'REGBASE' "$WORK/logs/prefill.log" || true
+grep -c 'auxiliary KV metrics receiver unavailable' "$WORK/logs/prefill.log" || true

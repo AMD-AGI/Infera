@@ -1,0 +1,17 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "dsa-padded-row-mtp-gate",
+  "title": "DSA padded-row correction under DP MTP",
+  "model": "deepseek-v3-2",
+  "engine": "sglang",
+  "scope": "aggregated",
+  "observations": "Unpatched base reaches padded decode row mismatch and fails. Patched head reaches padded DECODE and DRAFT_EXTEND_V2, completes native GSM8K0.951 (threshold0.935), AL3.07. Independent CPU contract tests 12 pass versus baseline10 expected failures, 2 unpadded controls pass.",
+  "conditions": "DeepSeek-V3.2 on 8×MI355X, SGLang PR33059 head ab4407a57c against main base23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running512, graph-max-bs16.",
+  "limitations": "Functional DSA support/correctness proof for aggregated DP/MTP. No DI serving speedup or untested model claim.",
+  "source_artifacts": [
+    "content/items/result/source/gpu-validation.txt",
+    "content/items/result/source/PR33059-validation.md",
+    "content/items/code/test_dsv32_dp_mtp_yihou.py.txt"
+  ]
+}

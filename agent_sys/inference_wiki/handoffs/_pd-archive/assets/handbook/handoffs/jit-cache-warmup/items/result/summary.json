@@ -1,0 +1,61 @@
+{
+  "node_id": "jit-cache-warmup",
+  "title": "JIT caches, graph capture time and warm-up hangs",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "jit-cache-warmup",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
+    "source_sha256": "1ef8abdc9eb189686e33d9b4203bf6ff96b75dc9bd2c209d52ad4dfc0076ff08"
+  },
+  "runs": [
+    {
+      "label": "TMPDIR on NFS",
+      "value": "HIP code-object unbundling failed on NFS. With tmpfs all eight directed GPU RDMA writes passed.",
+      "reference": "tmpfs TMPDIR passes",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "fixed",
+      "note": "The source did not isolate the filesystem mechanism.",
+      "role": "validated-repair"
+    },
+    {
+      "label": "ofg2h (same partial cache; stale lock already present)",
+      "value": "PD warm-up asyncio.TimeoutError after 30 min",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "reference",
+      "note": "cause of the timeout not measured; JIT builds / the lock are consistent with it (inference)",
+      "role": "required-control"
+    },
+    {
+      "label": "ofg2h3 re-seed with cp -an",
+      "value": "PD warm-up 61 s",
+      "reference": ">30 min timeout",
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "prefill .so 16, decode 14 after re-seed (key had 4 prefill .so before)",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "runtime-jit-tmpfs-context-enablers-13",
+      "relationship": "runtime-jit-tmpfs",
+      "source_locator": "line:454 (context-enablers-13)",
+      "observed_result": "The compatible local JIT temporary-directory configuration resolved the reproduced HIP code-object unbundling failure. Scope: verified startup stability.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    },
+    {
+      "id": "seed-role-jit-cache-context-enablers-14",
+      "relationship": "seed-role-jit-cache",
+      "source_locator": "line:455 (context-enablers-14)",
+      "observed_result": "With the same partial cache the original PD warm-up timed out after 30 minutes. Following a cache re-seed it completed in 61 seconds. The blocked build and stale lock were plausible causes, without an isolated timing A/B.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "PD warm-up time after re-seeding a partial / locked aiter JIT cache"
+}

@@ -1,0 +1,54 @@
+{
+  "node_id": "custom-ar-garble",
+  "title": "Case: decode custom all-reduce garbles the MTP path",
+  "status": "kept",
+  "publication_scope": "Applicable correctness repair and native-output gate, rather than a throughput claim.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "custom-ar-garble",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/custom-ar-garble/items/result/summary.json",
+    "source_sha256": "0fab796c34fe523c7b632104f86093d8ffe171eee50866f24b98bfe9d786de19"
+  },
+  "runs": [
+    {
+      "label": "agg car-arcopy (V1)",
+      "value": "0.975 correct, 0 garbled /200",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "fixed",
+      "note": "second-hand; all-reduce capture copy-in; with MTP on 0.980 / 0",
+      "role": "validated-repair"
+    },
+    {
+      "label": "R03",
+      "value": "0/16 coherent, accept min 1.00",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "reference",
+      "note": "failing control; per-rank 1.0000/1.0000/2.8125/1.0000",
+      "role": "required-control"
+    },
+    {
+      "label": "R05",
+      "value": "8/8, accept min 2.8625",
+      "reference": "R03",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "reference",
+      "note": "decode --disable-custom-all-reduce only",
+      "role": "required-control"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "decode-allreduce-capture-copy-in-decode-collectives-02",
+      "relationship": "decode-allreduce-capture-copy-in",
+      "source_locator": "line:298 (decode-collectives-02)",
+      "observed_result": "Second-hand aggregated DPA validation: the minimal capture copy-in patch recorded GSM8K 0.975 and 0/200 garbled responses; MTP-on GSM8K 0.980 and 0/200. The separate disable-custom-all-reduce control reached 0.985, not the copy-in patch.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:aggregated · stage:d · workload:agentic. Custom AR under CUDA graphs. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "Separate PD coherence control and second-hand aggregated DPA GSM8K with native acceptance"
+}

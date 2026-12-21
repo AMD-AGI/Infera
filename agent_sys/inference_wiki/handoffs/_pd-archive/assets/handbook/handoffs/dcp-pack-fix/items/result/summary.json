@@ -1,0 +1,43 @@
+{
+  "node_id": "dcp-pack-fix",
+  "title": "DCP pack timing with cached metadata and a no-wait gather stream",
+  "status": "kept",
+  "publication_scope": "Only pack timing is qualified. The no-wait bundle used simulated acceptance 3.61. Producer ordering on PP layouts remains unproven. SGLang PR #46819 retained the producer wait and completion sync, so its metadata microbenchmark cannot establish the same transfer or serving gains.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "dcp-pack-fix",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/dcp-pack-fix/items/result/summary.json",
+    "source_sha256": "cdec93d76e47097e043fde1f206d8c35e632cbb505719fbc03bccddccc84774f"
+  },
+  "runs": [
+    {
+      "label": "dcpx8c",
+      "value": 19997,
+      "date": "2026-10-22",
+      "status": "baseline",
+      "note": "Matched pre-pack-fix control: 77.6 ms/pack, pack 91% of send time, KV transfer p50 12.29 s.",
+      "role": "required-control",
+      "reference": "Pack baseline after prior setup changes"
+    },
+    {
+      "label": "dcpx10",
+      "value": 24753,
+      "reference": "dcpx8c 19997",
+      "delta_pct": 23.8,
+      "date": "2026-10-22",
+      "status": "kept",
+      "note": "Historical no-wait bundle with device-cached metadata, pinned indices and priority −1 stream. 0.6 ms/pack, pack/dcp 0.09, KV transfer p50 0.93 s. This score uses simulated acceptance.",
+      "role": "qualified-source-measurement"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "dcp-pack-fix-kv-transfer-17",
+      "relationship": "dcp-pack-fix",
+      "source_locator": "line:259 (kv-transfer-17)",
+      "observed_result": "The historical no-wait bundle reduced KV-pack time from 77.6 to 0.6 ms/pack and KV-transfer p50 from 12.29 to 0.93 s with simulated MTP acceptance 3.61. Kernel-only stock versus cached metadata outputs were byte-equal at 1/777/8192 rows. Separate second-hand PP4+DCP4 use of the pack/shard files passed 6/6 smoke, GSM8K 0.9712/0.9697 and real acceptance median 4.53. Scope: verified packing mechanism; no claim of end-to-end correctness on the measured original stack.",
+      "measurement_context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. DCP decode; GPU pack was 91 % of send time (pageable H2D + default-stream wait). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip (simulated acceptance 3.61)"
+}

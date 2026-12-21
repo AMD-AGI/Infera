@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the documented OffloaderV2 CPU mode with --offload-group-size 8, 3, or 2; --offload-num-in-group 1; --offload-prefetch-step 1. Preserve the tested prefill expert-weight metadata patch. Check loaded weight size and prefill KV pool/rank, then run the original 23-case native suite against the deployed configuration. Compare the reference and chosen offload config on the same workload before claiming a serving gain.

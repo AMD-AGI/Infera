@@ -1,0 +1,74 @@
+{
+  "node_id": "rail-pinning",
+  "title": "Same-rail NIC pinning on rail-isolated fabrics",
+  "status": "kept",
+  "publication_scope": "Verified traffic/rail identity and transport gate.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "rail-pinning",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/rail-pinning/items/result/summary.json",
+    "source_sha256": "83865725466111ceb8931b3898f7978e94f9bc006cdfe12f45a5cec8c2537b10"
+  },
+  "runs": [
+    {
+      "label": "preflight pin ionic_4",
+      "value": "16/16 verified; NUMA-local 41.08-41.13 GB/s, others 29.06-31.30",
+      "reference": "run1",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "experiment",
+      "role": "validated-repair"
+    },
+    {
+      "label": "preflight pin ionic_2/3/5",
+      "value": "16/16 verified each",
+      "reference": "run1",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "experiment",
+      "role": "validated-repair"
+    },
+    {
+      "label": "1P1D P4D4 C32 pinned + affinity",
+      "value": "0 affinity 503s and 0 cross-rail failures",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "kept",
+      "note": "Pinned NIC plus rank affinity, simulated acceptance 3.61. No isolated throughput claim.",
+      "role": "validated-repair"
+    },
+    {
+      "label": "1P1D P4D4 C40 pinned + affinity",
+      "value": "0 affinity 503s and 0 cross-rail failures",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "kept",
+      "note": "Pinned NIC plus rank affinity, simulated acceptance 3.61. No isolated throughput claim.",
+      "role": "validated-repair"
+    },
+    {
+      "label": "P8D8 sweep C80-C256",
+      "value": "rail faults 0/0 on all five points",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-20",
+      "status": "kept",
+      "note": "one deployment, 13 h 33 m",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-rail-pinning-kv-transfer-01",
+      "relationship": "mooncake-rail-pinning",
+      "source_locator": "line:243 (kv-transfer-01)",
+      "observed_result": "The rail-local pinning procedure brought all 16/16 preflight rails to byte-verified transfers and had zero cross-rail failures across the observed C32/C40 and 13.5-hour P8D8 sweep. Scope: verified rail-local transfer.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Rail-isolated fabric (NIC_k reaches only NIC_k). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "per-GPU byte-verified Mooncake GPU-memory WRITE, 8 GPUs x 2 directions"
+}

@@ -1,0 +1,32 @@
+--- engine.orig.sh
++++ engine.sh
+@@ -113,17 +118,22 @@ docker_args=(
+     docker run -d --init --name "$container"
+     --network host --ipc host --shm-size "${SHM_SIZE:-32g}"
+@@
+     -e PYTHONDONTWRITEBYTECODE=1
+ )
++# Same-node IPC. ROCr's default IPC binds the abstract socket "\0hsa<pid>" (namespace pid)
++# in the shared host netns; two private PID namespaces collide -> the "RCCL race"
++# (hipIpcGetMemHandle invalid argument). --pid host makes the pids unique.
++# Both knobs come from the shared config, so both legs always get the same value.
++# CLUSTER_JOB is set when the engine runs inside a managed allocation whose docker
++# authorization plugin denies --pid=host.
++[[ "${ENGINE_PID_HOST:-0}" == 1 && -n "${CLUSTER_JOB:-}" ]] &&
++    { echo "ENGINE_PID_HOST=1 refused: the cluster authz plugin denies --pid=host" >&2; exit 2; }
++[[ "${ENGINE_PID_HOST:-0}" == 1 ]] && docker_args+=(--pid host)
++[[ "${IPC_MODE_LEGACY:-0}" == 1 ]] && docker_args+=(-e HSA_ENABLE_IPC_MODE_LEGACY=1)
+@@ -265,6 +293,15 @@
+     engine_args+=("${extra_arg_items[@]}")
+ fi
+
++# DECODE_PID_OFFSET=K>0 burns K pids inside the decode container before exec'ing the
++# engine, so decode ranks get pids >= K. The CLR hipIpcOpenMemHandle guard returns 201
++# when exporter pid == importer pid across private PID namespaces (e1a: DP0 973 == 973),
++# and --pid host was denied by the cluster authz plugin. The image ENTRYPOINT ends in
++# `exec "$@"`, so the wrapper runs under it and under --init.
++if [[ "$role" == decode && "${DECODE_PID_OFFSET:-0}" != 0 ]]; then
++    [[ "$DECODE_PID_OFFSET" =~ ^[1-9][0-9]*$ ]] || { echo "DECODE_PID_OFFSET must be a positive integer" >&2; exit 2; }
++    engine_args=(bash -c 'i=0; while [ $i -lt '"$DECODE_PID_OFFSET"' ]; do ( : ); i=$((i+1)); done; exec "$@"' _ "${engine_args[@]}")
++fi
+ echo "$instance role=$role ip=$node_ip port=$engine_port GPUs=$gpus TP=$tp EP=$ep DP=$dp DPA=$dpa HiCache=$hicache"

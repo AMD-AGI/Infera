@@ -1,0 +1,89 @@
+{
+  "id": "mooncake-active-transport-library",
+  "cause": {
+    "id": "kv-transport-silent-fallback",
+    "title": "RDMA transport silently falls back because the required transport library cannot load",
+    "description": "RDMA transport silently falls back because the required transport library cannot load.",
+    "signals": [
+      "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Confirm and restore the required transport library and supported backend binding within the serving container.",
+    "action": "Restore the ABI-compatible libionic path for the observed image-driver pairing and verify HCA discovery and the actual RDMA transport.",
+    "parameters": {
+      "controlled_change": "Restore the ABI-compatible libionic path for the observed image-driver pairing and verify HCA discovery and the actual RDMA transport.",
+      "qualified_settings": [
+        "For the validated GLIBC-mismatched host-library environment: KIT_NO_HOST_LIBIONIC=1",
+        "For the separately qualified nightly driver/provider pairing: inject the compatible host libionic"
+      ]
+    },
+    "mechanism": "Resolving the required shared-library load allows the intended RDMA transfer implementation to engage.",
+    "verification": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput.",
+    "pitfalls": [
+      "Use the runtime-specific validated provider/library pairing. Independently check HCA discovery and actual transport before applying RDMA performance knobs."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+      ],
+      "discriminate": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+      ],
+      "discriminate": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV46",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV46",
+      "score": 2,
+      "description": "The live transport diagnosis verified that the matching userspace libionic/driver ABI is required for HCA discovery. In the observed historical environment, the validated library injection setting restored the intended RDMA transport. Scope: verified active transport compatibility.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV46",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

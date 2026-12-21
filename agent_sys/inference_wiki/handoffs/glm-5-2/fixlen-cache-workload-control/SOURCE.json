@@ -1,0 +1,51 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "Optimus-AgenticBench/fixlen.cache.bench.packup_20260817/README.md",
+      "source_sha256": "4d53b69691dcdb84bd0f486aa02c98d87914f98332d3588f711d5a3cb0be9333",
+      "source_bytes": 3324,
+      "public_path": "content/items/result/source/fixed-cache-sweep.txt",
+      "public_sha256": "15806c270147aef24b5e600c5b25507524ace5f9454dd7f6a054f88a8d03d85a",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "Optimus-AgenticBench/fixlen.cache.bench.packup_20260817/results/round5_p50p90/r5_sweep_summary.json",
+      "source_sha256": "d7c6980aba9384a5feee85fd4f96a989a29b62dad5d68948a6aff6a1a8a3750b",
+      "source_bytes": 6369,
+      "public_path": "content/items/result/source/r5_sweep_summary.json",
+      "public_sha256": "e757ff136f5caeda302d2db6bd8258bd742a5427630b8e8bd87617aeca222c60",
+      "disposition": "Original structured evidence with private fields and site details removed."
+    },
+    {
+      "source_path": "Optimus-AgenticBench/fixlen.cache.bench.packup_20260817/scripts/fixlen_bench.py",
+      "source_sha256": "fba2d30bc1692d507ab86ba36c4dd63546dff98e929515a71392866012caf1e6",
+      "source_bytes": 21446,
+      "public_path": "content/items/code/fixlen_bench.py.source.md",
+      "public_sha256": "05fdfadf4d3874dd14d917d263f6c1828e59071d32f4a9af89637905330a8254",
+      "disposition": "Digest-backed original code reference; code body omitted because applicable license/dependencies are not established for standalone public redistribution."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "28b82072f64a7558910afe796558c53cc70a5910b4563f457ada73451f608579",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "66d58b66d2930a1fe6c9bfd8a1d909b56fb91370afd05787f5b98c2d079c6dc9",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "470a74863e7a32c7754fac7d71d9807280b230b6c124aa2efbb5620d83f05648",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "0bb8c7848dd86b24505840ad74be744e571bc449ac90b22e4dbf3b353628c06e",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

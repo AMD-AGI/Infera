@@ -1,0 +1,129 @@
+{
+  "id": "hicache-writeback-copy-quota",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Write-back copy kernels use a small block quota and extend prefill eviction fences.",
+    "signals": [
+      "~500K-tok evictions"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Increase write-back copy-kernel block quota after verifying runtime support and output identity.",
+    "action": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
+    "parameters": {
+      "controlled_change": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
+      "qualified_settings": [
+        "block_quota=16",
+        "6.5 GB byte-identical copy",
+        "Equivalent main-image unit check",
+        "E10 historical C104 with E1 headroom held and block quota 2→16"
+      ]
+    },
+    "mechanism": "A wider copy launch can increase transfer bandwidth, shortening the exposed eviction fence.",
+    "verification": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs.",
+    "pitfalls": [
+      "Additional CUs may contend with compute.",
+      "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Historical E10 serving result uses a single candidate, repeated E1 control, simulated acceptance and source native capped-eviction gate with shared bad-start limitation."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "~500K-tok evictions"
+      ],
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "~500K-tok evictions"
+      ],
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA43",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/hicache-backup-quota-c104/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA43",
+      "score": 2,
+      "description": "The tested copy-quota patch improved byte-identical host copy of 6.5 GB from 278 to 125 ms. The equivalent main-image unit check measured 126.6 ms. Scope: exact operator copy performance.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA43",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "hicache-backup-quota-c104-qualified-original",
+      "score": 1,
+      "description": "Historical C104 E10 51,374 versus repeated E1 reference mean49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
+      "context": "GLM-5.2-MXFP4 on two 4-GPU serving legs (MI355X): PP4 prefill and TP4/DP4 DPA decode, C104, 3600-second AgentX scored windows. SGLang image v0522-fdbafb60, paired-node image digest recorded only as prefix 509b8427. K3 MTP, synthetic AL 2.99 during scoring; native gates used real output.",
+      "source": {
+        "path": "handoffs/glm-5-2/hicache-backup-quota-c104/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "hicache-backup-quota-c104",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:cache",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

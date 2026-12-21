@@ -1,0 +1,102 @@
+{
+  "id": "dsv41-aiter-router-topk",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate DeepSeek router top-k via aiter integration",
+    "action": "Use the qualified aiter router top-k implementation in the measured DeepSeek-V4.1 in-process operator/bundle scope.",
+    "parameters": {
+      "qualified_settings": [
+        "Qualified aiter-main top-k drop-in"
+      ]
+    },
+    "mechanism": "Top-k optimization can remove exposed router compute in decode. Small measured B32 ablations do not identify its independent serving effect.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "The recorded F-18 comparison measures the matched router top-k operator directly. The round-2 single bundle omission was within repeat spread; the later round-3 bundle had an unresolved numerical defect. Qualify actual serving separately."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "layout:pd-disaggregated",
+    "main-kernel:top-k",
+    "method:kernel-forge",
+    "method:router",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-18",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-aiter-router-topk-f-18",
+      "score": 1,
+      "description": "The aiter router top-k reduced measured in-process per-step top-k time from 316.8 to 203.4 μs. Scope: the qualified DeepSeek-V4.1 in-process path.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-18",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

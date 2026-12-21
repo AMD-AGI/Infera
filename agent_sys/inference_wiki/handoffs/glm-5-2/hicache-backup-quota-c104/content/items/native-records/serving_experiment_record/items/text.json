@@ -1,0 +1,66 @@
+{
+  "run_id": "c104-1029T1152",
+  "status": "measured",
+  "deployment": {
+    "model": "GLM-5.2 MXFP4",
+    "engine_revision": "SGLang v0.5.22-derived fdbafb60",
+    "image_digest": "sha256:509b8427… (recorded historical Docker image ID prefix; full digest unavailable)",
+    "image_tag": "infera-sglang:v0522-fdbafb60",
+    "hardware": "AMD Instinct MI355X",
+    "layout": "Two nodes, PP4 TP1 prefill and TP4 attention-DP4 decode",
+    "accelerators": 8,
+    "launch_recipe": "handoffs/glm-5-2/hicache-backup-quota-c104/README.md; llr37-v3-evict512k-bq16, SGLANG_HICACHE_BACKUP_BLOCK_QUOTA=16"
+  },
+  "workload": {
+    "identity": "AgentX",
+    "load": "C104",
+    "window_policy": "2026-10-29 12:14:46–13:14:46 UTC; full 3600 s score, distinct from correctness run"
+  },
+  "objective": {
+    "metric": "AgentX total throughput",
+    "unit": "tok/s/GPU",
+    "direction": "increase"
+  },
+  "control": {
+    "kind": "matched",
+    "run_id": "c104-1027T2133",
+    "conditions": "Same paired nodes, configuration and load; E1 repeated at c104-1028T0204; only prefill writeback workgroup quota changed."
+  },
+  "change": {
+    "description": "Increase HiCache D2H writeback block_quota from 2 to 16 with E1 retained.",
+    "effective_evidence": "Byte-exact copy with sentinel checks for quota 1–64; real bound code loaded; E1/E10 all-stage mean eviction time fell 1.45 s to 1.04 s."
+  },
+  "smoke": {
+    "completion": true,
+    "needle": true,
+    "evidence": "Separate capped-pool native gate PASS (6/6 smoke by gate_pass2.py, 64/64 needles in the recorded two-pass gate)."
+  },
+  "measurement": {
+    "acceptance": "simulated",
+    "profiler_off": true,
+    "duration_seconds": 3600,
+    "score": 51374,
+    "goodput_passed": null,
+    "goodput_evidence": "Historical source accepted +3.3% throughput at C104 after its capped-pool gate. A separate numerical user goodput threshold was not recorded.",
+    "completed_requests": 12325,
+    "errors": 2,
+    "interactivity_p50": 63.6,
+    "interactivity_p90": 56.1,
+    "ttft_s_p50": 4.34,
+    "ttft_s_p90": 10.42,
+    "itl_ms_p50": 15.7,
+    "itl_ms_p90": 17.8
+  },
+  "evidence": [
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-c104.txt",
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-r2-c104.txt",
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-bq16-c104.txt",
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/E10-gate-and-comparison.txt"
+  ],
+  "limitations": [
+    "Measured throughput is historical simulated acceptance, with a separate independent native gate.",
+    "Full image digest is unavailable in the historical source; the recorded tag and image ID prefix are preserved.",
+    "Capped-pool probe has four bad starts also seen in control; no garbles observed in the E10 gate.",
+    "One same-node candidate run; later cross-node repeat is not used for promotion."
+  ]
+}

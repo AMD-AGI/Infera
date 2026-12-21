@@ -1,0 +1,13 @@
+Original lines 1–12:
+# PR #33059 validation runs (historical-node, 8x MI355X)
+
+Image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101 (aiter amd-aiter 0.1.26.dev144+g285579b62.d20261101), sglang
+installed `pip install --no-deps -e` from the tree; CI env (SGLANG_IS_IN_CI=1, SGLANG_IS_IN_CI_AMD=1,
+SGLANG_USE_AITER=1, SGLANG_ENABLE_ASYNC_ASSERT=0, GPU_ARCHS=gfx950, PYTHONPATH=/opt/tilelang). Weights: local copy of
+deepseek-ai/DeepSeek-V3.2 (163 shards, sizes match the shared copy) via an offline HF cache.
+Trees: head = ab4407a57c (PR), base = 23c6442cde (its main base). *-instr = + local trace (scratch/instr.yihou.py).
+Logs on 135: <historical-path><tag>.log
+
+| tag | tree | test | result |
+|---|---|---|---|
+| head-mi35x-dp | head | registered/amd/accuracy/mi35x/test_deepseek_v32_dp_eval_mi35x.py | OK (2 tests, 375 s); GSM8K 0.957 (thr 0.935), invalid 0.0; bs1 64.50 tok/s; 08:06-08:13Z |

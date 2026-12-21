@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Verify actual KDA state/SSM intermediate allocations. Use the documented --enable-linear-replayssm-spec plus --max-mamba-cache-size 320 and MRR64 configuration; preserve the tested DSpark draft/attention and TreeCore support. Run full native GSM8K and coding acceptance, record logical KV and state-pool sizes; compare effective live capacity under the intended workload.

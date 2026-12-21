@@ -1,0 +1,41 @@
+{
+  "node_id": "kv-transfer",
+  "title": "KV transfer (Mooncake over RDMA / HIP IPC)",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "kv-transfer",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kv-transfer/items/result/summary.json",
+    "source_sha256": "3b7dbc13c171a5fb0bdca24bae0c304cc1c6b4c80177d95ac4765d547c0c67b9"
+  },
+  "runs": [
+    {
+      "label": "MC_MAX_MR_SIZE=1 GiB",
+      "value": "2 of 632 buffers failed EINVAL without it; registers fine with it",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "fixed",
+      "note": "Second-hand registration test with standalone reproducer. Check provider limits on the target deployment.",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "dcp-fanout-rails-kv-transfer-16",
+      "relationship": "dcp-fanout-rails",
+      "source_locator": "line:258 (kv-transfer-16)",
+      "observed_result": "The dcpx6 A1 fan-out configuration registered all four rails on both legs and recorded no transfer failures or per-token fallback. The source did not isolate the effect of rail pinning.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. One prefill rank sends to all decode ranks (3 of 4 off-rail). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    },
+    {
+      "id": "mooncake-mr-chunk-limit-kv-transfer-05",
+      "relationship": "mooncake-mr-chunk-limit",
+      "source_locator": "line:247 (kv-transfer-05)",
+      "observed_result": "Second-hand ionic registration test: 2 of 632 buffers failed with EINVAL. A 1 GiB MR cap restored registration. Scope: the tested provider and registration path.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. ionic NICs; 8-GPU decode KV buffers > 2 GiB. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+    }
+  ],
+  "source_metric": "Successful memory registration and transfer reliability"
+}

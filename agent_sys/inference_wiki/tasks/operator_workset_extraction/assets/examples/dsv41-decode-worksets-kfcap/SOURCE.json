@@ -1,0 +1,926 @@
+{
+  "source_scope": "Historical package projection; original source and published bytes are independently identified. Local identifiers and standalone preparation commands were adapted for this Wiki.",
+  "source_files": [
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/PROVENANCE.md",
+      "public_sha256": "5ab6343f560fcaf95244313445fe43598f3ed1d45f86f01382bb7c1bbf06b3fb",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/PROVENANCE.md",
+      "source_sha256": "5ab6343f560fcaf95244313445fe43598f3ed1d45f86f01382bb7c1bbf06b3fb"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/kfcap_engine.json",
+      "public_sha256": "bbd613dcd27223b47b01039d0dab26b674470e29119e4fe897e08ae2b8d81d1e",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/kfcap_engine.json",
+      "source_sha256": "bbd613dcd27223b47b01039d0dab26b674470e29119e4fe897e08ae2b8d81d1e"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/kfcap_v3121_sha256.txt",
+      "public_sha256": "e3d0ed5bcb61074646f7588d488a74aaff39b84b1d70e701179fb6d81333cc92",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/kfcap_v3121_sha256.txt",
+      "source_sha256": "e3d0ed5bcb61074646f7588d488a74aaff39b84b1d70e701179fb6d81333cc92"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/routing.pt.REFERENCE.md",
+      "public_sha256": "bdf7e59831dfc0c3a84afe798726b4bfd298176c95897897af0779c958afe03e",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/routing.pt.REFERENCE.md",
+      "source_sha256": "bdf7e59831dfc0c3a84afe798726b4bfd298176c95897897af0779c958afe03e"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/routing.stats.json",
+      "public_sha256": "0c8942166380d3d36dae966c19c3226f68988c3d50e311394fb4d86a1825a331",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/routing.stats.json",
+      "source_sha256": "0c8942166380d3d36dae966c19c3226f68988c3d50e311394fb4d86a1825a331"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/routing_stats.md",
+      "public_sha256": "c1fb5fea69f78503c8cbec971fda8bd240e297c50930adfac457edc4acfb0c32",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/kfcap/routing_stats.md",
+      "source_sha256": "c1fb5fea69f78503c8cbec971fda8bd240e297c50930adfac457edc4acfb0c32"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/measure/HOT_OPS.md",
+      "public_sha256": "a24d52fd16ec3d1bb78b1c8bda8d46ccd31680057e803ed658e985c8b363d219",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/measure/HOT_OPS.md",
+      "source_sha256": "72689723c70c0b013295ec6655cc9c64e644d06484a9b1f91da952557a8475a2"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/measure/decode_op_shapes.md",
+      "public_sha256": "39dd944154a2d7a0ec93ca6398f4abdcc07afa3faf37074ce3f057f7f19569aa",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/measure/decode_op_shapes.md",
+      "source_sha256": "b6ce17f1a3b8077291f9805293058c2ef59482a05b70ea5ab2c1c250738c3601"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/measure/steptime_bins.txt",
+      "public_sha256": "31f9878a5ce00619b135d6fcc392a3175c289cfc278b4ff1e3feab9b0bff6369",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/measure/steptime_bins.txt",
+      "source_sha256": "31f9878a5ce00619b135d6fcc392a3175c289cfc278b4ff1e3feab9b0bff6369"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_indexer_decode_894edf99bc.json",
+      "public_sha256": "c10e42ce3b57ed30611853435968d3f52b1fb1ae9601c5a746aa9610fadbfbbd",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_indexer_decode_894edf99bc.json",
+      "source_sha256": "c10e42ce3b57ed30611853435968d3f52b1fb1ae9601c5a746aa9610fadbfbbd"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_mhc_boundary_decode_bd6b9b875d.json",
+      "public_sha256": "2646e42b8e06e37e1b27790517e791faa8ecfa8ab6cb1dc603ed25a6a6464027",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_mhc_boundary_decode_bd6b9b875d.json",
+      "source_sha256": "2646e42b8e06e37e1b27790517e791faa8ecfa8ab6cb1dc603ed25a6a6464027"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_moe_experts_decode_9b32018c36.json",
+      "public_sha256": "aeb11df5933a73f05ffdd31ff225c42284b1891f3e02930a0dbd84f8c337614e",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_moe_experts_decode_9b32018c36.json",
+      "source_sha256": "aeb11df5933a73f05ffdd31ff225c42284b1891f3e02930a0dbd84f8c337614e"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_mxfp8_gemm_decode_264bf67df2.json",
+      "public_sha256": "483a184bb0abdf99ba20f79bce104df84c3b90263e2469b1486b26206141f89e",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_mxfp8_gemm_decode_264bf67df2.json",
+      "source_sha256": "483a184bb0abdf99ba20f79bce104df84c3b90263e2469b1486b26206141f89e"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_sparse_mla_decode_711a5458f4.json",
+      "public_sha256": "c0a7f46340eb2e0a2334ae779c7c4b8178abf554993002407887cdc4349b2420",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/remeasure_final/dsv41_sparse_mla_decode_711a5458f4.json",
+      "source_sha256": "c0a7f46340eb2e0a2334ae779c7c4b8178abf554993002407887cdc4349b2420"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/results/round1_final_remeasure.csv",
+      "public_sha256": "a73b9c47fb78e2acafa3b9ab17e96c3dcfb74b019f27d9570d32854dcbca948c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/results/round1_final_remeasure.csv",
+      "source_sha256": "a73b9c47fb78e2acafa3b9ab17e96c3dcfb74b019f27d9570d32854dcbca948c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/cross_check/cross_check_rules.py",
+      "public_sha256": "dc972cf2885709feccfa3d0c495c0d30e02b3902dacbd3de16935e5749a6e08c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/cross_check/cross_check_rules.py",
+      "source_sha256": "dc972cf2885709feccfa3d0c495c0d30e02b3902dacbd3de16935e5749a6e08c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/cross_check/dsv41_spec.json",
+      "public_sha256": "36f99bf55127c8151f8b41df130047fff1e22a5c15fec0c9b5a626aa7a918411",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/cross_check/dsv41_spec.json",
+      "source_sha256": "36f99bf55127c8151f8b41df130047fff1e22a5c15fec0c9b5a626aa7a918411"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/cross_check/make_cross_check.py",
+      "public_sha256": "e88bdaf8ed979125d440bb6b6f88976f931f8fc73bc296a816733a8e0690ca0f",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/cross_check/make_cross_check.py",
+      "source_sha256": "e88bdaf8ed979125d440bb6b6f88976f931f8fc73bc296a816733a8e0690ca0f"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/CHECKLIST.md",
+      "public_sha256": "8fab57c99a8130336b63559e7452cf7af6520a772e6dbad761d1e7d3a075d52f",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/CHECKLIST.md",
+      "source_sha256": "ff2bb6f4402f1aa45723324de6d2490aaa28367ee755564a472fccfd35b0d509"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/KIT_VERSION",
+      "public_sha256": "31b48ece9ff9ce7aaeab0df7b0e8fb41a1f36784b7689525492b155c0b16b003",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/KIT_VERSION",
+      "source_sha256": "31b48ece9ff9ce7aaeab0df7b0e8fb41a1f36784b7689525492b155c0b16b003"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/anchor/inmodel_us.json",
+      "public_sha256": "19acb9bba8dc4c24d48d102cbea0d3a54b180f62ac5f6c93d04475db2809d153",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/anchor/inmodel_us.json",
+      "source_sha256": "19acb9bba8dc4c24d48d102cbea0d3a54b180f62ac5f6c93d04475db2809d153"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_indexer_decode.md",
+      "public_sha256": "0ca85c9725661f940696437ba5ded255b6a2e094f563638002ac71190e09754d",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_indexer_decode.md",
+      "source_sha256": "0ca85c9725661f940696437ba5ded255b6a2e094f563638002ac71190e09754d"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_mhc_boundary_decode.md",
+      "public_sha256": "2772c8634b23d79824ecfa967bc82a45e9103dd7da8fbf8ef8b271a4b2b7f9f9",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_mhc_boundary_decode.md",
+      "source_sha256": "2772c8634b23d79824ecfa967bc82a45e9103dd7da8fbf8ef8b271a4b2b7f9f9"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_moe_experts_decode.md",
+      "public_sha256": "9b46273282def465a214b5fa7bea260cb4bd689870a96a9b9c72b5bdf97fe598",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_moe_experts_decode.md",
+      "source_sha256": "9b46273282def465a214b5fa7bea260cb4bd689870a96a9b9c72b5bdf97fe598"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_mxfp8_gemm_decode.md",
+      "public_sha256": "ea4f45241067daf1a06b768235de42a7a163c02c8c1287d8078967b11899c1b7",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_mxfp8_gemm_decode.md",
+      "source_sha256": "ea4f45241067daf1a06b768235de42a7a163c02c8c1287d8078967b11899c1b7"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_sparse_mla_decode.md",
+      "public_sha256": "e15d4948da65f73a5f33aad7b2093acebe299610f5cba97b0de65359262f220c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/briefs/dsv41_sparse_mla_decode.md",
+      "source_sha256": "e15d4948da65f73a5f33aad7b2093acebe299610f5cba97b0de65359262f220c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/common/wsk.py",
+      "public_sha256": "85599150dfebf094bd132cca5baf81b590c0d75731cbcb6fed8aded40776b115",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/common/wsk.py",
+      "source_sha256": "85599150dfebf094bd132cca5baf81b590c0d75731cbcb6fed8aded40776b115"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_gemm.py",
+      "public_sha256": "14c0559c7bb3bdd0caf3cbfa69766c76b7a49ef4ff35f8de8565979aadb284fb",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_gemm.py",
+      "source_sha256": "14c0559c7bb3bdd0caf3cbfa69766c76b7a49ef4ff35f8de8565979aadb284fb"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_idx.py",
+      "public_sha256": "b8d341aa653c8783ff3a4ad0435e78d98310031fe79eaa870d12de33c0b4ea41",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_idx.py",
+      "source_sha256": "b8d341aa653c8783ff3a4ad0435e78d98310031fe79eaa870d12de33c0b4ea41"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_mhc.py",
+      "public_sha256": "a358bc611e0cd6a840e248e128f7c912e8b9ce6b3e52692196db122df485f40b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_mhc.py",
+      "source_sha256": "a358bc611e0cd6a840e248e128f7c912e8b9ce6b3e52692196db122df485f40b"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_moe.py",
+      "public_sha256": "7fb53a787dcce10c55d7b33ab29d52b7b71e18cb9fa6d9e006636e1752844753",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_moe.py",
+      "source_sha256": "7fb53a787dcce10c55d7b33ab29d52b7b71e18cb9fa6d9e006636e1752844753"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_smla.py",
+      "public_sha256": "b6467b09d0a27d572db75dd265b8e5cf7e36c82a02e72a3a62fa1d670392ee13",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/baseline_smla.py",
+      "source_sha256": "b6467b09d0a27d572db75dd265b8e5cf7e36c82a02e72a3a62fa1d670392ee13"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/gemm_decode.py",
+      "public_sha256": "a6ef38071525ba84ad55c2255ade0752e7034a0ba01b16093b1d4dfd28056682",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/gemm_decode.py",
+      "source_sha256": "a6ef38071525ba84ad55c2255ade0752e7034a0ba01b16093b1d4dfd28056682"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/indexer_decode.py",
+      "public_sha256": "088bdad38259e572be230c60017f364b83c900433d38c855eb9d7441aeb8b7ec",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/indexer_decode.py",
+      "source_sha256": "088bdad38259e572be230c60017f364b83c900433d38c855eb9d7441aeb8b7ec"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/mhc_decode.py",
+      "public_sha256": "13b50876a3b7c21ab5f2112c737c673f82c5b731759038284d1b8f495e6cd5dd",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/mhc_decode.py",
+      "source_sha256": "13b50876a3b7c21ab5f2112c737c673f82c5b731759038284d1b8f495e6cd5dd"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/moe_decode.py",
+      "public_sha256": "5e37714814cf4bd4a34ac98b230ae5bda8f9ee247231d55c968b82bc04e4a4ce",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/moe_decode.py",
+      "source_sha256": "5e37714814cf4bd4a34ac98b230ae5bda8f9ee247231d55c968b82bc04e4a4ce"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/sparse_mla_decode.py",
+      "public_sha256": "ec12b33a0609497ec53b6219ef0e9476d35fc38e770d83e9edf665d16adb90a0",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/entries/sparse_mla_decode.py",
+      "source_sha256": "ec12b33a0609497ec53b6219ef0e9476d35fc38e770d83e9edf665d16adb90a0"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/make_anchor.py",
+      "public_sha256": "518d43f865540000c6d0c00daa0b3fc376b798fbb8afeaa56dce2325e14bcf24",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/make_anchor.py",
+      "source_sha256": "518d43f865540000c6d0c00daa0b3fc376b798fbb8afeaa56dce2325e14bcf24"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/make_ws.py",
+      "public_sha256": "4536e746b76282964b7b90113985e759b3bec976eb96a3c1d3c6367d73797420",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/make_ws.py",
+      "source_sha256": "03e07b5f7cf336d82835c210d48210d4bc5ec7a12adaf2b75359ecfeb8d69006"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_gemm.py",
+      "public_sha256": "3fe760ffd812a733faf46453679df72f2cd332eada3890482ee56a9e7c24c44a",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_gemm.py",
+      "source_sha256": "3fe760ffd812a733faf46453679df72f2cd332eada3890482ee56a9e7c24c44a"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_idx.py",
+      "public_sha256": "53ccabc3bcf7030c57e6811431965f426f5e4b9e84e606bf231f7a9b866796d6",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_idx.py",
+      "source_sha256": "53ccabc3bcf7030c57e6811431965f426f5e4b9e84e606bf231f7a9b866796d6"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_mhc.py",
+      "public_sha256": "b2a55d9c830384f62103a66e4a0daa7c866dd141a401b668f34ff220404864fb",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_mhc.py",
+      "source_sha256": "b2a55d9c830384f62103a66e4a0daa7c866dd141a401b668f34ff220404864fb"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_moe.py",
+      "public_sha256": "d026e88a260ab908bcd97983d736ea086c1e944c22e7990c8486423b37981a33",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_moe.py",
+      "source_sha256": "d026e88a260ab908bcd97983d736ea086c1e944c22e7990c8486423b37981a33"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_smla.py",
+      "public_sha256": "f12c319b99460aa06c9d95d3ac961ac9404b1c84feb82adc13ce06d35fccc72c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/build/ops/op_smla.py",
+      "source_sha256": "f12c319b99460aa06c9d95d3ac961ac9404b1c84feb82adc13ce06d35fccc72c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/chain_compact.py",
+      "public_sha256": "5ec444c12ee5f1daa9f7ba1cac0180f9826acf36e145dbdb4bc32387a39ab45c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/chain_compact.py",
+      "source_sha256": "5ec444c12ee5f1daa9f7ba1cac0180f9826acf36e145dbdb4bc32387a39ab45c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/dsv41_nt_d.env",
+      "public_sha256": "77c553cfe8eff7d629f0777a64dc59f32f23f63d85041d5d8be76ed8aa8e0244",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/dsv41_nt_d.env",
+      "source_sha256": "77c553cfe8eff7d629f0777a64dc59f32f23f63d85041d5d8be76ed8aa8e0244"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/kfcap_engine.py",
+      "public_sha256": "547ddac2786cc57b53c02242baf6eb9375c6689137f7db5422db2706744e84e5",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/kfcap_engine.py",
+      "source_sha256": "547ddac2786cc57b53c02242baf6eb9375c6689137f7db5422db2706744e84e5"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/route_convert.py",
+      "public_sha256": "a6cac7ceb3e33a2004791ae2aa31cbbdfdd0e62a58202bfad48f83e0001ac340",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/route_convert.py",
+      "source_sha256": "a6cac7ceb3e33a2004791ae2aa31cbbdfdd0e62a58202bfad48f83e0001ac340"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/sitecustomize.py",
+      "public_sha256": "899275df4eaa5cb42ff45a0e063279736105a4807d6a11c1f0c248ce0396d646",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/capture/sitecustomize.py",
+      "source_sha256": "899275df4eaa5cb42ff45a0e063279736105a4807d6a11c1f0c248ce0396d646"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/forge_program.md",
+      "public_sha256": "e3f26716b04a700e6f61b3d3188795eb2e1d77855c4bd90f14897f37e6fd4305",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/forge_program.md",
+      "source_sha256": "e3f26716b04a700e6f61b3d3188795eb2e1d77855c4bd90f14897f37e6fd4305"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/invocation_spec.json",
+      "public_sha256": "0da6f588f94cb8a386664cbedbb9a6ee7e470eb718a2949d6917b31fdcd25c27",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/invocation_spec.json",
+      "source_sha256": "0da6f588f94cb8a386664cbedbb9a6ee7e470eb718a2949d6917b31fdcd25c27"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/run_forge.sh",
+      "public_sha256": "f902637ef85e2b6232690c5dfe97b1a30a338ec656c59f82aa65d8799e389081",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/run_forge.sh",
+      "source_sha256": "f902637ef85e2b6232690c5dfe97b1a30a338ec656c59f82aa65d8799e389081"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/baseline_entry.py",
+      "public_sha256": "b8d341aa653c8783ff3a4ad0435e78d98310031fe79eaa870d12de33c0b4ea41",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/baseline_entry.py",
+      "source_sha256": "b8d341aa653c8783ff3a4ad0435e78d98310031fe79eaa870d12de33c0b4ea41"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/forge_driver.py",
+      "public_sha256": "a3dbbed04edd28c262cc7d12b63a8bb95eed9a4a8f4817bca2e95aee548d9507",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/forge_driver.py",
+      "source_sha256": "a3dbbed04edd28c262cc7d12b63a8bb95eed9a4a8f4817bca2e95aee548d9507"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/op_idx.py",
+      "public_sha256": "53ccabc3bcf7030c57e6811431965f426f5e4b9e84e606bf231f7a9b866796d6",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/op_idx.py",
+      "source_sha256": "53ccabc3bcf7030c57e6811431965f426f5e4b9e84e606bf231f7a9b866796d6"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/wsk.py",
+      "public_sha256": "1058a524adc43ba6173eb0a72db05fc9a5144a515429f7273db2b8913e14fe93",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/scripts/wsk.py",
+      "source_sha256": "1058a524adc43ba6173eb0a72db05fc9a5144a515429f7273db2b8913e14fe93"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/tests/cases.json",
+      "public_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/operators/dsv41_indexer_decode/tests/cases.json",
+      "source_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/run_correctness.sh",
+      "public_sha256": "ff7ab7ee1eb0b05f7a49d279f6c239fc77fae2319e445d1567ab96f1ff010605",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/run_correctness.sh",
+      "source_sha256": "ff7ab7ee1eb0b05f7a49d279f6c239fc77fae2319e445d1567ab96f1ff010605"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/run_performance.sh",
+      "public_sha256": "5caa7a11ceea926c33cbfc2c2d6872c18d9f5d499bb2e04421486f086256e3ea",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/run_performance.sh",
+      "source_sha256": "5caa7a11ceea926c33cbfc2c2d6872c18d9f5d499bb2e04421486f086256e3ea"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/workset.yaml",
+      "public_sha256": "27a7eca36d537ef38ffa57fc2d8711067ff9782b83eba531b7b3b9c144687c31",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_indexer_decode/workset.yaml",
+      "source_sha256": "27a7eca36d537ef38ffa57fc2d8711067ff9782b83eba531b7b3b9c144687c31"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/forge_program.md",
+      "public_sha256": "05903b95dfad293ab72090b0abf7a673183ef843e306436dea64729fbea0fe8b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/forge_program.md",
+      "source_sha256": "05903b95dfad293ab72090b0abf7a673183ef843e306436dea64729fbea0fe8b"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/invocation_spec.json",
+      "public_sha256": "34f96215656e09f0939b6a25b3876bf363285aa8481fb8650da58f81c5ae0527",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/invocation_spec.json",
+      "source_sha256": "34f96215656e09f0939b6a25b3876bf363285aa8481fb8650da58f81c5ae0527"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/run_forge.sh",
+      "public_sha256": "ff0ccdc415265a2b111647021b0d44125aac7b3ce89bc31f6dceb57b25eb116f",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/run_forge.sh",
+      "source_sha256": "ff0ccdc415265a2b111647021b0d44125aac7b3ce89bc31f6dceb57b25eb116f"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/baseline_entry.py",
+      "public_sha256": "a358bc611e0cd6a840e248e128f7c912e8b9ce6b3e52692196db122df485f40b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/baseline_entry.py",
+      "source_sha256": "a358bc611e0cd6a840e248e128f7c912e8b9ce6b3e52692196db122df485f40b"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/forge_driver.py",
+      "public_sha256": "a6a92a496cc9a46b6aab73d55614213861030404cdd258b626bb31b7da881cd1",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/forge_driver.py",
+      "source_sha256": "a6a92a496cc9a46b6aab73d55614213861030404cdd258b626bb31b7da881cd1"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/op_mhc.py",
+      "public_sha256": "b2a55d9c830384f62103a66e4a0daa7c866dd141a401b668f34ff220404864fb",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/op_mhc.py",
+      "source_sha256": "b2a55d9c830384f62103a66e4a0daa7c866dd141a401b668f34ff220404864fb"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/wsk.py",
+      "public_sha256": "bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/scripts/wsk.py",
+      "source_sha256": "bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/tests/cases.json",
+      "public_sha256": "715783c61d9d97cb78b42d15f80d6177000513bd32fcc42770de075c3c2da023",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/operators/dsv41_mhc_boundary_decode/tests/cases.json",
+      "source_sha256": "715783c61d9d97cb78b42d15f80d6177000513bd32fcc42770de075c3c2da023"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/run_correctness.sh",
+      "public_sha256": "2f953a8aead96a3e66f5e04c3825fe56b4a71a7657e849c7c99562e797a2ae85",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/run_correctness.sh",
+      "source_sha256": "2f953a8aead96a3e66f5e04c3825fe56b4a71a7657e849c7c99562e797a2ae85"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/run_performance.sh",
+      "public_sha256": "238d11ee3fa06307a96aa6ca93acca8b082a3550007f007d5bd196b301d8155b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/run_performance.sh",
+      "source_sha256": "238d11ee3fa06307a96aa6ca93acca8b082a3550007f007d5bd196b301d8155b"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/workset.yaml",
+      "public_sha256": "9631adf899a11a4b1c39ac2cb1fcdc9f54433a5a113dc429b41ae0915d6bf002",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mhc_boundary_decode/workset.yaml",
+      "source_sha256": "9631adf899a11a4b1c39ac2cb1fcdc9f54433a5a113dc429b41ae0915d6bf002"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/forge_program.md",
+      "public_sha256": "a1a8911166173283140bfead163e9d15616bcc163110f11842816de55a419676",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/forge_program.md",
+      "source_sha256": "a1a8911166173283140bfead163e9d15616bcc163110f11842816de55a419676"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/invocation_spec.json",
+      "public_sha256": "c5bb4ffdbe5ce5a429d3bc5d6eecb38b500f531ca072f3fd669061d64b35ac1f",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/invocation_spec.json",
+      "source_sha256": "c5bb4ffdbe5ce5a429d3bc5d6eecb38b500f531ca072f3fd669061d64b35ac1f"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/run_forge.sh",
+      "public_sha256": "df944941b1af209fbaeede05bae3dbb1b4a2b00ec6bada35ff110d2511834b8d",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/run_forge.sh",
+      "source_sha256": "df944941b1af209fbaeede05bae3dbb1b4a2b00ec6bada35ff110d2511834b8d"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/baseline_entry.py",
+      "public_sha256": "7fb53a787dcce10c55d7b33ab29d52b7b71e18cb9fa6d9e006636e1752844753",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/baseline_entry.py",
+      "source_sha256": "7fb53a787dcce10c55d7b33ab29d52b7b71e18cb9fa6d9e006636e1752844753"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/forge_driver.py",
+      "public_sha256": "a62a79bfb007a0e0d7b0d1df72911a0d00feafccf3891d3620c8b0733729c945",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/forge_driver.py",
+      "source_sha256": "a62a79bfb007a0e0d7b0d1df72911a0d00feafccf3891d3620c8b0733729c945"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/op_moe.py",
+      "public_sha256": "d026e88a260ab908bcd97983d736ea086c1e944c22e7990c8486423b37981a33",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/op_moe.py",
+      "source_sha256": "d026e88a260ab908bcd97983d736ea086c1e944c22e7990c8486423b37981a33"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/wsk.py",
+      "public_sha256": "85599150dfebf094bd132cca5baf81b590c0d75731cbcb6fed8aded40776b115",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/scripts/wsk.py",
+      "source_sha256": "85599150dfebf094bd132cca5baf81b590c0d75731cbcb6fed8aded40776b115"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/tests/cases.json",
+      "public_sha256": "f90f771ff5e3c821df014ce086328785e943ebc1a73c6e6f1003bc49965435d7",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/tests/cases.json",
+      "source_sha256": "f90f771ff5e3c821df014ce086328785e943ebc1a73c6e6f1003bc49965435d7"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/run_correctness.sh",
+      "public_sha256": "8fd8720130a838dc897ee1a421ea0933968955abe1357c811430d03755f74f11",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/run_correctness.sh",
+      "source_sha256": "8fd8720130a838dc897ee1a421ea0933968955abe1357c811430d03755f74f11"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/run_performance.sh",
+      "public_sha256": "eff26ce1782eb117c88655933e0ce4fb034982c0008ab12b334cbc43714fb998",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/run_performance.sh",
+      "source_sha256": "eff26ce1782eb117c88655933e0ce4fb034982c0008ab12b334cbc43714fb998"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/workset.yaml",
+      "public_sha256": "7fd7d08ad33868080a08cc60d466c1e19c808a231189b00536226d59fb2413f3",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_moe_experts_decode/workset.yaml",
+      "source_sha256": "7fd7d08ad33868080a08cc60d466c1e19c808a231189b00536226d59fb2413f3"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/forge_program.md",
+      "public_sha256": "d4e2230646f31f2a54bdb2f1179b7d3587a04e1e69f356651f3d7c5ac30ecb79",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/forge_program.md",
+      "source_sha256": "d4e2230646f31f2a54bdb2f1179b7d3587a04e1e69f356651f3d7c5ac30ecb79"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/invocation_spec.json",
+      "public_sha256": "7fbd28d56f407c5d0856de1b5c375eb2bca498b3c30f6e4e0ec33d448a5d7823",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/invocation_spec.json",
+      "source_sha256": "7fbd28d56f407c5d0856de1b5c375eb2bca498b3c30f6e4e0ec33d448a5d7823"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/run_forge.sh",
+      "public_sha256": "a82ec6bf05d9ff7582809cda2b5ae9ee4aec16b3884292530b2fb987fa2fb74b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/run_forge.sh",
+      "source_sha256": "a82ec6bf05d9ff7582809cda2b5ae9ee4aec16b3884292530b2fb987fa2fb74b"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/baseline_entry.py",
+      "public_sha256": "14c0559c7bb3bdd0caf3cbfa69766c76b7a49ef4ff35f8de8565979aadb284fb",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/baseline_entry.py",
+      "source_sha256": "14c0559c7bb3bdd0caf3cbfa69766c76b7a49ef4ff35f8de8565979aadb284fb"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/forge_driver.py",
+      "public_sha256": "6874f5a2f4299c0a62f49961450a440170e264576fe3a1c8be89ccfdefe28647",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/forge_driver.py",
+      "source_sha256": "6874f5a2f4299c0a62f49961450a440170e264576fe3a1c8be89ccfdefe28647"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/op_gemm.py",
+      "public_sha256": "3fe760ffd812a733faf46453679df72f2cd332eada3890482ee56a9e7c24c44a",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/op_gemm.py",
+      "source_sha256": "3fe760ffd812a733faf46453679df72f2cd332eada3890482ee56a9e7c24c44a"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/wsk.py",
+      "public_sha256": "bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/scripts/wsk.py",
+      "source_sha256": "bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/tests/cases.json",
+      "public_sha256": "392e2151899545d8c240d88f4bb1eb3050505ac42a120f098df7cc99cbc26197",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/operators/dsv41_mxfp8_gemm_decode/tests/cases.json",
+      "source_sha256": "392e2151899545d8c240d88f4bb1eb3050505ac42a120f098df7cc99cbc26197"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/run_correctness.sh",
+      "public_sha256": "037e4ae94741f7c564b69aeebf0caa9fe9a5d09a19917b89808f0173034f21fe",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/run_correctness.sh",
+      "source_sha256": "037e4ae94741f7c564b69aeebf0caa9fe9a5d09a19917b89808f0173034f21fe"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/run_performance.sh",
+      "public_sha256": "1ac2104700b15c1a5da4b05033fcfebda008ef7d60db18c55e19b493205a9789",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/run_performance.sh",
+      "source_sha256": "1ac2104700b15c1a5da4b05033fcfebda008ef7d60db18c55e19b493205a9789"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/workset.yaml",
+      "public_sha256": "62451b4761a35fde2888cbe7bb650dc4014e6ec0f6228c3bbb9c7bd670411caf",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_mxfp8_gemm_decode/workset.yaml",
+      "source_sha256": "62451b4761a35fde2888cbe7bb650dc4014e6ec0f6228c3bbb9c7bd670411caf"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/forge_program.md",
+      "public_sha256": "6da1de69f68c6b89942aab495218c11aecefe6473d24154fe78bdf2ad611260f",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/forge_program.md",
+      "source_sha256": "6da1de69f68c6b89942aab495218c11aecefe6473d24154fe78bdf2ad611260f"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/invocation_spec.json",
+      "public_sha256": "089d6ed482a2dd2bd7e2a2cd3e8ff043c52a9c1e8b0c1a05e5ff2fbd666c81a2",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/invocation_spec.json",
+      "source_sha256": "089d6ed482a2dd2bd7e2a2cd3e8ff043c52a9c1e8b0c1a05e5ff2fbd666c81a2"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/run_forge.sh",
+      "public_sha256": "03e3916fb01339f1666fa7dc4b380d50724bdbf2f796e74c54256649f9e779ea",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/run_forge.sh",
+      "source_sha256": "03e3916fb01339f1666fa7dc4b380d50724bdbf2f796e74c54256649f9e779ea"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/baseline_entry.py",
+      "public_sha256": "b6467b09d0a27d572db75dd265b8e5cf7e36c82a02e72a3a62fa1d670392ee13",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/baseline_entry.py",
+      "source_sha256": "b6467b09d0a27d572db75dd265b8e5cf7e36c82a02e72a3a62fa1d670392ee13"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/forge_driver.py",
+      "public_sha256": "7a8f2b589e2eb3234f5c79f11195b6849cdd1c9a3f332fe23be171e2175b5631",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/forge_driver.py",
+      "source_sha256": "7a8f2b589e2eb3234f5c79f11195b6849cdd1c9a3f332fe23be171e2175b5631"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/op_smla.py",
+      "public_sha256": "f12c319b99460aa06c9d95d3ac961ac9404b1c84feb82adc13ce06d35fccc72c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/op_smla.py",
+      "source_sha256": "f12c319b99460aa06c9d95d3ac961ac9404b1c84feb82adc13ce06d35fccc72c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/wsk.py",
+      "public_sha256": "bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/scripts/wsk.py",
+      "source_sha256": "bddc00022bc4809687cd29ef882482b7ccd96ba6abe4591217737a3350e375f8"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/tests/cases.json",
+      "public_sha256": "d2bb0c55b37c5ffefcc1b1fda6d58cd248144dee6b4ae0581da5980c735be635",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/operators/dsv41_sparse_mla_decode/tests/cases.json",
+      "source_sha256": "d2bb0c55b37c5ffefcc1b1fda6d58cd248144dee6b4ae0581da5980c735be635"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/run_correctness.sh",
+      "public_sha256": "340017f955397e2b5ea507421a8b95d121f177340ab0e38ef0ca28f179b2fefd",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/run_correctness.sh",
+      "source_sha256": "340017f955397e2b5ea507421a8b95d121f177340ab0e38ef0ca28f179b2fefd"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/run_performance.sh",
+      "public_sha256": "1024d9ca49c1be223d91fccc0a9decd1b697ac49aa38bf87302447a0f2eee300",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/run_performance.sh",
+      "source_sha256": "1024d9ca49c1be223d91fccc0a9decd1b697ac49aa38bf87302447a0f2eee300"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/workset.yaml",
+      "public_sha256": "e9d5c3c433c2103de06922f0ab7842a29abdfadfeed9afe2ec1582d312791fdf",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/ws_dsv41_sparse_mla_decode/workset.yaml",
+      "source_sha256": "e9d5c3c433c2103de06922f0ab7842a29abdfadfeed9afe2ec1582d312791fdf"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "15b640b832b153131a2285d52244dcfe5b0f74c39e98749bd2f0076c1df34fa4",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/command",
+      "source_sha256": "732808e43d8bd89825195be18c17d8cfc38265f80a3c143576e70aae00d4c74f"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "d3923df5675197d06f1c8400816e0987691b39357358a52be10bd15c206380f9",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/result/summary.json",
+      "source_sha256": "16e562910a518a1a80ce0e6e9b15e5ea9597fc9ab648d1cd67f011a930fc024a",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/launch_all.sh",
+      "public_sha256": "be696fcdac317419065f0b6efcd6ea76cea0dbc2154c3869ece1e94bfca87748",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/launch_all.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "280c5405838ad215b23b422e1760ec6466de50bed4a174201cc543197ba2302c",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/ctr_kfcap.sh",
+      "public_sha256": "7427ed29cda10fe9a52622d016892646b7b317d4d527107884fe03ce74cf816e",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/ctr_kfcap.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "249c0d8f877ec31258ad69161c435960dad4a4a980834513b07622cc32368cfc"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/ctr_role.sh",
+      "public_sha256": "45d8b6d05bd650a6b33eb0512efa2e5bd603c06bb52fc7c58bd68c7efde1df5b",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/ctr_role.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "e7432a62c0ae7374a7c05e9555e3d7ad1a1a31afa844b18f2dd20c3ef5a6a7ef",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/ctr_setup.sh",
+      "public_sha256": "2e7f7236134e6aece2c68020efd4b6fb22aeab2c91c0a4af4f42db497569c1cf",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/ctr_setup.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "9a882c0cf5b7c20f4e3af34e9d537318585ff593595b45379472ea8e346f4963",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/ctr_sync.sh",
+      "public_sha256": "54df23e561e24335c441c5474cc186d43d5fee138cb64921f0c624a698813355",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/ctr_sync.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "54df23e561e24335c441c5474cc186d43d5fee138cb64921f0c624a698813355"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/kfkit.py",
+      "public_sha256": "83fd26bcb3f5d3b0b390710be8642c45cb41c1f33ad048ed97f4402c325479e5",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/kfkit.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "83fd26bcb3f5d3b0b390710be8642c45cb41c1f33ad048ed97f4402c325479e5"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/kit.env",
+      "public_sha256": "66f1a5fadebd56c3cc035cd16bd6d29a2c830a17958faf53476ef425eff312e3",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/kit.env",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "5910b89ad4d9ad7527d13eac53b1fbf7bc7ad06e9c20a9321877ba6cf231ea6a",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/launch_node.sh",
+      "public_sha256": "6750e437e5ab68f39eb7e6439bcb3e5557d2e732cfe572b25f1c3a513e5d9d58",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/launch_node.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "d410d59898a0f6416255ba68eab3de56272851dcd62655bbb2adf1f0a3bd48a6",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/prep_engine.sh",
+      "public_sha256": "1588459d059f551daf86aefe149bef5e6a4ba43e87814fff5792b1058ae5f39a",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/prep_engine.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "791f1cb0196593ad164d1f1c779696015195b5756ff5e734746f0fff9d3ab5b8"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/node/setup_node.sh",
+      "public_sha256": "50a7070a661348454e9fa608a8ff0fc969a30c977ef9f4d1045231cc2247d194",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/node/setup_node.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "66ba84c67e93b8ecbb7ad651f7f3fb5cc0dc39bb337e9389463339a2de4c8ab1",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/status.sh",
+      "public_sha256": "ec7fe9b64c15002764cc1b06aa58f13c747ef638f670284f2eaf84a9634d9b6c",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/status.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "3a4a68d1d079fc526d1085eeca0578f6d86826856b78124f5f455881e1734145",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/tests/test_capture_cpu.py",
+      "public_sha256": "4274c5bfcd6145aea9e5a73d3105ee2608cbdb7d03710406b140069053a90fa8",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/tests/test_capture_cpu.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "4274c5bfcd6145aea9e5a73d3105ee2608cbdb7d03710406b140069053a90fa8"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/tests/test_kit_cpu.py",
+      "public_sha256": "e162b29777fb34d503a5583cca356c3baff388eba3a068864d7082514605079e",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/tests/test_kit_cpu.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "e162b29777fb34d503a5583cca356c3baff388eba3a068864d7082514605079e"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/tests/test_node_cpu.sh",
+      "public_sha256": "e1fe938d5eb3c2122f6f9c26cbe2153db5f390a96ed50eae1710541958a6096b",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/tests/test_node_cpu.sh",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "e1fe938d5eb3c2122f6f9c26cbe2153db5f390a96ed50eae1710541958a6096b"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_indexer_decode/EDITABLE_SOURCES.json",
+      "public_sha256": "4ecc978839261f4f5eee889a89357b01cc73017af72f725aa03151a63f48b1b8",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_indexer_decode/EDITABLE_SOURCES.json",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "4ecc978839261f4f5eee889a89357b01cc73017af72f725aa03151a63f48b1b8"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_indexer_decode/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4.py",
+      "public_sha256": "b21251833a4320ab2c6b5f05c8a5cb0c410fe9fd05dbf21790af2f61a8f9258a",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_indexer_decode/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "b21251833a4320ab2c6b5f05c8a5cb0c410fe9fd05dbf21790af2f61a8f9258a"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_indexer_decode/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py",
+      "public_sha256": "987b2a2db14ca42933a22a1b09643ce48781a74546c33d7065c6cfba583c2c55",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_indexer_decode/aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "987b2a2db14ca42933a22a1b09643ce48781a74546c33d7065c6cfba583c2c55"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_indexer_decode/indexer_decode.py",
+      "public_sha256": "088bdad38259e572be230c60017f364b83c900433d38c855eb9d7441aeb8b7ec",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_indexer_decode/indexer_decode.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "088bdad38259e572be230c60017f364b83c900433d38c855eb9d7441aeb8b7ec"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py",
+      "public_sha256": "d0e625363e7f005246c48773dc50da17776f2f877d633caa1e3593ca286ac290",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "d0e625363e7f005246c48773dc50da17776f2f877d633caa1e3593ca286ac290"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py",
+      "public_sha256": "a7ee98f8a05e9beb2345c0b133008a28bda64e3002c623b01fd9c5d014e0d619",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_indexer_decode/sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "a7ee98f8a05e9beb2345c0b133008a28bda64e3002c623b01fd9c5d014e0d619"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/EDITABLE_SOURCES.json",
+      "public_sha256": "84f6916a0714b192154adfe737cf4f1c37b3a75929991402e138c2fcda0a9aba",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/EDITABLE_SOURCES.json",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "84f6916a0714b192154adfe737cf4f1c37b3a75929991402e138c2fcda0a9aba"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/mhc_decode.py",
+      "public_sha256": "13b50876a3b7c21ab5f2112c737c673f82c5b731759038284d1b8f495e6cd5dd",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/mhc_decode.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "13b50876a3b7c21ab5f2112c737c673f82c5b731759038284d1b8f495e6cd5dd"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/sglang/kernels/ops/layernorm/mhc_boundary_hip.py",
+      "public_sha256": "54ddf23747a117d145748b39d5a421508b9e1dfbcdcfb35c6a160e8ade9b97d6",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/sglang/kernels/ops/layernorm/mhc_boundary_hip.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "54ddf23747a117d145748b39d5a421508b9e1dfbcdcfb35c6a160e8ade9b97d6"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py",
+      "public_sha256": "1e483388027409083c09e989e07ae2315ded4d82011d63e913c5166f65a2376a",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mhc_boundary_decode/sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "1e483388027409083c09e989e07ae2315ded4d82011d63e913c5166f65a2376a"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_moe_experts_decode/EDITABLE_SOURCES.json",
+      "public_sha256": "851c4a4e6da182a1c15abcb7f2153c5748ed94a7659173f7aa6977d4a90c9f88",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_moe_experts_decode/EDITABLE_SOURCES.json",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "851c4a4e6da182a1c15abcb7f2153c5748ed94a7659173f7aa6977d4a90c9f88"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/fused_moe.py",
+      "public_sha256": "c47e9b1b92bce1361aa7c1687a6302a4931fa7b98dc468f4c3a961bb6bda502f",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/fused_moe.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "c47e9b1b92bce1361aa7c1687a6302a4931fa7b98dc468f4c3a961bb6bda502f"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py",
+      "public_sha256": "2e4c6d2b1781171013d445f60ab8981b5c2d54f3cabd5cd77667990beb81f226",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "2e4c6d2b1781171013d445f60ab8981b5c2d54f3cabd5cd77667990beb81f226"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py",
+      "public_sha256": "c317226daa89dddcfe070777e78d2bb31ef0012b91e159ff72afd643ecb1697d",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "c317226daa89dddcfe070777e78d2bb31ef0012b91e159ff72afd643ecb1697d"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mxfp4_gemm2.py",
+      "public_sha256": "006ae4be0ba6519854813887e6202fc5428877fa1c578139b5f35ba2d185fe03",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_moe_experts_decode/aiter/ops/flydsl/kernels/mxfp4_gemm2.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "006ae4be0ba6519854813887e6202fc5428877fa1c578139b5f35ba2d185fe03"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_moe_experts_decode/moe_decode.py",
+      "public_sha256": "5e37714814cf4bd4a34ac98b230ae5bda8f9ee247231d55c968b82bc04e4a4ce",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_moe_experts_decode/moe_decode.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "5e37714814cf4bd4a34ac98b230ae5bda8f9ee247231d55c968b82bc04e4a4ce"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/EDITABLE_SOURCES.json",
+      "public_sha256": "831201143a447641d40dee6b26a0d38220c2f755e8a5f6992d4e769d0d3bbc73",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/EDITABLE_SOURCES.json",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "831201143a447641d40dee6b26a0d38220c2f755e8a5f6992d4e769d0d3bbc73"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py",
+      "public_sha256": "4db064c68a15bb5605005f5518100b73173d19136ebbc5b41c4d8e35fc3298e0",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "4db064c68a15bb5605005f5518100b73173d19136ebbc5b41c4d8e35fc3298e0"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py",
+      "public_sha256": "63098ab27129c928ea7b85ff1157c60f2f231021486f577c033519517243e875",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "63098ab27129c928ea7b85ff1157c60f2f231021486f577c033519517243e875"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/gemm_decode.py",
+      "public_sha256": "a6ef38071525ba84ad55c2255ade0752e7034a0ba01b16093b1d4dfd28056682",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_mxfp8_gemm_decode/gemm_decode.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "a6ef38071525ba84ad55c2255ade0752e7034a0ba01b16093b1d4dfd28056682"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_sparse_mla_decode/EDITABLE_SOURCES.json",
+      "public_sha256": "aa32199170312daa0c7beb5f2924f1ff3b0ad5f099e00a2919d98a5736659dbe",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_sparse_mla_decode/EDITABLE_SOURCES.json",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "aa32199170312daa0c7beb5f2924f1ff3b0ad5f099e00a2919d98a5736659dbe"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_sparse_mla_decode/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py",
+      "public_sha256": "d7c7e731d5a037389d8b6eae785b323eac3ca02691b8a8afb3687cb5829dec4a",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_sparse_mla_decode/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "d7c7e731d5a037389d8b6eae785b323eac3ca02691b8a8afb3687cb5829dec4a"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_sparse_mla_decode/aiter/ops/triton/attention/pa_decode_sparse.py",
+      "public_sha256": "596f21f1351bf25792acd1c81f687f6b061ff2c9affe27502a64610673261c1c",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_sparse_mla_decode/aiter/ops/triton/attention/pa_decode_sparse.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "596f21f1351bf25792acd1c81f687f6b061ff2c9affe27502a64610673261c1c"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_sparse_mla_decode/sglang/kernels/ops/attention/sparse_decode_reduce_hip.py",
+      "public_sha256": "eabada0e6c45b6af14b64602210be0df65cebadc9decd58f3e77982e978deeb1",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_sparse_mla_decode/sglang/kernels/ops/attention/sparse_decode_reduce_hip.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "eabada0e6c45b6af14b64602210be0df65cebadc9decd58f3e77982e978deeb1"
+    },
+    {
+      "public_path": "items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit/stage/engine_dsv41_sparse_mla_decode/sparse_mla_decode.py",
+      "public_sha256": "ec12b33a0609497ec53b6219ef0e9476d35fc38e770d83e9edf665d16adb90a0",
+      "source_path": "yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204/parts/3_forge_r1/scripts/kit/stage/engine_dsv41_sparse_mla_decode/sparse_mla_decode.py",
+      "source_revision": "626535bab27ca4731e172acaeef88d2de9610e21",
+      "source_sha256": "ec12b33a0609497ec53b6219ef0e9476d35fc38e770d83e9edf665d16adb90a0"
+    }
+  ],
+  "published_files": [],
+  "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+  "knowledge_pr": 22,
+  "original_handoff_id": "dsv41-decode-worksets-kfcap"
+}

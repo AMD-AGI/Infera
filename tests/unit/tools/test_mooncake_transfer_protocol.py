@@ -130,12 +130,134 @@ def test_run_id_overrides_job_id(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("operation", ["", "invalid"])
-def test_invalid_operation_is_rejected(tmp_path, operation):
-    agreed, values = probe._agree_operation(str(tmp_path), 0, 1, operation)
-    assert agreed is None
-    assert values == [operation]
+def test_invalid_operation_is_rejected(operation):
+    local = {"world": 1, "operation": operation, "bindings": True, "variants": {"tcp": ""}}
+    assert "ranks must agree on read or write" in probe._decide_plan([local], 1)["error"]
 
 
 def test_missing_rank_fails_agreement(tmp_path, monkeypatch):
-    monkeypatch.setattr(probe, "_TARGET_TIMEOUT", 0)
-    assert probe._agree_operation(str(tmp_path), 0, 2, "write") == (None, [])
+    monkeypatch.setattr(probe, "_wait_file", lambda path, timeout: Path(path).exists())
+    root = str(tmp_path / "fresh")
+    local = {"world": 2, "operation": "write", "bindings": True, "variants": {"tcp": ""}}
+    early = probe._agree_plan(root, 0, 2, local)
+    late = probe._agree_plan(root, 1, 2, local)
+    assert early == late == {"error": "timed out waiting for rank 1 readiness"}
+
+
+@pytest.fixture
+def no_transfer_workers(monkeypatch):
+    import sys
+    from types import ModuleType
+
+    mooncake = ModuleType("mooncake")
+    mooncake.engine = ModuleType("mooncake.engine")
+    monkeypatch.setitem(sys.modules, "mooncake", mooncake)
+    monkeypatch.setitem(sys.modules, "mooncake.engine", mooncake.engine)
+    monkeypatch.delenv("INFERA_PREFLIGHT_RUN_ID", raising=False)
+    monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    monkeypatch.delenv("MC_TE_FILTERS", raising=False)
+    monkeypatch.setattr(probe, "_kv_gpus", lambda: 1)
+    monkeypatch.setattr(probe, "_nics", lambda: ["ionic_0"])
+    monkeypatch.setattr(probe, "_gid_index", lambda _: 2)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("a rejected shared plan started a transfer worker")
+
+    monkeypatch.setattr(probe, "_spawn", unexpected)
+
+
+def test_late_rank_never_starts_workers_after_shared_abort(
+    tmp_path, monkeypatch, no_transfer_workers
+):
+    monkeypatch.setattr(probe, "_wait_file", lambda path, timeout: Path(path).exists())
+    early = probe.run(str(tmp_path), 0, 2, "node-a")
+    late = probe.run(str(tmp_path), 1, 2, "node-b")
+
+    assert early == late
+    assert early[0].level == "fail"
+    assert "timed out waiting for rank 1" in early[0].details["reason"]
+
+
+def test_extra_rank_cannot_start_workers_with_a_smaller_plan(
+    tmp_path, monkeypatch, no_transfer_workers
+):
+    root = probe._run_root(str(tmp_path))
+    local = {"world": 2, "operation": "read", "bindings": True, "variants": {"tcp": ""}}
+    monkeypatch.setattr(probe, "_TARGET_TIMEOUT", 2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        ranks = [pool.submit(probe._agree_plan, root, rank, 2, local) for rank in (0, 1)]
+        assert [future.result(timeout=5) for future in ranks] == [
+            {"world": 2, "operation": "read", "variants": {"tcp": []}}
+        ] * 2
+
+    # This rank has not joined before, but is outside the completed attempt's
+    # world. It must never use the old plan to start a different schedule.
+    def unexpected_barrier(*args):
+        pytest.fail("an extra rank entered the transfer schedule")
+
+    monkeypatch.setattr(probe, "_barrier", unexpected_barrier)
+    result = probe.run(str(tmp_path), 2, 3, "node-c")
+    assert result[0].level == "fail"
+    assert "rank count disagrees with the shared plan" in result[0].details["reason"]
+
+
+def test_barrier_timeout_aborts_all_later_transfer_steps(
+    tmp_path, monkeypatch, no_transfer_workers
+):
+    from infera.tools.preflight.network import netperf
+
+    root = Path(probe._run_root(str(tmp_path)))
+    root.mkdir()
+    plan = {"world": 2, "operation": "read", "variants": {"tcp": []}}
+    monkeypatch.setattr(probe, "_agree_plan", lambda *args: plan)
+    monkeypatch.setattr(probe, "_mgmt_ip", lambda: "127.0.0.1")
+    monkeypatch.setattr(netperf, "_BARRIER_TIMEOUT", 0)
+    launched = []
+
+    def spawn(role, *args):
+        launched.append(role)
+        return 0, ""
+
+    monkeypatch.setattr(probe, "_spawn", spawn)
+    early = probe.run(str(tmp_path), 0, 2, "node-a")
+    assert launched == ["target"]
+    assert (root / "state" / "aborted").exists()
+    assert early[-1].level == "fail"
+    assert "did not finish tcp" in early[-1].message
+    assert (root / "bar" / "0_1_tcp" / "0").is_file()
+
+    late = probe.run(str(tmp_path), 1, 2, "node-b")
+    assert launched == ["target"]
+    assert late[-1].level == "fail"
+    assert "rank dropped out" in late[-1].message
+
+
+def test_publish_once_does_not_require_hard_links(tmp_path, monkeypatch):
+    import json
+
+    def unsupported(*args, **kwargs):
+        raise OSError("hard links are unsupported")
+
+    monkeypatch.setattr(probe.os, "link", unsupported)
+    destination = tmp_path / "record.json"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(lambda rank: probe._publish_once(str(destination), {"rank": rank}), (0, 1))
+        )
+    assert sorted(results) == [False, True]
+    assert json.loads(destination.read_text()) == {"rank": results.index(True)}
+
+
+@pytest.mark.parametrize("scoped", [False, True])
+def test_mooncake_names_unscoped_host_control_hca(
+    tmp_path, monkeypatch, no_transfer_workers, scoped
+):
+    if scoped:
+        monkeypatch.setenv("MC_TE_FILTERS", "bnxt_re0,ionic_0")
+    monkeypatch.delenv("INFERA_PREFLIGHT_RDMA_DEVICE", raising=False)
+    monkeypatch.setattr(probe, "_nics", lambda: ["bnxt_re0", "ionic_0"])
+    monkeypatch.setattr(probe, "_mgmt_ip", lambda: "127.0.0.1")
+    monkeypatch.setattr(probe, "_agree_plan", lambda *args: {"operation": "read", "variants": {}})
+    findings = probe.run(str(tmp_path), 0, 2, "node-a")
+    reported = [f.details["dev"] for f in findings if "unscoped" in f.message]
+    assert reported == ([] if scoped else ["bnxt_re0"])

@@ -1,0 +1,70 @@
+{
+  "source_scope": "Historical public evidence projection. Original source locators and measurement boundaries are retained in the entry evidence and source-coverage ledger.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "content/items/code/LICENSE.infera",
+      "public_sha256": "22c97da6a9d786607ee70d85aa0d27912d9f6db132e022ec13147ac42e574023"
+    },
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "f266930426a56bff525797f6671d44ee87f82309a262f6243d6ae186c8a0f866"
+    },
+    {
+      "public_path": "content/items/code/hip_gem_alloc.c",
+      "public_sha256": "6715fd89e98b39f37e6a06e21a85d7b8609310ab246aedc0717d0a0e2564538d"
+    },
+    {
+      "public_path": "content/items/code/kfd_pin_repro.py",
+      "public_sha256": "c37a02d312223060bec864eae41fed6535554ed79fe3da3dae3cd737f73ac168"
+    },
+    {
+      "public_path": "content/items/code/mooncake_utils.py",
+      "public_sha256": "5b0bed3b1dcbc79a30527137e157e97fd8e18542ff209b9114a23b36c32c338c"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "c6d19e3941e5b2f06e08b67a4fc4515f381a246ae4c45fc532a14d0341ee62eb"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "d325900ac4693909a6fbb61acf0febd80cd179e768b3f7a86a8caab497d6ad70"
+    },
+    {
+      "public_path": "content/items/result/PROVENANCE.md",
+      "public_sha256": "39bd09cd3f4a74a63ff2546674f38beaca1e0c755b2ad5a12b2f86e12eea5f4c"
+    },
+    {
+      "public_path": "content/items/result/c208-gate.txt",
+      "public_sha256": "e91fd97378f64c2a146c398c34779dd47f5730600d3412d4e304c720ac58a9ea"
+    },
+    {
+      "public_path": "content/items/result/c208-ionic.txt",
+      "public_sha256": "2caf27c6cd43a3c735f5de297bb054c00ed306acabe9850f8769a4ca741c3bb9"
+    },
+    {
+      "public_path": "content/items/result/c208-score.txt",
+      "public_sha256": "6d349d7ff54b1483eb18c2aa0401cf35b91fcb1f25a41b38a4e839f7eba69640"
+    },
+    {
+      "public_path": "content/items/result/gem-vram.md",
+      "public_sha256": "590f980942f98dbeac8f94f906bb71e89f2758ef8f03ebafa9dab2ea77de9bba"
+    },
+    {
+      "public_path": "content/items/result/kfd-vram.md",
+      "public_sha256": "895ef9e38c104f562960f4baf8a580f723733143b3fb18580c1e6f74d2affed9"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "99bd0972410ba4c3584208b98e7cc3965a01e4c186d5fd29c64341ff169e9957"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "14accf1df5ea0b5c98faca67a5b87466bb6f0e9c1c9404404be1e6ddef85918f"
+    },
+    {
+      "public_path": "content/REPRODUCE.md",
+      "public_sha256": "e95bd62c7f60c80aaf8d76692731a5f36dcf3560734bfb1cf57fdcd02dfd5b82"
+    }
+  ]
+}

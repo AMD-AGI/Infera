@@ -239,4 +239,4 @@ The public [Infera Roadmap](https://github.com/AMD-AGI/Infera/issues/9) identifi
 
 ## License
 
-MIT — see [LICENSE](LICENSE). © 2026 Advanced Micro Devices, Inc.
+Infera is licensed under the [MIT License](LICENSE). The [Inference Wiki](agent_sys/inference_wiki/README.md) uses the [Apache License 2.0](agent_sys/inference_wiki/LICENSE), with applicable upstream licenses retained for reused material. © 2026 Advanced Micro Devices, Inc.

@@ -9,6 +9,8 @@ when the entry skills engage.
               description that says so (`render_explicit`), so Claude does not
               even load them for a generic request.
 `ask_remote`: offer to configure the knowledge repo when it is missing.
+Private Knowledge access is independently controlled by the project/session
+environment (see `private_knowledge_policy`).
 
 Standard library only: `hooks/prompt_hint.py` imports this module directly.
 """
@@ -26,13 +28,15 @@ ALIASES = {"on": "auto", "enable": "auto"} | dict.fromkeys(
     ("off", "disable", "disabled"), "explicit"
 )
 DEFAULTS = {"trigger": "auto", "ask_remote": True}
+PRIVATE_KNOWLEDGE_ENV = "INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE"
+PROJECT_SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
 #: The entry skills, one copy per mode; the others are the same in both modes.
 GATED = ("infera-agent-sys", "agent-sys-prior-work")
 
 #: Naming agent_sys: agent_sys, agent-sys, agentsys, "agent sys", infera-agent(-sys), the
 #: slash command, also as the head of a module or skill name (`agent_sys.closure`,
 #: `agent-sys-task-runner`). Not a path component (`.../agent_sys/x.py` is not a
-#: request), nor the tail of a dotted or dashed identifier (`dev.yihou.agentsys.skills`,
+#: request), nor the tail of a dotted or dashed identifier (`dev.example.agentsys.skills`,
 #: `my-agentsys-x`).
 EXPLICIT = re.compile(
     r"(?<![/.\-A-Za-z0-9_])(?:agent[\s_-]?sys|infera[\s_-]?agent(?:[\s_-]?sys)?)"
@@ -91,6 +95,174 @@ PRIOR_WORK_ZH = "有没有人做过 有人做过 之前的结果 以前的结果
 def config_dir() -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(base) / "infera-agent-sys"
+
+
+def knowledge_config_path() -> Path:
+    override = os.environ.get("INFERA_AGENT_SYS_CONFIG")
+    return Path(override) if override else config_dir() / "config.json"
+
+
+def knowledge_default_clone() -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "infera-agent-sys" / "knowledge"
+
+
+def claude_skills_dir() -> Path:
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skills"
+
+
+def trigger_alias_hint(mode: str | None) -> str:
+    if mode and ALIASES.get(mode) == "explicit":
+        return (
+            "The trigger alias selects explicit entry mode. Use "
+            f"{PRIVATE_KNOWLEDGE_ENV}=disabled to opt out of private Knowledge."
+        )
+    return ""
+
+
+def configured_clones() -> set[str]:
+    """Current and former clone locations, without opening a repository."""
+    try:
+        config = json.loads(knowledge_config_path().read_text())
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(config, dict):
+        return set()
+    previous = config.get("previous_clones", [])
+    paths = [config.get("clone"), *(previous if isinstance(previous, list) else [])]
+    return {p for p in paths if isinstance(p, str) and p}
+
+
+def _project_dirs(start: Path) -> list[Path]:
+    """Walk one project, excluding the user-wide Claude configuration."""
+    home = Path.home().resolve()
+    directories = []
+    for directory in (start, *start.parents):
+        if directory == home:
+            break
+        directories.append(directory)
+        if (directory / ".git").exists():
+            break
+    return directories
+
+
+def private_skill_links() -> list[Path]:
+    """Find direct installed skill links using configuration and link metadata only."""
+    roots = set()
+    for clone in {str(knowledge_default_clone()), *configured_clones()}:
+        try:
+            path = Path(os.path.abspath(Path(clone).expanduser()))
+            roots.add(path)
+            # Installations use the resolved clone, even under a symlinked cache.
+            roots.add(path.resolve())
+        except (OSError, RuntimeError, ValueError):
+            continue
+    directories = {claude_skills_dir()}
+    starts = {Path.cwd()}
+    if project := os.environ.get("CLAUDE_PROJECT_DIR"):
+        try:
+            starts.add(Path(project).resolve(strict=True))
+        except (OSError, RuntimeError, ValueError):
+            pass
+    for start in starts:
+        directories.update(d / ".claude/skills" for d in _project_dirs(start))
+
+    def points_to_clone(link: Path) -> bool:
+        if not link.is_symlink():
+            return False
+        try:
+            target = Path(os.readlink(link))
+            if not target.is_absolute():
+                target = link.parent.resolve() / target
+            target = Path(os.path.abspath(target))
+        except (OSError, RuntimeError):
+            return False
+        return any(target.is_relative_to(root) for root in roots)
+
+    links = []
+    for directory in sorted(directories):
+        if points_to_clone(directory):
+            # Do not enumerate a private clone while diagnosing opt-out.
+            links.append(directory)
+        else:
+            links.extend(link for link in sorted(directory.glob("*")) if points_to_clone(link))
+    return links
+
+
+def _project_settings() -> tuple[Path, ...]:
+    """Use the session project or nearest settings plus any repository veto.
+
+    A nested project must not bypass a repository opt-out. Claude's local
+    settings are shared with the main checkout in a linked worktree.
+    """
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    start = Path(project).resolve(strict=True) if project else Path.cwd()
+    if not start.is_dir():
+        raise ValueError("CLAUDE_PROJECT_DIR is not a directory")
+    paths = []
+    directories = _project_dirs(start)
+    if not directories:
+        return ()
+    for directory in directories:
+        candidates = [directory / name for name in PROJECT_SETTINGS]
+        if project:
+            paths.extend(candidates)
+            break
+        for path in candidates:
+            try:
+                path.lstat()
+            except FileNotFoundError:
+                continue
+            paths.extend(candidates)
+            break
+        if paths:
+            break
+    root = directories[-1]
+    marker = root / ".git"
+    if marker.exists():
+        paths.extend(root / name for name in PROJECT_SETTINGS)
+        if marker.is_file():
+            local = local_settings(root)
+            if local is None:
+                raise ValueError("could not resolve worktree settings")
+            paths.append(local)
+    return tuple(dict.fromkeys(paths))
+
+
+def private_knowledge_policy() -> tuple[str, str]:
+    """Return (enabled/disabled, diagnostic), with a project/session veto.
+
+    Claude Code applies its effective env to child processes, including a
+    session started with --settings. Direct ASTK invocations also read the
+    project settings, so an enabled env cannot undo a project opt-out.
+    Missing settings default to enabled; invalid settings disable access.
+    """
+    value = os.environ.get(PRIVATE_KNOWLEDGE_ENV)
+    if value is not None and value != "enabled":
+        reason = "disabled" if value == "disabled" else "invalid policy value"
+        return "disabled", f"{PRIVATE_KNOWLEDGE_ENV} in the environment: {reason}"
+    try:
+        paths = _project_settings()
+    except (OSError, RuntimeError, ValueError):
+        return "disabled", "could not determine the project settings location"
+    for path in paths:
+        try:
+            data = json.loads(path.read_text())
+        except FileNotFoundError:
+            if path.is_symlink():
+                return "disabled", f"unreadable project settings: {path}"
+            continue
+        except (OSError, ValueError):
+            return "disabled", f"unreadable or malformed project settings: {path}"
+        if not isinstance(data, dict) or not isinstance(data.get("env", {}), dict):
+            return "disabled", f"invalid project settings: {path}"
+        env = data.get("env", {})
+        if PRIVATE_KNOWLEDGE_ENV in env and env[PRIVATE_KNOWLEDGE_ENV] != "enabled":
+            reason = (
+                "disabled" if env[PRIVATE_KNOWLEDGE_ENV] == "disabled" else "invalid policy value"
+            )
+            return "disabled", f"{PRIVATE_KNOWLEDGE_ENV} in {path}: {reason}"
+    return "enabled", ""
 
 
 def path() -> Path:

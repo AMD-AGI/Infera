@@ -1,0 +1,44 @@
+--- p6_vllm_kvfmt/p4_vsmla/driver.py	2026-11-30 09:00:06.837621200 +0000
++++ p7_vllm_kvfmt_decode/p4_vsmla/driver.py	2026-11-30 10:14:49.033763400 +0000
+@@ -15,6 +15,7 @@
+ # a uint8 view spanning both (from the lower base) is made over the raw device range (__cuda_array_interface__,
+ # no copy, no access by torch; the kernel only reads rows the index lists name). Falls back to the two-loop
+ # kernel when the bases are not whole rows apart or the span exceeds int32 rows.
++# yihou P7 (2026-11-30): sparse_mla_fp8_fwd() also takes e4m3 q + per-tensor q_scale (DSpark draft q on uniform pools).
+ 
+ import math
+ 
+@@ -395,6 +396,7 @@
+     inv_rope_cos_sin_cache=None,
+     out_mxfp8=None,
+     span_alloc=False,
++    q_scale=None,
+ ):
+     """yihou (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
+     512-wide rows (kv_lora_rank 512, qk_rope_head_dim 0), fp8 dots, no -1 in the index lists. q is [C, H, 512]
+@@ -405,7 +407,15 @@
+     ([C] int) + inv_rope_cos_sin_cache (fp32 [P, 64] = cos 32 | sin 32) the store epilogue applies the inverse GPT-J
+     RoPE to the last 64 lanes of every head and quantizes per 32 lanes (vLLM's prefill epilogue). Returns
+     (out_mxfp8[0] viewed [C, H, 512], lse or None) then."""
+-    assert q.dtype == torch.bfloat16 and q.ndim == 3 and q.shape[2] == 512, (q.dtype, q.shape)
++    # yihou P7 (2026-11-30): e4m3 q with a per-tensor fp32 q_scale [1] (vLLM's decode q; the kernel's fp8-q branch,
++    # no per-head re-quantization) is accepted too; bf16 q is quantized per head in the kernel.
++    assert q.ndim == 3 and q.shape[2] == 512, (q.dtype, q.shape)
++    if q.dtype == torch.float8_e4m3fn:
++        assert q_scale is not None and q_scale.dtype == torch.float32 and q_scale.numel() == 1
++        q_scale = q_scale.reshape(1)
++    else:
++        assert q.dtype == torch.bfloat16, q.dtype
++        q_scale = None
+     C, H, row = q.shape
+     if H not in (8, 16, 32, 64, 128):
+         return None
+@@ -430,7 +440,7 @@
+         attn_sink = attn_sink.reshape(-1).to(torch.float32).contiguous()
+     return _sparse_mla_fwd_gfx950_fp8(
+         q,
+-        None,
++        q_scale,
+         kv,
+         cache,
+         block_size,

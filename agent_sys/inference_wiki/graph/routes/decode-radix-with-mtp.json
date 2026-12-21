@@ -1,0 +1,110 @@
+{
+  "id": "decode-radix-with-mtp",
+  "cause": {
+    "id": "decode-radix-disabled-by-speculation",
+    "title": "Decode cache reuse disabled under speculative decoding",
+    "description": "Forced ChunkCache prevents radix reuse and KV-aware routing although the tested topk=1 path can reuse KV.",
+    "signals": [
+      "KV events absent on decode",
+      "Repeated prefixes transfer again",
+      "MTP+decode radix rejected at startup"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable qualified decode radix reuse with EAGLE",
+    "action": "Apply the historical compatibility patch and enable SGLANG_EXPERIMENTAL_DECODE_RADIX_SPEC=1 with EAGLE topk=1 and decode KV events.",
+    "parameters": {
+      "qualified_settings": [
+        "EAGLE 5/1/6",
+        "topk=1",
+        "TP4/DP4 DPA",
+        "FP8 KV page64",
+        "C40"
+      ]
+    },
+    "mechanism": "Retain reusable decode radix blocks and support cache-aware router selection, reducing transfer work.",
+    "verification": "Verify decode event subscription and block reuse/flush probes plus native accuracy, then compare a same-image A/B at the same C and acceptance.",
+    "pitfalls": [
+      "Do not generalize to other EAGLE top-k or tree layouts.",
+      "Reuse output tokens differed across DP ranks even in no-reuse control; original semantic answers and both full native gates passed.",
+      "One historical A/B per arm; repeat before predicting throughput."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Decode cache-hit requests, transfer wait and router subscriptions"
+      ],
+      "discriminate": "Distinguish absent reuse from genuinely low overlap in the workload."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Actual native decode radix path and independently checked outputs"
+      ],
+      "discriminate": "Confirm runtime compatibility before measuring."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/decode-radix-mtp-gate/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA14",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-radix-mtp-gate-qualified-original",
+      "score": 1,
+      "description": "Native GSM8K 0.9682/0.9757; 169/170 reused blocks and zero after decode flush. Same-image C40 20,779→21,410 total tok/s/GPU (+3.0%), one 3600s synthetic-AL3.61 run per arm with no scored errors; cache-hit requests 0→89%. Qualified compatibility and limited serving pair.",
+      "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance. C40 score uses synthetic AL3.61, 3600s, same image and allocated pair.",
+      "source": {
+        "path": "handoffs/glm-5-2/decode-radix-mtp-gate/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "decode-radix-mtp-gate",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:cache",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:router",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

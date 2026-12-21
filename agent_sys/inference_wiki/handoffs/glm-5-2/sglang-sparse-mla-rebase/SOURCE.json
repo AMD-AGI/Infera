@@ -1,0 +1,72 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/README.md",
+      "source_sha256": "fde08722368c8d168b1de3504d943377b11d6462c242f69146b66dd8c2db67a0",
+      "source_bytes": 3646,
+      "public_path": "content/items/result/source/qualified-rebase-summary.txt",
+      "public_sha256": "6e3a8de6c8926c1a843132f6cbee3e2ac97e4f5b20cf285bfc38e1e50b426575",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/a2_tests.20261110T141059Z.log",
+      "source_sha256": "ef925ce6437f11beac4bf32e6c82eb55cd7976f29c94d207e1b7d03ec05465ac",
+      "source_bytes": 704,
+      "public_path": "content/items/result/source/a2_tests.20261110T141059Z.log",
+      "public_sha256": "ef925ce6437f11beac4bf32e6c82eb55cd7976f29c94d207e1b7d03ec05465ac",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/a3_compare.20261110T135603Z.log",
+      "source_sha256": "334ef3cac8747ecdf440fb978294d0bee5c9c277d85892686d3987561ba4ffc6",
+      "source_bytes": 3422,
+      "public_path": "content/items/result/source/a3_compare.20261110T135603Z.log",
+      "public_sha256": "dc410236a1bb28d6c79d411ccf7d943a79f8d09ed45c912211561ea36c100e76",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/l37_kernel_ab.20261110T140326Z.log",
+      "source_sha256": "9c753649f4ff2527beace9d820973f18ca754a9d576e5a135c72a1faf10b270f",
+      "source_bytes": 1701,
+      "public_path": "content/items/result/source/l37_kernel_ab.20261110T140326Z.log",
+      "public_sha256": "5c1cceaef0304c632e52c61223f7c8af6c45d372547475a7b6fa7c03b979a1ed",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/patches/pr47278.diff",
+      "source_sha256": "23240f02c5bccc982960d2226caf8131ab1318e36ee44da5e04b1a2d079a6dbd",
+      "source_bytes": 49518,
+      "public_path": "content/items/code/pr47278.diff",
+      "public_sha256": "23240f02c5bccc982960d2226caf8131ab1318e36ee44da5e04b1a2d079a6dbd",
+      "disposition": "Original attributed patch."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "74507f9e849a1a833db50f06bdeb1ce1614fe0de874010ab0bf9a5d4455b0ec8",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "4d60e759865cd3f1b96e84eb365151d9d442e32eb65e278b720ed260aac212a8",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "c43f1d9c0c99b71407e45e1cce06657db6a95ede9329c9f122a4e3a5ce94c0de",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "8750e482aa0403b6a3b50dad8007a52416fad7a88e96c631e5960a5f8f8d0168",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

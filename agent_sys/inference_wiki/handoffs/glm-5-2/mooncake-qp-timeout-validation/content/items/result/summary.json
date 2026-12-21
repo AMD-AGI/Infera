@@ -1,0 +1,15 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "mooncake-qp-timeout-validation",
+  "title": "Mooncake data and notification QP timeout readback validation",
+  "model": "glm-5-2",
+  "engine": "sglang",
+  "scope": "di",
+  "observations": "Both data and notification QP timeout values 14→18 after the fix; recorded pair transfer bandwidth36.73/37.24 GB/s. HIP build pre-fix4/7 tests fail, post-fix7/7 pass; three added review regression tests fail before and pass after. Functional timeout propagation and test evidence.",
+  "conditions": "MI355X RDMA/Mooncake PR4540/4541 review; tested actual QP timeout readback on two pairs, HIP transfer test matrix.",
+  "limitations": "Functional option propagation and transfer test evidence only; no throughput claim from the QP timeout value. Supports destination-affinity transport troubleshooting.",
+  "source_artifacts": [
+    "content/items/result/source/qp-readback.txt"
+  ]
+}

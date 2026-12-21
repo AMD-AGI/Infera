@@ -1,0 +1,44 @@
+{
+  "node_id": "cross-rank-fix",
+  "title": "Cross-rank transfer failures: dest-local rail, dest-pinned HCA, MC_IB_TIMEOUT=18",
+  "status": "kept",
+  "publication_scope": "Successfully completed transport validation with fixed rank mapping.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "cross-rank-fix",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/cross-rank-fix/items/result/summary.json",
+    "source_sha256": "cf7f3255fe6abeff4ca6525337edd3480e067206013a445e06c7d9b9bb04b16a"
+  },
+  "runs": [
+    {
+      "label": "repro-02 (base)",
+      "value": "51 transfer failures and 54 client errors",
+      "reference": "-",
+      "delta_pct": null,
+      "date": "2026-10-06",
+      "status": "reference",
+      "note": "Second-hand P8D8 C80 1200 s. 49/1359 cross-NUMA, 2/1342 same-NUMA.",
+      "role": "required-control"
+    },
+    {
+      "label": "fix-02 (v3 final, MC_IB_TIMEOUT=18)",
+      "value": "0 transfer failures, 20 residual ACK timeouts",
+      "reference": "repro-02",
+      "delta_pct": 5.6,
+      "date": "2026-10-06",
+      "status": "kept",
+      "note": "Second-hand P8D8 C80 1200 s. 21/22 gates. Only transfer reliability is qualified.",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-destination-affinity-kv-transfer-02",
+      "relationship": "mooncake-destination-affinity",
+      "source_locator": "line:244 (kv-transfer-02)",
+      "observed_result": "Second-hand P8D8 C80/1200 s: the complete destination-local and pinned-HCA repair reduced transfer failures from 51 to 0, with 20 residual ACK timeouts and 21/22 gates recorded. Scope: the cross-rank transfer repair; throughput and native output qualification require their own applicable evidence.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Affinity-off shapes; receive-NIC drops under PCIe write back-pressure. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+    }
+  ],
+  "source_metric": "transfer failures / benchmark throughput tok/s (P8D8 aggregate, not per chip)"
+}

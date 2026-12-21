@@ -1,0 +1,102 @@
+{
+  "id": "moe-gemm2-tile-retune",
+  "cause": {
+    "id": "moe-gemm2-kernel-efficiency",
+    "title": "MoE gemm2 is slower than the incumbent roofline estimate on live shapes",
+    "description": "MoE gemm2 is slower than the incumbent roofline estimate on live shapes.",
+    "signals": [
+      "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
+      "gemm2 is slower than gemm1 despite half the FLOPs.",
+      "gemm2 runs at about 15% of FP4 peak.",
+      "GEMM1/2 at 5.3/4.8 TB/s."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
+    "action": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
+    "parameters": {
+      "controlled_change": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket."
+    },
+    "mechanism": "A specialized launch or write-back path may reduce atomics, GEMM occupancy loss or redundant writes.",
+    "verification": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving.",
+    "pitfalls": [
+      "A microbench gain may become a production stage regression if overlap and tile efficiency differ.",
+      "A lossy intermediate requires explicit quality scope.",
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
+        "gemm2 is slower than gemm1 despite half the FLOPs.",
+        "gemm2 runs at about 15% of FP4 peak.",
+        "GEMM1/2 at 5.3/4.8 TB/s."
+      ],
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
+        "gemm2 is slower than gemm1 despite half the FLOPs.",
+        "gemm2 runs at about 15% of FP4 peak.",
+        "GEMM1/2 at 5.3/4.8 TB/s."
+      ],
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:moe",
+    "main-kernel:moe-gemm2",
+    "main-kernel:routed-moe",
+    "method:cache",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P27",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P27",
+      "score": 1,
+      "description": "The validated captured-input GEMM2 tile retune measured 1.04–1.09× in 30–48 interleaved microbenchmark rounds. Scope: the supported non-lossy operator variant.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P27",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "id": "prefill-sparse-mla-compact-kv",
+  "cause": {
+    "id": "sparse-mla-large-pool-slow-path",
+    "title": "Sparse attention takes an expensive implementation path for large KV pools",
+    "description": "Prefill sparse MLA encounters the measured large-KV pool slow path.",
+    "signals": [
+      "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
+      "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
+      "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate compact or ragged KV views for prefill sparse MLA.",
+    "action": "Evaluate compact or ragged KV views for prefill sparse MLA.",
+    "parameters": {
+      "controlled_change": "Evaluate compact or ragged KV views for prefill sparse MLA."
+    },
+    "mechanism": "Reducing the effective tensor extent can permit the faster addressed memory-access path on supported kernels.",
+    "verification": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs.",
+    "pitfalls": [
+      "The earlier generic Triton configuration changes were ineffective; actual memory access path needs confirmation.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
+        "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
+        "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+      ],
+      "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure sparse MLA kernel time at live pool size and compare small versus large pool dispatch.",
+        "Sparse MLA rises from 3.71 ms at 1.9 GB to 5.12 ms at 2.3 GB even when locality is controlled.",
+        "64 heads outside the gfx950 FP8 tuned range; 5.57 ms/call"
+      ],
+      "discriminate": "Trace actual pool extent and stride, compare the large versus compact paths on independent worksets and verify correct serving outputs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF72",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF72",
+      "score": 2,
+      "description": "The compact-KV sparse MLA test at 500k context and 8,192 tokens reduced operator time from 5.85 to 4.53 ms (−22.5%) with maximum difference 0.002. Scope: verified exercised operator shape.",
+      "context": "GLM-5.2, SGL-main 12-08, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF72",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

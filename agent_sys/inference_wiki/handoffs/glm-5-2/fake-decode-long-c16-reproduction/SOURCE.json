@@ -1,0 +1,67 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "rocm-llm-bench/experiments/02-fake-d-long-c16/README.md",
+      "source_sha256": "37d436057eae0401ce055e37a211095c7c905ef5b5c9d1e402e5b13696f9ac3b",
+      "source_bytes": 4661,
+      "public_path": "content/items/result/source/fake-decode-result.txt",
+      "public_sha256": "387f1ac3b23ea256d5fac67fa7968a8ff1173a9144ff227fb5d5edde2211cab6",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "rocm-llm-bench/experiments/02-fake-d-long-c16/logs/rounds/r09-simulated-measure/benchmark.jsonl.gz",
+      "source_sha256": "9dcacf55ee5465da1c9dd6959b3f9d9934064ccdc337d954c8b780ecb0342089",
+      "source_bytes": 399283,
+      "public_path": "content/items/result/source/r09-actual-metrics.json",
+      "public_sha256": "2d318595c9f0d623baa627333c93f50b3499de14b3853092201498afc1439f24",
+      "disposition": "Original benchmark scalar result fields; server metadata and generated responses omitted. Portable source projection removes site-specific labels and encodes unbounded request rate as the string \"infinity\" where present."
+    },
+    {
+      "source_path": "rocm-llm-bench/experiments/02-fake-d-long-c16/logs/rounds/r09-simulated-measure/benchmark-command.txt",
+      "source_sha256": "29c22ceb2a4ef6e30057c3bcfad4e66c4950872f21de2574f335b3af6b48c1a5",
+      "source_bytes": 559,
+      "public_path": "content/items/result/source/benchmark-command.txt",
+      "public_sha256": "1887528cb1672bb21d5dc44660e4343da6c0f9bcd5fd95d38e7fd52ed77844b1",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "rocm-llm-bench/experiments/02-fake-d-long-c16/patches/README.md",
+      "source_sha256": "bd6c41352174518b15f671e9c9159b562d67c60620991de4fd15dda013acfbc1",
+      "source_bytes": 3114,
+      "public_path": "content/items/result/source/fake-only-fixes.txt",
+      "public_sha256": "84c50e3c5b5bd6fbfbc6dddd34e898fa628b0c5cc39dc8bd49178eff5985ee8d",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "rocm-llm-bench/experiments/02-fake-d-long-c16/scripts/prepare_workspace.py",
+      "source_sha256": "1e18dcf2491911596f526721a0386023cfba3e556ed7926acdea34de8d39e03e",
+      "source_bytes": 2237,
+      "public_path": "content/items/code/prepare_workspace.py.source.md",
+      "public_sha256": "0f060fd83d9a27ddab1ce87fa723ef92ba7928e1af930e84d5f20dc550fc173a",
+      "disposition": "Digest-backed original code reference; code body omitted because applicable license/dependencies are not established for standalone public redistribution."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "75bbd0cc123978dd275c55eb4e210a1038f54239f6ffaf15bde67f0c6a3a4d1a",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "f0fc6427e28fc007937f37874f77209b563ac9688a42f5d48539d77fd79b41a6",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "54e73227a27366504a8d2ff6602534ff7ae96c88f0ce718c014e942d1f4cc4e7",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "3bd661584b9592d89c7f74f744ec9dfce442432f298560168dde727bdc9e4e28",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

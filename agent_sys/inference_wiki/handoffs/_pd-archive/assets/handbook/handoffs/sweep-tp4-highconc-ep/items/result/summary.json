@@ -1,0 +1,51 @@
+{
+  "node_id": "sweep-tp4-highconc-ep",
+  "title": "TP4 / DP-attention high-concurrency decode sweep: EP off (ep1) vs EP on (ep4), C = 64 / 96 / 128 (+ C >= 160 infeasibility)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "sweep-tp4-highconc-ep",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sweep-tp4-highconc-ep/items/result/summary.json",
+    "source_sha256": "df5ed75c8f74090f70b7cd5e40d082d71481ce21fdd3290b9df5cd73b0895dc0"
+  },
+  "runs": [
+    {
+      "label": "C64 node-A",
+      "delta_pct": -2.198,
+      "status": "pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C64 node-B",
+      "delta_pct": -2.547,
+      "status": "pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C96 node-A",
+      "delta_pct": -1.02,
+      "status": "pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C96 node-B",
+      "delta_pct": -1.678,
+      "status": "pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C128 node-A",
+      "delta_pct": -0.973,
+      "status": "pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C128 node-B",
+      "delta_pct": -0.49,
+      "status": "pass",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "TPOT ms (effective_token_latency_ms_per_user), EP off vs EP on, same node"
+}

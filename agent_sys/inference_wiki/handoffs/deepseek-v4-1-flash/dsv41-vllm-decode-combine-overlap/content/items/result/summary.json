@@ -1,0 +1,20 @@
+{
+  "control_tok_s_gpu": 828498,
+  "candidate_tok_s_gpu": 854302,
+  "other_same_node_controls": [
+    830891,
+    825034
+  ],
+  "decode_step_ms_at_360": [
+    68.8,
+    66.9
+  ],
+  "candidate_gsm8k_200": 0.97,
+  "needle_pass_contexts": [
+    16384,
+    65536,
+    131072
+  ],
+  "source_acceptance": "synthetic golden for scored AgentX; independent accuracy gates passed",
+  "aggregate_unit_tests_passed": 50
+}

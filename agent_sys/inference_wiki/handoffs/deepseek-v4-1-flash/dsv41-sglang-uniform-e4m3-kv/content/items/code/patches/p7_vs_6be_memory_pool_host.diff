@@ -1,0 +1,52 @@
+--- p7_vllm_kvfmt_decode/base6be/memory_pool_host.py	2026-11-30 10:19:33.593544100 +0000
++++ p7_vllm_kvfmt_decode/memory_pool_host.py	2026-11-30 10:19:51.333172600 +0000
+@@ -67,6 +67,33 @@
+ 
+ logger = logging.getLogger(__name__)
+ 
++# yihou P7 (dsv41 PD, 2026-11-30): SGLANG_P7_HICACHE_LOG=1 logs the alignment of every DeepSeekV4PagedHostPool
++# backup / load call (pool, count, whether host and device index counts are whole slot pages, page_aligned_only):
++# the first call of each (pool, kind, aligned) key and then every 256th call of that key. Logging only; no
++# behaviour change. Used to check whether HiCache issues non-page-aligned SWA transfers for the uniform-FP8 pool.
++import os as _p7_os
++
++_P7_HICACHE_LOG = _p7_os.environ.get("SGLANG_P7_HICACHE_LOG", "0") == "1"
++_P7_HICACHE_COUNTS: dict = {}
++
++
++def _p7_hicache_log(pool, kind, host_indices, device_indices, layer_id=None):
++    if not _P7_HICACHE_LOG or (layer_id is not None and layer_id != 0):
++        return
++    nh = int(host_indices.numel()) if host_indices is not None else -1
++    nd = int(device_indices.numel()) if device_indices is not None else -1
++    ps = pool.slot_page_size
++    aligned = nh % ps == 0 and nd % ps == 0
++    key = (pool.pool_name, kind, aligned)
++    n = _P7_HICACHE_COUNTS[key] = _P7_HICACHE_COUNTS.get(key, 0) + 1
++    tok = _P7_HICACHE_COUNTS[(key, "tok")] = _P7_HICACHE_COUNTS.get((key, "tok"), 0) + max(nh, 0)
++    if n == 1 or n % 256 == 0:
++        logger.info(
++            "[P7 hicache] pool=%s kind=%s aligned=%s page_aligned_only=%s slot_page_size=%d host_n=%d dev_n=%d "
++            "calls=%d tokens=%d",
++            pool.pool_name, kind, aligned, pool.page_aligned_only, ps, nh, nd, n, tok,
++        )
++
+ 
+ from sglang.srt.mem_cache.deepseek_v4_buffer_info import DSV4StateBufferInfo
+ from sglang.srt.mem_cache.pool_host import HostKVCache
+@@ -527,6 +554,7 @@
+     ):
+         if not self._has_transfer_indices(host_indices, device_indices):
+             return
++        _p7_hicache_log(self, "backup", host_indices, device_indices)  # yihou P7 (logging only)
+         if (
+             host_indices.numel() % self.slot_page_size != 0
+             or device_indices.numel() % self.slot_page_size != 0
+@@ -626,6 +654,7 @@
+     ):
+         if not self._has_transfer_indices(host_indices, device_indices):
+             return
++        _p7_hicache_log(self, "load", host_indices, device_indices, layer_id)  # yihou P7 (logging only)
+         if (
+             host_indices.numel() % self.slot_page_size != 0
+             or device_indices.numel() % self.slot_page_size != 0

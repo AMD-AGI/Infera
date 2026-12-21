@@ -1,0 +1,80 @@
+# KV transfer (Mooncake over RDMA / HIP IPC)
+
+Only correctness-qualified positive effects and the controls needed to interpret them.
+
+This is the overview handoff of the KV-transfer branch: everything between "the prefill leg finished computing a request's KV" and "the decode leg holds that KV and can start decoding". It covers the transport (Mooncake over RoCE RDMA cross-node, Mooncake HIP IPC / XGMI same-node), the NIC/rail routing, the SGLang sender path (transfer queues, chunk events, DCP packing), the metrics that describe it, and its failure modes (timeouts, wedges, stale sessions).
+
+Transferability: **[agnostic structure; Mooncake / ionic leaves are specific]**. The decision procedure and the lessons transfer to any PD-disaggregated deployment; the env-var names, NIC names and patch details are specific to SGLang + Mooncake on MI355X with AMD ionic RoCE NICs.
+
+Takeaway for a new model: in an agentic multi-turn workload the whole context KV is re-sent on every turn (GLM-5.2: about 5-8 GB per request), so KV transfer looks like the obvious suspect. Before anything else compute wire demand = per-token KV cell x mean ISL (whole context, decode radix off) x qps and compare it with the summed rail line rate. GLM-5.2 (MLA+fp8, ~48-55 KB/token) used ~8 %; a bf16 GQA cell can be ~6.8x larger (bottleneck-diagnosis.md section 2.2), so the send-boundary-first order below holds only when demand is well below line rate. On GLM-5.2 the wire was never the limit (1 s NIC counters over a ~2-min window of llr7r, the profiled replicate of the 41.7k llr7 config: 8.2 % of line rate on average, 0 retransmits; single sample; the dcpx series showed 2.5-3.9 GB/s per rail over full runs). What did limit or break transfer was always at the send boundary or in routing: (1) unreachable NIC pairs on a rail-isolated fabric, (2) receive-side NIC drops under cross-socket writes and NIC fan-in (a teammate's RCA, second-hand), (3) a degenerate sender-queue shard key that left one transfer worker active per prefill rank, (4) a staging (pack) kernel that waited behind compute on the default stream, (5) a slow same-node HIP peer-copy path. So: first make every prefill-rank x decode-rank pair transfer correctly, then diagnose with the sender's own queue and sub-step timers, and only then consider bandwidth. A transfer fix raises throughput only when transfer is on the critical path; when decode is the bottleneck it moves TTFT, not the score.
+
+## Source and conditions
+
+Original recorded handoff: `kv-transfer`. The selected records are in [summary.json](items/result/summary.json). The source locator and digest identify the prior evidence projection.
+
+- [Recorded environment](items/env/environment.md)
+
+- [Recorded procedure](items/command)
+
+## Selected measured result
+
+- [Qualified source experience dcp-fanout-rails-kv-transfer-16](../../../../../../graph/routes/dcp-fanout-rails.json). Source locator: line:258 (kv-transfer-16). 0 transfer failures
+- [Qualified source experience mooncake-mr-chunk-limit-kv-transfer-05](../../../../../../graph/routes/mooncake-mr-chunk-limit.json). Source locator: line:247 (kv-transfer-05). ionic rejects 2 GiB MRs (EINVAL); 1 GiB works
+
+## Procedure
+
+Decision guide for a new model (ordered; each step names the child or sub-item that holds the detail).
+`items/command` contains the diagnostic and probe commands in placeholder form. The steps are guidance, not a
+checklist to complete: skip what the analysis already answers, and spend GPU hours only on an experiment that can
+discriminate between named hypotheses. The fabric-correctness steps (2 and 7) are the ones not to skip.
+
+0. **Analyse before any costly transfer run** (see "Open directions" for the list): read the send path
+   (`disaggregation/prefill.py` `send_kv_chunk`, `common/conn.py` queue shard and `required_dst_info_num`) with
+   LSP/serena, search upstream issues/PRs, and read the NIC counters and queue gauges of a run you already have. If
+   wire demand is far below line rate and the prefill outbound queue is shallow, a transfer experiment is
+   unnecessary; go to the binding stage instead.
+1. **Size the problem (5 min).** KV bytes per request = context tokens x KV bytes/token (all layers, including
+   any indexer / auxiliary state). For agentic multi-turn traffic assume the full context is re-sent every turn
+   unless the decode leg has a working prefix cache (`context-resend-decode-radix`). Transfer demand =
+   qps x bytes/request; compare with the NIC line rate. On GLM-5.2 this was ~5-8 GB/request and still only 8 %
+   of line rate.
+2. **Fabric bring-up before any tuning.** Measure the NIC reachability matrix (which local NIC reaches which
+   remote NIC) and run a byte-checked GPU-memory transfer per GPU in both directions.
+   - Rails isolated and prefill rank i always talks to decode rank i (symmetric layout, router DP-rank affinity on)
+     -> `rail-pinning` (per-GPU `--disaggregation-ib-device` JSON map, explicit `MC_TE_FILTERS`, `MC_GID_INDEX`).
+   - Any layout where a prefill rank talks to other decode ranks (affinity off, asymmetric P/D sizes, PP prefill,
+     DCP / context-parallel decode) -> `cross-rank-fix` (Mooncake dest-local rail + dest-pinned HCA,
+     `MC_IB_TIMEOUT=18`) and the fan-out rules in sub-item `dcp-fanout-rails`.
+   - Check the NIC driver's memory-registration limits and that every Mooncake env var you set is read by the
+     binary (sub-item `mooncake-ionic-limits`; `MC_MAX_MR_SIZE=1073741824` on ionic).
+   - After every partial restart: restart the peers too and run a transfer smoke covering every P-rank x D-rank
+     pair (sub-item `transfer-timeouts`).
+3. **Choose same-node vs cross-node with a measurement, not an assumption.** Same-node PD over HIP IPC was
+   slower than the same config split cross-node over RDMA (`same-node-hip-ipc`: +14.4 % / +16.9 % for cross-node; confounded: node pair, NUMA, ISL; see
+   `shape-same-vs-cross-node`).
+   Verify which transport Mooncake actually selected (startup log census).
+4. **Decide whether transfer is on the critical path** (sub-item `transfer-metric-semantics`): sample NIC hardware
+   counters at 1 s on both ends (bytes, retx, ack timeouts); read the prefill outbound queue (`#inflight-req`)
+   against the decode `#transfer-req`; correlate per-request transfer latency with size and with scheduler
+   iteration time. Size-independent latency = control-plane (polling / PP consensus), not bandwidth. A long
+   prefill bootstrap / decode alloc tail = decode KV capacity, not the network.
+5. **If the sender is the bottleneck, instrument the send boundary** (tool node `transfer-instrumentation`):
+   count active transfer workers per prefill rank (py-spy) -> `sender-queue-shard`; time pack / RDMA call / sync
+   sub-steps -> `dcp-pack-fix` (DCP / any staging kernel); check per-chunk event gating -> sub-item
+   `transfer-event-gating`.
+6. **Reduce bytes only if transfer or decode-KV churn still matters**: decode prefix reuse
+   (`context-resend-decode-radix`); on GLM-5.2 it cut transfer bytes ~19x at p50 but cost -4 % through DP-rank
+   imbalance and is blocked by MTP on stock SGLang.
+7. **Count transfer timeouts and failures in every run** (sub-item `transfer-timeouts`) and treat a rising count as
+   a red flag even when the score looks fine.
+
+Decision rule for any transfer lever (a guideline): keep it when the AgentX score (or qps) improves beyond the
+run-to-run band (about 3 % on GLM-5.2) with TPOT / TTFT / stage histograms consistent; a lever that only shortens the
+transfer stage while TPOT rises (same-node shard, `sender-queue-shard`) or only improves TTFT on a decode-bound run
+(`transfer-event-gating`) is neutral, not a win. If two or three transfer one-knob changes in a row land inside
+the band, stop polishing this lever: re-diagnose the binding stage and consider the structural options in "Open
+directions".
+
+## Applicability
+
+Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.

@@ -12,13 +12,21 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # Preserve imported evidence bytes, replay digests, and patch context.
+      # Exempt complete evidence projections and bundled examples (including
+      # authored context) so an automatic rewrite cannot invalidate a pin.
+      # Specs, validators, guide prose and the promotion ledger stay checked.
       - id: trailing-whitespace
+        exclude: &inference-archive ^agent_sys/inference_wiki/(?:tasks/[^/]+/assets/examples/|handoffs/(?:_pd-archive/(?!PROMOTION\.tsv$)|(?!by-model/)[^/]+/[^/]+/(?:content/|README\.md$)))
       - id: end-of-file-fixer
+        exclude: *inference-archive
       - id: check-yaml
         args: [--allow-multiple-documents]  # k8s manifests bundle several docs
         exclude: ^deploy/operator/helm/.*/templates/  # Helm Go-templates aren't valid YAML
       - id: check-added-large-files
         args: [--maxkb=500]
+        # Two digest-pinned raw metric controls and the temporary review ledger.
+        exclude: ^agent_sys/inference_wiki/(?:handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/content/items/result/source/muse-20261108T(?:160049|162642)Z-control\.json|review/excluded-optimizations\.zh-CN\.md)$
       - id: check-merge-conflict
 
   - repo: https://github.com/astral-sh/ruff-pre-commit

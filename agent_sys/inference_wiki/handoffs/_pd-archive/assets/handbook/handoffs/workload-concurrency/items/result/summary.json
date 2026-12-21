@@ -1,0 +1,75 @@
+{
+  "node_id": "workload-concurrency",
+  "title": "Workload and concurrency (closed-loop AgentX)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "workload-concurrency",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/workload-concurrency/items/result/summary.json",
+    "source_sha256": "4a53d636edeb5217134b184569e1e0bcde0b571778c12518276a2ffdb53e264a"
+  },
+  "runs": [
+    {
+      "label": "C40 score composition",
+      "value": "input 20,561.9 + output 149.1 = 20,711.1",
+      "reference": "-",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "score ~99 % input tokens; per chip = total / 8 GPUs",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "X1 C44 vs e2j R2 C40 decomposition",
+      "value": "+0.42 % score",
+      "reference": "e2j R2",
+      "delta_pct": 0.42,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "qps +3.1 % x mean ISL -2.5 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr2 (decode mem 0.95) vs llr1",
+      "value": "35,997",
+      "reference": "llr1 37,392",
+      "delta_pct": -3.7,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "qps +2.4 %, mean ISL -6.0 %, TTFT p90 6.51 vs 10.14 s: mix confound",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "closed-loop model C40",
+      "value": "22.6k (model)",
+      "reference": "actual 22.1k",
+      "delta_pct": 2,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "lambda = C/(g+TTFT+D), g ~16 s; inference fitted on two runs",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ppdc mean ISL C56 -> C80",
+      "value": "111,655",
+      "reference": "130,322",
+      "delta_pct": -14.3,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "mean ISL falls as CONC rises (closed loop)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr24 C96 in-run ISL drift",
+      "value": "166,027 (50-60 min)",
+      "reference": "104,941 (0-10 min)",
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "decode running ~66 -> ~36 with KV usage 0.92-0.94",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip (total input incl. cache hits + output tok/s over all P+D GPUs), simulated MTP acceptance"
+}

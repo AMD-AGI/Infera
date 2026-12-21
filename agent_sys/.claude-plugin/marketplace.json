@@ -1,6 +1,6 @@
 {
   "name": "agent-sys",
-  "description": "agent_sys for Claude Code from this checkout: skills, the knowledge-repo entry, the kernel registry, fleet observability",
+  "description": "agent_sys for Claude Code from this checkout: skills, the Wiki-first knowledge entry, the kernel registry, fleet observability",
   "owner": { "name": "agent_sys" },
   "plugins": [
     {

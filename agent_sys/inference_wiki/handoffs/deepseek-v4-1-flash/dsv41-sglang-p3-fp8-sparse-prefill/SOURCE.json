@@ -1,0 +1,80 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/results/p3/p3_vs_opus_v3059r16.json",
+      "source_sha256": "fe0696fc7e2066bdd440fd1d0142624f229710c8f1500165420aba1ace0957e0",
+      "source_bytes": 343,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/result/op-check.json",
+      "public_sha256": "fe0696fc7e2066bdd440fd1d0142624f229710c8f1500165420aba1ace0957e0",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p3_fp8/p3_fp8.diff",
+      "source_sha256": "8bf7b88464fb2bd90279d2f208d70e86f49437964cbfbd8bcb63c7db3a8604de",
+      "source_bytes": 1615,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/p3-fp8.diff",
+      "public_sha256": "8bf7b88464fb2bd90279d2f208d70e86f49437964cbfbd8bcb63c7db3a8604de",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p3_fp8/p3_vs_opus.py",
+      "source_sha256": "bba48f71a44d0547a10f6e77cf2d017b775cf9d4173187827dd6972c9ee59bc4",
+      "source_bytes": 4643,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/code/p3-vs-opus.py",
+      "public_sha256": "bba48f71a44d0547a10f6e77cf2d017b775cf9d4173187827dd6972c9ee59bc4",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/notes.md",
+      "source_sha256": "ddfb2f12d987f872871e234417775bd47964d85b933d33e9fe5000e762ffa843",
+      "source_bytes": 82809,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "source_line_ranges": [
+        [
+          247,
+          252
+        ],
+        [
+          344,
+          357
+        ]
+      ],
+      "public_path": "content/items/result/source-notes.md",
+      "public_sha256": "c7d1c19ee6f77557e98ade5eaaae717db678abffa1e88fedc483c6437ea7fc27",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/results/acc_gsm8k_s12.txt",
+      "source_sha256": "9ba5c73487fd90eb4724d703e3d794392e02eb383b01e8a6c9f205363d150bde",
+      "source_bytes": 1026,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "2e264320eaac102e8be632ad47189aa79d08d8c89d635f4cdc109287811e4e4e"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "87d7bcd9e87c29ca99ccffb961f2a06df307d42d0d4a510b9708b41d31df57b2"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "13cd4e7f63229b9e6a592bb17c5c12adb63c4b37a1e3bc8cab6bf09f1ac82178"
+    }
+  ]
+}

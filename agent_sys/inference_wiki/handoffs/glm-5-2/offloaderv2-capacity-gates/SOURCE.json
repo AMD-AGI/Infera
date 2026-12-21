@@ -1,0 +1,72 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2.packup_20261015/README.md",
+      "source_sha256": "2f067ff41de41d2695cd7f2988de8a1afd61f4da2454d8032dac52ffc712eff1",
+      "source_bytes": 5210,
+      "public_path": "content/items/result/source/offload-capacity-table.txt",
+      "public_sha256": "a41ac72b6aacd5cb4a39004653783695057af7f3a85c1b732f423f729d74899b",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved. Portable source projection removes site-specific labels and encodes unbounded request rate as the string \"infinity\" where present."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2.packup_20261015/results/correctness/ofs0c/results.jsonl.gz",
+      "source_sha256": "4a05e33b88d61522145c125930d68831200273bd624eea6411e641b25c739d1e",
+      "source_bytes": 3903,
+      "public_path": "content/items/result/source/ofs0c-gate.json",
+      "public_sha256": "1a18b32b5e7e44b84ee6570ebc6d18873889016b05cac834029527581d3020e1",
+      "disposition": "Original gate case verdicts and test identities; prompt, response and reasoning omitted."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2.packup_20261015/results/correctness/ofg3c/results.jsonl.gz",
+      "source_sha256": "d06aec336bc2374d013dc90e36c76cf10594cbe3342f9d9f36765d0a3bd8f52e",
+      "source_bytes": 3398,
+      "public_path": "content/items/result/source/ofg3c-gate.json",
+      "public_sha256": "ff5248f9b2914f2224fb18630d8dedcad8e16778c6bac549a766ba58a3520496",
+      "disposition": "Original gate case verdicts and test identities; prompt, response and reasoning omitted."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2.packup_20261015/results/correctness/ofg2c/results.jsonl.gz",
+      "source_sha256": "e818950b7c3fcd415b513cd4602273534990c344b755d26830ee010a0077d333",
+      "source_bytes": 3298,
+      "public_path": "content/items/result/source/ofg2c-gate.json",
+      "public_sha256": "2d73cfb56ca9039a03b3e9a55eca128f202a7d047ebe400f56908ea0b258bd50",
+      "disposition": "Original gate case verdicts and test identities; prompt, response and reasoning omitted."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2.packup_20261015/patches/0001-offloader-carry-is_shuffled.diff",
+      "source_sha256": "d640fccb97e79d1e849b6fff66e5c211daf124a20a8696e1e85a7552513dee9b",
+      "source_bytes": 991,
+      "public_path": "content/items/code/0001-offloader-carry-is_shuffled.diff",
+      "public_sha256": "4a9703f55201a4af281c1d190b034b5be734848df09e4f0c2d216c9bda186c18",
+      "disposition": "Original attributed patch; local diff headers normalized for release."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "30cd1646421cdc7b6454da6837100533091bae83fa0d7d6a0e9fd90e6191f54b",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "bd7b627bac002882feb7a3f0de6310078ffc7b720e185ee4183c9403e206a06d",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "cedeb6cab134d14d0e58de0fe51ac29579ba4b6777a5ddf38e5738cc96c8e5cd",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "1dbfcddb575d4539ddb20aeae9b9b7e72367813b6b8ce11c01dd3001ddfb4824",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

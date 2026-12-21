@@ -1,0 +1,40 @@
+fast 29 window median 48.32 kernel sum median 48.31
+slow 16 window median 102.82 kernel sum median 102.82
+diff   13.27 fast    6.07 slow   19.34 calls 125.0/125.0 _ZN5aiter26cross_device_reduce_2stageIDF16bLi8ELb0EEEvPNS_8RankDataES2
+diff    5.55 fast    8.94 slow   14.49 calls 120.0/120.0 _expert_a4g
+diff    2.89 fast    1.79 slow    4.68 calls 124.0/124.0 _fused_norm_residual_triton_kernel
+diff    2.58 fast    3.63 slow    6.21 calls  72.7/ 69.8 Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x160x128_MI16x16x1_S
+diff    1.96 fast    0.56 slow    2.52 calls  89.0/ 89.0 void at::native::vectorized_elementwise_kernel
+diff    1.75 fast    0.28 slow    2.03 calls  60.0/ 60.0 _scatter_a4
+diff    1.69 fast    0.47 slow    2.16 calls  62.0/ 62.0 fused_muse_spark_routing_kernel_topk8
+diff    1.66 fast    0.47 slow    2.13 calls  63.0/ 63.0 void at::native::(anonymous namespace)::vectorized_layer_norm_kernel
+diff    1.41 fast    0.27 slow    1.68 calls  60.0/ 60.0 void at::native::_scatter_gather_elementwise_kernel
+diff    1.40 fast    0.83 slow    2.22 calls  60.0/ 60.0 _prepare_a4g
+diff    1.38 fast    1.54 slow    2.93 calls  34.2/ 34.9 Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x128x128_MI16x16x1_S
+diff    1.36 fast    2.09 slow    3.44 calls  42.8/ 43.1 _swa2_partials
+diff    1.34 fast    0.28 slow    1.62 calls  62.0/ 62.0 _rms_norm_gate_fwd_kernel
+diff    1.26 fast    0.79 slow    2.05 calls  42.8/ 42.6 Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x160x64_MI16x16x1_SN
+diff    1.22 fast    0.91 slow    2.13 calls  42.8/ 42.6 Cijk_Ailk_Bljk_S_MX_B_Bias_HA_S_SAV_UserArgs_MT128x64x64_MI32x32x1_SN_
+-- fast VERIFY kernel table (ms/step, calls)
+    9.579   16.0  _wle_partials
+    8.941  120.0  _expert_a4g
+    6.065  125.0  _ZN5aiter26cross_device_reduce_2stageIDF16bLi8ELb0EEEvPNS_8RankDataES2
+    3.634   72.7  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x160x128_MI16x16x1_S
+    2.086   42.8  _swa2_partials
+    1.787  124.0  _fused_norm_residual_triton_kernel
+    1.543   34.2  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x128x128_MI16x16x1_S
+    1.132    2.0  muse_moe_gate_up_mfma_flydsl
+    0.972   25.7  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT96x128x128_MI16x16x1_SN
+    0.910   42.8  Cijk_Ailk_Bljk_S_MX_B_Bias_HA_S_SAV_UserArgs_MT128x64x64_MI32x32x1_SN_
+    0.828   60.0  _prepare_a4g
+    0.800   17.1  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x160x64_MI16x16x1_SN
+    0.794   42.8  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT128x160x64_MI16x16x1_SN
+    0.565   89.0  void at::native::vectorized_elementwise_kernel
+    0.558   62.0  muse_moe_finalize_vector_flydsl
+    0.553   17.1  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT160x192x64_MI16x16x1_SN
+    0.540   15.0  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT80x128x128_MI16x16x1_SN
+    0.494    2.0  muse_moe_down_mfma_flydsl
+    0.474   62.0  fused_muse_spark_routing_kernel_topk8
+    0.467   63.0  void at::native::(anonymous namespace)::vectorized_layer_norm_kernel
+    0.429   19.2  Cijk_Ailk_Bljk_S_MX_B_Bias_HA_S_SAV_UserArgs_MT64x64x128_MI32x32x1_SN_
+    0.326   42.8  Cijk_SS_BiasS_HAS_ScaleAlphaVec_PostGSU16_VW4

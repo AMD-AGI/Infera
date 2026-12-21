@@ -1,0 +1,56 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "source_sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "source_bytes": 53979,
+      "public_path": "content/items/result/source/capacity-native-gate.txt",
+      "public_sha256": "5b209d4a6e5355f47a4d0ff435b4b473197e57045266c333eea017c6b7cd7cfa",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/results/opt/score-densefp8-nohip-1node.txt",
+      "source_sha256": "9d476d6d0e7e49d600ae5c6e94327986f709723eef3bbb099ded1bd1b94bb51c",
+      "source_bytes": 92,
+      "public_path": "content/items/result/source/score-densefp8-nohip-1node.txt",
+      "public_sha256": "71f7752a5552248239af5fa666d8fb77775ae74d64bdebc52a737c47df50aef0",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/opt/dense-fp8/quark-excluded-online-fp8.diff",
+      "source_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d",
+      "source_bytes": 4017,
+      "public_path": "content/items/code/quark-excluded-online-fp8.diff",
+      "public_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d",
+      "disposition": "Original attributed patch."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "67fa034a72c15c38088f15cf9ef6cddd8e195c2a982a9aa1308275b70573acee",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "5b5efec586743f1fa8ffccb3ea265d140aabfbfb4ba1d99402b923e38e56add9",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "f4214104cd252abcda71a0938c5effabdbb7666dcc937e8caa501a84f8a4f532",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "2a18ab2e7c1ef03ea5c79b431c98b04cca8e3e565216dbc5da5166e984a0041f",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

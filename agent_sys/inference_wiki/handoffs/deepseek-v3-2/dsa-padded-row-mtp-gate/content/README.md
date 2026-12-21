@@ -1,0 +1,29 @@
+# DSA padded-row correction under DP MTP
+
+Recorded historical evidence; no additional experiments were run during publication.
+
+## Result
+
+Unpatched base reaches padded decode row mismatch and fails. Patched head reaches padded DECODE and DRAFT_EXTEND_V2, completes native GSM8K0.951 (threshold0.935), AL3.07. Independent CPU contract tests 12 pass versus baseline10 expected failures, 2 unpadded controls pass.
+
+[Structured result](items/result/summary.json)
+
+## Environment
+
+DeepSeek-V3.2 on 8×MI355X, SGLang PR33059 head ab4407a57c against main base23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running512, graph-max-bs16.
+
+## Reproduce
+
+Use original SGLang #33059 diff and registered CPU regression on the tested production indexer method. Reproduce actual padded DP rank DECODE and DRAFT_EXTEND at the recorded MTP configuration, check true valid-row count and reference native gate on the target model.
+
+## Limitations
+
+Functional DSA support/correctness proof for aggregated DP/MTP. No DI serving speedup or untested model claim.
+
+## Evidence
+
+- [gpu-validation.txt](items/result/source/gpu-validation.txt)
+- [PR33059-validation.md](items/result/source/PR33059-validation.md)
+- [test_dsv32_dp_mtp_yihou.py.txt](items/code/test_dsv32_dp_mtp_yihou.py.txt)
+
+[Source manifest](../SOURCE.json)

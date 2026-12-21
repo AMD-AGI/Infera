@@ -1,0 +1,83 @@
+{
+  "id": "offloaderv2-preshuffle-metadata",
+  "cause": {
+    "id": "offload-shuffle-metadata-loss",
+    "title": "Expert onload loses shuffled-weight interpretation",
+    "description": "The onload buffer lacks source weight representation metadata needed by shuffled expert kernels.",
+    "signals": [
+      "Host parameter has is_shuffled metadata absent on onload buffer",
+      "Regression at repeated onload/forward cycles"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Preserve expert shuffle metadata across offload/onload",
+    "action": "Use the pin-tested SGLang #45484 fix, preserving true/false/absent is_shuffled state and restoration semantics.",
+    "parameters": {
+      "tested_head": "43dec26b032c08f4e9eee0c772db9f44d3afc275"
+    },
+    "mechanism": "The runtime selects the correct expert representation after pinned host onload.",
+    "verification": "Run registered CPU and real GPU onload tests with incumbent/control and verify full-model native output when enabling offload.",
+    "pitfalls": [
+      "The unit test validates preserved metadata and executed GPU path, not independent model throughput or bit-exact full-model MXFP4 output."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Actual onload representation tag and forward output"
+      ],
+      "discriminate": "Test repeated onload cycles and verify the tag on the active GPU buffer."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:expert-offload",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/offloaderv2-shuffled-onload/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "offloaderv2-shuffled-onload-qualified-original",
+      "score": 2,
+      "description": "CPU regression 3 passed and 2 subtests; baseline two expected positive test failures. Real pinned-host GPU onload and forward 1 test with 3 subtests passed. Scope: representation correctness and repeated-cycle semantics.",
+      "context": "SGLang PR #45484 tested head 43dec26b032c08f4e9eee0c772db9f44d3afc275. One allocated MI355X, PyTorch 2.9.1+rocm7.2.0.git7e1940d4, HIP 7.2.26015. Independent CPU regression on the matching production code.",
+      "source": {
+        "path": "handoffs/glm-5-2/offloaderv2-shuffled-onload/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "offloaderv2-shuffled-onload",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:correctness",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:expert-offload",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ]
+    }
+  ]
+}

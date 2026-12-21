@@ -1,0 +1,1498 @@
+{
+  "description": "Admitted positive evidence provenance. Private raw source rows remain in their original Knowledge revision.",
+  "records": [
+    {
+      "id": "router-02",
+      "disposition": "route",
+      "routes": [
+        "router-dp-rank-affinity"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "router-02",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:143 (router-02)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "router"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "router-dp-rank-affinity-router-02"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "router-dp-rank-affinity-router-02",
+          "result": "The qualified rank-affinity and rail pinning configuration eliminated the observed 503 and cross-rail failures at C32/C40. Scope: the symmetric transfer setup.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Rail-isolated fabric *before* the cross-rank Mooncake fix. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+        }
+      ]
+    },
+    {
+      "id": "prefill-parallelism-02",
+      "disposition": "route",
+      "routes": [
+        "prefill-pipeline-parallelism"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "prefill-parallelism-02",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:167 (prefill-parallelism-02)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "prefill-pp4-tp1"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "prefill-pipeline-parallelism-prefill-parallelism-02"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "prefill-pipeline-parallelism-prefill-parallelism-02",
+          "result": "Reading config.hidden_size let non-embedding PP stages start. Second-hand PP4 with prefill MTP, HiCache off, C64, before async depth or communication overlap: GSM8K strict/flexible 0.9674/0.9682 over 1,319 prompts and median native acceptance 4.55. Scope: deployment enablement.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Any SGLang PP prefill. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "hierarchical-cache-12",
+      "disposition": "route",
+      "routes": [
+        "hicache-host-register-chunks"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "hierarchical-cache-12",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:226 (hierarchical-cache-12)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "hicache"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "hicache-host-register-chunks-hierarchical-cache-12"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "hicache-host-register-chunks-hierarchical-cache-12",
+          "result": "Fixes a prefill memory access fault (JIT kernels translate only the base pointer of a chunked registration); pool to ~100 % with 0 faults",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Host pool > 256 GiB per rank. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-01",
+      "disposition": "route",
+      "routes": [
+        "mooncake-rail-pinning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-01",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:243 (kv-transfer-01)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "rail-pinning"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mooncake-rail-pinning-kv-transfer-01"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mooncake-rail-pinning-kv-transfer-01",
+          "result": "The rail-local pinning procedure brought all 16/16 preflight rails to byte-verified transfers and had zero cross-rail failures across the observed C32/C40 and 13.5-hour P8D8 sweep. Scope: verified rail-local transfer.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Rail-isolated fabric (NIC_k reaches only NIC_k). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-02",
+      "disposition": "route",
+      "routes": [
+        "mooncake-destination-affinity"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-02",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:244 (kv-transfer-02)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "cross-rank-fix"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mooncake-destination-affinity-kv-transfer-02"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mooncake-destination-affinity-kv-transfer-02",
+          "result": "Second-hand P8D8 C80/1200 s: the complete destination-local and pinned-HCA repair reduced transfer failures from 51 to 0, with 20 residual ACK timeouts and 21/22 gates recorded. Scope: the cross-rank transfer repair; throughput and native output qualification require their own applicable evidence.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Affinity-off shapes; receive-NIC drops under PCIe write back-pressure. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-05",
+      "disposition": "route",
+      "routes": [
+        "mooncake-mr-chunk-limit"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-05",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:247 (kv-transfer-05)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "kv-transfer"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mooncake-mr-chunk-limit-kv-transfer-05"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mooncake-mr-chunk-limit-kv-transfer-05",
+          "result": "Second-hand ionic registration test: 2 of 632 buffers failed with EINVAL. A 1 GiB MR cap restored registration. Scope: the tested provider and registration path.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. ionic NICs; 8-GPU decode KV buffers > 2 GiB. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-08",
+      "disposition": "route",
+      "routes": [
+        "mooncake-samenode-ipc"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-08",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:250 (kv-transfer-08)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "same-node-hip-ipc"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mooncake-samenode-ipc-kv-transfer-08"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mooncake-samenode-ipc-kv-transfer-08",
+          "result": "The same-node HIP IPC implementation successfully transferred the local device memory using the supported transport. Scope: verified local transfer functionality.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Same-node P and D. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-10",
+      "disposition": "route",
+      "routes": [
+        "mooncake-samenode-ipc"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-10",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:252 (kv-transfer-10)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "same-node-hip-ipc"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mooncake-samenode-ipc-kv-transfer-10"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mooncake-samenode-ipc-kv-transfer-10",
+          "result": "The tested interior-region registration path transferred the requested data byte-correctly. Scope: verified isolated registration and copy path.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Sub-allocated buffers. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-16",
+      "disposition": "route",
+      "routes": [
+        "dcp-fanout-rails"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-16",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:258 (kv-transfer-16)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "kv-transfer"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dcp-fanout-rails-kv-transfer-16"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dcp-fanout-rails-kv-transfer-16",
+          "result": "The dcpx6 A1 fan-out configuration registered all four rails on both legs and recorded no transfer failures or per-token fallback. The source did not isolate the effect of rail pinning.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. One prefill rank sends to all decode ranks (3 of 4 off-rail). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "kv-transfer-17",
+      "disposition": "route",
+      "routes": [
+        "dcp-pack-fix"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-17",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:259 (kv-transfer-17)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "dcp-pack-fix"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dcp-pack-fix-kv-transfer-17"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dcp-pack-fix-kv-transfer-17",
+          "result": "The historical no-wait bundle reduced KV-pack time from 77.6 to 0.6 ms/pack and KV-transfer p50 from 12.29 to 0.93 s with simulated MTP acceptance 3.61. Kernel-only stock versus cached metadata outputs were byte-equal at 1/777/8192 rows. Separate second-hand PP4+DCP4 use of the pack/shard files passed 6/6 smoke, GSM8K 0.9712/0.9697 and real acceptance median 4.53. Scope: verified packing mechanism; no claim of end-to-end correctness on the measured original stack.",
+          "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. DCP decode; GPU pack was 91 % of send time (pageable H2D + default-stream wait). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "decode-layout-02",
+      "disposition": "route",
+      "routes": [
+        "dcp-pd-enablement"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-layout-02",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:278 (decode-layout-02)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "dcp-on-pd-enablement"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dcp-pd-enablement-decode-layout-02-enablement"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dcp-pd-enablement-decode-layout-02-enablement",
+          "result": "The DCP/PD enablement passed the five-request eager and graph check and 27 CPU tests. Scope: the tested enablement gate.",
+          "context": "arch:dsa · engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Upstream rejects DSA DCP + PD; ROCm main with `--dcp-size>1` crashes or garbles. DCP PD enablement only. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "decode-layout-04",
+      "disposition": "route",
+      "routes": [
+        "dcp-kv-b-bf16"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-layout-04",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:280 (decode-layout-04)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "dcp-step-levers"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dcp-kv-b-bf16-decode-layout-04"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dcp-kv-b-bf16-decode-layout-04",
+          "result": "At N ≥16 the BF16 KV-B path reduced the measured DCP decode step by 1.6–1.7 ms. The additional replicated weight allocation was 0.34 GB/GPU. Scope: decode-step timing under the DCP correctness-tested path.",
+          "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. DCP decode. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "decode-layout-07",
+      "disposition": "route",
+      "routes": [
+        "dcp-split-indexer-merge"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-layout-07",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:283 (decode-layout-07)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "dcp-step-levers"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dcp-split-indexer-merge-decode-layout-07"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dcp-split-indexer-merge-decode-layout-07",
+          "result": "At 200K context, T16 reduced measured steps from 50.1/62.65/72.45 ms to 45.7/56.0/63.3 ms at N16/24/32. T15 recorded the separate 40/40 simulation-off decodebench gate for this radix merge.",
+          "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Long decode context (PD AgentX ~180-216K per request). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "decode-collectives-02",
+      "disposition": "route",
+      "routes": [
+        "decode-allreduce-capture-copy-in"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-collectives-02",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:298 (decode-collectives-02)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "custom-ar-garble"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "decode-allreduce-capture-copy-in-decode-collectives-02"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "decode-allreduce-capture-copy-in-decode-collectives-02",
+          "result": "Second-hand aggregated DPA validation: the minimal capture copy-in patch recorded GSM8K 0.975 and 0/200 garbled responses; MTP-on GSM8K 0.980 and 0/200. The separate disable-custom-all-reduce control reached 0.985, not the copy-in patch.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:aggregated · stage:d · workload:agentic. Custom AR under CUDA graphs. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "decode-collectives-05",
+      "disposition": "route",
+      "routes": [
+        "prefill-quickreduce-off"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-collectives-05",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:301 (decode-collectives-05)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "correctness"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "prefill-quickreduce-off-decode-collectives-05"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "prefill-quickreduce-off-decode-collectives-05",
+          "result": "Disabling the incompatible prefill QuickReduce path resolved the observed hang. Scope: the validated stability repair.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Prefill hang: ranks in different all-reduce backends. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+        }
+      ]
+    },
+    {
+      "id": "mtp-07",
+      "disposition": "route",
+      "routes": [
+        "prefill-mtp-kv-seed"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "mtp-07",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:355 (mtp-07)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "prefill-mtp-seed"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "prefill-mtp-kv-seed-mtp-07-cold"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "prefill-mtp-kv-seed-mtp-07-cold",
+          "result": "The teammate's native long-context assessment recorded the prefill MTP seed requirement and measured a fresh decode improvement of the tested prefill-seed path: k_scatter 19–24 μs and step 36.5 ms. Scope: verified draft-input enablement and measured cold-decode timing.",
+          "context": "arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. PD + MTP. teammate; cold/warm comparison. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "kernels-15",
+      "disposition": "route",
+      "routes": [
+        "mla-absorbed-bmm-table"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kernels-15",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:386 (kernels-15)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "kernels"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mla-absorbed-bmm-table-kernels-15"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mla-absorbed-bmm-table-kernels-15",
+          "result": "Fixes a Triton LLVM abort at M=256",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. v0.5.21. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "memory-budget-04",
+      "disposition": "route",
+      "routes": [
+        "allocator-empty-cache"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "memory-budget-04",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:401 (memory-budget-04)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "allocator-empty-cache"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "allocator-empty-cache-memory-budget-04"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "allocator-empty-cache-memory-budget-04",
+          "result": "The all-rank cache reclaim policy enabled a stable completed DCP4 configuration at memory fraction 0.88. Scope: measured runtime stability and allocator reserve.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Caching-allocator reserve grows (reserved +15.7 GiB vs allocated +0.8 GiB). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+        }
+      ]
+    },
+    {
+      "id": "T4-01",
+      "disposition": "route",
+      "routes": [
+        "muse-runtime-async-reclaim"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "T4-01",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:87 (T4-01)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md",
+        "original_handoff_id": "muse-tp4-scratch-crash",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md",
+        "knowledge_source_sha256": "5d348289afb99d2f9551c9992e78d93389388072a6f58ab25938fc455a27ffde"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "muse-runtime-async-reclaim-t4-01"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-runtime-async-reclaim-t4-01",
+          "result": "After setting reclaim=0, source recorded a completed full C40 window with 4,550 requests, 3,625 QPS samples and zero observed crash lines, TP1 free VRAM stable 185–199MB for over one hour; second node completed. This demonstrates operational scope.",
+          "context": "Muse SGLang 1106 TP4/EP4 C40, affected runtime; observed successful runtime recovery, no output claim. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ]
+    },
+    {
+      "id": "V-03",
+      "disposition": "route",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "V-03",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:28 (V-03)",
+        "original_source_path": "yihou/draft/handoffs/pdx-muse-vllm-exact-prefill/content/README.md",
+        "original_handoff_id": "pdx-muse-vllm-exact-prefill",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/handoffs/pdx-muse-vllm-exact-prefill/content/README.md",
+        "knowledge_source_sha256": "1af0861869b23a030e25aeb1a1418671ccec40c469a9e615983c47749405670e"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "muse-vllm-exact-metadata-v-03"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-vllm-exact-metadata-v-03",
+          "result": "Exact r28 vs two r24 controls: 47,469.35→51,516.70 tok/s/GPU (+8.53%) in C58. Source reports bit-exact exthost and accepted native benchmark validation; common adapter drops disclosed.",
+          "context": "Muse vLLM TP4 C58, 1TiB host tier, simulated AL4.05 historical official 3600 s. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ]
+    },
+    {
+      "id": "F-01",
+      "disposition": "route",
+      "routes": [
+        "dsv41-mhc-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-01",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:105 (F-01)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-mhc-kernel-f-01"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-mhc-kernel-f-01",
+          "result": "S/M measured ratios 1.580/1.487× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 1; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-02",
+      "disposition": "route",
+      "routes": [
+        "dsv41-mhc-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-02",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:105 (F-02)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-mhc-kernel-f-02"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-mhc-kernel-f-02",
+          "result": "S/M measured ratios 1.784/1.756× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 2; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-03",
+      "disposition": "route",
+      "routes": [
+        "dsv41-mhc-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-03",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:161 (F-03)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-mhc-kernel-f-03"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-mhc-kernel-f-03",
+          "result": "S/M measured ratios 2.043/2.031× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 3; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-20",
+      "disposition": "route",
+      "routes": [
+        "dsv41-mhc-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-20",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:124 (F-20)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-mhc-kernel-f-20"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-mhc-kernel-f-20",
+          "result": "Ablation measured that retaining the qualified mHC operator in F-19 saved 0.734 ms at B32.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-04",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sparse-mla-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-04",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:106 (F-04)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-sparse-mla-kernel-f-04"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-sparse-mla-kernel-f-04",
+          "result": "S/M measured ratios 1.423/1.490× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 1; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-05",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sparse-mla-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-05",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:106 (F-05)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-sparse-mla-kernel-f-05"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-sparse-mla-kernel-f-05",
+          "result": "S/M measured ratios 1.448/1.534× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 2; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-21",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sparse-mla-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-21",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:124 (F-21)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-sparse-mla-kernel-f-21"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-sparse-mla-kernel-f-21",
+          "result": "Ablation measured that retaining the qualified sparse MLA operator in F-19 saved 0.708 ms at B32.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-07",
+      "disposition": "route",
+      "routes": [
+        "dsv41-indexer-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-07",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:107 (F-07)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-indexer-kernel-f-07"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-indexer-kernel-f-07",
+          "result": "S/M measured ratios 1.146/1.201× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 1; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-08",
+      "disposition": "route",
+      "routes": [
+        "dsv41-indexer-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-08",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:107 (F-08)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-indexer-kernel-f-08"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-indexer-kernel-f-08",
+          "result": "S/M measured ratios 1.224/1.316× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 2; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-09",
+      "disposition": "route",
+      "routes": [
+        "dsv41-indexer-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-09",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:163 (F-09)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-indexer-kernel-f-09"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-indexer-kernel-f-09",
+          "result": "S/M measured ratios 1.341/1.407× weighted vs same-node production incumbent; sealed-set correctness passed.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 3; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-23",
+      "disposition": "route",
+      "routes": [
+        "dsv41-indexer-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-23",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:124 (F-23)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-indexer-kernel-f-23"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-indexer-kernel-f-23",
+          "result": "Ablation measured that retaining the qualified DSA indexer in F-19 saved 0.222 ms at B32.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-22",
+      "disposition": "route",
+      "routes": [
+        "dsv41-dense-mxfp8-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-22",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:124 (F-22)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-dense-mxfp8-kernel-f-22"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-dense-mxfp8-kernel-f-22",
+          "result": "The measured F-19 full six-operator B32 bundle step was 31.475 ms. The single matched omission of the qualified dense MXFP8 GEMM added 0.561 ms. The source's four-run B32 repeat spread was within 0.122 ms. Scope: above-repeat-spread in-process contribution to the tested bundle, with the qualified reference cases; do not add individual effects.",
+          "context": "DeepSeek-V4.1 Flash, SGLang, B32 in-process decode step, compared within the tested round-2 F-19 bundle. The source has separately qualified reference checks. The result does not establish an independent isolated operator speed ratio or serving gain."
+        }
+      ]
+    },
+    {
+      "id": "F-24",
+      "disposition": "route",
+      "routes": [
+        "dsv41-routed-moe-kernel"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-24",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:124 (F-24)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-routed-moe-kernel-f-24"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-routed-moe-kernel-f-24",
+          "result": "The measured F-19 full six-operator B32 bundle step was 31.475 ms. The single matched omission of the qualified routed A8W4 MoE added 0.189 ms. The source's four-run B32 repeat spread was within 0.122 ms. Scope: above-repeat-spread in-process contribution to the tested bundle, with the qualified reference cases; do not add individual effects.",
+          "context": "DeepSeek-V4.1 Flash, SGLang, B32 in-process decode step, compared within the tested round-2 F-19 bundle. The source has separately qualified reference checks. The result does not establish an independent isolated operator speed ratio or serving gain."
+        }
+      ]
+    },
+    {
+      "id": "F-18",
+      "disposition": "route",
+      "routes": [
+        "dsv41-aiter-router-topk"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-18",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:126 (F-18)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-aiter-router-topk-f-18"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-aiter-router-topk-f-18",
+          "result": "The aiter router top-k reduced measured in-process per-step top-k time from 316.8 to 203.4 μs. Scope: the qualified DeepSeek-V4.1 in-process path.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-16",
+      "disposition": "route",
+      "routes": [
+        "dsv41-three-op-overlay"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-16",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:119 (F-16)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-three-op-overlay-f-16"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-three-op-overlay-f-16",
+          "result": "B8/B32/B40 step −3.25/−3.19/−3.08%.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-17",
+      "disposition": "route",
+      "routes": [
+        "dsv41-three-op-overlay"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-17",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:120 (F-17)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-three-op-overlay-f-17"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-three-op-overlay-f-17",
+          "result": "−4.94/−4.56/−4.71%. It uses the mHC bin-best head.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "F-19",
+      "disposition": "route",
+      "routes": [
+        "dsv41-six-op-overlay"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-19",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:121 (F-19)",
+        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_handoff_id": "dsv41-decode-kf-campaign",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
+        "pr": 22
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "dsv41-six-op-overlay-f-19"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "dsv41-six-op-overlay-f-19",
+          "result": "−7.68/−5.69/−5.19%. B32 33.373 → 31.475 ms.",
+          "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-01",
+      "disposition": "route",
+      "routes": [
+        "sglang-kv-metrics-nonblocking"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-01",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:442 (context-enablers-01)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "version-migration"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "sglang-kv-metrics-nonblocking-context-enablers-01"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "sglang-kv-metrics-nonblocking-context-enablers-01",
+          "result": "The verified nonblocking ZMQ PUSH path resolved the reproduced prefill scheduler wedge following the health check. Scope: successful scheduler stability repair.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [agnostic SGLang]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-04",
+      "disposition": "route",
+      "routes": [
+        "mtp-index-share-idle-backend"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-04",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:445 (context-enablers-04)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "index-share-maf"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "mtp-index-share-idle-backend-context-enablers-04"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "mtp-index-share-idle-backend-context-enablers-04",
+          "result": "With index_share_for_mtp_iteration=true, reinitializing the active backend on IDLE ranks eliminated decode memory access faults through A1 and A2 on all three nodes (idxf1a, idxf1b, idxf1c). Scope: stability only.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [arch:DSA+MTP]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-08",
+      "disposition": "route",
+      "routes": [
+        "same-node-pid-isolation"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-08",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:449 (context-enablers-08)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "samenode-pid-collision"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "same-node-pid-isolation-context-enablers-08"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "same-node-pid-isolation-context-enablers-08",
+          "result": "The verified ROCr/CLR process identity isolation resolved the same-node startup collision between P and D legs. Scope: tested runtime enablement.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific ROCm]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-09",
+      "disposition": "route",
+      "routes": [
+        "same-node-launch-isolation"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-09",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:450 (context-enablers-09)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "same-node-colocation"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "same-node-launch-isolation-context-enablers-09"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "same-node-launch-isolation-context-enablers-09",
+          "result": "The qualified same-node launch isolation enabled co-location without the reproduced IPC and port identity collisions. Scope: tested deployment enablement.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-12",
+      "disposition": "route",
+      "routes": [
+        "runtime-sdma-off-for-affected-driver"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-12",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:453 (context-enablers-12)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "node-preflight"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "runtime-sdma-off-for-affected-driver-context-enablers-12"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "runtime-sdma-off-for-affected-driver-context-enablers-12",
+          "result": "The affected driver workaround resolved the reproduced weight-loading and debug-agent failure. Scope: actual qualified runtime startup.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-13",
+      "disposition": "route",
+      "routes": [
+        "runtime-jit-tmpfs"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-13",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:454 (context-enablers-13)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "jit-cache-warmup"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "runtime-jit-tmpfs-context-enablers-13"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "runtime-jit-tmpfs-context-enablers-13",
+          "result": "The compatible local JIT temporary-directory configuration resolved the reproduced HIP code-object unbundling failure. Scope: verified startup stability.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "context-enablers-14",
+      "disposition": "route",
+      "routes": [
+        "seed-role-jit-cache"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-14",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "line:455 (context-enablers-14)",
+        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
+        "original_handoff_id": "jit-cache-warmup"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "seed-role-jit-cache-context-enablers-14"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "seed-role-jit-cache-context-enablers-14",
+          "result": "With the same partial cache the original PD warm-up timed out after 30 minutes. Following a cache re-seed it completed in 61 seconds. The blocked build and stale lock were plausible causes, without an isolated timing A/B.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    },
+    {
+      "id": "glm-gem-registration",
+      "disposition": "route",
+      "routes": [
+        "gem-kv-registration"
+      ],
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "glm-gem-registration",
+        "description": "Admitted source provenance for the explicitly qualified positive experience."
+      },
+      "provenance": {
+        "original_locator": "evidence; gate; observed_score; active_rdma_rails",
+        "original_source_path": "yihou/draft/handoffs/pdx-crusoe-gem-kv-p8d8/content/items/result/summary.json",
+        "original_handoff_id": "glm52-p8d8-gem-kv",
+        "knowledge_source_revision": "7753d857f86418a684ed64b202ed365d981de50d",
+        "knowledge_source_path": "yihou/draft/handoffs/pdx-crusoe-gem-kv-p8d8/content/items/result/summary.json",
+        "knowledge_source_sha256": "f8656442addd2b5837fc67ba64eda63b068ddbac3b22a3e6bc7dae9381318c41",
+        "upstream_source_revision": "9391808a66d98615eb6dfcfdb93a6b9e183a08a1"
+      },
+      "description": "Qualified evidence retained at the successful experience scope.",
+      "experiences": [
+        "gem-kv-registration-glm-gem-registration"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "gem-kv-registration-glm-gem-registration",
+          "result": "GEM-backed KV registration enabled a completed two-node C208 serving run over 3,600 s with eight active rails; native gates included 6/6 smoke checks, 195/200 probes, zero garbles, 32/32 needle and 31/32 long-context GSM8K, real acceptance 3.62. Scope: successful allocator/registration and quality, not a comparative throughput gain.",
+          "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:kv. GLM-5.2-MXFP4 SGLang 0.5.22, two 8×MI355X nodes, TP1×PP8 prefill and TP8 DP8 attention decode; amdgpu-dkms 6.16.13.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+        }
+      ]
+    }
+  ],
+  "disposition_counts": {
+    "route": 45
+  },
+  "source_reviews": [
+    {
+      "pr": 3,
+      "revision": "6b6bd1661e80a216f22ef93cf10a7330fb6b7c5c"
+    },
+    {
+      "pr": 4,
+      "revision": "50693338538e1d5a346b6e049c8415d25371c577"
+    },
+    {
+      "pr": 5,
+      "revision": "4f98ef0b9ceeae3337ec965f39c8f2ad3a4316aa"
+    },
+    {
+      "pr": 7,
+      "revision": "626ffd777bf690d4afdccd219ddc69f039ea0711"
+    },
+    {
+      "pr": 8,
+      "revision": "a5c67c234173422b4e014a28618f5017f7cf9720"
+    },
+    {
+      "pr": 9,
+      "revision": "da582e2bea1ccb1e5255e87876baca7d3d299b65"
+    },
+    {
+      "pr": 10,
+      "revision": "5e5bba4fc309b0cdaf8819e00f0aee1b432a4306"
+    },
+    {
+      "pr": 11,
+      "revision": "beda4091e30224249c4640148fadaf5fd4962e2f"
+    },
+    {
+      "pr": 12,
+      "revision": "5c05f717b8da85e6f52e22a49407ddc44d6ffddd"
+    },
+    {
+      "pr": 13,
+      "revision": "89ac4f3d0f7ab745658084c88bd7fd57f32d66d8"
+    },
+    {
+      "pr": 14,
+      "revision": "7753d857f86418a684ed64b202ed365d981de50d"
+    },
+    {
+      "pr": 15,
+      "revision": "99277dd10cfa84482dad83c10da597bb0ac30b76"
+    },
+    {
+      "pr": 16,
+      "revision": "799d6bd5f917ec8ae554a08657738032f52ff316"
+    },
+    {
+      "pr": 17,
+      "revision": "3e60473a3c7696432dd23cbb7a9d56831579b883"
+    },
+    {
+      "pr": 18,
+      "revision": "3ce258ed41716ee410ae532da8617f500157d08b"
+    },
+    {
+      "pr": 19,
+      "revision": "ebae3bc81585d3b20943fccb720902fc336601fc"
+    },
+    {
+      "pr": 20,
+      "revision": "f06971580ae70c2e8a6b2e6df1804b1e376e1c4d"
+    }
+  ],
+  "retirements": [
+    {
+      "pr": 2,
+      "timestamp": "2026-12-18T11:39:00Z",
+      "reason": "The only proposed GLM kernel integration example was withheld in full. No adopted payload remains."
+    }
+  ]
+}

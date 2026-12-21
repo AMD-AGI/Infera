@@ -1,0 +1,199 @@
+{
+  "source_scope": "Historical package projection; original source and published bytes are independently identified. Local identifiers and standalone preparation commands were adapted for this Wiki.",
+  "source_files": [
+    {
+      "public_path": "items/code/forge_r2_patches/FORGE_PACK_README.md",
+      "public_sha256": "65ec55822a677767ead3820b9f615656413455245704d3f5753a4293b8f1ed49",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/forge_r2_patches/FORGE_PACK_README.md",
+      "source_sha256": "65ec55822a677767ead3820b9f615656413455245704d3f5753a4293b8f1ed49"
+    },
+    {
+      "public_path": "items/code/overlay5/BUILD_NOTE_topk.md",
+      "public_sha256": "01f7be34fe8f896e1975011fcc9de55b906f79867441547881d05b029bef18a6",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/BUILD_NOTE_topk.md",
+      "source_sha256": "01f7be34fe8f896e1975011fcc9de55b906f79867441547881d05b029bef18a6"
+    },
+    {
+      "public_path": "items/code/overlay5/HITS_EXPECTED.md",
+      "public_sha256": "86db8a15e5a7ace40a3dc97abb3576b066b3277e87e48238e4058ccfa89beeb2",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/HITS_EXPECTED.md",
+      "source_sha256": "86db8a15e5a7ace40a3dc97abb3576b066b3277e87e48238e4058ccfa89beeb2"
+    },
+    {
+      "public_path": "items/code/overlay5/_ov_gemm.py",
+      "public_sha256": "e9d98b67b3d7aebf42ed6d44928a36d4af7832c2e08bee9e0790f6d686a014c9",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/_ov_gemm.py",
+      "source_sha256": "e9d98b67b3d7aebf42ed6d44928a36d4af7832c2e08bee9e0790f6d686a014c9"
+    },
+    {
+      "public_path": "items/code/overlay5/_ov_indexer.py",
+      "public_sha256": "f34980ba07eb9ca73921990ab8b936042b52a3895e9ab250bdafc11dd7ab909b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/_ov_indexer.py",
+      "source_sha256": "f34980ba07eb9ca73921990ab8b936042b52a3895e9ab250bdafc11dd7ab909b"
+    },
+    {
+      "public_path": "items/code/overlay5/_ov_mhc.py",
+      "public_sha256": "2d32558d31b67ba459b6c6f75601f14ff868ebed0f7aa3eef887d73224209edc",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/_ov_mhc.py",
+      "source_sha256": "2d32558d31b67ba459b6c6f75601f14ff868ebed0f7aa3eef887d73224209edc"
+    },
+    {
+      "public_path": "items/code/overlay5/_ov_moe.py",
+      "public_sha256": "4621a30611f55ada4cd8ca87d23506893f1e44e3ac16ee7fb47ee670e80775d9",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/_ov_moe.py",
+      "source_sha256": "4621a30611f55ada4cd8ca87d23506893f1e44e3ac16ee7fb47ee670e80775d9"
+    },
+    {
+      "public_path": "items/code/overlay5/_ov_smla.py",
+      "public_sha256": "3928fde1c2772667b57c055e7a51e2e7f9b7b1d36a748c10d4d46a68bb851e7e",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/_ov_smla.py",
+      "source_sha256": "3928fde1c2772667b57c055e7a51e2e7f9b7b1d36a748c10d4d46a68bb851e7e"
+    },
+    {
+      "public_path": "items/code/overlay5/_ov_topk.py",
+      "public_sha256": "a32d0c1e3b0517620d1dfe755a4e15017db837d58d156aa594d06a7be65b543b",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/_ov_topk.py",
+      "source_sha256": "a32d0c1e3b0517620d1dfe755a4e15017db837d58d156aa594d06a7be65b543b"
+    },
+    {
+      "public_path": "items/code/overlay5/build_topk_main.sh",
+      "public_sha256": "2535bce95d04f6d81a47fa36399948050883485a8d475ef319d62cb31e1b53a9",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/build_topk_main.sh",
+      "source_sha256": "2535bce95d04f6d81a47fa36399948050883485a8d475ef319d62cb31e1b53a9"
+    },
+    {
+      "public_path": "items/code/overlay5/check_hits.py",
+      "public_sha256": "4d80bc1e4f0db89763b986108a476e6b39d9c9093d956cfcc1496e3a3f1a60a6",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/check_hits.py",
+      "source_sha256": "4d80bc1e4f0db89763b986108a476e6b39d9c9093d956cfcc1496e3a3f1a60a6"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_armA.sh",
+      "public_sha256": "151204490c9219dcbe6cdef9efaba44de215434429c76dade993dac03368f3a8",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_armA.sh",
+      "source_sha256": "9e250918181e17a3afc8267992c62d23080f6d187636714a384611ff1add2bf9"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_bridge.sh",
+      "public_sha256": "bf57ee414043d1c0facab53992a44c248235c99e4e5127dafea26ccf52f37907",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_bridge.sh",
+      "source_sha256": "6e8e20bf6e1223757f5e62e3ad36f9a552dde5c27de111ec5a4a44085fbae5e2"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_ov5.sh",
+      "public_sha256": "9136ea0eedec94e5381cd4811246e790114490328d4d8b10bfbda43c00fa72b1",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_ov5.sh",
+      "source_sha256": "b1212b22679aea707b1aad370229208475c0b1003360c19d87fe9409f16ccc47"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_r5.sh",
+      "public_sha256": "dd102bc5019088c076215eda71a1465455f4eecb45a2c7e6224cea82d86c1f24",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_r5.sh",
+      "source_sha256": "22259b6945d1fd6eac8332c69b3e17c90caf60350e81d2e93cbb0b5bbb740efb"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_sm5.sh",
+      "public_sha256": "65a34ef06e5233eb28fdaccf4b75d12acd55530280b482a17e0528fdb657ed66",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_sm5.sh",
+      "source_sha256": "b34d36682877b418bd36d73c02e329c4782d93c44cb98b0c4f5feded708ae108"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_src.sh",
+      "public_sha256": "9cb3ee06e2ab4d6970c113575241130bf6a2529c7788e5068b59cdb7ceaf26ef",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_src.sh",
+      "source_sha256": "75572ee7cd3b82dfb2f04d68baddaef37a1880be8574a029466d9a6724129cb8"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_stage.sh",
+      "public_sha256": "027b3240e84274a86c2552aab7e82b7551360066f6953f7a4018958a18328a9c",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_stage.sh",
+      "source_sha256": "027b3240e84274a86c2552aab7e82b7551360066f6953f7a4018958a18328a9c"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_topk.sh",
+      "public_sha256": "0c86542a67b68ed2b77489101b401ea977932ecc21505bffccce382004c09e38",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_topk.sh",
+      "source_sha256": "d1ac60884029fa4529edeada19abe0cff194552d061672acf2daca1d4949d6a4"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_topk2.sh",
+      "public_sha256": "2a911b46505368df5625b36b3a9fd25643c1f458ee06af60cc3746e163a7da03",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_topk2.sh",
+      "source_sha256": "2e3c5de1cea93766b124dab41b08012e3199b7442a3485a22f7bdd5360e71436"
+    },
+    {
+      "public_path": "items/code/overlay5/node_n182/yihou_n182_topk3.sh",
+      "public_sha256": "8a9bd393829ece3309724b36ba40a7249aa56387bdfa658c764668fa5ca14320",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/node_n182/yihou_n182_topk3.sh",
+      "source_sha256": "f331f65bc06f795d31c46fbf55aab0e9f03a8da3065c22ce620a8f065d015163"
+    },
+    {
+      "public_path": "items/code/overlay5/sitecustomize.py",
+      "public_sha256": "e3d23e6fb07e27c962d77f26feef1996e83893d542fecf6f6e2616e0e4b621d1",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/sitecustomize.py",
+      "source_sha256": "e3d23e6fb07e27c962d77f26feef1996e83893d542fecf6f6e2616e0e4b621d1"
+    },
+    {
+      "public_path": "items/code/overlay5/smoke_kfov5.py",
+      "public_sha256": "6cc85af2eeb9b7ac0d0d0b1d194031e9670e34388a40f71cd65a624209e66be8",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/smoke_kfov5.py",
+      "source_sha256": "6cc85af2eeb9b7ac0d0d0b1d194031e9670e34388a40f71cd65a624209e66be8"
+    },
+    {
+      "public_path": "items/code/overlay5/tools/import_closure.py",
+      "public_sha256": "d90f3a468d00abc136bd6a4c821c74074a9308ece7e04ea9a2c6720e89ec8e19",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/tools/import_closure.py",
+      "source_sha256": "d90f3a468d00abc136bd6a4c821c74074a9308ece7e04ea9a2c6720e89ec8e19"
+    },
+    {
+      "public_path": "items/code/overlay5/tools/rebuild_src.py",
+      "public_sha256": "5437ad016cf34b2febfd116383a8561ab44d5c539b768e269642fde60327b6b0",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/tools/rebuild_src.py",
+      "source_sha256": "5437ad016cf34b2febfd116383a8561ab44d5c539b768e269642fde60327b6b0"
+    },
+    {
+      "public_path": "items/code/overlay5/topk_main_manifest.sha256",
+      "public_sha256": "b6d8d5fb50e188ac501b4e2edbd8aae7748828af4452c95651a009b754d79f53",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5/topk_main_manifest.sha256",
+      "source_sha256": "b6d8d5fb50e188ac501b4e2edbd8aae7748828af4452c95651a009b754d79f53"
+    },
+    {
+      "public_path": "items/code/overlay5q/HITS_EXPECTED.md",
+      "public_sha256": "784e573533b92ae7e4356f41c0438d75fadcf768610c3be89776e120b11673ab",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/code/overlay5q/HITS_EXPECTED.md",
+      "source_sha256": "86db8a15e5a7ace40a3dc97abb3576b066b3277e87e48238e4058ccfa89beeb2"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "dad2ea85e3f40241f29915688ab1ae24f2dbd21d7e8b7ecc68e26efd13491b21",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/command",
+      "source_sha256": "0a0f0d0ca78f3a41db40532c1a13f4866a4b531db9090107113dbc94f40c1bec",
+      "transformation": "Separate asynchronous build, smoke, measurement and serving launch stages; explicit prerequisite and serving correctness boundaries.",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "1ea0e906d670015a7f564ecafd81defa464231095a48e63a7ffa451de74e420e",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/env/environment.md",
+      "source_sha256": "9a6380f2f672ca756bc984feafbc50ffac07d612b305faf7e1085189a9046a55",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/result/round2/final_remeasure_r2.csv",
+      "public_sha256": "856ca3dc45ca02e5aeeddff1f0e17bbf7937ac2e065da9381d4669066d45fd53",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/result/round2/final_remeasure_r2.csv",
+      "source_sha256": "f102f6c1f58a3bc8a2f5572cdbf479b92cae1ff4b25ab7c50c7cee9375d8b8d4"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "97760566dfeb37c11cce98ec95908e21c9f2c6fd278083dcc091e087a4b6e1b0",
+      "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/result/summary.json",
+      "source_sha256": "7aa18df7c383952460d5f4e5867d9642046e8282876ef64e6ed4b76474585245",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    }
+  ],
+  "published_files": [],
+  "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+  "knowledge_pr": 22,
+  "original_handoff_id": "dsv41-decode-kf-campaign"
+}

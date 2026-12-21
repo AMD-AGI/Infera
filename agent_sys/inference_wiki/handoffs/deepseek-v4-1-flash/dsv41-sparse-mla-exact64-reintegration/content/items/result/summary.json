@@ -1,0 +1,46 @@
+{
+  "rows": [
+    180,
+    192,
+    240
+  ],
+  "extra_page_sizes": [
+    64,
+    128,
+    256
+  ],
+  "applicable_sqnr_gate_db": 25,
+  "min_sqnr_db_range": [
+    36.03,
+    36.69
+  ],
+  "trials_per_test": 3,
+  "corrected_inv_rope_us": [
+    53.3,
+    53.9,
+    57.6
+  ],
+  "mx_off_inv_rope_us": [
+    55.3,
+    56.1,
+    60.1
+  ],
+  "corrected_plain_us": [
+    48.2,
+    49.0,
+    51.8
+  ],
+  "mx_off_plain_us": [
+    50.4,
+    51.1,
+    54.2
+  ],
+  "reported_speedup_range": [
+    1.039,
+    1.047
+  ],
+  "corrected_route_l1": 0.0773,
+  "effective_experts_corrected": 83.1,
+  "effective_experts_reference": 87.3,
+  "serving_claim": false
+}

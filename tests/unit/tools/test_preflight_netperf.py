@@ -56,6 +56,13 @@ def test_too_few_samples_no_warn():
     assert _slow_link_findings(recs) == []
 
 
+def test_wait_file_with_expired_deadline_checks_once(tmp_path):
+    ready = tmp_path / "ready"
+    ready.touch()
+    assert netperf._wait_file(str(ready), 0)
+    assert not netperf._wait_file(str(tmp_path / "missing"), 0)
+
+
 def test_selected_device_filters_fabric_matrix(monkeypatch):
     monkeypatch.setattr(netperf.os, "listdir", lambda _: ["ionic_0", "mlx5_0"])
     monkeypatch.setenv("INFERA_PREFLIGHT_RDMA_DEVICE", "mlx5_0")

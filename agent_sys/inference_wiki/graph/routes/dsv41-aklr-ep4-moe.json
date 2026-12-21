@@ -1,0 +1,91 @@
+{
+  "id": "dsv41-aklr-ep4-moe",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Profile identifies the EP4 routed MoE native operator on an applicable measured workload."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use the qualified native AKLR EP4 routed MoE Points",
+    "action": "Enable the exact AKLR implementation and workload contract of #513 head 8efcfe21e, native fused_moe@1.0 expert-mask ABI.",
+    "parameters": {
+      "qualified_settings": [
+        "#513 head 8efcfe21e, native fused_moe@1.0 expert-mask ABI"
+      ]
+    },
+    "mechanism": "The independently measured native operator implementation reduces its own baseline timing on qualified Points. Verify actual runtime dispatch before transferring the result to a serving step.",
+    "verification": "Run the native AKLR correctness and workload benchmark at exact axes, confirm route engagement and preserve the original baseline.",
+    "pitfalls": [
+      "Only qualified Points are eligible. Actual route engagement and isolated serving gain remain separately measured. AKLR main #515 can select the preshuffled MXFP8 path and bypass the contributed GEMM."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Profile identifies the EP4 routed MoE native operator on an applicable measured workload."
+      ],
+      "discriminate": "Use a matched served shape and active operator profile; verify the intended operator is in the critical path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Profile identifies the EP4 routed MoE native operator on an applicable measured workload."
+      ],
+      "discriminate": "Compare independent reference output and the exact live dimensions, including any capacity or graph constraints."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:reduce-tpot",
+    "hardware:mi355x",
+    "main-kernel:routed-moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-aklr-pr513",
+      "score": 1,
+      "handoff": "dsv41-c320-aklr-integration",
+      "description": "Native AKLR EP4 routed MoE: 2 of 21 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.068–1.133× over the native AKLR baseline. Exact qualified axes retained.",
+      "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #513 head 8efcfe21e, native fused_moe@1.0 expert-mask ABI. Native operator-only accuracy and speedup, per-route E2E unmeasured.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:reduce-tpot",
+        "hardware:mi355x",
+        "main-kernel:routed-moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

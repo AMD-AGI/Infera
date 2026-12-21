@@ -1,0 +1,22 @@
+Original lines 1–35:
+# Local fake-only fixes
+
+All patches target SGLang402df1e1e453e1e85ec0f5ac4052d36598cc691a. They were applied as read-only bind-mounted full files over the pinned image, not committed or rebuilt into it. Full original and modified files are under source/. Offline audit verifies applying each patch produces exactly the shipped modified file.
+
+| Patch | Original source | Mounted file |
+|---|---|---|
+| fake_proposal.patch | python/sglang/srt/speculative/eagle_disaggregation.py | source/eagle_disaggregation_fake_fix.py |
+| fake_index_elision.patch | python/sglang/srt/mem_cache/kv_cache_configurator.py | source/kv_cache_configurator_fake_fix.py |
+| fake_topk_domain.patch | python/sglang/srt/layers/attention/dsa/utils.py | source/dsa_utils_fake_fix.py |
+
+## 1. Proposal metadata
+**What:** fake EAGLE handoff initializes full-vocabulary float32 one-hot draft_probs at its supplied dummy top-k token; topk_p becomes1. **Why:** ROCm defaults to rejection sampling but original PD prebuilt handoff omitted this first distribution; first draft attempted torch.stack withNone. **How:** narrow backend==fake+rejection-enabled guard before overlap relay publication. **Context:** r02 failure,4CPU tests original2fail/2pass vs patched4pass,r03startup and singlelonginputpass. This supplies synthetic proposal metadata; it does not manufacture real prompt KV, set acceptance rate, or fix truePD proposal transfer.
+
+## 2. Index-K elision
+**What:** permit existing shared-topk index-K omission for fake decode target (alongside originalmix). **Why:** non-fake PD needs its wire layout, but fake backend never transfers/registers those unused buffers. **How:** same helper gates both byte accounting and actual allocations, retaining noHiCache/noHiSparse/notdraft conditions. **Context:** per-tokenbytes55932→48408,actualpool4034496→4661568 atmem0.96.72condition truth table passes after originalone-casefailure; r04capacityvalidbutruntimefailedforseparateindexdomainbug. No pagealiasing or reducedinputlength.
+
+## 3. Physical-slot domain
+**What:** fake decode uses consistent local physical-slot fusedTopK convention for draft/target consumers. **Why:** gfx950 fusedindexer emitsphysicalslots while HIPPDIndexShare disabledfusedconsumer, remappingaslogicalpositions. r07diagnostic showed indexmax2603590 vslogicaltablewidth289653. **How:** add fake-decode exception to should_use_dsa_fused_topk; no clippinginvalidindices,no disablingoptimizedindexer. **Context:** r08normalasync16longrequests passed; r09formalbenchmarkpassed. Actualtest3modes×2backends×2seed×2flag×2remap=48cases, NOT96 as earlyhistorysays. RealPD remainsunchanged andunvalidated.
+
+## Preserved diagnostics, not final configuration
+source/dsa_backend_diagnostic.py and source/dsa_backend_bounds2.py add synchronization/bounds checks for fault localization. scripts/original/launch_fake_diag.sh and launch_fake_bounds*.sh enabled diagnostic modes. Final launch_fake_measure.sh mounts ONLY the3files above and carries NO diagnostic backend or AMD_SERIALIZE_KERNEL/HIP_LAUNCH_BLOCKING. Do not turn a diagnostic-run speed into a performance result.

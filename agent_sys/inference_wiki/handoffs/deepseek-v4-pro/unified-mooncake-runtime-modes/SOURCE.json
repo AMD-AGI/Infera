@@ -1,0 +1,72 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera/sglang_unified_pd_test.packup_20260727/README.md",
+      "source_sha256": "89605f5fc7cda01b4dd8ea1ef632a90ff3f2695bd058957df954391fb07d1751",
+      "source_bytes": 3555,
+      "public_path": "content/items/result/source/three-mode-stress-results.txt",
+      "public_sha256": "55977405fe0a52968452ad1b96bd88d1358cec908b9b7f4a84ba442152b9a132",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera/sglang_unified_pd_test.packup_20260727/results/s1_c128.jsonl",
+      "source_sha256": "9152e039a0befc2eaa835abcb818855df4af7f6c2c7417ec0777ed5b5c2453b2",
+      "source_bytes": 1690,
+      "public_path": "content/items/result/source/s1_c128.json",
+      "public_sha256": "d4897372690aa8f76e5138d2817127b865c708073fa775cb83f8f188317456aa",
+      "disposition": "Original benchmark scalar result fields; server metadata and generated responses omitted. Portable source projection removes site-specific labels and encodes unbounded request rate as the string \"infinity\" where present."
+    },
+    {
+      "source_path": "infera/sglang_unified_pd_test.packup_20260727/results/s2_c128.jsonl",
+      "source_sha256": "89a7ad3eced5a9d0ec602b1a5e140c7e0306e3476c5146ffda2adb14ff300ce8",
+      "source_bytes": 1690,
+      "public_path": "content/items/result/source/s2_c128.json",
+      "public_sha256": "f5cae809671ddc922c9e41e1847bd06788457b38f558b92d446f0bfbfe64aa7c",
+      "disposition": "Original benchmark scalar result fields; server metadata and generated responses omitted. Portable source projection removes site-specific labels and encodes unbounded request rate as the string \"infinity\" where present."
+    },
+    {
+      "source_path": "infera/sglang_unified_pd_test.packup_20260727/results/s3_c128.jsonl",
+      "source_sha256": "067fc04bd049489cfddb7fcb49794115f91d09123be163720dab3936a3de35b3",
+      "source_bytes": 1685,
+      "public_path": "content/items/result/source/s3_c128.json",
+      "public_sha256": "4bcf62eac063e859938080deb1c78050795fb3de67e3050dfe01db774b4ef917",
+      "disposition": "Original benchmark scalar result fields; server metadata and generated responses omitted. Portable source projection removes site-specific labels and encodes unbounded request rate as the string \"infinity\" where present."
+    },
+    {
+      "source_path": "infera/sglang_unified_pd_test.packup_20260727/patches/Dockerfile.sglang",
+      "source_sha256": "b462a4aff4032d4c0dc919575b2615669deb6234ba8c36e07df336f702e69907",
+      "source_bytes": 3831,
+      "public_path": "content/items/code/Dockerfile.sglang.txt",
+      "public_sha256": "7b9d9ef7c538dc046c7ef34d90e7ce7d57b43296526e30d438273507388e1ff7",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "b4ff78b19ccc94dd92a15e56bbbb577d61ed6cbc0f267917229c68489905a209",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "244f13b37ca1b556efa680abab2924595ade5b8e75d921f9c4db2ff5700cb705",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "606fad4a6433dee49125c214a1bd662996463cbb64c5bb42e910d89439f6d073",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "aadc57f363228a3120d1098d840444fded42aa9a31ca1b38e34320e895d446c6",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "1cf3ee48bc763b730ffffcd784e0028d7dc6ac0e6eed5db58b99be68f8fbf4f8",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

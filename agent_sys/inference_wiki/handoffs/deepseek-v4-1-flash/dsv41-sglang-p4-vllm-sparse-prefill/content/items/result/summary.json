@@ -1,0 +1,21 @@
+{
+  "prefill_ttft_ms": [
+    371.5,
+    350.1
+  ],
+  "sparse_attention_ms": [
+    46.8,
+    23.4
+  ],
+  "vllm_reference_ms": 21.1,
+  "op_rerun_us": [
+    2246,
+    1158
+  ],
+  "relative_frobenius": [
+    0.0413,
+    0.0422
+  ],
+  "gsm8k_200_p4": 0.9,
+  "nan_count": 0
+}

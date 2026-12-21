@@ -1,0 +1,23 @@
+Original lines 197–218:
+  all remaining memory to KV. r2 plan: ReplaySSM + 320 slots -> est. ~7.4M logical tokens. vLLM: 20.37M GPU tokens.
+- **r1 prefill (AgentX warm-up, read from log; `ws_yihou_kimik3/sgl/prefill_r1.md`)**: one request per 16k chunk;
+  per-chunk 0.99 s at prefix 0 (16.5k tok/s) rising ~linearly to 2.59 s at 524k prefix (6.3k tok/s);
+  whole-request 11.6-15.0k tok/s at 131-300k ISL. Growing part attributed (code read, unprofiled) to MLA
+  extend over the prefix with DCP all-gather (one-shot up to 131072 = SGLANG_MAX_KV_CHUNK_CAPACITY, then chunked).
+- NFS load (exp-load R0, sglang TP8): load_weight 6107 s, ready 6311 s; page cache does not speed NFS reads.
+- Load-time comparison (exp-load, historical-node, same image/args; `ws_yihou_kimik3/exp_load/result.md`):
+  NFS 6107 s load / 6311 s ready; local cold 1300 / 1562 s; local warm (75.8% cached) 334 / 403 s.
+  Copy NFS -> local NVMe (16-way cp): 191.6 s = 8.15 GB/s (sglang's own NFS read averaged 0.26 GB/s).
+- Rust TreeCore (sgl-up, code + probe): `sglang/rust/rust-toolchain.toml` pins Rust 1.92, image has 1.90+stable;
+  8 ranks probing `cargo --version` at once -> 7 fail on the rustup install lock -> Python TreeCore; every run so
+  far mixed (r1: TP1 Rust, others Python). Fix: prewarmed volume `yihou-sgl-rustup-acf1fee05096` at <historical-path>
+- Synthetic AL in this image: DSpark reads `SGLANG_SIMULATE_ACC_LEN` (needs `SGLANG_RAGGED_VERIFY_MODE=static`),
+  one draw per step per batch; `_TOKEN_MODE` is not read by DSpark (always real draft tokens). Golden (vLLM,
+  probabilistic) K4 3.36 / K7 3.84. HiCache+DCP allowed for MLA+DSPARK and backs up KDA checkpoints to host;
+  HIP mamba transfer kernel unverified. Detail: `ws_yihou_kimik3/sgl/levers_r2.md`.
+- r2 plan (leader-approved): r1 + Rust TreeCore fix + `--enable-linear-replayssm-spec` + pool re-split (block 7),
+  local weights; gate GSM8K + real AL vs r1, else fall back to r1 + re-split without ReplaySSM.
+- **r2 (historical-node, ready 15:26:43Z, router http://<private-ip>:38000)**: r1 + ReplaySSM + `--max-mamba-cache-size 320`
+  + mrr 64 + Rust TreeCore (8/8 ranks) + `--enable-cache-report`, local weights (load 922 s, ready ~17 min).
+  KV 5,471,144 logical tokens (2.37x r1), 21 GB free. GSM8K 0.9651/0.9644; real AL coding 3.20@T0/3.07@T1
+  (r1 3.11/3.02), GSM8K window 4.68 -> ReplaySSM correct on HIP by this gate. cached_tokens passes the router.

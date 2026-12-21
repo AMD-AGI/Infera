@@ -1,0 +1,119 @@
+{
+  "id": "prefill-pipeline-parallelism",
+  "cause": {
+    "id": "prefill-pipeline-stage-imbalance",
+    "title": "Pipeline bubbles from imbalanced prefill stages",
+    "description": "Serial or mismatched PP stage progress leaves devices waiting and limits prompt service rate.",
+    "signals": [
+      "Unequal per-stage cadence",
+      "Idle gaps between stage work",
+      "P queue grows despite allocated compute",
+      "The GLM PP4 setup measured 6–10% inter-stage wait. There was no isolated PP4 versus TP comparison.",
+      "C88 instance busy 81% vs rank mean 57%.",
+      "2P1D prefill-bound."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable the qualified PP4 prefill integration",
+    "action": "Apply the validated PP embedding-dimension integration repair and compatible prefill MTP settings, then verify the native PP4 gate.",
+    "parameters": {
+      "qualified_settings": [
+        "PP integration: non-first stage reads config.hidden_size",
+        "Matching prefill MTP flags",
+        "Use this as qualified deployment enablement; remeasure serving benefit on the target layout"
+      ]
+    },
+    "mechanism": "The PP integration repair enabled the tested startup and native prefill/decode correctness contract.",
+    "verification": "Hold D stack and offered mix fixed. Record stage allocation, bubble and p90 P queue before the next concurrency sweep.\nAdditional reviewed comparison: Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints.",
+    "pitfalls": [
+      "One request's chunks are not pipelined; ~3 req/s per PP4 instance",
+      "Result JSON mislabels the topology",
+      "P and D GPU denominators must both be counted.",
+      "Pipeline splits and capacity differ across model/engine, and some splits need unsupported relays.",
+      "One versus two P instances shifted hits GPU→host (96.6% vs96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "PP stage timelines, cadence and last-chunk ordering",
+        "Queue residence",
+        "The GLM PP4 setup measured 6–10% inter-stage wait. There was no isolated PP4 versus TP comparison.",
+        "C88 instance busy 81% vs rank mean 57%.",
+        "2P1D prefill-bound."
+      ],
+      "discriminate": "Distinguish stage imbalance from transfer or host delay.\nAdditional reviewed discriminator: Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "PP forward and communication time",
+        "Exposed idle spans"
+      ],
+      "discriminate": "Identify which stage or dependency creates a bubble."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "The GLM PP4 setup measured 6–10% inter-stage wait. There was no isolated PP4 versus TP comparison.",
+        "C88 instance busy 81% vs rank mean 57%.",
+        "2P1D prefill-bound."
+      ],
+      "discriminate": "Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:pp",
+    "method:tp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "prefill-parallelism-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "prefill-pipeline-parallelism-prefill-parallelism-02",
+      "score": 2,
+      "description": "Reading config.hidden_size let non-embedding PP stages start. Second-hand PP4 with prefill MTP, HiCache off, C64, before async depth or communication overlap: GSM8K strict/flexible 0.9674/0.9682 over 1,319 prompts and median native acceptance 4.55. Scope: deployment enablement.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Any SGLang PP prefill. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "prefill-parallelism-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "prefill-pp4-tp1"
+    }
+  ]
+}

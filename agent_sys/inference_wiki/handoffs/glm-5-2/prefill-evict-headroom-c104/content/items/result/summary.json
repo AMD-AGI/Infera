@@ -1,0 +1,18 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "prefill-evict-headroom-c104",
+  "title": "Historical PP host-eviction headroom comparison",
+  "model": "glm-5-2",
+  "engine": "sglang",
+  "scope": "di",
+  "observations": "E1 evict headroom512K: c104-1027T2133 49,807 and c104-1028T0204 49,631, mean49,719 versus v3 48,360 (+2.8%). Evictions/step1.16→0.11, prefill cadence p50 380→328ms. Capped native output gate: smoke6/6, needles63/64, long math62/63, clean long content, probe .975 with 4 garbles; original strict zero-garble gate failed. Same capped control without E1 had 4 garbles and .965, identical clean long-context regime, so source concludes no added error.",
+  "conditions": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600s synthetic K3 AL2.99 score. Native capped-device-pool gate designed to trigger actual eviction.",
+  "limitations": "Positive historical comparison under the exact v0.5.22 write-back-fence bottleneck, with baseline-shared native gate limitation. Later SGLang main after #46930 had busy GPU and no serving gain; #50469 made the older workaround moot. Do not treat this as generic main-branch tuning or claim strict native stack qualification.",
+  "source_artifacts": [
+    "content/items/result/source/E1-gate-scope.txt",
+    "content/items/result/source/run-llr37-v3-evict512k-c104.txt",
+    "content/items/result/source/run-llr37-v3-evict512k-r2-c104.txt",
+    "content/items/code/evict-headroom.patch"
+  ]
+}

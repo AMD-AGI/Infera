@@ -1,0 +1,31 @@
+{
+  "prefill_total_tok_s_A_B_A": [
+    77162,
+    90017,
+    76851
+  ],
+  "decode_c512_total_tok_s_A_B_A": [
+    24836,
+    26064,
+    25043
+  ],
+  "gsm8k_all_1319": [
+    0.961,
+    0.964,
+    0.964
+  ],
+  "real_acceptance": [
+    2.554,
+    2.547,
+    2.56
+  ],
+  "gpu_unit_suites_passed": [
+    18,
+    50
+  ],
+  "native_pd_quality_only": {
+    "gsm8k": "195/200",
+    "needle": "32/32 at 16k/64k/128k"
+  },
+  "native_pd_switch_comparison": false
+}

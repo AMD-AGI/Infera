@@ -1,0 +1,56 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/README.zh-CN.md",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "public_path": "content/items/result/source/native-v3-proof.txt",
+      "public_sha256": "7982af7c7132e243f161cd4ef80cd56032944d307b4e57f8a130966010ad67a6",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/config/pp-chunk-wait.patch",
+      "source_sha256": "f6fec7e5dec543c6a4930c8f05f8a2c4643594bdbfaa4c5c3f2c5568b2bc91c4",
+      "source_bytes": 1415,
+      "public_path": "content/items/code/pp-chunk-wait.patch",
+      "public_sha256": "8106f8f822018e8e48f4b0dea9212ec9a7a30a7e747b1b82074c135955651765",
+      "disposition": "Original attributed patch; local diff headers normalized for release."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/llr37-v3-c104/agentx_conc104.json",
+      "source_sha256": "c8aaae0d8bae054d805ad6d96b7eedb3011a8ffaf4bf788ee7bb06a439babd6c",
+      "source_bytes": 5808,
+      "public_path": "content/items/result/source/corrected-c104-score.json",
+      "public_sha256": "869b9b68665e63f641f54598fea285a227739512541600daaf7b6c0a32668a31",
+      "disposition": "Exact selected numeric metrics and gate verdicts from the raw result; private configuration and prompts omitted."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "52474c39fc0b0b60f88345e1899c1359a2d3496e787ea31d7283a060a82f6ba5",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "8e28dae5fbbda2e2d98f93db4c71eb88d2724d16332fbb58e8f65663d5023767",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "c94d63d0c1a1ca1c93467078eb2d64db9c05078bc9f7216d5836e64feb7d3dee",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "e7aba7387e4e84bf044df07e7c09a68174bf3c95b7becfa427a37c872ef7af02",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

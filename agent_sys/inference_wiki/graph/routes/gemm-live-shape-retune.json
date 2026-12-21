@@ -1,0 +1,113 @@
+{
+  "id": "gemm-live-shape-retune",
+  "cause": {
+    "id": "gemm-shape-table-miss",
+    "title": "Live GEMM dispatch uses an inefficient or missing shape configuration",
+    "description": "The current GEMM table lacks a matching fast configuration or selects a poor fallback for frequently exercised shapes.",
+    "signals": [
+      "Observed fallback or missed table entry",
+      "Representative shape family has measurable critical share",
+      "Critical time attributable to actual table dispatch",
+      "40-57% of peak, and an \"untuned\" log line.",
+      "kdeep: 40 us/layer at 0.36 TB/s",
+      "o_proj/q_b/fused_qkv_a at 4.2/3.6/2.2 TB/s",
+      "o_proj off-table"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Retune GEMM configurations for live sites",
+    "action": "Extract actually used GEMM shapes and table entries, tune candidate tiles, prove engagement and compare whole-step and serving.",
+    "parameters": {},
+    "mechanism": "Replacing inefficient lookup entries helps when the corresponding GEMM is on the actual critical path and the new config engages.",
+    "verification": "Tune the real table lookup keys, prove activation across representative shapes, and run paired step and serving checks.\nAdditional reviewed comparison: Capture the actual operator shape, verify table lookup and effective backend, measure reference outputs and graph-on kernel timing, then same-regime e2e.",
+    "pitfalls": [
+      "The historical tuning used mounted CSV tables; record actual source revision and table lookup, and check the submission's allowed artifact format before promoting results.",
+      "A warning from an unrelated probe does not establish untuned production GEMM.",
+      "A selected tuned row needs measured headroom.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Live GEMM shapes, time and dispatch"
+      ],
+      "discriminate": "Identify actually looked-up M/N/K and dtype."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Shape-specific fallback trace",
+        "Per-step share",
+        "40-57% of peak, and an \"untuned\" log line.",
+        "kdeep: 40 us/layer at 0.36 TB/s",
+        "o_proj/q_b/fused_qkv_a at 4.2/3.6/2.2 TB/s",
+        "o_proj off-table"
+      ],
+      "discriminate": "Distinguish a large isolated gain from negligible live coverage.\nAdditional reviewed discriminator: Capture the actual operator shape, verify table lookup and effective backend, measure reference outputs and graph-on kernel timing, then same-regime e2e."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "40-57% of peak, and an \"untuned\" log line.",
+        "kdeep: 40 us/layer at 0.36 TB/s",
+        "o_proj/q_b/fused_qkv_a at 4.2/3.6/2.2 TB/s",
+        "o_proj off-table"
+      ],
+      "discriminate": "Capture the actual operator shape, verify table lookup and effective backend, measure reference outputs and graph-on kernel timing, then same-regime e2e."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:bf16-gemm",
+    "main-kernel:gemm",
+    "method:gemm-tune",
+    "model:glm-5-2",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:di",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC39",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC39",
+      "score": 1,
+      "description": "The qualified Triton shape sweep (SQNR ≥40 dB) reduced W_vc 16.0→9.1 μs and W_kc 18.7→14.9 μs, with absorb step 3.09→2.14 ms on TP4. Gate 196/200, acceptance 3.60. Scope: tested absorb kernels.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC39",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

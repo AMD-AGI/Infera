@@ -1,0 +1,108 @@
+{
+  "id": "pp-prefill-chunk-wait-event",
+  "cause": {
+    "id": "pp-prefill-chunk-kv-read-race",
+    "title": "PP middle-chunk KV read races the producing forward",
+    "description": "RDMA reads nonfinal chunk KV before PP forward completion when overlap or async scheduling skips the producer event.",
+    "signals": [
+      "Single-chunk prompts pass but prompts >chunk garble even at concurrency 1",
+      "PP overlap/async and early prefix sends engage"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Record the actual PP chunk producer event before transfer",
+    "action": "Apply v3 producer-forward event repair to async/PP-overlap and early prefix sends before Mooncake reads.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLang v0.5.22-derived stack",
+        "PP4→DPA4",
+        "chunk8192",
+        "v3 producer wait patch"
+      ]
+    },
+    "mechanism": "Transfer waits for the already-required producer event and reads completed KV.",
+    "verification": "Compare one-chunk and multichunk native outputs with overlap and async separately, then whole-stack full native smoke, GSM8K and long-context gates.",
+    "pitfalls": [
+      "The old garbling configuration is invalid.",
+      "Gate demonstrates correctness fix; independent C104 corrected deployment matched prior reference, with no isolated performance improvement."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Output failure only on multichunk prompts at C1",
+        "Actual native long-context and needle gate"
+      ],
+      "discriminate": "Separate data ordering from queue saturation or numerical precision."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Forward completion event and KV send timing"
+      ],
+      "discriminate": "Verify dependency on the actual producer stream in both scheduling modes."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:pp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/pp-chunk-wait-native-gate/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV29",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pp-chunk-wait-native-gate-qualified-original",
+      "score": 3,
+      "description": "v3 repaired multichunk garbling; native probe .980/0 garbles and 13.9k 16/16 needles, 26k 8/8 needles/math. Full corrected llr35 native GSM8K .972, zero garbles/bad starts, 16k 64/64 needles and 100k 16/16 needles/math. Correctness repair only.",
+      "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score.",
+      "source": {
+        "path": "handoffs/glm-5-2/pp-chunk-wait-native-gate/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "pp-chunk-wait-native-gate",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:correctness",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:pp",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

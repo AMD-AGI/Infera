@@ -1,0 +1,16 @@
+case,kind,bs,kv_tokens,max_len,weight,prod_ms,cand_ms,cand_over_prod,prod_TBps,cand_TBps,prod_snr_db,cand_snr_db,prod_max_abs_fp32,cand_max_abs_fp32,cand_max_abs_vs_prod,pristine_eq_prod,cand_switch_off_eq_prod,public_path,public_eq_expected,finite,poison_run_finite,poison_run_cand_snr_db
+served_bs24,served,24,2009999,222011,0.0,0.2009,0.1732,0.8624,2.562,2.971,54.73,54.72,3.006e-03,3.006e-03,2.441e-04,True,True,worklist,True,True,True,54.72
+served_bs64,served,64,11610000,739818,0.0,1.0543,0.6817,0.6466,2.819,4.36,54.49,54.49,3.889e-03,3.889e-03,2.441e-04,True,True,worklist,True,True,True,54.49
+served_bs72,served,72,12240011,856681,0.2292,1.0497,0.716,0.6821,2.985,4.376,54.58,54.58,3.636e-03,3.636e-03,2.441e-04,True,True,worklist,True,True,True,54.58
+served_bs80,served,80,12110010,777300,0.2148,0.9848,0.7005,0.7114,3.148,4.425,54.68,54.67,3.886e-03,3.886e-03,2.441e-04,True,True,worklist,True,True,True,54.67
+served_bs88,served,88,12040024,634363,0.1897,0.9634,0.7007,0.7273,3.199,4.399,54.67,54.67,3.564e-03,3.564e-03,2.441e-04,True,True,worklist,True,True,True,54.67
+served_bs96,served,96,12339997,526180,0.1357,1.1359,0.7208,0.6346,2.781,4.382,54.65,54.64,3.853e-03,3.853e-03,2.441e-04,True,True,worklist,True,True,True,54.64
+served_bs104,served,104,12580014,481328,0.1318,1.0686,0.7391,0.6916,3.014,4.357,54.67,54.66,3.917e-03,3.917e-03,4.883e-04,True,True,worklist,True,True,True,54.66
+served_bs112,served,112,13019993,476387,0.0988,1.0413,0.747,0.7174,3.201,4.462,54.65,54.64,3.882e-03,3.882e-03,4.883e-04,True,True,worklist,True,True,True,54.64
+served_bs128,served,128,13569955,474899,0.0,1.1287,0.7805,0.6915,3.078,4.451,54.43,54.41,3.810e-03,3.810e-03,4.883e-04,True,True,worklist,True,True,True,54.41
+a18_skew30,anchor,30,4491000,648600,0.0,0.556,0.3211,0.5775,2.068,3.58,53.78,53.59,1.275e-04,1.295e-04,2.441e-04,True,True,worklist,True,True,True,53.59
+equal32_128k,guard,32,4194304,131072,0.0,0.3047,0.2718,0.8918,3.523,3.951,53.58,53.58,1.181e-04,1.181e-04,6.104e-05,True,True,worklist,True,True,True,53.58
+equal96_128k,guard,96,12582912,131072,0.0,0.9214,0.7131,0.774,3.496,4.517,53.6,53.34,2.236e-04,2.236e-04,1.221e-04,True,True,worklist,True,True,True,53.34
+equal128_96k,guard,128,12582912,98304,0.0,0.9306,0.7085,0.7614,3.461,4.546,53.69,53.35,2.398e-04,2.398e-04,2.441e-04,True,True,worklist,True,True,True,53.35
+bs12_a18,guard,12,2688600,648600,0.0,0.2953,0.2103,0.7121,2.331,3.273,53.99,53.71,1.260e-04,1.333e-04,2.441e-04,True,True,incumbent,True,True,True,53.71
+bs16_a18,guard,16,1415100,146900,0.0,0.1383,0.1295,0.9366,2.62,2.797,53.77,53.91,1.284e-04,1.284e-04,1.221e-04,True,True,incumbent,True,True,True,53.91

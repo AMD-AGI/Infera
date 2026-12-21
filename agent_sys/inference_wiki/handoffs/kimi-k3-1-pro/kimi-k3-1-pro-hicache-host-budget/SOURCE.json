@@ -1,0 +1,35 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.kimik3/kimi3_readme.md",
+      "source_sha256": "8f4962afbdf9b4659af0df5e0eb3bf2bc470c3e7cad93be0ee7a2d0b4bdfff4f",
+      "source_bytes": 27689,
+      "public_path": "content/items/result/source/host-budget-bringup.txt",
+      "public_sha256": "605ff83e7a474c342253e6b05ef2fe6cf615853722b5905c9358aa08e2cd6f77",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "aaee6982cb6b873aada1ab2bf112f8296227582c21f8b88fe75752884e09cc73",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "3a89eba852da955897e8c1a81dfad4ceac4cf5950c09351e57311062149425a3",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "b179b7f98c29116fbdc3fd2eac31537ba8c30498aef6768dc18576867b0983b5",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "2aa4cd043cad220331f053842ede808d70a79cb1006927abf2d1d365698e8c24",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

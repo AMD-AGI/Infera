@@ -1,0 +1,153 @@
+{
+  "id": "dp-graph-variant-bound-sync",
+  "cause": {
+    "id": "dp-graph-variant-disagreement",
+    "title": "Ranks choose different dense/sparse graph variants and replay inconsistent collective sequences",
+    "description": "Ranks choose different dense/sparse graph variants and replay inconsistent collective sequences.",
+    "signals": [
+      "E11 26/200 garbled; identical shape across ranks",
+      "Same output shape as E11; E10's only registered in-graph collective is CAR's AR",
+      "Check per-rank replay graph identity and descriptor bounds; the recorded old rule produced 468 mismatches in 17,920 replays.",
+      "Compare dense versus mixed graph execution share and independently match correctness and step timing."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection.",
+    "action": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection.",
+    "parameters": {
+      "controlled_change": "Synchronize the graph-variant bound across participating DP ranks before capture/replay selection."
+    },
+    "mechanism": "Ranks using a common graph variant can maintain the expected collective ordering and avoid variant-dependent output corruption.",
+    "verification": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs.",
+    "pitfalls": [
+      "The exact DSA graph variant implementation differs by engine revision.",
+      "Passing a homogeneous long-context run alone does not cover mixed-rank shapes.",
+      "ROCM700A=0 in-graph AITER reduce-scatter required the applicable DP graph-variant correctness fix; the initial arm garbled.",
+      "Single-node CAR-enabled aggregated default main garbled 153/1,200 versus zero with PR; earlier controls disabled CAR and did not isolate PD necessity.",
+      "DSV4.1 early staging premise false under DP attention and partial application in DSpark verify; aiter variant hunk unit-tested only.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "E11 26/200 garbled; identical shape across ranks",
+        "Same output shape as E11; E10's only registered in-graph collective is CAR's AR",
+        "Check per-rank replay graph identity and descriptor bounds; the recorded old rule produced 468 mismatches in 17,920 replays.",
+        "Compare dense versus mixed graph execution share and independently match correctness and step timing."
+      ],
+      "discriminate": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "E11 26/200 garbled; identical shape across ranks",
+        "Same output shape as E11; E10's only registered in-graph collective is CAR's AR",
+        "Check per-rank replay graph identity and descriptor bounds; the recorded old rule produced 468 mismatches in 17,920 replays.",
+        "Compare dense versus mixed graph execution share and independently match correctness and step timing."
+      ],
+      "discriminate": "Log graph variant by rank, reproduce the prior short/long-context mixture and compare native acceptance and outputs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST37",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST38",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST59",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST37",
+      "score": 3,
+      "description": "The bound-sync fix completed the native correctness gates: zero garbles or bad starts across the stated TP4/DP4 probes, 1,319 production probes at 0.966, lm-eval 0.971/0.973, and zero mismatches in 21,504 audited replays. Scope: actual synchronized graph selection.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST37",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-ST38",
+      "score": 3,
+      "description": "The bound-sync fix had zero garbles or bad starts over the source's 600-prompt cross-node gate. Scope: observed graph-path correctness.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST38",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-ST59",
+      "score": 2,
+      "description": "Captured 17,920 replay audit events with zero mismatches or bound violations; the dense-heavy rerun also had zero mismatches across 19,712 replays. GSM8K passed 587/600 with zero garbles. Scope: synchronized graph variant selection.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST59",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

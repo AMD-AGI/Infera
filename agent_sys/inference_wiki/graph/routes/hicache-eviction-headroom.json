@@ -1,0 +1,111 @@
+{
+  "id": "hicache-eviction-headroom",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Write-back copy kernels use a small block quota and extend prefill eviction fences.",
+    "signals": [
+      "Frequent host eviction fences on prefill steps",
+      "Eviction count and cadence change with eviction headroom"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Amortize repeated prefill cache evictions with qualified headroom",
+    "action": "Use the 512K eviction headroom patch on the historical affected image.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLang v0522-fdbafb60",
+        "PP4/DPA4 C104",
+        "512K tokens"
+      ]
+    },
+    "mechanism": "Larger batched evictions amortize device-host fences and reduce repeated stage stalls.",
+    "verification": "Measure actual evictions per step and stage cadence with headroom held, repeat scored runs, and force the eviction path in separate capped native output gates.",
+    "pitfalls": [
+      "Historical source shared four capped-pool garbles in both baseline and E1; strict zero-garble gate failed.",
+      "Later main after #46930 had much less exposed GPU slack and gain disappeared; #50469 made old workaround moot. Re-diagnose before using."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Evictions per step, PP stage cadence and prefill queue residence"
+      ],
+      "discriminate": "Distinguish frequent fixed eviction fences from slow bulk copy."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Actual eviction synchronization and copy fences"
+      ],
+      "discriminate": "Check the wait remains exposed in current runtime."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Deliberately constrained pool native eviction gate"
+      ],
+      "discriminate": "Verify affected path, including shared control boundary."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cache",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/prefill-evict-headroom-c104/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA39",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "prefill-evict-headroom-c104-qualified-original",
+      "score": 1,
+      "description": "C104 E1 scores 49,807 and 49,631, mean 49,719 versus corrected v3 48,360 (+2.8%); eviction frequency 1.16→0.11/step and prefill cadence p50 380→328 ms. Historical native capped gate shared four garbles with no-E1 control; strict gate failed, source assessed no added error. Scoped historical benefit.",
+      "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600s synthetic K3 AL2.99 score. Native capped-device-pool gate designed to trigger actual eviction.",
+      "source": {
+        "path": "handoffs/glm-5-2/prefill-evict-headroom-c104/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "prefill-evict-headroom-c104",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:cache",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

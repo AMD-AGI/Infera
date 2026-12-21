@@ -1,0 +1,256 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/SUMMARY.zh-CN.md",
+      "source_sha256": "7e90761819eaf5c43dad9918aae078f69393fb6db7c92252531f5208f98bf45b",
+      "source_bytes": 6463,
+      "public_path": "content/items/result/source/c1-summary.txt",
+      "public_sha256": "584dd34037143ea9b32e94798d2386f06536d65504903f4530d221b40bbb2cc5",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/results/C-C1/README.zh-CN.md",
+      "source_sha256": "af0d4c5b31c1b8dd195a2869e5584e42ae7f4557d3612911f3cac505ffee5f17",
+      "source_bytes": 1702,
+      "public_path": "content/items/result/source/c1-repeats.txt",
+      "public_sha256": "b53ffd2c4d16f803aca6bdac346d2ae4cd0a60a5f4b7d83790a28b552d934771",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/README.zh-CN.md",
+      "source_sha256": "42c1ac7a1a247b69dc04b47206dcb429cd685f4463bb8895ff2718d8b12ea0f3",
+      "source_bytes": 5586,
+      "public_path": "content/items/result/source/kit-reproduction.txt",
+      "public_sha256": "565cf1959b93f612f655391b971617c7e40858d32c76600d14e6d9f4c6a845a4",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/variants/C1.env",
+      "source_sha256": "1ec4de0001e1eff4d164527a2ae48e155c18f040a6e26b596fd00971ae7dd1fc",
+      "source_bytes": 464,
+      "public_path": "content/items/code/kit/variants/C1.env",
+      "public_sha256": "1ec4de0001e1eff4d164527a2ae48e155c18f040a6e26b596fd00971ae7dd1fc",
+      "disposition": "Original attributed code."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/numerics/dense_fp8_qcfg.json",
+      "source_sha256": "e42b33ff0b0ef56bc48dce504afc0aa156f1313384dd6389d82e0b4a95d1b7dd",
+      "source_bytes": 338,
+      "public_path": "content/items/code/kit/numerics/dense_fp8_qcfg.json",
+      "public_sha256": "e42b33ff0b0ef56bc48dce504afc0aa156f1313384dd6389d82e0b4a95d1b7dd",
+      "disposition": "Original attributed code."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/docker/Dockerfile.nightly",
+      "source_sha256": "60bc055ec163767b17c54fb10024636d5482b8cde15b46087fa785b577859bae",
+      "source_bytes": 4239,
+      "public_path": "content/items/code/Dockerfile.nightly",
+      "public_sha256": "60bc055ec163767b17c54fb10024636d5482b8cde15b46087fa785b577859bae",
+      "disposition": "Original attributed code."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/series-C1.txt",
+      "source_sha256": "da8bd05d1a32a25662b95f543ea1717b1b38bfa39e87f5214a0e6fef5bd62cdd",
+      "source_bytes": 645,
+      "public_path": "content/items/code/patches/series-C1.txt",
+      "public_sha256": "da8bd05d1a32a25662b95f543ea1717b1b38bfa39e87f5214a0e6fef5bd62cdd",
+      "disposition": "Original attributed code."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/61985-mxfp4-indexer-kcache-glm5.diff",
+      "source_sha256": "bf1a9129a770a288f8089d8705a1735ea31dfd5e3ab0db7eb4fe6abf1677e9ac",
+      "source_bytes": 36632,
+      "public_path": "content/items/code/patches/vllm/61985-mxfp4-indexer-kcache-glm5.diff",
+      "public_sha256": "bf1a9129a770a288f8089d8705a1735ea31dfd5e3ab0db7eb4fe6abf1677e9ac",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-12-61985-mtp-draft-fp8.diff",
+      "source_sha256": "8341ba585e65b45b6c0ccb4f2376bfffcfb1bfb1a28b6dcf514ba226c29eb3df",
+      "source_bytes": 1766,
+      "public_path": "content/items/code/patches/vllm/llying-001-12-61985-mtp-draft-fp8.diff",
+      "public_sha256": "8341ba585e65b45b6c0ccb4f2376bfffcfb1bfb1a28b6dcf514ba226c29eb3df",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-11-58710-rebased-de7cf7f8.diff",
+      "source_sha256": "156918690db548b9cbbedc3d58994b980f9ddde8acb4682e1647742fb01ef180",
+      "source_bytes": 8492,
+      "public_path": "content/items/code/patches/vllm/llying-001-11-58710-rebased-de7cf7f8.diff",
+      "public_sha256": "156918690db548b9cbbedc3d58994b980f9ddde8acb4682e1647742fb01ef180",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/69540-cpu-lru-no-heap-compaction.diff",
+      "source_sha256": "f34b4707f3bdea338b59d05650335369155aff7be43de6662fc77596b3fe1494",
+      "source_bytes": 34606,
+      "public_path": "content/items/code/patches/vllm/69540-cpu-lru-no-heap-compaction.diff",
+      "public_sha256": "f34b4707f3bdea338b59d05650335369155aff7be43de6662fc77596b3fe1494",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/68845-coalesce-adjacent-hit-ranges.diff",
+      "source_sha256": "a3028dee64f6decc656e0490e2a0406dfea2078a24617014fbca31115a794bdf",
+      "source_bytes": 3008,
+      "public_path": "content/items/code/patches/vllm/68845-coalesce-adjacent-hit-ranges.diff",
+      "public_sha256": "a3028dee64f6decc656e0490e2a0406dfea2078a24617014fbca31115a794bdf",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/69616-rocm-fused-shared-experts-once-per-token-dp.diff",
+      "source_sha256": "162a6b627a60b8138b3e50281efdd90c353e11c957a81288780c36277f43f7d0",
+      "source_bytes": 6411,
+      "public_path": "content/items/code/patches/vllm/69616-rocm-fused-shared-experts-once-per-token-dp.diff",
+      "public_sha256": "162a6b627a60b8138b3e50281efdd90c353e11c957a81288780c36277f43f7d0",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-13-aiter-agrs-full-graph.diff",
+      "source_sha256": "eeecb67b98518f259ecd66619522ecfee013e9cc92cd5c8926edb3fe6886651f",
+      "source_bytes": 1597,
+      "public_path": "content/items/code/patches/vllm/llying-001-13-aiter-agrs-full-graph.diff",
+      "public_sha256": "eeecb67b98518f259ecd66619522ecfee013e9cc92cd5c8926edb3fe6886651f",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-7-dp-lb-kv-weight.diff",
+      "source_sha256": "046a66546a23b934634d0a1c5bb704aa832c7b92e244e3b8061dbed5f97c4ae7",
+      "source_bytes": 9053,
+      "public_path": "content/items/code/patches/vllm/llying-001-7-dp-lb-kv-weight.diff",
+      "public_sha256": "046a66546a23b934634d0a1c5bb704aa832c7b92e244e3b8061dbed5f97c4ae7",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-14-60909-with-kv-offload.diff",
+      "source_sha256": "61eb0e7a3491ff554a236d97829030fd2282294f51220edc7377f5b0d125d681",
+      "source_bytes": 23013,
+      "public_path": "content/items/code/patches/vllm/llying-001-14-60909-with-kv-offload.diff",
+      "public_sha256": "61eb0e7a3491ff554a236d97829030fd2282294f51220edc7377f5b0d125d681",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-15-fp4-dispatch.diff",
+      "source_sha256": "5581228caacb26c50bdc5820343dff080f386485dc22b8b6ea3dce8e5757128a",
+      "source_bytes": 20187,
+      "public_path": "content/items/code/patches/vllm/llying-001-15-fp4-dispatch.diff",
+      "public_sha256": "5581228caacb26c50bdc5820343dff080f386485dc22b8b6ea3dce8e5757128a",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-16-fp4-dispatch-pack.diff",
+      "source_sha256": "7d87c0570eb7203d5cbc5537536d1986b113d7e9335b82f0539b446ee8da97a6",
+      "source_bytes": 26315,
+      "public_path": "content/items/code/patches/vllm/llying-001-16-fp4-dispatch-pack.diff",
+      "public_sha256": "7d87c0570eb7203d5cbc5537536d1986b113d7e9335b82f0539b446ee8da97a6",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/vllm/llying-001-17-triton-decode-topk.diff",
+      "source_sha256": "ab07cceedb11fb0bff477d348a15c6dcdd7038feef3befe3873b28af7c5f12db",
+      "source_bytes": 31112,
+      "public_path": "content/items/code/patches/vllm/llying-001-17-triton-decode-topk.diff",
+      "public_sha256": "ab07cceedb11fb0bff477d348a15c6dcdd7038feef3befe3873b28af7c5f12db",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/env.sh",
+      "source_sha256": "46beffe719c66fe21e8c58d8c69d4d8ed683a0de24522a266bb4ae7f718413f0",
+      "source_bytes": 2900,
+      "public_path": "content/items/code/kit/env.sh.txt",
+      "public_sha256": "cef6fb656c699a6aae874b6613e814d7dc3ee6a1a1d65233e38f072ae6062e03",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/run.sh",
+      "source_sha256": "f6babf25e4687b9b58885f83f1cd8612b06d035c6b564b6f6de1808962325e1a",
+      "source_bytes": 3502,
+      "public_path": "content/items/code/kit/run.sh.txt",
+      "public_sha256": "f6babf25e4687b9b58885f83f1cd8612b06d035c6b564b6f6de1808962325e1a",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/engine/up.sh",
+      "source_sha256": "992cdc0bc751e6cf60832b0f8defe7f3b490f46a091e7fca4906722d20fff685",
+      "source_bytes": 10760,
+      "public_path": "content/items/code/kit/engine-up.sh.txt",
+      "public_sha256": "1e09fb208619f9fdf70b78654b0c557b9b12816485d8d1ebe37f885d30cd11fd",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/agentx.sh",
+      "source_sha256": "a5c31ffff4992eab167e169746363aff2c6574f68a3fe7aa474c2557817feca4",
+      "source_bytes": 3666,
+      "public_path": "content/items/code/kit/agentx.sh.txt",
+      "public_sha256": "69d893e7607923d11985ab533ae83590b77d9c153c3189218f86544129f2b669",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/eval.sh",
+      "source_sha256": "ec4be94227a5a6a6c43d5ae84d2b4fb6188716815160c6fecb9ab6baac938d60",
+      "source_bytes": 3803,
+      "public_path": "content/items/code/kit/eval.sh.txt",
+      "public_sha256": "3e6362b5eb05393ff1da65e690e41854d12d12386bf76b578e7b3e2a11e4a193",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/down.sh",
+      "source_sha256": "ee0a035019b1aa7d3926b53da11f8ca4171ba2d1e29c13348c2bb3fcfc85d71d",
+      "source_bytes": 217,
+      "public_path": "content/items/code/kit/down.sh.txt",
+      "public_sha256": "ee0a035019b1aa7d3926b53da11f8ca4171ba2d1e29c13348c2bb3fcfc85d71d",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/kit/tools/metrics_sampler.py",
+      "source_sha256": "4b9b5ee399f1a705be9035051ff9ee0d38040f7ce905be441cc44c5be4e88b72",
+      "source_bytes": 3011,
+      "public_path": "content/items/code/kit/tools-metrics_sampler.py.txt",
+      "public_sha256": "4b9b5ee399f1a705be9035051ff9ee0d38040f7ce905be441cc44c5be4e88b72",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/docker/build.sh",
+      "source_sha256": "834828e2d0068a9ac91585491afee86a43d237711617c9dd30f10e11003c6771",
+      "source_bytes": 1311,
+      "public_path": "content/items/code/build.sh.txt",
+      "public_sha256": "497e9e222ee276851322fe9b190f68a0f79f2f4ea7d8765be365820ef145588a",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.vllm.glm52.agentx/llying/vllm-p4d4-aus-20261127/patches/PATCHES.md",
+      "source_sha256": "abcbeeae8f24a2900712437d91ac831ac8f2d373f0e1560d4495306927f05d27",
+      "source_bytes": 19204,
+      "public_path": "content/items/result/source/patch-source-attribution.txt",
+      "public_sha256": "5d605965884103439e534a66b7cf0f443b4b6868e8bd8041c7be0d9e9375deb4",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "56cfe5d96a60f345f4158a0e238493e49ee1d72f94c89938fe5cce6f54dfa22d",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "32bf95f408946908252ce5b7b8f7c10ca470a082e2a56253377e43e3361d3f2b",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "752fd441e68fda3a571df7aae82afee78a41b20e230f292181e20180d8c17188",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "a0936632ae30212d759bf1eabeb4cb8a0ad6d59b077d8743b8d8e80f8ccf2ebf",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "240f4ad348030207cc96b9c66e1089cbf1e854e00ed52954b141b02e4cb5742e",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

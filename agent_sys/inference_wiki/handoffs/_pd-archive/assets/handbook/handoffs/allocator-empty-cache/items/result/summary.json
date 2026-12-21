@@ -1,0 +1,74 @@
+{
+  "node_id": "allocator-empty-cache",
+  "title": "Caching-allocator reserve growth and the all-rank empty_cache patch",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "allocator-empty-cache",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
+    "source_sha256": "cd0c558415b4500741402097c588204449d47d3e8ea6fe2b75e1d2c6f320242c"
+  },
+  "runs": [
+    {
+      "label": "S2",
+      "value": 25941,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "decode mem 0.85, no patch; TTFT mean 17.69 s; KV 8,869,120 logical tokens; admission queue 12.8",
+      "role": "required-control"
+    },
+    {
+      "label": "S2r",
+      "value": 25433,
+      "reference": "S2 25941",
+      "delta_pct": -2.0,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "rerun of S2 on another node; only spread estimate; decode VRAM +16.7 GiB under load (rocm-smi)",
+      "role": "required-control"
+    },
+    {
+      "label": "S2n",
+      "value": 27685,
+      "reference": "S2 25941 / S2r 25433",
+      "delta_pct": 6.7,
+      "date": "2026-10-23",
+      "status": "kept",
+      "note": "0.88 + all-rank empty_cache (builds also carry patches 01+02); +8.9 % vs S2r; TTFT mean 13.16 s; KV 9,460,736 (+6.7 %); admission 8.0; different node than S2/S2r; single run",
+      "role": "qualified-source-measurement"
+    },
+    {
+      "label": "S2d",
+      "value": "0.88 without all-rank reclaim did not complete",
+      "reference": "S2n with all-rank reclaim",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "decode mem 0.88: aborted after ~10 min under load",
+      "role": "required-control"
+    },
+    {
+      "label": "S2e",
+      "value": "0.88 without all-rank reclaim did not complete",
+      "reference": "S2n with all-rank reclaim",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "reference",
+      "note": "0.88 + memlog: alloc +0.8 GiB, rsv +15.7 GiB, dev_free 16.36 -> 0.92 GiB, abort 2 s later",
+      "role": "required-control"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "allocator-empty-cache-memory-budget-04",
+      "relationship": "allocator-empty-cache",
+      "source_locator": "line:401 (memory-budget-04)",
+      "observed_result": "The all-rank cache reclaim policy enabled a stable completed DCP4 configuration at memory fraction 0.88. Scope: measured runtime stability and allocator reserve.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Caching-allocator reserve grows (reserved +15.7 GiB vs allocated +0.8 GiB). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip (simulated acceptance 3.61)"
+}

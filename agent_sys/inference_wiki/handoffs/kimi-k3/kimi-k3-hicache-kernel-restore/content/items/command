@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Measure host and device replay separately with the archived mb_extend method. Replace direct/page_first_direct with --hicache-io-backend kernel and --hicache-mem-layout page_first; use the same host-backed working set, inspect scheduler/transfer traces and native host reload needle. Confirm actual DCP page layout.

@@ -1,0 +1,22 @@
+Original lines 278–285:
+## 2026-11-11 — Kimi-K3.1-Pro repro task (session infera-kimik3-50)
+- Task: reproduce InferenceX sglang + MI355X AgentX best (user figure 18.9k tok/s/GPU) for Kimi-K3.1-Pro.
+- Model on historical cluster: `<historical-path>` (owner duwang, 1.5 TB, 96 shards, `KimiK31ForConditionalGeneration`,
+  model_type kimi_k31; text config has `dsa_config` with index_topk 2048 on 24 layers 4,8,...,92,93 — K3.1 adds a DSA indexer).
+  DFLASH draft: `<historical-path>` (5.2 GB, root's; the revision InferenceX pins).
+- InferenceX main fdb1d4b7 key `kimik3.1-fp4-mi355x-sglang-agentic-dflash`: image
+  `lmsysorg/sglang:dev-kimi-k31-pro-mi35x@sha256:346a6d83...` (PR #4846), TP8/DCP8 + HiCache write_back 2.5 at c8-c56,
+  DFLASH (Dflash2) block verification, 5 drafts (AL 3.43) up to c32, 4 drafts (AL 3.25) at c48/c56. Golden curve
+
+Original lines 291–301:
+- Model staging rule (user): shared storage tier -> NFS load, local storage tier -> local copy if >= 200 GB free after.
+- 2026-11-11 historical-node (preemptible historical job) c56 attempt 1 (recipe as-is): NFS load + init 72 min, then
+  `hipHostMalloc of 120.52 GB for a HiCache host pool failed (out of memory)`. Per rank host pools: KV 54.98 GB
+  (3,492,224 tok) + DSA indexer 11.06 GB + mamba 124.76 GB (2221 slots, ratio 10) = ~191 GB x 8 = ~1528 GB, but this
+  node's GTT (`mem_info_gtt_total`) = 1,477,364,531,200 B per card (InferenceX nodes: 1511 GiB per PR #4808).
+  GPU side: max_total_num_tokens 11,174,912, max_mamba_cache_size 222. Restarted 16:18Z with
+  SGLANG_HICACHE_MAMBA_HOST_RATIO=8 (deviation from recipe, forced by GTT).
+- 2026-11-11 historical-node: c56 with mamba host ratio 8 -> healthy after 432 s (warm page cache), chat smoke OK; bench ran
+  ~33 min (still warm-up) when the preemptible job was PREEMPTED 16:58Z. historical-node (historical job, GTT also 1,477 GB/card)
+  preempted ~17:38Z during cold load. No valid score yet. User: pause, resume tomorrow; preemptible request released
+  (2026-11-12 ~01:4xZ). Resume = `EXTRA_ENV=SGLANG_HICACHE_MAMBA_HOST_RATIO=8 bash <historical-path> 56 48`.

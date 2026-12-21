@@ -1,0 +1,101 @@
+{
+  "id": "dsv41-vllm-indexer-sparse-mla-ab3",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Matched vLLM decode step shows indexer and sparse MLA spans; verified replacement modules engage."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use the validated vLLM indexer and sparse MLA pair",
+    "action": "Integrate AITER indexer 4707282 and sparse MLA aa2a608 together on the tested vLLM backend.",
+    "parameters": {
+      "qualified_settings": [
+        "indexer 4707282",
+        "sparse MLA aa2a608",
+        "DP2 TP1 C448 ISL173000 DSpark5"
+      ]
+    },
+    "mechanism": "Changed radix/top-k, logits and sparse-attention kernels reduce the measured fixed decode-step time.",
+    "verification": "Compare matched graph shape, replay counts, module hashes, independent operator correctness and interleaved full-step medians.",
+    "pitfalls": [
+      "The B3 pair has measured timing efficacy on its fixed synthetic-input shape; native serving correctness and other graph buckets require separate verification."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Matched vLLM decode step shows indexer and sparse MLA spans; verified replacement modules engage."
+      ],
+      "discriminate": "Use a matched served shape and active operator profile; verify the intended operator is in the critical path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Matched vLLM decode step shows indexer and sparse MLA spans; verified replacement modules engage."
+      ],
+      "discriminate": "Compare independent reference output and the exact live dimensions, including any capacity or graph constraints."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "goal:reduce-tpot",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:dsa-indexer",
+    "main-kernel:sparse-mla",
+    "method:in-process",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-nov-vllm-ab3",
+      "score": 2,
+      "handoff": "dsv41-vllm-indexer-sparse-mla-ab3",
+      "description": "The verified four-pair B3 in-process step mean decreased 103.820→102.613 ms (−1.16%); every candidate was faster and ranges did not overlap. All eight graph gates passed and independent sparse MLA output matched stock.",
+      "context": "vLLM DSv4.1 MI355X, DP2 TP1, 224 requests/rank, ISL173000, OSL1024, DSpark5 synthetic acceptance 3.51. Timing and applicable isolated operator checks, no native serving claim.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:reduce-tpot",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:dsa-indexer",
+        "main-kernel:sparse-mla",
+        "method:in-process",
+        "method:kernel-forge",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

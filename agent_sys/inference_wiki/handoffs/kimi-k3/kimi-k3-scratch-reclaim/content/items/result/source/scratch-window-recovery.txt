@@ -1,0 +1,4 @@
+Original lines 118–120:
+- **sglang r3hc-m080 AgentX c44 RESULT (r3hc at mem 0.80, real accept, 3600 s, historical-node, window 22:12-23:12Z, no crash)**:
+  **1,254.3 tok/s/GPU** (r2 1,610.8, r1 1,542.0), qps 0.093, TTFT p50/p90 542/723 s, ITL p50/p90 31/78 ms,
+  14/352 failed (InvalidInferenceResultError, no content), prefix hit API 0.495 (worker: device 0.026 + host 0.465).

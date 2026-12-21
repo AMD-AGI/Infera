@@ -1,0 +1,19 @@
+{
+  "proposed_config_stanza": {
+    "extend_attention_override": {
+      "relative_path": "source/candidates/kf2-draftattn-r1/extend_attention.py",
+      "sha256": "fc96f5c098288c30da674c9b5bdf7d8db1596dd9a05e11c15754daf8b8215099",
+      "original_source_sha256": "cf5579444912f6ef9538a32f170c4405102f20a7a191fa69ade9904916fc6cdf"
+    },
+    "env": {
+      "SGLANG_YIHOU_KF2_DFLASH_DRAFT": "1"
+    }
+  },
+  "control_arm": "same mount with the env var absent or 0 (switch-off is bitwise == production), or no mount",
+  "server_launch_change_needed": "new override kind next to v2_int64_override: if config.get('extend_attention_override'): module = (ROOT/'workspace'/o['relative_path']).resolve(); allowed = {(ROOT/'workspace/source/candidates'/'kf2-draftattn-r1').resolve()}; require module.parent in allowed; check sha256; mounts.append((module, '/sgl-workspace/sglang/python/sglang/kernels/ops/attention/extend_attention.py:ro'))",
+  "whitelist_dir": "kf2-draftattn-r1",
+  "notes": [
+    "independent of kf2-extattn-r1 (different file, different phase); the two can be stacked only after each has its own one-variable e2e",
+    "workspace per call: bs*64 rows x splits x (128+2) fp32 (bs 128, 4 splits: ~17 MB) from the graph pool at capture"
+  ]
+}

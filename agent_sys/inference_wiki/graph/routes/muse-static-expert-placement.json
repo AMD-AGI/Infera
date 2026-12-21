@@ -1,0 +1,94 @@
+{
+  "id": "muse-static-expert-placement",
+  "cause": {
+    "id": "expert-peer-load-skew",
+    "title": "Uneven expert placement exposes peer wait",
+    "description": "Expert routing and device placement create uneven per-rank work or exposed communication waits.",
+    "signals": [
+      "EP peer wait visible in decode phase",
+      "Distinct per-rank expert traffic or execution time",
+      "Skewed routing distribution at comparable work"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply static EP4 expert placement",
+    "action": "Use fitted static expert permutation with validated logical-to-physical mapping on the tested TP4 workload.",
+    "parameters": {
+      "qualified_settings": [
+        "Static EP4 permutation of 60 MXFP4 layers, actual source permutation overlay."
+      ]
+    },
+    "mechanism": "Distribute hot experts across ranks while preserving routing semantics.",
+    "verification": "Verify weight and expert-id mappings, source per-slot bitwise test, finalized tolerance and matched qualified relative serving run; check peer wait separately.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "EP peer wait visible in decode phase",
+        "Distinct per-rank expert traffic or execution time",
+        "Skewed routing distribution at comparable work"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-static-expert-placement-t4-04",
+      "score": 2,
+      "handoff": "pdx-muse-tp4-c58-operating-point",
+      "description": "Same-node C56 two-vs-two: 56,989.68 / 56,807.55 vs 56,200.09 / 55,987.06 tok/s/GPU (+1.44%); independent overlay ALL_OK, local slots bitwise eager/graph, BF16 finalized relative max error 0.0031–0.0040. Common adapter drops are retained as scoped historical benchmark limitation. Direct profile measured peer wait 1.39→0.72 ms/step.",
+      "context": "Muse SGLang 1106 TP4/EP4 C56 official 3600 s simulated AL4.05, same-node relative benchmark and independent operator proof. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:runtime",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the relevant Mooncake PR revisions from the source review, compare ibv_query_qp for data and notification QPs, validate both directions and run the registered host/device transfer tests. Do not infer that a larger timeout is a performance lever; validate actual link behavior and production constraints.

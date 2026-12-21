@@ -1,0 +1,64 @@
+{
+  "node_id": "campaign-process",
+  "title": "Campaign process: idea ranking ledger, adversarial research, debug loop, agent teams, pack-up and upstream",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "campaign-process",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/campaign-process/items/result/summary.json",
+    "source_sha256": "f142001050a9776d8faee3366f9730500d0b65ccd6a7d47db1f56db7297ec9d2"
+  },
+  "runs": [
+    {
+      "label": "first ranked round overall",
+      "value": "43,399 (llr21 mean)",
+      "reference": "41,679 (llr7)",
+      "delta_pct": 4.1,
+      "date": "2026-10-24/25",
+      "status": "info",
+      "note": "only C and PP comm overlap were clear wins",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "peer-kit numerics deltas audited by grep",
+      "value": "3 of 4 no-ops",
+      "reference": "peer known-good P4D4 kit",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "4 greps replaced 3 launches; surviving delta was the answer",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "adversarial verify of capacity research",
+      "value": "4 decision-relevant claims refuted",
+      "reference": "research reports R1-R5",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "plan v2 made max_running 96 a primary lever",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "research inferred validation passes (pc48)",
+      "value": "startup ValueError",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "fixed by a one-line patch in pc48b",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "upstream filing round",
+      "value": "11 owned core PRs (5 ready, 6 draft) + 2 issues",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-27/28",
+      "status": "info",
+      "note": "7 local patch families already covered upstream (evidence contributed instead; our duplicate #45483 closed in favour of #45156)",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

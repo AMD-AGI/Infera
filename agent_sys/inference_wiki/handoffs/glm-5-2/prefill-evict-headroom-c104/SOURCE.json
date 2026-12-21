@@ -1,0 +1,64 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/README.zh-CN.md",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "public_path": "content/items/result/source/E1-gate-scope.txt",
+      "public_sha256": "9edae6790de729bb66e8af3b325681e544cb1830b444b016f29f50ed7b54d78f",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-c104.txt",
+      "source_sha256": "c4d71471af8ddaa9b4c41cbe175c17868a6935e9353d4e8684621bcedb2de03e",
+      "source_bytes": 2800,
+      "public_path": "content/items/result/source/run-llr37-v3-evict512k-c104.txt",
+      "public_sha256": "514f0ebbd991a3a8c800994c61e7b245312a106f412f824ec7c697de9848cf63",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-r2-c104.txt",
+      "source_sha256": "f79ab930562bc3c4a24bd27a254e9a9343e7a3b3d0b9958bbd42ebaf4c8b5e34",
+      "source_bytes": 2805,
+      "public_path": "content/items/result/source/run-llr37-v3-evict512k-r2-c104.txt",
+      "public_sha256": "6a5910710642d86574e8671ba0764d458b9819fb7b9853231a80970ac7eae7ca",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/config/evict-headroom.patch",
+      "source_sha256": "9155ce84e8cba46b14fd1def0f729276f92fcbb1ec7fc235745441146a7484b9",
+      "source_bytes": 1128,
+      "public_path": "content/items/code/evict-headroom.patch",
+      "public_sha256": "9155ce84e8cba46b14fd1def0f729276f92fcbb1ec7fc235745441146a7484b9",
+      "disposition": "Original attributed patch."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "3b7aac1e9a66665d1d95811e63ab61521a2b36874022fa137b8e6b82ae230254",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "621d356fa33bb4903d711002dbbc80eb6a2291291d3ab681fd473203ac77071b",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "ebdca6edf0d3f11e3815153aa299b34d9df380dd7e8088fdae8d451675e91fc0",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "2bfd10f72b9472891179332f0df32fe60fea0cd9c8ad4758ba4d63e529fb822b",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

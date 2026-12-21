@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Workload and concurrency: the measurement commands of this branch (what ran on GLM-5.2, in placeholder form).
+#
+# What it shows:
+#   1. the AgentX/AIPerf client invocation used for every number (full mode: 3600 s, 10 warm-up requests per lane);
+#   2. score anatomy: recompute per-chip throughput from the totals and the real P+D GPU count, and split it into
+#      input vs output tokens;
+#   3. decompose a delta between two runs into qps x mean ISL (+ TTFT/TPOT);
+#   4. workload characterization: ISL histogram / tail, time-bucketed ISL drift (items/code/isl_series.py);
+#   5. the concurrency sweep itself lives in the child handoff `concurrency-sweep` (its items/command).
+# What to change for a new model:
+#   - ROUTER_URL, the model name/tokenizer, the GPU counts (N_PREFILL_GPUS / N_DECODE_GPUS) and CONC;
+#   - keep DURATION / warm-up / seed fixed across a campaign; never compare runs with different windows or protocols.
+# Not meant to run as-is; faithful to the flags and reads used.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${WORK:?}"
+ROUTER_URL="${ROUTER_URL:-http://<prefill-node>:28000}"
+CONC="${CONC:-104}"
+N_PREFILL_GPUS="${N_PREFILL_GPUS:-4}"
+N_DECODE_GPUS="${N_DECODE_GPUS:-4}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/c${CONC}}"
+CODE_DIR="${CODE_DIR:-$(dirname "$0")/code}"
+
+# --- 1. client (InferenceX 918524ff AgentX scenario via AIPerf), as run --------------------------------------------
+run_agentx() {
+    mkdir -p "${RUN_DIR}"
+    aiperf profile --scenario inferencex-agentx-mvp \
+        --url "${ROUTER_URL}" --endpoint /v1/chat/completions --endpoint-type chat --streaming \
+        --model "${SERVED_MODEL_NAME:-model}" --tokenizer "${MODEL_DIR}" --tokenizer-trust-remote-code \
+        --concurrency "${CONC}" --benchmark-duration 3600 --warmup-requests-per-lane 10 \
+        --stats-interval 30 --random-seed 42 --failed-request-threshold 0.10 \
+        --trajectory-start-min-ratio 0.25 --trajectory-start-max-ratio 0.75 \
+        --trace-idle-gap-cap-seconds 300 --warmup-grace-period 1800 \
+        --use-server-token-count --no-gpu-telemetry \
+        --num-dataset-entries 393 --slice-duration 1.0 \
+        --public-dataset semianalysis_cc_traces_weka_062126 \
+        --server-metrics "${ROUTER_URL}/metrics" "${PREFILL_METRICS_URL:-http://<prefill-node>:29001}/metrics" \
+                         "${DECODE_METRICS_URL:-http://<decode-node>:29002}/metrics" \
+        --output-artifact-dir "${RUN_DIR}/aiperf_artifacts"
+    # Fast mode (1200 s, 1 warm-up per lane) is what AIPERF_EXPERIMENTAL_FAST=1 sets; use it only for smoke tests.
+    # Warm-up requests are max_tokens=1: no decode batch lines until profiling starts. Arm liveness guards after that.
+}
+
+# --- 2/3. score anatomy and qps x ISL decomposition ---------------------------------------------------------------
+summarize() {   # usage: summarize <agentx_conc*.json> [<reference agentx json>]
+    python3 - "$@" "${N_PREFILL_GPUS}" "${N_DECODE_GPUS}" <<'PY'
+import json, sys
+*files, npf, nde = sys.argv[1:]
+ngpu = int(npf) + int(nde)
+def row(f):
+    r = json.load(open(f))["request_metrics"]
+    tp = r["throughput"]
+    return {
+        "score": tp["per_gpu"]["total_tput_tps"],
+        "input_per_gpu": tp["per_gpu"]["input_tput_tps"],
+        "input_total": tp["input"]["tokens_per_second"],
+        "qps": r["qps"]["mean"],
+        "isl_mean": r["tokens"]["input"]["mean"],
+        "ttft_p50": r["latency"]["ttft"]["p50"], "ttft_p90": r["latency"]["ttft"]["p90"],
+        "tpot_mean_ms": 1e3 * r["latency"]["tpot"]["mean"],
+    }
+rows = [row(f) for f in files]
+for f, x in zip(files, rows):
+    print(f, {k: round(v, 4) for k, v in x.items()})
+    # recompute per chip from the total input rate and the real GPU count (a kit once divided by 5 instead of 8)
+    print("  input per chip recomputed:", round(x["input_total"] / ngpu, 1),
+          " input share of score:", round(x["input_per_gpu"] / x["score"], 4))
+if len(rows) == 2:
+    a, b = rows[0], rows[1]
+    for k in ("score", "qps", "isl_mean", "ttft_p90", "tpot_mean_ms"):
+        print(f"  delta {k}: {100 * (a[k] / b[k] - 1):+.2f} %")
+    # score ~ qps x mean ISL: the product of the two ratios should reproduce the score ratio
+    print(f"  qps x ISL predicts {100 * (a['qps'] / b['qps'] * a['isl_mean'] / b['isl_mean'] - 1):+.2f} %")
+PY
+}
+
+# --- closed-loop model (inference; fit g on your own runs): lambda = C / (g + TTFT + D), D = OSL x TPOT ----------
+closed_loop_model() {   # usage: closed_loop_model <CONC> <gap_s> <ttft_s> <osl_tok> <tpot_ms> <isl_mean> <n_gpus>
+    python3 - "$@" <<'PY'
+import sys
+c, g, ttft, osl, tpot_ms, isl, n = map(float, sys.argv[1:])
+lam = c / (g + ttft + osl * tpot_ms / 1e3)
+print(f"lambda {lam:.3f} req/s -> score ~ {lam * isl / n:,.0f} tok/s/chip (input only)")
+PY
+}
+# GLM-5.2 calibration point (same-node v0.5.21, C40): closed_loop_model 40 16 5.3 1000 <TPOT> 148000 8 -> ~22.6k vs 22.1k
+
+# --- 4. workload characterization ----------------------------------------------------------------------------------
+characterize() {
+    local exp="${RUN_DIR}/aiperf_artifacts/profile_export.jsonl"
+    python3 -I "${CODE_DIR}/isl_series.py" "${exp}" 10          # ISL drift through the hour
+    python3 - "${exp}" <<'PY'
+import json, sys
+isl = []
+for line in open(sys.argv[1]):
+    try:
+        d = json.loads(line)
+    except ValueError:
+        continue
+    if d.get("metadata", {}).get("benchmark_phase") == "profiling" and "input_sequence_length" in d.get("metrics", {}):
+        isl.append(d["metrics"]["input_sequence_length"]["value"])
+isl.sort(); n = len(isl)
+q = lambda p: isl[min(n - 1, int(p * n))]
+print(f"n {n} p50 {q(.5)} p90 {q(.9)} p99 {q(.99)} max {isl[-1]}")
+for cap in (131072, 196608, 262144, 393216, 524288):
+    print(f"share above {cap}: {100 * sum(x > cap for x in isl) / n:.1f} %")   # check before capping --context-length
+PY
+}
+
+run_agentx
+summarize "${RUN_DIR}/aiperf_artifacts/agentx_conc${CONC}.json" ${REF_JSON:+"${REF_JSON}"}
+characterize

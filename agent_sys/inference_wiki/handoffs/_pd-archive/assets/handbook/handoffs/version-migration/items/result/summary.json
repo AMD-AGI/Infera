@@ -1,0 +1,84 @@
+{
+  "node_id": "version-migration",
+  "title": "Engine version migration: relax, then step back",
+  "status": "kept",
+  "publication_scope": "Successful version qualification procedure, within the recorded gate.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "version-migration",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/version-migration/items/result/summary.json",
+    "source_sha256": "321714eb1c56280628f85dc9792a34bbc72e19247d846a51c204e9d04148a51a"
+  },
+  "runs": [
+    {
+      "label": "e1c (E1 relaxed, C40)",
+      "value": "168,389 tok/s total (21,049/GPU)",
+      "reference": "v0.5.19 reference 168,260 (21,032/GPU), index_share ON, other node",
+      "delta_pct": 0.1,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "PASS 4174 ok / 2 err; TTFT p50 2.85 s; ITL p50 13.2 ms; single run, simulated acceptance",
+      "role": "validated-repair"
+    },
+    {
+      "label": "e2b4 (target minus fused indexer, C44)",
+      "value": "162,774 tok/s total (20,347/GPU)",
+      "reference": "e1c 168,389",
+      "delta_pct": -3.3,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "PASS 4138 ok / 1 err; pool, decode mem and concurrency changed together",
+      "role": "validated-repair"
+    },
+    {
+      "label": "e2c (E2 target, C44)",
+      "value": "164,194 tok/s total (20,524/GPU)",
+      "reference": "e2b4 162,774",
+      "delta_pct": 0.9,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "PASS 4179 ok / 2 err; fused indexer ON; MAF/Traceback/KV-fail/201 = 0; single samples",
+      "role": "validated-repair"
+    },
+    {
+      "label": "c44a",
+      "value": "prefill wedged after first /health",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-09",
+      "status": "fixed",
+      "note": "blocking ZMQ PUSH for KV metrics; non-blocking send mount (sglang PR #46820)",
+      "role": "validated-repair"
+    },
+    {
+      "label": "c44b",
+      "value": "prefill DP3 triton/LLVM abort at warm-up 293/488",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-09",
+      "status": "fixed",
+      "note": "v0.5.21 hand absorb-BMM config at M=256; config None mount",
+      "role": "validated-repair"
+    },
+    {
+      "label": "c44d",
+      "value": "prefill MAF 12 min into profiling",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-09",
+      "status": "fixed",
+      "note": "Chunked host registration above 256 GiB. The 512 GiB setting is checked in the hicache e2b4/e2c record.",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "sglang-kv-metrics-nonblocking-context-enablers-01",
+      "relationship": "sglang-kv-metrics-nonblocking",
+      "source_locator": "line:442 (context-enablers-01)",
+      "observed_result": "The verified nonblocking ZMQ PUSH path resolved the reproduced prefill scheduler wedge following the health check. Scope: successful scheduler stability repair.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [agnostic SGLang]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "AgentX total tok/s (per GPU) on the new engine version after the relax-then-step-back method"
+}

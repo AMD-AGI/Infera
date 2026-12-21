@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Prefill HiCache (host KV tier): budget, enable, verify, A/B the write policy, sweep the size.
+#
+# What it shows (faithful to the GLM-5.2 runs; the harness wrappers are reduced to the flags that matter):
+#   0. host-memory budget arithmetic (KV pool + auxiliary indexer pool, per rank x ranks) vs node / GTT / benchmark
+#   1. prefill launch flags for HiCache (size, policy, IO backend, layout, register chunk, optional GTT path)
+#   2. read the allocated pools from the server log (never trust the flag)
+#   3. read the HiCache counters from prefill /metrics during / after the scored run
+#   4. one-variable A/B arms (size, write policy) - each is a full scored run with a full stack restart
+#   5. open item P26: measure HiCache load-back time per PP stage from a prefill trace
+# For a new model, change: MODEL_DIR / IMAGE, KV_BYTES_PER_TOKEN and AUX_BYTES_PER_TOKEN (read them from the two
+# "Allocating ..." log lines), RANKS (prefill processes per node holding a host pool), the size list, CONC.
+# Decode HiCache is not used (the launcher rejected decode HiCache together with MTP).
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${WORK:?}"
+PREFILL_PORT=${PREFILL_PORT:-30000}
+RANKS=${RANKS:-4}                         # host pools per prefill node (4 DP ranks, or 4 PP ranks)
+HICACHE_GB=${HICACHE_GB:-250}             # --hicache-size, GB per rank, KV only (final GLM-5.2 stack: 250)
+KV_BYTES_PER_TOKEN=${KV_BYTES_PER_TOKEN:-11520}   # GLM-5.2 PP4 rank: 20 layers x 576 B (44,928 on a DP rank)
+AUX_BYTES_PER_TOKEN=${AUX_BYTES_PER_TOKEN:-0}     # set from the indexer log line; GLM-5.2: ratio ~0.23 of KV
+AUX_RATIO=${AUX_RATIO:-0.23}              # used when AUX_BYTES_PER_TOKEN is unknown
+DRAM_BUDGET_GB=${DRAM_BUDGET_GB:-1499}    # InferenceX AgentX: 1,499 GB per 4-GPU MI355X server (dram-utilization 1.0)
+
+# ---- 0. budget ---------------------------------------------------------------------------------------------
+budget() {
+  python3 - "$HICACHE_GB" "$RANKS" "$KV_BYTES_PER_TOKEN" "$AUX_BYTES_PER_TOKEN" "$AUX_RATIO" "$DRAM_BUDGET_GB" <<'EOF'
+import sys
+gb, ranks, kvb, auxb, auxr, budget = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6])
+tokens = int(gb * 1e9 // kvb)
+aux = tokens * auxb / 1e9 if auxb else gb * auxr
+per_rank = gb + aux
+print(f"per rank: {tokens:,} host tokens, KV {gb:.0f} GB + aux {aux:.1f} GB = {per_rank:.1f} GB pinned")
+print(f"node total ({ranks} ranks): {ranks * per_rank:,.0f} GB vs benchmark budget {budget:,.0f} GB")
+print(f"register chunk must exceed {gb * 1e9 / 2**30:.0f} GiB per pool -> SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB="
+      f"{512 if gb * 1e9 / 2**30 < 512 else 1024}")
+EOF
+  # node-side limits: free RAM and (ROCm GTT path) the GTT aperture, which is node-wide MemTotal/2
+  grep -E 'MemTotal|MemAvailable' /proc/meminfo
+  cat /sys/class/drm/card*/device/mem_info_gtt_total 2>/dev/null | head -1 || true
+}
+# GLM-5.2 numbers: 450 GB/rank -> 10,016,064 tokens (DP rank) + 103.13 GB indexer = 553.1 GB/rank pinned;
+# 500 GB/rank on a PP4 prefill -> ~2.46 TB = 1.64x the 1,499 GB budget; ~300 GB/rank is the largest in budget.
+
+# ---- 1. prefill HiCache flags ------------------------------------------------------------------------------
+PREFILL_HICACHE_ARGS=(
+  --enable-hierarchical-cache
+  --hicache-ratio 1.5                     # overridden by --hicache-size, kept as on the GLM-5.2 command line
+  --hicache-size "${HICACHE_GB}"
+  --hicache-write-policy "${HICACHE_POLICY:-write_back}"   # A/B vs write_through at a prefill-bound CONC
+  --hicache-io-backend kernel             # 'direct' collapsed the MI355X prefill to 0.21 batch/s
+  --hicache-mem-layout page_first         # 'page_first_direct' (forced by direct) rejected
+)
+PREFILL_HICACHE_ENV=(
+  -e SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512   # ROCm: one registration per pool, else MAF past the chunk boundary
+)
+if [[ "${USE_GTT:-0}" == 1 ]]; then        # sglang PR #42553 path: one hipHostMalloc in GTT, no chunked register
+  PREFILL_HICACHE_ENV+=(-e HSA_USERPTR_FOR_PAGED_MEM=0)
+fi
+
+launch_prefill() {   # reduced: the real kit adds model, parallelism, PD and MTP flags
+  docker run -d --name "prefill-hicache-${RUN_ID:-x}" --network host --ipc host --privileged \
+    --device /dev/kfd --device /dev/dri -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+    "${PREFILL_HICACHE_ENV[@]}" "${IMAGE}" \
+    python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --disaggregation-mode prefill \
+      --port "${PREFILL_PORT}" "${PREFILL_HICACHE_ARGS[@]}" ${PREFILL_EXTRA_ARGS:-}
+}
+
+# ---- 2. what was really allocated (one line per rank) ------------------------------------------------------
+check_alloc() {  # $1 = prefill server log
+  grep -E 'Allocating kv hierarchical KV host pool|Allocating .* GB host memory for DSA indexer' "$1" | sort | uniq -c
+  # GLM-5.2 examples: "... 10016064 tokens, 450.00 GB host memory" ; "Allocating 103.13 GB host memory for DSA indexer"
+  grep -c -i 'memory access fault' "$1" || true   # registration-boundary fault signature
+}
+
+# ---- 3. HiCache counters (sample every few minutes and at the end; counters cover the whole deployment) -------
+read_hicache() {  # $1 = output file
+  curl -s -m 10 "http://${PREFILL_NODE}:${PREFILL_PORT}/metrics" >"$1"
+  grep -E '^sglang:(hicache_host_used_tokens|hicache_host_total_tokens|load_back_tokens_total|evicted_tokens_total|hicache_dropped_tokens_total|eviction_duration_seconds_(count|sum)|prefill_effective_tokens_total|cache_hit_rate)' "$1" \
+    | sed -E 's/,?(model_name|engine_type)="[^"]*"//g'
+  grep -E '^sglang:.*backup.*tokens' "$1" | head -8 || true
+}
+# Read: host_used == host_total early is normal; host_used == total with load_back flat = pure write churn
+# (GLM-5.2 hc50: 1,112,896 / 1,112,896 and load-back stuck at 8,192). Also compare the benchmark JSON's computed
+# prompt tokens (hc50 46.53 M vs 38.26 M at 450 GB) and GPU / CPU hit split.
+
+# ---- 4. one-variable arms (each: full restart, warm protocol, same CONC, read counters) --------------------
+# size:   for HICACHE_GB in 50 250 300 360 450 500; do budget; ...; done   (GLM-5.2: 50 -9.1 %, 360 -2.0 % vs 450;
+#         500 +3.2 % but over budget, 300 no better than 250 with E1)
+# policy: HICACHE_POLICY=write_through vs write_back at the CONC where the prefill queue grows
+# then:   if write_back and evictions ~1 per step -> child handoff hicache-evict-headroom (SGLANG_EVICT_HEADROOM_TOKENS)
+
+# ---- 5. P26 (open): HiCache load-back time per PP stage ----------------------------------------------------
+take_trace() {  # after warmup at the scoring CONC; one trace file per PP rank
+  curl -s -m 60 -X POST "http://${PREFILL_NODE}:${PREFILL_PORT}/start_profile" -H 'Content-Type: application/json' \
+    -d '{"output_dir": "/root/.cache/p26", "num_steps": 30, "activities": ["CPU", "GPU"], "record_shapes": true}'
+}
+# In each PP stage's trace sum the load-back kernels (hicache_transfer_per_layer), the index H2D copies
+# (move_indices) and the main-stream waits on the load-back event, and compare with the step's forward time.
+# Another team's kit saw synchronous CPU-tier loads take 47-52 % of each PP stage; ours is unmeasured.
+
+case "${1:-budget}" in
+  budget) budget ;;
+  launch) launch_prefill ;;
+  alloc) check_alloc "${2:?server log}" ;;
+  counters) read_hicache "${2:-${WORK}/hicache.prom}" ;;
+  trace) take_trace ;;
+  *) echo "usage: $0 {budget|launch|alloc <log>|counters [file]|trace}" >&2; exit 2 ;;
+esac

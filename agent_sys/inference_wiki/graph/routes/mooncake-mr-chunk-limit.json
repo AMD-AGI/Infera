@@ -1,0 +1,99 @@
+{
+  "id": "mooncake-mr-chunk-limit",
+  "cause": {
+    "id": "rdma-registration-budget",
+    "title": "Transport registration charges constrain usable HBM or mapping",
+    "description": "Registration limits or duplicate accounting consume memory budget or prevent the intended transfer buffer mapping.",
+    "signals": [
+      "Allocator or registration faults despite physical free HBM",
+      "Provider mapping limit or duplicate charge",
+      "Budget loss when registration engages"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Respect Mooncake maximum memory-region size",
+    "action": "Check the provider's supported memory-region size and compare the documented cap.",
+    "parameters": {
+      "qualified_settings": [
+        "`MC_MAX_MR_SIZE=1073741824`."
+      ]
+    },
+    "mechanism": "Oversized registrations can prevent a transport mapping even when enough physical memory remains.",
+    "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
+    "pitfalls": [
+      "Confirmed an aligned 2 GiB DMA-BUF MR failed EINVAL and 1 GiB chunk succeeded. Other provider registration modes remained untested.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "KFD budget",
+        "Provider registration path",
+        "Host and device-buffer tests"
+      ],
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Pre/post-registration memory inventory"
+      ],
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-05",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mooncake-mr-chunk-limit-kv-transfer-05",
+      "score": 1,
+      "description": "Second-hand ionic registration test: 2 of 632 buffers failed with EINVAL. A 1 GiB MR cap restored registration. Scope: the tested provider and registration path.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. ionic NICs; 8-GPU decode KV buffers > 2 GiB. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-05",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kv-transfer"
+    }
+  ]
+}

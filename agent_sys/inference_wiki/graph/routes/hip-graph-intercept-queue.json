@@ -1,0 +1,92 @@
+{
+  "id": "hip-graph-intercept-queue",
+  "cause": {
+    "id": "hip-graph-intercept-deadlock",
+    "title": "HIP segmented graph execution and profiler InterceptQueue interaction loses progress signals",
+    "description": "HIP segmented graph execution and profiler InterceptQueue interaction loses progress signals.",
+    "signals": [
+      "rocgdb: stuck in `GraphExecSegmented::Run`.",
+      "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "For the affected runtime, test disabling the profiler registration/interception path and separately confirm classic versus segmented graph behavior.",
+    "action": "Disable the profiler registration/interception path in the measured affected runtime using ROCPROFILER_REGISTER_ENABLED=0.",
+    "parameters": {
+      "controlled_change": "Disable the profiler registration/interception path in the measured affected runtime using ROCPROFILER_REGISTER_ENABLED=0.",
+      "qualified_settings": [
+        "ROCPROFILER_REGISTER_ENABLED=0",
+        "Tested graph-path configuration; validate separately if changing runtime"
+      ]
+    },
+    "mechanism": "Avoiding the interfering queue interposition can eliminate a reproducible deadlock while retaining faster graph execution.",
+    "verification": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run.",
+    "pitfalls": [
+      "Confirm the actual loader/interception setting, graph progress and output quality. Profiler-enabled measurements require their own timing contract."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "rocgdb: stuck in `GraphExecSegmented::Run`.",
+        "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+      ],
+      "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "rocgdb: stuck in `GraphExecSegmented::Run`.",
+        "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+      ],
+      "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-G17",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G17",
+      "score": 3,
+      "description": "With profiler registration disabled, the reproducer completed about 59k steps without a hang and the source recorded six clean e01–e06b service observations. Scope: the verified trigger-specific stability fix. Residual segmented-executor failure was not excluded and production frequency was not established.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-G17",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

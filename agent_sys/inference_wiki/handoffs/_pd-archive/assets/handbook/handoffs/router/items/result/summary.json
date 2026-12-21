@@ -1,0 +1,34 @@
+{
+  "node_id": "router",
+  "title": "Router and request placement",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "router",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/router/items/result/summary.json",
+    "source_sha256": "2f07ea8b40efde7f7bf44ef350d477babf2e25cf769501cc3fa369b50a037635"
+  },
+  "runs": [
+    {
+      "label": "DP-rank affinity + per-GPU NIC pinning, ours 1P1D P4D4 C32/C40",
+      "value": "0 affinity 503s and 0 cross-rail failures",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "fixed",
+      "note": "Pinned NIC plus rank affinity, simulated acceptance 3.61. No isolated throughput claim.",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "router-dp-rank-affinity-router-02",
+      "relationship": "router-dp-rank-affinity",
+      "source_locator": "line:143 (router-02)",
+      "observed_result": "The qualified rank-affinity and rail pinning configuration eliminated the observed 503 and cross-rail failures at C32/C40. Scope: the symmetric transfer setup.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · stage:router · workload:agentic. Rail-isolated fabric *before* the cross-rank Mooncake fix. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+    }
+  ],
+  "source_metric": "AgentX total tok/s/chip (simulated MTP acceptance 3.61); largest router delta measured on our own stack"
+}

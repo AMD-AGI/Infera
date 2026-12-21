@@ -1,0 +1,15 @@
+Original lines 22–35:
+`sglang:cached_tokens_total`, and infx sums every series -> denominator doubled. For r2 the worker-counter hit (0.297)
+equals the API-level hit from `cached_tokens` (0.2973, 436/436 records). InferenceX itself scrapes worker endpoints only
+(`replay.py:metrics_urls` from `SRT_*_ENDPOINTS`); from now on pass the router only via `SCRAPE_URLS`.
+KV capacity in infx (r1 18.46 M = 8 x 2,307,568; r2 43.77 M = 8 x 5,471,144) is not affected (router does not
+re-export `max_total_num_tokens`).
+
+\*\* r3hc-m080 hit = worker `/metrics` window deltas (`server_scrape.tsv`, 22:12:02-23:12:31Z): prompt 36.37 M,
+cached device 0.94 M (0.026), host 16.92 M (0.465), sum 0.491 vs API `cached_tokens` 0.495 (338/338 records). This run
+scraped the worker only for infx (METRICS_URLS = :30000), yet `infx_agg.json` reports GPU 0.0131 / CPU 0.2344 / overall
+0.2475, about half of the counter ratios; cause not checked.
+
+### sgl-r3hc-m080-real-c44 vs r2 / r1 / vLLM (2026-11-04, scored by bench2)
+
+Warm-up 20:53:01-22:12:03Z (79 min, 488 req, 44 with `InvalidInferenceResultError: No responses with actual content`).

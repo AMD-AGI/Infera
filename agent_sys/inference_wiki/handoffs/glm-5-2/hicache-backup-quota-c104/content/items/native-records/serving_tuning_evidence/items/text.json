@@ -1,0 +1,42 @@
+{
+  "baseline": "E1-evict512k-C104",
+  "selected": "E10-evict512k-bq16-C104",
+  "stop_reason": "End of the archived E10 round; source promoted E10 as the timing incumbent and planned subsequent experiments.",
+  "rounds": [
+    {
+      "control": "E1-evict512k-C104",
+      "observation": "E1 PP-stage writeback used only two workgroups; four stages spent 1.45 s per summed eviction and 78% of scored bins had queued requests.",
+      "hypothesis": "Increase grid parallelism for the D2H writeback kernel while preserving byte-exact transfer and event ordering.",
+      "alternative": "Background pre-writeback or further scheduler work; source chose the simpler isolated quota change first.",
+      "candidate": "E10-evict512k-bq16-C104",
+      "change": "SGLANG_HICACHE_BACKUP_BLOCK_QUOTA=16; baseline 2; keep E1 and deployment fixed.",
+      "verdict": "kept",
+      "smoke": {
+        "completion": true,
+        "needle": true,
+        "evidence": "Capped native gate PASS; smoke 6/6; 64/64 needles, probe .985, no garbles, independent byte equality."
+      },
+      "improvement_pct": 3.3287,
+      "noise_band_pct": 1.0,
+      "measurement_noise_pct": 0.354,
+      "next_question": "Prefill queue time fell and decode became a larger part of the remaining limit; remeasure queue residence and decode steps before selecting the next round.",
+      "relationship_ids": [
+        "hicache-writeback-copy-quota"
+      ],
+      "diagnostic_tasks": [
+        "queue-residence",
+        "trace-analysis"
+      ],
+      "evidence": [
+        "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-c104.txt",
+        "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-r2-c104.txt",
+        "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-bq16-c104.txt",
+        "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/E10-gate-and-comparison.txt"
+      ],
+      "limitations": [
+        "Historical C104 simulated acceptance with independently qualified changed copy path; single same-node candidate."
+      ]
+    }
+  ],
+  "qualification_scope": "Intermediate timing incumbent under the original source gate. Strict final production qualification requires additional native repeated serving evidence."
+}

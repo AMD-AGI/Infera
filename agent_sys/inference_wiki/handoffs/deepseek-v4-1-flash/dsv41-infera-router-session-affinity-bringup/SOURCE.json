@@ -1,0 +1,59 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
+      "source_sha256": "fb7cdb491e8056be130bc5cfb66fd10093ee87f77920146b39d3395e97c2533b",
+      "source_bytes": 3385,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "source_line_ranges": [
+        [
+          25,
+          35
+        ]
+      ],
+      "public_path": "content/items/result/source-router.md",
+      "public_sha256": "b95beaa032b634c4027d8ec9004cb2c180c1682295b101f03ea23aea9bfeeb10",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/ledger_rows.csv",
+      "source_sha256": "ebe33d158a93d6ce9d9ec2c32e0fdf60d70bd78cedff23a7daef3bf15c622bb9",
+      "source_bytes": 1836,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/environment.md",
+      "source_sha256": "615ff134fb7b54108fd05ee545ab3553f24b195e75f4f78d34900641f04a0faa",
+      "source_bytes": 1816,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/REPRODUCE.md",
+      "source_sha256": "fde4a194dd5ee25b9dac785d710177829674529b0ef9c3b96c398b289f9dd62f",
+      "source_bytes": 3886,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "b666a128abd9e135c6a533f8ea7cd2f6da808bea0cb28ae514057ce1b66954de"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "2560fa0c9778c868d8c31b42c318e381ae665a9884405e001e103d8ab4c1e6d8"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "ae0937c069a8fca70b0a728cbbc50f9d74539261e3f31385d788cef53d6e3de5"
+    }
+  ]
+}

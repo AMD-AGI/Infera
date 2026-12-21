@@ -1,0 +1,129 @@
+{
+  "id": "muse-length-aware-verify-worklist",
+  "scope": "SGLang 1020 serving image; Muse TP8 full-attention VERIFY, skewed full-context KV lengths and served batch sizes, one GPU graph replay.",
+  "correctness": "The source recorded finite results on all tested cases, SNR within 0.34 dB of the incumbent, and finite unchanged poisoned-scratch output.",
+  "results": "Mass-weighted served C96 shapes: 1.033 to 0.717 ms per call (0.694x). The selected individually faster rows retain their correctness outcomes.",
+  "measurements": [
+    {
+      "shape": "served_bs24",
+      "metric": "ms",
+      "control": 0.2009,
+      "candidate": 0.1732,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs64",
+      "metric": "ms",
+      "control": 1.0543,
+      "candidate": 0.6817,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs72",
+      "metric": "ms",
+      "control": 1.0497,
+      "candidate": 0.716,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs80",
+      "metric": "ms",
+      "control": 0.9848,
+      "candidate": 0.7005,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs88",
+      "metric": "ms",
+      "control": 0.9634,
+      "candidate": 0.7007,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs96",
+      "metric": "ms",
+      "control": 1.1359,
+      "candidate": 0.7208,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs104",
+      "metric": "ms",
+      "control": 1.0686,
+      "candidate": 0.7391,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs112",
+      "metric": "ms",
+      "control": 1.0413,
+      "candidate": 0.747,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "served_bs128",
+      "metric": "ms",
+      "control": 1.1287,
+      "candidate": 0.7805,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "a18_skew30",
+      "metric": "ms",
+      "control": 0.556,
+      "candidate": 0.3211,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "equal32_128k",
+      "metric": "ms",
+      "control": 0.3047,
+      "candidate": 0.2718,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "equal96_128k",
+      "metric": "ms",
+      "control": 0.9214,
+      "candidate": 0.7131,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "equal128_96k",
+      "metric": "ms",
+      "control": 0.9306,
+      "candidate": 0.7085,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "bs12_a18",
+      "metric": "ms",
+      "control": 0.2953,
+      "candidate": 0.2103,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    },
+    {
+      "shape": "bs16_a18",
+      "metric": "ms",
+      "control": 0.1383,
+      "candidate": 0.1295,
+      "direction": "lower",
+      "correctness": "finite, public output matches expected source path, SNR within 0.5 dB of incumbent"
+    }
+  ],
+  "limitations": "Kernel benchmark only. The switch gates batches below 24 to the incumbent. Serving speed depends on actual dispatch and sufficient per-layer index range."
+}

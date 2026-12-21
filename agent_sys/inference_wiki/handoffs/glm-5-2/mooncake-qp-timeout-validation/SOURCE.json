@@ -1,0 +1,35 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "source_sha256": "c2cc1b990befb38b54873e2053eecd9769899b29c0cb66b37988de2232e08ccb",
+      "source_bytes": 17667,
+      "public_path": "content/items/result/source/qp-readback.txt",
+      "public_sha256": "ecfbbbf3e14224cd044609cbe21ac460ff75b794c7762c9a3f02901b8d3d395e",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "3f43dd6bb2781a629b66b82b51cbbadb3031492dde8a3e3838c3ba82c8b79f54",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "402ace0d755e9ea4057d3b77a21cccb8b66a083be729e3bcd9a4edd2424a61eb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "9444c4f2f381eb182b9186431f55624c9249996e85aa6ca2443885fd56ac0c5b",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "27ea7ac512ca53aa7210c84578293d3fea91d587a91d6dcf3f7a777251f63969",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}
