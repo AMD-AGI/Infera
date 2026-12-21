@@ -1,0 +1,121 @@
+{
+  "id": "decode-tokenizer-worker-scaling",
+  "cause": {
+    "id": "decode-tokenizer-frontend-saturation",
+    "title": "Single-process decode frontend saturates a CPU core",
+    "description": "JSON parsing, tokenizer/chat-template work and incremental stream serialization contend in the one async frontend/GIL domain; multiple processes distribute connections and output-event load.",
+    "signals": [
+      "One D frontend process near 100% CPU",
+      "D client TTFT greatly exceeds P service latency with GPU capacity available",
+      "Streaming event backlog grows",
+      "D scheduler running occupancy lower than expected"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Scale decode tokenizer frontend processes",
+    "action": "Increase --tokenizer-worker-num (4 in the measured case) if the decode HTTP/TokenizerManager process saturates one core while GPU/DP service is underloaded.",
+    "parameters": {
+      "qualified_settings": [
+        "Increase --tokenizer-worker-num (4 in the measured case) if the decode HTTP/TokenizerManager process saturates one core while GPU/DP service is underloaded."
+      ],
+      "qualified_experience_ids": [
+        "pr23-DC9"
+      ]
+    },
+    "mechanism": "JSON parsing, tokenizer/chat-template work and incremental stream serialization contend in the one async frontend/GIL domain; multiple processes distribute connections and output-event load.",
+    "verification": "Capture per-process CPU and stage latency at identical offered load; check each worker actually starts and busy-core distribution. Compare output quality after process fanout and run a matched E2E sweep to establish any score gain.",
+    "pitfalls": [
+      "Do not multiply workers solely because TTFT is high; verify the frontend process saturates.",
+      "Original pre/post sampler TTFT used different C; early raw throughput is superseded.",
+      "Later validated production setup establishes compatibility of the knob, not causal score gain at every workload."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "One D frontend process near 100% CPU",
+        "D client TTFT greatly exceeds P service latency with GPU capacity available",
+        "Streaming event backlog grows",
+        "D scheduler running occupancy lower than expected",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance. Capture per-process CPU and stage latency at identical offered load; check each worker actually starts and busy-core distribution. Compare output quality after process fanout and run a matched E2E sweep to establish any score gain."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:frontend-cpu",
+    "metric:ttft",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-tokenizer-process-saturation-diagnosis",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-tokenizer-process-saturation-diagnosis/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-seeds-draft-kv/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC9",
+      "score": 2,
+      "description": "D HTTP/TokenizerManager process saturated at 101% CPU on one core; measured before C176 decode TTFT 34.4 s vs P arrival→complete 5.9 s. With four tokenizer workers, measured after C144 D TTFT 2.9 s and P stage 3.1 s; combined CPU106%, busiest worker29% (C160 117%/35%; C176 125%/36%). Deployment C144 raw score recorded 22,237.76→25,269.25 tok/s/GPU; active D running requests/rank 8.0→10.3. CPU process balance is qualified, not the exact universal latency or score magnitude.",
+      "context": "GLM-5.2 SGLang MI355X 3P1D historical v0.5.21 with streaming responses and long prompt frontend. Focus on measured host/tokenizer process saturation and a later corrected production setting; early throughput experiments lacked prefill MTP seeding.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-tokenizer-process-saturation-diagnosis",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:cpu",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:frontend-cpu",
+        "metric:ttft",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

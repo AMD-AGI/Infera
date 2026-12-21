@@ -1,0 +1,121 @@
+{
+  "id": "decode-disable-custom-allreduce",
+  "cause": {
+    "id": "incorrect-output-path",
+    "title": "Serving feature composition violates output correctness",
+    "description": "Disabling the complete custom collective initialization removes the affected AITER communication code path (and the QuickReduce path), avoiding stale/corrupt cross-rank results in this specific runtime.",
+    "signals": [
+      "Malformed output, repeated exclamation-mark/token runs, or low native MTP acceptance after enabling DP attention",
+      "Native output degrades with custom collective path enabled",
+      "Reference configuration without it has a known quality gate"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Fall back to the qualified ordinary all-reduce implementation",
+    "action": "On affected ROCm DP-attention images with wrong graph collectives, disable custom all-reduce to fall back to the ordinary collective implementation and independently gate native outputs, pending a version-specific verified collective fix.",
+    "parameters": {
+      "qualified_settings": [
+        "On affected ROCm DP-attention images with wrong graph collectives, disable custom all-reduce to fall back to the ordinary collective implementation and independently gate native outputs, pending a version-specific verified collective fix."
+      ],
+      "qualified_experience_ids": [
+        "pr23-ST24"
+      ]
+    },
+    "mechanism": "Disabling the complete custom collective initialization removes the affected AITER communication code path (and the QuickReduce path), avoiding stale/corrupt cross-rank results in this specific runtime.",
+    "verification": "Bisect only the collective flag with native GSM8K and long-context probes. Check version-specific narrower remedies only if separately proven. Re-sweep actual serving performance after correctness is restored.",
+    "pitfalls": [
+      "Custom-allreduce disable is a compatibility fallback; interactivity p90 cost around 15% on the observed aggregate stack.",
+      "QuickReduce INT8-only removal did not resolve this source image's corruption.",
+      "Do not treat the later graph copy-in solution as unqualified; compare exact version/runtime."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Malformed output, repeated exclamation-mark/token runs, or low native MTP acceptance after enabling DP attention",
+        "Native output degrades with custom collective path enabled",
+        "Reference configuration without it has a known quality gate",
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression. Bisect only the collective flag with native GSM8K and long-context probes. Check version-specific narrower remedies only if separately proven. Re-sweep actual serving performance after correctness is restored."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:correctness",
+    "collective:allreduce",
+    "compatibility:rocm",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:quality",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-disable-custom-allreduce-quality",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-native-quality-error-attribution/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST24",
+      "score": 2,
+      "description": "Only adding --disable-custom-all-reduce restored 197/200 GSM8K, 0 garbled (.985), v0.5.21, and 195/200, 0 garbled (.975), v0.5.22. Without it earlier v0.5.21 lm-eval .745 and 59 garbled. Narrower QuickReduce-only, copy-in, RS-off and AG-off were insufficient on those image versions. Later corrected stock DI recipe used the same CAR-disable fallback and native quality gate.",
+      "context": "GLM-5.2 aggregated TP4 with DP attention, MTP, HiCache and graph execution, MI355X, SGLang v0.5.21/v0.5.22 October 19–20. Runtime compatibility fallback to regain correct text; no performance gain claimed.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-disable-custom-allreduce-quality",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:correctness",
+        "collective:allreduce",
+        "compatibility:rocm",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:quality",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

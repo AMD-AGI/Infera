@@ -92,6 +92,19 @@ error fields and perform the equivalent measurement on verified columns.
    Collect further diagnostic measurements when trace data cannot
    distinguish the candidate explanations.
 
+### Router and tokenizer resource measurements
+
+Identify the actual router, API or tokenizer worker processes and their
+role-specific arguments. Collect per-process CPU time deltas over a common
+measurement interval, the worker count and distribution, completed requests,
+TTFT and the relevant P/D stage timing. Where approved, capture a short
+stack sample in the process namespace of the deployed service and record
+the dominant call stacks and sample counts. Measure the router and engine
+metrics endpoint response times during the same workload interval. For
+worker or policy comparisons, retain the effective routing policy, engine
+restart state, cache behavior and actual API/worker counts. Preserve the
+raw sample and request-window evidence, including unresponsive endpoints.
+
 ### Per-step cadence and load matching
 
 On the applicable vLLM v1 GPU Model Runner V2 source, the historical

@@ -1,0 +1,125 @@
+{
+  "id": "prefill-disable-unused-graphs",
+  "cause": {
+    "id": "prefill-kv-capacity-pressure",
+    "description": "Unused captured graph memory on an eager-prefill leg reduces the capacity available to retain GPU KV prefixes.",
+    "signals": [
+      "P startup graph capture allocates substantial GiB while actual P steps run eager.",
+      "GPU-prefix eviction, host fallback and recompute rise as session concurrency grows.",
+      "Rank KV capacity and graph allocation are directly observable from startup logs."
+    ],
+    "title": "Prefill KV capacity is insufficient for the active session working set"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reclaim prefill KV space from unused graph captures",
+    "action": "On the affected eager-prefill leg allocate the needed KV memory by suppressing unused P graph modes. Retain the qualified D graph mode; re-deploy and compare KV allocation, P step/workload shape and recompute.",
+    "parameters": {
+      "qualified_settings": [
+        "On the affected eager-prefill leg allocate the needed KV memory by suppressing unused P graph modes. Retain the qualified D graph mode; re-deploy and compare KV allocation, P step/workload shape and recompute."
+      ],
+      "qualified_experience_ids": [
+        "pr21-P8"
+      ]
+    },
+    "mechanism": "Graph captures reserve device memory even when subsequent large prefill steps execute eagerly. Reclaim the unused P capture allocation for device KV while retaining valuable D graph replay.",
+    "verification": "Read realized compilation and graph mode separately by P/D role. Match P chunk size, other allocator limits and placement, compare actual KV GiB/tokens per rank. Use correct serving gate and concurrency sweep; compare recompute/request and TTFT, not just local hit rate.",
+    "pitfalls": [
+      "Only disable graph captures on a P leg whose actual large steps already run eager. Small/mixed shapes can use graph replay.",
+      "Old a03 local-cache increase displaced host-cache hits without reducing recompute at c768; high-concurrency cache pressure must be measured separately.",
+      "Changing graph mode on D risks removing valuable decode replay. Do not claim the early b04 combined +4.1% as a correct or isolated result."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P startup graph capture allocates substantial GiB while actual P steps run eager.",
+        "GPU-prefix eviction, host fallback and recompute rise as session concurrency grows.",
+        "Rank KV capacity and graph allocation are directly observable from startup logs.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Read realized compilation and graph mode separately by P/D role. Match P chunk size, other allocator limits and placement, compare actual KV GiB/tokens per rank. Use correct serving gate and concurrency sweep; compare recompute/request and TTFT, not just local hit rate."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-graph-kv-headroom",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-graph-kv-headroom/README.md",
+      "locator": "pr21-P8",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P8",
+      "score": 2,
+      "description": "Single graph-mode change: P available KV 75.94 -> 88.36 GiB (+12.42 GiB, +16.36%); rank0 KV capacity 37,269,384 -> 43,365,164 tokens (+16.35%). Old P graph capture allocated 12.20 and 11.52 GiB on rank0. Corrected c15 retained graph NONE and allocated 88.84 GiB / 43,600,963 KV tokens per rank; corrected k39/f05 retained NONE at a different 32k-step shape with 90.62 GiB. Capacity result only, no old serving score credited.",
+      "context": "DeepSeek-V4.1 Flash vLLM MI355X, P/D DP2+TP1, naive DP AG/RS, P 16k eager steps, D graph mode remains FULL_DECODE_ONLY. The early c1/c2 allocation probe belongs to the invalid P-FP4 dequant epoch; allocation is measured at startup before that arithmetic executes. Corrected c15/k39 adoption and independent accuracy demonstrate validity of the graph setting.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-graph-kv-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:cache",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-prefill-graph-kv-headroom"
+    }
+  ]
+}

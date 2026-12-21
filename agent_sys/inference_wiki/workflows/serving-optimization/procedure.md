@@ -88,8 +88,9 @@ flowchart TD
    sampled spans, upstream fixes and feature dispatch before spending on a
    broad run. State the leading hypothesis and a plausible rival.
 
-   Use a common sequence of observations, selecting the subset supported by
-   the run and budget.
+   Use the following reusable observations as needed by the current
+   hypotheses, available data and budget. Choose, repeat or combine these
+   diagnostic methods in the order supported by the evidence.
 
    | Measurement | Decision enabled by the observed comparison |
    | --- | --- |
@@ -118,6 +119,10 @@ flowchart TD
    against this deployment. State the expected movement of the diagnostic
    signal and mission metric, a weakening observation, and the cheapest
    measurement that can discriminate among the alternatives.
+   Include independent hypotheses and candidate actions derived from the
+   current evidence, authorized private knowledge and upstream research,
+   including causes and solutions the Graph has yet to cover. Apply the
+   same experimental and evidence contracts to these candidates.
    Translate an operator or stage improvement to the current closed-loop
    objective before investing. For a weight-bandwidth-bound operator use
    its actual bytes per rank and the best measured bandwidth of a matching

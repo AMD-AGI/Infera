@@ -1,0 +1,109 @@
+{
+  "id": "decode-shared-expert-aux-overlap",
+  "cause": {
+    "id": "decode-moe-shared-expert-exposure",
+    "description": "Serial execution of shared experts at D token counts above the stock overlap threshold exposes work in routed expert steps.",
+    "signals": [
+      "Actual D token counts exceed the default shared-expert overlap threshold.",
+      "Full-graph decode step includes exposed shared-expert compute; compare equal-active-request bins.",
+      "Router/shared expert may contend for CUs; verify complete step path."
+    ],
+    "title": "Shared-expert computation exposes additional decode step cost"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Overlap decode shared experts at the actual large-token shape",
+    "action": "Test the supported shared-expert auxiliary overlap policy at actual decode token counts, verify placement and matched-load step cost. Retain the working stream dependencies and avoid priority-only tuning without evidence.",
+    "parameters": {
+      "qualified_settings": [
+        "Test the supported shared-expert auxiliary overlap policy at actual decode token counts, verify placement and matched-load step cost. Retain the working stream dependencies and avoid priority-only tuning without evidence."
+      ],
+      "qualified_experience_ids": [
+        "pr21-M18"
+      ]
+    },
+    "mechanism": "The verified auxiliary-stream placement overlaps shared-expert computation with communication for supported larger live batches.",
+    "verification": "Confirm selected aux path and complete event dependencies under graph replay. Compare D-only step slopes and bins at equal live requests, context, MTP and graph mode. Require correctness gate after changing numeric or execution path.",
+    "pitfalls": [
+      "Priority-only change has no measured gain on the corrected runtime; actual overlap, not priority flag, is the actionable mechanism.",
+      "When shared-expert GEMMs and router gate contend for CUs, measure total critical-path step rather than an isolated kernel.",
+      "Do not assume transfer from this DP2 shape to EP8 or FP4 expert layout."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Actual D token counts exceed the default shared-expert overlap threshold.",
+        "Full-graph decode step includes exposed shared-expert compute; compare equal-active-request bins.",
+        "Router/shared expert may contend for CUs; verify complete step path.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Confirm selected aux path and complete event dependencies under graph replay. Compare D-only step slopes and bins at equal live requests, context, MTP and graph mode. Require correctness gate after changing numeric or execution path."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-decode-shared-expert-aux",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M18",
+      "score": 1,
+      "description": "Original threshold/aux setting at matched active load (237 ->236 req/rank) reduced decode-only step rank0/1 101.1/101.3 ->99.7/99.9 ms and fitted slope0.317 ->0.311/0.312 ms/request. Corrected k24 vs forced-main k32: equal-active-request bins280/320/360/400 yielded 65.6/72.3/76.7/80.3 ms vs66.6–68.2/73.4/77.3/80.5 ms; actual overlap baseline is 0.2–1.6ms better depending bin. Most source-reported potential is already captured, so small component benefit only.",
+      "context": "DSv4.1 Flash vLLM MI355X DP2 decode with shared expert and routed experts; decode-only actual live request ranges in original and corrected k24 control. P arithmetic in early a01/a02 was invalid; corrected later control supports the D overlap effect independently.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-shared-expert-aux",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

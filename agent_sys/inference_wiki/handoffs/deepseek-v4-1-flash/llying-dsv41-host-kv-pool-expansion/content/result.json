@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "h02-a08b-xleg800-c1152",
+    "h01-a08-xleg1000-c1152",
+    "h03-a05 baseline",
+    "h04-a08 repeat"
+  ],
+  "result": "With shared Engram and same C1152, host UMBP pool 800 -> 1000 GB increased realized pool by 25%; object evictions 143k ->108k (~−24.5%), P computed tokens per request 8,566 ->8,429 (−1.6%); P full step 448 ->447 ms. KFD evictions zero in both. Throughput 820,621 vs825,266 is not a causal gain (later baseline829,392, repeat831,215 near noise). This demonstrates a cache-capacity benefit and usable budget, independent from the already admitted Engram sharing mechanism.",
+  "context": "Corrected k39 1P1D four MI355X, P/D immutable Engram cross-leg shared table, UMBP 800/1000 GB, same-node C1152. Larger 1100GB unshared pool had pressure/−12.7% throughput. The two pool-size comparison arms both use sharing and had passed gates.",
+  "comparator": "h01 vs h02 isolate pool size within the shared-table arm. h01 first, h02 second, h03 baseline then h04 repeat. Direct eviction and recompute counters are meaningful; E2E throughput attribution is explicitly withdrawn by source after time-drift controls.",
+  "quality_evidence": "h01 and h02 retained raw GSM8K 196/200 and all three needle contexts 32/32 each; xleg checkpoint validation and no fallback reported. No old b3..d02 numerical comparison is needed.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG-AUS-1202.zh-CN.md",
+      "lines": "211-217,219-245,247-253"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "104,128-134"
+    }
+  ],
+  "missing": [],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

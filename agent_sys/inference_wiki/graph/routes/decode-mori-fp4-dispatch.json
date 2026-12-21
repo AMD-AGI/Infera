@@ -1,0 +1,104 @@
+{
+  "id": "decode-mori-fp4-dispatch",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "description": "MoRI dispatch sends original BF16 rows because W4A16 quant config does not express the internal A4W4 activation quantization already required by the experts.",
+    "signals": [
+      "MoRI expert active configuration is w4a16 while AITER internally executes A4W4.",
+      "Dispatch payload is BF16 10,240 bytes/row rather than packed 2,720 bytes/row with scales.",
+      "Graph layer profile has substantial prepare/dispatch transport cost."
+    ],
+    "title": "Decode MoE routing collectives and their input traffic consume exposed step time"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use MoRI packed FP4 expert dispatch on qualified EP layouts",
+    "action": "Apply tested MoRI MXFP4 dispatch before transport when the real A4W4 expert path can consume the packed rows with identical quantized values.",
+    "parameters": {
+      "qualified_settings": [
+        "Apply tested MoRI MXFP4 dispatch before transport when the real A4W4 expert path can consume the packed rows with identical quantized values."
+      ],
+      "qualified_experience_ids": [
+        "pr21-D27"
+      ]
+    },
+    "mechanism": "The A4W4 expert path can consume the locally packed activation rows and scales, reducing dispatch traffic without a second quantization step.",
+    "verification": "Use two-rank complete real MoE layer test with stock self-noise bound and path counters. Measure traffic and separate full-layer versus communication time at actual token capacities. Run correctness gate and compare EP2 same-node rather than unrelated TP best.",
+    "pitfalls": [
+      "Use the specific A4W4-supported MoRI EP path. Naive DP FP4 AG is a different backend.",
+      "k62c DEP2 is still slower than globally preferred TP2 k50; qualify only within EP2 alternate deployment.",
+      "Preserve exact packed format, weights/IDs and fallback, check active kernel and rank-consistent shape."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "MoRI expert active configuration is w4a16 while AITER internally executes A4W4.",
+        "Dispatch payload is BF16 10,240 bytes/row rather than packed 2,720 bytes/row with scales.",
+        "Graph layer profile has substantial prepare/dispatch transport cost.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Use two-rank complete real MoE layer test with stock self-noise bound and path counters. Measure traffic and separate full-layer versus communication time at actual token capacities. Run correctness gate and compare EP2 same-node rather than unrelated TP best."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mori-mxfp4-dispatch",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D27",
+      "score": 2,
+      "description": "Independent MoRI EP2 full-layer graph test: stock communication/whole-layer110/926,227/1069,410/1302 us at256/512/1024 tok/rank; FP4-only84/894,166/1003,281/1166 us, respectively. At1024 communication−31.5%, layer−10.4%. k62c composite FP4+P2P later same-node C768 score631,126 vs601,024 and D step65.1 vs71.4ms; joint score is contextual, not credited solely to FP4.",
+      "context": "DSv4.1 Flash, MI355X A4W4 EP2/MoRI EPv1, 2 GPUs real full-layer test H5120, local192 experts, top6, intermediate2304; graph. Stock config describes w4a16 so MoRI originally sends BF16 even when experts internally quantize A4W4.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mori-mxfp4-dispatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

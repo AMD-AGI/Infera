@@ -1,0 +1,127 @@
+{
+  "id": "prefill-hicache-writeback-policy",
+  "cause": {
+    "id": "prefill-kv-capacity-pressure",
+    "title": "Prefill KV capacity is insufficient for the active session working set",
+    "description": "Write-through stores each insertion on both tiers; write-back uses device pages as extra unique-prefix capacity while GPU eviction preserves data on host, at the cost of eviction copy work.",
+    "signals": [
+      "Host tier full with a fall in total server-side cache share",
+      "Host writes much larger than evictions due to write-through",
+      "Fresh prompt recomputation and P queue grow while cached sessions coexist",
+      "GPU/host accounting overlap"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use HiCache write-back to increase effective tier capacity",
+    "action": "Try SGLang write_back HiCache policy instead of write_through when GPU and host copies of the same prefix consume effective cache capacity. Use a forced-eviction native retrieval gate before evaluating reuse.",
+    "parameters": {
+      "qualified_settings": [
+        "Try SGLang write_back HiCache policy instead of write_through when GPU and host copies of the same prefix consume effective cache capacity. Use a forced-eviction native retrieval gate before evaluating reuse."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA27"
+      ]
+    },
+    "mechanism": "Write-through stores each insertion on both tiers; write-back uses device pages as extra unique-prefix capacity while GPU eviction preserves data on host, at the cost of eviction copy work.",
+    "verification": "Fill beyond GPU cache capacity and repeat known-answer long contexts with native acceptance; verify actual host restores and logprob agreement. Measure server-side total hit share, new compute, host writes/evictions and chunk cadence; check router event consistency. Match both-phase speculative configuration and warmup before interpreting any E2E score.",
+    "pitfalls": [
+      "ROCm synchronous non-JIT eviction copy increased full-chunk time ~13%; combine with proven separate write-back improvements if needed.",
+      "Client GPU and host hit counters overlap, use a de-duplicated server denominator.",
+      "Write-back router KV parent events can be absent.",
+      "Old E2E score not a valid quality-qualified gain."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Host tier full with a fall in total server-side cache share",
+        "Host writes much larger than evictions due to write-through",
+        "Fresh prompt recomputation and P queue grow while cached sessions coexist",
+        "GPU/host accounting overlap",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Fill beyond GPU cache capacity and repeat known-answer long contexts with native acceptance; verify actual host restores and logprob agreement. Measure server-side total hit share, new compute, host writes/evictions and chunk cadence; check router event consistency. Match both-phase speculative configuration and warmup before interpreting any E2E score."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:cache-hit",
+    "metric:queue-wait",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-hicache-writeback-effective-capacity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-hicache-writeback-quota/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-writeback-fence-diagnosis/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-seeds-draft-kv/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA27",
+      "score": 2,
+      "description": "Write-back changes effective cache from host-only 5.56M to GPU 2.50M plus host 5.56M tokens/rank (+45% nominal usable tier capacity). Recorded server cache share 93.0→95.3%, new prefill compute 28.9→22.9k tok/s, P queue 16.5→10.9s. Independent pressure gate restored 557,056 host tokens (100%) both policies; write/evicted tokens 27.85/27.86M with write-through vs 11.14/11.14M with write-back. Full-chunk time increased ~13%.",
+      "context": "GLM-5.2 SGLang v0.5.21, MI355X, two TP4/DP4 prefill workers and TP8/DP8 decode, C176 on 16 devices. Early benchmark replay lacked prefill MTP seeding and D had warmed across arms; the qualified scope is host/GPU cache policy, capacity, and directly exercised native retrieval correctness.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-hicache-writeback-effective-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:capacity",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:cache-hit",
+        "metric:queue-wait",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

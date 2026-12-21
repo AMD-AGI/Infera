@@ -10,7 +10,9 @@
       "Budget loss when registration engages",
       "Registered VRAM is charged again against free HBM; a 150 GiB peermem registration exhausted available memory on the affected 6.19 driver.",
       "historical-cluster-a driver619 analysis",
-      "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider."
+      "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider.",
+      "Low usable cache capacity despite expected HBM headroom and affected KFD duplicate charge.",
+      "Pre-fill local cache hit low with host tier serving many reads."
     ]
   },
   "solution": {
@@ -19,12 +21,14 @@
     "action": "Run the recorded one-GPU allocator compare first, prove GEM and provider capabilities on target hardware, then validate the actual multi-rank deployment.",
     "parameters": {
       "qualified_settings": [
-        "Use GEM-backed KV allocation in the affected P8D8 RDMA environment."
+        "Use GEM-backed KV allocation in the affected P8D8 RDMA environment.",
+        "Extend the existing GEM registration solution with the qualified P-side VMM import, use compatible driver and allocator and measure cache capacity at chosen memory-utilization setting after registration and warmup."
       ],
       "qualified_experience_ids": [
         "gem-kv-registration-glm-gem-registration",
         "pr23-KV42",
-        "pr23-KV61"
+        "pr23-KV61",
+        "pr23-CA64"
       ]
     },
     "mechanism": "The affected driver charged ordinary KFD allocations again during DMA-BUF registration. GEM-backed allocation preserved usable budget.",
@@ -36,7 +40,9 @@
       "DMA-BUF switch already active; alternate knobs did not fix crash, ROCm10 OOMed and KFD pin anchor still segfaulted.",
       "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
       "On affected 6.19 driver both KFD registration modes double-count. Hardware/driver and real active library matter; compare allocator-reported headroom against actual VRAM, active MR count and transfer success. GEM/peer parity at different driver versions is not proof of throughput benefit.",
-      "Earlier 6.19-only explanation was overturned and corrected when DMA-BUF versus peer registration was controlled. Host/provider support and allocation/import device identity must be confirmed. Imported buffers require supported handle and IPC behavior. An LD_PRELOAD shim was a historical validator, not a public release requirement."
+      "Earlier 6.19-only explanation was overturned and corrected when DMA-BUF versus peer registration was controlled. Host/provider support and allocation/import device identity must be confirmed. Imported buffers require supported handle and IPC behavior. An LD_PRELOAD shim was a historical validator, not a public release requirement.",
+      "Cross-node throughput comparison is circumstantial; retain only directly realized cache capacities and observed cache/TTFT differences. Effective total GPU+CPU tier capacity may be almost unchanged; local hit displaced CPU hit. Verify allocator safety. Other node had repeated prefill GEM faults and must independently qualify.",
+      "The qualified P-side GEM/VMM 0.88 deployment increased GPU-local KV capacity. Its host-plus-device effective capacity was nearly unchanged in the reported comparison; the hit mix moved from the CPU tier to the GPU tier. The cross-node comparison does not isolate an E2E gain."
     ]
   },
   "diagnostics": [
@@ -49,16 +55,20 @@
         "Registered VRAM is charged again against free HBM; a 150 GiB peermem registration exhausted available memory on the affected 6.19 driver.",
         "historical-cluster-a driver619 analysis",
         "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider.",
-        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control.",
+        "Low usable cache capacity despite expected HBM headroom and affected KFD duplicate charge.",
+        "Pre-fill local cache hit low with host tier serving many reads.",
+        "Check actual provider, registration mode, peer and device identity; compare measured transfer/registration results and failure counters."
       ],
-      "discriminate": "Separate mapping/accounting constraints from transport wire saturation.\nAdditional reviewed discriminator: Compare actual KFD allocation accounting, registration success, transfer backend, measured bytes and native serving correctness. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation.\nAdditional reviewed discriminator: Compare actual KFD allocation accounting, registration success, transfer backend, measured bytes and native serving correctness. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency. Separate real transport or registration constraints from load imbalance, allocator limits and unrelated scheduler stalls. Measure actual per-rank memory and cache tokens after registration, model gate and CPU cache reads/writes, local hit, stage latency and same-node score. Confirm valid import on every PP worker and no batch-copy/driver errors."
     },
     {
       "task": "trace-analysis",
       "observations": [
-        "Pre/post-registration memory inventory"
+        "Pre/post-registration memory inventory",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
       ],
-      "discriminate": "Confirm actual buffer reservation and remaining usable KV.",
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV. Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance.",
       "signal_keys": [
         "client.ends",
         "client.in_flight",
@@ -76,6 +86,27 @@
         "Compare effective free HBM before and after identical-size RDMA registration with the active driver and memory provider."
       ],
       "discriminate": "Compare actual KFD allocation accounting, registration success, transfer backend, measured bytes and native serving correctness."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
     }
   ],
   "tags": [
@@ -94,6 +125,7 @@
     "precision:mxfp4",
     "scope:di",
     "stage:kv",
+    "stage:p",
     "workload:agentic"
   ],
   "sources": [
@@ -131,6 +163,16 @@
       "path": "handoffs/glm-5-2/llying-glm52-gem-registration-budget/README.md",
       "locator": "pr23-KV42",
       "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-gem-vmm-device-copy",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-gem-vmm-device-copy/README.md",
+      "locator": "pr23-CA64",
+      "description": "Retained execution evidence for the stated scope."
     }
   ],
   "experiences": [
@@ -207,6 +249,33 @@
         "workload:agentic"
       ],
       "handoff": "llying-glm-vllm-driver619-gem-registration"
+    },
+    {
+      "id": "pr23-CA64",
+      "score": 2,
+      "description": "Tested GEM/VMM prefill memory target raised GPU KV from approximately 4.6M to 12,082,688 tokens, about 2.6x, local prefix hit 14.9%→48.1%, TTFT p50 28.50→18.96 s. b1 full score 33,203 vs 30,091 is +10.3% cross-node and cannot be independently attributed. This is direct usable GPU cache capacity and measured cache/TTFT evidence.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm10 MI355X PP4/DP4 P4D4 C104 1800 s, 1.25 TB P host tier; Nov 18–19. P ordinary memory target 0.60 vs qualified GEM VMM 0.88; D remains GEM 0.95.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-gem-vmm-device-copy",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:kv-transfer",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-gem-vmm-device-copy"
     }
   ]
 }

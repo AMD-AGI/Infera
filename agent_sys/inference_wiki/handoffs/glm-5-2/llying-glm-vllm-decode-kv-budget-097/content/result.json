@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "a25",
+    "a27",
+    "a28-A",
+    "a28-B",
+    "a49",
+    "a53-B"
+  ],
+  "result": "D utilization 0.95→0.97: C104 GPU KV per rank 3,140,480→3,268,224 (+4.07%) in a27 and paired a28; C104 D queue 0.62→0.56s and TTFT p90 5.56→5.22. Two same-node A/B pairs mean score 56,395→56,517 (+0.22%, repeat variation ~0.19%); TTFT means effectively same. C152 a53 capacity 3,490,880→3,622,272 (+3.76%), mean D wait-for-KV requests14.9→11.9; P wait20→24, offloading queue pressure to P, score 71,061→71,314 (+0.36%) within noise. Direct capacity effect repeated, no net E2E gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, C104 and C152, Nov 24–27. Original a25 and a49 stacks use D utilization0.95; actual higher budget0.97. Conditional tested capacity action only.",
+  "comparator": "Same-node a25→a27 and a28 repeated paired controls; a53 vs a49 single C152 configuration-only comparison. Independent measured token pool size. Prior gate on a25 shadow baseline; capacity setting changes no numerical computation.",
+  "quality_evidence": "a25-S original real gate clean: smoke6/6 GSM8K197/200 needle32/32, real AL3.481. Higher-memory actual completed 3600s a27/a28, no OOM and zero KFD queue eviction in retained health. a53 also full score and no OOM/eviction. No separate exact higher-GMU gate; source config-only scoring policy. Do not imply complete stress qualification beyond tested runs.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "308-329,32-39"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a27/B/score-a27-B.env",
+      "lines": "1-12"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/results/a53/B/score-a53-B.env",
+      "lines": "1-11"
+    }
+  ],
+  "missing": [],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

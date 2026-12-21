@@ -1,0 +1,118 @@
+{
+  "id": "host-umbp-pool-longterm-pin",
+  "cause": {
+    "id": "host-userptr-kfd-queue-eviction",
+    "description": "Compaction migrates a registered anonymous UMBP pool and triggers MMU-notifier KFD evictions, refusing cache transfers during warmup.",
+    "signals": [
+      "Pool server KFD eviction aligns with host page migration and MORI blocked transfers.",
+      "Unavailability or zero-hit windows occur in warmup even when scoring-time KFD stalls are low.",
+      "Actual registered pool exists and suitable pinning budget is available."
+    ],
+    "title": "Page migration or host compaction evicts KFD compute queues associated with registered userptr memory"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Long-term pin the affected host UMBP pool before GPU registration",
+    "action": "Where the actual registered-pool path is affected, evaluate the tested process-local long-term io_uring buffer pinning before GPU registration, confirm real host-page pinning and transfer correctness.",
+    "parameters": {
+      "qualified_settings": [
+        "Where the actual registered-pool path is affected, evaluate the tested process-local long-term io_uring buffer pinning before GPU registration, confirm real host-page pinning and transfer correctness."
+      ],
+      "qualified_experience_ids": [
+        "pr21-O19"
+      ]
+    },
+    "mechanism": "Long-term host page pinning before GPU registration prevents migration of the affected registered pages, reducing the corresponding KFD service-queue eviction and transfer disruption.",
+    "verification": "Record per-pool VmPin and registration/copy correctness with compatibility test. Compare duration and count of service KFD evictions, MORI refusals and UMBP availability in warmup and formal windows separately. Repeat full gate under the intended memory budget.",
+    "pitfalls": [
+      "Requires registered anonymous pool support, io_uring and compatible kernel/cgroup/locked-memory conditions; verify actual VmPin.",
+      "Pinned pools change movable memory budget. Avoid excess pinning and measure per-NUMA pressure.",
+      "This case did not improve measured scoring-window throughput or cache capacity."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Pool server KFD eviction aligns with host page migration and MORI blocked transfers.",
+        "Unavailability or zero-hit windows occur in warmup even when scoring-time KFD stalls are low.",
+        "Actual registered pool exists and suitable pinning budget is available.",
+        "Inspect actual process resource limits, host/kernel memory state, allocation and runtime error/eviction counters over the affected interval."
+      ],
+      "discriminate": "Align the host-side event with observed allocation or progress disruption, and verify the resource or policy change on the affected runtime. Record per-pool VmPin and registration/copy correctness with compatibility test. Compare duration and count of service KFD evictions, MORI refusals and UMBP availability in warmup and formal windows separately. Repeat full gate under the intended memory budget."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Check actual provider, registration mode, peer and device identity; compare measured transfer/registration results and failure counters."
+      ],
+      "discriminate": "Separate real transport or registration constraints from load imbalance, allocator limits and unrelated scheduler stalls."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:memory",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:host-memory",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-umbp-longterm-register-pin",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O19",
+      "score": 2,
+      "description": "Registered UMBP pools: same-node X/013 -> X/014 added long-term page pinning before HIP registration. Four service pools each VmPin400,543MiB (~3s), normal GPU registration24–43s. UMBP service KFD evictions approximately700s/server ->0–21ms; MORI timeouts/UMBP unavailability ->0. Unit 3GiB VmPin3072MiB in .3s, H2D/D2H correct. Score302,415->303,695 (+0.4%, noise), same hit. Improvement is startup/warmup transfer stability, no scoring-window throughput claim.",
+      "context": "DeepSeek-V4.1 Flash P8D8 cross-node, P four DP2 instances, D DEP8 AMD recipe, UMBP register 420GB per P instance NUMA bound; C4608 short 1200s scoring and warmup1/lane. Uses IORING_REGISTER_BUFFERS/FOLL_LONGTERM to keep anonymous pool pages from migration; no host-wide changes.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-umbp-longterm-register-pin",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:memory",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:host-memory",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

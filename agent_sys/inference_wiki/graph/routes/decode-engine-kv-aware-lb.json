@@ -1,0 +1,118 @@
+{
+  "id": "decode-engine-kv-aware-lb",
+  "cause": {
+    "id": "decode-dp-kv-load-skew",
+    "title": "Decode rank KV demand imbalance",
+    "signals": [
+      "Request-count balancing still leaves KV occupancy skew and preemption on busiest rank.",
+      "Per-rank context length and waiting-for-KV diverge even when request counts balanced."
+    ],
+    "description": "A KV-utilization penalty spreads expected context/memory demand between ranks, potentially reducing local KV saturation and preemptions at the expense of request-count balance. Source shows the combined operating point lowered those queue metrics, not step duration."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate the qualified KV-weighted engine rank selection bundle",
+    "action": "Apply recorded qualified engine DP selector plus VPD_DP_LB_KV_WEIGHT=14 overlay on the v0.34 stack with the validated GEMM table. Score waiting/running and KV use, including newly assigned prompt estimates between state reports; evaluate this bundle, then isolate weight if transferring to a new stack.",
+    "parameters": {
+      "qualified_settings": [
+        "Apply recorded qualified engine DP selector plus VPD_DP_LB_KV_WEIGHT=14 overlay on the v0.34 stack with the validated GEMM table. Score waiting/running and KV use, including newly assigned prompt estimates between state reports; evaluate this bundle, then isolate weight if transferring to a new stack."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT46"
+      ]
+    },
+    "mechanism": "A KV-utilization penalty spreads expected context/memory demand between ranks, potentially reducing local KV saturation and preemptions at the expense of request-count balance. Source shows the combined operating point lowered those queue metrics, not step duration.",
+    "verification": "Verify active overlay and routing tests, compare KV high-water/imbalance, waiting-for-space and preemption per rank, max request/context and step durations, TTFT and complete output with unchanged workload; test table and weight in factorial arms when establishing causality.",
+    "pitfalls": [
+      "Combined GEMM table/weight control prevents isolated causal score claim. Request and context balance trade off; direct step-time effect was absent. Arrival-time selection cannot predict when a request finishes; source roughly1.8ms fitted imbalance floor. Tune weight from actual request and context coefficients; preserve version-specific behavior."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Request-count balancing still leaves KV occupancy skew and preemption on busiest rank.",
+        "Per-rank context length and waiting-for-KV diverge even when request counts balanced.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Verify active overlay and routing tests, compare KV high-water/imbalance, waiting-for-space and preemption per rank, max request/context and step durations, TTFT and complete output with unchanged workload; test table and weight in factorial arms when establishing causality."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:load-balance",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "parallelism:dp",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-decode-kv-weighted-engine-lb",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-decode-kv-weighted-engine-lb/README.md",
+      "locator": "pr23-RT46",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT46",
+      "score": 1,
+      "description": "a3→a5 actual KV distribution and residence improvement: context fitted imbalance0.83→0.43ms, rank KV>95% sample share53%→47%, D waiting p50/p90 4/11→3/10, preemptions20→10, TTFT p90 9.27→7.92s. Request-count imbalance worsened1.02→1.45ms, total step model1.86→1.87 and FULL median47ms unchanged. Full score 52,144→52,784 +1.2% within noise. These are observed results of the tested W14 + GEMM-table bundle, not an independent W14 effect estimate.",
+      "context": "GLM-5.2 vLLM v0.34 P4D4 DP4 D, MI355X, C104 3600s Nov 23. Actual context-aware overlay enabled in engine rank selector; retained in later qualified configs.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-decode-kv-weighted-engine-lb",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:load-balance",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "parallelism:dp",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-decode-kv-weighted-engine-lb"
+    }
+  ]
+}

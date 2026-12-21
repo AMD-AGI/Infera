@@ -1,0 +1,37 @@
+{
+  "run_ids": [
+    "69a6n",
+    "69a6o",
+    "arm-C-1p1d-pp8-megatp-mt4 native gate"
+  ],
+  "result": "Same-node measured throughput54,506→54,743 tok/s/GPU (+0.4%, flat), interactivity p90 78.4→84.4 (+7.7%), ITL p90 12.8→11.8ms (−7.8%). At busiest rank16–22 D step improves 2–4ms; tiny batch2–7 slows 1ms. TTFT p90 14.74→15.81s (+7%). Native gate196/200 and AL3.61.",
+  "context": "GLM-5.2 SGLang v0.5.22, MI355X PP8 prefill and TP8 decode, C208, 3600s same allocated node pair, matching repaired model and SIM acceptance benchmark convention. Baseline already contains two operator tuning changes; only MegaMoeTP is added.",
+  "comparator": "69a6n kopt-nocap and 69a6o MegaMoeTP mt4/npp2/q2 on same allocation and same pair, complete one-hour windows. Earlier different-node score was misleading, corrected by this pair. Exact separate score outputs retained.",
+  "quality_evidence": "Tuned TP8 native GSM8K196/200, long-context32/32 and31/32, actual AL3.61. True-weight numerical validation selected BF16 transport rather than FP8; raw native gate and score files are preserved. Existing DC52/DC54 experiences established component/in-graph improvement separately.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/MEGATP-SUMMARY-20261111.zh-CN.md",
+      "lines": "L5-L32"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L972-L985"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-1p1d-pp8-megatp-mt4.env",
+      "lines": "L1-L6"
+    }
+  ],
+  "missing": [
+    "Raw original graph trace and request-event stream not tracked in this tree; complete pair of measured aggregate score outputs, original configurations, native gate and derived graph table retained."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

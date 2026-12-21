@@ -31,7 +31,8 @@
       "Safe behavior on a single regime does not establish all replay paths.",
       "Disabling the faster path can have a performance cost.",
       "Same-node controls had zero bad starts; degradation 3/387→0/599 was inconclusive, with cross-node script not launched.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Different copy-in variants and runtime versions have different correctness outcomes. The existing Handoff records the verified V1 case; the later B0 default-CAR gate is compatible with the upstream copy-in mechanism, but does not isolate #36088 or resolve rare bad-start behavior. Use the separate CAR-disable relationship on affected versions."
     ]
   },
   "diagnostics": [
@@ -78,8 +79,8 @@
     {
       "id": "decode-allreduce-capture-copy-in-decode-collectives-02",
       "score": 1,
-      "description": "Aggregated DPA: 50 -> 0 garbled per 200; GSM8K 0.745 -> 0.985",
-      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Custom AR under CUDA graphs. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "The retained aggregated car-arcopy (V1) copy-in run measured 195/200 (0.975), zero garbled; the source also reports 0.980 and zero garbled with MTP enabled. These are source-reported correctness results for the actual copy-in implementation.",
+      "context": "GLM-5.2 SGLang ROCm aggregated DPA, the October 23 V1 copy-in variant and its documented native-output validation. This is distinct from older custom-all-reduce-disable gating and from a later serving version.",
       "source": {
         "path": "graph/source-coverage/legacy-corpus.json",
         "locator": "decode-collectives-02",

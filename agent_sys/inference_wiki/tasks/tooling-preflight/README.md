@@ -14,6 +14,13 @@ The Infera checkout, Python and Agent System dependencies are sufficient for the
 
 Run `python3 agent_sys/inference_wiki/utils/preflight.py --package-only` or run it with `--project "$PWD"` to check the launch environment. Open the linked troubleshooting table for a failed component.
 
+For a suspected resource-limit failure in the approved serving container,
+identify the actual affected process and record its effective soft and hard
+file-descriptor limits. Sample open descriptor counts and types over a
+bounded load interval, and collect timestamped listener, accept/connect,
+HTTP and resource-exhaustion errors for the same interval. Preserve the
+effective container limits and the comparable reference run.
+
 ## Outputs and validation
 
 The CLI reports each check and exits nonzero when a requested prerequisite fails. It does not dispatch package leaves.
@@ -37,6 +44,7 @@ The CLI reports each check and exits nonzero when a requested prerequisite fails
 
 - [DeepSeek-V4.1 Flash engram vmm stall repro](../../handoffs/deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md)
 - [GLM-5.2 hca rail conservation rca](../../handoffs/glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md)
+- [GLM-5.2 router descriptor budget](../../handoffs/glm-5-2/llying-glm-vllm-router-nofile-limit/README.md)
 
 ## Similar tasks
 

@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "a2",
+    "a3",
+    "f1",
+    "f2",
+    "m14",
+    "J3"
+  ],
+  "result": "a2→a3 same-node C104: busiest/mean rank running p50 1.28→1.13, busiest running p50 18→16, FULL step median48→47ms, ITL p50 16.2→15.6ms (−3.7%), p90 17.9→17.0ms. Fitted busiest-rank imbalance 2.95→1.86ms/step. Whole score 51,572→52,144 (+1.1%) within noise. U28 additional f1 measured request-balance improvement (1.19/1.40) but net score −0.8% with 4% less KV.",
+  "context": "GLM-5.2 vLLM v0.34, MI355X P4D4 DP4 decode, Nov 23, C104, 3600s. Original route-based rank selection vs vLLM local engine rank balancing.",
+  "comparator": "Exact a3 = a2 + INFERA_VLLM_DP_ENGINE_LB=1, same node and unchanged arithmetic; no new numeric gate per original policy. f1/f2/J3 confirm rank-balance effect on earlier configs; full score results mixed and m14 cross-node.",
+  "quality_evidence": "a2 independent real gate smoke6/6 GSM8K197/200 needle32/32 long31/32 AL3.455. U28 Python 3058/3054 passed and vLLM0.34 in-container DP identity tests4/4, verified routing header behavior. a3 3600s full score, 12,590 completed /11 dropped, original routing-only gate inheritance. Source explicitly defaults knob off for mixed E2E behavior.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "880-891,917-935"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/once/p4d4-a3-dplb.sh",
+      "lines": "2-4,42-51"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/PR-U28-infera-vllm-dp-engine-lb.md",
+      "lines": "17-27,41-68"
+    }
+  ],
+  "missing": [],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

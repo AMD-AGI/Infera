@@ -1,0 +1,46 @@
+{
+  "run_ids": [
+    "arm-C-prod-ptpcfix C104",
+    "arm-C-2p1d-ptpcfix C208"
+  ],
+  "result": "TP8 KV capacity 4,069,696 vs TP4 3,093,376 tokens/rank (+31.6%); decode preallocation wait occupancy 2.6 to 0.2 requests, p50/p90 interactivity 70.8/61.9 to 77.2/65.7 (+9%/+6%); throughput 53,666 to 54,094 tok/s/GPU (+0.8%, within noise). Decode shifted from KV-capacity pressure toward waiting for prefill; P queues increased. At matched busiest-rank running requests TP8 recorded ~3 ms shorter decode steps.",
+  "context": "GLM-5.2 MXFP4, MI355X, SGLang v0.5.22 family, PP4 prefill, TP/DP-attention decode, true PTPC draft MoE restored by #45800; compared 4+4 C104 and 2xPP4 + TP8 C208 at the same offered lanes/GPU. AgentX SIM 2.99 in throughput windows, independent native acceptance gate.",
+  "comparator": "Same repaired #45800 production bundle at two shapes; 8 vs 16 total GPUs and C104 vs C208. This validates a scoped capacity/admission and interactivity outcome, not an isolated independent effect of TP degree or a universal throughput gain.",
+  "quality_evidence": "TP8 native gate 6/6 smoke, 196/200 correct, no malformed/garbled, one token-cap hit, 32/32 needle and 31/32 long-prefix, true AL3.43. TP4 native gate 198/200 and AL3.60; full production gate 1,319 questions .971, native AL3.62. Exact compressed TP8 and TP4 probe artifacts retained.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L185-L191"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L201-L205"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L221-L227"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L236-L238"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/BOTTLENECK-PP8-20261109.zh-CN.md",
+      "lines": "L121-L127"
+    }
+  ],
+  "missing": [
+    "Original long-window request-level dataset is not tracked; the preserved measured score/queue output and exact native gate cover the stated aggregate experience."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

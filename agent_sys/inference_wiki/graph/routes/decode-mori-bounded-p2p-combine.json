@@ -1,0 +1,104 @@
+{
+  "id": "decode-mori-bounded-p2p-combine",
+  "cause": {
+    "id": "decode-mori-combine-capacity-copy-overhead",
+    "description": "The MoRI combine implementation copies all capacity rows of a large registered buffer even when only a bounded subset was received.",
+    "signals": [
+      "MoRI combine path uses external/PUSH buffer or full high-capacity copy despite small actual incoming row count.",
+      "Profile communication remains similar but post-expert copy time is exposed.",
+      "Check actual received rows, buffer capacity and selected combine kernel."
+    ],
+    "title": "MoRI combine copies unused registered buffer capacity"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Bound MoRI point-to-point combine copies to received rows",
+    "action": "Use the validated MoRI P2P combine API and copy only the received rows, respecting actual registration, stream dependencies and graph-safe capacity.",
+    "parameters": {
+      "qualified_settings": [
+        "Use the validated MoRI P2P combine API and copy only the received rows, respecting actual registration, stream dependencies and graph-safe capacity."
+      ],
+      "qualified_experience_ids": [
+        "pr21-O16"
+      ]
+    },
+    "mechanism": "The supported point-to-point path avoids copying unused portions of a registered external combine buffer; only the actual received rows require movement.",
+    "verification": "Validate full MoE output against stock and active P2P path counters, check captured graph replay. Measure P2P-only and combined variants separately at actual capacities. Compare complete step and gated serving relative to the same EP2 branch.",
+    "pitfalls": [
+      "P2P-only communication cost is essentially unchanged; savings are in unnecessary copy/workspace bandwidth.",
+      "The combined restoration improves EP2 k61, but overall slower than TP2 k50. EP8 requires separate shape validation and may favor MegaMoE.",
+      "Do not confuse successful P2P combine with failed lossy MoRI combine quantization."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "MoRI combine path uses external/PUSH buffer or full high-capacity copy despite small actual incoming row count.",
+        "Profile communication remains similar but post-expert copy time is exposed.",
+        "Check actual received rows, buffer capacity and selected combine kernel.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Validate full MoE output against stock and active P2P path counters, check captured graph replay. Measure P2P-only and combined variants separately at actual capacities. Compare complete step and gated serving relative to the same EP2 branch."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mori-p2p-bounded-combine",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O16",
+      "score": 2,
+      "description": "Independent P2P bounded-copy combine: stock layer926/1069/1302us ->888/1022/1243us at256/512/1024 tok/rank respectively. Communication unchanged110/227/410->112/225/411us; gain is avoiding a whole-capacity copy (8192 rows) and copying only received rows. Full FP4+P2P combination at1024 gives283us transport and1106us layer versus410/1302us stock. Same-node O/020 k62c vs O/030 k61 C768 +5.0% (631,126 vs601,024) with D step65.1 vs71.4ms, qualified composite EP2 improvement.",
+      "context": "DeepSeek-V4.1 Flash, A4W4 MoRI EP2 graph, same two-card full-MoE unit described for D27. Separate P2P-only arm and combined k62c are distinct from naive DP GEMM2-column overlap.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mori-p2p-bounded-combine",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 
 ## deepseek-v4-1-flash
 
-26 recorded handoffs.
+31 recorded handoffs.
 
 | Handoff ID | Evidence | Purpose |
 | --- | --- | --- |
@@ -16,10 +16,13 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`dsv41-decode-bench-tool-nightly`](deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md) | DeepSeek-V4.1 Flash full speculative decode benchmark tools | inprocess |
 | [`dsv41-decode-kf-campaign`](deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) | DeepSeek-V4.1 decode validated KernelForge operator improvements | kernel-forge |
 | [`dsv41-decode-worksets-kfcap`](deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md) | DeepSeek-V4.1 actual decode workset input capture | kernel-forge |
+| [`llying-dsv41-decode-fp8-combine-graph`](deepseek-v4-1-flash/llying-dsv41-decode-fp8-combine-graph/README.md) | DeepSeek-V4.1 Flash decode fp8 combine graph | inprocess |
 | [`llying-dsv41-decode-workspace-e06b`](deepseek-v4-1-flash/llying-dsv41-decode-workspace-e06b/README.md) | DeepSeek-V4.1 Flash decode workspace e06b |  |
 | [`llying-dsv41-engram-cross-leg-capacity`](deepseek-v4-1-flash/llying-dsv41-engram-cross-leg-capacity/README.md) | DeepSeek-V4.1 Flash engram cross leg capacity |  |
 | [`llying-dsv41-engram-vmm-stall-repro`](deepseek-v4-1-flash/llying-dsv41-engram-vmm-stall-repro/README.md) | DeepSeek-V4.1 Flash engram vmm stall repro |  |
 | [`llying-dsv41-hip-hardware-queue-probe`](deepseek-v4-1-flash/llying-dsv41-hip-hardware-queue-probe/README.md) | DeepSeek-V4.1 Flash hip hardware queue probe | analysis |
+| [`llying-dsv41-host-kv-pool-expansion`](deepseek-v4-1-flash/llying-dsv41-host-kv-pool-expansion/README.md) | DeepSeek-V4.1 Flash host KV pool expansion |  |
+| [`llying-dsv41-host-process-thp-suppression`](deepseek-v4-1-flash/llying-dsv41-host-process-thp-suppression/README.md) | DeepSeek-V4.1 Flash host process thp suppression |  |
 | [`llying-dsv41-k39-f05-serving`](deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md) | DeepSeek-V4.1 Flash k39 f05 serving | analysis |
 | [`llying-dsv41-k39-trace-step-replay`](deepseek-v4-1-flash/llying-dsv41-k39-trace-step-replay/README.md) | DeepSeek-V4.1 Flash vLLM K39 score, queue and step replay | analysis |
 | [`llying-dsv41-moe-aba-comparison-replay`](deepseek-v4-1-flash/llying-dsv41-moe-aba-comparison-replay/README.md) | DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay | analysis |
@@ -27,6 +30,8 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`llying-dsv41-original-pd-queue-sweep`](deepseek-v4-1-flash/llying-dsv41-original-pd-queue-sweep/README.md) | DeepSeek-V4.1 Flash original pd queue sweep | analysis |
 | [`llying-dsv41-prefill-a4w4-r1-r4`](deepseek-v4-1-flash/llying-dsv41-prefill-a4w4-r1-r4/README.md) | DeepSeek-V4.1 Flash prefill a4w4 r1 r4 |  |
 | [`llying-dsv41-prefill-critical-path-k92`](deepseek-v4-1-flash/llying-dsv41-prefill-critical-path-k92/README.md) | DeepSeek-V4.1 Flash prefill critical path k92 | analysis |
+| [`llying-dsv41-prefill-graph-kv-headroom`](deepseek-v4-1-flash/llying-dsv41-prefill-graph-kv-headroom/README.md) | DeepSeek-V4.1 Flash prefill graph KV headroom |  |
+| [`llying-dsv41-prefill-shared-expert-aux`](deepseek-v4-1-flash/llying-dsv41-prefill-shared-expert-aux/README.md) | DeepSeek-V4.1 Flash prefill shared expert aux |  |
 | [`llying-dsv41-profiling-intercept-disabled-e01`](deepseek-v4-1-flash/llying-dsv41-profiling-intercept-disabled-e01/README.md) | DeepSeek-V4.1 Flash profiling intercept disabled e01 | analysis |
 | [`llying-dsv41-rccl-message-shape-microbench`](deepseek-v4-1-flash/llying-dsv41-rccl-message-shape-microbench/README.md) | DeepSeek-V4.1 Flash rccl message shape microbench | analysis |
 | [`llying-dsv41-router-backlog-r9b`](deepseek-v4-1-flash/llying-dsv41-router-backlog-r9b/README.md) | DeepSeek-V4.1 Flash router backlog r9b |  |
@@ -37,7 +42,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 
 ## glm-5-2
 
-134 recorded handoffs.
+144 recorded handoffs.
 
 | Handoff ID | Evidence | Purpose |
 | --- | --- | --- |
@@ -86,8 +91,11 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`llying-glm-vllm-composed-threshold-topk-deployment`](glm-5-2/llying-glm-vllm-composed-threshold-topk-deployment/README.md) | GLM-5.2 vLLM composed threshold topk deployment | analysis |
 | [`llying-glm-vllm-concurrency-sweep-a49`](glm-5-2/llying-glm-vllm-concurrency-sweep-a49/README.md) | GLM-5.2 vLLM concurrency sweep a49 |  |
 | [`llying-glm-vllm-cpu-cache-lru-coalesce`](glm-5-2/llying-glm-vllm-cpu-cache-lru-coalesce/README.md) | GLM-5.2 vLLM cpu cache lru coalesce |  |
+| [`llying-glm-vllm-decode-kv-budget-097`](glm-5-2/llying-glm-vllm-decode-kv-budget-097/README.md) | GLM-5.2 vLLM decode KV budget 097 |  |
+| [`llying-glm-vllm-decode-kv-weighted-engine-lb`](glm-5-2/llying-glm-vllm-decode-kv-weighted-engine-lb/README.md) | GLM-5.2 vLLM decode KV weighted engine lb |  |
 | [`llying-glm-vllm-decode-prefix-cache-preemption`](glm-5-2/llying-glm-vllm-decode-prefix-cache-preemption/README.md) | GLM-5.2 vLLM decode prefix cache preemption |  |
 | [`llying-glm-vllm-driver619-gem-registration`](glm-5-2/llying-glm-vllm-driver619-gem-registration/README.md) | GLM-5.2 vLLM driver619 gem registration | analysis |
+| [`llying-glm-vllm-engine-dp-rank-selection`](glm-5-2/llying-glm-vllm-engine-dp-rank-selection/README.md) | GLM-5.2 vLLM engine dp rank selection |  |
 | [`llying-glm-vllm-ep-shared-expert-row-localization`](glm-5-2/llying-glm-vllm-ep-shared-expert-row-localization/README.md) | GLM-5.2 vLLM ep shared expert row localization |  |
 | [`llying-glm-vllm-exact-size-host-pinning`](glm-5-2/llying-glm-vllm-exact-size-host-pinning/README.md) | GLM-5.2 vLLM exact size host pinning |  |
 | [`llying-glm-vllm-fused-shared-expert-non-ep`](glm-5-2/llying-glm-vllm-fused-shared-expert-non-ep/README.md) | GLM-5.2 vLLM fused shared expert non ep |  |
@@ -98,16 +106,20 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`llying-glm-vllm-mooncake-notify-qp-workaround`](glm-5-2/llying-glm-vllm-mooncake-notify-qp-workaround/README.md) | GLM-5.2 vLLM mooncake notify qp workaround | analysis |
 | [`llying-glm-vllm-mxfp4-dispatch-historical-a7`](glm-5-2/llying-glm-vllm-mxfp4-dispatch-historical-a7/README.md) | GLM-5.2 vLLM mxFP4 dispatch historical a7 |  |
 | [`llying-glm-vllm-nonexpert-dense-fp8`](glm-5-2/llying-glm-vllm-nonexpert-dense-fp8/README.md) | GLM-5.2 vLLM nonexpert dense fp8 |  |
+| [`llying-glm-vllm-prefill-host-tier-capacity`](glm-5-2/llying-glm-vllm-prefill-host-tier-capacity/README.md) | GLM-5.2 vLLM prefill host tier capacity |  |
 | [`llying-glm-vllm-prefill-long-token-threshold`](glm-5-2/llying-glm-vllm-prefill-long-token-threshold/README.md) | GLM-5.2 vLLM prefill long token threshold |  |
 | [`llying-glm-vllm-prefill-smaller-microbatch`](glm-5-2/llying-glm-vllm-prefill-smaller-microbatch/README.md) | GLM-5.2 vLLM prefill smaller microbatch |  |
 | [`llying-glm-vllm-rank-queue-little-law`](glm-5-2/llying-glm-vllm-rank-queue-little-law/README.md) | GLM-5.2 vLLM rank queue little law | analysis |
 | [`llying-glm-vllm-router-nofile-limit`](glm-5-2/llying-glm-vllm-router-nofile-limit/README.md) | GLM-5.2 vLLM router nofile limit |  |
 | [`llying-glm-vllm-router-tokenization-rca`](glm-5-2/llying-glm-vllm-router-tokenization-rca/README.md) | GLM-5.2 vLLM router tokenization rca | analysis |
+| [`llying-glm-vllm-serial-mooncake-admission`](glm-5-2/llying-glm-vllm-serial-mooncake-admission/README.md) | GLM-5.2 vLLM serial mooncake admission |  |
 | [`llying-glm-vllm-shared-offload-pp-slot-width`](glm-5-2/llying-glm-vllm-shared-offload-pp-slot-width/README.md) | GLM-5.2 vLLM shared offload pp slot width |  |
 | [`llying-glm-vllm-sorted-exact-decode-topk`](glm-5-2/llying-glm-vllm-sorted-exact-decode-topk/README.md) | GLM-5.2 vLLM sorted exact decode topk | analysis |
 | [`llying-glm-vllm-sparse-metadata-syncskip`](glm-5-2/llying-glm-vllm-sparse-metadata-syncskip/README.md) | GLM-5.2 vLLM sparse metadata syncskip |  |
 | [`llying-glm-vllm-step-fit-and-rank-balance`](glm-5-2/llying-glm-vllm-step-fit-and-rank-balance/README.md) | GLM-5.2 vLLM step fit and rank balance | analysis |
 | [`llying-glm-vllm-target-indexer-mxfp4`](glm-5-2/llying-glm-vllm-target-indexer-mxfp4/README.md) | GLM-5.2 vLLM target indexer mxFP4 |  |
+| [`llying-glm52-aiter-moe-tuning-bucket`](glm-5-2/llying-glm52-aiter-moe-tuning-bucket/README.md) | GLM-5.2 aiter moe tuning bucket | inprocess |
+| [`llying-glm52-dcp4-runtime-stability-bundle`](glm-5-2/llying-glm52-dcp4-runtime-stability-bundle/README.md) | GLM-5.2 dcp4 runtime stability bundle |  |
 | [`llying-glm52-decode-hicache-mtp-host-restore`](glm-5-2/llying-glm52-decode-hicache-mtp-host-restore/README.md) | GLM-5.2 decode hicache mtp host restore |  |
 | [`llying-glm52-decode-radix-mtp-compatibility`](glm-5-2/llying-glm52-decode-radix-mtp-compatibility/README.md) | GLM-5.2 decode radix mtp compatibility |  |
 | [`llying-glm52-decode-rank-step-fit`](glm-5-2/llying-glm52-decode-rank-step-fit/README.md) | GLM-5.2 decode rank step fit | analysis |
@@ -119,8 +131,10 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`llying-glm52-gem-registration-budget`](glm-5-2/llying-glm52-gem-registration-budget/README.md) | GLM-5.2 gem registration budget | analysis |
 | [`llying-glm52-hca-rail-conservation-rca`](glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md) | GLM-5.2 hca rail conservation rca | analysis |
 | [`llying-glm52-hicache-writeback-quota`](glm-5-2/llying-glm52-hicache-writeback-quota/README.md) | GLM-5.2 hicache writeback quota | analysis |
+| [`llying-glm52-historical-dense-fp8-capacity`](glm-5-2/llying-glm52-historical-dense-fp8-capacity/README.md) | GLM-5.2 historical dense fp8 capacity |  |
 | [`llying-glm52-indexer-k3-dispatch-grouping`](glm-5-2/llying-glm52-indexer-k3-dispatch-grouping/README.md) | GLM-5.2 indexer k3 dispatch grouping | analysis |
 | [`llying-glm52-kernel-cost-roofline-review`](glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md) | GLM-5.2 kernel cost roofline review | analysis |
+| [`llying-glm52-megamoetp-qualified-interactivity`](glm-5-2/llying-glm52-megamoetp-qualified-interactivity/README.md) | GLM-5.2 megamoetp qualified interactivity | inprocess |
 | [`llying-glm52-mla-absorb-shape-retune`](glm-5-2/llying-glm52-mla-absorb-shape-retune/README.md) | GLM-5.2 mla absorb shape retune | analysis |
 | [`llying-glm52-mooncake-libionic-abi`](glm-5-2/llying-glm52-mooncake-libionic-abi/README.md) | GLM-5.2 mooncake libionic abi | analysis |
 | [`llying-glm52-mooncake-same-node-rdma-loopback`](glm-5-2/llying-glm52-mooncake-same-node-rdma-loopback/README.md) | GLM-5.2 mooncake same node rdma loopback |  |
@@ -138,6 +152,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`llying-glm52-runtime-scratch-reclaim-recovery`](glm-5-2/llying-glm52-runtime-scratch-reclaim-recovery/README.md) | GLM-5.2 runtime scratch reclaim recovery |  |
 | [`llying-glm52-tokenizer-process-saturation-diagnosis`](glm-5-2/llying-glm52-tokenizer-process-saturation-diagnosis/README.md) | GLM-5.2 tokenizer process saturation diagnosis | analysis |
 | [`llying-glm52-topk-v2-stock-path`](glm-5-2/llying-glm52-topk-v2-stock-path/README.md) | GLM-5.2 topk v2 stock path |  |
+| [`llying-glm52-tp8-decode-kv-headroom`](glm-5-2/llying-glm52-tp8-decode-kv-headroom/README.md) | GLM-5.2 tp8 decode KV headroom |  |
 | [`measurement-discipline`](glm-5-2/measurement-discipline/README.md) | Measurement discipline: is a delta real? |  |
 | [`methodology`](glm-5-2/methodology/README.md) | Methodology: tuning flow, measurement discipline, bottleneck localization | analysis |
 | [`misc`](glm-5-2/misc/README.md) | Miscellaneous diagnostics and instrumentation | auxiliary |

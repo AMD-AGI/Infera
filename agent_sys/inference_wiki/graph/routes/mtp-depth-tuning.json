@@ -11,21 +11,26 @@
       "Compare accepted tokens per step and the per-request/per-token step slopes at the target speculative depth.",
       "Fit decode step time against active requests and context bytes at each draft depth.",
       "Check predicted cost per output token against measured graph step and acceptance at matched load.",
-      "Measure draft and verify fixed-step cost versus accepted-token count."
+      "Measure draft and verify fixed-step cost versus accepted-token count.",
+      "D step slope/intercept per realized output and active request count differ by speculative depth.",
+      "k3 extra accepted tokens do not cover marginal compute at the actual high batch.",
+      "KV and graph coverage shift with token depth."
     ]
   },
   "solution": {
     "task": "serving-experiment",
     "title": "Tune DSpark draft length on the validated DeepSeek decode stack",
-    "action": "Use the validated DeepSeek-V4.1 DSpark transitions k=5→4 then k=4→3 in the applicable corrected decode stack, with matching generation and actual acceptance checks.",
+    "action": "Compare the qualified DSpark transitions k=5→4→3→2 at the actual decode occupancy, with matching generation semantics, graph coverage and measured acceptance-normalized cost.",
     "parameters": {
       "qualified_experience_ids": [
         "pr21-S2",
-        "pr21-S3"
+        "pr21-S3",
+        "pr21-S4"
       ],
       "qualified_settings": [
         "d05→d04 DSpark k=5→4 (golden AL 3.26 at k=4)",
-        "k10→k11 DSpark k=4→3, after FULL-graph coverage fix"
+        "k10→k11 DSpark k=4→3, after FULL-graph coverage fix",
+        "Extend the admitted k5->4->3 MTP search to validated k3->2 where acceptance-normalized slope saves work at the real larger batch. Preserve acceptance semantics and quality."
       ]
     },
     "mechanism": "Fewer verify rows and lower draft cost reduced measured decode service cost when D was binding. The admitted comparisons use the source's declared benchmark acceptance schedule plus separately qualified runtime scope.",
@@ -33,7 +38,10 @@
     "pitfalls": [
       "The qualified evidence is specific to DSpark and the tested decode stack. Do not transfer its numerical settings to an unrelated MTP/EAGLE implementation.",
       "Keep concurrency/mean running equal and actual accepted tokens in denominator; increase depth only when marginal acceptance offsets forward cost.",
-      "Scope measured for this DSpark configuration; preserve actual acceptance and compare per emitted token, not just per verification step. d03 timing is excluded; retain its valid independent correctness only."
+      "Scope measured for this DSpark configuration; preserve actual acceptance and compare per emitted token, not just per verification step. d03 timing is excluded; retain its valid independent correctness only.",
+      "k2 lower slope can lose at smaller batches due fixed intercept per accepted token; sweep actual acceptance-length distribution.",
+      "Formal totals lie in drift; do not attribute full score changes to the MTP knob alone.",
+      "Corrected source later accepted k2 only on relevant workload/shape."
     ]
   },
   "diagnostics": [
@@ -44,9 +52,13 @@
         "Compare accepted tokens per step and the per-request/per-token step slopes at the target speculative depth.",
         "Fit decode step time against active requests and context bytes at each draft depth.",
         "Check predicted cost per output token against measured graph step and acceptance at matched load.",
-        "Measure draft and verify fixed-step cost versus accepted-token count."
+        "Measure draft and verify fixed-step cost versus accepted-token count.",
+        "D step slope/intercept per realized output and active request count differ by speculative depth.",
+        "k3 extra accepted tokens do not cover marginal compute at the actual high batch.",
+        "KV and graph coverage shift with token depth.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
-      "discriminate": "Compare per useful accepted token under a defined acceptance policy.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately."
+      "discriminate": "Compare per useful accepted token under a defined acceptance policy.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately. Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Compare equal-load fits normalized by actual/golden acceptance, and measure intercept separately. Require correctness at each real numeric path, sweep matched concurrency and disclose synthetic acceptance."
     },
     {
       "task": "trace-analysis",
@@ -66,6 +78,20 @@
         "p.step_cadence_by_rank",
         "d.step_cadence_by_rank"
       ]
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
     }
   ],
   "tags": [
@@ -121,6 +147,11 @@
       "path": "handoffs/glm-5-2/llying-glm52-decode-rank-step-fit/README.md",
       "locator": "llying-glm52-decode-rank-step-fit",
       "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-mtp-k3-to-k2",
+      "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
   "experiences": [
@@ -163,6 +194,32 @@
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:mtp",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-S4",
+      "score": 1,
+      "description": "E/080 vs E/090 C960 with nearly equal active D requests363 vs360: k3/AL2.90->k2/AL2.43, mean step90.0->74.4ms, cost/accepted output token31.0->30.6ms (−1.3%), D KV p90 .874->.837. Formal per-request-per-output slope .0641->.0617ms (−3.7%), but intercept per accepted token increases7.7->8.4ms. Formal total735,064->737,652 (+0.35%) and repeat728,084 within node drift, so no E2E gain claim. Source explicitly retained k24 as new base for larger batches.",
+      "context": "Corrected DSv4.1 Flash vLLM DSpark D with synthetic agentic acceptance depth, C960, same shape/stage. User previously allowed historically gated synthetic-acceptance runs with explicit scope.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mtp-k3-to-k2",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
         "engine:vllm",
         "evidence:handoff-missing",
         "goal:max-tput",

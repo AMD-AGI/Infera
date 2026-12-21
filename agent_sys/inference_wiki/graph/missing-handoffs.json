@@ -3,6 +3,38 @@
   "description": "Recovery inventory for qualified measured experiences whose complete original Handoff or deployment material is unavailable. Each entry identifies the original run, surviving source, missing artifacts and checked locations. Remove the entry and its evidence tag when a qualifying Handoff is recovered.",
   "records": [
     {
+      "relationship": "decode-dep8-fused-megamoe-recipe",
+      "experience": "pr21-O21",
+      "run": "X/014 AMD recipe, X/023 custom A4W4 MoRI FP4/P2P",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-amd-dep8-fused-recipe",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact X/014 and X/023 score/step/gate exports absent; precise author-reported bins, recipe arms and queue gate definitions survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "decode-disable-custom-allreduce",
+      "experience": "pr23-ST24",
+      "run": "v0521-dcar-200, v0522-dcar-200, later corrected PP4/TP8 stock recipe",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-disable-custom-allreduce-quality",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Original bisect/v0521-dcar-200 and v0522-dcar-200 JSONL probes are not tracked; source exact counts and later validated configuration retained. Complete per-arm quality Handoff absent."
+      ],
+      "checked": [
+        "Checked historical mix-v0522 tracked bisect directories, per-case README and retained benchmark commands/engine settings, and corrected stock PP4/TP8 native verification."
+      ]
+    },
+    {
       "relationship": "decode-full-graph-coverage",
       "experience": "pr21-D4",
       "run": "D/010 first, D/045 k08, D/050 warm c30 tail, D/060 k10, A/020 c30, A/110 k10",
@@ -51,6 +83,22 @@
       ]
     },
     {
+      "relationship": "decode-moe-mxfp8-dispatch",
+      "experience": "llying-dsv41-decode-mxfp8-dispatch",
+      "run": "a02-c1-c768, a04-c6-c768, c30 gate",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-mxfp8-dispatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact original independent dispatch unit-test stdout and graph-only control timing absent. Full a02/a04 serving runs cannot be admitted because P numerics were wrong."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
       "relationship": "decode-moe-pack-aiter-collectives",
       "experience": "llying-glm-dec11-packed-ag-microbench",
       "run": "a42-packed-historical, agpack-12111729, out-71278-26d8ae0e",
@@ -64,6 +112,38 @@
       ],
       "checked": [
         "Search agpack/pack71278 across current tree and GIT post-draft delta, no raw directories. Source REVIEW lines434–441 provides precise controlled operator measurements and correction. Source later `out-71278` logs independently validate current packed implementation."
+      ]
+    },
+    {
+      "relationship": "decode-mori-bounded-p2p-combine",
+      "experience": "pr21-O16",
+      "run": "job398411, O/020 k62c, O/030 k61",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mori-p2p-bounded-combine",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Original two-GPU unit and O/020,O/030 complete log directories absent, precise source timing and surviving configs available."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "decode-mori-fp4-dispatch",
+      "experience": "pr21-D27",
+      "run": "job398411, O/020 k62c, O/030 k61",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mori-mxfp4-dispatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Original job398411 unit-test stdout and O/020,O/030 raw serving exports/gate logs not retained; source report gives exact qualified test and measured tables."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
       ]
     },
     {
@@ -83,6 +163,22 @@
       ]
     },
     {
+      "relationship": "decode-shared-expert-aux-overlap",
+      "experience": "pr21-M18",
+      "run": "a01-b5-c768, a02-c1-c768, c30 gate, E/150 k24, E/170 k32",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-shared-expert-aux",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact corrected E/150 and E/170 full original logs/step exports absent. Old raw D-only observations are retained but belong to an invalid P full-stack epoch."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
       "relationship": "decode-sparse-mla-split-pool",
       "experience": "pr23-DC46",
       "run": "71a–71e sparse_split2g operator microbench",
@@ -96,6 +192,22 @@
       ],
       "checked": [
         "Searched opt/kopt-bench, results/opt/kernel-20261109 and all historical paths for sparse_split2g* and asm_run; only reproducible source scripts and reports remain."
+      ]
+    },
+    {
+      "relationship": "decode-tokenizer-worker-scaling",
+      "experience": "pr23-DC9",
+      "run": "t2a-best C144 / C176, t4d-tok4 C144 / C176",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-tokenizer-process-saturation-diagnosis",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact original process CPU sampler stream is absent; numerical summary, source sampler and deployments retained. Existing diagnostic Handoff is real but cannot substitute for the omitted complete CPU experiment trace."
+      ],
+      "checked": [
+        "Original 3P1D sampler/tok4 commands, pre/post score files and current Wiki diagnostic Handoff source manifest; later corrected stock worker configuration and native gate report inspected."
       ]
     },
     {
@@ -211,6 +323,22 @@
       ]
     },
     {
+      "relationship": "host-umbp-pool-longterm-pin",
+      "experience": "pr21-O19",
+      "run": "X/013, X/014, 3GiB container unit",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-umbp-longterm-register-pin",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Unit copy-test stdout and exact X/013/014 full raw artifacts absent from tracked files; source report and exact queue/implementation survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
       "relationship": "host-vmm-kfd-eviction",
       "experience": "pr21-G10",
       "run": "kfdprobe-311256, hangE hang4-r4-hipvmm-vmm-1125T1110",
@@ -304,6 +432,22 @@
       ],
       "checked": [
         "Original TrackA r9 result snapshot exists; upstream-vllm results only four P4D4 results, no J8 deployment. Upstream f69616 source PR body/scripts present but no DSv3 raw run."
+      ]
+    },
+    {
+      "relationship": "moe-gemm2-tile-retune",
+      "experience": "pr21-M27",
+      "run": "dmv2 ABAB operator series",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-gemm2-spart-retune",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact dmv2 numerical and timing logs absent, source summary and actual correctness-filtered script retained."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
       ]
     },
     {
@@ -467,6 +611,38 @@
       ]
     },
     {
+      "relationship": "mtp-depth-tuning",
+      "experience": "pr21-S4",
+      "run": "E/080 k23, E/090 k24, A/210 k23, A/220 k24, A/250 k24 repeat",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mtp-k3-to-k2",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact original run exports and gate files absent; report and exact queue/arm definitions survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "prefill-chunk-size-increase",
+      "experience": "pr21-P11",
+      "run": "E/120 k23, E/130 k27, E/140 k28",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-chunk-cost-k27",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact E/120, E/130 and E/140 deployment/score logs absent; report and queue files survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
       "relationship": "prefill-chunk-size-increase",
       "experience": "pr21-P12",
       "run": "E/210, F/025, F/030, E/220, F/060",
@@ -515,6 +691,22 @@
       ]
     },
     {
+      "relationship": "prefill-fp4-indexer-cta-budget",
+      "experience": "pr23-PF71",
+      "run": "fp4logits-units, tk2 multi-request operator bench, tkb gate",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-fp4-logits-cta-budget",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "The exact mounted patches-fp4idx-tk2 fp4_index_hip.py implementation and original multi-request benchmark stdout are absent from the pinned source tree. Actual single-shape stdout, benchmark code, configurations, explicit multi-request result table in the run log and native gate survive."
+      ],
+      "checked": [
+        "Checked pinned GLM current source tree for fp4logits-units, multi-request logits benchmarks, tk2 patch and tkb gate. The tested old tk module and runner exist, but the exact mounted tk2 implementation and separate multi-request output were not tracked."
+      ]
+    },
+    {
       "relationship": "prefill-fused-q-rope",
       "experience": "pr21-P17",
       "run": "burst1/005, A/040, A/060",
@@ -528,6 +720,22 @@
       ],
       "checked": [
         "Searched the pinned source tree (5,105 tracked llying files) and the full source branch path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-hicache-writeback-policy",
+      "experience": "pr23-CA27",
+      "run": "a1-wt2 C176, a1-wb C176, a3-wt native host restore, a4-wb-m092 native host restore",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-hicache-writeback-effective-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Exact 2P1D 00:21 and 00:43 retrieval gate JSON and native probe transcript are untracked. Source retained exact numerical gate summary, paired deployment/results and independently corroborating aggregate raw gate. A native cache-policy experience is verified but the exact 2P1D Handoff cannot be complete."
+      ],
+      "checked": [
+        "Reviewed pinned 2P1D source result directories, stage configuration, earlier probe harness and raw aggregate gates, later corrected stock PP4 recipe."
       ]
     },
     {
@@ -579,6 +787,38 @@
       ]
     },
     {
+      "relationship": "prefill-mxfp4-quant-runtime-shape",
+      "experience": "pr21-P14",
+      "run": "a04-c6-c768, a07-c8-c768, d03-c15-p4pass-c832-n04",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-runtime-m-quant",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Original standalone quantizer test stdout and complete validated novel-M benchmark logs are absent; source reports measured result and actual test script. Early profile summaries survive but their complete serving runs are invalid."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source head, 5,105 llying paths, and the source-branch history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "prefill-pipeline-microbatch-reduction",
+      "experience": "pr23-PF22",
+      "run": "pp4-c88 16k, pp4-ck8k-c88 8k, corrected #210 PP4 native recipe",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-sglang-pp4-microbatch-reduction",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "No matched post-draft-fix 16k-vs-8k deployment/gate pair. Historical original configs and aggregate metrics exist, separately validated 8k production configuration; old score not a complete qualified E2E optimization Handoff."
+      ],
+      "checked": [
+        "Inspected original chunk cap config and score artifacts, exact stage/transfer and length bucket table, later correct PP4 stock gate and P MTP correction."
+      ]
+    },
+    {
       "relationship": "prefill-pp-nonfinal-kv-event",
       "experience": "pr23-ST32",
       "run": "clean-k5 async length-scan, async+v3, PP-overlap+v3, full llr35+v3 gate, c104-1027T1635",
@@ -624,6 +864,22 @@
       ],
       "checked": [
         "Searched the pinned source tree (5,105 tracked llying files) and the full source branch path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-shortest-first",
+      "experience": "pr23-PF18",
+      "run": "a1-wb C176, a1-spf C176, corrected #210 PP4 native recipe",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-sglang-shortest-prefill-first",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "No exact matched FCFS/SPF comparison retained after native draft-KV fix. Historical measured queue output exists, and corrected stock recipe separately validates the same policy. No complete quality-qualified E2E Handoff for the old comparison."
+      ],
+      "checked": [
+        "Historical paired stage configs, queue/cadence sample summaries and later native-gated #210 stock PP4 config; source's subsequent score invalidation checked explicitly."
       ]
     },
     {
@@ -688,6 +944,38 @@
       ],
       "checked": [
         "Searched the pinned source tree (5,105 tracked llying files) and the full source branch path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "router-decode-request-token-weight",
+      "experience": "pr23-RT35",
+      "run": "baseline no-HIP C104, c104-1105T1105 DP400k, v2 K3 C88, v2 DP400k K3 C88",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-request-weight-fit",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "No actual per-weight native gate record or full request-level result for selected C104/C88 comparison in pinned tree; score output, configuration and separate native engine gate retained. C88 exact per-arm score file absent, source report states same-node comparison."
+      ],
+      "checked": [
+        "Checked fit script/source coefficients, exact 400k setting, C104 original score and baseline, v2 same-node C88 source report and native gate. Earlier 1M trials use a different fit/context and are not copied as a universal recommendation."
+      ]
+    },
+    {
+      "relationship": "router-decode-session-affinity",
+      "experience": "pr23-RT20",
+      "run": "campaign-b2-radix C80, campaign-b3-decode-affinity C80",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-session-cache-affinity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "missing": [
+        "Slurm preemption interrupted final standard aggregate export, end-of-run engine identity and resource snapshots and tail of diagnostics. Full native per-affinity output evaluation absent. Recovered client and exact observed component results, passed baseline/preflight and independent D-radix gate remain."
+      ],
+      "checked": [
+        "Original B2/B3 config and raw preflight/contract evidence, B3 interrupted client recovery, D prefix/8-rail counters, matched requests and author caveats reviewed. No full agentx_conc80 B3 file exists; do not build a fictitious complete Handoff."
       ]
     },
     {

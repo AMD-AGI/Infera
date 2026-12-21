@@ -1,0 +1,131 @@
+{
+  "id": "router-decode-session-affinity",
+  "cause": {
+    "id": "decode-cache-locality-loss",
+    "title": "Decode routing changes rank across session turns and loses reusable local prefix",
+    "description": "Pinning continuation turns to a D rank preserves available cached prefix, avoiding duplicate main KV allocation and transfer; DSA indexer state may still be sent full-length.",
+    "signals": [
+      "D prefix-cache enabled but same-session turns switch rank",
+      "Low effective D reuse with redundant main KV transfer",
+      "Network and D allocation waiting high despite local cached data"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Preserve decode session affinity when local prefix reuse dominates",
+    "action": "Enable decode session affinity together with a verified D-local radix cache for multi-turn workloads whose reused prefixes otherwise land on another D rank. Assess routing/admission and cache reuse together.",
+    "parameters": {
+      "qualified_settings": [
+        "Enable decode session affinity together with a verified D-local radix cache for multi-turn workloads whose reused prefixes otherwise land on another D rank. Assess routing/admission and cache reuse together."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT20"
+      ]
+    },
+    "mechanism": "Pinning continuation turns to a D rank preserves available cached prefix, avoiding duplicate main KV allocation and transfer; DSA indexer state may still be sent full-length.",
+    "verification": "Measure rank-local prefix reuse over actual request cohorts, matched turns, and native D cache path correctness. Use actual NIC counters with time-window/traffic boundary, and distinguish full indexer state from incremental main KV. Check resident vs active KV, rank imbalance and P queue after binding, and re-sweep E2E.",
+    "pitfalls": [
+      "Output length explains raw +3.06% output score; request throughput not demonstrated.",
+      "B3 diagnostic subset not 100% of completed requests and NIC aggregate cannot be attributed to every payload.",
+      "Full indexer-state transfer may persist and tight affinity can imbalance ranks.",
+      "Do not advertise a completed E2E Handoff for the interrupted source."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "D prefix-cache enabled but same-session turns switch rank",
+        "Low effective D reuse with redundant main KV transfer",
+        "Network and D allocation waiting high despite local cached data",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance. Measure rank-local prefix reuse over actual request cohorts, matched turns, and native D cache path correctness. Use actual NIC counters with time-window/traffic boundary, and distinguish full indexer state from incremental main KV. Check resident vs active KV, rank imbalance and P queue after binding, and re-sweep E2E."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Check actual provider, registration mode, peer and device identity; compare measured transfer/registration results and failure counters."
+      ],
+      "discriminate": "Separate real transport or registration constraints from load imbalance, allocator limits and unrelated scheduler stalls."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:cache",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:cache-hit",
+    "metric:rdma-throughput",
+    "model:glm-5-2",
+    "moe:routed",
+    "router:session-affinity",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-decode-session-cache-affinity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-decode-radix-mtp-compatibility/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-session-cache-affinity/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT20",
+      "score": 2,
+      "description": "D prefix reuse B2 23.62% to B3 91.8% in observed 9,955 complete-request subset (1,104,992,128 local tokens /1,203,671,241 input tokens; 8,068 requests reused). Sum of eight D NIC RX rates15.54→4.89GB/s (−68.5%); matched9,307 requests D allocation waiting−57.43%. B3 raw recovered output TPS+3.06% mostly from actual output length+2.925%, completed request count only+0.126%; mean TTFT+2.47%.",
+      "context": "GLM-5.2 SGLang MI355X P8D8 C80 historical router-capacity experiment with D radix, B2 prefill-only binding and B3 prefill+decode affinity, matching workload and runtime contract; B3 complete client window, interrupted final export and diagnostics. Qualified scope: local prefix reuse and NIC traffic.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-session-cache-affinity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:cache",
+        "bottleneck:kv-transfer",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:cache-hit",
+        "metric:rdma-throughput",
+        "model:glm-5-2",
+        "moe:routed",
+        "router:session-affinity",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

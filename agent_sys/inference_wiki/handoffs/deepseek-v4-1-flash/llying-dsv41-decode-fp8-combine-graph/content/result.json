@@ -1,0 +1,37 @@
+{
+  "run_ids": [
+    "a04-c6-c768",
+    "c30 gate",
+    "upstream #72385 commit938ddf9691, unit and events"
+  ],
+  "result": "Independent correct latest collective bench: BF16 reduce-scatter vs FP8 combine graph time at 64/512/1536 tokens/rank 34.2/119.1/336.2 ->22.1/78.5/189.5 us. At 64 rows eager instead 34.1->64.1 us, demonstrating graph dependence/crossover. Real CudaCommunicator, 2 MI355X hidden5120, 50 iterations, graph10 calls; back-to-back within2.4%. Source earlier D bundle reduced combined RCCL27.3->9.4ms/step, not a valid old E2E result or isolated combine effect.",
+  "context": "DSv4.1 decode naive DP AG/RS where FULL graph payload dominates and FP8 peer-contribution path applies. Latest code #72385 explicitly tests new inputs under replay and numerical bounds. E2E decode +0.3% and high-conc +1.2% within drift, so only graph-collective operator scope is admitted.",
+  "comparator": "Latest commit938ddf9691 graph-replayed BF16 RS versus same-shape FP8 combine on real communicator. Earlier prototype c6/c30 and correct gate show D deployment use; prefill E2E positive separately represented by existing prefill route.",
+  "quality_evidence": "Latest source #72385 eight pytest pass (2/4 GPUs, uneven/empty sizes, default/batch-invariant fallback, graph replay with new inputs bit-identical to same eager computation). Relative sum error bound explicitly tested, 0.6–2.5% 2-rank cases. Correct c30 original prototype model gate .980 and all needles; latest PR includes model GSM8K. FP8 opt-in because numerics change.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72385-after-1215.md",
+      "lines": "31-37,41-69,118-128"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "19,128,133,301-302"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-001-c30-gate-summary.txt",
+      "lines": "10-13"
+    }
+  ],
+  "missing": [
+    "Latest standalone raw event table lives in retained source PR body; original console stream may be absent. No isolated positive DSv4.1 D E2E throughput established."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

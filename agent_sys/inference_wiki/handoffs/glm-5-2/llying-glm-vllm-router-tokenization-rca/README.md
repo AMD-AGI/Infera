@@ -36,7 +36,19 @@ Validation: Actual py-spy dump and score JSON committed. Qualify diagnostic obse
 - [008-agentx_conc104.json](content/items/artifacts/008-agentx_conc104.json)
 - [009-ttft_breakdown.txt](content/items/artifacts/009-ttft_breakdown.txt)
 
+### Additional measured scope
+
+Score s7b→s9 30,091.178→36,922.650 total tok/s/GPU (+22.7%), output 287.58→342.67 tok/s/GPU, throughput 2.511→3.001 req/s, TTFT p50 28.5→6.79 s, completed/dropped 4,593/5→5,489/3. Diagnostic s8 Python router one saturated core, 87% tokenizer.encode and /metrics >60 s; s9 /metrics approximately 15 ms. Prefix compute share approximately 5% unchanged. This is an operational bypass result, not a measurement of the standalone U15 threadpool patch.
+
+Comparison: Source explicitly s9 = s7b + router policy round-robin. Score snapshots identical except RUN; manual corrected router args not fully captured. Sequential same-node operating points, not repeated matched A/B. s8 is additionally 4 API servers per leg, use only for router profile/HTTP responsiveness comparison.
+
+Validation: s9 router startup initially failed after tokenizer-path removal; required tokenizer path restored, engines not restarted during correction, smoke passed and full score rc0. Source routing-only change leaves arithmetic unchanged. Original baseline model gate separately checked real acceptance, GSM8K/needle. Score limitations include simulated MTP and historical non-root dropped requests.
+
+- Exact original hand-restarted s9 router command never fully snapshotted. Source README records corrected arguments and final launch script preserves required behavior. Current RCA Handoff needs both engine-config.env files, launch script and baseline gate projection to serve as deployment example.
+
 ## Reproduction
+
+The supplemental artifacts use a distinct placeholder numbering and documentation-address range. Resolve shared deployment roles in the control and candidate configurations when reproducing the recorded runs.
 
 Recover the matching image, engine revision, model checkpoint, hardware and workload identified by the source record. Inspect the preserved launch, configuration, patch and result assets in the evidence manifest. Resolve each `WIKI_PATH_*` placeholder to its original role in your isolated workspace, map the anonymized endpoints to the approved allocation, and supply credential variables through your local environment. Use the producing task to repeat the stated comparison and applicable correctness checks.
 
@@ -76,3 +88,12 @@ The historical record preserves the validation and measured boundary actually re
 - [010-render_cost.py](content/items/artifacts/010-render_cost.py)
 - [011-REPORT-upstream.zh-CN.md](content/items/artifacts/011-REPORT-upstream.zh-CN.md)
 - [012-README.zh-CN.md](content/items/artifacts/012-README.zh-CN.md)
+- [014-summary.out](content/items/artifacts/014-summary.out)
+- [017-engine-config.env](content/items/artifacts/017-engine-config.env)
+- [018-engine-config.env](content/items/artifacts/018-engine-config.env)
+- [019-hit_timeline.txt](content/items/artifacts/019-hit_timeline.txt)
+- [020-hit_timeline.txt](content/items/artifacts/020-hit_timeline.txt)
+- [024-smoke.out](content/items/artifacts/024-smoke.out)
+- [025-probe-stats.out](content/items/artifacts/025-probe-stats.out)
+- [026-longctx.out](content/items/artifacts/026-longctx.out)
+- [027-pd1_up.sh](content/items/artifacts/027-pd1_up.sh)

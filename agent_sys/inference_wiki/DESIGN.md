@@ -63,6 +63,13 @@ the intervention was untested, the effect was neutral or adverse, the outcome
 was confounded, or the improvement remains inconclusive, withhold the
 optimization claim pending qualifying evidence.
 
+Assess demonstrated improvements at the scope of the intervention. An
+effective component, capacity or latency change can qualify when another
+stage limits the current end-to-end throughput. Preserve both the measured
+benefit and its applicability, including the observed serving outcome.
+Review distinct measured results independently when a source research row
+combines several mechanisms, outcomes or deployment contexts.
+
 A successful diagnostic, profiling, auxiliary, or reporting task can be
 admitted for its verified operation and output; an accepted experiment's
 necessary controls are part of its evidence. An original bundled packup may

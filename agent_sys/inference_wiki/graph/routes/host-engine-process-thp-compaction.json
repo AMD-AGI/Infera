@@ -1,0 +1,114 @@
+{
+  "id": "host-engine-process-thp-compaction",
+  "cause": {
+    "id": "host-userptr-kfd-queue-eviction",
+    "description": "The serving engine itself triggers THP faults and memory compaction, increasing chances of host page migration and GPU queue stalls.",
+    "signals": [
+      "THP fault allocation and compact_stall rise during service, accompanied by KFD queue eviction windows.",
+      "Host-memory/GTT pressure and current userptr allocations explain sensitivity.",
+      "Time-align actual process THP setting, page migration and GPU queue events."
+    ],
+    "title": "Page migration or host compaction evicts KFD compute queues associated with registered userptr memory"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Suppress process-local THP faults on the affected host path",
+    "action": "Evaluate the verified process-local THP suppression for the affected engine host allocation path while retaining safe existing VMM pools. Confirm actual process flag and fault/compaction reduction.",
+    "parameters": {
+      "qualified_settings": [
+        "Evaluate the verified process-local THP suppression for the affected engine host allocation path while retaining safe existing VMM pools. Confirm actual process flag and fault/compaction reduction."
+      ],
+      "qualified_experience_ids": [
+        "pr21-G11"
+      ]
+    },
+    "mechanism": "Suppressing transparent hugepage allocation for the affected processes reduces their own page-fault and compaction demand. External page migration can still evict registered compute queues.",
+    "verification": "Run the retained hang/traffic repro or equivalent before and after, inspect process-local THP flags and host fault counters. Compare own KFD service stalls and UMBP failures; do not confuse startup with scoring. Use correctness/serving smoke and matched workloads; avoid crediting throughput effect from mixed interventions.",
+    "pitfalls": [
+      "Use process-local scope; do not apply system-wide THP/sysctl changes.",
+      "Do not assert VMM interleave works based on requested configuration logs: later measured physical NUMA allocation contradicts it.",
+      "External compaction can still evict queues through remaining userptr allocations.",
+      "Host THP counters are system-wide; verify relevant process flags and compare own allocation events."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "THP fault allocation and compact_stall rise during service, accompanied by KFD queue eviction windows.",
+        "Host-memory/GTT pressure and current userptr allocations explain sensitivity.",
+        "Time-align actual process THP setting, page migration and GPU queue events.",
+        "Inspect actual process resource limits, host/kernel memory state, allocation and runtime error/eviction counters over the affected interval."
+      ],
+      "discriminate": "Align the host-side event with observed allocation or progress disruption, and verify the resource or policy change on the affected runtime. Run the retained hang/traffic repro or equivalent before and after, inspect process-local THP flags and host fault counters. Compare own KFD service stalls and UMBP failures; do not confuse startup with scoring. Use correctness/serving smoke and matched workloads; avoid crediting throughput effect from mixed interventions."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:memory",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:host-memory",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-host-process-thp-suppression",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-host-process-thp-suppression/README.md",
+      "locator": "pr21-G11",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-G11",
+      "score": 1,
+      "description": "Observed service repro bundle: hangE to hangF at same co-tenant, KFD service evictions54/46s ->0, compact_stall221->0 and thp_fault_alloc2413->0; UMBP read/write 0 failures. hangF raw 20 cycles, elapsed4976s, zero hangs and resets, every retained load result zero failed. Engine process THP_OFF suppresses own THP faults. The simultaneous requested VMM NUMA interleave is later shown non-effective on observed runtime, so credit no interleave mechanism or isolated all-eviction effect.",
+      "context": "MI355X vLLM 1P1D r4-hipvmm, pre-b3 correct arithmetic, process-local prctl THP control in engine Python processes, VMM pool already enabled. Early scope a 20-cycle hang/traffic repro, not a formal score. Co-tenanted node and system host fault counters.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-host-process-thp-suppression",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:memory",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:host-memory",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:all",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-host-process-thp-suppression"
+    }
+  ]
+}

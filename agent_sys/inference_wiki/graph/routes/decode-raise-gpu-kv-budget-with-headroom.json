@@ -1,0 +1,121 @@
+{
+  "id": "decode-raise-gpu-kv-budget-with-headroom",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "signals": [
+      "Actual D KV pool size and wait-for-KV count indicate capacity pressure; request ownership and live free HBM show budget has slack.",
+      "Stable post-graph and lazy workspace memory measured; prefill has spare service capability if throughput is objective."
+    ],
+    "description": "Directly assigning more usable HBM to the decode KV pool increases capacity and can reduce requests waiting for space. A different stage can absorb the released queue pressure, so more capacity does not guarantee total throughput."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Sweep the decode KV memory budget with measured runtime slack",
+    "action": "Where live free HBM, lazy allocations and graph workspaces permit, sweep decode GPU memory-utilization target; validated test increased 0.95 to 0.97, keeping max-num-batched-tokens at 2048 and all other qualified settings fixed.",
+    "parameters": {
+      "qualified_settings": [
+        "Where live free HBM, lazy allocations and graph workspaces permit, sweep decode GPU memory-utilization target; validated test increased 0.95 to 0.97, keeping max-num-batched-tokens at 2048 and all other qualified settings fixed."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA69"
+      ]
+    },
+    "mechanism": "Directly assigning more usable HBM to the decode KV pool increases capacity and can reduce requests waiting for space. A different stage can absorb the released queue pressure, so more capacity does not guarantee total throughput.",
+    "verification": "Record logical KV slots, free/reserved HBM and lazy allocation high-water marks before/after sustained full-load, check OOM/preemptions/evictions, compare D/P queue residence and real gate. Re-run paired scores and reserve safety headroom.",
+    "pitfalls": [
+      "Source retained 0.95 as preferred because net score flat and OOM risk lower. Higher GMU reduces physical slack and may cause deferred ROCm/sampler/graph allocations to OOM. Only try when D KV capacity truly limits active requests. With P bottleneck, capacity merely moves queue location.",
+      "The historical SGLang GLM source found that K5 graph residency and lazy 3.6–4.9 GB runtime growth made a nominal 0.95 memory fraction unsafe. A K3 configuration could run with more KV but little remaining slack. Measure graph and runtime high-water marks at the actual MTP depth and preserve stability; the scored source of this route is vLLM."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Actual D KV pool size and wait-for-KV count indicate capacity pressure; request ownership and live free HBM show budget has slack.",
+        "Stable post-graph and lazy workspace memory measured; prefill has spare service capability if throughput is objective.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence.",
+        "D KV near exhaustion and sustained allocation wait can coexist with a nonempty P queue and idle P GPU intervals. Measure transfer residence and test stage elasticity before localizing the system bottleneck; the source E10 observation is not a matched intervention."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Record logical KV slots, free/reserved HBM and lazy allocation high-water marks before/after sustained full-load, check OOM/preemptions/evictions, compare D/P queue residence and real gate. Re-run paired scores and reserve safety headroom."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-decode-kv-budget-097",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-decode-kv-budget-097/README.md",
+      "locator": "pr23-CA69",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-e10-capacity-pressure-observation",
+      "description": "Observed queue and device resource state; the indicated cause requires an elasticity check."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA69",
+      "score": 1,
+      "description": "D utilization 0.95→0.97: C104 GPU KV per rank 3,140,480→3,268,224 (+4.07%) in a27 and paired a28; C104 D queue 0.62→0.56s and TTFT p90 5.56→5.22. Two same-node A/B pairs mean score 56,395→56,517 (+0.22%, repeat variation ~0.19%); TTFT means effectively same. C152 a53 capacity 3,490,880→3,622,272 (+3.76%), mean D wait-for-KV requests14.9→11.9; P wait20→24, offloading queue pressure to P, score 71,061→71,314 (+0.36%) within noise. Direct capacity effect repeated, no net E2E gain.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, C104 and C152, Nov 24–27. Original a25 and a49 stacks use D utilization0.95; actual higher budget0.97. Conditional tested capacity action only.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-decode-kv-budget-097",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-decode-kv-budget-097"
+    }
+  ]
+}

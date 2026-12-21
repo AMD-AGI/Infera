@@ -50,6 +50,8 @@ The native leaf produces gEMM configuration handoff (`gemm_tuned_configs`). The 
 
 - [GLM-5.2 mla absorb shape retune](../../handoffs/glm-5-2/llying-glm52-mla-absorb-shape-retune/README.md)
 
+- [GLM-5.2 aiter moe tuning bucket](../../handoffs/glm-5-2/llying-glm52-aiter-moe-tuning-bucket/README.md).
+
 ## Similar tasks
 
 - [kf kernel optimization](../kf_kernel_optimization/README.md). Choose code search when the production table cannot address the bound kernel.

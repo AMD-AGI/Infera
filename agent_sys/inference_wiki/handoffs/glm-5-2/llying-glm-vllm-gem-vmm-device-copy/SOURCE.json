@@ -196,11 +196,61 @@
       "source_sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
       "source_bytes": 37526,
       "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b1/gate-b1-r1/engine-config.env",
+      "source_path_sha256": "d5232de024e6d5b19d46f66cb6b4c9e46d016ea397b49754a01c105d516b3722",
+      "source_sha256": "14cb526f26e6727eab94f9445d7402f40ca40d146c5a26a6c0406bb25ce740c2",
+      "source_bytes": 2886,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/024-engine-config.env",
+      "public_sha256": "fd471b731a4a310a4c4798cd336fbf2aece623223d908d55f23485dbeb604d74"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b1/score-b1-r1/metrics-delta.json",
+      "source_path_sha256": "c1a2f80afb2cc0259ffbee34b41a37bb182aa83ef9abedd17d2afc2989663fd8",
+      "source_sha256": "ee23c01ffaeaeb4abc8ad5f30e7324d5669b43da34657e6edad2ca4ffab64609",
+      "source_bytes": 165,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/031-metrics-delta.json",
+      "public_sha256": "a6fdba888b711f326e3a4cef8b6beea67e1c0db0ae7e55fbcbe9aacd27a8ea91"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-prefill-trackB-20261118/results/b1/score-b1-r1/s7b-summary.txt",
+      "source_path_sha256": "96db98971f88e91fa55d7fd562606a443c0282f0452ce86d7892dcddeff8231f",
+      "source_sha256": "bca3dc08286d856657fb52eab804f719000d4aa11584a2298ec6de5ca364352a",
+      "source_bytes": 378,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/032-s7b-summary.txt",
+      "public_sha256": "bca3dc08286d856657fb52eab804f719000d4aa11584a2298ec6de5ca364352a"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/s7b/agentx_conc104.json",
+      "source_path_sha256": "d4f9a371e5862b7d4b146ee0bf5ac932a1c3682b80a5ed8098f6420dd14385db",
+      "source_sha256": "54a416fa080a5ccfc001a0d1a1e1cc5b014760823d702ba9dab097dfecd0865d",
+      "source_bytes": 7739,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/033-agentx_conc104.json",
+      "public_sha256": "6807a64714648a9d7256be699d464e68f762219b99c15ee4e30a9fe060b1657c"
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "llying/vllm-p4d4-crusoe-20261117/results/s7b/engine-config.env",
+      "source_path_sha256": "e6fc61fecf655a307e14ec2b229940f7ca14893614486a157e4fe119946b05d0",
+      "source_sha256": "fceda44aa28c56c9cff082ce0a0c321e82c441f0d6306fd27fecc4b2a2e53355",
+      "source_bytes": 2921,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/034-engine-config.env",
+      "public_sha256": "784b8e4f5b8c8a6a845cda267f1916c588329c878c9b1497cba8b406e357f7ed"
     }
   ],
   "transformations": {
-    "paths": 7,
-    "addresses": 6
+    "paths": 14,
+    "addresses": 27
   },
-  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections."
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections. The appended source projection uses path and node placeholder numbers above 100 and a separate documentation-address range to avoid alias conflicts with the earlier projection."
 }

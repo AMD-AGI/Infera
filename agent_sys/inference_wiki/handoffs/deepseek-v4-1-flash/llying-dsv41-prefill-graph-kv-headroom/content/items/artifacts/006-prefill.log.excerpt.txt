@@ -1,0 +1,4 @@
+419: Capturing CUDA graphs (PIECEWISE):   1%|          | 1/83 [00:05<07:34,  5.54s/it]2026-11-29 07:45:32  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `hc_prenorm_gemm_tilelang` with `out_idx=None`
+456: Capturing CUDA graphs (PIECEWISE):  28%|██▊       | 23/83 [00:18<00:35,  1.71it/s]
+462: Capturing CUDA graphs (PIECEWISE):  35%|███▍      | 29/83 [00:22<00:28,  1.90it/s]
+594: (Worker_DP1 pid=533) INFO 11-29 07:46:56 [mooncake_connector.py:1435] The Mooncake Transfer Engine is using rdma as its protocol.

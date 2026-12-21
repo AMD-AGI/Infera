@@ -1,0 +1,118 @@
+{
+  "id": "delegate-decode-dp-rank-to-engine",
+  "cause": {
+    "id": "decode-dp-step-load-skew",
+    "title": "Uneven per-rank decode work extends the synchronized step critical path",
+    "signals": [
+      "Step duration correlates with maximum rank running requests or context rather than mean.",
+      "DTL/ITL and all-gather wait track busy rank; rank max/mean request count high.",
+      "Router-selected rank lacks complete current engine waiting/running state."
+    ],
+    "description": "When the worker registers as a single DP engine, the router omits explicit rank selection so engine sees waiting/running counts and spreads current request work. The busiest synchronized rank may shorten the step; this does not inherently balance token/KV demand."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Delegate request-count rank selection to the vLLM DP engine",
+    "action": "Enable the verified vLLM engine DP rank selector via INFERA_VLLM_DP_ENGINE_LB=1 on the tested router/engine revision, compare against explicit router rank headers. Use this as a request-count balance candidate when queue/step analysis identifies the skew.",
+    "parameters": {
+      "qualified_settings": [
+        "Enable the verified vLLM engine DP rank selector via INFERA_VLLM_DP_ENGINE_LB=1 on the tested router/engine revision, compare against explicit router rank headers. Use this as a request-count balance candidate when queue/step analysis identifies the skew."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT44"
+      ]
+    },
+    "mechanism": "When the worker registers as a single DP engine, the router omits explicit rank selection so engine sees waiting/running counts and spreads current request work. The busiest synchronized rank may shorten the step; this does not inherently balance token/KV demand.",
+    "verification": "Verify active setting and rank selection, replay identical load, compute per-step rank max/mean requests and context, aggregate actual ITL/FULL durations, KV pressure/preemption and TTFT; native smoke and full score before selecting.",
+    "pitfalls": [
+      "Request count balance improves but context/KV imbalance can increase. KV>95% share 42%→53% and TTFT p90 7.59→9.27; use only when busiest synchronized rank limits decode and evaluate goodput. Net score unresolved; source default off. Fitted 1.09ms difference is model-based, while actual ITL and rank counts measured."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Step duration correlates with maximum rank running requests or context rather than mean.",
+        "DTL/ITL and all-gather wait track busy rank; rank max/mean request count high.",
+        "Router-selected rank lacks complete current engine waiting/running state.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Verify active setting and rank selection, replay identical load, compute per-step rank max/mean requests and context, aggregate actual ITL/FULL durations, KV pressure/preemption and TTFT; native smoke and full score before selecting."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:load-balance",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "parallelism:dp",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-engine-dp-rank-selection",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-engine-dp-rank-selection/README.md",
+      "locator": "pr23-RT44",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT44",
+      "score": 1,
+      "description": "a2→a3 same-node C104: busiest/mean rank running p50 1.28→1.13, busiest running p50 18→16, FULL step median48→47ms, ITL p50 16.2→15.6ms (−3.7%), p90 17.9→17.0ms. Fitted busiest-rank imbalance 2.95→1.86ms/step. Whole score 51,572→52,144 (+1.1%) within noise. U28 additional f1 measured request-balance improvement (1.19/1.40) but net score −0.8% with 4% less KV.",
+      "context": "GLM-5.2 vLLM v0.34, MI355X P4D4 DP4 decode, Nov 23, C104, 3600s. Original route-based rank selection vs vLLM local engine rank balancing.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-engine-dp-rank-selection",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:load-balance",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "parallelism:dp",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-engine-dp-rank-selection"
+    }
+  ]
+}

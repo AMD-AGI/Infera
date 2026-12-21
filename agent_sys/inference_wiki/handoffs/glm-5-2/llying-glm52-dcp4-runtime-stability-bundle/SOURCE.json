@@ -1,0 +1,127 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/config/kit-v8-dcp4a.diff",
+      "source_path_sha256": "48ae87f88e504ca770de4ec78b71a3a91bc3810d4b36d6933de96fe46eaa7d59",
+      "source_sha256": "8514660c2fcf8806a32c3eb01272cf1206c770149aea44f6963dc49c9845a691",
+      "source_bytes": 7645,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-kit-v8-dcp4a.diff",
+      "public_sha256": "8514660c2fcf8806a32c3eb01272cf1206c770149aea44f6963dc49c9845a691"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-hc-correct/engine-config.env",
+      "source_path_sha256": "277c49417d08931715a61a9a7e4ad93606fb2edde64696202f1f4e4ba4ffb103",
+      "source_sha256": "eeab73b28f6662578c12b3332c222a6f39cb4347ecd7658ce7f472d855418aee",
+      "source_bytes": 777,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-engine-config.env",
+      "public_sha256": "b0a067fe0d1654d1c566a70445a51a6911e5aa7c80f0fcae871541c1f08c2a93"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-hc-correct/smoke.jsonl",
+      "source_path_sha256": "6c08143e44deb6ccdb38097e592721a17cf34d51eac4e977f193df44544eb352",
+      "source_sha256": "33ebf178fb96b3336c7ebef2098cd0ae976bcf13f57d7d34a1f0a73601f2e942",
+      "source_bytes": 691,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/003-smoke.jsonl",
+      "public_sha256": "7a1632b095ae50831a0ab22e5792615da4f0cc3babec8f2abe164c77333765cc"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-hc-correct/gsm8k-results.json",
+      "source_path_sha256": "adf77acf61f42e7915ebafa4a27512e4f8cf0c14017daaac60004e6a4f25ca55",
+      "source_sha256": "48d5a2a78f3f5d323478d9e1584f3eac370d56b4681e6aa8b9d2e1b09e54d77b",
+      "source_bytes": 8817,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/004-gsm8k-results.json",
+      "public_sha256": "696c2e3ccecdb3204879bdc03e285b791631db887e73e84aec0ef746e2cf545b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-hc-correct/decode-startup-and-xfer.txt",
+      "source_path_sha256": "736e3e93d1a234d93645731538e51123f8f5e37aed9781d388c4c7a799b0d558",
+      "source_sha256": "265196153409ccb9e80bcad993be770991f25d285beee5674d75a0812cc9ae10",
+      "source_bytes": 2125,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/005-decode-startup-and-xfer.txt",
+      "public_sha256": "265196153409ccb9e80bcad993be770991f25d285beee5674d75a0812cc9ae10"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-c80/agentx_conc80.json",
+      "source_path_sha256": "6718be87369864bf000a70cceed4312395f759bc71c37a8cdb2dfd336dae1662",
+      "source_sha256": "5859b0411d2e6e3d7a8fcfaf3901a7837f62b0e0e92f99625831e9ee7f288d58",
+      "source_bytes": 5786,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted",
+      "public_path": "content/items/artifacts/006-agentx_conc80.json",
+      "public_sha256": "ff79a121082ec3358412099012b1ed589668cfc1a8b23073d99f355b4bc56c97"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-c80/runtime.env",
+      "source_path_sha256": "13d3d30b065316773e1bb094ac764f710e7c7e3696b061cfb63bd0c1055fae95",
+      "source_sha256": "eaab052da07eb2276aa4f1e5d60991d6f9127929353d34cd594ccbd99ca443d1",
+      "source_bytes": 2132,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-runtime.env",
+      "public_sha256": "625ab09b9d9ba32e19a3aa39769d0b8fd68c91b491f01d303b3b119346314950"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-c80/engine-config.env",
+      "source_path_sha256": "6491931a0ba2451e01ec816fe76241cea1a91b380dfa9ea29f675bffdfc72689",
+      "source_sha256": "8437e64266c453e41bc297813da58a45ceb2b28c815537e2c9c7e0f11d49d76e",
+      "source_bytes": 779,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-engine-config.env",
+      "public_sha256": "bca293587b5f62bb426a8bc6c7a747cce9ce41eb884a3e543fdea64604059b73"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-c80/benchmark_command.txt",
+      "source_path_sha256": "d01ab064b00916859631d69907e28025b23e7bd4586398f172bab7083b9dcfab",
+      "source_sha256": "bc980eddb6d80ae3c75419f7266a99ee1de83d534a34e104db9c0c0333feb0ae",
+      "source_bytes": 994,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-benchmark_command.txt",
+      "public_sha256": "f8bf25ef740d131ee0c229f65de916bf4f43f5085f07e10cc392c737cfcea846"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/results/dcp4a-c80/decode.prom",
+      "source_path_sha256": "c08574e7876a7b845b1214e798f4c463d802d7fbb92822307796055792443067",
+      "source_sha256": "5c8e12ce5ef1657a25742af4a1d74e1fd833e287ea0936921271400b0d136da9",
+      "source_bytes": 258435,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/010-decode.prom",
+      "public_sha256": "5c8e12ce5ef1657a25742af4a1d74e1fd833e287ea0936921271400b0d136da9"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dcp4-improve-20261023/README.zh-CN.md",
+      "source_path_sha256": "b06d37d9732b3d70c2b0d5b72df9e47cee1684871bd75c20ab0f25c7f465b428",
+      "source_sha256": "88661ecc2a3bf0fbc5fac1b91cc5f922c5aad358ad515614b00e9a8f1db03a40",
+      "source_bytes": 15653,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json."
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "source_path_sha256": "ed2035a0a5ee98bebc6e9d8e081b39ff383656d27ae4eeb81f2ca25b8ac9e102",
+      "source_sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "source_bytes": 117378,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json."
+    }
+  ],
+  "transformations": {
+    "paths": 19,
+    "addresses": 12,
+    "hostnames": 2
+  },
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection."
+}

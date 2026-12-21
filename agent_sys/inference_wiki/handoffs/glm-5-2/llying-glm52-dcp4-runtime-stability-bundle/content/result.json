@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "dcp4-c80",
+    "dcp4-c80-mem090",
+    "dcp4a-hc-correct",
+    "dcp4a-c80 c80-1023T0508"
+  ],
+  "result": "Before at memory .92 and .90, DCP4 aborts with HSA out-of-resources after sudden KV occupancy .19→.96/.16→.98; postcapture headroom5.42/11.02GB. Plan A raises postcapture headroom17.45GB (10,864,128 KV tokens), keeps decode allocator stable274.4–274.9GiB, completes full C80 with 8,012 successful and 5 client invalid, no abort or guard trigger. Independent native quality and stage transport pass. Throughput30,903 vs DPA4 37,310 (−17.2%), so not a max-tput alternative absent a DCP requirement.",
+  "context": "GLM-5.2 SGLang v0.5.22 PP4 prefill + DCP4 decode, 4+4 MI355X, C80. Production experiment Plan A bundle versus earlier DCP attempts aborting ~6 min into score. Scope is stable DCP deployment enablement and measured memory headroom, not superiority to DPA4.",
+  "comparator": "Two earlier aborted DCP4 C80 arms, then four-change Plan A bundle: conditional cache reclaim, cross-node pack/queue repair, max running128 equal graph coverage, split indexer. No individual contribution isolated. DPA4 score supplied for cost boundary only.",
+  "quality_evidence": "Raw DCP4A GSM8K JSON strict .969674, flexible .971190, smoke6/6 including repeated long prefix, actual acceptance median4.53; raw startup text and full benchmark metrics retained. Gate exercised PP cached-prefix transfer path explicitly.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dcp4-improve-20261023/README.zh-CN.md",
+      "lines": "L11-L33"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dcp4-improve-20261023/README.zh-CN.md",
+      "lines": "L76-L80"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L825-L846"
+    }
+  ],
+  "missing": [
+    "Individual A bundle effect not isolated; an ablation is a future experiment, not evidence of a missing source Handoff."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

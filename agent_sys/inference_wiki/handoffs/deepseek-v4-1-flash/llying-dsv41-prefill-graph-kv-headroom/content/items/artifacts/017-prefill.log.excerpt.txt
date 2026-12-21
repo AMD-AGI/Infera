@@ -1,0 +1,3 @@
+380: 2026-11-30 19:47:24  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `mhc_pre_big_fuse_tilelang` with `out_idx=None`
+381: 2026-11-30 19:47:24  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `mhc_pre_big_fuse_tilelang` with `out_idx=None`
+404: [aiter] [fused_moe] using 2stage (kernelName1='flydsl_mxmoe_g1_a4w4_128x256x256_xcd4', kernelName2='flydsl_moe2_layout_afp4_wfp4_bf16_t128x128x128_atomic_sbm128') for ('gfx950', 256, 16384, 5120, 1152, 384, 6, <ActivationType.Silu: 0>, 'torch.bfloat16', 'torch.float4_e2m1fn_x2', 'torch.float4_e2m1fn_x2', 'QuantType.per_1x32', True, False) 

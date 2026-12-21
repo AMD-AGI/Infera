@@ -1,0 +1,123 @@
+{
+  "id": "dcp-decode-bounded-runtime-memory",
+  "cause": {
+    "id": "decode-runtime-memory-headroom",
+    "title": "Decode sampler, graph or lazy ROCm scratch grows after GPU cache layout is established",
+    "description": "Keep offered DCP work in covered graphs and reduce oversized dynamic indexer/scratch reservations while controlling allocator pressure and KV transfer; individual memory allocation root-cause contribution was inferred from code rather than isolated.",
+    "signals": [
+      "Device memory exhaustion after capture and workload starts despite small active-tensor growth",
+      "Sudden early preallocation of long contexts",
+      "Growing cached allocator reserve and large eager page/logit buffers"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use the qualified DCP memory and transfer stability bundle",
+    "action": "For a DCP deployment required by the target context that aborts after startup, reproduce the tested bundle of running-request cap at graph max, split indexer, conditional allocator cache reclaim, and verified transport packing/queue changes. Qualify each exact runtime path.",
+    "parameters": {
+      "qualified_settings": [
+        "For a DCP deployment required by the target context that aborts after startup, reproduce the tested bundle of running-request cap at graph max, split indexer, conditional allocator cache reclaim, and verified transport packing/queue changes. Qualify each exact runtime path."
+      ],
+      "qualified_experience_ids": [
+        "pr23-ST27"
+      ]
+    },
+    "mechanism": "Keep offered DCP work in covered graphs and reduce oversized dynamic indexer/scratch reservations while controlling allocator pressure and KV transfer; individual memory allocation root-cause contribution was inferred from code rather than isolated.",
+    "verification": "Compare reserved/allocated/physical device memory and graph-mode coverage. Keep native long-prefix/cache and acceptance gate; complete target-duration DCP score with abort/invalid counts. Compare DPA reference to ensure the chosen DCP requirement justifies cost.",
+    "pitfalls": [
+      "Do not attribute all stability improvement to split indexer or request cap alone; four changes co-varied.",
+      "DPA4 actually outperformed this DCP4 arm by17.2%; use for stability of required DCP configuration only.",
+      "Memory pressure changes with eager path, capture coverage and MTP initialization."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Device memory exhaustion after capture and workload starts despite small active-tensor growth",
+        "Sudden early preallocation of long contexts",
+        "Growing cached allocator reserve and large eager page/logit buffers",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Compare reserved/allocated/physical device memory and graph-mode coverage. Keep native long-prefix/cache and acceptance gate; complete target-duration DCP score with abort/invalid counts. Compare DPA reference to ensure the chosen DCP requirement justifies cost."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:capacity",
+    "bottleneck:stability",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:memory-headroom",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-dcp4-runtime-stability-bundle",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dcp4-runtime-stability-bundle/README.md",
+      "locator": "pr23-ST27",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-dp-graph-bound-consistency/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST27",
+      "score": 1,
+      "description": "Before at memory .92 and .90, DCP4 aborts with HSA out-of-resources after sudden KV occupancy .19→.96/.16→.98; postcapture headroom5.42/11.02GB. Plan A raises postcapture headroom17.45GB (10,864,128 KV tokens), keeps decode allocator stable274.4–274.9GiB, completes full C80 with 8,012 successful and 5 client invalid, no abort or guard trigger. Independent native quality and stage transport pass. Throughput30,903 vs DPA4 37,310 (−17.2%), so not a max-tput alternative absent a DCP requirement.",
+      "context": "GLM-5.2 SGLang v0.5.22 PP4 prefill + DCP4 decode, 4+4 MI355X, C80. Production experiment Plan A bundle versus earlier DCP attempts aborting ~6 min into score. Scope is stable DCP deployment enablement and measured memory headroom, not superiority to DPA4.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dcp4-runtime-stability-bundle",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:capacity",
+        "bottleneck:stability",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:memory-headroom",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm52-dcp4-runtime-stability-bundle"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+344: (EngineCore_DP0 pid=367) INFO 11-29 09:29:24 [utils.py:428] Using BLHNC KV cache layout.
+345: 2026-11-29 09:29:25  [TileLang:tilelang.jit.kernel:INFO] (kernel.py:129): TileLang begins to compile kernel `hc_prenorm_gemm_block_m_tilelang` with `out_idx=None`
+364: [aiter] [fused_moe] duplicate tuned rows after disabling act_type in ${WIKI_PATH_003}; keeping first match for 85 rows

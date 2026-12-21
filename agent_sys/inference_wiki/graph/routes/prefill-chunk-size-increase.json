@@ -8,7 +8,9 @@
       "Cold-prefill steplog: about 20 ms fixed + 22 us/token.",
       "k14 steplog: a 32k full step took 470 ms vs 271 ms at 16k.",
       "P waiting 29 to 42 and D running down after k38.",
-      "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
+      "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size.",
+      "Actual full-step cost per token improves with size at comparable context.",
+      "P compute headroom and queue residence determine whether component benefit affects E2E."
     ]
   },
   "solution": {
@@ -18,18 +20,22 @@
     "parameters": {
       "controlled_change": "Use the tested k39 bundle on the corrected DeepSeek-V4.1 vLLM stack: 32k prefill step plus prefill GPU-memory utilization 0.93, then sweep the admitted higher-concurrency points.",
       "qualified_experience_ids": [
-        "pr21-P12"
+        "pr21-P12",
+        "pr21-P11"
       ],
       "qualified_settings": [
         "k39: 32k prefill step + prefill GMU 0.93",
-        "E/210 at C960; C1024–C1152 follow-up sweep on the measured stack"
+        "E/210 at C960; C1024–C1152 follow-up sweep on the measured stack",
+        "Retain the tested k27/k39 32k step and GMU .93 bundle when the P leg limits throughput and memory fit is established."
       ]
     },
     "mechanism": "The tested additional prefill headroom and larger step budget together expanded the usable load envelope; source measurements do not isolate their individual contributions.",
     "verification": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
     "pitfalls": [
       "Treat the prefill step and memory-budget adjustment as a combined intervention. Verify usable KV, native quality and load frontier after changing either.",
-      "16k to 32k saves cost/token only under a sufficiently P-limited envelope. 48k increased wait despite cheaper computation. Re-sweep concurrency."
+      "16k to 32k saves cost/token only under a sufficiently P-limited envelope. 48k increased wait despite cheaper computation. Re-sweep concurrency.",
+      "Larger P step trades local KV space and TTFT for lower cost/token. Ensure host cache headroom and graph mode support.",
+      "k28 is comparison only; source selected k27 for later P-bound use."
     ]
   },
   "diagnostics": [
@@ -39,9 +45,12 @@
         "Cold-prefill steplog: about 20 ms fixed + 22 us/token.",
         "k14 steplog: a 32k full step took 470 ms vs 271 ms at 16k.",
         "P waiting 29 to 42 and D running down after k38.",
-        "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
+        "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size.",
+        "Actual full-step cost per token improves with size at comparable context.",
+        "P compute headroom and queue residence determine whether component benefit affects E2E.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
       ],
-      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
+      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment. Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Compare actual full P step cost per token with free memory, KV capacity and host hit. Use a D-limited case only for P component screening, then verify P-bound workload.",
       "signal_keys": [
         "p.waiting_residence",
         "d.running_residence",
@@ -68,6 +77,20 @@
         "p.step_cadence_by_rank",
         "d.step_cadence_by_rank"
       ]
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
     }
   ],
   "tags": [
@@ -109,6 +132,16 @@
       "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md",
       "locator": "llying-dsv41-k39-f05-serving",
       "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-chunk-cost-k27",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-k39-f05-serving/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
     }
   ],
   "experiences": [
@@ -120,6 +153,32 @@
       "source": {
         "path": "graph/source-coverage/llying-original.json",
         "locator": "llying-dsv41-k39-prefill-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-P11",
+      "score": 1,
+      "description": "Controlled corrected P screening: 16k step 16.2/15.8us per token vs32k+GMU.93 13.7/13.7us (−15%), P min free memory2.8/2.9->4.9/5.2GiB and no OOM. Intermediate 24k+GMU.94 14.6/15.1us. P KV capacity drops48.03M->31.62M; host tier preserves hit .981. C960 D-bound window775,179->773,010 (−0.3%); retain measured P capacity for later k39 use, no present E2E gain claimed.",
+      "context": "Corrected k23/k27/k28 DSv4.1 vLLM MI355X, both P ranks live full-step shapes, C960 same node. Changed chunk and GMU as a paired tested bundle; context size differs and is documented.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-chunk-cost-k27",
         "description": "Original measured evidence, comparator, quality and retained limits."
       },
       "tags": [

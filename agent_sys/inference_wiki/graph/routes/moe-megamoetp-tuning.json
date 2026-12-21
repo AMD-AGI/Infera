@@ -7,7 +7,10 @@
     "signals": [
       "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
       "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
-      "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+      "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds.",
+      "Matched busy-rank decode batch16+ shows exposed MoE collective path",
+      "P queue remains independently bound",
+      "Graph-measured and client p90 interactivity improve"
     ]
   },
   "solution": {
@@ -18,19 +21,24 @@
       "controlled_change": "Use the verified real-weight MegaMoETP BF16 transport workset and the measured mt4/npp2/q2 tuning on the applicable TP8 in-graph operator shape.",
       "qualified_experience_ids": [
         "pr23-DC52",
-        "pr23-DC54"
+        "pr23-DC54",
+        "pr23-SH32"
       ],
       "qualified_settings": [
         "BF16 transport",
         "TP8 mt4/npp2/q2",
-        "q3 tapered columns on verified TP8 cases"
+        "q3 tapered columns on verified TP8 cases",
+        "Use the already qualified MegaMoeTP real-weight fused AG/MoE/RS path with mt4, mt_small4, npp2, q2 when TP8 decode high-batch interactivity is the target; measure prefill bottleneck separately."
       ]
     },
     "mechanism": "Fusing AG, routed expert compute and RS can remove exposed inter-kernel and collective work when internal tile scheduling matches production.",
     "verification": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages.",
     "pitfalls": [
       "Scope the admitted gains to the validated operator and in-graph dimensions. Verify format, output reference and supported workload before deployment.",
-      "Tune on real shape/weights, keep BF16 transport unless independently validated. Do not extrapolate operator delta to max serving throughput without PD bottleneck check. The q3 alternative supersedes claimed custom-width extra benefit."
+      "Tune on real shape/weights, keep BF16 transport unless independently validated. Do not extrapolate operator delta to max serving throughput without PD bottleneck check. The q3 alternative supersedes claimed custom-width extra benefit.",
+      "Earlier cross-node comparison was corrected; only 54,506→54,743 pair is valid.",
+      "TP8 tiny-batch slowdown and observed TTFT rise can alter objective.",
+      "Source overlay is experimental; formal engine integration requires its own review and full evaluation."
     ]
   },
   "diagnostics": [
@@ -40,9 +48,13 @@
         "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
         "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
         "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds.",
-        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence.",
+        "Matched busy-rank decode batch16+ shows exposed MoE collective path",
+        "P queue remains independently bound",
+        "Graph-measured and client p90 interactivity improve",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
-      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums. Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Run native full-model gate including long context on exact overlay. Use back-to-back same-node complete matched-lane scores and compare p90 ITL/interactivity, P service, TTFT and tail. Separately test tiny and high batches.",
       "signal_keys": [
         "profile.device_span_attribution"
       ]
@@ -52,16 +64,18 @@
       "observations": [
         "TP8 comm+MoE ~250 us/layer, half of a 37.6 ms verify",
         "Communication plus MoE occupies about half of the recorded 37.6 ms VERIFY step; examine GEMM2 tail after active collective overlap.",
-        "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds."
+        "Compare the live persistent MoE/GEMM and communication tail against the real graph step; distinguish kernel improvement from cache-capacity confounds.",
+        "Extract the exercised shape, strides, dtype, grouping, graph/MTP mode and reference outputs from the source workload."
       ],
-      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages."
+      "discriminate": "Compare exact in-graph MoE correctness, per-bucket kernel time, active variant and full serving throughput across binding stages. Compare candidate and reference at identical exercised shapes and verify output tolerances before extending the measurement scope."
     },
     {
       "task": "trace-analysis",
       "observations": [
-        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts.",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
       ],
-      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change. Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance.",
       "signal_keys": [
         "client.ends",
         "client.in_flight",
@@ -72,9 +86,10 @@
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread.",
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
       ],
-      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes. Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution.",
       "signal_keys": [
         "experiment.matched_score_comparison"
       ]
@@ -89,9 +104,12 @@
     "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
+    "main-kernel:aiter-megamoetp",
     "main-kernel:moe",
     "main-kernel:routed-moe",
     "method:kernel-forge",
+    "metric:interactivity",
+    "metric:itl",
     "model:glm-5-2",
     "moe:routed",
     "precision:mxfp4",
@@ -124,6 +142,26 @@
       "path": "handoffs/glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md",
       "locator": "llying-glm52-kernel-cost-roofline-review",
       "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-megamoetp-qualified-interactivity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-megamoetp-qualified-interactivity/README.md",
+      "locator": "pr23-SH32",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-pp8-c208-reference/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
     }
   ],
   "experiences": [
@@ -182,6 +220,34 @@
         "stage:d",
         "workload:agentic"
       ]
+    },
+    {
+      "id": "pr23-SH32",
+      "score": 2,
+      "description": "Same-node measured throughput54,506→54,743 tok/s/GPU (+0.4%, flat), interactivity p90 78.4→84.4 (+7.7%), ITL p90 12.8→11.8ms (−7.8%). At busiest rank16–22 D step improves 2–4ms; tiny batch2–7 slows 1ms. TTFT p90 14.74→15.81s (+7%). Native gate196/200 and AL3.61.",
+      "context": "GLM-5.2 SGLang v0.5.22, MI355X PP8 prefill and TP8 decode, C208, 3600s same allocated node pair, matching repaired model and SIM acceptance benchmark convention. Baseline already contains two operator tuning changes; only MegaMoeTP is added.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-megamoetp-qualified-interactivity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:communication",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:aiter-megamoetp",
+        "metric:interactivity",
+        "metric:itl",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm52-megamoetp-qualified-interactivity"
     }
   ]
 }

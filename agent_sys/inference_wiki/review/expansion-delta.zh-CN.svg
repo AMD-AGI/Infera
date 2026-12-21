@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="2720" viewBox="0 0 2400 2720" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="3431" viewBox="0 0 2400 3431" role="img" aria-labelledby="title desc">
 <title id="title">Inference Wiki 第一轮专家知识扩充增量</title>
-<desc id="desc">PR 278 相对原始父版本 4e875e248 的 Handoff、Task、Workflow、Graph 及缺失证据机制增量。26 个新关系按实际病因连接，节点链接到 Wiki 条目。</desc>
+<desc id="desc">PR 278 相对原始父版本 4e875e248 的 Handoff、Task、Workflow、Graph 及缺失证据机制增量。52 个新关系按实际病因连接，节点链接到 Wiki 条目。</desc>
 <defs>
 <marker id="arrow-flow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#087C63"/></marker>
 <marker id="arrow-new" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#235DA4"/></marker>
 <marker id="arrow-old" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#8097A7"/></marker>
 </defs>
-<rect x="0" y="0" width="2400" height="2720" rx="0" fill="#F4F7FA"/>
+<rect x="0" y="0" width="2400" height="3431" rx="0" fill="#F4F7FA"/>
 <rect x="0" y="0" width="2400" height="7" rx="0" fill="#087C63"/>
 <text x="64" y="58" fill="#132C40" font-size="44" font-weight="750" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Inference Wiki · llying 专家知识第一轮扩充</text>
-<text x="64" y="100" fill="#506979" font-size="24" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">PR #278 ｜ 统计基线 #272 的 4e875e248 ｜ 扩充证据提交 3b082c767</text>
+<text x="64" y="100" fill="#506979" font-size="24" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">PR #278 ｜ 统计基线 #272 的 4e875e248 ｜ 含第二轮来源复核</text>
 <rect x="1726" y="72" width="187" height="32" rx="16.0" fill="#E7F6F0"/>
 <text x="1819.5" y="94.8" fill="#087C63" font-size="20" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">新增条目</text>
 <rect x="1925" y="72" width="197" height="32" rx="16.0" fill="#EAF2FC"/>
@@ -20,31 +20,31 @@
 <rect x="64.0" y="131" width="440.0" height="143" rx="16" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <rect x="64.0" y="131" width="5" height="143" rx="2" fill="#087C63"/>
 <text x="86.0" y="161" fill="#506979" font-size="24" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Handoff / Example</text>
-<text x="86.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">101 → 181</text>
+<text x="86.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">101 → 196</text>
 <rect x="399.0" y="178" width="84" height="36" rx="18.0" fill="#E7F6F0"/>
-<text x="441.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+80</text>
-<text x="86.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">63 GLM · 17 DeepSeek</text>
+<text x="441.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+95</text>
+<text x="86.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">73 GLM · 22 DeepSeek</text>
 <rect x="522.0" y="131" width="440.0" height="143" rx="16" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <rect x="522.0" y="131" width="5" height="143" rx="2" fill="#087C63"/>
 <text x="544.0" y="161" fill="#506979" font-size="24" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Graph 病因</text>
-<text x="544.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">57 → 65</text>
+<text x="544.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">57 → 75</text>
 <rect x="857.0" y="178" width="84" height="36" rx="18.0" fill="#E7F6F0"/>
-<text x="899.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+8</text>
+<text x="899.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+18</text>
 <text x="544.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">新增病因可复用已有诊断</text>
 <rect x="980.0" y="131" width="440.0" height="143" rx="16" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <rect x="980.0" y="131" width="5" height="143" rx="2" fill="#087C63"/>
 <text x="1002.0" y="161" fill="#506979" font-size="24" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Graph 病因－解法</text>
-<text x="1002.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">103 → 129</text>
+<text x="1002.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">103 → 155</text>
 <rect x="1315.0" y="178" width="84" height="36" rx="18.0" fill="#E7F6F0"/>
-<text x="1357.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+26</text>
-<text x="1002.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">另有 55 条已有关系修订</text>
+<text x="1357.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+52</text>
+<text x="1002.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">另有 56 条已有关系修订</text>
 <rect x="1438.0" y="131" width="440.0" height="143" rx="16" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <rect x="1438.0" y="131" width="5" height="143" rx="2" fill="#087C63"/>
 <text x="1460.0" y="161" fill="#506979" font-size="24" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">合格实战经验</text>
-<text x="1460.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">137 → 175</text>
+<text x="1460.0" y="214" fill="#132C40" font-size="43" font-weight="730" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">137 → 210</text>
 <rect x="1773.0" y="178" width="84" height="36" rx="18.0" fill="#E7F6F0"/>
-<text x="1815.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+38</text>
-<text x="1460.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">46 条有实测但 Handoff 待补</text>
+<text x="1815.0" y="203.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+73</text>
+<text x="1460.0" y="253" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">64 条有实测但 Handoff 待补</text>
 <rect x="1896.0" y="131" width="440.0" height="143" rx="16" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <rect x="1896.0" y="131" width="5" height="143" rx="2" fill="#235DA4"/>
 <text x="1918.0" y="161" fill="#506979" font-size="24" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Task 更新（含 Tool）</text>
@@ -66,45 +66,45 @@
 <title>逐项源资料覆盖与筛选结果</title>
 <rect x="659" y="348" width="690" height="232" rx="17" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <text x="681" y="379" fill="#132C40" font-size="25" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">861 个草稿研究行全部有处置</text>
-<rect x="681" y="407" width="59.27293844367015" height="38" rx="0" fill="#087C63"/>
-<rect x="740.2729384436701" y="407" width="80.28106852497096" height="38" rx="0" fill="#D89A43"/>
-<rect x="820.554006968641" y="407" width="506.44599303135897" height="38" rx="0" fill="#BAC8D3"/>
+<rect x="681" y="407" width="66.77584204413473" height="38" rx="0" fill="#087C63"/>
+<rect x="747.7758420441347" y="407" width="96.03716608594658" height="38" rx="0" fill="#D89A43"/>
+<rect x="843.8130081300812" y="407" width="483.18699186991876" height="38" rx="0" fill="#BAC8D3"/>
 <circle cx="686" cy="471" r="5" fill="#087C63"/>
-<text x="699" y="478" fill="#087C63" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">79</text>
+<text x="699" y="478" fill="#087C63" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">89</text>
 <text x="682" y="508" fill="#506979" font-size="18" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">仅关联收录证据</text>
 <circle cx="902" cy="471" r="5" fill="#A55E0A"/>
-<text x="915" y="478" fill="#A55E0A" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">107</text>
+<text x="915" y="478" fill="#A55E0A" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">128</text>
 <text x="898" y="508" fill="#506979" font-size="18" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">保留和排除并存</text>
 <circle cx="1118" cy="471" r="5" fill="#506979"/>
-<text x="1131" y="478" fill="#506979" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">675</text>
+<text x="1131" y="478" fill="#506979" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">644</text>
 <text x="1114" y="508" fill="#506979" font-size="18" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">仅排除</text>
 <text x="681" y="553" fill="#506979" font-size="21" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">已收录有效范围与未采纳主张逐项交叉引用</text>
 </a>
 <line x1="1360" y1="464" x2="1398" y2="464" stroke="#087C63" stroke-width="3" stroke-linecap="round" fill="none" marker-end="url(#arrow-flow)"/>
 <rect x="1409" y="348" width="927" height="232" rx="17" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
-<text x="1431" y="379" fill="#132C40" font-size="25" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">80 个新增标准 Handoff</text>
-<rect x="1431" y="402" width="386.3125" height="46" rx="0" fill="#087C63"/>
-<rect x="1817.3125" y="402" width="309.05" height="46" rx="0" fill="#248B9C"/>
-<rect x="2126.3625" y="402" width="187.63749999999982" height="46" rx="0" fill="#235DA4"/>
-<text x="1624.15625" y="432" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM / SGLang  35</text>
-<text x="1971.8375" y="432" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM / vLLM  28</text>
-<text x="2220.18125" y="432" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DS / vLLM  17</text>
-<rect x="1431" y="460" width="463.575" height="38" rx="0" fill="#536EAD"/>
-<rect x="1894.575" y="460" width="419.42499999999995" height="38" rx="0" fill="#81A89D"/>
-<text x="1662.7875" y="485" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">分析 42</text>
-<text x="2104.2875" y="485" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">端到端运行 38</text>
+<text x="1431" y="379" fill="#132C40" font-size="25" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">95 个新增标准 Handoff</text>
+<rect x="1431" y="402" width="371.7894736842105" height="46" rx="0" fill="#087C63"/>
+<rect x="1802.7894736842104" y="402" width="306.7263157894737" height="46" rx="0" fill="#248B9C"/>
+<rect x="2109.515789473684" y="402" width="204.48421052631602" height="46" rx="0" fill="#235DA4"/>
+<text x="1616.8947368421052" y="432" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM / SGLang  40</text>
+<text x="1956.1526315789472" y="432" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM / vLLM  33</text>
+<text x="2211.757894736842" y="432" fill="#FFFFFF" font-size="21" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DS / vLLM  22</text>
+<rect x="1431" y="460" width="390.37894736842105" height="24" rx="0" fill="#536EAD"/>
+<rect x="1821.378947368421" y="460" width="464.7368421052632" height="24" rx="0" fill="#81A89D"/>
+<rect x="2286.1157894736843" y="460" width="27.884210526315655" height="24" rx="0" fill="#A55E0A"/>
+<text x="1431" y="509" fill="#506979" font-size="20" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">分析 42 · 端到端 50 · In-process 3</text>
 <a href="../graph/source-coverage/llying-original.json" xlink:href="../graph/source-coverage/llying-original.json">
 <title>新增公开来源记录账本</title>
-<text x="1431" y="537" fill="#235DA4" font-size="21" font-weight="650" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">新增来源记录 123（有效解法 95 · 诊断 / 辅助 28）</text>
+<text x="1431" y="537" fill="#235DA4" font-size="21" font-weight="650" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">新增来源记录 156（有效解法 129 · 诊断 / 辅助 27）</text>
 </a>
 <text x="1431" y="563" fill="#506979" font-size="19" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">保留原始执行、可移植配置、日志、验证边界与源/公开 hash</text>
-<text x="64" y="634" fill="#132C40" font-size="32" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Graph 增量 · 全部 26 条新增病因－解法关系</text>
+<text x="64" y="634" fill="#132C40" font-size="32" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Graph 增量 · 全部 52 条新增病因－解法关系</text>
 <text x="2336" y="634" fill="#506979" font-size="22" font-weight="400" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">蓝色病因为新增；绿色解法为新增；橙色标记表示存在 Handoff 待补经验</text>
 <text x="64" y="670" fill="#506979" font-size="23" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">每组由实际 cause.id 归并，同一病因可以继续挂接多个可试验解法。点击解法查看诊断 Task、适用条件、实战评分与证据。</text>
-<rect x="64" y="695" width="1126" height="990" rx="18" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
-<text x="86" y="734" fill="#235DA4" font-size="27" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">8 个新增病因</text>
+<rect x="64" y="695" width="1126" height="1701" rx="18" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
+<text x="86" y="734" fill="#235DA4" font-size="27" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">18 个新增病因</text>
 <rect x="954" y="710" width="214" height="36" rx="18.0" fill="#E7F6F0"/>
-<text x="1061.0" y="735.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+10 条新解法</text>
+<text x="1061.0" y="735.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+23 条新解法</text>
 <text x="86" y="766" fill="#506979" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">病因</text>
 <text x="484" y="766" fill="#506979" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">优化解法 / 适用模型与引擎</text>
 <a href="../graph/routes/decode-hicache-mtp-compatible.json" xlink:href="../graph/routes/decode-hicache-mtp-compatible.json">
@@ -129,341 +129,656 @@
 <text x="497" y="852" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">MTP + radix cache</text>
 <text x="497" y="872" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
-<a href="../graph/routes/decode-pd-rank-unpin-headroom.json" xlink:href="../graph/routes/decode-pd-rank-unpin-headroom.json">
+<a href="../graph/routes/decode-engine-kv-aware-lb.json" xlink:href="../graph/routes/decode-engine-kv-aware-lb.json">
 <title>decode-dp-kv-load-skew: Decode rank KV demand imbalance</title>
-<rect x="86" y="888" width="327" height="101" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="945.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：rank KV 需求不均</text>
+<rect x="86" y="888" width="327" height="153" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="971.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：rank KV 需求不均</text>
 </a>
-<line x1="413" y1="938.5" x2="450" y2="938.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="912.5" x2="450" y2="964.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="413" y1="964.5" x2="450" y2="964.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="912.5" x2="450" y2="1016.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
 <line x1="450" y1="912.5" x2="479" y2="912.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
-<a href="../graph/routes/decode-pd-rank-unpin-headroom.json" xlink:href="../graph/routes/decode-pd-rank-unpin-headroom.json">
-<title>decode-pd-rank-unpin-headroom | Balance decode session placement and KV headroom | GLM-5.2 · sglang</title>
+<a href="../graph/routes/decode-engine-kv-aware-lb.json" xlink:href="../graph/routes/decode-engine-kv-aware-lb.json">
+<title>decode-engine-kv-aware-lb | Evaluate the qualified KV-weighted engine rank selection bundle | GLM-5.2 · vllm</title>
 <rect x="484" y="888" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="909" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D session placement 与 KV headroom</text>
-<text x="497" y="929" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<text x="497" y="909" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">KV 权重 + GEMM 表的合格配置</text>
+<text x="497" y="929" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
 </a>
 <line x1="450" y1="964.5" x2="479" y2="964.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/decode-pd-rank-unpin-headroom.json" xlink:href="../graph/routes/decode-pd-rank-unpin-headroom.json">
+<title>decode-pd-rank-unpin-headroom | Balance decode session placement and KV headroom | GLM-5.2 · sglang</title>
+<rect x="484" y="940" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="961" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D session placement 与 KV headroom</text>
+<text x="497" y="981" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+</a>
+<line x1="450" y1="1016.5" x2="479" y2="1016.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/router-decode-token-demand.json" xlink:href="../graph/routes/router-decode-token-demand.json">
 <title>router-decode-token-demand | Route decode by active token demand | GLM-5.2 · sglang</title>
-<rect x="484" y="940" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="961" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">按 D active token demand 路由</text>
-<text x="497" y="981" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="484" y="992" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1013" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">按 D active token demand 路由</text>
+<text x="497" y="1033" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/decode-prefix-cache-reuse-after-preemption.json" xlink:href="../graph/routes/decode-prefix-cache-reuse-after-preemption.json">
 <title>decode-preemption-full-prompt-recompute: Decode preemption repeatedly recomputes the full prompt</title>
-<rect x="86" y="997" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="1028.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：抢占后全量重算</text>
+<rect x="86" y="1049" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1080.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：抢占后全量重算</text>
 </a>
-<line x1="413" y1="1021.5" x2="450" y2="1021.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="1021.5" x2="479" y2="1021.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<line x1="413" y1="1073.5" x2="450" y2="1073.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1073.5" x2="479" y2="1073.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/decode-prefix-cache-reuse-after-preemption.json" xlink:href="../graph/routes/decode-prefix-cache-reuse-after-preemption.json">
 <title>decode-prefix-cache-reuse-after-preemption | Reuse retained decode KV after preemption | GLM-5.2 · vllm</title>
-<rect x="484" y="997" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="1018" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">抢占后复用保留的 decode KV</text>
-<text x="497" y="1038" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+<rect x="484" y="1049" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1070" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">抢占后复用保留的 decode KV</text>
+<text x="497" y="1090" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
 </a>
 <a href="../graph/routes/prefill-indexer-fp4-aligned-logits-stride.json" xlink:href="../graph/routes/prefill-indexer-fp4-aligned-logits-stride.json">
 <title>prefill-indexer-topk-stride-fallback: Unaligned FP4 logits row stride activates slow prefill top-k fallback</title>
-<rect x="86" y="1054" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="1085.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：FP4 logits 步幅回退</text>
+<rect x="86" y="1106" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1137.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：FP4 logits 步幅回退</text>
 </a>
-<line x1="413" y1="1078.5" x2="450" y2="1078.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="1078.5" x2="479" y2="1078.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<line x1="413" y1="1130.5" x2="450" y2="1130.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1130.5" x2="479" y2="1130.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/prefill-indexer-fp4-aligned-logits-stride.json" xlink:href="../graph/routes/prefill-indexer-fp4-aligned-logits-stride.json">
 <title>prefill-indexer-fp4-aligned-logits-stride | Align FP4 indexer logits row pitch for packed top-k | GLM-5.2 · sglang</title>
-<rect x="484" y="1054" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="1075" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">对齐 FP4 logits stride，走 fast top-k</text>
-<text x="497" y="1095" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="484" y="1106" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1127" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">对齐 FP4 logits stride，走 fast top-k</text>
+<text x="497" y="1147" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/sglang-triton-dsa-backend.json" xlink:href="../graph/routes/sglang-triton-dsa-backend.json">
 <title>prefill-attention-backend-overhead: Active DSA backend contributes prefill service and queue time</title>
-<rect x="86" y="1111" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="1142.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D：DSA 后端开销</text>
+<rect x="86" y="1163" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1194.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D：DSA 后端开销</text>
 </a>
-<line x1="413" y1="1135.5" x2="450" y2="1135.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="1135.5" x2="479" y2="1135.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<line x1="413" y1="1187.5" x2="450" y2="1187.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1187.5" x2="479" y2="1187.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/sglang-triton-dsa-backend.json" xlink:href="../graph/routes/sglang-triton-dsa-backend.json">
 <title>sglang-triton-dsa-backend | Use the qualified Triton DSA backend for PD | GLM-5.2 · sglang</title>
-<rect x="484" y="1111" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="1132" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">采用实测合格的 Triton DSA 后端</text>
-<text x="497" y="1152" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="484" y="1163" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1184" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">采用实测合格的 Triton DSA 后端</text>
+<text x="497" y="1204" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/router-prefill-session-affinity.json" xlink:href="../graph/routes/router-prefill-session-affinity.json">
 <title>prefill-cache-locality-loss: Prefill cache locality loss across session turns</title>
-<rect x="86" y="1168" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="1199.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：会话 cache 局部性差</text>
+<rect x="86" y="1220" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1251.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：会话 cache 局部性差</text>
 </a>
-<line x1="413" y1="1192.5" x2="450" y2="1192.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="1192.5" x2="479" y2="1192.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<line x1="413" y1="1244.5" x2="450" y2="1244.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1244.5" x2="479" y2="1244.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/router-prefill-session-affinity.json" xlink:href="../graph/routes/router-prefill-session-affinity.json">
 <title>router-prefill-session-affinity | Preserve prefill session cache locality | GLM-5.2 · sglang</title>
-<rect x="484" y="1168" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="1189" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">保持 P session affinity</text>
-<text x="497" y="1209" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="484" y="1220" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1241" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">保持 P session affinity</text>
+<text x="497" y="1261" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/router-prefill-guard-early-release.json" xlink:href="../graph/routes/router-prefill-guard-early-release.json">
 <title>prefill-router-inflight-accounting-stale: Stale prefill in-flight router accounting</title>
-<rect x="86" y="1225" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="1256.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：Router 计数滞后</text>
+<rect x="86" y="1277" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1308.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：Router 计数滞后</text>
 </a>
-<line x1="413" y1="1249.5" x2="450" y2="1249.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="1249.5" x2="479" y2="1249.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<line x1="413" y1="1301.5" x2="450" y2="1301.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1301.5" x2="479" y2="1301.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/router-prefill-guard-early-release.json" xlink:href="../graph/routes/router-prefill-guard-early-release.json">
 <title>router-prefill-guard-early-release | Release the prefill router reservation at P completion | GLM-5.2 · sglang</title>
-<rect x="484" y="1225" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="1246" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P body drain 后释放 guard</text>
-<text x="497" y="1266" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="484" y="1277" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1298" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P body drain 后释放 guard</text>
+<text x="497" y="1318" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/router-container-nofile-limit.json" xlink:href="../graph/routes/router-container-nofile-limit.json">
 <title>router-file-descriptor-limit: Router socket and descriptor demand exceeds its file-descriptor limit</title>
-<rect x="86" y="1282" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
-<text x="100" y="1313.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Router：FD 上限不足</text>
+<rect x="86" y="1334" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1365.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Router：FD 上限不足</text>
 </a>
-<line x1="413" y1="1306.5" x2="450" y2="1306.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="450" y1="1306.5" x2="479" y2="1306.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<line x1="413" y1="1358.5" x2="450" y2="1358.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1358.5" x2="479" y2="1358.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
 <a href="../graph/routes/router-container-nofile-limit.json" xlink:href="../graph/routes/router-container-nofile-limit.json">
 <title>router-container-nofile-limit | Increase the router container descriptor budget | GLM-5.2 · vllm</title>
-<rect x="484" y="1282" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="497" y="1303" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">提高 Router 容器 nofile 上限</text>
-<text x="497" y="1323" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+<rect x="484" y="1334" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1355" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">提高 Router 容器 nofile 上限</text>
+<text x="497" y="1375" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
 </a>
-<rect x="1210" y="695" width="1126" height="990" rx="18" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
-<text x="1232" y="734" fill="#132C40" font-size="27" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">11 个既有病因</text>
+<a href="../graph/routes/router-decode-session-affinity.json" xlink:href="../graph/routes/router-decode-session-affinity.json">
+<title>decode-cache-locality-loss: Decode routing changes rank across session turns and loses reusable local prefix</title>
+<rect x="86" y="1391" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1422.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：会话 KV 局部性差</text>
+</a>
+<line x1="413" y1="1415.5" x2="450" y2="1415.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1415.5" x2="479" y2="1415.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/router-decode-session-affinity.json" xlink:href="../graph/routes/router-decode-session-affinity.json">
+<title>router-decode-session-affinity | Preserve decode session affinity when local prefix reuse dominates | GLM-5.2 · sglang</title>
+<rect x="484" y="1391" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1412" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D session affinity 复用本地 KV</text>
+<text x="497" y="1432" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1078" y="1403" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1421.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/delegate-decode-dp-rank-to-engine.json" xlink:href="../graph/routes/delegate-decode-dp-rank-to-engine.json">
+<title>decode-dp-step-load-skew: Uneven per-rank decode work extends the synchronized step critical path</title>
+<rect x="86" y="1448" width="327" height="101" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1505.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：同步 step 负载偏斜</text>
+</a>
+<line x1="413" y1="1498.5" x2="450" y2="1498.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1472.5" x2="450" y2="1524.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1472.5" x2="479" y2="1472.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/delegate-decode-dp-rank-to-engine.json" xlink:href="../graph/routes/delegate-decode-dp-rank-to-engine.json">
+<title>delegate-decode-dp-rank-to-engine | Delegate request-count rank selection to the vLLM DP engine | GLM-5.2 · vllm</title>
+<rect x="484" y="1448" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1469" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">使用 vLLM engine DP rank LB</text>
+<text x="497" y="1489" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+</a>
+<line x1="450" y1="1524.5" x2="479" y2="1524.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/router-decode-request-token-weight.json" xlink:href="../graph/routes/router-decode-request-token-weight.json">
+<title>router-decode-request-token-weight | Fit request and token weights for decode rank selection | GLM-5.2 · sglang</title>
+<rect x="484" y="1500" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1521" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">拟合 D request / token 权重</text>
+<text x="497" y="1541" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1078" y="1512" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1530.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/decode-dep8-fused-megamoe-recipe.json" xlink:href="../graph/routes/decode-dep8-fused-megamoe-recipe.json">
+<title>decode-ep8-moe-fixed-step-overhead: The active expert-parallel layout has excessive fixed decode-step overhead</title>
+<rect x="86" y="1557" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1588.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：EP MoE 固定 step 开销</text>
+</a>
+<line x1="413" y1="1581.5" x2="450" y2="1581.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1581.5" x2="479" y2="1581.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/decode-dep8-fused-megamoe-recipe.json" xlink:href="../graph/routes/decode-dep8-fused-megamoe-recipe.json">
+<title>decode-dep8-fused-megamoe-recipe | Compare the qualified fused EP8 decode recipe at the exercised shape | DSv4.1 Flash · vllm</title>
+<rect x="484" y="1557" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1578" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">合格的 fused EP8 decode 配置</text>
+<text x="497" y="1598" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="1078" y="1569" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1587.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/decode-mori-bounded-p2p-combine.json" xlink:href="../graph/routes/decode-mori-bounded-p2p-combine.json">
+<title>decode-mori-combine-capacity-copy-overhead: MoRI combine copies unused registered buffer capacity</title>
+<rect x="86" y="1614" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1633.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：MoRI combine</text>
+<text x="100" y="1657.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">冗余缓冲区搬运</text>
+</a>
+<line x1="413" y1="1638.5" x2="450" y2="1638.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1638.5" x2="479" y2="1638.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/decode-mori-bounded-p2p-combine.json" xlink:href="../graph/routes/decode-mori-bounded-p2p-combine.json">
+<title>decode-mori-bounded-p2p-combine | Bound MoRI point-to-point combine copies to received rows | DSv4.1 Flash · vllm</title>
+<rect x="484" y="1614" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1635" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">MoRI P2P combine 限定 copy 范围</text>
+<text x="497" y="1655" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="1078" y="1626" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1644.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/decode-tokenizer-worker-scaling.json" xlink:href="../graph/routes/decode-tokenizer-worker-scaling.json">
+<title>decode-tokenizer-frontend-saturation: Single-process decode frontend saturates a CPU core</title>
+<rect x="86" y="1671" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1702.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：Tokenizer CPU 饱和</text>
+</a>
+<line x1="413" y1="1695.5" x2="450" y2="1695.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1695.5" x2="479" y2="1695.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/decode-tokenizer-worker-scaling.json" xlink:href="../graph/routes/decode-tokenizer-worker-scaling.json">
+<title>decode-tokenizer-worker-scaling | Scale decode tokenizer frontend processes | GLM-5.2 · sglang</title>
+<rect x="484" y="1671" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1692" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">扩充 decode tokenizer workers</text>
+<text x="497" y="1712" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1078" y="1683" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1701.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/mooncake-serial-pull-prefill-reordering.json" xlink:href="../graph/routes/mooncake-serial-pull-prefill-reordering.json">
+<title>pd-leg-reservation-order-conflict: Prefill reordering conflicts with decode KV reservation order</title>
+<rect x="86" y="1728" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1747.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D：任务与 KV 预约</text>
+<text x="100" y="1771.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">顺序冲突</text>
+</a>
+<line x1="413" y1="1752.5" x2="450" y2="1752.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1752.5" x2="479" y2="1752.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/mooncake-serial-pull-prefill-reordering.json" xlink:href="../graph/routes/mooncake-serial-pull-prefill-reordering.json">
+<title>mooncake-serial-pull-prefill-reordering | Use the validated serial Mooncake admission bundle | GLM-5.2 · vllm</title>
+<rect x="484" y="1728" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1749" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">串行 Mooncake admission</text>
+<text x="497" y="1769" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+</a>
+<a href="../graph/routes/prefill-fp4-indexer-cta-budget.json" xlink:href="../graph/routes/prefill-fp4-indexer-cta-budget.json">
+<title>prefill-indexer-score-cost: Prefill indexer logits scoring has excessive exposed device cost</title>
+<rect x="86" y="1785" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1816.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：Indexer logits 计算开销</text>
+</a>
+<line x1="413" y1="1809.5" x2="450" y2="1809.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1809.5" x2="479" y2="1809.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/prefill-fp4-indexer-cta-budget.json" xlink:href="../graph/routes/prefill-fp4-indexer-cta-budget.json">
+<title>prefill-fp4-indexer-cta-budget | Tune the FP4 prefill indexer CTA budget for live ragged shapes | GLM-5.2 · sglang</title>
+<rect x="484" y="1785" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1806" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">按实际 ragged batch 调 CTA budget</text>
+<text x="497" y="1826" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1078" y="1797" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1815.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/prefill-disable-unused-graphs.json" xlink:href="../graph/routes/prefill-disable-unused-graphs.json">
+<title>prefill-kv-capacity-pressure: Prefill KV capacity is insufficient for the active session working set</title>
+<rect x="86" y="1842" width="327" height="101" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1899.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：有效 KV 容量不足</text>
+</a>
+<line x1="413" y1="1892.5" x2="450" y2="1892.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1866.5" x2="450" y2="1918.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1866.5" x2="479" y2="1866.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/prefill-disable-unused-graphs.json" xlink:href="../graph/routes/prefill-disable-unused-graphs.json">
+<title>prefill-disable-unused-graphs | Reclaim prefill KV space from unused graph captures | DSv4.1 Flash · vllm</title>
+<rect x="484" y="1842" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1863" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">关闭实际不用的 P graph capture</text>
+<text x="497" y="1883" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+</a>
+<line x1="450" y1="1918.5" x2="479" y2="1918.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/prefill-hicache-writeback-policy.json" xlink:href="../graph/routes/prefill-hicache-writeback-policy.json">
+<title>prefill-hicache-writeback-policy | Use HiCache write-back to increase effective tier capacity | GLM-5.2 · sglang</title>
+<rect x="484" y="1894" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1915" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">HiCache write-back 扩有效容量</text>
+<text x="497" y="1935" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1078" y="1906" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1924.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/prefill-mxfp4-quant-runtime-shape.json" xlink:href="../graph/routes/prefill-mxfp4-quant-runtime-shape.json">
+<title>prefill-shape-jit-recompilation: Runtime-variable token counts unnecessarily specialize the activation quantizer and repeatedly put JIT compilation/module load on the prefill critical path</title>
+<rect x="86" y="1951" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="1982.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：动态 shape 重复 JIT</text>
+</a>
+<line x1="413" y1="1975.5" x2="450" y2="1975.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="1975.5" x2="479" y2="1975.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/prefill-mxfp4-quant-runtime-shape.json" xlink:href="../graph/routes/prefill-mxfp4-quant-runtime-shape.json">
+<title>prefill-mxfp4-quant-runtime-shape | Avoid per-token-count MXFP4 quantizer recompilation | DSv4.1 Flash · vllm</title>
+<rect x="484" y="1951" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="1972" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">MXFP4 quant 使用 runtime M</text>
+<text x="497" y="1992" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="1078" y="1963" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="1117.0" y="1981.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/router-bypass-sync-tokenization.json" xlink:href="../graph/routes/router-bypass-sync-tokenization.json">
+<title>router-synchronous-tokenization: Synchronous prompt tokenization saturates the router event loop</title>
+<rect x="86" y="2008" width="327" height="49" rx="12" fill="#EAF2FC" stroke="#235DA4" stroke-width="1.2"/>
+<text x="100" y="2039.5" fill="#235DA4" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Router：同步分词阻塞</text>
+</a>
+<line x1="413" y1="2032.5" x2="450" y2="2032.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="450" y1="2032.5" x2="479" y2="2032.5" stroke="#235DA4" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-new)"/>
+<a href="../graph/routes/router-bypass-sync-tokenization.json" xlink:href="../graph/routes/router-bypass-sync-tokenization.json">
+<title>router-bypass-sync-tokenization | Bypass redundant synchronous prompt tokenization in single-prefill routing | GLM-5.2 · vllm</title>
+<rect x="484" y="2008" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="497" y="2029" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">单 P Router 绕过同步分词</text>
+<text x="497" y="2049" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+</a>
+<rect x="1210" y="695" width="1126" height="1701" rx="18" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
+<text x="1232" y="734" fill="#132C40" font-size="27" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">17 个既有病因</text>
 <rect x="2100" y="710" width="214" height="36" rx="18.0" fill="#E7F6F0"/>
-<text x="2207.0" y="735.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+16 条新解法</text>
+<text x="2207.0" y="735.82" fill="#087C63" font-size="23" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">+29 条新解法</text>
 <text x="1232" y="766" fill="#506979" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">病因</text>
 <text x="1630" y="766" fill="#506979" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">优化解法 / 适用模型与引擎</text>
-<a href="../graph/routes/decode-moe-gemm2-column-overlap.json" xlink:href="../graph/routes/decode-moe-gemm2-column-overlap.json">
+<a href="../graph/routes/decode-moe-fp8-combine-graph.json" xlink:href="../graph/routes/decode-moe-fp8-combine-graph.json">
 <title>decode-moe-collective-traffic: Decode MoE routing collectives and their input traffic consume exposed step time</title>
-<rect x="1232" y="779" width="327" height="153" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="862.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：MoE 集合通信开销</text>
+<rect x="1232" y="779" width="327" height="309" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="940.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：MoE 集合通信开销</text>
 </a>
-<line x1="1559" y1="855.5" x2="1596" y2="855.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="803.5" x2="1596" y2="907.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1559" y1="933.5" x2="1596" y2="933.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="803.5" x2="1596" y2="1063.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
 <line x1="1596" y1="803.5" x2="1625" y2="803.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
-<a href="../graph/routes/decode-moe-gemm2-column-overlap.json" xlink:href="../graph/routes/decode-moe-gemm2-column-overlap.json">
-<title>decode-moe-gemm2-column-overlap | Overlap decode GEMM2 and combine by column blocks | DSv4.1 Flash · vllm</title>
+<a href="../graph/routes/decode-moe-fp8-combine-graph.json" xlink:href="../graph/routes/decode-moe-fp8-combine-graph.json">
+<title>decode-moe-fp8-combine-graph | Use the qualified graph-compatible FP8 combine collective | DSv4.1 Flash · vllm</title>
 <rect x="1630" y="779" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="800" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GEMM2 与 combine 按列重叠</text>
+<text x="1643" y="800" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Graph 内 FP8 combine</text>
 <text x="1643" y="820" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
-<rect x="2224" y="791" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="809.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
 <line x1="1596" y1="855.5" x2="1625" y2="855.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
-<a href="../graph/routes/decode-moe-pack-aiter-collectives.json" xlink:href="../graph/routes/decode-moe-pack-aiter-collectives.json">
-<title>decode-moe-pack-aiter-collectives | Pack related AITER decode all-gathers | GLM-5.2 · vllm</title>
+<a href="../graph/routes/decode-moe-gemm2-column-overlap.json" xlink:href="../graph/routes/decode-moe-gemm2-column-overlap.json">
+<title>decode-moe-gemm2-column-overlap | Overlap decode GEMM2 and combine by column blocks | DSv4.1 Flash · vllm</title>
 <rect x="1630" y="831" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="852" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">打包相关 AITER all-gather</text>
-<text x="1643" y="872" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+<text x="1643" y="852" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GEMM2 与 combine 按列重叠</text>
+<text x="1643" y="872" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
 <rect x="2224" y="843" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
 <text x="2263.0" y="861.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
 <line x1="1596" y1="907.5" x2="1625" y2="907.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
-<a href="../graph/routes/sglang-rocm700a-maxlen-gather.json" xlink:href="../graph/routes/sglang-rocm700a-maxlen-gather.json">
-<title>sglang-rocm700a-maxlen-gather | Select the supported MAX_LEN decode collective path | GLM-5.2 · sglang</title>
+<a href="../graph/routes/decode-moe-mxfp8-dispatch.json" xlink:href="../graph/routes/decode-moe-mxfp8-dispatch.json">
+<title>decode-moe-mxfp8-dispatch | Send locally quantized MXFP8 expert inputs through decode all-gather | DSv4.1 Flash · vllm</title>
 <rect x="1630" y="883" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="904" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">使用合格 MAX_LEN collective 路径</text>
-<text x="1643" y="924" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<text x="1643" y="904" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">MXFP8 局部量化后 all-gather</text>
+<text x="1643" y="924" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
 <rect x="2224" y="895" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
 <text x="2263.0" y="913.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<a href="../graph/routes/decode-target-indexer-mxfp4-kv.json" xlink:href="../graph/routes/decode-target-indexer-mxfp4-kv.json">
-<title>decode-memory-residency-overhead: Decode layout or fixed allocations consume KV headroom</title>
-<rect x="1232" y="940" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="971.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：固定占用挤压 KV</text>
+<line x1="1596" y1="959.5" x2="1625" y2="959.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/decode-moe-pack-aiter-collectives.json" xlink:href="../graph/routes/decode-moe-pack-aiter-collectives.json">
+<title>decode-moe-pack-aiter-collectives | Pack related AITER decode all-gathers | GLM-5.2 · vllm</title>
+<rect x="1630" y="935" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="956" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">打包相关 AITER all-gather</text>
+<text x="1643" y="976" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+<rect x="2224" y="947" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="965.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<line x1="1559" y1="964.5" x2="1596" y2="964.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="964.5" x2="1625" y2="964.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1596" y1="1011.5" x2="1625" y2="1011.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/decode-mori-fp4-dispatch.json" xlink:href="../graph/routes/decode-mori-fp4-dispatch.json">
+<title>decode-mori-fp4-dispatch | Use MoRI packed FP4 expert dispatch on qualified EP layouts | DSv4.1 Flash · vllm</title>
+<rect x="1630" y="987" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1008" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">MoRI packed FP4 dispatch</text>
+<text x="1643" y="1028" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="999" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1017.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<line x1="1596" y1="1063.5" x2="1625" y2="1063.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/sglang-rocm700a-maxlen-gather.json" xlink:href="../graph/routes/sglang-rocm700a-maxlen-gather.json">
+<title>sglang-rocm700a-maxlen-gather | Select the supported MAX_LEN decode collective path | GLM-5.2 · sglang</title>
+<rect x="1630" y="1039" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1060" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">使用合格 MAX_LEN collective 路径</text>
+<text x="1643" y="1080" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="2224" y="1051" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1069.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/decode-raise-gpu-kv-budget-with-headroom.json" xlink:href="../graph/routes/decode-raise-gpu-kv-budget-with-headroom.json">
+<title>decode-memory-residency-overhead: Decode layout or fixed allocations consume KV headroom</title>
+<rect x="1232" y="1096" width="327" height="153" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1179.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：固定占用挤压 KV</text>
+</a>
+<line x1="1559" y1="1172.5" x2="1596" y2="1172.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1120.5" x2="1596" y2="1224.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1120.5" x2="1625" y2="1120.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/decode-raise-gpu-kv-budget-with-headroom.json" xlink:href="../graph/routes/decode-raise-gpu-kv-budget-with-headroom.json">
+<title>decode-raise-gpu-kv-budget-with-headroom | Sweep the decode KV memory budget with measured runtime slack | GLM-5.2 · vllm</title>
+<rect x="1630" y="1096" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1117" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">安全提高 D KV 显存预算</text>
+<text x="1643" y="1137" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+</a>
+<line x1="1596" y1="1172.5" x2="1625" y2="1172.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/decode-target-indexer-mxfp4-kv.json" xlink:href="../graph/routes/decode-target-indexer-mxfp4-kv.json">
 <title>decode-target-indexer-mxfp4-kv | Compress target-layer indexer cache to MXFP4 | GLM-5.2 · vllm</title>
-<rect x="1630" y="940" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="961" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">target indexer KV 压缩为 MXFP4</text>
-<text x="1643" y="981" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+<rect x="1630" y="1148" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1169" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">target indexer KV 压缩为 MXFP4</text>
+<text x="1643" y="1189" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+</a>
+<line x1="1596" y1="1224.5" x2="1625" y2="1224.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/decode-tp-degree-kv-headroom.json" xlink:href="../graph/routes/decode-tp-degree-kv-headroom.json">
+<title>decode-tp-degree-kv-headroom | Compare wider decode TP for usable KV headroom | GLM-5.2 · sglang</title>
+<rect x="1630" y="1200" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1221" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">扩大 decode TP，释放 KV 容量</text>
+<text x="1643" y="1241" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/dsv41-vllm-flydsl-sparse-mla.json" xlink:href="../graph/routes/dsv41-vllm-flydsl-sparse-mla.json">
 <title>kernel-hotspot-cost: An engaged compute or memory-bound operator limits actual step progress</title>
-<rect x="1232" y="997" width="327" height="101" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1054.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：热点算子制约</text>
+<rect x="1232" y="1257" width="327" height="101" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1314.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：热点算子制约</text>
 </a>
-<line x1="1559" y1="1047.5" x2="1596" y2="1047.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1021.5" x2="1596" y2="1073.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1021.5" x2="1625" y2="1021.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1307.5" x2="1596" y2="1307.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1281.5" x2="1596" y2="1333.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1281.5" x2="1625" y2="1281.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/dsv41-vllm-flydsl-sparse-mla.json" xlink:href="../graph/routes/dsv41-vllm-flydsl-sparse-mla.json">
 <title>dsv41-vllm-flydsl-sparse-mla | Use FlyDSL for the qualified vLLM sparse MLA decode workset | DSv4.1 Flash · vllm</title>
-<rect x="1630" y="997" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1018" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">FlyDSL sparse MLA decode kernel</text>
-<text x="1643" y="1038" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
-<rect x="2224" y="1009" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1027.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1257" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1278" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">FlyDSL sparse MLA decode kernel</text>
+<text x="1643" y="1298" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="1269" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1287.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<line x1="1596" y1="1073.5" x2="1625" y2="1073.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1596" y1="1333.5" x2="1625" y2="1333.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/dsv41-vllm-router-topk-single-kernel.json" xlink:href="../graph/routes/dsv41-vllm-router-topk-single-kernel.json">
 <title>dsv41-vllm-router-topk-single-kernel | Fuse the vLLM DeepSeek routing top-k sequence | DSv4.1 Flash · vllm</title>
-<rect x="1630" y="1049" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1070" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">融合 vLLM routing top-k</text>
-<text x="1643" y="1090" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
-<rect x="2224" y="1061" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1079.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1309" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1330" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">融合 vLLM routing top-k</text>
+<text x="1643" y="1350" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="1321" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1339.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
 <a href="../graph/routes/decode-sparse-mla-split-pool.json" xlink:href="../graph/routes/decode-sparse-mla-split-pool.json">
 <title>sparse-mla-large-pool-slow-path: Sparse attention takes an expensive implementation path for large KV pools</title>
-<rect x="1232" y="1106" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1137.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：大 KV pool 慢路径</text>
+<rect x="1232" y="1366" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1397.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：大 KV pool 慢路径</text>
 </a>
-<line x1="1559" y1="1130.5" x2="1596" y2="1130.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1130.5" x2="1625" y2="1130.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1390.5" x2="1596" y2="1390.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1390.5" x2="1625" y2="1390.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/decode-sparse-mla-split-pool.json" xlink:href="../graph/routes/decode-sparse-mla-split-pool.json">
 <title>decode-sparse-mla-split-pool | Split large decode sparse MLA KV address ranges | GLM-5.2 · sglang</title>
-<rect x="1630" y="1106" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1127" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">拆分大 KV pool 地址范围</text>
-<text x="1643" y="1147" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
-<rect x="2224" y="1118" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1136.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1366" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1387" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">拆分大 KV pool 地址范围</text>
+<text x="1643" y="1407" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="2224" y="1378" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1396.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
 <a href="../graph/routes/hicache-writeback-evict-headroom.json" xlink:href="../graph/routes/hicache-writeback-evict-headroom.json">
 <title>host-kv-eviction-stall: Host cache eviction or bookkeeping occupies the prefill critical path</title>
-<rect x="1232" y="1163" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1194.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：Host KV 淘汰阻塞</text>
+<rect x="1232" y="1423" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1454.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：Host KV 淘汰阻塞</text>
 </a>
-<line x1="1559" y1="1187.5" x2="1596" y2="1187.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1187.5" x2="1625" y2="1187.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1447.5" x2="1596" y2="1447.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1447.5" x2="1625" y2="1447.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/hicache-writeback-evict-headroom.json" xlink:href="../graph/routes/hicache-writeback-evict-headroom.json">
 <title>hicache-writeback-evict-headroom | Batch HiCache write-back eviction headroom | GLM-5.2 · sglang</title>
-<rect x="1630" y="1163" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1184" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">批量管理 HiCache 写回与淘汰余量</text>
-<text x="1643" y="1204" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
-<rect x="2224" y="1175" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1193.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1423" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1444" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">批量管理 HiCache 写回与淘汰余量</text>
+<text x="1643" y="1464" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="2224" y="1435" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1453.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
 <a href="../graph/routes/host-engram-cross-leg-shared-table.json" xlink:href="../graph/routes/host-engram-cross-leg-shared-table.json">
 <title>host-memory-pressure: Host pool sizing under the deployment memory cap causes memory pressure or correctness failures</title>
-<rect x="1232" y="1220" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1251.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D：主机内存压力</text>
+<rect x="1232" y="1480" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1511.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D：主机内存压力</text>
 </a>
-<line x1="1559" y1="1244.5" x2="1596" y2="1244.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1244.5" x2="1625" y2="1244.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1504.5" x2="1596" y2="1504.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1504.5" x2="1625" y2="1504.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/host-engram-cross-leg-shared-table.json" xlink:href="../graph/routes/host-engram-cross-leg-shared-table.json">
 <title>host-engram-cross-leg-shared-table | Share immutable Engram host tables across P and D | DSv4.1 Flash · vllm</title>
-<rect x="1630" y="1220" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1241" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D 共享只读 Engram host 表</text>
-<text x="1643" y="1261" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="1630" y="1480" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1501" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/D 共享只读 Engram host 表</text>
+<text x="1643" y="1521" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
 </a>
 <a href="../graph/routes/mooncake-gem-device-identity.json" xlink:href="../graph/routes/mooncake-gem-device-identity.json">
 <title>kv-rail-mapping-fault: KV transport rail or peer routing misconfiguration</title>
-<rect x="1232" y="1277" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1308.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">KV：rail 映射异常</text>
+<rect x="1232" y="1537" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1568.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">KV：rail 映射异常</text>
 </a>
-<line x1="1559" y1="1301.5" x2="1596" y2="1301.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1301.5" x2="1625" y2="1301.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1561.5" x2="1596" y2="1561.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1561.5" x2="1625" y2="1561.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/mooncake-gem-device-identity.json" xlink:href="../graph/routes/mooncake-gem-device-identity.json">
 <title>mooncake-gem-device-identity | Preserve the true allocation device identity for GEM KV | GLM-5.2 · sglang</title>
-<rect x="1630" y="1277" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1298" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GEM 使用真实 allocation device</text>
-<text x="1643" y="1318" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1630" y="1537" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1558" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GEM 使用真实 allocation device</text>
+<text x="1643" y="1578" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/mooncake-same-node-rdma-loopback.json" xlink:href="../graph/routes/mooncake-same-node-rdma-loopback.json">
 <title>topology-transfer-cost: Placement-induced transport or communication overhead</title>
-<rect x="1232" y="1334" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1365.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">KV：拓扑传输开销</text>
+<rect x="1232" y="1594" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1625.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">KV：拓扑传输开销</text>
 </a>
-<line x1="1559" y1="1358.5" x2="1596" y2="1358.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1358.5" x2="1625" y2="1358.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1618.5" x2="1596" y2="1618.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1618.5" x2="1625" y2="1618.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/mooncake-same-node-rdma-loopback.json" xlink:href="../graph/routes/mooncake-same-node-rdma-loopback.json">
 <title>mooncake-same-node-rdma-loopback | Use the qualified same-node RDMA transport path | GLM-5.2 · sglang</title>
-<rect x="1630" y="1334" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1355" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">同节点使用实测 RDMA loopback</text>
-<text x="1643" y="1375" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="1630" y="1594" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1615" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">同节点使用实测 RDMA loopback</text>
+<text x="1643" y="1635" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
 </a>
 <a href="../graph/routes/prefill-moe-fp4-dispatch.json" xlink:href="../graph/routes/prefill-moe-fp4-dispatch.json">
 <title>prefill-moe-collective-traffic: Prefill MoE routing collectives consume exposed step time</title>
-<rect x="1232" y="1391" width="327" height="153" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1474.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：MoE 集合通信开销</text>
+<rect x="1232" y="1651" width="327" height="153" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1734.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：MoE 集合通信开销</text>
 </a>
-<line x1="1559" y1="1467.5" x2="1596" y2="1467.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1415.5" x2="1596" y2="1519.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1415.5" x2="1625" y2="1415.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1727.5" x2="1596" y2="1727.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1675.5" x2="1596" y2="1779.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1675.5" x2="1625" y2="1675.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/prefill-moe-fp4-dispatch.json" xlink:href="../graph/routes/prefill-moe-fp4-dispatch.json">
 <title>prefill-moe-fp4-dispatch | Quantize routed prefill activations before dispatch | DSv4.1 Flash · vllm</title>
-<rect x="1630" y="1391" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1412" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">FP4 量化 dispatch activation</text>
-<text x="1643" y="1432" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
-<rect x="2224" y="1403" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1421.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1651" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1672" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">FP4 量化 dispatch activation</text>
+<text x="1643" y="1692" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="1663" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1681.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<line x1="1596" y1="1467.5" x2="1625" y2="1467.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1596" y1="1727.5" x2="1625" y2="1727.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/prefill-moe-fp8-combine.json" xlink:href="../graph/routes/prefill-moe-fp8-combine.json">
 <title>prefill-moe-fp8-combine | Reduce prefill MoE combine traffic with FP8 | DSv4.1 Flash · vllm</title>
-<rect x="1630" y="1443" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1464" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">FP8 减少 MoE combine 传输</text>
-<text x="1643" y="1484" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
-<rect x="2224" y="1455" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1473.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1703" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1724" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">FP8 减少 MoE combine 传输</text>
+<text x="1643" y="1744" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="1715" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1733.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<line x1="1596" y1="1519.5" x2="1625" y2="1519.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1596" y1="1779.5" x2="1625" y2="1779.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/prefill-split-moe-collectives.json" xlink:href="../graph/routes/prefill-split-moe-collectives.json">
 <title>prefill-split-moe-collectives | Split and overlap prefill MoE all-gather and reduce-scatter | DSv4.1 Flash · vllm</title>
-<rect x="1630" y="1495" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1516" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">拆分并重叠 AG / RS</text>
-<text x="1643" y="1536" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
-<rect x="2224" y="1507" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1525.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1755" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1776" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">拆分并重叠 AG / RS</text>
+<text x="1643" y="1796" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="1767" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1785.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
 <a href="../graph/routes/prefill-pipeline-microbatch-reduction.json" xlink:href="../graph/routes/prefill-pipeline-microbatch-reduction.json">
 <title>prefill-chunk-scheduling-cost: Long-prompt scheduling and chunk boundaries impede prefill cadence</title>
-<rect x="1232" y="1552" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1583.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：chunk 调度开销</text>
+<rect x="1232" y="1812" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1843.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：chunk 调度开销</text>
 </a>
-<line x1="1559" y1="1576.5" x2="1596" y2="1576.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1576.5" x2="1625" y2="1576.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1836.5" x2="1596" y2="1836.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1836.5" x2="1625" y2="1836.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/prefill-pipeline-microbatch-reduction.json" xlink:href="../graph/routes/prefill-pipeline-microbatch-reduction.json">
-<title>prefill-pipeline-microbatch-reduction | Reduce the PP prefill microbatch token cap | GLM-5.2 · vllm</title>
-<rect x="1630" y="1552" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1573" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">降低 PP microbatch token cap</text>
-<text x="1643" y="1593" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · vllm</text>
+<title>prefill-pipeline-microbatch-reduction | Reduce the PP prefill microbatch token cap | GLM-5.2 · sglang / vllm</title>
+<rect x="1630" y="1812" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1833" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">降低 PP microbatch token cap</text>
+<text x="1643" y="1853" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang / vllm</text>
+<rect x="2224" y="1824" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1842.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<a href="../graph/routes/prefill-pp-nonfinal-kv-event.json" xlink:href="../graph/routes/prefill-pp-nonfinal-kv-event.json">
+<a href="../graph/routes/decode-disable-custom-allreduce.json" xlink:href="../graph/routes/decode-disable-custom-allreduce.json">
 <title>incorrect-output-path: Serving feature composition violates output correctness</title>
-<rect x="1232" y="1609" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
-<text x="1246" y="1640.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/KV：输出正确性异常</text>
+<rect x="1232" y="1869" width="327" height="101" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="1926.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P/KV：输出正确性异常</text>
 </a>
-<line x1="1559" y1="1633.5" x2="1596" y2="1633.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
-<line x1="1596" y1="1633.5" x2="1625" y2="1633.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<line x1="1559" y1="1919.5" x2="1596" y2="1919.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1893.5" x2="1596" y2="1945.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="1893.5" x2="1625" y2="1893.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/decode-disable-custom-allreduce.json" xlink:href="../graph/routes/decode-disable-custom-allreduce.json">
+<title>decode-disable-custom-allreduce | Fall back to the qualified ordinary all-reduce implementation | GLM-5.2 · sglang</title>
+<rect x="1630" y="1869" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1890" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">回退到正确的 ordinary all-reduce</text>
+<text x="1643" y="1910" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="2224" y="1881" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1899.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<line x1="1596" y1="1945.5" x2="1625" y2="1945.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
 <a href="../graph/routes/prefill-pp-nonfinal-kv-event.json" xlink:href="../graph/routes/prefill-pp-nonfinal-kv-event.json">
 <title>prefill-pp-nonfinal-kv-event | Order nonfinal PP KV transfer after forward completion | GLM-5.2 · sglang</title>
-<rect x="1630" y="1609" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
-<text x="1643" y="1630" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">非尾 PP rank 完成 forward 再传 KV</text>
-<text x="1643" y="1650" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
-<rect x="2224" y="1621" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
-<text x="2263.0" y="1639.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+<rect x="1630" y="1921" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1942" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">非尾 PP rank 完成 forward 再传 KV</text>
+<text x="1643" y="1962" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+<rect x="2224" y="1933" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="1951.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
 </a>
-<rect x="86" y="1359" width="1082" height="304" rx="13" fill="#EAF2FC" stroke="#C6D9EF" stroke-width="1.4"/>
-<text x="106" y="1398" fill="#235DA4" font-size="27" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">另有 55 条既有关系得到修订</text>
-<text x="106" y="1426" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">各字段涉及的关系数量（同一关系可同时修改多项）</text>
-<text x="106.0" y="1461" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">来源证据</text>
-<text x="348.0" y="1461" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">55</text>
-<rect x="106.0" y="1472" width="242" height="7" rx="3" fill="#CCDDED"/>
-<rect x="106.0" y="1472" width="242.0" height="7" rx="3" fill="#235DA4"/>
-<text x="647.0" y="1461" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">实战点评</text>
-<text x="889.0" y="1461" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">53</text>
-<rect x="647.0" y="1472" width="242" height="7" rx="3" fill="#CCDDED"/>
-<rect x="647.0" y="1472" width="233.2" height="7" rx="3" fill="#235DA4"/>
-<text x="106.0" y="1515" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">解法 / 验证</text>
-<text x="348.0" y="1515" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">53</text>
-<rect x="106.0" y="1526" width="242" height="7" rx="3" fill="#CCDDED"/>
-<rect x="106.0" y="1526" width="233.2" height="7" rx="3" fill="#235DA4"/>
-<text x="647.0" y="1515" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">诊断逻辑</text>
-<text x="889.0" y="1515" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">51</text>
-<rect x="647.0" y="1526" width="242" height="7" rx="3" fill="#CCDDED"/>
-<rect x="647.0" y="1526" width="224.4" height="7" rx="3" fill="#235DA4"/>
-<text x="106.0" y="1569" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">标签</text>
-<text x="348.0" y="1569" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">48</text>
-<rect x="106.0" y="1580" width="242" height="7" rx="3" fill="#CCDDED"/>
-<rect x="106.0" y="1580" width="211.2" height="7" rx="3" fill="#235DA4"/>
-<text x="647.0" y="1569" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">病因描述</text>
-<text x="889.0" y="1569" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">5</text>
-<rect x="647.0" y="1580" width="242" height="7" rx="3" fill="#CCDDED"/>
-<rect x="647.0" y="1580" width="22.0" height="7" rx="3" fill="#235DA4"/>
+<a href="../graph/routes/decode-shared-expert-aux-overlap.json" xlink:href="../graph/routes/decode-shared-expert-aux-overlap.json">
+<title>decode-moe-shared-expert-exposure: Shared-expert computation exposes additional decode step cost</title>
+<rect x="1232" y="1978" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="2009.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：共享专家计算暴露</text>
+</a>
+<line x1="1559" y1="2002.5" x2="1596" y2="2002.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2002.5" x2="1625" y2="2002.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/decode-shared-expert-aux-overlap.json" xlink:href="../graph/routes/decode-shared-expert-aux-overlap.json">
+<title>decode-shared-expert-aux-overlap | Overlap decode shared experts at the actual large-token shape | DSv4.1 Flash · vllm</title>
+<rect x="1630" y="1978" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="1999" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D shared expert 辅助流 overlap</text>
+<text x="1643" y="2019" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="1990" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="2008.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/dcp-decode-bounded-runtime-memory.json" xlink:href="../graph/routes/dcp-decode-bounded-runtime-memory.json">
+<title>decode-runtime-memory-headroom: Decode sampler, graph or lazy ROCm scratch grows after GPU cache layout is established</title>
+<rect x="1232" y="2035" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="2066.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">D：运行时显存余量不足</text>
+</a>
+<line x1="1559" y1="2059.5" x2="1596" y2="2059.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2059.5" x2="1625" y2="2059.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/dcp-decode-bounded-runtime-memory.json" xlink:href="../graph/routes/dcp-decode-bounded-runtime-memory.json">
+<title>dcp-decode-bounded-runtime-memory | Use the qualified DCP memory and transfer stability bundle | GLM-5.2 · sglang</title>
+<rect x="1630" y="2035" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="2056" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DCP 内存与传输稳定配置</text>
+<text x="1643" y="2076" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+</a>
+<a href="../graph/routes/host-kv-expand-capacity-with-headroom.json" xlink:href="../graph/routes/host-kv-expand-capacity-with-headroom.json">
+<title>host-kv-tier-capacity-shortage: Insufficient usable host KV or SWA tier capacity</title>
+<rect x="1232" y="2092" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="2123.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Host：KV tier 容量不足</text>
+</a>
+<line x1="1559" y1="2116.5" x2="1596" y2="2116.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2116.5" x2="1625" y2="2116.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/host-kv-expand-capacity-with-headroom.json" xlink:href="../graph/routes/host-kv-expand-capacity-with-headroom.json">
+<title>host-kv-expand-capacity-with-headroom | Expand usable host KV capacity within actual memory limits | DSv4.1 Flash / GLM-5.2 · vllm</title>
+<rect x="1630" y="2092" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="2113" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">在真实约束内扩大 Host KV</text>
+<text x="1643" y="2133" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash / GLM-5.2 · vllm</text>
+</a>
+<a href="../graph/routes/host-engine-process-thp-compaction.json" xlink:href="../graph/routes/host-engine-process-thp-compaction.json">
+<title>host-userptr-kfd-queue-eviction: Page migration or host compaction evicts KFD compute queues associated with registered userptr memory</title>
+<rect x="1232" y="2149" width="327" height="101" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="2194.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Host：注册页迁移引发</text>
+<text x="1246" y="2218.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">KFD queue eviction</text>
+</a>
+<line x1="1559" y1="2199.5" x2="1596" y2="2199.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2173.5" x2="1596" y2="2225.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2173.5" x2="1625" y2="2173.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/host-engine-process-thp-compaction.json" xlink:href="../graph/routes/host-engine-process-thp-compaction.json">
+<title>host-engine-process-thp-compaction | Suppress process-local THP faults on the affected host path | DSv4.1 Flash · vllm</title>
+<rect x="1630" y="2149" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="2170" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">进程级 THP suppression</text>
+<text x="1643" y="2190" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+</a>
+<line x1="1596" y1="2225.5" x2="1625" y2="2225.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/host-umbp-pool-longterm-pin.json" xlink:href="../graph/routes/host-umbp-pool-longterm-pin.json">
+<title>host-umbp-pool-longterm-pin | Long-term pin the affected host UMBP pool before GPU registration | DSv4.1 Flash · vllm</title>
+<rect x="1630" y="2201" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="2222" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">UMBP host pool long-term pin</text>
+<text x="1643" y="2242" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+<rect x="2224" y="2213" width="78" height="26" rx="13.0" fill="#FFF2D9"/>
+<text x="2263.0" y="2231.78" fill="#A55E0A" font-size="17" font-weight="650" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">缺 H×1</text>
+</a>
+<a href="../graph/routes/aiter-moe-tuning-row-override.json" xlink:href="../graph/routes/aiter-moe-tuning-row-override.json">
+<title>moe-padded-token-bucket-cliff: A padded-token bucket boundary triggers a much slower MoE execution path</title>
+<rect x="1232" y="2258" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="2289.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">MoE：bucket 选择慢路径</text>
+</a>
+<line x1="1559" y1="2282.5" x2="1596" y2="2282.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2282.5" x2="1625" y2="2282.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/aiter-moe-tuning-row-override.json" xlink:href="../graph/routes/aiter-moe-tuning-row-override.json">
+<title>aiter-moe-tuning-row-override | Retune the AITER MoE lookup row for the actual token bucket | GLM-5.2 · sglang</title>
+<rect x="1630" y="2258" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="2279" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">按实际 token bucket 调 MoE 表</text>
+<text x="1643" y="2299" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2 · sglang</text>
+</a>
+<a href="../graph/routes/prefill-shared-expert-hw-queue-overlap.json" xlink:href="../graph/routes/prefill-shared-expert-hw-queue-overlap.json">
+<title>prefill-moe-shared-expert-exposure: Prefill shared expert occupies exposed compute windows around expert communication</title>
+<rect x="1232" y="2315" width="327" height="49" rx="12" fill="#EDF2F6" stroke="#7792A6" stroke-width="1.2"/>
+<text x="1246" y="2346.5" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P：共享专家计算暴露</text>
+</a>
+<line x1="1559" y1="2339.5" x2="1596" y2="2339.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none"/>
+<line x1="1596" y1="2339.5" x2="1625" y2="2339.5" stroke="#7792A6" stroke-width="2" stroke-linecap="round" fill="none" marker-end="url(#arrow-old)"/>
+<a href="../graph/routes/prefill-shared-expert-hw-queue-overlap.json" xlink:href="../graph/routes/prefill-shared-expert-hw-queue-overlap.json">
+<title>prefill-shared-expert-hw-queue-overlap | Overlap prefill shared experts on a verified auxiliary hardware queue | DSv4.1 Flash · vllm</title>
+<rect x="1630" y="2315" width="684" height="49" rx="10" fill="#E7F6F0" stroke="#B8DDCC" stroke-width="1"/>
+<text x="1643" y="2336" fill="#132C40" font-size="22" font-weight="620" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">P shared expert 独立 HW queue</text>
+<text x="1643" y="2356" fill="#506979" font-size="16" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DSv4.1 Flash · vllm</text>
+</a>
+<rect x="86" y="2085" width="1082" height="289" rx="13" fill="#EAF2FC" stroke="#C6D9EF" stroke-width="1.4"/>
+<text x="106" y="2124" fill="#235DA4" font-size="27" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">另有 56 条既有关系得到修订</text>
+<text x="106" y="2152" fill="#506979" font-size="20" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">各字段涉及的关系数量（同一关系可同时修改多项）</text>
+<text x="106.0" y="2187" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">来源证据</text>
+<text x="348.0" y="2187" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">55</text>
+<rect x="106.0" y="2198" width="242" height="7" rx="3" fill="#CCDDED"/>
+<rect x="106.0" y="2198" width="237.67857142857142" height="7" rx="3" fill="#235DA4"/>
+<text x="647.0" y="2187" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">实战点评</text>
+<text x="889.0" y="2187" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">54</text>
+<rect x="647.0" y="2198" width="242" height="7" rx="3" fill="#CCDDED"/>
+<rect x="647.0" y="2198" width="233.35714285714286" height="7" rx="3" fill="#235DA4"/>
+<text x="106.0" y="2241" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">解法 / 验证</text>
+<text x="348.0" y="2241" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">54</text>
+<rect x="106.0" y="2252" width="242" height="7" rx="3" fill="#CCDDED"/>
+<rect x="106.0" y="2252" width="233.35714285714286" height="7" rx="3" fill="#235DA4"/>
+<text x="647.0" y="2241" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">诊断逻辑</text>
+<text x="889.0" y="2241" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">51</text>
+<rect x="647.0" y="2252" width="242" height="7" rx="3" fill="#CCDDED"/>
+<rect x="647.0" y="2252" width="220.39285714285714" height="7" rx="3" fill="#235DA4"/>
+<text x="106.0" y="2295" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">标签</text>
+<text x="348.0" y="2295" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">48</text>
+<rect x="106.0" y="2306" width="242" height="7" rx="3" fill="#CCDDED"/>
+<rect x="106.0" y="2306" width="207.42857142857142" height="7" rx="3" fill="#235DA4"/>
+<text x="647.0" y="2295" fill="#132C40" font-size="21" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">病因描述</text>
+<text x="889.0" y="2295" fill="#235DA4" font-size="23" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">11</text>
+<rect x="647.0" y="2306" width="242" height="7" rx="3" fill="#CCDDED"/>
+<rect x="647.0" y="2306" width="47.535714285714285" height="7" rx="3" fill="#235DA4"/>
+<g transform="translate(0 711)">
 <text x="64" y="1740" fill="#132C40" font-size="32" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">Task / Workflow 增强 · 诊断方法落到可执行工具</text>
 <text x="2336" y="1740" fill="#506979" font-size="22" font-weight="400" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">9 个 Task 页面扩充 · 4 个新诊断工具 · 主优化 Workflow 接入</text>
 <rect x="64.0" y="1770" width="554.5" height="285" rx="16" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
@@ -610,21 +925,21 @@
 <rect x="1918" y="2190" width="354" height="47" rx="9" fill="#E7F6F0"/>
 <text x="2095.0" y="2221" fill="#132C40" font-size="22" font-weight="620" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">选择一个或多个方向</text>
 <path d="M 2095.0 2237 V 2260 H 563.0 V 2239" stroke="#087C63" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-flow)"/>
-<text x="1260" y="2255" fill="#087C63" font-size="19" font-weight="600" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">再测量、再诊断、继续迭代</text>
+<text x="1260" y="2255" fill="#087C63" font-size="19" font-weight="600" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">自主假设与可选诊断 · 再测量、再诊断、继续迭代</text>
 <text x="64" y="2324" fill="#132C40" font-size="32" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">新维护机制 · 有效实战的 Handoff 缺失登记</text>
-<text x="2336" y="2324" fill="#506979" font-size="22" font-weight="400" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">175 条正向经验的证据可得性与恢复约定</text>
+<text x="2336" y="2324" fill="#506979" font-size="22" font-weight="400" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">210 条正向经验的证据可得性与恢复约定</text>
 <rect x="64" y="2350" width="1050" height="286" rx="17" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
-<text x="86" y="2385" fill="#132C40" font-size="26" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">175 条合格实战经验</text>
-<rect x="86" y="2407" width="741.5657142857143" height="44" rx="0" fill="#087C63"/>
-<rect x="827.5657142857143" y="2407" width="264.4342857142857" height="44" rx="0" fill="#D89A43"/>
-<text x="456.78285714285715" y="2434" fill="#FFFFFF" font-size="23" font-weight="700" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">129 条直接 Handoff</text>
-<text x="959.7828571428572" y="2434" fill="#FFFFFF" font-size="23" font-weight="700" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">46 条待补</text>
+<text x="86" y="2385" fill="#132C40" font-size="26" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">210 条合格实战经验</text>
+<rect x="86" y="2407" width="699.4095238095238" height="44" rx="0" fill="#087C63"/>
+<rect x="785.4095238095238" y="2407" width="306.59047619047624" height="44" rx="0" fill="#D89A43"/>
+<text x="435.7047619047619" y="2434" fill="#FFFFFF" font-size="23" font-weight="700" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">146 条直接 Handoff</text>
+<text x="938.7047619047619" y="2434" fill="#FFFFFF" font-size="23" font-weight="700" text-anchor="middle" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">64 条待补</text>
 <text x="86" y="2495" fill="#506979" font-size="22" font-weight="650" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">待补来源</text>
 <text x="85" y="2533" fill="#132C40" font-size="25" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">GLM-5.2</text>
-<text x="539" y="2533" fill="#A55E0A" font-size="32" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">17</text>
+<text x="539" y="2533" fill="#A55E0A" font-size="32" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">25</text>
 <text x="577" y="2533" fill="#132C40" font-size="25" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">DeepSeek-V4.1 Flash</text>
-<text x="1031" y="2533" fill="#A55E0A" font-size="32" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">29</text>
-<text x="86" y="2572" fill="#506979" font-size="22" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">涉及 41 个优化关系、43 个唯一来源记录</text>
+<text x="1031" y="2533" fill="#A55E0A" font-size="32" font-weight="700" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">39</text>
+<text x="86" y="2572" fill="#506979" font-size="22" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">涉及 55 个优化关系、61 个唯一来源记录</text>
 <a href="../graph/missing-handoffs.json" xlink:href="../graph/missing-handoffs.json">
 <title>恢复清单：逐项原始实验、证据缺口及搜索记录</title>
 <text x="86" y="2610" fill="#235DA4" font-size="22" font-weight="650" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">恢复清单 · graph/missing-handoffs.json</text>
@@ -645,9 +960,10 @@
 <text x="1155" y="2610" fill="#235DA4" font-size="22" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">协议约束：每条公开经验须有直接 Handoff 引用，或匹配的缺失登记。</text>
 </a>
 <line x1="64" y1="2662" x2="2336" y2="2662" stroke="#D7E3EB" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-<text x="64" y="2690" fill="#506979" font-size="22" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">验证：29 项测试通过 · 80 项 Handoff 审查 · 2,391 个素材哈希 · 15 份真实数据回放报告</text>
+<text x="64" y="2690" fill="#506979" font-size="22" font-weight="600" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">第二轮：91 个增益归因项和 189 个高风险行复核 · 29 项测试通过</text>
 <a href="README.zh-CN.md" xlink:href="README.zh-CN.md">
 <title>完整中文条目索引、关系图及逐条审阅</title>
 <text x="2336" y="2690" fill="#235DA4" font-size="22" font-weight="650" text-anchor="end" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">完整条目索引与审阅 ↗</text>
 </a>
+</g>
 </svg>

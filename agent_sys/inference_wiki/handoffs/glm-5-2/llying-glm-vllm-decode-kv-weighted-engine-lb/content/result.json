@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "a3",
+    "a4-gate",
+    "a5"
+  ],
+  "result": "a3→a5 actual KV distribution and residence improvement: context fitted imbalance0.83→0.43ms, rank KV>95% sample share53%→47%, D waiting p50/p90 4/11→3/10, preemptions20→10, TTFT p90 9.27→7.92s. Request-count imbalance worsened1.02→1.45ms, total step model1.86→1.87 and FULL median47ms unchanged. Full score 52,144→52,784 +1.2% within noise. These are observed results of the tested W14 + GEMM-table bundle, not an independent W14 effect estimate.",
+  "context": "GLM-5.2 vLLM v0.34 P4D4 DP4 D, MI355X, C104 3600s Nov 23. Actual context-aware overlay enabled in engine rank selector; retained in later qualified configs.",
+  "comparator": "Same-node a3 request-count engine LB versus a5 engine KV-aware W14 plus gated a4 BF16 table. W14 active log confirms, scripts/test_dplb_kv.py passes. Source explicitly no isolated table vs W14 full comparison, so publish exact two-change deployment only and interpret component directions.",
+  "quality_evidence": "a2 previous actual gate, a4 GEMM-table gate smoke6/6 GSM8K195/200 needle32/32 long31/32 AL3.461. Overlay routing unit tests pass in image; no separate numeric gate for routing-only a5. a5 complete12,701/5 dropped on 3600s. Later a7 same underlying W14+table stack native gate197/200 and real AL3.477. Failed a4 full score excluded.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "825-845,847-859,911-915,875-878"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/once/p4d4-a5-dplbkv.sh",
+      "lines": "2-4,56-69"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-pd-opt-20261123/once/a5-extra.env",
+      "lines": "1-4"
+    }
+  ],
+  "missing": [],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

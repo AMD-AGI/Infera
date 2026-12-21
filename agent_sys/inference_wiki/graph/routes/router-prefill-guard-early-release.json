@@ -30,47 +30,35 @@
   },
   "diagnostics": [
     {
-      "task": "kernel_profiling",
+      "task": "queue-residence",
       "observations": [
-        "P entries remain counted through decode lifetime",
-        "P queue high while recorded active block load includes already completed prefill",
-        "Actual role-state completion/guard logs show lag",
-        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+        "Compare sampled P queue occupancy and matched crossing rates with the router P active reservation count after the real prefill body completes.",
+        "Preserve P and D populations, rank assignment, fresh prefill token counts and timestamp windows."
       ],
-      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "discriminate": "An inflated router P reservation after P completes, while the engine P queue/headroom and D lifetime differ, supports stale P accounting. Distinguish this from saturated prefill compute and cache misses.",
       "signal_keys": [
-        "profile.device_span_attribution"
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_running_reqs"
       ]
     },
     {
       "task": "trace-analysis",
       "observations": [
-        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+        "Join prefill body completion, guard release, D streaming completion and matched request-turn timestamps; compare selected-P active blocks and TTFT."
       ],
-      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "discriminate": "Check whether P accounting continues through the D leg. Compare release-lifecycle records and queue/TTFT changes at the same request cohort against alternative assignment or workload explanations.",
       "signal_keys": [
         "client.ends",
-        "client.in_flight",
-        "client.decode_concurrency",
-        "client.decode_context"
+        "client.in_flight"
       ]
-    },
-    {
-      "task": "operator_workset_extraction",
-      "observations": [
-        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
-      ],
-      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
     },
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+        "Verify matched allocation, engine configuration, role-specific guard behavior and applicable quality checks."
       ],
-      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
-      "signal_keys": [
-        "experiment.matched_score_comparison"
-      ]
+      "discriminate": "Separate the measured P-accounting and queue improvement from cross-layout score changes."
     }
   ],
   "tags": [

@@ -1,0 +1,113 @@
+{
+  "id": "prefill-mxfp4-quant-runtime-shape",
+  "cause": {
+    "id": "prefill-shape-jit-recompilation",
+    "description": "Runtime-variable token counts unnecessarily specialize the activation quantizer and repeatedly put JIT compilation/module load on the prefill critical path.",
+    "signals": [
+      "GPU idle gap aligns with CPU JIT/hipModuleLoadDataEx and quantizer launch.",
+      "Token count M varies frequently; partial prefill shapes almost never repeat.",
+      "Quantizer signature uses tl.constexpr for M and padded scale shape."
+    ],
+    "title": "Runtime-variable token counts unnecessarily specialize the activation quantizer and repeatedly put JIT compilation/module load on the prefill critical path"
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Avoid per-token-count MXFP4 quantizer recompilation",
+    "action": "Use the validated runtime-M/scaleM_pad MXFP4 quantizer path, preserving exact quantization semantics and the corrected FP4 passthrough boundary.",
+    "parameters": {
+      "qualified_settings": [
+        "Use the validated runtime-M/scaleM_pad MXFP4 quantizer path, preserving exact quantization semantics and the corrected FP4 passthrough boundary."
+      ],
+      "qualified_experience_ids": [
+        "pr21-P14"
+      ]
+    },
+    "mechanism": "Passing variable M and padded scale dimensions at runtime avoids specializing and compiling a distinct quantization kernel for each uncommon token count, preserving the tested quantized data and scale representation.",
+    "verification": "Profile CPU/GPU gap attribution and actual variable M distribution. Assert exact packed quantized values and scales over distinct M, boundary and zero rows. Measure compilation and runtime separately, then verify deployment on the corrected numerical path.",
+    "pitfalls": [
+      "Do not reuse the erroneous b3..d02 dequant implementation; compare quantizer bytes independently and retain corrected passthrough.",
+      "The measured P cadence also changes with token count and D demand. No old E2E score allowed.",
+      "A newer AITER kernel may already implement runtime shape; check actual launch and compile cache keys."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "GPU idle gap aligns with CPU JIT/hipModuleLoadDataEx and quantizer launch.",
+        "Token count M varies frequently; partial prefill shapes almost never repeat.",
+        "Quantizer signature uses tl.constexpr for M and padded scale shape.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Profile CPU/GPU gap attribution and actual variable M distribution. Assert exact packed quantized values and scales over distinct M, boundary and zero rows. Measure compilation and runtime separately, then verify deployment on the corrected numerical path."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Extract the exercised shape, strides, dtype, grouping, graph/MTP mode and reference outputs from the source workload."
+      ],
+      "discriminate": "Compare candidate and reference at identical exercised shapes and verify output tolerances before extending the measurement scope."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:cpu",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:mxfp4-quant",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-runtime-m-quant",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P14",
+      "score": 2,
+      "description": "Profile found each novel M recompiling Triton _dynamic_mxfp4_quant_kernel_asm_layout (~109 ms per recompile, even after 55 min). Rewriting only M and scaleM_pad as runtime arguments gave bit-identical quantized values/scales, ~0.09 ms per call. Original measured P busy-union 82–84% ->98% and cadence276->215 ms, with smaller step size; these are component observations in an invalid P-FP4 serving epoch, not qualified E2E gains. The unchanged runtime quantizer remained in corrected c15 direct-FP4 passthrough, which removed the unrelated erroneous dequantizer.",
+      "context": "Variable-token MXFP4 quantizer in AITER/VLLM DSv4.1 Flash prefill, large/partial chunks; value and scale independently bit-exact versus stock quantizer. The source separates residual Gloo synchronization gaps.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-runtime-m-quant",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:cpu",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:mxfp4-quant",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

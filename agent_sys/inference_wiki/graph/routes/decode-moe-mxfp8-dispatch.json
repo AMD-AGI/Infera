@@ -1,0 +1,104 @@
+{
+  "id": "decode-moe-mxfp8-dispatch",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "description": "Decode MoE all-gather communicates BF16 activation rows and later redundantly quantizes gathered rows despite an expert backend consuming MXFP8.",
+    "signals": [
+      "Trace shows BF16 MoE all-gather and redundant post-gather quantization on D.",
+      "Actual experts consume per-row MXFP8/e8m0 and support prequantized passthrough.",
+      "AG payload and expert-path execution dominate exposed graph step."
+    ],
+    "title": "Decode MoE routing collectives and their input traffic consume exposed step time"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Send locally quantized MXFP8 expert inputs through decode all-gather",
+    "action": "Quantize each local activation row to the exact supported MXFP8 representation before all-gather and pass the gathered packed activations plus scales to A8W4 experts. Keep unsupported shapes and expert types on stock path.",
+    "parameters": {
+      "qualified_settings": [
+        "Quantize each local activation row to the exact supported MXFP8 representation before all-gather and pass the gathered packed activations plus scales to A8W4 experts. Keep unsupported shapes and expert types on stock path."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-decode-mxfp8-dispatch"
+      ]
+    },
+    "mechanism": "Quantize local rows before gathering them, moving compact activation and scale data instead of gathering BF16 rows and redundantly quantizing the gathered tensor.",
+    "verification": "Compare exact packed quantization bytes and sorted scales to quantizing the gathered BF16 reference. Check eager and graph replays with unequal and empty rank splits. Measure dispatch bytes and individual stage time, then use corrected serving gate and matched D step.",
+    "pitfalls": [
+      "Applicable to A8W4 experts that accept MXFP8 passthrough, distinct from the A4W4 FP4-dispatch route.",
+      "Preserve the speculative draft expert path, kernel quantization boundaries, zero and uneven rank splits.",
+      "Opt-in FP8 combine has different lossy numerics and graph constraints. Do not attribute the joint observed saving to dispatch alone."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Trace shows BF16 MoE all-gather and redundant post-gather quantization on D.",
+        "Actual experts consume per-row MXFP8/e8m0 and support prequantized passthrough.",
+        "AG payload and expert-path execution dominate exposed graph step.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Compare exact packed quantization bytes and sorted scales to quantizing the gathered BF16 reference. Check eager and graph replays with unequal and empty rank splits. Measure dispatch bytes and individual stage time, then use corrected serving gate and matched D step."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-decode-mxfp8-dispatch",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-decode-mxfp8-dispatch",
+      "score": 2,
+      "description": "For A8W4 decode expert path, quantize local hidden rows into MXFP8 + E8M0 before AG and pass the already quantized activations through. Source a02->a04 observes D MoE stage1 quant/sort path cost554->408us, with combined dispatch+combine communication27.3->9.4ms/step. Dispatch format and post-gather quantizer reference are byte-exact; combined communication saving cannot be assigned solely to dispatch. Later corrected c30 uses both actual patched paths and independently passes a full gate.",
+      "context": "DSv4.1 Flash naive DP2 AG/RS, D A8W4 with MXFP8 activation and MXFP4 weights, graph-internal paths, before later A4W4 switch. Original a02/a04 P dequant invalid, but D operator formats and component profile evidence independently meaningful. Later corrected c30 confirms deployability.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-mxfp8-dispatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

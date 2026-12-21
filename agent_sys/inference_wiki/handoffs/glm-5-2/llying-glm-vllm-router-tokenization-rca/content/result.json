@@ -27,5 +27,43 @@
     "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
   ],
   "record_kind": "historical evidence projection",
-  "source_author": "llying"
+  "source_author": "llying",
+  "additional_observations": [
+    {
+      "run_ids": [
+        "s7b",
+        "s8-router-profile",
+        "s9"
+      ],
+      "result": "Score s7b→s9 30,091.178→36,922.650 total tok/s/GPU (+22.7%), output 287.58→342.67 tok/s/GPU, throughput 2.511→3.001 req/s, TTFT p50 28.5→6.79 s, completed/dropped 4,593/5→5,489/3. Diagnostic s8 Python router one saturated core, 87% tokenizer.encode and /metrics >60 s; s9 /metrics approximately 15 ms. Prefix compute share approximately 5% unchanged. This is an operational bypass result, not a measurement of the standalone U15 threadpool patch.",
+      "context": "GLM-5.2 vLLM v0.34, MI355X 8 GPU P4D4 (one PP4 prefill worker, DP4 decode), C104, 1800 s AgentX simulated acceptance; Nov 18, 2026. Python serial Mooncake router kept.",
+      "comparator": "Source explicitly s9 = s7b + router policy round-robin. Score snapshots identical except RUN; manual corrected router args not fully captured. Sequential same-node operating points, not repeated matched A/B. s8 is additionally 4 API servers per leg, use only for router profile/HTTP responsiveness comparison.",
+      "quality_evidence": "s9 router startup initially failed after tokenizer-path removal; required tokenizer path restored, engines not restarted during correction, smoke passed and full score rc0. Source routing-only change leaves arithmetic unchanged. Original baseline model gate separately checked real acceptance, GSM8K/needle. Score limitations include simulated MTP and historical non-root dropped requests.",
+      "source_locators": [
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+          "lines": "385-420,529-541"
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/vllm-p4d4-crusoe-20261117/results/summary.out",
+          "lines": "18-20"
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/vllm-pd-tools-20261117/scripts/pd1_up.sh",
+          "lines": "90-107"
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+          "lines": "194-198"
+        }
+      ],
+      "missing": [
+        "Exact original hand-restarted s9 router command never fully snapshotted. Source README records corrected arguments and final launch script preserves required behavior. Current RCA Handoff needs both engine-config.env files, launch script and baseline gate projection to serve as deployment example."
+      ]
+    }
+  ]
 }

@@ -20,7 +20,12 @@ measurement scope, active configuration, repeat coverage and uncertainty.
 
 An exact operator improvement is qualified at the operator boundary. A
 serving claim requires qualifying serving evidence. An intervention with
-a validated stability or correctness benefit can qualify for that target.
+a validated capacity, component latency, stability or correctness benefit
+can qualify for that target. Review the measured component and the binding
+stage independently of the whole-serving score. A neutral serving score
+can accompany a useful component or capacity improvement at a different
+bottleneck. Admit the demonstrated effect at its verified scope, preserve
+the actual serving result as context, and retain the conditions for its use.
 A simulated-acceptance result retains its actual acceptance contract and
 applicable independent correctness evidence. Record known measurement
 limitations shared by the baseline and candidate, and admit the comparison
@@ -72,6 +77,14 @@ cumulative list of adopted Infera Knowledge PRs. Apply the
 3. Revisit previously held or partially adopted material when new
    qualifying evidence becomes available. Keep the source identity and
    disposition reasons available for subsequent review.
+   For source rows classified as confirmed, supported, partial or
+   confirmed with no overall gain, check the individual measured scopes,
+   successful diagnostic operations and applicable correctness evidence.
+   Identify the corresponding existing solution or establish the new
+   cause/solution binding for each qualifying action. Record explicit
+   source-specific reasons for excluded scopes and canonical references
+   for duplicated evidence. A missing original Handoff follows the
+   recovery protocol above.
 4. Inventory the changed source records and their stable identities,
    evidence coverage, validation and publication boundaries. For authorized
    original experiment packups, compare original run identities and source

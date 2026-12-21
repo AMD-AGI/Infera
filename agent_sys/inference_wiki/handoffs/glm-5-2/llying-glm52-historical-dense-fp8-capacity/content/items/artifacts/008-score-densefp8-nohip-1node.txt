@@ -1,0 +1,1 @@
+no run dir in ${WIKI_PATH_001}

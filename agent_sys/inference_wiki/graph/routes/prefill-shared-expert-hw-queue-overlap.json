@@ -1,0 +1,108 @@
+{
+  "id": "prefill-shared-expert-hw-queue-overlap",
+  "cause": {
+    "id": "prefill-moe-shared-expert-exposure",
+    "description": "Shared-expert GEMMs that should overlap routed-expert communication execute serially when auxiliary HIP streams map onto the same effective hardware queue.",
+    "signals": [
+      "Trace shows large shared FP8 GEMMs and RCCL on the same hardware queue with zero overlap.",
+      "Separate-stream microbench shows collective can hide shared-expert compute without slowing the collective.",
+      "Runtime actual queue mapping differs from Python stream IDs."
+    ],
+    "title": "Prefill shared expert occupies exposed compute windows around expert communication"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Overlap prefill shared experts on a verified auxiliary hardware queue",
+    "action": "Use a supported larger-token shared-expert auxiliary-stream policy and verify actual distinct hardware-queue placement and overlap. Use high priority only on a runtime where it really changes the queue.",
+    "parameters": {
+      "qualified_settings": [
+        "Use a supported larger-token shared-expert auxiliary-stream policy and verify actual distinct hardware-queue placement and overlap. Use high priority only on a runtime where it really changes the queue."
+      ],
+      "qualified_experience_ids": [
+        "pr21-M7"
+      ]
+    },
+    "mechanism": "Independent shared-expert GEMMs can overlap the all-gather only when the actual runtime places them on a separately executing hardware queue.",
+    "verification": "Capture fresh non-cache-hit long requests; attribute stream and hardware-queue IDs. Compare overlap duration and collective span under same input shape. Use model correctness checks and pin a runtime where priorities are observed, then compare full P step under the target chunk size.",
+    "pitfalls": [
+      "ROCm runtime changes can ignore stream priority by default: later upstream #72381 was closed after real probes showed a normal queue despite requested priority.",
+      "Distinct torch stream IDs do not guarantee distinct hardware queues; do not assume GPU_MAX_HW_QUEUES=16 cures collision.",
+      "At larger steps with chunk overlap the later persistent shared-expert remedy can be superior. Compare actual full step."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Trace shows large shared FP8 GEMMs and RCCL on the same hardware queue with zero overlap.",
+        "Separate-stream microbench shows collective can hide shared-expert compute without slowing the collective.",
+        "Runtime actual queue mapping differs from Python stream IDs.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Capture fresh non-cache-hit long requests; attribute stream and hardware-queue IDs. Compare overlap duration and collective span under same input shape. Use model correctness checks and pin a runtime where priorities are observed, then compare full P step under the target chunk size."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-prefill-shared-expert-aux",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-shared-expert-aux/README.md",
+      "locator": "pr21-M7",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M7",
+      "score": 2,
+      "description": "Real-shape 2-GPU microbench: serialized all-gather plus shared FP8 GEMMs 3.725 ms -> 3.075 ms when overlapped, 17.5% layer span saved (AG alone3.071, GEMMs alone0.621). Engine novel-input profile without priority: 856 large FP8 GEMMs all main queue, 0% overlap. With working high-priority auxiliary queue: 320 GEMMs (89 ms) moved; 74% of their time overlapped RCCL. All eight fresh requests complete; source R19 b2 P full step −3.5%, actual trace77% overlap. Scope measured overlap, not independently proven +2.1% end-to-end.",
+      "context": "Early Crusoe MI355X ROCm runtime with different hardware queues for high- and normal-priority HIP streams, P DP2 16k real-shaped steps, before the FP4 dequant bug introduced in b3. Active graph/runtime and token threshold must allow overlap.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-shared-expert-aux",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-prefill-shared-expert-aux"
+    }
+  ]
+}

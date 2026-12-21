@@ -1,0 +1,128 @@
+{
+  "id": "mooncake-serial-pull-prefill-reordering",
+  "cause": {
+    "id": "pd-leg-reservation-order-conflict",
+    "title": "Prefill reordering conflicts with decode KV reservation order",
+    "signals": [
+      "P KV nearly full and no forward progress while requests are queued after a scheduler reordering change.",
+      "Concurrent Mooncake leg dispatch may reserve D KV for requests whose P execution order differs.",
+      "Check all D rank metrics and transfer waits; exclude common stalls and inaccurate multiple API-server metrics."
+    ],
+    "description": "The protocol sends D only after P completes, avoiding the ordering conflict between independently scheduled P and D reservations. Unit tests verify actual sequencing and failure behavior; circular wait is a source hypothesis for observed symptom."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use the validated serial Mooncake admission bundle",
+    "action": "Enable the tested ordered/serial vLLM Mooncake leg dispatch (`INFERA_VLLM_MOONCAKE_SERIAL=1` on the recorded router revision), place decode admission after the successful prefill reply, keep the tested cache-aware admission window 128 threshold 0 and validated descriptor/API settings.",
+    "parameters": {
+      "qualified_settings": [
+        "Enable the tested ordered/serial vLLM Mooncake leg dispatch (`INFERA_VLLM_MOONCAKE_SERIAL=1` on the recorded router revision), place decode admission after the successful prefill reply, keep the tested cache-aware admission window 128 threshold 0 and validated descriptor/API settings."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT38"
+      ]
+    },
+    "mechanism": "The protocol sends D only after P completes, avoiding the ordering conflict between independently scheduled P and D reservations. Unit tests verify actual sequencing and failure behavior; circular wait is a source hypothesis for observed symptom.",
+    "verification": "Verify runtime dispatch selection and transfer room pairing. Observe real request completions, P/D queue/KV residence and sustained progress over full warmup/score with the intended scheduling policy. Validate real acceptance and connector smoke before promoting.",
+    "pitfalls": [
+      "s2b decode per-rank metrics unreliable with four API servers. Circular wait vs decode capacity backpressure is inferred, preserve this uncertainty.",
+      "s4 bundled descriptor cap/API-server controls, so do not claim isolated stall-removal or throughput increment. Restrict recommendation to connector and cache-aware ordering requirements; serial can add transfer latency. Check version-specific support/options."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P KV nearly full and no forward progress while requests are queued after a scheduler reordering change.",
+        "Concurrent Mooncake leg dispatch may reserve D KV for requests whose P execution order differs.",
+        "Check all D rank metrics and transfer waits; exclude common stalls and inaccurate multiple API-server metrics.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Verify runtime dispatch selection and transfer room pairing. Observe real request completions, P/D queue/KV residence and sustained progress over full warmup/score with the intended scheduling policy. Validate real acceptance and connector smoke before promoting."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Check actual provider, registration mode, peer and device identity; compare measured transfer/registration results and failure counters."
+      ],
+      "discriminate": "Separate real transport or registration constraints from load imbalance, allocator limits and unrelated scheduler stalls."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "bottleneck:stability",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-serial-mooncake-admission",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-serial-mooncake-admission/README.md",
+      "locator": "pr23-RT38",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT38",
+      "score": 2,
+      "description": "Concurrent two-leg dispatch with cache-aware prefill admission stalled s2b: 0 running, 76 queued, 99.7% P KV, zero prompt throughput and client responses frozen >1 min. s4 and subsequent series used ordered dispatch plus admission 128/0 with no repeat of that stall; s10 36,265, s13 42,724 and J3 43,269 total tok/s/GPU completed. This is an observed stability result with a bundle of controls and tested dispatch semantics, not an isolated throughput gain.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, cache-aware prefill scheduling, vLLM Mooncake, Nov 17–19 2026. Serial setting adopted for Python and later Rust router.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-serial-mooncake-admission",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:kv-transfer",
+        "bottleneck:stability",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-serial-mooncake-admission"
+    }
+  ]
+}

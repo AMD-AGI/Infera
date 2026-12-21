@@ -30,47 +30,39 @@
   },
   "diagnostics": [
     {
-      "task": "kernel_profiling",
+      "task": "rdma-mooncake",
       "observations": [
-        "Same-node live transfer significantly slower than expected idle HIP benchmark",
-        "D KV wait and P beat worsen while two-node configuration works",
-        "No RDMA traffic despite intended flag; active engine may ignore wrong variable",
-        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+        "Identify the transport actually selected by the pinned Mooncake provider and loaded engine; verify the supported environment variable, peer/device and actual NIC/HCA mappings.",
+        "Measure KV transfer bytes, duration, bandwidth, receiver errors and actual data readback for HIP IPC/XGMI and RDMA loopback at the measured topology and load."
       ],
-      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "discriminate": "Compare real active transport paths under the same serving load. Distinguish an inert transport flag or idle-microbenchmark advantage from the exposed live-transfer cost."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "D preallocation, transfer-inflight and running populations, P full-chunk cadence, KV occupancy and corresponding crossing rates."
+      ],
+      "discriminate": "Check whether prolonged transfers occupy D KV and delay allocation while P/D work continues. Separate transfer-driven headroom loss from compute or scheduling limits.",
       "signal_keys": [
-        "profile.device_span_attribution"
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.num_queue_reqs"
       ]
     },
     {
       "task": "trace-analysis",
       "observations": [
-        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+        "Align P producer beat, transfer start/completion, D allocation and actual served request stages."
       ],
-      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
-      "signal_keys": [
-        "client.ends",
-        "client.in_flight",
-        "client.decode_concurrency",
-        "client.decode_context"
-      ]
-    },
-    {
-      "task": "operator_workset_extraction",
-      "observations": [
-        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
-      ],
-      "discriminate": "Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
+      "discriminate": "Compare transfer/allocate component time and end-to-end progress at the same offered workload."
     },
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+        "Actual same-node transport/configuration comparison, source-reported valid score and native acceptance/quality gate."
       ],
-      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
-      "signal_keys": [
-        "experiment.matched_score_comparison"
-      ]
+      "discriminate": "Attribute the observed change to the verified effective transport within the recorded topology and workload, keeping different-node references as context."
     }
   ],
   "tags": [

@@ -49,6 +49,7 @@ fabric test. This supplies evidence for the Graph's candidate causes.
 - [GLM-5.2 gem registration budget](../../handoffs/glm-5-2/llying-glm52-gem-registration-budget/README.md)
 - [GLM-5.2 hca rail conservation rca](../../handoffs/glm-5-2/llying-glm52-hca-rail-conservation-rca/README.md)
 - [GLM-5.2 mooncake libionic abi](../../handoffs/glm-5-2/llying-glm52-mooncake-libionic-abi/README.md)
+- [GLM-5.2 same-node RDMA loopback](../../handoffs/glm-5-2/llying-glm52-mooncake-same-node-rdma-loopback/README.md)
 - [GLM-5.2 notification qp resource gate](../../handoffs/glm-5-2/llying-glm52-notification-qp-resource-gate/README.md)
 
 ## Similar tasks

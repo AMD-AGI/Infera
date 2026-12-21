@@ -6,26 +6,34 @@
     "signals": [
       "PP pipeline compute/processing duration dominates a portion of TTFT and is sensitive to microbatch size.",
       "Actual prefill batch consists of overlarge chunks, while queue waiting is not the changing component.",
-      "Evaluate per-length prefill and active stage cadence."
+      "Evaluate per-length prefill and active stage cadence.",
+      "PP stage cadence and request completion latency high",
+      "Short uncached requests share large full prefill chunks",
+      "Actual KV transfer includes producer pipeline release delay despite fabric headroom"
     ],
     "description": "A large prefill microbatch occupies the PP pipeline for a longer processing interval and limits pipeline service efficiency at the measured workload."
   },
   "solution": {
     "task": "serving-experiment",
     "title": "Reduce the PP prefill microbatch token cap",
-    "action": "On the qualified PP4 vLLM recipe, reduce P max-num-batched-tokens from8192 to4096, and evaluate independently the long-prefill threshold. Retain D cap and remaining recipe.",
+    "action": "Reduce the PP prefill microbatch token limit on the measured engine and shape when pipeline cadence delays shorter requests; compare the separately qualified vLLM and SGLang settings and long-request tails.",
     "parameters": {
       "qualified_settings": [
-        "On the qualified PP4 vLLM recipe, reduce P max-num-batched-tokens from8192 to4096, and evaluate independently the long-prefill threshold. Retain D cap and remaining recipe."
+        "On the qualified PP4 vLLM recipe, reduce P max-num-batched-tokens from8192 to4096, and evaluate independently the long-prefill threshold. Retain D cap and remaining recipe.",
+        "Reduce the PP prefill chunk and max-prefill-tokens to shorten pipeline serialization for short cache-miss turns when their TTFT is dominated by the batch stage cadence."
       ],
       "qualified_experience_ids": [
-        "pr23-PF54"
+        "pr23-PF54",
+        "pr23-PF22"
       ]
     },
     "mechanism": "Smaller PP microbatches reduce per-stage latency and allow requests to traverse the pipeline with denser chunks; actual scheduler waiting may remain unchanged.",
     "verification": "Compare P processing and queue times separately, confirm actual per-stage max tokens and prompt mix, check quality on exact resulting deployed config; measure peak score since the optimum changes with P compute saturation.",
     "pitfalls": [
-      "Threshold and chunk limit target different latency components. With 4096 chunk, threshold4096 is inert; tested combination threshold2048. PP scheduler at different stage occupancy or saturation may need different chunk. Small score gain within noise, focus stage latency."
+      "Threshold and chunk limit target different latency components. With 4096 chunk, threshold4096 is inert; tested combination threshold2048. PP scheduler at different stage occupancy or saturation may need different chunk. Small score gain within noise, focus stage latency.",
+      "Smaller cap can worsen cold heavy-tail service and P backlog; measured long ≥32k TTFT p90 worsened to224s.",
+      "Older throughput result predates MTP seeding correction.",
+      "KV fabric bandwidth was not saturated; transfer timing includes producer release."
     ]
   },
   "diagnostics": [
@@ -35,9 +43,13 @@
         "PP pipeline compute/processing duration dominates a portion of TTFT and is sensitive to microbatch size.",
         "Actual prefill batch consists of overlarge chunks, while queue waiting is not the changing component.",
         "Evaluate per-length prefill and active stage cadence.",
-        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy.",
+        "PP stage cadence and request completion latency high",
+        "Short uncached requests share large full prefill chunks",
+        "Actual KV transfer includes producer pipeline release delay despite fabric headroom",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
       ],
-      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals. Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Compare same-load pipeline-stage cadence and phase-duration histograms, and transfer residence. Measure TTFT by uncached input bucket and long tail, not only aggregate p50. Validate complete native speculative path, D actual cadence, P queue and E2E objective.",
       "signal_keys": [
         "p.waiting_residence",
         "d.running_residence",
@@ -50,9 +62,10 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts.",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
       ],
-      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change. Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance.",
       "signal_keys": [
         "client.ends",
         "client.in_flight",
@@ -72,9 +85,10 @@
     {
       "task": "agentx_experiment_review",
       "observations": [
-        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread.",
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
       ],
-      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes. Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution.",
       "signal_keys": [
         "experiment.matched_score_comparison"
       ]
@@ -83,12 +97,17 @@
   "tags": [
     "attention:dsa",
     "attention:mla",
+    "bottleneck:latency",
     "bottleneck:scheduling",
+    "engine:sglang",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "method:pp",
     "method:sweep",
+    "metric:kv-transfer",
+    "metric:ttft",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -105,6 +124,21 @@
       "path": "handoffs/glm-5-2/llying-glm-vllm-prefill-smaller-microbatch/README.md",
       "locator": "pr23-PF54",
       "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-sglang-pp4-microbatch-reduction",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-pp8-c208-reference/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-prefill-seeds-draft-kv/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
     }
   ],
   "experiences": [
@@ -134,6 +168,32 @@
         "workload:agentic"
       ],
       "handoff": "llying-glm-vllm-prefill-smaller-microbatch"
+    },
+    {
+      "id": "pr23-PF22",
+      "score": 1,
+      "description": "16384→8192 prefill cap: full-stage batch cadence956→464ms; worker prefill_forward4.30→2.76s and prefill_transfer_kv_cache4.63→2.78s; <2k uncached TTFT p50/p90 6.73/16.75→4.20/9.76s; D transferred12.17→10.70s. P queue mean4.72→8.74 and ≥32k TTFT p90 123→224s. Old raw score+3.1% is ineligible as E2E conclusion.",
+      "context": "GLM-5.2 SGLang v0.5.22, 1P1D PP4 prefill + TP8 D, C88, AgentX frequent <8k uncached continuation requests. Early performance records predate P draft-KV fix; later corrected stock recipe uses PP4 chunk8192 and native gate. Scoped finding is pipeline/transfer and short-request latency.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-sglang-pp4-microbatch-reduction",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:latency",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:kv-transfer",
+        "metric:ttft",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
     }
   ]
 }

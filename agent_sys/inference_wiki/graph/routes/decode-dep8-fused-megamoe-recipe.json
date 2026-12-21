@@ -1,0 +1,109 @@
+{
+  "id": "decode-dep8-fused-megamoe-recipe",
+  "cause": {
+    "id": "decode-ep8-moe-fixed-step-overhead",
+    "description": "A custom expert-parallel decode path carries higher fixed per-step MoE overhead than the supported fused EP8 route at the currently active shapes.",
+    "signals": [
+      "D per-request-step slope is similar but fixed step intercept materially greater in custom EP path.",
+      "Actual per-rank active rows lie within supported wide-EP fused kernel ranges.",
+      "P saturation leaves D headroom, so step and interactivity are more sensitive than total throughput."
+    ],
+    "title": "The active expert-parallel layout has excessive fixed decode-step overhead"
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare the qualified fused EP8 decode recipe at the exercised shape",
+    "action": "Use the validated wide-EP8 AMD fused recipe as the competing deployment bundle at the measured shape range, retaining its compatible MoRI, expert placement/scheduling and AMD kernel route settings. Verify actual eligibility with the live workload.",
+    "parameters": {
+      "qualified_settings": [
+        "Use the validated wide-EP8 AMD fused recipe as the competing deployment bundle at the measured shape range, retaining its compatible MoRI, expert placement/scheduling and AMD kernel route settings. Verify actual eligibility with the live workload."
+      ],
+      "qualified_experience_ids": [
+        "pr21-O21"
+      ]
+    },
+    "mechanism": "The measured composite expert layout changes routing, collective and fused expert execution together; the qualified comparison establishes lower fixed and per-step decode costs for that recipe.",
+    "verification": "Match model, P setup, MTP, transport and cache; compare equal-active-request D step bins. Inspect actual fused route activation and full-stack correctness, memory and heap admission. Sweep actual target demand and graph bounds before generalizing to high-utilization EP8.",
+    "pitfalls": [
+      "AMD fused_ep8 and other routes have explicit per-rank row eligibility, e.g. fused_ep8 through1024 tokens/rank using maximum DP-rank rows. High real occupancy can fall back entirely.",
+      "Do not infer EP2 or high-concurrency behavior from the tested low-occupancy EP8 bins.",
+      "These deployment bundles include multiple changes; verify actual selected kernels and use matched bins. Source custom path had short health-event errors."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "D per-request-step slope is similar but fixed step intercept materially greater in custom EP path.",
+        "Actual per-rank active rows lie within supported wide-EP fused kernel ranges.",
+        "P saturation leaves D headroom, so step and interactivity are more sensitive than total throughput.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Match model, P setup, MTP, transport and cache; compare equal-active-request D step bins. Inspect actual fused route activation and full-stack correctness, memory and heap admission. Sweep actual target demand and graph bounds before generalizing to high-utilization EP8."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-amd-dep8-fused-recipe",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-O21",
+      "score": 2,
+      "description": "At C4608 P8D8, AMD DEP8 composite recipe303,695 tok/s/GPU versus custom289,664, output2563 vs2365; interactivity p50/p90 132/112 vs86/77. At equal active requests/rank bins16–23,24–31,32–39,40–47,48–55,56–63,64–71, AMD/custom D step15.2/21.5,16.2/22.1,17.1/22.8,18.3/24.5,18.8/25.5,19.4/26.9,20.8/28.1ms (0.71–0.74×). Most difference fixed overhead, ~13 vs19ms intercept. Whole stack P saturated, so scope chiefly D interactivity/step. Composite deployment choice, no single kernel attribution.",
+      "context": "P8D8 cross-node, four independent DP2 P instances on one node and TP1/DP8/EP8 decode on second, same P setup and host/transport, C4608 short windows, DSpark2. Compared decode bundles: AMD MegaMoE+MoRI+fused_ep8+S49+AMD kernels, 32G heap/GMU .86, versus custom ordinary A4W4+MoRI FP4/P2P, no fused_ep8/S49, 16G/.88. Actual D demand only 16–71 active reqs/rank.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-amd-dep8-fused-recipe",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -40,7 +40,19 @@ Validation: Gates actual smoke6/6, GSM8K197/200, zero garble/bad start, needle32
 - [012-summary.txt](content/items/artifacts/012-summary.txt)
 - [013-engine-config.env](content/items/artifacts/013-engine-config.env)
 
+### Additional measured scope
+
+Tested GEM/VMM prefill memory target raised GPU KV from approximately 4.6M to 12,082,688 tokens, about 2.6x, local prefix hit 14.9%→48.1%, TTFT p50 28.50→18.96 s. b1 full score 33,203 vs 30,091 is +10.3% cross-node and cannot be independently attributed. This is direct usable GPU cache capacity and measured cache/TTFT evidence.
+
+Comparison: s7b ordinary non-GEM P target0.60 versus b1-r1 new VMM allocator with GEM P target0.88, same intended recipe otherwise. Different nodes and no repeated score. Existing VMM device-copy route already uses b1 for separate correctness/device semantics.
+
+Validation: Real-acceptance b1 gate: smoke6/6, GSM8K197/200, needle32/32, long filler31/32, real AL3.458, zero garbled/bad starts and no prefill memory faults. Full 1800 s scored successfully with no prefill fault.
+
+- Current Handoff contains the baseline report and b1 gate, config and score summary, but adding baseline environment/score and metrics-delta improves direct capacity/caching comparison.
+
 ## Reproduction
+
+The supplemental artifacts use a distinct placeholder numbering and documentation-address range. Resolve shared deployment roles in the control and candidate configurations when reproducing the recorded runs.
 
 Recover the matching image, engine revision, model checkpoint, hardware and workload identified by the source record. Inspect the preserved launch, configuration, patch and result assets in the evidence manifest. Resolve each `WIKI_PATH_*` placeholder to its original role in your isolated workspace, map the anonymized endpoints to the approved allocation, and supply credential variables through your local environment. Use the producing task to repeat the stated comparison and applicable correctness checks.
 
@@ -98,3 +110,8 @@ The historical record preserves the validation and measured boundary actually re
 - [016-swap_perf_test.py](content/items/artifacts/016-swap_perf_test.py)
 - [017-batch_ext_repro.c](content/items/artifacts/017-batch_ext_repro.c)
 - [018-b1_p4d4.sh](content/items/artifacts/018-b1_p4d4.sh)
+- [024-engine-config.env](content/items/artifacts/024-engine-config.env)
+- [031-metrics-delta.json](content/items/artifacts/031-metrics-delta.json)
+- [032-s7b-summary.txt](content/items/artifacts/032-s7b-summary.txt)
+- [033-agentx_conc104.json](content/items/artifacts/033-agentx_conc104.json)
+- [034-engine-config.env](content/items/artifacts/034-engine-config.env)

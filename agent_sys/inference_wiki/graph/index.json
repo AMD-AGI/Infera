@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
   "routes": {
+    "aiter-moe-tuning-row-override": "graph/routes/aiter-moe-tuning-row-override.json",
     "allocator-empty-cache": "graph/routes/allocator-empty-cache.json",
+    "dcp-decode-bounded-runtime-memory": "graph/routes/dcp-decode-bounded-runtime-memory.json",
     "dcp-fanout-rails": "graph/routes/dcp-fanout-rails.json",
     "dcp-kv-b-bf16": "graph/routes/dcp-kv-b-bf16.json",
     "dcp-pack-fix": "graph/routes/dcp-pack-fix.json",
@@ -10,22 +12,34 @@
     "dcp-split-indexer-merge": "graph/routes/dcp-split-indexer-merge.json",
     "decode-activation-workspace-cap": "graph/routes/decode-activation-workspace-cap.json",
     "decode-allreduce-capture-copy-in": "graph/routes/decode-allreduce-capture-copy-in.json",
+    "decode-dep8-fused-megamoe-recipe": "graph/routes/decode-dep8-fused-megamoe-recipe.json",
+    "decode-disable-custom-allreduce": "graph/routes/decode-disable-custom-allreduce.json",
+    "decode-engine-kv-aware-lb": "graph/routes/decode-engine-kv-aware-lb.json",
     "decode-full-graph-coverage": "graph/routes/decode-full-graph-coverage.json",
     "decode-hicache-mtp-compatible": "graph/routes/decode-hicache-mtp-compatible.json",
     "decode-indexer-exact-single-pass-topk": "graph/routes/decode-indexer-exact-single-pass-topk.json",
     "decode-indexer-gluon-logits": "graph/routes/decode-indexer-gluon-logits.json",
     "decode-indexer-grouping-by-spec-depth": "graph/routes/decode-indexer-grouping-by-spec-depth.json",
     "decode-merge-same-input-gemms": "graph/routes/decode-merge-same-input-gemms.json",
+    "decode-moe-fp8-combine-graph": "graph/routes/decode-moe-fp8-combine-graph.json",
     "decode-moe-gemm2-column-overlap": "graph/routes/decode-moe-gemm2-column-overlap.json",
+    "decode-moe-mxfp8-dispatch": "graph/routes/decode-moe-mxfp8-dispatch.json",
     "decode-moe-pack-aiter-collectives": "graph/routes/decode-moe-pack-aiter-collectives.json",
+    "decode-mori-bounded-p2p-combine": "graph/routes/decode-mori-bounded-p2p-combine.json",
+    "decode-mori-fp4-dispatch": "graph/routes/decode-mori-fp4-dispatch.json",
     "decode-pd-rank-unpin-headroom": "graph/routes/decode-pd-rank-unpin-headroom.json",
     "decode-prefix-cache-reuse-after-preemption": "graph/routes/decode-prefix-cache-reuse-after-preemption.json",
     "decode-prewarm-allocator-reserve": "graph/routes/decode-prewarm-allocator-reserve.json",
     "decode-radix-mtp-compatible": "graph/routes/decode-radix-mtp-compatible.json",
+    "decode-raise-gpu-kv-budget-with-headroom": "graph/routes/decode-raise-gpu-kv-budget-with-headroom.json",
+    "decode-shared-expert-aux-overlap": "graph/routes/decode-shared-expert-aux-overlap.json",
     "decode-shared-expert-fusion": "graph/routes/decode-shared-expert-fusion.json",
     "decode-sparse-mla-split-pool": "graph/routes/decode-sparse-mla-split-pool.json",
     "decode-target-indexer-mxfp4-kv": "graph/routes/decode-target-indexer-mxfp4-kv.json",
+    "decode-tokenizer-worker-scaling": "graph/routes/decode-tokenizer-worker-scaling.json",
+    "decode-tp-degree-kv-headroom": "graph/routes/decode-tp-degree-kv-headroom.json",
     "decode-vllm-sparse-metadata-sync": "graph/routes/decode-vllm-sparse-metadata-sync.json",
+    "delegate-decode-dp-rank-to-engine": "graph/routes/delegate-decode-dp-rank-to-engine.json",
     "dp-graph-variant-bound-sync": "graph/routes/dp-graph-variant-bound-sync.json",
     "dsa-fused-indexer": "graph/routes/dsa-fused-indexer.json",
     "dsa-topk-v2-gate": "graph/routes/dsa-topk-v2-gate.json",
@@ -54,8 +68,11 @@
     "host-cache-pin-own-slot": "graph/routes/host-cache-pin-own-slot.json",
     "host-cache-shared-pool": "graph/routes/host-cache-shared-pool.json",
     "host-cache-unified-slot-size": "graph/routes/host-cache-unified-slot-size.json",
+    "host-engine-process-thp-compaction": "graph/routes/host-engine-process-thp-compaction.json",
     "host-engram-cross-leg-shared-table": "graph/routes/host-engram-cross-leg-shared-table.json",
+    "host-kv-expand-capacity-with-headroom": "graph/routes/host-kv-expand-capacity-with-headroom.json",
     "host-memory-pool-sizing-under-cgroup": "graph/routes/host-memory-pool-sizing-under-cgroup.json",
+    "host-umbp-pool-longterm-pin": "graph/routes/host-umbp-pool-longterm-pin.json",
     "host-vmm-kfd-eviction": "graph/routes/host-vmm-kfd-eviction.json",
     "mla-absorbed-bmm-table": "graph/routes/mla-absorbed-bmm-table.json",
     "moe-custom-allgather-reduce-scatter": "graph/routes/moe-custom-allgather-reduce-scatter.json",
@@ -75,6 +92,7 @@
     "mooncake-rail-pinning": "graph/routes/mooncake-rail-pinning.json",
     "mooncake-same-node-rdma-loopback": "graph/routes/mooncake-same-node-rdma-loopback.json",
     "mooncake-samenode-ipc": "graph/routes/mooncake-samenode-ipc.json",
+    "mooncake-serial-pull-prefill-reordering": "graph/routes/mooncake-serial-pull-prefill-reordering.json",
     "mtp-depth-tuning": "graph/routes/mtp-depth-tuning.json",
     "mtp-draft-online-precision": "graph/routes/mtp-draft-online-precision.json",
     "mtp-index-share-idle-backend": "graph/routes/mtp-index-share-idle-backend.json",
@@ -97,23 +115,31 @@
     "nonexpert-fp8-weights": "graph/routes/nonexpert-fp8-weights.json",
     "prefill-chunk-size-increase": "graph/routes/prefill-chunk-size-increase.json",
     "prefill-communication-stream-create": "graph/routes/prefill-communication-stream-create.json",
+    "prefill-disable-unused-graphs": "graph/routes/prefill-disable-unused-graphs.json",
     "prefill-fp4-activation-passthrough": "graph/routes/prefill-fp4-activation-passthrough.json",
+    "prefill-fp4-indexer-cta-budget": "graph/routes/prefill-fp4-indexer-cta-budget.json",
     "prefill-fused-q-rope": "graph/routes/prefill-fused-q-rope.json",
+    "prefill-hicache-writeback-policy": "graph/routes/prefill-hicache-writeback-policy.json",
     "prefill-indexer-fp4-aligned-logits-stride": "graph/routes/prefill-indexer-fp4-aligned-logits-stride.json",
     "prefill-long-token-threshold": "graph/routes/prefill-long-token-threshold.json",
     "prefill-moe-fp4-dispatch": "graph/routes/prefill-moe-fp4-dispatch.json",
     "prefill-moe-fp8-combine": "graph/routes/prefill-moe-fp8-combine.json",
     "prefill-mtp-kv-seed": "graph/routes/prefill-mtp-kv-seed.json",
+    "prefill-mxfp4-quant-runtime-shape": "graph/routes/prefill-mxfp4-quant-runtime-shape.json",
     "prefill-pipeline-microbatch-reduction": "graph/routes/prefill-pipeline-microbatch-reduction.json",
     "prefill-pipeline-parallelism": "graph/routes/prefill-pipeline-parallelism.json",
     "prefill-pp-nonfinal-kv-event": "graph/routes/prefill-pp-nonfinal-kv-event.json",
     "prefill-quickreduce-off": "graph/routes/prefill-quickreduce-off.json",
+    "prefill-shared-expert-hw-queue-overlap": "graph/routes/prefill-shared-expert-hw-queue-overlap.json",
     "prefill-shortest-first": "graph/routes/prefill-shortest-first.json",
     "prefill-sparse-mla-compact-kv": "graph/routes/prefill-sparse-mla-compact-kv.json",
     "prefill-split-moe-collectives": "graph/routes/prefill-split-moe-collectives.json",
     "prefill-upstream-patch-active-path-check": "graph/routes/prefill-upstream-patch-active-path-check.json",
     "rdma-traffic-class-diagnostic": "graph/routes/rdma-traffic-class-diagnostic.json",
+    "router-bypass-sync-tokenization": "graph/routes/router-bypass-sync-tokenization.json",
     "router-container-nofile-limit": "graph/routes/router-container-nofile-limit.json",
+    "router-decode-request-token-weight": "graph/routes/router-decode-request-token-weight.json",
+    "router-decode-session-affinity": "graph/routes/router-decode-session-affinity.json",
     "router-decode-token-demand": "graph/routes/router-decode-token-demand.json",
     "router-dp-rank-affinity": "graph/routes/router-dp-rank-affinity.json",
     "router-listen-backlog": "graph/routes/router-listen-backlog.json",
@@ -136,15 +162,26 @@
       "allocator-empty-cache",
       "runtime-scratch-policy"
     ],
+    "decode-cache-locality-loss": [
+      "router-decode-session-affinity"
+    ],
     "decode-collective-critical-path": [
       "dcp-kv-b-bf16"
     ],
     "decode-dp-kv-load-skew": [
+      "decode-engine-kv-aware-lb",
       "decode-pd-rank-unpin-headroom",
       "router-decode-token-demand"
     ],
+    "decode-dp-step-load-skew": [
+      "delegate-decode-dp-rank-to-engine",
+      "router-decode-request-token-weight"
+    ],
     "decode-eager-fallback": [
       "decode-full-graph-coverage"
+    ],
+    "decode-ep8-moe-fixed-step-overhead": [
+      "decode-dep8-fused-megamoe-recipe"
     ],
     "decode-host-device-synchronization": [
       "decode-vllm-sparse-metadata-sync"
@@ -160,19 +197,28 @@
     ],
     "decode-memory-residency-overhead": [
       "decode-activation-workspace-cap",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tp-degree-kv-headroom",
       "nonexpert-fp8-weights"
     ],
     "decode-moe-collective-traffic": [
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-fp4-dispatch",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-megamoetp-tuning",
       "sglang-rocm700a-maxlen-gather"
     ],
     "decode-moe-shared-expert-exposure": [
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion"
+    ],
+    "decode-mori-combine-capacity-copy-overhead": [
+      "decode-mori-bounded-p2p-combine"
     ],
     "decode-preemption-full-prompt-recompute": [
       "decode-prefix-cache-reuse-after-preemption"
@@ -181,11 +227,15 @@
       "decode-merge-same-input-gemms"
     ],
     "decode-runtime-memory-headroom": [
+      "dcp-decode-bounded-runtime-memory",
       "decode-prewarm-allocator-reserve"
     ],
     "decode-speculative-cache-compatibility": [
       "decode-hicache-mtp-compatible",
       "decode-radix-mtp-compatible"
+    ],
+    "decode-tokenizer-frontend-saturation": [
+      "decode-tokenizer-worker-scaling"
     ],
     "dp-graph-variant-disagreement": [
       "dp-graph-variant-bound-sync"
@@ -233,6 +283,7 @@
       "host-cache-lru-maintenance"
     ],
     "host-kv-tier-capacity-shortage": [
+      "host-kv-expand-capacity-with-headroom",
       "muse-vllm-cpu-kv-tier"
     ],
     "host-memory-pressure": [
@@ -243,10 +294,13 @@
       "host-cache-exact-pinning"
     ],
     "host-userptr-kfd-queue-eviction": [
+      "host-engine-process-thp-compaction",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction"
     ],
     "incorrect-output-path": [
       "decode-allreduce-capture-copy-in",
+      "decode-disable-custom-allreduce",
       "prefill-pp-nonfinal-kv-event"
     ],
     "kernel-dispatch-gate": [
@@ -295,7 +349,11 @@
       "moe-gemm2-tile-retune"
     ],
     "moe-padded-token-bucket-cliff": [
+      "aiter-moe-tuning-row-override",
       "moe-graph-bucket-remap"
+    ],
+    "pd-leg-reservation-order-conflict": [
+      "mooncake-serial-pull-prefill-reordering"
     ],
     "prefill-attention-backend-overhead": [
       "sglang-triton-dsa-backend"
@@ -313,8 +371,15 @@
     "prefill-fixed-step-overhead": [
       "prefill-chunk-size-increase"
     ],
+    "prefill-indexer-score-cost": [
+      "prefill-fp4-indexer-cta-budget"
+    ],
     "prefill-indexer-topk-stride-fallback": [
       "prefill-indexer-fp4-aligned-logits-stride"
+    ],
+    "prefill-kv-capacity-pressure": [
+      "prefill-disable-unused-graphs",
+      "prefill-hicache-writeback-policy"
     ],
     "prefill-long-request-hol": [
       "prefill-long-token-threshold"
@@ -331,13 +396,17 @@
       "prefill-upstream-patch-active-path-check"
     ],
     "prefill-moe-shared-expert-exposure": [
-      "moe-persistent-shared-expert-prefill"
+      "moe-persistent-shared-expert-prefill",
+      "prefill-shared-expert-hw-queue-overlap"
     ],
     "prefill-pipeline-stage-imbalance": [
       "prefill-pipeline-parallelism"
     ],
     "prefill-router-inflight-accounting-stale": [
       "router-prefill-guard-early-release"
+    ],
+    "prefill-shape-jit-recompilation": [
+      "prefill-mxfp4-quant-runtime-shape"
     ],
     "rdma-queue-resource-exhaustion": [
       "mooncake-notify-queue-budget"
@@ -358,6 +427,9 @@
     ],
     "router-file-descriptor-limit": [
       "router-container-nofile-limit"
+    ],
+    "router-synchronous-tokenization": [
+      "router-bypass-sync-tokenization"
     ],
     "runtime-stability-failure": [
       "dcp-pd-enablement",
@@ -394,8 +466,12 @@
   },
   "by_diagnostic_task": {
     "agentx_experiment_review": [
+      "dcp-decode-bounded-runtime-memory",
       "dcp-pd-enablement",
       "decode-activation-workspace-cap",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-moe-gemm2-column-overlap",
@@ -403,18 +479,29 @@
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
+      "delegate-decode-dp-rank-to-engine",
       "dsa-topk-v2-gate",
       "dsv41-vllm-flydsl-sparse-mla",
       "dsv41-vllm-router-topk-single-kernel",
+      "gem-kv-registration",
       "hicache-writeback-evict-headroom",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
+      "host-umbp-pool-longterm-pin",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-megamoetp-tuning",
       "mooncake-gem-device-identity",
       "mooncake-same-node-rdma-loopback",
+      "mooncake-serial-pull-prefill-reordering",
+      "mtp-depth-tuning",
       "mtp-index-share-idle-backend",
       "muse-hicache-contiguous-transfer",
       "muse-public-c58-bundle",
@@ -427,7 +514,11 @@
       "muse-vllm-exthost-part2",
       "muse-vllm-split-lru",
       "nonexpert-fp8-weights",
+      "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
+      "prefill-fp4-indexer-cta-budget",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
@@ -437,7 +528,10 @@
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-prefill-guard-early-release",
       "router-prefill-session-affinity",
@@ -478,15 +572,22 @@
       "prefill-split-moe-collectives"
     ],
     "kernel_profiling": [
+      "aiter-moe-tuning-row-override",
       "dcp-kv-b-bf16",
       "dcp-sparse-mla",
       "dcp-split-indexer-merge",
+      "decode-dep8-fused-megamoe-recipe",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-vllm-sparse-metadata-sync",
@@ -517,7 +618,6 @@
       "moe-megamoetp-tuning",
       "moe-persistent-shared-expert-prefill",
       "moe-prefill-activation-a4w4",
-      "mooncake-same-node-rdma-loopback",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "muse-compact-a4-weight-sweep",
@@ -527,22 +627,25 @@
       "muse-speculative-fused-topk",
       "muse-swa-verify-equal-split",
       "nonexpert-fp8-weights",
+      "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
-      "router-container-nofile-limit",
-      "router-prefill-guard-early-release",
       "sglang-rocm700a-maxlen-gather",
       "sglang-triton-dsa-backend"
     ],
     "operator_workset_extraction": [
+      "aiter-moe-tuning-row-override",
       "dcp-sparse-mla",
       "dcp-split-indexer-merge",
       "decode-indexer-exact-single-pass-topk",
@@ -573,7 +676,6 @@
       "moe-graph-bucket-remap",
       "moe-megamoetp-tuning",
       "moe-prefill-activation-a4w4",
-      "mooncake-same-node-rdma-loopback",
       "muse-compact-a4-weight-sweep",
       "muse-dflash-draft-split-kv",
       "muse-gemm-verify-shape-table",
@@ -582,39 +684,56 @@
       "muse-swa-verify-equal-split",
       "nonexpert-fp8-weights",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
       "prefill-indexer-fp4-aligned-logits-stride",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv",
-      "router-container-nofile-limit",
-      "router-prefill-guard-early-release",
       "sglang-rocm700a-maxlen-gather",
       "sglang-triton-dsa-backend"
     ],
     "queue-residence": [
+      "dcp-decode-bounded-runtime-memory",
       "decode-activation-workspace-cap",
+      "decode-engine-kv-aware-lb",
       "decode-hicache-mtp-compatible",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
+      "delegate-decode-dp-rank-to-engine",
+      "gem-kv-registration",
       "hicache-writeback-evict-headroom",
       "host-cache-exact-pinning",
       "host-cache-lru-maintenance",
       "host-cache-shared-pool",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "host-vmm-kfd-eviction",
       "mooncake-notify-queue-budget",
+      "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
+      "mtp-depth-tuning",
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
+      "prefill-disable-unused-graphs",
+      "prefill-hicache-writeback-policy",
       "prefill-long-token-threshold",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-shortest-first",
+      "router-bypass-sync-tokenization",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-listen-backlog",
+      "router-prefill-guard-early-release",
       "router-prefill-session-affinity",
       "runtime-scratch-policy",
       "serving-concurrency-bracket"
@@ -626,6 +745,7 @@
       "gem-vmm-import-batch-copy",
       "hicache-host-register-chunks",
       "host-cache-pin-own-slot",
+      "host-umbp-pool-longterm-pin",
       "mooncake-active-transport-library",
       "mooncake-destination-affinity",
       "mooncake-gem-device-identity",
@@ -633,34 +753,46 @@
       "mooncake-mr-chunk-limit",
       "mooncake-notify-queue-budget",
       "mooncake-rail-pinning",
+      "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "prefill-mtp-kv-seed",
       "rdma-traffic-class-diagnostic",
+      "router-decode-session-affinity",
       "router-dp-rank-affinity"
     ],
     "serving-smoke": [
       "decode-allreduce-capture-copy-in",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-shared-expert-fusion",
       "decode-target-indexer-mxfp4-kv",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
+      "gem-kv-registration",
       "gem-vmm-import-batch-copy",
       "hicache-writeback-evict-headroom",
       "host-cache-unified-slot-size",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
       "moe-prefill-activation-a4w4",
       "mooncake-hip-dmabuf-selection",
+      "mooncake-serial-pull-prefill-reordering",
       "nonexpert-fp8-weights",
+      "prefill-disable-unused-graphs",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pp-nonfinal-kv-event",
+      "router-bypass-sync-tokenization",
       "router-decode-token-demand",
       "router-prefill-session-affinity",
       "vllm-worker-arg-parser-compatibility"
@@ -674,8 +806,10 @@
       "host-cache-exact-pinning",
       "host-cache-pin-own-slot",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mooncake-active-transport-library",
       "mooncake-hip-dmabuf-selection",
@@ -683,6 +817,7 @@
       "mooncake-samenode-ipc",
       "mtp-index-share-idle-backend",
       "prefill-quickreduce-off",
+      "router-container-nofile-limit",
       "router-listen-backlog",
       "runtime-jit-tmpfs",
       "runtime-scratch-policy",
@@ -694,27 +829,41 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "trace-analysis": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-pack-fix",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-topk-v2-gate",
       "dsv41-vllm-flydsl-sparse-mla",
@@ -728,8 +877,11 @@
       "host-cache-exact-pinning",
       "host-cache-lru-maintenance",
       "host-cache-shared-pool",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -744,6 +896,7 @@
       "mooncake-notify-queue-budget",
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "muse-hicache-contiguous-transfer",
@@ -759,22 +912,30 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-listen-backlog",
@@ -789,6 +950,7 @@
   },
   "by_solution_task": {
     "gemm_retune": [
+      "aiter-moe-tuning-row-override",
       "gemm-live-shape-retune",
       "mla-absorbed-bmm-table",
       "muse-gemm-verify-shape-table"
@@ -803,6 +965,7 @@
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-pack-aiter-collectives",
       "dsa-fused-indexer",
       "dsv41-aiter-router-topk",
@@ -827,7 +990,9 @@
       "muse-speculative-fused-topk",
       "muse-swa-verify-equal-split",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv"
     ],
     "queue-residence": [
@@ -840,22 +1005,34 @@
     ],
     "serving-experiment": [
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
       "dcp-pd-enablement",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-topk-v2-gate",
       "gem-kv-registration",
@@ -869,8 +1046,11 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -885,6 +1065,7 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
@@ -901,6 +1082,8 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
@@ -910,11 +1093,15 @@
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-dp-rank-affinity",
       "router-listen-backlog",
       "runtime-jit-tmpfs",
@@ -1001,11 +1188,15 @@
       "dcp-fanout-rails",
       "mooncake-mr-chunk-limit"
     ],
+    "llying-dsv41-decode-fp8-combine-graph": [
+      "decode-moe-fp8-combine-graph"
+    ],
     "llying-dsv41-decode-workspace-e06b": [
       "decode-activation-workspace-cap"
     ],
     "llying-dsv41-engram-cross-leg-capacity": [
-      "host-engram-cross-leg-shared-table"
+      "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom"
     ],
     "llying-dsv41-engram-vmm-stall-repro": [
       "host-vmm-kfd-eviction"
@@ -1014,9 +1205,16 @@
       "prefill-communication-stream-create",
       "prefill-split-moe-collectives"
     ],
+    "llying-dsv41-host-kv-pool-expansion": [
+      "host-kv-expand-capacity-with-headroom"
+    ],
+    "llying-dsv41-host-process-thp-suppression": [
+      "host-engine-process-thp-compaction"
+    ],
     "llying-dsv41-k39-f05-serving": [
       "moe-decode-fp4-dispatch",
       "prefill-chunk-size-increase",
+      "prefill-disable-unused-graphs",
       "serving-concurrency-bracket"
     ],
     "llying-dsv41-k39-trace-step-replay": [
@@ -1041,6 +1239,12 @@
       "prefill-communication-stream-create",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check"
+    ],
+    "llying-dsv41-prefill-graph-kv-headroom": [
+      "prefill-disable-unused-graphs"
+    ],
+    "llying-dsv41-prefill-shared-expert-aux": [
+      "prefill-shared-expert-hw-queue-overlap"
     ],
     "llying-dsv41-profiling-intercept-disabled-e01": [
       "hip-graph-intercept-queue"
@@ -1086,11 +1290,20 @@
     "llying-glm-vllm-cpu-cache-lru-coalesce": [
       "host-cache-lru-maintenance"
     ],
+    "llying-glm-vllm-decode-kv-budget-097": [
+      "decode-raise-gpu-kv-budget-with-headroom"
+    ],
+    "llying-glm-vllm-decode-kv-weighted-engine-lb": [
+      "decode-engine-kv-aware-lb"
+    ],
     "llying-glm-vllm-decode-prefix-cache-preemption": [
       "decode-prefix-cache-reuse-after-preemption"
     ],
     "llying-glm-vllm-driver619-gem-registration": [
       "gem-kv-registration"
+    ],
+    "llying-glm-vllm-engine-dp-rank-selection": [
+      "delegate-decode-dp-rank-to-engine"
     ],
     "llying-glm-vllm-ep-shared-expert-row-localization": [
       "moe-dp-ep-shared-expert-localization"
@@ -1102,6 +1315,7 @@
       "decode-shared-expert-fusion"
     ],
     "llying-glm-vllm-gem-vmm-device-copy": [
+      "gem-kv-registration",
       "gem-vmm-import-batch-copy"
     ],
     "llying-glm-vllm-gluon-indexer-flattened-rows": [
@@ -1119,6 +1333,9 @@
     "llying-glm-vllm-nonexpert-dense-fp8": [
       "nonexpert-fp8-weights"
     ],
+    "llying-glm-vllm-prefill-host-tier-capacity": [
+      "host-kv-expand-capacity-with-headroom"
+    ],
     "llying-glm-vllm-prefill-long-token-threshold": [
       "prefill-long-token-threshold"
     ],
@@ -1127,6 +1344,12 @@
     ],
     "llying-glm-vllm-router-nofile-limit": [
       "router-container-nofile-limit"
+    ],
+    "llying-glm-vllm-router-tokenization-rca": [
+      "router-bypass-sync-tokenization"
+    ],
+    "llying-glm-vllm-serial-mooncake-admission": [
+      "mooncake-serial-pull-prefill-reordering"
     ],
     "llying-glm-vllm-shared-offload-pp-slot-width": [
       "host-cache-unified-slot-size"
@@ -1140,20 +1363,30 @@
     "llying-glm-vllm-target-indexer-mxfp4": [
       "decode-target-indexer-mxfp4-kv"
     ],
+    "llying-glm52-aiter-moe-tuning-bucket": [
+      "aiter-moe-tuning-row-override"
+    ],
+    "llying-glm52-dcp4-runtime-stability-bundle": [
+      "dcp-decode-bounded-runtime-memory"
+    ],
     "llying-glm52-decode-hicache-mtp-host-restore": [
       "decode-hicache-mtp-compatible"
     ],
     "llying-glm52-decode-radix-mtp-compatibility": [
-      "decode-radix-mtp-compatible"
+      "decode-radix-mtp-compatible",
+      "router-decode-session-affinity"
     ],
     "llying-glm52-decode-rank-step-fit": [
       "mtp-depth-tuning",
+      "router-decode-request-token-weight",
       "router-decode-token-demand"
     ],
     "llying-glm52-destination-hca-pinned-matrix": [
       "mooncake-destination-affinity"
     ],
     "llying-glm52-dp-graph-bound-consistency": [
+      "dcp-decode-bounded-runtime-memory",
+      "decode-disable-custom-allreduce",
       "dp-graph-variant-bound-sync",
       "moe-custom-allgather-reduce-scatter"
     ],
@@ -1171,14 +1404,22 @@
       "mooncake-rail-pinning"
     ],
     "llying-glm52-hicache-writeback-quota": [
-      "hicache-writeback-copy-quota"
+      "hicache-writeback-copy-quota",
+      "prefill-hicache-writeback-policy"
+    ],
+    "llying-glm52-historical-dense-fp8-capacity": [
+      "nonexpert-fp8-weights"
     ],
     "llying-glm52-indexer-k3-dispatch-grouping": [
       "decode-indexer-grouping-by-spec-depth"
     ],
     "llying-glm52-kernel-cost-roofline-review": [
+      "aiter-moe-tuning-row-override",
       "decode-indexer-grouping-by-spec-depth",
       "gemm-live-shape-retune",
+      "moe-megamoetp-tuning"
+    ],
+    "llying-glm52-megamoetp-qualified-interactivity": [
       "moe-megamoetp-tuning"
     ],
     "llying-glm52-mla-absorb-shape-retune": [
@@ -1191,6 +1432,7 @@
       "mooncake-same-node-rdma-loopback"
     ],
     "llying-glm52-native-quality-error-attribution": [
+      "decode-disable-custom-allreduce",
       "dp-graph-variant-bound-sync"
     ],
     "llying-glm52-notification-qp-resource-gate": [
@@ -1199,7 +1441,15 @@
     "llying-glm52-p8d4-headroom-and-unpin": [
       "decode-pd-rank-unpin-headroom"
     ],
+    "llying-glm52-pd-residence-c80-c112-closure": [
+      "dcp-decode-bounded-runtime-memory",
+      "decode-tp-degree-kv-headroom",
+      "prefill-shortest-first"
+    ],
     "llying-glm52-pp8-c208-reference": [
+      "decode-tp-degree-kv-headroom",
+      "moe-megamoetp-tuning",
+      "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "serving-concurrency-bracket"
     ],
@@ -1207,26 +1457,40 @@
       "router-prefill-guard-early-release"
     ],
     "llying-glm52-prefill-seeds-draft-kv": [
-      "prefill-mtp-kv-seed"
+      "decode-tokenizer-worker-scaling",
+      "prefill-hicache-writeback-policy",
+      "prefill-mtp-kv-seed",
+      "prefill-pipeline-microbatch-reduction",
+      "prefill-shortest-first"
     ],
     "llying-glm52-prefill-session-cache-affinity": [
+      "router-decode-session-affinity",
       "router-prefill-session-affinity"
     ],
     "llying-glm52-prefill-writeback-fence-diagnosis": [
       "hicache-writeback-copy-quota",
-      "hicache-writeback-evict-headroom"
+      "hicache-writeback-evict-headroom",
+      "prefill-hicache-writeback-policy"
     ],
     "llying-glm52-ptpc-draft-moe-backport": [
+      "decode-tp-degree-kv-headroom",
       "mtp-draft-online-precision"
     ],
     "llying-glm52-router-decode-token-demand": [
+      "router-decode-request-token-weight",
       "router-decode-token-demand"
     ],
     "llying-glm52-runtime-scratch-reclaim-recovery": [
       "runtime-scratch-policy"
     ],
+    "llying-glm52-tokenizer-process-saturation-diagnosis": [
+      "decode-tokenizer-worker-scaling"
+    ],
     "llying-glm52-topk-v2-stock-path": [
       "dsa-topk-v2-gate"
+    ],
+    "llying-glm52-tp8-decode-kv-headroom": [
+      "decode-tp-degree-kv-headroom"
     ],
     "muse-compact-a4-weight-sweep": [
       "muse-compact-a4-weight-sweep"
@@ -1324,9 +1588,15 @@
     ],
     "attention:csa2": [
       "decode-activation-workspace-cap",
+      "decode-dep8-fused-megamoe-recipe",
       "decode-full-graph-coverage",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-prewarm-allocator-reserve",
+      "decode-shared-expert-aux-overlap",
       "dsv41-aiter-router-topk",
       "dsv41-dense-mxfp8-kernel",
       "dsv41-indexer-kernel",
@@ -1339,7 +1609,10 @@
       "dsv41-vllm-router-topk-single-kernel",
       "hip-graph-intercept-queue",
       "host-cache-shared-pool",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-decode-fp4-dispatch",
       "moe-gemm2-tile-retune",
@@ -1350,11 +1623,14 @@
       "mtp-depth-tuning",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
       "prefill-fused-q-rope",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
+      "prefill-mxfp4-quant-runtime-shape",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
@@ -1363,7 +1639,9 @@
       "serving-concurrency-bracket"
     ],
     "attention:dsa": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -1372,6 +1650,8 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
@@ -1381,10 +1661,14 @@
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-fused-indexer",
       "dsa-topk-v2-gate",
@@ -1400,6 +1684,7 @@
       "host-cache-lru-maintenance",
       "host-cache-pin-own-slot",
       "host-cache-unified-slot-size",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -1415,9 +1700,12 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
       "nonexpert-fp8-weights",
+      "prefill-fp4-indexer-cta-budget",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-mtp-kv-seed",
@@ -1425,8 +1713,12 @@
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-prefill-guard-early-release",
@@ -1471,15 +1763,18 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-engine-kv-aware-lb",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
       "decode-moe-pack-aiter-collectives",
       "decode-prefix-cache-reuse-after-preemption",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-shared-expert-fusion",
       "decode-target-indexer-mxfp4-kv",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-topk-v2-gate",
       "dsv41-vllm-flydsl-sparse-mla",
@@ -1493,6 +1788,7 @@
       "host-cache-lru-maintenance",
       "host-cache-pin-own-slot",
       "host-cache-unified-slot-size",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -1506,6 +1802,7 @@
       "mooncake-notify-queue-budget",
       "mooncake-rail-pinning",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
       "nonexpert-fp8-weights",
@@ -1516,6 +1813,7 @@
       "prefill-pipeline-parallelism",
       "prefill-quickreduce-off",
       "prefill-sparse-mla-compact-kv",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
       "router-dp-rank-affinity",
       "runtime-jit-tmpfs",
@@ -1531,9 +1829,15 @@
     ],
     "attention:swa": [
       "decode-activation-workspace-cap",
+      "decode-dep8-fused-megamoe-recipe",
       "decode-full-graph-coverage",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-prewarm-allocator-reserve",
+      "decode-shared-expert-aux-overlap",
       "dsv41-aiter-router-topk",
       "dsv41-dense-mxfp8-kernel",
       "dsv41-indexer-kernel",
@@ -1546,7 +1850,10 @@
       "dsv41-vllm-router-topk-single-kernel",
       "hip-graph-intercept-queue",
       "host-cache-shared-pool",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-decode-fp4-dispatch",
       "moe-gemm2-tile-retune",
@@ -1573,11 +1880,14 @@
       "muse-vllm-split-lru",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
       "prefill-fused-q-rope",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
+      "prefill-mxfp4-quant-runtime-shape",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
@@ -1590,15 +1900,21 @@
       "decode-radix-mtp-compatible",
       "hicache-writeback-copy-quota",
       "hicache-writeback-evict-headroom",
+      "host-kv-expand-capacity-with-headroom",
+      "router-decode-session-affinity",
       "router-prefill-session-affinity"
     ],
     "bottleneck:capacity": [
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "decode-activation-workspace-cap",
+      "decode-engine-kv-aware-lb",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tp-degree-kv-headroom",
       "gem-kv-registration",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
@@ -1607,12 +1923,15 @@
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "mooncake-mr-chunk-limit",
       "mtp-draft-online-precision",
       "muse-public-c58-bundle",
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
+      "prefill-disable-unused-graphs",
+      "prefill-hicache-writeback-policy",
       "prefill-shortest-first",
       "router-container-nofile-limit",
       "runtime-scratch-policy",
@@ -1621,8 +1940,12 @@
     ],
     "bottleneck:communication": [
       "dcp-kv-b-bf16",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "dp-graph-variant-bound-sync",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -1631,12 +1954,14 @@
       "prefill-communication-stream-create",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "sglang-rocm700a-maxlen-gather"
     ],
     "bottleneck:correctness": [
       "decode-allreduce-capture-copy-in",
+      "decode-disable-custom-allreduce",
       "dp-graph-variant-bound-sync",
       "gem-vmm-import-batch-copy",
       "host-memory-pool-sizing-under-cgroup",
@@ -1647,6 +1972,7 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "bottleneck:cpu": [
+      "decode-tokenizer-worker-scaling",
       "decode-vllm-sparse-metadata-sync",
       "hicache-writeback-evict-headroom",
       "host-cache-lru-maintenance",
@@ -1655,11 +1981,15 @@
       "muse-vllm-cpu-kv-tier",
       "muse-vllm-exact-metadata",
       "muse-vllm-exthost-part2",
-      "muse-vllm-split-lru"
+      "muse-vllm-split-lru",
+      "prefill-mxfp4-quant-runtime-shape",
+      "router-bypass-sync-tokenization"
     ],
     "bottleneck:kernel": [
+      "aiter-moe-tuning-row-override",
       "dcp-sparse-mla",
       "dcp-split-indexer-merge",
+      "decode-dep8-fused-megamoe-recipe",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
@@ -1698,9 +2028,11 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv",
       "sglang-triton-dsa-backend"
     ],
@@ -1718,19 +2050,29 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "prefill-mtp-kv-seed",
       "rdma-traffic-class-diagnostic",
+      "router-decode-session-affinity",
       "router-dp-rank-affinity"
     ],
+    "bottleneck:latency": [
+      "prefill-pipeline-microbatch-reduction"
+    ],
     "bottleneck:load-balance": [
+      "decode-engine-kv-aware-lb",
       "decode-pd-rank-unpin-headroom",
+      "delegate-decode-dp-rank-to-engine",
       "prefill-pipeline-parallelism",
       "prefill-shortest-first",
+      "router-decode-request-token-weight",
       "router-decode-token-demand",
       "router-prefill-guard-early-release",
       "serving-concurrency-bracket"
     ],
     "bottleneck:memory": [
+      "host-engine-process-thp-compaction",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction"
     ],
     "bottleneck:runtime": [
@@ -1757,12 +2099,24 @@
     ],
     "bottleneck:scheduling": [
       "decode-prefix-cache-reuse-after-preemption",
+      "decode-shared-expert-aux-overlap",
       "host-cache-lru-maintenance",
       "prefill-chunk-size-increase",
       "prefill-long-token-threshold",
       "prefill-pipeline-microbatch-reduction",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "router-prefill-guard-early-release"
+    ],
+    "bottleneck:stability": [
+      "dcp-decode-bounded-runtime-memory",
+      "mooncake-serial-pull-prefill-reordering"
+    ],
+    "collective:allreduce": [
+      "decode-disable-custom-allreduce"
+    ],
+    "compatibility:rocm": [
+      "decode-disable-custom-allreduce"
     ],
     "deployment:cross-node": [
       "mooncake-destination-affinity",
@@ -1773,7 +2127,9 @@
       "serving-concurrency-bracket"
     ],
     "engine:sglang": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -1781,12 +2137,15 @@
       "dcp-sparse-mla",
       "dcp-split-indexer-merge",
       "decode-allreduce-capture-copy-in",
+      "decode-disable-custom-allreduce",
       "decode-hicache-mtp-compatible",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
       "decode-pd-rank-unpin-headroom",
       "decode-radix-mtp-compatible",
       "decode-sparse-mla-split-pool",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "dp-graph-variant-bound-sync",
       "dsa-fused-indexer",
       "dsa-topk-v2-gate",
@@ -1834,12 +2193,18 @@
       "muse-swa-verify-equal-split",
       "muse-tp8-sdma",
       "nonexpert-fp8-weights",
+      "prefill-fp4-indexer-cta-budget",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-mtp-kv-seed",
+      "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-prefill-guard-early-release",
@@ -1856,16 +2221,25 @@
     ],
     "engine:vllm": [
       "decode-activation-workspace-cap",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-target-indexer-mxfp4-kv",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dsv41-vllm-flydsl-sparse-mla",
       "dsv41-vllm-router-topk-single-kernel",
       "gem-kv-registration",
@@ -1876,7 +2250,10 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -1887,6 +2264,7 @@
       "moe-prefill-activation-a4w4",
       "mooncake-destination-affinity",
       "mooncake-notify-queue-budget",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "muse-vllm-cpu-kv-tier",
       "muse-vllm-exact-metadata",
@@ -1895,16 +2273,20 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
       "prefill-fused-q-rope",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
       "router-listen-backlog",
       "serving-concurrency-bracket",
@@ -1914,12 +2296,19 @@
       "rdma-traffic-class-diagnostic"
     ],
     "evidence:handoff-missing": [
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
       "decode-full-graph-coverage",
       "decode-merge-same-input-gemms",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-prewarm-allocator-reserve",
+      "decode-shared-expert-aux-overlap",
       "decode-sparse-mla-split-pool",
+      "decode-tokenizer-worker-scaling",
       "dp-graph-variant-bound-sync",
       "dsv41-vllm-flydsl-sparse-mla",
       "dsv41-vllm-router-topk-single-kernel",
@@ -1927,6 +2316,7 @@
       "hip-graph-intercept-queue",
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -1943,21 +2333,29 @@
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
+      "prefill-mxfp4-quant-runtime-shape",
+      "prefill-pipeline-microbatch-reduction",
       "prefill-pp-nonfinal-kv-event",
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "serving-concurrency-bracket",
       "sglang-rocm700a-maxlen-gather",
       "vllm-worker-arg-parser-compatibility"
     ],
     "goal:max-tput": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -1965,22 +2363,34 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-topk-v2-gate",
       "dsv41-aiter-router-topk",
@@ -2005,8 +2415,11 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -2026,6 +2439,7 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
@@ -2037,23 +2451,31 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-listen-backlog",
@@ -2072,7 +2494,9 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "hardware:mi355x": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -2081,22 +2505,34 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-fused-indexer",
       "dsa-topk-v2-gate",
@@ -2117,8 +2553,11 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -2138,6 +2577,7 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
@@ -2160,23 +2600,31 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-listen-backlog",
@@ -2221,6 +2669,12 @@
     "main-kernel:absorbed-bmm": [
       "mla-absorbed-bmm-table"
     ],
+    "main-kernel:aiter-fused-moe": [
+      "aiter-moe-tuning-row-override"
+    ],
+    "main-kernel:aiter-megamoetp": [
+      "moe-megamoetp-tuning"
+    ],
     "main-kernel:all-gather": [
       "decode-moe-pack-aiter-collectives",
       "moe-custom-allgather-reduce-scatter",
@@ -2263,7 +2717,8 @@
     ],
     "main-kernel:indexer": [
       "decode-indexer-grouping-by-spec-depth",
-      "decode-merge-same-input-gemms"
+      "decode-merge-same-input-gemms",
+      "prefill-fp4-indexer-cta-budget"
     ],
     "main-kernel:kv-b-projection": [
       "dcp-kv-b-bf16"
@@ -2293,7 +2748,13 @@
       "gemm-live-shape-retune"
     ],
     "main-kernel:moe": [
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-moe-fp8-combine-graph",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "dsv41-routed-moe-kernel",
       "moe-decode-fp4-dispatch",
@@ -2303,12 +2764,16 @@
       "moe-megamoetp-tuning",
       "moe-prefill-activation-a4w4",
       "mtp-draft-online-precision",
-      "prefill-fp4-activation-passthrough"
+      "prefill-fp4-activation-passthrough",
+      "prefill-shared-expert-hw-queue-overlap"
     ],
     "main-kernel:moe-gemm2": [
       "decode-moe-gemm2-column-overlap",
       "moe-gemm2-tile-retune",
       "moe-graph-bucket-remap"
+    ],
+    "main-kernel:mxfp4-quant": [
+      "prefill-mxfp4-quant-runtime-shape"
     ],
     "main-kernel:mxfp8-gemm": [
       "dsv41-dense-mxfp8-kernel"
@@ -2363,7 +2828,9 @@
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
       "host-cache-shared-pool",
-      "moe-gemm2-tile-retune"
+      "host-kv-expand-capacity-with-headroom",
+      "moe-gemm2-tile-retune",
+      "prefill-disable-unused-graphs"
     ],
     "method:chunk-size": [
       "prefill-chunk-size-increase"
@@ -2391,8 +2858,13 @@
       "gemm-live-shape-retune",
       "mla-absorbed-bmm-table"
     ],
+    "method:gemm-tuning": [
+      "aiter-moe-tuning-row-override"
+    ],
     "method:host-memory": [
-      "host-engram-cross-leg-shared-table"
+      "host-engine-process-thp-compaction",
+      "host-engram-cross-leg-shared-table",
+      "host-umbp-pool-longterm-pin"
     ],
     "method:kernel-forge": [
       "dcp-sparse-mla",
@@ -2478,11 +2950,62 @@
     "method:tp": [
       "prefill-pipeline-parallelism"
     ],
+    "metric:cache-hit": [
+      "prefill-hicache-writeback-policy",
+      "router-decode-session-affinity"
+    ],
+    "metric:frontend-cpu": [
+      "decode-tokenizer-worker-scaling"
+    ],
+    "metric:interactivity": [
+      "decode-tp-degree-kv-headroom",
+      "moe-megamoetp-tuning",
+      "router-decode-request-token-weight"
+    ],
+    "metric:itl": [
+      "moe-megamoetp-tuning"
+    ],
+    "metric:kv-capacity": [
+      "decode-tp-degree-kv-headroom",
+      "nonexpert-fp8-weights"
+    ],
+    "metric:kv-transfer": [
+      "prefill-pipeline-microbatch-reduction"
+    ],
+    "metric:memory-headroom": [
+      "dcp-decode-bounded-runtime-memory"
+    ],
+    "metric:operator-latency": [
+      "aiter-moe-tuning-row-override"
+    ],
+    "metric:quality": [
+      "decode-disable-custom-allreduce"
+    ],
+    "metric:queue-wait": [
+      "prefill-hicache-writeback-policy",
+      "prefill-shortest-first"
+    ],
+    "metric:rdma-throughput": [
+      "router-decode-session-affinity"
+    ],
+    "metric:ttft": [
+      "decode-tokenizer-worker-scaling",
+      "nonexpert-fp8-weights",
+      "prefill-pipeline-microbatch-reduction",
+      "prefill-shortest-first",
+      "router-decode-request-token-weight"
+    ],
     "model:deepseek-v4-1-flash": [
       "decode-activation-workspace-cap",
+      "decode-dep8-fused-megamoe-recipe",
       "decode-full-graph-coverage",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-prewarm-allocator-reserve",
+      "decode-shared-expert-aux-overlap",
       "dsv41-aiter-router-topk",
       "dsv41-dense-mxfp8-kernel",
       "dsv41-indexer-kernel",
@@ -2495,7 +3018,10 @@
       "dsv41-vllm-router-topk-single-kernel",
       "hip-graph-intercept-queue",
       "host-cache-shared-pool",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "moe-decode-fp4-dispatch",
       "moe-gemm2-tile-retune",
@@ -2506,11 +3032,14 @@
       "mtp-depth-tuning",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
       "prefill-fused-q-rope",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
+      "prefill-mxfp4-quant-runtime-shape",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
@@ -2519,7 +3048,9 @@
       "serving-concurrency-bracket"
     ],
     "model:glm-5-2": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -2528,6 +3059,8 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
@@ -2537,10 +3070,14 @@
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-fused-indexer",
       "dsa-topk-v2-gate",
@@ -2557,6 +3094,7 @@
       "host-cache-lru-maintenance",
       "host-cache-pin-own-slot",
       "host-cache-unified-slot-size",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -2572,9 +3110,12 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
       "nonexpert-fp8-weights",
+      "prefill-fp4-indexer-cta-budget",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-mtp-kv-seed",
@@ -2582,8 +3123,12 @@
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-prefill-guard-early-release",
@@ -2619,7 +3164,9 @@
       "muse-vllm-split-lru"
     ],
     "moe:routed": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -2627,22 +3174,34 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-topk-v2-gate",
       "dsv41-aiter-router-topk",
@@ -2668,8 +3227,11 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -2689,6 +3251,7 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
@@ -2711,23 +3274,31 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-listen-backlog",
@@ -2753,7 +3324,15 @@
     "parallel:tp8": [
       "serving-concurrency-bracket"
     ],
+    "parallelism:dp": [
+      "decode-engine-kv-aware-lb",
+      "delegate-decode-dp-rank-to-engine"
+    ],
+    "precision:fp8": [
+      "nonexpert-fp8-weights"
+    ],
     "precision:mxfp4": [
+      "aiter-moe-tuning-row-override",
       "decode-hicache-mtp-compatible",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
@@ -2776,6 +3355,7 @@
       "mooncake-notify-queue-budget",
       "mooncake-same-node-rdma-loopback",
       "mtp-draft-online-precision",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-mtp-kv-seed",
       "prefill-pp-nonfinal-kv-event",
       "router-decode-token-demand",
@@ -2785,7 +3365,12 @@
       "sglang-triton-dsa-backend"
     ],
     "quality:operator-validated": [
+      "aiter-moe-tuning-row-override",
       "dcp-sparse-mla",
+      "decode-moe-fp8-combine-graph",
+      "decode-moe-mxfp8-dispatch",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "dsa-fused-indexer",
       "dsv41-vllm-flydsl-sparse-mla",
       "dsv41-vllm-router-topk-single-kernel",
@@ -2804,7 +3389,15 @@
       "muse-swa-verify-equal-split",
       "muse-vllm-split-lru",
       "prefill-fp4-activation-passthrough",
-      "prefill-fused-q-rope"
+      "prefill-fp4-indexer-cta-budget",
+      "prefill-fused-q-rope",
+      "prefill-mxfp4-quant-runtime-shape"
+    ],
+    "router:session-affinity": [
+      "router-decode-session-affinity"
+    ],
+    "scheduler:spf": [
+      "prefill-shortest-first"
     ],
     "scope:aggregated": [
       "dsa-topk-v2-gate",
@@ -2827,7 +3420,9 @@
       "runtime-scratch-policy"
     ],
     "scope:di": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -2836,22 +3431,34 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-fused-indexer",
       "dsv41-aiter-router-topk",
@@ -2879,8 +3486,11 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -2900,29 +3510,38 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "mtp-index-share-idle-backend",
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
       "prefill-quickreduce-off",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "router-listen-backlog",
@@ -2943,6 +3562,7 @@
     "stage:all": [
       "dsa-topk-v2-gate",
       "gemm-live-shape-retune",
+      "host-engine-process-thp-compaction",
       "host-vmm-kfd-eviction",
       "moe-gemm2-tile-retune",
       "mtp-index-share-idle-backend",
@@ -2957,7 +3577,9 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "stage:d": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -2966,22 +3588,34 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-hicache-mtp-compatible",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-pd-rank-unpin-headroom",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
       "decode-radix-mtp-compatible",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-sparse-mla-split-pool",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-fused-indexer",
       "dsa-topk-v2-gate",
@@ -3006,6 +3640,7 @@
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
+      "moe-gemm2-tile-retune",
       "moe-graph-bucket-remap",
       "moe-megamoetp-tuning",
       "mooncake-destination-affinity",
@@ -3028,6 +3663,8 @@
       "prefill-mtp-kv-seed",
       "prefill-pipeline-parallelism",
       "prefill-quickreduce-off",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-decode-token-demand",
       "router-dp-rank-affinity",
       "runtime-scratch-policy",
@@ -3045,6 +3682,8 @@
       "gem-vmm-import-batch-copy",
       "hicache-host-register-chunks",
       "host-cache-shared-pool",
+      "host-kv-expand-capacity-with-headroom",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mooncake-active-transport-library",
       "mooncake-destination-affinity",
@@ -3055,6 +3694,7 @@
       "mooncake-rail-pinning",
       "mooncake-same-node-rdma-loopback",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "prefill-mtp-kv-seed",
@@ -3068,6 +3708,7 @@
       "dcp-pack-fix",
       "dcp-split-indexer-merge",
       "dsa-topk-v2-gate",
+      "gem-kv-registration",
       "gemm-live-shape-retune",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
@@ -3078,7 +3719,9 @@
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "mla-absorbed-bmm-table",
       "moe-gemm2-tile-retune",
       "moe-persistent-shared-expert-prefill",
@@ -3098,16 +3741,21 @@
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-pp-nonfinal-kv-event",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
@@ -3121,6 +3769,8 @@
       "sglang-triton-dsa-backend"
     ],
     "stage:router": [
+      "mooncake-serial-pull-prefill-reordering",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
       "router-dp-rank-affinity",
       "router-listen-backlog",
@@ -3128,7 +3778,9 @@
       "router-prefill-session-affinity"
     ],
     "workload:agentic": [
+      "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
+      "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
       "dcp-kv-b-bf16",
       "dcp-pack-fix",
@@ -3136,18 +3788,30 @@
       "dcp-split-indexer-merge",
       "decode-activation-workspace-cap",
       "decode-allreduce-capture-copy-in",
+      "decode-dep8-fused-megamoe-recipe",
+      "decode-disable-custom-allreduce",
+      "decode-engine-kv-aware-lb",
       "decode-full-graph-coverage",
       "decode-indexer-exact-single-pass-topk",
       "decode-indexer-gluon-logits",
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
+      "decode-moe-fp8-combine-graph",
       "decode-moe-gemm2-column-overlap",
+      "decode-moe-mxfp8-dispatch",
       "decode-moe-pack-aiter-collectives",
+      "decode-mori-bounded-p2p-combine",
+      "decode-mori-fp4-dispatch",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-prewarm-allocator-reserve",
+      "decode-raise-gpu-kv-budget-with-headroom",
+      "decode-shared-expert-aux-overlap",
       "decode-shared-expert-fusion",
       "decode-target-indexer-mxfp4-kv",
+      "decode-tokenizer-worker-scaling",
+      "decode-tp-degree-kv-headroom",
       "decode-vllm-sparse-metadata-sync",
+      "delegate-decode-dp-rank-to-engine",
       "dp-graph-variant-bound-sync",
       "dsa-topk-v2-gate",
       "dsv41-vllm-flydsl-sparse-mla",
@@ -3163,8 +3827,11 @@
       "host-cache-pin-own-slot",
       "host-cache-shared-pool",
       "host-cache-unified-slot-size",
+      "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
+      "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
+      "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
@@ -3182,27 +3849,36 @@
       "mooncake-notify-queue-budget",
       "mooncake-rail-pinning",
       "mooncake-samenode-ipc",
+      "mooncake-serial-pull-prefill-reordering",
       "mtp-depth-tuning",
       "mtp-draft-online-precision",
       "nonexpert-fp8-weights",
       "prefill-chunk-size-increase",
       "prefill-communication-stream-create",
+      "prefill-disable-unused-graphs",
       "prefill-fp4-activation-passthrough",
+      "prefill-fp4-indexer-cta-budget",
       "prefill-fused-q-rope",
+      "prefill-hicache-writeback-policy",
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-long-token-threshold",
       "prefill-moe-fp4-dispatch",
       "prefill-moe-fp8-combine",
       "prefill-mtp-kv-seed",
+      "prefill-mxfp4-quant-runtime-shape",
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-quickreduce-off",
+      "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-split-moe-collectives",
       "prefill-upstream-patch-active-path-check",
       "rdma-traffic-class-diagnostic",
+      "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
+      "router-decode-request-token-weight",
+      "router-decode-session-affinity",
       "router-dp-rank-affinity",
       "router-listen-backlog",
       "runtime-scratch-policy",

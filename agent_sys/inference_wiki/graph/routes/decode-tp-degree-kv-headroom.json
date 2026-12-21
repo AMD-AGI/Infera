@@ -1,0 +1,136 @@
+{
+  "id": "decode-tp-degree-kv-headroom",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "More TP partitions reduce fixed per-rank model residency, making room for KV. The P:D service ratio and peer communication also change; measure the resulting end-to-end shape.",
+    "signals": [
+      "D preallocation queue large with near-full KV on active ranks",
+      "Measured per-rank post-capture KV capacity",
+      "D preallocation wait distinct from transfer wait",
+      "P service can support additional D capacity"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare wider decode TP for usable KV headroom",
+    "action": "Increase decode TP width while holding the complete PD workload and normalized offered load explicit; match DPA/EP layout and measure per-rank KV headroom before selecting a new concurrency frontier.",
+    "parameters": {
+      "qualified_settings": [
+        "Increase decode TP width while holding the complete PD workload and normalized offered load explicit; match DPA/EP layout and measure per-rank KV headroom before selecting a new concurrency frontier."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA47"
+      ]
+    },
+    "mechanism": "More TP partitions reduce fixed per-rank model residency, making room for KV. The P:D service ratio and peer communication also change; measure the resulting end-to-end shape.",
+    "verification": "Record post-warm-up KV capacity and both D waiting stages at matched lanes/GPU. Compare native acceptance/long-prefix gate and successful-request cohort. After capacity grows, re-sweep concurrency and check which phase saturates.",
+    "pitfalls": [
+      "Do not claim +0.8% throughput as significant or attribute all interactivity change exclusively to TP.",
+      "Later PP8+TP8 runs again saturated D KV due to transfer-waits; increasing degree does not remove all future capacity bottlenecks.",
+      "Topology, prefill count and total device count co-vary."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "D preallocation queue large with near-full KV on active ranks",
+        "Measured per-rank post-capture KV capacity",
+        "D preallocation wait distinct from transfer wait",
+        "P service can support additional D capacity",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence.",
+        "D KV near exhaustion and sustained allocation wait can coexist with a nonempty P queue and idle P GPU intervals. Measure transfer residence and test stage elasticity before localizing the system bottleneck; the source E10 observation is not a matched intervention."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Record post-warm-up KV capacity and both D waiting stages at matched lanes/GPU. Compare native acceptance/long-prefix gate and successful-request cohort. After capacity grows, re-sweep concurrency and check which phase saturates."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:interactivity",
+    "metric:kv-capacity",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-tp8-decode-kv-headroom",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-tp8-decode-kv-headroom/README.md",
+      "locator": "pr23-CA47",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-ptpc-draft-moe-backport/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-pp8-c208-reference/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-pd-residence-c80-c112-closure/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-e10-capacity-pressure-observation",
+      "description": "Observed queue and device resource state; the indicated cause requires an elasticity check."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA47",
+      "score": 2,
+      "description": "TP8 KV capacity 4,069,696 vs TP4 3,093,376 tokens/rank (+31.6%); decode preallocation wait occupancy 2.6 to 0.2 requests, p50/p90 interactivity 70.8/61.9 to 77.2/65.7 (+9%/+6%); throughput 53,666 to 54,094 tok/s/GPU (+0.8%, within noise). Decode shifted from KV-capacity pressure toward waiting for prefill; P queues increased. At matched busiest-rank running requests TP8 recorded ~3 ms shorter decode steps.",
+      "context": "GLM-5.2 MXFP4, MI355X, SGLang v0.5.22 family, PP4 prefill, TP/DP-attention decode, true PTPC draft MoE restored by #45800; compared 4+4 C104 and 2xPP4 + TP8 C208 at the same offered lanes/GPU. AgentX SIM 2.99 in throughput windows, independent native acceptance gate.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-tp8-decode-kv-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:capacity",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:interactivity",
+        "metric:kv-capacity",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm52-tp8-decode-kv-headroom"
+    }
+  ]
+}

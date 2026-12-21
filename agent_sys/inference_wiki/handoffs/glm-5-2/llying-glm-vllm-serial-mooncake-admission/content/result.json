@@ -1,0 +1,39 @@
+{
+  "run_ids": [
+    "s2b",
+    "s4",
+    "s10",
+    "s13",
+    "J3"
+  ],
+  "result": "Concurrent two-leg dispatch with cache-aware prefill admission stalled s2b: 0 running, 76 queued, 99.7% P KV, zero prompt throughput and client responses frozen >1 min. s4 and subsequent series used ordered dispatch plus admission 128/0 with no repeat of that stall; s10 36,265, s13 42,724 and J3 43,269 total tok/s/GPU completed. This is an observed stability result with a bundle of controls and tested dispatch semantics, not an isolated throughput gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, cache-aware prefill scheduling, vLLM Mooncake, Nov 17–19 2026. Serial setting adopted for Python and later Rust router.",
+  "comparator": "Failed s2b concurrent dispatch vs stable s4 ordered dispatch with same cache-aware policy family, while s4 also changed copy descriptor cap and API-server count. Later s10 Rust serial path and J3 stable. No isolated device-level measurement of the hypothesized circular wait.",
+  "quality_evidence": "Source U16 functional CI 3055 Python and 370 Rust tests vs baselines 3054 and 369. New Rust test checks decode is never posted before prefill reply and never after failed prefill; Python checks topology/transfer IDs. J3 score and health retained, s9 smoke and s4 score retained. Adopted in successful full deployments with independently tested real model acceptance.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "95-124,503-514,418-420"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/PR-U16-infera-vllm-mooncake-serial.md",
+      "lines": "9-21,29-61"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "194"
+    }
+  ],
+  "missing": [
+    "Original s2b full raw failing run not tracked; source report gives exact observed stall. Successful s4, s10 and J3 artifacts and tested U16 semantics survive. No need to publish failed Handoff."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

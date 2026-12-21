@@ -1,0 +1,115 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-prod-ptpcfix-densefp8-nohip.env",
+      "source_path_sha256": "cca63ae6395728f50e204cf40663354c281c70a80d9c2052d5a1fc340e1b467e",
+      "source_sha256": "5778ae1230abfa0ccfcbe4c231239b121f92f632327fe3d5633e9d44fc89fec4",
+      "source_bytes": 324,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-arm-C-prod-ptpcfix-densefp8-nohip.env",
+      "public_sha256": "5778ae1230abfa0ccfcbe4c231239b121f92f632327fe3d5633e9d44fc89fec4"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-prod-ptpcfix-densefp8.env",
+      "source_path_sha256": "e4c1d0cd13548dd38e1b535bffddd402572035a162a43badd2638b0bce6a3b39",
+      "source_sha256": "5c5e1c261bb6caae8896496918dacb98dac52833d67a5a38aab6083e349e523e",
+      "source_bytes": 2051,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-arm-C-prod-ptpcfix-densefp8.env",
+      "public_sha256": "5c5e1c261bb6caae8896496918dacb98dac52833d67a5a38aab6083e349e523e"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-prod-ptpcfix-nohip.env",
+      "source_path_sha256": "afc51b69e4fbb4b3010673c59bc4c6af9a054e0046946aec00bbfe3fcd4df6fa",
+      "source_sha256": "e7494308ea129312c22034632846b8a3e94badeaad9cbef5a09272be6ece3021",
+      "source_bytes": 669,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-arm-C-prod-ptpcfix-nohip.env",
+      "public_sha256": "e7494308ea129312c22034632846b8a3e94badeaad9cbef5a09272be6ece3021"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/dense-fp8/quark-excluded-online-fp8.diff",
+      "source_path_sha256": "3f74f6196ac08ae50d56f185b0378204bc27967d9688a7f4e0430ea0f99cf7a0",
+      "source_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d",
+      "source_bytes": 4017,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-quark-excluded-online-fp8.diff",
+      "public_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/arm-C-prod-ptpcfix-densefp8-1104T2336.probe.jsonl.gz",
+      "source_path_sha256": "d64baf6fe42ab617c3116c84abd7ea5d20c5ca33d2d36681ddc2d08414eae6c8",
+      "source_sha256": "9b721286138bed3e38e285f8e2f3e4d53b5d0732e9b29010fa17bcad493ef16d",
+      "source_bytes": 583680,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/005-arm-C-prod-ptpcfix-densefp8-1104T2336.probe.jsonl.gz",
+      "public_sha256": "98bce191d9ada5e21cfb59e171a71a837a55f2e70098a52d3faf12d4403827db"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-1-16000.jsonl.gz",
+      "source_path_sha256": "ad8c5a22310e8c68f8e4783b7b76c3cc84b719d84ae50aa16071db7ef43f4323",
+      "source_sha256": "7e4ad61dfee005cecee133b812c3d8eda95747c1d827e488a00150a7925eeaec",
+      "source_bytes": 37914,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/006-arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-1-16000.jsonl.gz",
+      "public_sha256": "b4943bdb0a255e8e637eb6a4b98a4f34c626191a17a7fe69e73841aabc73d91d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-2-100000.jsonl.gz",
+      "source_path_sha256": "533d143258b77032d812452572ecfc8b4b013d1727775dcb03bc95c83140e7b8",
+      "source_sha256": "dbe5468cd445ee79d6e653e29b48f78c7e664e1f6c6d4666c41e682cef32327d",
+      "source_bytes": 10233,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/007-arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-2-100000.jsonl.gz",
+      "public_sha256": "5104115cfb7b1953eb5c1f708ce66565a39156b8bbb6476ca1fbb8c4081c241d"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/score-densefp8-nohip-1node.txt",
+      "source_path_sha256": "dabfe1b62a12340492408652afa5a58f1f84b0b92dda3336dbbfc26c1a337e67",
+      "source_sha256": "9d476d6d0e7e49d600ae5c6e94327986f709723eef3bbb099ded1bd1b94bb51c",
+      "source_bytes": 92,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/008-score-densefp8-nohip-1node.txt",
+      "public_sha256": "2cc9234654df0c74474eee9beb33dabb54a6fac449355c62c35d633ff3cb343f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/score-nohip-1node-full.txt",
+      "source_path_sha256": "8ac67ac7dd0597343c6e3ab953c417357347e7a3bbbe2393eab88c85da77e64f",
+      "source_sha256": "53d7731e47b6e9600dd93c36580cf8ef6c547a0dc4379d383b98820f03eae709",
+      "source_bytes": 838,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/009-score-nohip-1node-full.txt",
+      "public_sha256": "90587d661890da4abe9b59b2a36445d950a5fad55abbd406c9de28953ac27132"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "source_path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+      "source_sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "source_bytes": 53979,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json."
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+      "source_path_sha256": "3124cd3c4b310d76118576e3ea457c3ca1bd78ea7dc36c493f795705e82b0da1",
+      "source_sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+      "source_bytes": 29267,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json."
+    }
+  ],
+  "transformations": {
+    "paths": 2
+  },
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection."
+}

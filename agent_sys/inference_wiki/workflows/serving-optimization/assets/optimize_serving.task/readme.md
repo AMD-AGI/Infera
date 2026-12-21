@@ -24,7 +24,9 @@ incumbent, qualified milestones and exploratory timing results distinct.
    Little's-law occupancy. Inspect P GPU/host/recompute token source mix,
    rank KV headroom, equal-load step fits, eligible graph mode, actual
    device-union or host-gap spans and transport counters as relevant. Reuse
-   the portable tools linked from the canonical diagnostic Tasks.
+   the portable tools linked from the canonical diagnostic Tasks. Select,
+   repeat and combine diagnostic methods according to the current evidence
+   and available cost.
 
 3. Identify one or more plausible causes, distinguish observations from
    hypotheses and check what evidence each needs. Retrieve solution
@@ -40,7 +42,10 @@ incumbent, qualified milestones and exploratory timing results distinct.
    historical outcomes. Several causes may remain plausible and each may have
    several solutions. Use cheap additional diagnosis where it can
    discriminate. Choose one or more candidate experiments by
-   applicability, independent evidence and available cost. Reuse
+   applicability, independent evidence and available cost. Include
+   independently derived causes and candidate actions, using authorized
+   private knowledge and upstream research when appropriate. Apply the
+   same evidence contract to new directions. Reuse
    `rdma-mooncake`, `kernel_profiling`, `calibprof_server_profile`,
    `agentx_experiment_review` or another relevant diagnostic Task rather
    than redefining its output contract in this Workflow.

@@ -1,0 +1,57 @@
+{
+  "run_ids": [
+    "a02-c1-c768",
+    "a03-c2-c768",
+    "d03-c15-p4pass-c832-n04",
+    "f05-k39-c1152"
+  ],
+  "result": "Single graph-mode change: P available KV 75.94 -> 88.36 GiB (+12.42 GiB, +16.36%); rank0 KV capacity 37,269,384 -> 43,365,164 tokens (+16.35%). Old P graph capture allocated 12.20 and 11.52 GiB on rank0. Corrected c15 retained graph NONE and allocated 88.84 GiB / 43,600,963 KV tokens per rank; corrected k39/f05 retained NONE at a different 32k-step shape with 90.62 GiB. Capacity result only, no old serving score credited.",
+  "context": "DeepSeek-V4.1 Flash vLLM MI355X, P/D DP2+TP1, naive DP AG/RS, P 16k eager steps, D graph mode remains FULL_DECODE_ONLY. The early c1/c2 allocation probe belongs to the invalid P-FP4 dequant epoch; allocation is measured at startup before that arithmetic executes. Corrected c15/k39 adoption and independent accuracy demonstrate validity of the graph setting.",
+  "comparator": "a02 c1 with P PIECEWISE graph vs a03 c2 with --compilation-config {\"cudagraph_mode\":\"NONE\"} as the sole arm change. Exact P startup KV allocations in the raw logs. c15 and f05 are subsequent correctness-qualified deployments, not performance controls for the old pair.",
+  "quality_evidence": "Source LOG:128 explicitly invalidates b3..d02 P numerics; no old E2E improvement is admitted. Actual d03 retained gate GSM8K 196/200 and needles 32/32 at 16k,64k,128k. f05 GSM8K 194/200, all those needles 32/32. Both actual command lines specify P NONE and independent D FULL_DECODE_ONLY.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "18,29,104,128,130-131,167"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG-AUS-1202.zh-CN.md",
+      "lines": "54,61-65"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/a02-c1-c768/prefill.log.gz",
+      "lines": "419,456,462,594",
+      "encoding": "gzip decompressed lines"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/a03-c2-c768/prefill.log.gz",
+      "lines": "344-345,364",
+      "encoding": "gzip decompressed lines"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/d03-c15-p4pass-c832-n04/prefill.log.gz",
+      "lines": "380-381,404",
+      "encoding": "gzip decompressed lines"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/f05-k39-c1152/prefill.log.gz",
+      "lines": "375-379",
+      "encoding": "gzip decompressed lines"
+    }
+  ],
+  "missing": [
+    "A numerically correct single-variable old c1/c2 end-to-end comparison is absent; do not reconstruct it as a serving example."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

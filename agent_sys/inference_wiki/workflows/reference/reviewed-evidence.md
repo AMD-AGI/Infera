@@ -94,6 +94,13 @@ subsequent reports, and distinguishes run-directory counts from independent
 experiments. Selected positive evidence and diagnostic datasets were
 inspected against their actual original artifacts and later corrections.
 
+The follow-up review checked all 91 gain-attribution entries in the two
+Knowledge reports and each of the 189 previously excluded positive or
+partially supported source rows. Review component, capacity, latency,
+correctness and stability effects at their demonstrated scope. The specific
+admitted relationships and supporting observations are recorded in the
+current evidence ledger, together with their measurement boundaries.
+
 The [original expert evidence ledger](../../graph/source-coverage/llying-original.json)
 contains the admitted run identities, qualified observations, exact source
 revision and digest, and links to the existing or new relationships and

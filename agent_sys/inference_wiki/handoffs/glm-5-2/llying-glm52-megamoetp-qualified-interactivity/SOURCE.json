@@ -1,0 +1,95 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-1p1d-pp8-kopt-nocap.env",
+      "source_path_sha256": "a062ca751a0a2903cedff7eec99b594020eca30bf4a1d80e4e9c025ad6c36a26",
+      "source_sha256": "03d15f70db840df93446dbd0b681dd8b9acd6b26cee23b39d32ea4bfdd06ac20",
+      "source_bytes": 504,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/001-arm-C-1p1d-pp8-kopt-nocap.env",
+      "public_sha256": "03d15f70db840df93446dbd0b681dd8b9acd6b26cee23b39d32ea4bfdd06ac20"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-1p1d-pp8-megatp-mt4.env",
+      "source_path_sha256": "55e606997832863e010753e0970c01d45137b51e8cba7e4f523cd23cc1d5bc90",
+      "source_sha256": "c9de90c7ed409ae3cf8a5459cfc2ccaf674d0ec3f42d40781b91da91880729ab",
+      "source_bytes": 601,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/002-arm-C-1p1d-pp8-megatp-mt4.env",
+      "public_sha256": "c9de90c7ed409ae3cf8a5459cfc2ccaf674d0ec3f42d40781b91da91880729ab"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/score-kopt-pp8-nocap-score7.txt",
+      "source_path_sha256": "7d052abb45c777598134ebf41394b4862005678201ae0230110902ae8aa21237",
+      "source_sha256": "3495dd03a9283be92298c0cb027b0f7e957ca9997164b813c63e2ea029a10c2c",
+      "source_bytes": 792,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/003-score-kopt-pp8-nocap-score7.txt",
+      "public_sha256": "4bf49ac01f179a72543c4aaa389ed7e9a41ab9758062f6439b65eb41f6a842a1"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/score-megatp-mt4q2-pp8-score3.txt",
+      "source_path_sha256": "aa026ae83a73506e81e2a4c85660026dee4ae18f5a3d92199d73f17e04e4427d",
+      "source_sha256": "c48377d5f41980ef354843e687dfe7c43fc2666abb8073e0add8c724b905ae71",
+      "source_bytes": 808,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/004-score-megatp-mt4q2-pp8-score3.txt",
+      "public_sha256": "4c2fb7249863ecf1127f35959360023ef2b4c5442d7f014daade282bef8ff6f7"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/arm-C-1p1d-pp8-megatp-mt4-1110T2032.probe.jsonl.gz",
+      "source_path_sha256": "bc3e613938a378b3ce552d2290ff2a79dad7765ef035d0397a983ba560c6e290",
+      "source_sha256": "30696aa0a88643f74f5a589e51275b6c90c94245514193a1250253f02a7ceca4",
+      "source_bytes": 90553,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/005-arm-C-1p1d-pp8-megatp-mt4-1110T2032.probe.jsonl.gz",
+      "public_sha256": "885f71ecedf98bf4f92684b40e1384cfec87ede8dcb48d84a17b153e6c0e1b3e"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/results/opt/arm-C-1p1d-pp8-megatp-mt4-1110T2032.longctx-1-16000.jsonl.gz",
+      "source_path_sha256": "eaaea16b9377227e797dfc7cb6875f0bf6a484830c8986ba4639e79da2e18fab",
+      "source_sha256": "a1efbe26c29d913c88db938f9b6969fc0be3b6da9f2ef80ea60fd074c7700502",
+      "source_bytes": 20594,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted",
+      "public_path": "content/items/artifacts/006-arm-C-1p1d-pp8-megatp-mt4-1110T2032.longctx-1-16000.jsonl.gz",
+      "public_sha256": "971dfb34dc6a28191f8d1412751625e7e0eca19af15f29ceb26ffa0256dbf999"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/kreview-20261112/tables/megatp_mt4q2_synth_tp8_ms.txt",
+      "source_path_sha256": "3908cfd2c34e8ca1f3cfdf6c52050fab18b56b612e4419c87393dd632c4863a9",
+      "source_sha256": "089327cba906d0eabaec07ffa34b8eef4976c421cb6f8de11dfc9aaff1581d38",
+      "source_bytes": 2208,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized",
+      "public_path": "content/items/artifacts/007-megatp_mt4q2_synth_tp8_ms.txt",
+      "public_sha256": "089327cba906d0eabaec07ffa34b8eef4976c421cb6f8de11dfc9aaff1581d38"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/MEGATP-SUMMARY-20261111.zh-CN.md",
+      "source_path_sha256": "0c0bb98f46320d8a5d2bc409f72ef264343d76ca7e270086fb7204f899ce0632",
+      "source_sha256": "0041ca0fa6f3f9aa46c244283f00b7ea6731d464d9281cf40951e4c398b0d666",
+      "source_bytes": 7046,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json."
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "source_path_sha256": "5fe75ae53c33380e36a1336e18268428da42ae8021a7031849bb4ff3d7fccb3c",
+      "source_sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "source_bytes": 150167,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json."
+    }
+  ],
+  "transformations": {
+    "paths": 2
+  },
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection."
+}

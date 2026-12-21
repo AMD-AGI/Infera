@@ -1,0 +1,32 @@
+{
+  "run_ids": [
+    "arm-C-prod-ptpcfix-nohip C104",
+    "arm-C-prod-ptpcfix-densefp8 native gate",
+    "arm-C-prod-ptpcfix-densefp8-nohip C104"
+  ],
+  "result": "Target weight residency −10.9 GB/GPU, D KV capacity +7.7%, TTFT p90 9.64→7.36s (p50 4.25→3.67), throughput 53,209→53,176 flat. P full chunk 331→311ms. Interactivity p90 61.0→55.4 (~−9%); matched D step 2–5ms slower. Capacity-positive conditional experience.",
+  "context": "GLM-5.2 SGLang v0.5.22 ROCm, same-node 4+4 C104, repaired #45800 production arm and explicit no-HIP RDMA transport. Both-phase target nonexpert dense online FP8. Add a distinct measured SGLang historical capacity experience under the existing route.",
+  "comparator": "No-HIP same-node C104 baseline vs both-side dense FP8; not the earlier HIP-bottlenecked +5.3% result. A correct deployment can gain memory headroom while failing to improve the chosen max-throughput/interactivity objective.",
+  "quality_evidence": "Both-side dense online FP8 arm passed native full gate .969, lm-eval .9704 strict/.9727 flexible and AL3.63; two long-context probe artifacts and exact native answer probes retained. Independent no-HIP production gate .970, lm-eval .9682/.9689, AL3.62 establishes the transport flag compatibility.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "lines": "L421-L439"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+      "lines": "L238-L245"
+    }
+  ],
+  "missing": [
+    "Exact raw per-kernel trace not needed for stated measured capacity/TTFT aggregate scope; source retains summarized trace timings and native quality gate."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

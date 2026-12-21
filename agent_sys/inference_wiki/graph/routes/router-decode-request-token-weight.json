@@ -1,0 +1,119 @@
+{
+  "id": "router-decode-request-token-weight",
+  "cause": {
+    "id": "decode-dp-step-load-skew",
+    "title": "Uneven per-rank decode work extends the synchronized step critical path",
+    "description": "Token-only routing ignores per-request fixed/verification work, so request-heavy ranks hold up collectives. Fitted weight better tracks step cost while requiring a separate KV pressure constraint.",
+    "signals": [
+      "Busiest rank request count considerably above average despite token-balanced assignment",
+      "Rank-synchronous steps track max running/context more than mean",
+      "Adding a request or context has a measurable distinct slope"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Fit request and token weights for decode rank selection",
+    "action": "Balance decode rank costs using context token demand plus a fitted request-count-equivalent weight from actual rank-synchronous step time; bracket around the fit while respecting KV headroom and TTFT.",
+    "parameters": {
+      "qualified_settings": [
+        "Balance decode rank costs using context token demand plus a fitted request-count-equivalent weight from actual rank-synchronous step time; bracket around the fit while respecting KV headroom and TTFT."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT35"
+      ]
+    },
+    "mechanism": "Token-only routing ignores per-request fixed/verification work, so request-heavy ranks hold up collectives. Fitted weight better tracks step cost while requiring a separate KV pressure constraint.",
+    "verification": "Fit matched-window step duration using max and total rank request and context features with documented units; validate on held-out windows. Sweep weight around fitted estimate, measuring rank distribution, preallocation/transfer wait, p90 interactivity, TTFT and native quality. Select feasible Pareto point under client's tail constraint.",
+    "pitfalls": [
+      "A 1M request weight from TP8 C88 is not valid for TP4 C104; fit each stack and workload.",
+      "Observed interactivity gain trades against TTFT and KV preallocation; do not assert a max-tput gain.",
+      "No per-weight native gate retained; revalidate exact deployed configuration."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Busiest rank request count considerably above average despite token-balanced assignment",
+        "Rank-synchronous steps track max running/context more than mean",
+        "Adding a request or context has a measurable distinct slope",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance. Fit matched-window step duration using max and total rank request and context features with documented units; validate on held-out windows. Sweep weight around fitted estimate, measuring rank distribution, preallocation/transfer wait, p90 interactivity, TTFT and native quality. Select feasible Pareto point under client's tail constraint."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:load-balance",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "metric:interactivity",
+    "metric:ttft",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-decode-request-weight-fit",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-decode-rank-step-fit/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-router-decode-token-demand/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT35",
+      "score": 1,
+      "description": "C104 same-node weight0→400,000 tokens/request: p90 interactivity61.0→65.0 (+6.6%), p50 70.3→73.4 (+4.4%), busiest rank running median16→14 and p90 23→20; throughput53,209→52,813 (−0.7%, flat). TTFT p90 9.64→12.39 (+29%), preallocation wait2.9→5.0. v2 same-node C88 p90 63.9→69.3 (+8.5%), throughput50,316→50,650 (+0.7%), TTFT p90 5.61→6.91s (+23%).",
+      "context": "GLM-5.2 SGLang November repaired production 4+4 TP4/DP4 decode, MI355X, same-node no-HIP RDMA, C104. A later v2 C88 same-node pair corroborates the interactivity direction. Model/native gate separate from simulated-acceptance scoring windows.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-request-weight-fit",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:load-balance",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "metric:interactivity",
+        "metric:ttft",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

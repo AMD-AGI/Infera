@@ -1,0 +1,31 @@
+{
+  "run_ids": [
+    "s4",
+    "s7b"
+  ],
+  "result": "Prefill host tier 1.00→1.25 TB (+25% configured capacity); measured five-minute freshly computed fraction 0.08–0.15→0.04–0.08. Full score 26,540.867→30,091.178 (+13.4%) and request rate 2.272→2.511 are sequential bundled operating points. Benefit directly observed is reduced recomputation under the larger tier; throughput causality is unisolated.",
+  "context": "GLM-5.2 vLLM v0.34 P4D4 PP4 P CPU tier, C104 1800 s, Nov 17–18. Host tier values are decimal bytes. Exclude later m10 1.9 TB over historical per-role evaluation cap; the 1.25 TB case is the source’s within-budget setting.",
+  "comparator": "s4 and s7b both valid full runs with original comparable workload; s7b additionally increased nofile limit after s7 aborted. Both actual tier amounts recorded in engine-config.env and measured compute share. No clean isolated or repeated full-score pair.",
+  "quality_evidence": "Source applied same v0.34 connector model gate and non-numerical tier size increase, target full runs complete with 4,146/3 and 4,593/5 completed/dropped. Same 1.25 TB tier later independently exercised in b1 real gate with CPU-tier writes, smoke6/6 GSM8K197/200 needle32/32 long31/32. Functional gate is broader deployment, no independent isolated 1.25TB vs1TB real-acceptance test.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+      "lines": "117-124,423-439,517-525"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "lines": "101-112"
+    }
+  ],
+  "missing": [
+    "No isolated historical host-tier-only quality or throughput pair; publish deployment bundle and measured cache/capacity scope. Both actual config and output artifacts survive."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

@@ -8,7 +8,9 @@
       "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
       "gemm2 is slower than gemm1 despite half the FLOPs.",
       "gemm2 runs at about 15% of FP4 peak.",
-      "GEMM1/2 at 5.3/4.8 TB/s."
+      "GEMM1/2 at 5.3/4.8 TB/s.",
+      "GEMM2 remains exposed on live D shape, despite much lower FLOPs than GEMM1.",
+      "Candidate row variant is actually different on device and comparable intermediate layout."
     ]
   },
   "solution": {
@@ -18,7 +20,11 @@
     "parameters": {
       "controlled_change": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
       "qualified_experience_ids": [
-        "pr21-P27"
+        "pr21-P27",
+        "pr21-M27"
+      ],
+      "qualified_settings": [
+        "Evaluate non-lossy same-row GEMM2 spart variants with actual decode workset, paired device timing, confirmed kernel names and full expert output checks."
       ]
     },
     "mechanism": "A specialized launch or write-back path may reduce atomics, GEMM occupancy loss or redundant writes.",
@@ -28,7 +34,10 @@
       "A lossy intermediate requires explicit quality scope.",
       "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result.",
       "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
-      "The production step can slow even if isolated GEMM2 is faster. Use exact layout and replay, then full prefill step."
+      "The production step can slow even if isolated GEMM2 is faster. Use exact layout and replay, then full prefill step.",
+      "Source judged gain too small to deploy independently. Do not report predicted ~0.5% step as observed E2E.",
+      "Partial replacement only within same kernel metadata row; format-changing replacements need independent proper metadata path.",
+      "Require actual applied kernel, correct output and same paired device timing."
     ]
   },
   "diagnostics": [
@@ -39,9 +48,12 @@
         "gemm2 is slower than gemm1 despite half the FLOPs.",
         "gemm2 runs at about 15% of FP4 peak.",
         "GEMM1/2 at 5.3/4.8 TB/s.",
-        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence.",
+        "GEMM2 remains exposed on live D shape, despite much lower FLOPs than GEMM1.",
+        "Candidate row variant is actually different on device and comparable intermediate layout.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
-      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums. Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Use full expert output reference and native repeat-noise check; reject invalid/non-applied rows. Time same-rank ABAB device spans, whole-call cost and actual target token buckets.",
       "signal_keys": [
         "profile.device_span_attribution"
       ]
@@ -90,6 +102,7 @@
     "quality:operator-validated",
     "scope:di",
     "stage:all",
+    "stage:d",
     "stage:p",
     "workload:agentic"
   ],
@@ -102,6 +115,11 @@
     {
       "path": "graph/source-coverage/llying-original.json",
       "locator": "llying-dsv41-gemm2-tile-microbench",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-decode-gemm2-spart-retune",
       "description": "Original measured evidence, comparator, quality and retained limits."
     }
   ],
@@ -129,6 +147,33 @@
         "quality:operator-validated",
         "scope:di",
         "stage:p",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-M27",
+      "score": 1,
+      "description": "Corrected paired-device-time benchmark dmv2: GEMM2 spart sp201/sp401 variants 1.08–1.18x, complete MoE invocation1.01–1.03x (~0.5% D step potential); no E2E deployment claimed. Earlier event-time conclusions voided; this uses ABAB device times and same-path control.",
+      "context": "DSv4.1 Flash A8W4 decode shape, H5120/I1152/E384/top6 per rank, live matching kernel shape, MXFP8 activation and MXFP4 weight; single-GPU real vLLM->AITER complete expert invocation with random weights.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-gemm2-spart-retune",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe-gemm2",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

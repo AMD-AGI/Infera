@@ -1,0 +1,41 @@
+{
+  "run_ids": [
+    "hangE/job311359",
+    "hangF/job311611"
+  ],
+  "result": "Observed service repro bundle: hangE to hangF at same co-tenant, KFD service evictions54/46s ->0, compact_stall221->0 and thp_fault_alloc2413->0; UMBP read/write 0 failures. hangF raw 20 cycles, elapsed4976s, zero hangs and resets, every retained load result zero failed. Engine process THP_OFF suppresses own THP faults. The simultaneous requested VMM NUMA interleave is later shown non-effective on observed runtime, so credit no interleave mechanism or isolated all-eviction effect.",
+  "context": "MI355X vLLM 1P1D r4-hipvmm, pre-b3 correct arithmetic, process-local prctl THP control in engine Python processes, VMM pool already enabled. Early scope a 20-cycle hang/traffic repro, not a formal score. Co-tenanted node and system host fault counters.",
+  "comparator": "hangE VMM pool vs hangF VMM pool + process THP_OFF + requested NUMA alternating allocation. Actual host counters fall as predicted by local THP suppression. Later source directly corrects VMM NUMA semantics. Exact isolated KFD effect is not established.",
+  "quality_evidence": "Raw hangF repro shows 20 successful cycles and no transfer failures, before FP4 numerical bug epoch. Local knob changes allocation policy rather than math. Corrected production foundation later retained it; source confirms residual co-tenant compaction still possible. Scope stability and compaction only.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "451-468,498-526,535-540"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/HANDOFF.zh-CN.md",
+      "lines": "103-111,139-141"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/umbp-gtt-card1.zh-CN.md",
+      "lines": "14-18,47-51,210-211"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/hang5-r4-hipvmm-vmm-1125T1344/summary.txt",
+      "lines": "11-14"
+    }
+  ],
+  "missing": [
+    "No isolated THP-only A/B of total KFD stall duration; the source reports a bundle and local THP fault counters."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

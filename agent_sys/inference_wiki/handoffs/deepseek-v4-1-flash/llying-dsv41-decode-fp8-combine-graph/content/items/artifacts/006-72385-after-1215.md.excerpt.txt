@@ -1,0 +1,29 @@
+41: Tests on commit 938ddf9691f0f6405e519dbc7a83d3cd0b11f0dd (MI355X gfx950, 4 GPUs; the vLLM ROCm nightly image of main 44d15cc43 with this PR's files mounted over the installed package):
+42: 
+43: ```
+44: $ python3 -m pytest -p no:cacheprovider -q -rfEs tests/distributed/test_moe_fp8_combine.py
+45: 8 passed, 3 warnings in 51.24s
+46: ```
+47: 
+48: `ruff check` and `ruff format --check` (ruff 0.17.2) pass on the changed files.
+49: 
+50: - `test_dequant_sum` (1 GPU): the local math for 2, 3, 4 and 8 simulated ranks with uneven and empty token counts, against the exact fp32 sum and the bound above.
+51: - `test_fp8_combine` (2 and 4 GPUs through a real `CudaCommunicator`; sizes `[96, 96]`, `[5, 70]`, `[0, 12]`, `[16, 1, 0, 40]`):
+52:   - Off by default: `moe_combine` is bit-identical to `reduce_scatterv`.
+53:   - Opted in, eager: within the bound of the exact sum and of the bf16 `reduce_scatterv`.
+54:   - Captured in a CUDA graph and replayed with new inputs into a preallocated output: within the bound, and bit-identical to an eager call on the same inputs.
+55:   - With `VLLM_BATCH_INVARIANT=1`, opting in does not change the result.
+56: 
+57: The AITER precedence is enforced by branch order in `_reduce_scatterv` and is not covered by a unit test here: reaching it needs an AITER custom all-reduce communicator inside a FULL CUDA graph capture.
+58: 
+59: Collective time with this PR's code (commit 938ddf9691, same image as the tests), through `CudaCommunicator.moe_combine`: MI355X, 2 ranks on one node, hidden 5120, bf16, uniform sizes, CUDA events over 50 iterations. Eager = one call per iteration; graph = 10 calls captured and replayed. Two back-to-back runs agree within 2.4%; the table shows the first.
+60: 
+61: | tokens per rank | bf16 reduce-scatter eager / graph (µs) | FP8 combine eager / graph (µs) |
+62: |---|---|---|
+63: | 64 | 34.1 / 34.2 | 64.1 / 22.1 |
+64: | 512 | 120.1 / 119.1 | 82.1 / 78.5 |
+65: | 1536 | 336.8 / 336.2 | 191.4 / 189.5 |
+66: | 4096 | 840.7 / 843.4 | 454.2 / 452.6 |
+67: | 16384 | 3373.8 / 3379.6 | 1758.6 / 1756.9 |
+68: 
+69: Compared with the earlier table for a2e9f8a (which quantized and sent the rank's own rows too), the unchanged bf16 path measured 1.9–3.0% slower on this node, while FP8 ÷ bf16 dropped at every size from 512 tokens up, e.g. 0.550 → 0.521 at 16384 tokens.

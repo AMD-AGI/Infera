@@ -65,6 +65,75 @@
       ]
     },
     {
+      "id": "llying-dsv41-amd-dep8-fused-recipe",
+      "disposition": "route",
+      "routes": [
+        "decode-dep8-fused-megamoe-recipe"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-amd-dep8-fused-recipe",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "1186,1196-1200,1231-1234"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/w/arms/full-p2x4-d8-amd-recipe.sh",
+            "path_sha256": "e13852641c3a8d4893c5642d545af2a2d1b0e69d9f28d671b89b3daeba8a1013",
+            "sha256": "5779f8842a329900a4faa6cf48b4879cbc7d474ab7b5fcddda7827127942a2b6",
+            "lines": "1-36"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/w/arms/full-p2x4-d8-our-a4w4-mori-fp4.sh",
+            "path_sha256": "dd7981550fe55deae4adb222f17cc443f73ff31b188a00d0d62ca76502744b79",
+            "sha256": "6ef3256ab3eab88e26bc4ff9797feca5426351b3737c60797b8537038bd007c8",
+            "lines": "1-24"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/w/scripts/pipeline_xnf.sh",
+            "path_sha256": "32eb8de1d85e3ad22e6f4ab870c05dd9c3833c307398a3b957af4c935245c367",
+            "sha256": "733e602a8265aae787edeac985cea54c444d2556abe033d188c56a1cc079772c",
+            "lines": "566-583"
+          }
+        ],
+        "run_ids": [
+          "X/014 AMD recipe",
+          "X/023 custom A4W4 MoRI FP4/P2P"
+        ],
+        "source_records": [
+          "pr21-O21",
+          "PR21 O21 deployable AMD recipe"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "At C4608 P8D8, AMD DEP8 composite recipe303,695 tok/s/GPU versus custom289,664, output2563 vs2365; interactivity p50/p90 132/112 vs86/77. At equal active requests/rank bins16–23,24–31,32–39,40–47,48–55,56–63,64–71, AMD/custom D step15.2/21.5,16.2/22.1,17.1/22.8,18.3/24.5,18.8/25.5,19.4/26.9,20.8/28.1ms (0.71–0.74×). Most difference fixed overhead, ~13 vs19ms intercept. Whole stack P saturated, so scope chiefly D interactivity/step. Composite deployment choice, no single kernel attribution.",
+      "context": "P8D8 cross-node, four independent DP2 P instances on one node and TP1/DP8/EP8 decode on second, same P setup and host/transport, C4608 short windows, DSpark2. Compared decode bundles: AMD MegaMoE+MoRI+fused_ep8+S49+AMD kernels, 32G heap/GMU .86, versus custom ordinary A4W4+MoRI FP4/P2P, no fused_ep8/S49, 16G/.88. Actual D demand only 16–71 active reqs/rank.",
+      "comparator": "Same intended two-node setup and workload; exact X/014 and X/023 scripts retain identical host cache/transport/affinity and scheduling. Match D running-request bins rather than compare mean under unequal load. Deployment bundles differ in heap/placement/experts; not single-variable.",
+      "quality_evidence": "Both queue scripts GATE=1; pipeline_xnf:566-583 requires smoke, cross-node RDMA, model accuracy, KV-aware and surviving UMBP servers before running AgentX. Source confirms X/013 baseline gate .980 and X/023 completed valid result after correcting log attribution. Individual X/014 and X/023 gate logs absent. X/023 had five failed requests during ~70s router health event; disclose as measurement limit, no hidden quality regression claimed.",
+      "experiences": [
+        "pr21-O21"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-O21",
+          "result": "At C4608 P8D8, AMD DEP8 composite recipe303,695 tok/s/GPU versus custom289,664, output2563 vs2365; interactivity p50/p90 132/112 vs86/77. At equal active requests/rank bins16–23,24–31,32–39,40–47,48–55,56–63,64–71, AMD/custom D step15.2/21.5,16.2/22.1,17.1/22.8,18.3/24.5,18.8/25.5,19.4/26.9,20.8/28.1ms (0.71–0.74×). Most difference fixed overhead, ~13 vs19ms intercept. Whole stack P saturated, so scope chiefly D interactivity/step. Composite deployment choice, no single kernel attribution.",
+          "context": "P8D8 cross-node, four independent DP2 P instances on one node and TP1/DP8/EP8 decode on second, same P setup and host/transport, C4608 short windows, DSpark2. Compared decode bundles: AMD MegaMoE+MoRI+fused_ep8+S49+AMD kernels, 32G heap/GMU .86, versus custom ordinary A4W4+MoRI FP4/P2P, no fused_ep8/S49, 16G/.88. Actual D demand only 16–71 active reqs/rank.",
+          "quality_evidence": "Both queue scripts GATE=1; pipeline_xnf:566-583 requires smoke, cross-node RDMA, model accuracy, KV-aware and surviving UMBP servers before running AgentX. Source confirms X/013 baseline gate .980 and X/023 completed valid result after correcting log attribution. Individual X/014 and X/023 gate logs absent. X/023 had five failed requests during ~70s router health event; disclose as measurement limit, no hidden quality regression claimed."
+        }
+      ]
+    },
+    {
       "id": "llying-dsv41-concurrency-frontier-sweep",
       "disposition": "route",
       "routes": [
@@ -178,6 +247,72 @@
       ]
     },
     {
+      "id": "llying-dsv41-decode-fp8-combine-graph",
+      "disposition": "route",
+      "routes": [
+        "decode-moe-fp8-combine-graph"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-fp8-combine-graph",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72385-after-1215.md",
+            "path_sha256": "d612e6d079390782f296ea1bba644bdc07ac84aa4fea01db44b01eb1517c5503",
+            "sha256": "441b469fc72b04794a3559e620397bc8e67a0dd3b3fab091cf2f763ff261490b",
+            "lines": "31-37,41-69,118-128"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "19,128,133,301-302"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-001-c30-gate-summary.txt",
+            "path_sha256": "f7c0a52df424e5877d7c6016e2aabc3db6fea9822762f4dce4e4adb938f750d1",
+            "sha256": "e1ed8204152b691307ae896a5cd9db809785ebfa9ef676114a93998287477076",
+            "lines": "10-13"
+          }
+        ],
+        "run_ids": [
+          "a04-c6-c768",
+          "c30 gate",
+          "upstream #72385 commit938ddf9691, unit and events"
+        ],
+        "source_records": [
+          "llying-dsv41-decode-fp8-combine-graph",
+          "PR21 gain-attribution lever 2",
+          "vLLM upstream #72385 graph microbenchmark"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Independent correct latest collective bench: BF16 reduce-scatter vs FP8 combine graph time at 64/512/1536 tokens/rank 34.2/119.1/336.2 ->22.1/78.5/189.5 us. At 64 rows eager instead 34.1->64.1 us, demonstrating graph dependence/crossover. Real CudaCommunicator, 2 MI355X hidden5120, 50 iterations, graph10 calls; back-to-back within2.4%. Source earlier D bundle reduced combined RCCL27.3->9.4ms/step, not a valid old E2E result or isolated combine effect.",
+      "context": "DSv4.1 decode naive DP AG/RS where FULL graph payload dominates and FP8 peer-contribution path applies. Latest code #72385 explicitly tests new inputs under replay and numerical bounds. E2E decode +0.3% and high-conc +1.2% within drift, so only graph-collective operator scope is admitted.",
+      "comparator": "Latest commit938ddf9691 graph-replayed BF16 RS versus same-shape FP8 combine on real communicator. Earlier prototype c6/c30 and correct gate show D deployment use; prefill E2E positive separately represented by existing prefill route.",
+      "quality_evidence": "Latest source #72385 eight pytest pass (2/4 GPUs, uneven/empty sizes, default/batch-invariant fallback, graph replay with new inputs bit-identical to same eager computation). Relative sum error bound explicitly tested, 0.6–2.5% 2-rank cases. Correct c30 original prototype model gate .980 and all needles; latest PR includes model GSM8K. FP8 opt-in because numerics change.",
+      "experiences": [
+        "llying-dsv41-decode-fp8-combine-graph"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "llying-dsv41-decode-fp8-combine-graph",
+          "result": "Independent correct latest collective bench: BF16 reduce-scatter vs FP8 combine graph time at 64/512/1536 tokens/rank 34.2/119.1/336.2 ->22.1/78.5/189.5 us. At 64 rows eager instead 34.1->64.1 us, demonstrating graph dependence/crossover. Real CudaCommunicator, 2 MI355X hidden5120, 50 iterations, graph10 calls; back-to-back within2.4%. Source earlier D bundle reduced combined RCCL27.3->9.4ms/step, not a valid old E2E result or isolated combine effect.",
+          "context": "DSv4.1 decode naive DP AG/RS where FULL graph payload dominates and FP8 peer-contribution path applies. Latest code #72385 explicitly tests new inputs under replay and numerical bounds. E2E decode +0.3% and high-conc +1.2% within drift, so only graph-collective operator scope is admitted.",
+          "quality_evidence": "Latest source #72385 eight pytest pass (2/4 GPUs, uneven/empty sizes, default/batch-invariant fallback, graph replay with new inputs bit-identical to same eager computation). Relative sum error bound explicitly tested, 0.6–2.5% 2-rank cases. Correct c30 original prototype model gate .980 and all needles; latest PR includes model GSM8K. FP8 opt-in because numerics change.",
+          "handoff": "llying-dsv41-decode-fp8-combine-graph"
+        }
+      ],
+      "handoff": "llying-dsv41-decode-fp8-combine-graph"
+    },
+    {
       "id": "llying-dsv41-decode-full-graph-k08",
       "disposition": "route",
       "routes": [
@@ -236,6 +371,59 @@
       ]
     },
     {
+      "id": "llying-dsv41-decode-gemm2-spart-retune",
+      "disposition": "route",
+      "routes": [
+        "moe-gemm2-tile-retune"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-gemm2-spart-retune",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/d-moe-variants.zh-CN.md",
+            "path_sha256": "7c9482d42262baf084ad1b220057569a243b9991a6cfa27786b7aadfceb9cf63",
+            "sha256": "5e8b9f25f7842b5ed7b9dd4614bf28e4e6829d80284d6611750ecc4f5dfd2fed",
+            "lines": "21-38,41-63,68-76,154-157"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/scripts/d_moe_variant_bench.py",
+            "path_sha256": "0b8ceb6803cb1d06749b3db71e4ec7c2f4f8a3fd6b36cc3a8c73c2969f29fe10",
+            "sha256": "21dec153639b972f3cc447d85bd8233ce857a6c6e43e586f7d909f73e30c387d",
+            "lines": "748-779,788-806,997-1009"
+          }
+        ],
+        "run_ids": [
+          "dmv2 ABAB operator series"
+        ],
+        "source_records": [
+          "pr21-M27"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Corrected paired-device-time benchmark dmv2: GEMM2 spart sp201/sp401 variants 1.08–1.18x, complete MoE invocation1.01–1.03x (~0.5% D step potential); no E2E deployment claimed. Earlier event-time conclusions voided; this uses ABAB device times and same-path control.",
+      "context": "DSv4.1 Flash A8W4 decode shape, H5120/I1152/E384/top6 per rank, live matching kernel shape, MXFP8 activation and MXFP4 weight; single-GPU real vLLM->AITER complete expert invocation with random weights.",
+      "comparator": "Actual dmv2 partial-path same-row variants vs stock, paired randomized ABAB, control verifies actual kernel launch; no methodology or whole-serving uplift attributable to candidate. Reuse existing route for decode scope next to P27.",
+      "quality_evidence": "Source describes whole MoE output maxrel/l2rel and NaN checks, same-implementation noise control. Script eligibility filters invalid numeric and non-applied candidates before best-variant summary. Source reports spart as the only effective variant; per-shape actual numeric/error stdout is missing, so low-confidence source-reported operator result only.",
+      "experiences": [
+        "pr21-M27"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M27",
+          "result": "Corrected paired-device-time benchmark dmv2: GEMM2 spart sp201/sp401 variants 1.08–1.18x, complete MoE invocation1.01–1.03x (~0.5% D step potential); no E2E deployment claimed. Earlier event-time conclusions voided; this uses ABAB device times and same-path control.",
+          "context": "DSv4.1 Flash A8W4 decode shape, H5120/I1152/E384/top6 per rank, live matching kernel shape, MXFP8 activation and MXFP4 weight; single-GPU real vLLM->AITER complete expert invocation with random weights.",
+          "quality_evidence": "Source describes whole MoE output maxrel/l2rel and NaN checks, same-implementation noise control. Script eligibility filters invalid numeric and non-applied candidates before best-variant summary. Source reports spart as the only effective variant; per-shape actual numeric/error stdout is missing, so low-confidence source-reported operator result only."
+        }
+      ]
+    },
+    {
       "id": "llying-dsv41-decode-interceptqueue-repro",
       "disposition": "route",
       "routes": [
@@ -289,6 +477,154 @@
           "result": "With profiler registration disabled, the reproducer completed about 59k steps without a hang and the source recorded six clean e01–e06b service observations. Scope: the verified trigger-specific stability fix.",
           "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
           "quality_evidence": "Source repro and gate c20/e01: raw GSM8K 197/200, needle lengths each32/32; e01 score654,623 and error_summary empty. e02/e05/e06b completed under same fix, some historical invalid requests. No universal deadlock elimination proof."
+        }
+      ]
+    },
+    {
+      "id": "llying-dsv41-decode-mxfp8-dispatch",
+      "disposition": "route",
+      "routes": [
+        "decode-moe-mxfp8-dispatch"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-mxfp8-dispatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "19,28,64-66,128,133,301-302"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-001-c30-gate-summary.txt",
+            "path_sha256": "f7c0a52df424e5877d7c6016e2aabc3db6fea9822762f4dce4e4adb938f750d1",
+            "sha256": "e1ed8204152b691307ae896a5cd9db809785ebfa9ef676114a93998287477076",
+            "lines": "10-13"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/instr/d_fp8_dispatch.py",
+            "path_sha256": "f8540f87bcfb1ba36faa3f257beb70b1ee5cb195db4be79ab0b4bed091fae697",
+            "sha256": "a5e70f64e36357bd7025786c33088611034fe76a1ee2fb57d19aad6b0f31283c",
+            "lines": "1-29,59-91,149-160"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/scripts/d_fp8_dispatch_test.py",
+            "path_sha256": "9aa5b5119b0a093ec9907b9ecbb05d17008b3116552eb737078689b3548e3bd0",
+            "sha256": "661dfa3e19d147b892dfab5774bcc6e26997c7abdc93ec421491b730bcd2c69b",
+            "lines": "2-17,209-317"
+          }
+        ],
+        "run_ids": [
+          "a02-c1-c768",
+          "a04-c6-c768",
+          "c30 gate"
+        ],
+        "source_records": [
+          "llying-dsv41-decode-mxfp8-dispatch",
+          "PR21 gain-attribution lever 2"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "For A8W4 decode expert path, quantize local hidden rows into MXFP8 + E8M0 before AG and pass the already quantized activations through. Source a02->a04 observes D MoE stage1 quant/sort path cost554->408us, with combined dispatch+combine communication27.3->9.4ms/step. Dispatch format and post-gather quantizer reference are byte-exact; combined communication saving cannot be assigned solely to dispatch. Later corrected c30 uses both actual patched paths and independently passes a full gate.",
+      "context": "DSv4.1 Flash naive DP2 AG/RS, D A8W4 with MXFP8 activation and MXFP4 weights, graph-internal paths, before later A4W4 switch. Original a02/a04 P dequant invalid, but D operator formats and component profile evidence independently meaningful. Later corrected c30 confirms deployability.",
+      "comparator": "Stock gather BF16 then quantize all gathered rows, versus row-local exactly equivalent MXFP8 quant before gather, then passthrough. Actual D MoE stage measurements from source; do not claim old +7.2% E2E or isolate combined AG/RS time.",
+      "quality_evidence": "Source LOG:19,133 explicitly states MXFP8 byte-exact. d_fp8_dispatch_test.py tests real expert input bytes and scales, equal/unequal/empty split, eager and graph replay. Source LOG:301-302 confirms d_fp8_dispatch + fp8_combine_g active on corrected c30; actual retained gate GSM8K196/200, all needles 32/32, kv-aware8/8. P bug explicit LOG:128.",
+      "experiences": [
+        "llying-dsv41-decode-mxfp8-dispatch"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "llying-dsv41-decode-mxfp8-dispatch",
+          "result": "For A8W4 decode expert path, quantize local hidden rows into MXFP8 + E8M0 before AG and pass the already quantized activations through. Source a02->a04 observes D MoE stage1 quant/sort path cost554->408us, with combined dispatch+combine communication27.3->9.4ms/step. Dispatch format and post-gather quantizer reference are byte-exact; combined communication saving cannot be assigned solely to dispatch. Later corrected c30 uses both actual patched paths and independently passes a full gate.",
+          "context": "DSv4.1 Flash naive DP2 AG/RS, D A8W4 with MXFP8 activation and MXFP4 weights, graph-internal paths, before later A4W4 switch. Original a02/a04 P dequant invalid, but D operator formats and component profile evidence independently meaningful. Later corrected c30 confirms deployability.",
+          "quality_evidence": "Source LOG:19,133 explicitly states MXFP8 byte-exact. d_fp8_dispatch_test.py tests real expert input bytes and scales, equal/unequal/empty split, eager and graph replay. Source LOG:301-302 confirms d_fp8_dispatch + fp8_combine_g active on corrected c30; actual retained gate GSM8K196/200, all needles 32/32, kv-aware8/8. P bug explicit LOG:128."
+        }
+      ]
+    },
+    {
+      "id": "llying-dsv41-decode-shared-expert-aux",
+      "disposition": "route",
+      "routes": [
+        "decode-shared-expert-aux-overlap"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-shared-expert-aux",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "17,128,301-302,667,721-722,800-807"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/a01-b5-c768/analysis/steplog.txt",
+            "path_sha256": "009eb471ddbf5b25485a486e6b90752e9864ea3f4b09217b65fe664174bdeee9",
+            "sha256": "057bd431381b36db8ca13091482fcfc08df1f39385baba3e20091a864af50446",
+            "lines": "11-22"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/a02-c1-c768/analysis/steplog.txt",
+            "path_sha256": "795fc9d30a58f673c78f00f3be7eceb5099fde01b63a8efab8298166e7b3a84c",
+            "sha256": "4d4fedd7b50e24b25baf975a31231e31b2cd2af2f294f6c2b60a330f8c687c9e",
+            "lines": "11-22"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-001-c30-gate-summary.txt",
+            "path_sha256": "f7c0a52df424e5877d7c6016e2aabc3db6fea9822762f4dce4e4adb938f750d1",
+            "sha256": "e1ed8204152b691307ae896a5cd9db809785ebfa9ef676114a93998287477076",
+            "lines": "10-13"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72381-close-comment-1217.md",
+            "path_sha256": "4b21175dc4ab3b4826767ea04de90045125b603e98583cdc783acba2fba6fa0c",
+            "sha256": "71e0300415e5e091bf6ad7c8a2d07edb147d0ebbd11a8bf2d6a58143457a3fd6",
+            "lines": "1-4"
+          }
+        ],
+        "run_ids": [
+          "a01-b5-c768",
+          "a02-c1-c768",
+          "c30 gate",
+          "E/150 k24",
+          "E/170 k32"
+        ],
+        "source_records": [
+          "pr21-M18"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Original threshold/aux setting at matched active load (237 ->236 req/rank) reduced decode-only step rank0/1 101.1/101.3 ->99.7/99.9 ms and fitted slope0.317 ->0.311/0.312 ms/request. Corrected k24 vs forced-main k32: equal-active-request bins280/320/360/400 yielded 65.6/72.3/76.7/80.3 ms vs66.6–68.2/73.4/77.3/80.5 ms; actual overlap baseline is 0.2–1.6ms better depending bin. Most source-reported potential is already captured, so small component benefit only.",
+      "context": "DSv4.1 Flash vLLM MI355X DP2 decode with shared expert and routed experts; decode-only actual live request ranges in original and corrected k24 control. P arithmetic in early a01/a02 was invalid; corrected later control supports the D overlap effect independently.",
+      "comparator": "Early a01 -> a02 single D change (threshold65536, priority requested); matched rank load. Corrected E/150 k24 with overlap vs E/170 k32 forced-main (not merely priority); A/260 k31 priority-only comparison neutral.",
+      "quality_evidence": "Later c30 corrected gate196/200 GSM8K and 32/32 needles, kv-aware8/8, source run path confirms aux. Corrected k24 foundation gated per LOG:667,721. k32/K31 schedule-only variations retained gate semantics of k24. No early invalid E2E percent credited.",
+      "experiences": [
+        "pr21-M18"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M18",
+          "result": "Original threshold/aux setting at matched active load (237 ->236 req/rank) reduced decode-only step rank0/1 101.1/101.3 ->99.7/99.9 ms and fitted slope0.317 ->0.311/0.312 ms/request. Corrected k24 vs forced-main k32: equal-active-request bins280/320/360/400 yielded 65.6/72.3/76.7/80.3 ms vs66.6–68.2/73.4/77.3/80.5 ms; actual overlap baseline is 0.2–1.6ms better depending bin. Most source-reported potential is already captured, so small component benefit only.",
+          "context": "DSv4.1 Flash vLLM MI355X DP2 decode with shared expert and routed experts; decode-only actual live request ranges in original and corrected k24 control. P arithmetic in early a01/a02 was invalid; corrected later control supports the D overlap effect independently.",
+          "quality_evidence": "Later c30 corrected gate196/200 GSM8K and 32/32 needles, kv-aware8/8, source run path confirms aux. Corrected k24 foundation gated per LOG:667,721. k32/K31 schedule-only variations retained gate semantics of k24. No early invalid E2E percent credited."
         }
       ]
     },
@@ -614,6 +950,137 @@
       "experiences": [],
       "accepted_observations": [],
       "handoff": "llying-dsv41-hip-hardware-queue-probe"
+    },
+    {
+      "id": "llying-dsv41-host-kv-pool-expansion",
+      "disposition": "route",
+      "routes": [
+        "host-kv-expand-capacity-with-headroom"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-host-kv-pool-expansion",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG-AUS-1202.zh-CN.md",
+            "path_sha256": "1cd6bd1ea97a1d48305982ea5499e98d582012696a47e7db074cf320b1e4f25b",
+            "sha256": "79b84042f6253e76e09a6ef5790ef0df28ecae6c1df5372dd7965acd6b16fea9",
+            "lines": "211-217,219-245,247-253"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "104,128-134"
+          }
+        ],
+        "run_ids": [
+          "h02-a08b-xleg800-c1152",
+          "h01-a08-xleg1000-c1152",
+          "h03-a05 baseline",
+          "h04-a08 repeat"
+        ],
+        "source_records": [
+          "llying-dsv41-host-kv-pool-expansion",
+          "PR21 gain-attribution lever 6",
+          "PR21 source P8 contextual support",
+          "PR21 source H23 contextual support"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "With shared Engram and same C1152, host UMBP pool 800 -> 1000 GB increased realized pool by 25%; object evictions 143k ->108k (~−24.5%), P computed tokens per request 8,566 ->8,429 (−1.6%); P full step 448 ->447 ms. KFD evictions zero in both. Throughput 820,621 vs825,266 is not a causal gain (later baseline829,392, repeat831,215 near noise). This demonstrates a cache-capacity benefit and usable budget, independent from the already admitted Engram sharing mechanism.",
+      "context": "Corrected k39 1P1D four MI355X, P/D immutable Engram cross-leg shared table, UMBP 800/1000 GB, same-node C1152. Larger 1100GB unshared pool had pressure/−12.7% throughput. The two pool-size comparison arms both use sharing and had passed gates.",
+      "comparator": "h01 vs h02 isolate pool size within the shared-table arm. h01 first, h02 second, h03 baseline then h04 repeat. Direct eviction and recompute counters are meaningful; E2E throughput attribution is explicitly withdrawn by source after time-drift controls.",
+      "quality_evidence": "h01 and h02 retained raw GSM8K 196/200 and all three needle contexts 32/32 each; xleg checkpoint validation and no fallback reported. No old b3..d02 numerical comparison is needed.",
+      "experiences": [
+        "llying-dsv41-host-kv-pool-expansion"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "llying-dsv41-host-kv-pool-expansion",
+          "result": "With shared Engram and same C1152, host UMBP pool 800 -> 1000 GB increased realized pool by 25%; object evictions 143k ->108k (~−24.5%), P computed tokens per request 8,566 ->8,429 (−1.6%); P full step 448 ->447 ms. KFD evictions zero in both. Throughput 820,621 vs825,266 is not a causal gain (later baseline829,392, repeat831,215 near noise). This demonstrates a cache-capacity benefit and usable budget, independent from the already admitted Engram sharing mechanism.",
+          "context": "Corrected k39 1P1D four MI355X, P/D immutable Engram cross-leg shared table, UMBP 800/1000 GB, same-node C1152. Larger 1100GB unshared pool had pressure/−12.7% throughput. The two pool-size comparison arms both use sharing and had passed gates.",
+          "quality_evidence": "h01 and h02 retained raw GSM8K 196/200 and all three needle contexts 32/32 each; xleg checkpoint validation and no fallback reported. No old b3..d02 numerical comparison is needed.",
+          "handoff": "llying-dsv41-host-kv-pool-expansion"
+        }
+      ],
+      "handoff": "llying-dsv41-host-kv-pool-expansion"
+    },
+    {
+      "id": "llying-dsv41-host-process-thp-suppression",
+      "disposition": "route",
+      "routes": [
+        "host-engine-process-thp-compaction"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-host-process-thp-suppression",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+            "path_sha256": "65782999c0cdc5a0ee94307c2b602bf9b19eb49c73d6fdce4af6eae7288f0eab",
+            "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+            "lines": "451-468,498-526,535-540"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/HANDOFF.zh-CN.md",
+            "path_sha256": "f43bacbe6d82c0c50885be820913f4d41756416b52f1ecd056a7ad20d4d336de",
+            "sha256": "03b9980a7860dd8cb762ae3ab8fc080f7f21c0ccebcd7302009f9dc76841e11e",
+            "lines": "103-111,139-141"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/umbp-gtt-card1.zh-CN.md",
+            "path_sha256": "18a02adcf9f5ccb7f2196b43ab954401494b8bae56aa2c3ba009623f3aa931e0",
+            "sha256": "f7b655a95bd2e8bc3006461929b993656c4eab26570012d51ab40a48a9e5a19e",
+            "lines": "14-18,47-51,210-211"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/hang5-r4-hipvmm-vmm-1125T1344/summary.txt",
+            "path_sha256": "690dbc37d680d7651833f9609433aac3c0db4b37244d987640cc92556ec01431",
+            "sha256": "efb5a5329597f14e3d93e770137675b91aa3de0aaf28d475e3260c7d6ac6af4d",
+            "lines": "11-14"
+          }
+        ],
+        "run_ids": [
+          "hangE/job311359",
+          "hangF/job311611"
+        ],
+        "source_records": [
+          "pr21-G11"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Observed service repro bundle: hangE to hangF at same co-tenant, KFD service evictions54/46s ->0, compact_stall221->0 and thp_fault_alloc2413->0; UMBP read/write 0 failures. hangF raw 20 cycles, elapsed4976s, zero hangs and resets, every retained load result zero failed. Engine process THP_OFF suppresses own THP faults. The simultaneous requested VMM NUMA interleave is later shown non-effective on observed runtime, so credit no interleave mechanism or isolated all-eviction effect.",
+      "context": "MI355X vLLM 1P1D r4-hipvmm, pre-b3 correct arithmetic, process-local prctl THP control in engine Python processes, VMM pool already enabled. Early scope a 20-cycle hang/traffic repro, not a formal score. Co-tenanted node and system host fault counters.",
+      "comparator": "hangE VMM pool vs hangF VMM pool + process THP_OFF + requested NUMA alternating allocation. Actual host counters fall as predicted by local THP suppression. Later source directly corrects VMM NUMA semantics. Exact isolated KFD effect is not established.",
+      "quality_evidence": "Raw hangF repro shows 20 successful cycles and no transfer failures, before FP4 numerical bug epoch. Local knob changes allocation policy rather than math. Corrected production foundation later retained it; source confirms residual co-tenant compaction still possible. Scope stability and compaction only.",
+      "experiences": [
+        "pr21-G11"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-G11",
+          "result": "Observed service repro bundle: hangE to hangF at same co-tenant, KFD service evictions54/46s ->0, compact_stall221->0 and thp_fault_alloc2413->0; UMBP read/write 0 failures. hangF raw 20 cycles, elapsed4976s, zero hangs and resets, every retained load result zero failed. Engine process THP_OFF suppresses own THP faults. The simultaneous requested VMM NUMA interleave is later shown non-effective on observed runtime, so credit no interleave mechanism or isolated all-eviction effect.",
+          "context": "MI355X vLLM 1P1D r4-hipvmm, pre-b3 correct arithmetic, process-local prctl THP control in engine Python processes, VMM pool already enabled. Early scope a 20-cycle hang/traffic repro, not a formal score. Co-tenanted node and system host fault counters.",
+          "quality_evidence": "Raw hangF repro shows 20 successful cycles and no transfer failures, before FP4 numerical bug epoch. Local knob changes allocation policy rather than math. Corrected production foundation later retained it; source confirms residual co-tenant compaction still possible. Scope stability and compaction only.",
+          "handoff": "llying-dsv41-host-process-thp-suppression"
+        }
+      ],
+      "handoff": "llying-dsv41-host-process-thp-suppression"
     },
     {
       "id": "llying-dsv41-host-vmm-probe",
@@ -1128,6 +1595,117 @@
       ]
     },
     {
+      "id": "llying-dsv41-mori-mxfp4-dispatch",
+      "disposition": "route",
+      "routes": [
+        "decode-mori-fp4-dispatch"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mori-mxfp4-dispatch",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "1125-1134,1140,1150"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/d-mori-fp4.zh-CN.md",
+            "path_sha256": "cfd485c93506c84122b3f478b9ebf106fb74d532028ec9e278df6a29875c5258",
+            "sha256": "f71fdacaa31e615d48a3f9a293bffe2a91298955d3cb3ae19b2f7242c3a1ca05",
+            "lines": "24-32,34-38,194-210"
+          }
+        ],
+        "run_ids": [
+          "job398411",
+          "O/020 k62c",
+          "O/030 k61"
+        ],
+        "source_records": [
+          "pr21-D27",
+          "PR21 gain attribution EP2 alternative"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Independent MoRI EP2 full-layer graph test: stock communication/whole-layer110/926,227/1069,410/1302 us at256/512/1024 tok/rank; FP4-only84/894,166/1003,281/1166 us, respectively. At1024 communication−31.5%, layer−10.4%. k62c composite FP4+P2P later same-node C768 score631,126 vs601,024 and D step65.1 vs71.4ms; joint score is contextual, not credited solely to FP4.",
+      "context": "DSv4.1 Flash, MI355X A4W4 EP2/MoRI EPv1, 2 GPUs real full-layer test H5120, local192 experts, top6, intermediate2304; graph. Stock config describes w4a16 so MoRI originally sends BF16 even when experts internally quantize A4W4.",
+      "comparator": "2-card test compares stock BF16/PUSH, FP4-only, P2P-only and combined, keeping real expert path and shape. FP4-only comparison qualifies independent dispatch change.",
+      "quality_evidence": "LOG:1125-1126 records unit PASS: stock self-noise rel4e−4, variants rel3–4e−4 within 3× stock noise, no fallback and actual prepare/combine counters. Full layer reference and one-card dense sanity check in test design. Both subsequent O/020/O/030 queues GATE=1.",
+      "experiences": [
+        "pr21-D27"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-D27",
+          "result": "Independent MoRI EP2 full-layer graph test: stock communication/whole-layer110/926,227/1069,410/1302 us at256/512/1024 tok/rank; FP4-only84/894,166/1003,281/1166 us, respectively. At1024 communication−31.5%, layer−10.4%. k62c composite FP4+P2P later same-node C768 score631,126 vs601,024 and D step65.1 vs71.4ms; joint score is contextual, not credited solely to FP4.",
+          "context": "DSv4.1 Flash, MI355X A4W4 EP2/MoRI EPv1, 2 GPUs real full-layer test H5120, local192 experts, top6, intermediate2304; graph. Stock config describes w4a16 so MoRI originally sends BF16 even when experts internally quantize A4W4.",
+          "quality_evidence": "LOG:1125-1126 records unit PASS: stock self-noise rel4e−4, variants rel3–4e−4 within 3× stock noise, no fallback and actual prepare/combine counters. Full layer reference and one-card dense sanity check in test design. Both subsequent O/020/O/030 queues GATE=1."
+        }
+      ]
+    },
+    {
+      "id": "llying-dsv41-mori-p2p-bounded-combine",
+      "disposition": "route",
+      "routes": [
+        "decode-mori-bounded-p2p-combine"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mori-p2p-bounded-combine",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "1125-1134,1140,1150"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/d-mori-fp4.zh-CN.md",
+            "path_sha256": "cfd485c93506c84122b3f478b9ebf106fb74d532028ec9e278df6a29875c5258",
+            "sha256": "f71fdacaa31e615d48a3f9a293bffe2a91298955d3cb3ae19b2f7242c3a1ca05",
+            "lines": "29-32,194-210"
+          }
+        ],
+        "run_ids": [
+          "job398411",
+          "O/020 k62c",
+          "O/030 k61"
+        ],
+        "source_records": [
+          "pr21-O16"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Independent P2P bounded-copy combine: stock layer926/1069/1302us ->888/1022/1243us at256/512/1024 tok/rank respectively. Communication unchanged110/227/410->112/225/411us; gain is avoiding a whole-capacity copy (8192 rows) and copying only received rows. Full FP4+P2P combination at1024 gives283us transport and1106us layer versus410/1302us stock. Same-node O/020 k62c vs O/030 k61 C768 +5.0% (631,126 vs601,024) with D step65.1 vs71.4ms, qualified composite EP2 improvement.",
+      "context": "DeepSeek-V4.1 Flash, A4W4 MoRI EP2 graph, same two-card full-MoE unit described for D27. Separate P2P-only arm and combined k62c are distinct from naive DP GEMM2-column overlap.",
+      "comparator": "Stock MoRI PUSH with full external buffer copy vs P2P combine with bounded copy (actual received rows), FP4 independently both disabled/enabled in full-layer matrix. O/020→O/030 occurs after O/010 in queue, so both follow earlier run.",
+      "quality_evidence": "LOG:1126 full-layer stock-vs-variant correctness rel3–4e−4 within native atomic noise and actual path counters. O/020/O/030 GATE=1; original performance/gate logs missing. No need to claim correctness improvement or numerical equivalence beyond actual tolerance.",
+      "experiences": [
+        "pr21-O16"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-O16",
+          "result": "Independent P2P bounded-copy combine: stock layer926/1069/1302us ->888/1022/1243us at256/512/1024 tok/rank respectively. Communication unchanged110/227/410->112/225/411us; gain is avoiding a whole-capacity copy (8192 rows) and copying only received rows. Full FP4+P2P combination at1024 gives283us transport and1106us layer versus410/1302us stock. Same-node O/020 k62c vs O/030 k61 C768 +5.0% (631,126 vs601,024) with D step65.1 vs71.4ms, qualified composite EP2 improvement.",
+          "context": "DeepSeek-V4.1 Flash, A4W4 MoRI EP2 graph, same two-card full-MoE unit described for D27. Separate P2P-only arm and combined k62c are distinct from naive DP GEMM2-column overlap.",
+          "quality_evidence": "LOG:1126 full-layer stock-vs-variant correctness rel3–4e−4 within native atomic noise and actual path counters. O/020/O/030 GATE=1; original performance/gate logs missing. No need to claim correctness improvement or numerical equivalence beyond actual tolerance."
+        }
+      ]
+    },
+    {
       "id": "llying-dsv41-mtp-k3-k4-controlled",
       "disposition": "route",
       "routes": [
@@ -1172,6 +1750,56 @@
           "result": "At equal mean running requests, the validated DSpark depth adjustment reduced decode cost per output token by 2.9% and measured throughput gain was 2.6%. Scope: the qualified post-fix run.",
           "context": "DSv4.1 Flash, vLLM, MI355X. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
           "quality_evidence": "A/140 gate GSM8K .965, needles all correct. E/020 GSM8K .975. Correct actual/synthetic acceptance contract."
+        }
+      ]
+    },
+    {
+      "id": "llying-dsv41-mtp-k3-to-k2",
+      "disposition": "route",
+      "routes": [
+        "mtp-depth-tuning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-mtp-k3-to-k2",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "662-668,716-723,770-772"
+          }
+        ],
+        "run_ids": [
+          "E/080 k23",
+          "E/090 k24",
+          "A/210 k23",
+          "A/220 k24",
+          "A/250 k24 repeat"
+        ],
+        "source_records": [
+          "pr21-S4"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "E/080 vs E/090 C960 with nearly equal active D requests363 vs360: k3/AL2.90->k2/AL2.43, mean step90.0->74.4ms, cost/accepted output token31.0->30.6ms (−1.3%), D KV p90 .874->.837. Formal per-request-per-output slope .0641->.0617ms (−3.7%), but intercept per accepted token increases7.7->8.4ms. Formal total735,064->737,652 (+0.35%) and repeat728,084 within node drift, so no E2E gain claim. Source explicitly retained k24 as new base for larger batches.",
+      "context": "Corrected DSv4.1 Flash vLLM DSpark D with synthetic agentic acceptance depth, C960, same shape/stage. User previously allowed historically gated synthetic-acceptance runs with explicit scope.",
+      "comparator": "Screen E/080 k23 vs E/090 k24 and formal A/210 vs A/220 subsequent same-node arms. A/250 repeats k24; host-memory noise makes total score inconclusive. Measure accepted-output-normalized cost and intercept/slope instead.",
+      "quality_evidence": "E/090 gate GSM8K .970 and all needles, A/220 .965 and reported needles passing. Correct k24 actually used as base. Acceptance is synthetic controlled for AgentX replay; no claim about real distribution transfer.",
+      "experiences": [
+        "pr21-S4"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-S4",
+          "result": "E/080 vs E/090 C960 with nearly equal active D requests363 vs360: k3/AL2.90->k2/AL2.43, mean step90.0->74.4ms, cost/accepted output token31.0->30.6ms (−1.3%), D KV p90 .874->.837. Formal per-request-per-output slope .0641->.0617ms (−3.7%), but intercept per accepted token increases7.7->8.4ms. Formal total735,064->737,652 (+0.35%) and repeat728,084 within node drift, so no E2E gain claim. Source explicitly retained k24 as new base for larger batches.",
+          "context": "Corrected DSv4.1 Flash vLLM DSpark D with synthetic agentic acceptance depth, C960, same shape/stage. User previously allowed historically gated synthetic-acceptance runs with explicit scope.",
+          "quality_evidence": "E/090 gate GSM8K .970 and all needles, A/220 .965 and reported needles passing. Correct k24 actually used as base. Acceptance is synthetic controlled for AgentX replay; no claim about real distribution transfer."
         }
       ]
     },
@@ -1343,6 +1971,54 @@
         }
       ],
       "handoff": "llying-dsv41-prefill-a4w4-r1-r4"
+    },
+    {
+      "id": "llying-dsv41-prefill-chunk-cost-k27",
+      "disposition": "route",
+      "routes": [
+        "prefill-chunk-size-increase"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-chunk-cost-k27",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "725-747,882,888-892"
+          }
+        ],
+        "run_ids": [
+          "E/120 k23",
+          "E/130 k27",
+          "E/140 k28"
+        ],
+        "source_records": [
+          "pr21-P11"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Controlled corrected P screening: 16k step 16.2/15.8us per token vs32k+GMU.93 13.7/13.7us (−15%), P min free memory2.8/2.9->4.9/5.2GiB and no OOM. Intermediate 24k+GMU.94 14.6/15.1us. P KV capacity drops48.03M->31.62M; host tier preserves hit .981. C960 D-bound window775,179->773,010 (−0.3%); retain measured P capacity for later k39 use, no present E2E gain claimed.",
+      "context": "Corrected k23/k27/k28 DSv4.1 vLLM MI355X, both P ranks live full-step shapes, C960 same node. Changed chunk and GMU as a paired tested bundle; context size differs and is documented.",
+      "comparator": "E/120 k23 vs E/130 k27 and E/140 k28 screening. Actual full P steps and memory recorded. Later k39 admission already covers final effective high-load stack; this gives cause-mechanism support.",
+      "quality_evidence": "k23 corrected foundation and later k39 gate qualify the deployed bundle; LOG:730 explicitly reports no OOM and hit unchanged on k27. Original E/130 exact gate export absent. This is a component capacity observation, not independent formal serving gain.",
+      "experiences": [
+        "pr21-P11"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P11",
+          "result": "Controlled corrected P screening: 16k step 16.2/15.8us per token vs32k+GMU.93 13.7/13.7us (−15%), P min free memory2.8/2.9->4.9/5.2GiB and no OOM. Intermediate 24k+GMU.94 14.6/15.1us. P KV capacity drops48.03M->31.62M; host tier preserves hit .981. C960 D-bound window775,179->773,010 (−0.3%); retain measured P capacity for later k39 use, no present E2E gain claimed.",
+          "context": "Corrected k23/k27/k28 DSv4.1 vLLM MI355X, both P ranks live full-step shapes, C960 same node. Changed chunk and GMU as a paired tested bundle; context size differs and is documented.",
+          "quality_evidence": "k23 corrected foundation and later k39 gate qualify the deployed bundle; LOG:730 explicitly reports no OOM and hit unchanged on k27. Original E/130 exact gate export absent. This is a component capacity observation, not independent formal serving gain."
+        }
+      ]
     },
     {
       "id": "llying-dsv41-prefill-critical-path-k92",
@@ -1566,6 +2242,251 @@
           "quality_evidence": "GSM8K1319 .959/.963/.958; no request failures, acceptance retained. Four-GPU test_moe_fp8_combine.py8 passed. FP8 lossy error bounded by per-element half-e4m3 ulp in tests; own contribution unquantized."
         }
       ]
+    },
+    {
+      "id": "llying-dsv41-prefill-graph-kv-headroom",
+      "disposition": "route",
+      "routes": [
+        "prefill-disable-unused-graphs"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-graph-kv-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "18,29,104,128,130-131,167"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG-AUS-1202.zh-CN.md",
+            "path_sha256": "1cd6bd1ea97a1d48305982ea5499e98d582012696a47e7db074cf320b1e4f25b",
+            "sha256": "79b84042f6253e76e09a6ef5790ef0df28ecae6c1df5372dd7965acd6b16fea9",
+            "lines": "54,61-65"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/a02-c1-c768/prefill.log.gz",
+            "path_sha256": "15e63a9c88e136113bc6cb6bea4d9495954259aab8b6ac2db417b8e3135bb4d9",
+            "sha256": "4dbcb3baac78cf38428e5ad12774e29368d2b0e0e66d2f21ff3f683b412df518",
+            "lines": "419,456,462,594"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/a03-c2-c768/prefill.log.gz",
+            "path_sha256": "e34c2d48f6ee5d723c91a83ba9e103a7cb3e3801ee79191939371d1490fde656",
+            "sha256": "57fa7880964fdcb2b500dde1aab5abc8468d8d9d44533d5ced6465b61cf9b692",
+            "lines": "344-345,364"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/d03-c15-p4pass-c832-n04/prefill.log.gz",
+            "path_sha256": "48c8461652c4390f34b9800be8fb166c72a7a1b0c55aaed0b328d4e5e599b838",
+            "sha256": "74a1d38be556f1ed4e777c7a51b44430a7d030e2a77b149779841224236f86d2",
+            "lines": "380-381,404"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/raw/f05-k39-c1152/prefill.log.gz",
+            "path_sha256": "f4fb032f5ef915aead63481fe96ee8d9d6bdbf18ea506deef645e1a6421e5729",
+            "sha256": "11ea92ba947e415e1049727b0d89200ef975ae9be2ca05bac36069d83c2ffc6e",
+            "lines": "375-379"
+          }
+        ],
+        "run_ids": [
+          "a02-c1-c768",
+          "a03-c2-c768",
+          "d03-c15-p4pass-c832-n04",
+          "f05-k39-c1152"
+        ],
+        "source_records": [
+          "pr21-P8",
+          "PR21 gain-attribution lever 6"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Single graph-mode change: P available KV 75.94 -> 88.36 GiB (+12.42 GiB, +16.36%); rank0 KV capacity 37,269,384 -> 43,365,164 tokens (+16.35%). Old P graph capture allocated 12.20 and 11.52 GiB on rank0. Corrected c15 retained graph NONE and allocated 88.84 GiB / 43,600,963 KV tokens per rank; corrected k39/f05 retained NONE at a different 32k-step shape with 90.62 GiB. Capacity result only, no old serving score credited.",
+      "context": "DeepSeek-V4.1 Flash vLLM MI355X, P/D DP2+TP1, naive DP AG/RS, P 16k eager steps, D graph mode remains FULL_DECODE_ONLY. The early c1/c2 allocation probe belongs to the invalid P-FP4 dequant epoch; allocation is measured at startup before that arithmetic executes. Corrected c15/k39 adoption and independent accuracy demonstrate validity of the graph setting.",
+      "comparator": "a02 c1 with P PIECEWISE graph vs a03 c2 with --compilation-config {\"cudagraph_mode\":\"NONE\"} as the sole arm change. Exact P startup KV allocations in the raw logs. c15 and f05 are subsequent correctness-qualified deployments, not performance controls for the old pair.",
+      "quality_evidence": "Source LOG:128 explicitly invalidates b3..d02 P numerics; no old E2E improvement is admitted. Actual d03 retained gate GSM8K 196/200 and needles 32/32 at 16k,64k,128k. f05 GSM8K 194/200, all those needles 32/32. Both actual command lines specify P NONE and independent D FULL_DECODE_ONLY.",
+      "experiences": [
+        "pr21-P8"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P8",
+          "result": "Single graph-mode change: P available KV 75.94 -> 88.36 GiB (+12.42 GiB, +16.36%); rank0 KV capacity 37,269,384 -> 43,365,164 tokens (+16.35%). Old P graph capture allocated 12.20 and 11.52 GiB on rank0. Corrected c15 retained graph NONE and allocated 88.84 GiB / 43,600,963 KV tokens per rank; corrected k39/f05 retained NONE at a different 32k-step shape with 90.62 GiB. Capacity result only, no old serving score credited.",
+          "context": "DeepSeek-V4.1 Flash vLLM MI355X, P/D DP2+TP1, naive DP AG/RS, P 16k eager steps, D graph mode remains FULL_DECODE_ONLY. The early c1/c2 allocation probe belongs to the invalid P-FP4 dequant epoch; allocation is measured at startup before that arithmetic executes. Corrected c15/k39 adoption and independent accuracy demonstrate validity of the graph setting.",
+          "quality_evidence": "Source LOG:128 explicitly invalidates b3..d02 P numerics; no old E2E improvement is admitted. Actual d03 retained gate GSM8K 196/200 and needles 32/32 at 16k,64k,128k. f05 GSM8K 194/200, all those needles 32/32. Both actual command lines specify P NONE and independent D FULL_DECODE_ONLY.",
+          "handoff": "llying-dsv41-prefill-graph-kv-headroom"
+        }
+      ],
+      "handoff": "llying-dsv41-prefill-graph-kv-headroom"
+    },
+    {
+      "id": "llying-dsv41-prefill-runtime-m-quant",
+      "disposition": "route",
+      "routes": [
+        "prefill-mxfp4-quant-runtime-shape"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-runtime-m-quant",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "22,70-74,128,132,167"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/analysis/p-fp4-passthrough.zh-CN.md",
+            "path_sha256": "ff35bc84fd8f9cd2d41917ff89e88c4e45efa5724951853715a8c718d54f9431",
+            "sha256": "76f8c06b72df9eb2e5245f22da5622eac043c83e0f7e7f3d28540035fac32556",
+            "lines": "8-20,88-97"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/scripts/mxfp4_quant_rt_test.py",
+            "path_sha256": "883316f6455a8c0f0a5f103495fc4d9c8c93105340039f612d2012a96a9be270",
+            "sha256": "b15e180b6ebad3d0fb24479eb75731d41021a3cd22cbb28a0a07120399197911",
+            "lines": "1-15"
+          }
+        ],
+        "run_ids": [
+          "a04-c6-c768",
+          "a07-c8-c768",
+          "d03-c15-p4pass-c832-n04"
+        ],
+        "source_records": [
+          "pr21-P14",
+          "PR21 findings P JIT mechanism"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Profile found each novel M recompiling Triton _dynamic_mxfp4_quant_kernel_asm_layout (~109 ms per recompile, even after 55 min). Rewriting only M and scaleM_pad as runtime arguments gave bit-identical quantized values/scales, ~0.09 ms per call. Original measured P busy-union 82–84% ->98% and cadence276->215 ms, with smaller step size; these are component observations in an invalid P-FP4 serving epoch, not qualified E2E gains. The unchanged runtime quantizer remained in corrected c15 direct-FP4 passthrough, which removed the unrelated erroneous dequantizer.",
+      "context": "Variable-token MXFP4 quantizer in AITER/VLLM DSv4.1 Flash prefill, large/partial chunks; value and scale independently bit-exact versus stock quantizer. The source separates residual Gloo synchronization gaps.",
+      "comparator": "Measure original Triton kernel novel-M compilation CPU gap versus runtime-M quantization and compare output bytes on each tested M. Later c15 retains mxfp4_quant_rt directly in p_fp4_passthrough and passes correctness.",
+      "quality_evidence": "LOG:73-74 explicitly reports bit-exact unit test. scripts/mxfp4_quant_rt_test.py asserts equality of quantized data and scale bytes across multiple M. c15 uses the same runtime quantizer with corrected passthrough; actual d03 GSM8K 196/200, needles all 32/32. Source c8 full P path invalid before c15; do not use its score or claim an isolated E2E uplift.",
+      "experiences": [
+        "pr21-P14"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-P14",
+          "result": "Profile found each novel M recompiling Triton _dynamic_mxfp4_quant_kernel_asm_layout (~109 ms per recompile, even after 55 min). Rewriting only M and scaleM_pad as runtime arguments gave bit-identical quantized values/scales, ~0.09 ms per call. Original measured P busy-union 82–84% ->98% and cadence276->215 ms, with smaller step size; these are component observations in an invalid P-FP4 serving epoch, not qualified E2E gains. The unchanged runtime quantizer remained in corrected c15 direct-FP4 passthrough, which removed the unrelated erroneous dequantizer.",
+          "context": "Variable-token MXFP4 quantizer in AITER/VLLM DSv4.1 Flash prefill, large/partial chunks; value and scale independently bit-exact versus stock quantizer. The source separates residual Gloo synchronization gaps.",
+          "quality_evidence": "LOG:73-74 explicitly reports bit-exact unit test. scripts/mxfp4_quant_rt_test.py asserts equality of quantized data and scale bytes across multiple M. c15 uses the same runtime quantizer with corrected passthrough; actual d03 GSM8K 196/200, needles all 32/32. Source c8 full P path invalid before c15; do not use its score or claim an isolated E2E uplift."
+        }
+      ]
+    },
+    {
+      "id": "llying-dsv41-prefill-shared-expert-aux",
+      "disposition": "route",
+      "routes": [
+        "prefill-shared-expert-hw-queue-overlap"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-prefill-shared-expert-aux",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+            "path_sha256": "65782999c0cdc5a0ee94307c2b602bf9b19eb49c73d6fdce4af6eae7288f0eab",
+            "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+            "lines": "613-637,677"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/HANDOFF.zh-CN.md",
+            "path_sha256": "f43bacbe6d82c0c50885be820913f4d41756416b52f1ecd056a7ad20d4d336de",
+            "sha256": "03b9980a7860dd8cb762ae3ab8fc080f7f21c0ccebcd7302009f9dc76841e11e",
+            "lines": "167-173,197-200"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/microbench-1126/job-313052.txt",
+            "path_sha256": "1033e1507e2fcf0aa82e7ca59209b67a783003a570db8f3a5bd8ca8a43a3d4e9",
+            "sha256": "f1b781e73da3465bc6c37e05dc8528c2fd1cdb53ef5ac3701a44d43e9b37ac71",
+            "lines": "1-7"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/microbench-1126/aux-prio-overlap.txt",
+            "path_sha256": "bc50499924c6463ca8d7b259aa6f38bc633ee8752a164387109d37ac101d9966",
+            "sha256": "d8e49f2a48bea0536c2336f2608496a8c19fb54240111bcb6e4998a910c9879f",
+            "lines": "1-5"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "301-302"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-001-c30-gate-summary.txt",
+            "path_sha256": "f7c0a52df424e5877d7c6016e2aabc3db6fea9822762f4dce4e4adb938f750d1",
+            "sha256": "e1ed8204152b691307ae896a5cd9db809785ebfa9ef676114a93998287477076",
+            "lines": "10-13"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72381-close-comment-1217.md",
+            "path_sha256": "4b21175dc4ab3b4826767ea04de90045125b603e98583cdc783acba2fba6fa0c",
+            "sha256": "71e0300415e5e091bf6ad7c8a2d07edb147d0ebbd11a8bf2d6a58143457a3fd6",
+            "lines": "1-4"
+          }
+        ],
+        "run_ids": [
+          "313052",
+          "313262",
+          "313263",
+          "R19/job313726",
+          "c30 gate"
+        ],
+        "source_records": [
+          "pr21-M7",
+          "PR21 gain-attribution lever 10"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Real-shape 2-GPU microbench: serialized all-gather plus shared FP8 GEMMs 3.725 ms -> 3.075 ms when overlapped, 17.5% layer span saved (AG alone3.071, GEMMs alone0.621). Engine novel-input profile without priority: 856 large FP8 GEMMs all main queue, 0% overlap. With working high-priority auxiliary queue: 320 GEMMs (89 ms) moved; 74% of their time overlapped RCCL. All eight fresh requests complete; source R19 b2 P full step −3.5%, actual trace77% overlap. Scope measured overlap, not independently proven +2.1% end-to-end.",
+      "context": "Early Crusoe MI355X ROCm runtime with different hardware queues for high- and normal-priority HIP streams, P DP2 16k real-shaped steps, before the FP4 dequant bug introduced in b3. Active graph/runtime and token threshold must allow overlap.",
+      "comparator": "job313052 isolates serialized vs overlapped real-shaped AG+GEMMs; actual engine jobs313262/313263 compare aux-priority off/on and observe hardware-queue placement. R19 author-reported A/B on same node, but GATE=0 and A first run, so no causal E2E score claim.",
+      "quality_evidence": "Pre-b3 overlap changes scheduling rather than arithmetic. Actual smoke on the corrected active path completed eight fresh long requests. Later corrected c30 gate documents both aux_prio and relevant expert path active; retained c30 raw gate GSM8K196/200, all needles 32/32, kv-aware8/8. No separate strict R19 correctness export survives.",
+      "experiences": [
+        "pr21-M7"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-M7",
+          "result": "Real-shape 2-GPU microbench: serialized all-gather plus shared FP8 GEMMs 3.725 ms -> 3.075 ms when overlapped, 17.5% layer span saved (AG alone3.071, GEMMs alone0.621). Engine novel-input profile without priority: 856 large FP8 GEMMs all main queue, 0% overlap. With working high-priority auxiliary queue: 320 GEMMs (89 ms) moved; 74% of their time overlapped RCCL. All eight fresh requests complete; source R19 b2 P full step −3.5%, actual trace77% overlap. Scope measured overlap, not independently proven +2.1% end-to-end.",
+          "context": "Early Crusoe MI355X ROCm runtime with different hardware queues for high- and normal-priority HIP streams, P DP2 16k real-shaped steps, before the FP4 dequant bug introduced in b3. Active graph/runtime and token threshold must allow overlap.",
+          "quality_evidence": "Pre-b3 overlap changes scheduling rather than arithmetic. Actual smoke on the corrected active path completed eight fresh long requests. Later corrected c30 gate documents both aux_prio and relevant expert path active; retained c30 raw gate GSM8K196/200, all needles 32/32, kv-aware8/8. No separate strict R19 correctness export survives.",
+          "handoff": "llying-dsv41-prefill-shared-expert-aux"
+        }
+      ],
+      "handoff": "llying-dsv41-prefill-shared-expert-aux"
     },
     {
       "id": "llying-dsv41-prefill-split-ag-rs-e20",
@@ -2039,6 +2960,75 @@
         }
       ],
       "handoff": "llying-dsv41-spf-lookahead-b020"
+    },
+    {
+      "id": "llying-dsv41-umbp-longterm-register-pin",
+      "disposition": "route",
+      "routes": [
+        "host-umbp-pool-longterm-pin"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-umbp-longterm-register-pin",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+            "path_sha256": "a4c2cff084e81e1b5a183ce698bac745920b41e82ac0ec06b002eb740439a8eb",
+            "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+            "lines": "1186-1200"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/w/scripts/pipeline_xnf.sh",
+            "path_sha256": "32eb8de1d85e3ad22e6f4ab870c05dd9c3833c307398a3b957af4c935245c367",
+            "sha256": "733e602a8265aae787edeac985cea54c444d2556abe033d188c56a1cc079772c",
+            "lines": "566-583"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/w/queue/X/done/013-amd-recipe-decode-mc4540-destnic-umbp420register-numabind-c4608-short.sh",
+            "path_sha256": "64bada34c35937e479f75461ddb37b9ae112cbd99984d637121b8549d4135186",
+            "sha256": "d50047ce0fa1c10dd811cb9edef4e15fb682f2ec65c97d160c373f47c4fb27f0",
+            "lines": "1-16"
+          },
+          {
+            "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+            "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/w/queue/X/done/014-amd-recipe-decode-umbp420register-pinned-c4608-short.sh",
+            "path_sha256": "7f07e515fc3e9ef6770645158aade8542025879eff48d81f87757fd9ffef1071",
+            "sha256": "a3c589e45a962ade17568ecc4884227cf742ff2cdff3f338fbccd07b89da9b96",
+            "lines": "1-16"
+          }
+        ],
+        "run_ids": [
+          "X/013",
+          "X/014",
+          "3GiB container unit"
+        ],
+        "source_records": [
+          "pr21-O19"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Registered UMBP pools: same-node X/013 -> X/014 added long-term page pinning before HIP registration. Four service pools each VmPin400,543MiB (~3s), normal GPU registration24–43s. UMBP service KFD evictions approximately700s/server ->0–21ms; MORI timeouts/UMBP unavailability ->0. Unit 3GiB VmPin3072MiB in .3s, H2D/D2H correct. Score302,415->303,695 (+0.4%, noise), same hit. Improvement is startup/warmup transfer stability, no scoring-window throughput claim.",
+      "context": "DeepSeek-V4.1 Flash P8D8 cross-node, P four DP2 instances, D DEP8 AMD recipe, UMBP register 420GB per P instance NUMA bound; C4608 short 1200s scoring and warmup1/lane. Uses IORING_REGISTER_BUFFERS/FOLL_LONGTERM to keep anonymous pool pages from migration; no host-wide changes.",
+      "comparator": "X/013 vs X/014 same recipe, nodes and cache settings, single UMBP_PIN=1. Baseline evictions mostly during warmup, so formal window throughput naturally unchanged.",
+      "quality_evidence": "LOG:1186 gate GSM8K .980, source unit copy H2D/D2H correct. Both exact queue scripts GATE=1, and pipeline_xnf:566-583 exits before benchmark unless smoke, accuracy, kv-aware and UMBP viability pass. Source reports full successful X/014. Exact gate output/logs missing.",
+      "experiences": [
+        "pr21-O19"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr21-O19",
+          "result": "Registered UMBP pools: same-node X/013 -> X/014 added long-term page pinning before HIP registration. Four service pools each VmPin400,543MiB (~3s), normal GPU registration24–43s. UMBP service KFD evictions approximately700s/server ->0–21ms; MORI timeouts/UMBP unavailability ->0. Unit 3GiB VmPin3072MiB in .3s, H2D/D2H correct. Score302,415->303,695 (+0.4%, noise), same hit. Improvement is startup/warmup transfer stability, no scoring-window throughput claim.",
+          "context": "DeepSeek-V4.1 Flash P8D8 cross-node, P four DP2 instances, D DEP8 AMD recipe, UMBP register 420GB per P instance NUMA bound; C4608 short 1200s scoring and warmup1/lane. Uses IORING_REGISTER_BUFFERS/FOLL_LONGTERM to keep anonymous pool pages from migration; no host-wide changes.",
+          "quality_evidence": "LOG:1186 gate GSM8K .980, source unit copy H2D/D2H correct. Both exact queue scripts GATE=1, and pipeline_xnf:566-583 exits before benchmark unless smoke, accuracy, kv-aware and UMBP viability pass. Source reports full successful X/014. Exact gate output/logs missing."
+        }
+      ]
     },
     {
       "id": "llying-dsv41-upstream-normal-comm-stream",
@@ -2523,6 +3513,82 @@
         }
       ],
       "handoff": "llying-glm-sglmain-compact-kv-c136"
+    },
+    {
+      "id": "llying-glm-sglmain-fp4-logits-cta-budget",
+      "disposition": "route",
+      "routes": [
+        "prefill-fp4-indexer-cta-budget"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-fp4-logits-cta-budget",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+            "path_sha256": "92865632964b502606bf8e9f825dbae1c869574cc4f0a644020f8c4ebb4a962f",
+            "sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+            "lines": "67-69,73"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/sglang-main-rebaseline-20261203/results/fp4logits-units/summary.txt",
+            "path_sha256": "582884ae079882b4b7f4f3fc73601922e74da2f5f21ab1365c4610ae6acfb789",
+            "sha256": "c0df30bd7b5eb397c34b041db93a147695d1784902a2f42befe24bb0538bb472",
+            "lines": "4-16"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/sglang-main-rebaseline-20261203/scripts/bench_fp4_prefill_logits.py",
+            "path_sha256": "ebd98b50c25956db37733a4caa7b43b5230df5982802064bff5f409b8578a53a",
+            "sha256": "b6e2752fbd9ca9a0a8a4fa2181cdab608dedba0205a789928bd6cbd14e5a92da",
+            "lines": "2-26,189-207,227-265"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/sglang-main-rebaseline-20261203/config/B0bestixpggdf-fp4idx-tkb.env",
+            "path_sha256": "1c3ec27334bf4ca1570bea67cc6824428956553664773bf2aded66bd9d49f5d9",
+            "sha256": "0eb2436c7a45193c496ff9e2557e5f9d47aff734527287431327b20c04f1c2e3",
+            "lines": "2-8"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/sglang-main-rebaseline-20261203/results/B0bestixpggdf-fp4idx-tkb-gate/summary.txt",
+            "path_sha256": "42a0deafe39f1a997fc8b970588f291f2b56ce71345170d1154e30bde808ccc8",
+            "sha256": "8d5a30ef4415d0e2ebe0d936375212cb026c5daf79ce9aeb91644a64bba90e13",
+            "lines": "5-7"
+          }
+        ],
+        "run_ids": [
+          "fp4logits-units",
+          "tk2 multi-request operator bench",
+          "tkb gate"
+        ],
+        "source_records": [
+          "pr23-PF71"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "On the actual PP0 long-prefix shape (437k prefix, 8192 query rows, 445,192 keys), the tested new 8192 CTA budget reduced steady layer wall time 16.489 to 16.133 ms (−2.2%). Every one of 3,613,462,528 valid-window logits matched the old implementation bit-exactly. The source also measured new/old times of 0.79x and 0.85x on one- and four-request ragged batches; 16-request batches were slower (1.36x). Up to four requests represented 95.6% of the measured P batches. Native gate on the combined tkb deployment passed; full serving score remained within variation. Scope: the exercised FP4 prefill logits operator, not an independently established E2E speedup.",
+      "context": "GLM-5.2 SGLang-main, MI355X, FP4 DSA prefill, PP4 prefill C136. December 7–8. The earlier qualified tk stride-aligned implementation is the operator baseline; tk2 merges launches per row chunk and exposes CTA budget. Historical serving scores use simulated acceptance with independent native gate.",
+      "comparator": "Old stride-aligned tk logits path versus new tk2 with identical seeded ragged inputs and CTA budgets. The merged path at units=0 measured 0.97–1.00x on multi-request cases. Raw prod single-request shape retains exact device and wall timings. Multi-request measurements are reported in the original run log. The complete tkb recipe additionally changes load weight, so the score is not an isolated effect.",
+      "quality_evidence": "Raw single-GPU summary reports bitwise equality for 3,613,462,528 logits in valid windows at each tested CTA budget. Original D52 records bit-identical logits for all tested multi-request cases. The actual tkb native smoke passed 6/6, GSM8K 97.4%, real acceptance 3.62. The full bundle was not retained as a max-throughput incumbent because the E2E difference was within noise.",
+      "experiences": [
+        "pr23-PF71"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-PF71",
+          "result": "On the actual PP0 long-prefix shape (437k prefix, 8192 query rows, 445,192 keys), the tested new 8192 CTA budget reduced steady layer wall time 16.489 to 16.133 ms (−2.2%). Every one of 3,613,462,528 valid-window logits matched the old implementation bit-exactly. The source also measured new/old times of 0.79x and 0.85x on one- and four-request ragged batches; 16-request batches were slower (1.36x). Up to four requests represented 95.6% of the measured P batches. Native gate on the combined tkb deployment passed; full serving score remained within variation. Scope: the exercised FP4 prefill logits operator, not an independently established E2E speedup.",
+          "context": "GLM-5.2 SGLang-main, MI355X, FP4 DSA prefill, PP4 prefill C136. December 7–8. The earlier qualified tk stride-aligned implementation is the operator baseline; tk2 merges launches per row chunk and exposes CTA budget. Historical serving scores use simulated acceptance with independent native gate.",
+          "quality_evidence": "Raw single-GPU summary reports bitwise equality for 3,613,462,528 logits in valid windows at each tested CTA budget. Original D52 records bit-identical logits for all tested multi-request cases. The actual tkb native smoke passed 6/6, GSM8K 97.4%, real acceptance 3.62. The full bundle was not retained as a max-throughput incumbent because the E2E difference was within noise."
+        }
+      ]
     },
     {
       "id": "llying-glm-sglmain-fp4-prefill-row-stride",
@@ -3287,6 +4353,137 @@
       "handoff": "llying-glm-vllm-cpu-cache-lru-coalesce"
     },
     {
+      "id": "llying-glm-vllm-decode-kv-budget-097",
+      "disposition": "route",
+      "routes": [
+        "decode-raise-gpu-kv-budget-with-headroom"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-decode-kv-budget-097",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+            "path_sha256": "a63c5ec6072581c0cab90a4abe16fdda5c67eb08eb9d177778c5b7a6f0cc9635",
+            "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+            "lines": "308-329,32-39"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/results/a27/B/score-a27-B.env",
+            "path_sha256": "6a45d52442bd789c510b9f5c0186dfc9a22d8a809c5dacd0ef55938f53ed38e0",
+            "sha256": "a6809fe947acc47d5df856e5c608304b141694ba2a4397fbcc68c311bdeb7dc6",
+            "lines": "1-12"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/results/a53/B/score-a53-B.env",
+            "path_sha256": "19e810c2bc6a88c64ece4d4a37c6e72a403bc3a600b4d8e1c1cb10f45478dffc",
+            "sha256": "5f90fd10b1770961476df58a19b2c69544d0f8423dbfd48a1d12cd763b34c924",
+            "lines": "1-11"
+          }
+        ],
+        "run_ids": [
+          "a25",
+          "a27",
+          "a28-A",
+          "a28-B",
+          "a49",
+          "a53-B"
+        ],
+        "source_records": [
+          "pr23-CA69"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "D utilization 0.95→0.97: C104 GPU KV per rank 3,140,480→3,268,224 (+4.07%) in a27 and paired a28; C104 D queue 0.62→0.56s and TTFT p90 5.56→5.22. Two same-node A/B pairs mean score 56,395→56,517 (+0.22%, repeat variation ~0.19%); TTFT means effectively same. C152 a53 capacity 3,490,880→3,622,272 (+3.76%), mean D wait-for-KV requests14.9→11.9; P wait20→24, offloading queue pressure to P, score 71,061→71,314 (+0.36%) within noise. Direct capacity effect repeated, no net E2E gain.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, C104 and C152, Nov 24–27. Original a25 and a49 stacks use D utilization0.95; actual higher budget0.97. Conditional tested capacity action only.",
+      "comparator": "Same-node a25→a27 and a28 repeated paired controls; a53 vs a49 single C152 configuration-only comparison. Independent measured token pool size. Prior gate on a25 shadow baseline; capacity setting changes no numerical computation.",
+      "quality_evidence": "a25-S original real gate clean: smoke6/6 GSM8K197/200 needle32/32, real AL3.481. Higher-memory actual completed 3600s a27/a28, no OOM and zero KFD queue eviction in retained health. a53 also full score and no OOM/eviction. No separate exact higher-GMU gate; source config-only scoring policy. Do not imply complete stress qualification beyond tested runs.",
+      "experiences": [
+        "pr23-CA69"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA69",
+          "result": "D utilization 0.95→0.97: C104 GPU KV per rank 3,140,480→3,268,224 (+4.07%) in a27 and paired a28; C104 D queue 0.62→0.56s and TTFT p90 5.56→5.22. Two same-node A/B pairs mean score 56,395→56,517 (+0.22%, repeat variation ~0.19%); TTFT means effectively same. C152 a53 capacity 3,490,880→3,622,272 (+3.76%), mean D wait-for-KV requests14.9→11.9; P wait20→24, offloading queue pressure to P, score 71,061→71,314 (+0.36%) within noise. Direct capacity effect repeated, no net E2E gain.",
+          "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, C104 and C152, Nov 24–27. Original a25 and a49 stacks use D utilization0.95; actual higher budget0.97. Conditional tested capacity action only.",
+          "quality_evidence": "a25-S original real gate clean: smoke6/6 GSM8K197/200 needle32/32, real AL3.481. Higher-memory actual completed 3600s a27/a28, no OOM and zero KFD queue eviction in retained health. a53 also full score and no OOM/eviction. No separate exact higher-GMU gate; source config-only scoring policy. Do not imply complete stress qualification beyond tested runs.",
+          "handoff": "llying-glm-vllm-decode-kv-budget-097"
+        }
+      ],
+      "handoff": "llying-glm-vllm-decode-kv-budget-097"
+    },
+    {
+      "id": "llying-glm-vllm-decode-kv-weighted-engine-lb",
+      "disposition": "route",
+      "routes": [
+        "decode-engine-kv-aware-lb"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-decode-kv-weighted-engine-lb",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+            "path_sha256": "a63c5ec6072581c0cab90a4abe16fdda5c67eb08eb9d177778c5b7a6f0cc9635",
+            "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+            "lines": "825-845,847-859,911-915,875-878"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/once/p4d4-a5-dplbkv.sh",
+            "path_sha256": "d0c8d4a96612b1d3a9129642b51df052309a43e6a2a9d9e9f3a554732d0b9669",
+            "sha256": "a7327d023b75017b84c7888d1ece769196fb37a16f1899e621fbac9e5791b8bf",
+            "lines": "2-4,56-69"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/once/a5-extra.env",
+            "path_sha256": "538f9c27578bdc9442fadaeb9e5283a145dd47b6ccf82b7aba52c73f8ef6dc5a",
+            "sha256": "8af2246bb6696dc3f3143fde5294262dd4d0ce7f87c621bc8d704e5a9e026922",
+            "lines": "1-4"
+          }
+        ],
+        "run_ids": [
+          "a3",
+          "a4-gate",
+          "a5"
+        ],
+        "source_records": [
+          "pr23-RT46"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "a3→a5 actual KV distribution and residence improvement: context fitted imbalance0.83→0.43ms, rank KV>95% sample share53%→47%, D waiting p50/p90 4/11→3/10, preemptions20→10, TTFT p90 9.27→7.92s. Request-count imbalance worsened1.02→1.45ms, total step model1.86→1.87 and FULL median47ms unchanged. Full score 52,144→52,784 +1.2% within noise. These are observed results of the tested W14 + GEMM-table bundle, not an independent W14 effect estimate.",
+      "context": "GLM-5.2 vLLM v0.34 P4D4 DP4 D, MI355X, C104 3600s Nov 23. Actual context-aware overlay enabled in engine rank selector; retained in later qualified configs.",
+      "comparator": "Same-node a3 request-count engine LB versus a5 engine KV-aware W14 plus gated a4 BF16 table. W14 active log confirms, scripts/test_dplb_kv.py passes. Source explicitly no isolated table vs W14 full comparison, so publish exact two-change deployment only and interpret component directions.",
+      "quality_evidence": "a2 previous actual gate, a4 GEMM-table gate smoke6/6 GSM8K195/200 needle32/32 long31/32 AL3.461. Overlay routing unit tests pass in image; no separate numeric gate for routing-only a5. a5 complete12,701/5 dropped on 3600s. Later a7 same underlying W14+table stack native gate197/200 and real AL3.477. Failed a4 full score excluded.",
+      "experiences": [
+        "pr23-RT46"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT46",
+          "result": "a3→a5 actual KV distribution and residence improvement: context fitted imbalance0.83→0.43ms, rank KV>95% sample share53%→47%, D waiting p50/p90 4/11→3/10, preemptions20→10, TTFT p90 9.27→7.92s. Request-count imbalance worsened1.02→1.45ms, total step model1.86→1.87 and FULL median47ms unchanged. Full score 52,144→52,784 +1.2% within noise. These are observed results of the tested W14 + GEMM-table bundle, not an independent W14 effect estimate.",
+          "context": "GLM-5.2 vLLM v0.34 P4D4 DP4 D, MI355X, C104 3600s Nov 23. Actual context-aware overlay enabled in engine rank selector; retained in later qualified configs.",
+          "quality_evidence": "a2 previous actual gate, a4 GEMM-table gate smoke6/6 GSM8K195/200 needle32/32 long31/32 AL3.461. Overlay routing unit tests pass in image; no separate numeric gate for routing-only a5. a5 complete12,701/5 dropped on 3600s. Later a7 same underlying W14+table stack native gate197/200 and real AL3.477. Failed a4 full score excluded.",
+          "handoff": "llying-glm-vllm-decode-kv-weighted-engine-lb"
+        }
+      ],
+      "handoff": "llying-glm-vllm-decode-kv-weighted-engine-lb"
+    },
+    {
       "id": "llying-glm-vllm-decode-prefix-cache-preemption",
       "disposition": "route",
       "routes": [
@@ -3414,6 +4611,73 @@
         }
       ],
       "handoff": "llying-glm-vllm-driver619-gem-registration"
+    },
+    {
+      "id": "llying-glm-vllm-engine-dp-rank-selection",
+      "disposition": "route",
+      "routes": [
+        "delegate-decode-dp-rank-to-engine"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-engine-dp-rank-selection",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/README.zh-CN.md",
+            "path_sha256": "a63c5ec6072581c0cab90a4abe16fdda5c67eb08eb9d177778c5b7a6f0cc9635",
+            "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+            "lines": "880-891,917-935"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-opt-20261123/once/p4d4-a3-dplb.sh",
+            "path_sha256": "fc30ace0c57cc2a49128347c82b8bdb4e3f65d82bfe582ad1652b7a1f4d4de0a",
+            "sha256": "51a304696c3a68b8c53e89ca27b08e23c56adcdfafaaf9b9c32aa0a6921f62c9",
+            "lines": "2-4,42-51"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/upstream-vllm-20261117/PR-U28-infera-vllm-dp-engine-lb.md",
+            "path_sha256": "5828e57f00652f8ba70d6898e0c7ce22e745a8d5cc0de87046dbcea2e7b0a327",
+            "sha256": "2e7b1d81e3d09caacaa5f2fd632360387a9562af98534e795c6449f37597bc4e",
+            "lines": "17-27,41-68"
+          }
+        ],
+        "run_ids": [
+          "a2",
+          "a3",
+          "f1",
+          "f2",
+          "m14",
+          "J3"
+        ],
+        "source_records": [
+          "pr23-RT44"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "a2→a3 same-node C104: busiest/mean rank running p50 1.28→1.13, busiest running p50 18→16, FULL step median48→47ms, ITL p50 16.2→15.6ms (−3.7%), p90 17.9→17.0ms. Fitted busiest-rank imbalance 2.95→1.86ms/step. Whole score 51,572→52,144 (+1.1%) within noise. U28 additional f1 measured request-balance improvement (1.19/1.40) but net score −0.8% with 4% less KV.",
+      "context": "GLM-5.2 vLLM v0.34, MI355X P4D4 DP4 decode, Nov 23, C104, 3600s. Original route-based rank selection vs vLLM local engine rank balancing.",
+      "comparator": "Exact a3 = a2 + INFERA_VLLM_DP_ENGINE_LB=1, same node and unchanged arithmetic; no new numeric gate per original policy. f1/f2/J3 confirm rank-balance effect on earlier configs; full score results mixed and m14 cross-node.",
+      "quality_evidence": "a2 independent real gate smoke6/6 GSM8K197/200 needle32/32 long31/32 AL3.455. U28 Python 3058/3054 passed and vLLM0.34 in-container DP identity tests4/4, verified routing header behavior. a3 3600s full score, 12,590 completed /11 dropped, original routing-only gate inheritance. Source explicitly defaults knob off for mixed E2E behavior.",
+      "experiences": [
+        "pr23-RT44"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT44",
+          "result": "a2→a3 same-node C104: busiest/mean rank running p50 1.28→1.13, busiest running p50 18→16, FULL step median48→47ms, ITL p50 16.2→15.6ms (−3.7%), p90 17.9→17.0ms. Fitted busiest-rank imbalance 2.95→1.86ms/step. Whole score 51,572→52,144 (+1.1%) within noise. U28 additional f1 measured request-balance improvement (1.19/1.40) but net score −0.8% with 4% less KV.",
+          "context": "GLM-5.2 vLLM v0.34, MI355X P4D4 DP4 decode, Nov 23, C104, 3600s. Original route-based rank selection vs vLLM local engine rank balancing.",
+          "quality_evidence": "a2 independent real gate smoke6/6 GSM8K197/200 needle32/32 long31/32 AL3.455. U28 Python 3058/3054 passed and vLLM0.34 in-container DP identity tests4/4, verified routing header behavior. a3 3600s full score, 12,590 completed /11 dropped, original routing-only gate inheritance. Source explicitly defaults knob off for mixed E2E behavior.",
+          "handoff": "llying-glm-vllm-engine-dp-rank-selection"
+        }
+      ],
+      "handoff": "llying-glm-vllm-engine-dp-rank-selection"
     },
     {
       "id": "llying-glm-vllm-ep-main-j8-missing",
@@ -3718,7 +4982,8 @@
       "id": "llying-glm-vllm-gem-vmm-device-copy",
       "disposition": "route",
       "routes": [
-        "gem-vmm-import-batch-copy"
+        "gem-vmm-import-batch-copy",
+        "gem-kv-registration"
       ],
       "source": {
         "path": "graph/source-coverage/llying-original.json",
@@ -3740,6 +5005,27 @@
             "path_sha256": "28c1b71779d949530fc6b043476fb331fd18a04572afde3a1fe6e85c7e24e869",
             "sha256": "010976cc28263cda0343e7fd00eb91d68a8a242aaeadc4a8c4de79af122df393",
             "lines": "18-27"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+            "path_sha256": "97182664122239995723ced76160e3a2ecbbfc6452db4cbfe1ba59c88880b214",
+            "sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+            "lines": "87-98,101-126"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-prefill-trackB-20261118/results/b1/gate-b1-r1/summary.txt",
+            "path_sha256": "5850785e5aade7b87900c4d58923c2fd5a08a69ba9a416722864809488d9dd9c",
+            "sha256": "65c239141a507ecc05cf38447661b2ced9852a5063bf3e80b178db9ab82428c8",
+            "lines": "1-end"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-prefill-trackB-20261118/results/b1/score-b1-r1/summary.txt",
+            "path_sha256": "cb9c7b968b927b451c2c4284eb02f2344ff3be117dcc8f0f6e5a466aebf1a0d3",
+            "sha256": "d37ffc1ce10f2d1abb52299b015c72282a35f1f10a3d73d9f1ce497ff23f0b2d",
+            "lines": "1-end"
           }
         ],
         "run_ids": [
@@ -3747,11 +5033,14 @@
           "swapperf2-vmm",
           "repro-r1-vmm",
           "gate-b1-r1",
-          "score-b1-r1"
+          "score-b1-r1",
+          "s7b"
         ],
         "source_records": [
           "pr23-KV53",
-          "pr23-ST68"
+          "pr23-ST68",
+          "pr23-CA64",
+          "pr23-KV54"
         ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
@@ -3762,7 +5051,8 @@
       "quality_evidence": "Gates actual smoke6/6, GSM8K197/200, zero garble/bad start, needle32/32, long filler31/32, real AL3.458. Isolated device/type matrix passes. 1800 s service check 0 prefill memory faults.",
       "experiences": [
         "pr23-KV53",
-        "pr23-ST68"
+        "pr23-ST68",
+        "pr23-CA64"
       ],
       "accepted_observations": [
         {
@@ -3777,6 +5067,13 @@
           "result": "VMM import fixed the reproduced cross-device external-memory faults in the swap device test matrix. Scope: device-index and import correctness.",
           "context": "GLM-5.2 vLLM v0.34 ROCm10 MI355X prefill GEM allocator/CPU tier; operator matrix of 256×64KiB and real-size bandwidth test, then PP4/DP4 P4D4 C104 b1-r1. Nov18–19. GEM VMM import via dma-buf posix handle.",
           "quality_evidence": "Gates actual smoke6/6, GSM8K197/200, zero garble/bad start, needle32/32, long filler31/32, real AL3.458. Isolated device/type matrix passes. 1800 s service check 0 prefill memory faults.",
+          "handoff": "llying-glm-vllm-gem-vmm-device-copy"
+        },
+        {
+          "experience": "pr23-CA64",
+          "result": "Tested GEM/VMM prefill memory target raised GPU KV from approximately 4.6M to 12,082,688 tokens, about 2.6x, local prefix hit 14.9%→48.1%, TTFT p50 28.50→18.96 s. b1 full score 33,203 vs 30,091 is +10.3% cross-node and cannot be independently attributed. This is direct usable GPU cache capacity and measured cache/TTFT evidence.",
+          "context": "GLM-5.2 vLLM v0.34 ROCm10 MI355X PP4/DP4 P4D4 C104 1800 s, 1.25 TB P host tier; Nov 18–19. P ordinary memory target 0.60 vs qualified GEM VMM 0.88; D remains GEM 0.95.",
+          "quality_evidence": "Real-acceptance b1 gate: smoke6/6, GSM8K197/200, needle32/32, long filler31/32, real AL3.458, zero garbled/bad starts and no prefill memory faults. Full 1800 s scored successfully with no prefill fault.",
           "handoff": "llying-glm-vllm-gem-vmm-device-copy"
         }
       ],
@@ -4248,6 +5545,62 @@
       ]
     },
     {
+      "id": "llying-glm-vllm-prefill-host-tier-capacity",
+      "disposition": "route",
+      "routes": [
+        "host-kv-expand-capacity-with-headroom"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-prefill-host-tier-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+            "path_sha256": "f2d458c2ed7e551d2e865681d3f5409afd12a7bf2f6cc23c9835a6cd65e0150c",
+            "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+            "lines": "117-124,423-439,517-525"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+            "path_sha256": "97182664122239995723ced76160e3a2ecbbfc6452db4cbfe1ba59c88880b214",
+            "sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+            "lines": "101-112"
+          }
+        ],
+        "run_ids": [
+          "s4",
+          "s7b"
+        ],
+        "source_records": [
+          "pr23-CA55"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Prefill host tier 1.00→1.25 TB (+25% configured capacity); measured five-minute freshly computed fraction 0.08–0.15→0.04–0.08. Full score 26,540.867→30,091.178 (+13.4%) and request rate 2.272→2.511 are sequential bundled operating points. Benefit directly observed is reduced recomputation under the larger tier; throughput causality is unisolated.",
+      "context": "GLM-5.2 vLLM v0.34 P4D4 PP4 P CPU tier, C104 1800 s, Nov 17–18. Host tier values are decimal bytes. Exclude later m10 1.9 TB over historical per-role evaluation cap; the 1.25 TB case is the source’s within-budget setting.",
+      "comparator": "s4 and s7b both valid full runs with original comparable workload; s7b additionally increased nofile limit after s7 aborted. Both actual tier amounts recorded in engine-config.env and measured compute share. No clean isolated or repeated full-score pair.",
+      "quality_evidence": "Source applied same v0.34 connector model gate and non-numerical tier size increase, target full runs complete with 4,146/3 and 4,593/5 completed/dropped. Same 1.25 TB tier later independently exercised in b1 real gate with CPU-tier writes, smoke6/6 GSM8K197/200 needle32/32 long31/32. Functional gate is broader deployment, no independent isolated 1.25TB vs1TB real-acceptance test.",
+      "experiences": [
+        "pr23-CA55"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA55",
+          "result": "Prefill host tier 1.00→1.25 TB (+25% configured capacity); measured five-minute freshly computed fraction 0.08–0.15→0.04–0.08. Full score 26,540.867→30,091.178 (+13.4%) and request rate 2.272→2.511 are sequential bundled operating points. Benefit directly observed is reduced recomputation under the larger tier; throughput causality is unisolated.",
+          "context": "GLM-5.2 vLLM v0.34 P4D4 PP4 P CPU tier, C104 1800 s, Nov 17–18. Host tier values are decimal bytes. Exclude later m10 1.9 TB over historical per-role evaluation cap; the 1.25 TB case is the source’s within-budget setting.",
+          "quality_evidence": "Source applied same v0.34 connector model gate and non-numerical tier size increase, target full runs complete with 4,146/3 and 4,593/5 completed/dropped. Same 1.25 TB tier later independently exercised in b1 real gate with CPU-tier writes, smoke6/6 GSM8K197/200 needle32/32 long31/32. Functional gate is broader deployment, no independent isolated 1.25TB vs1TB real-acceptance test.",
+          "handoff": "llying-glm-vllm-prefill-host-tier-capacity"
+        }
+      ],
+      "handoff": "llying-glm-vllm-prefill-host-tier-capacity"
+    },
+    {
       "id": "llying-glm-vllm-prefill-long-token-threshold",
       "disposition": "route",
       "routes": [
@@ -4472,8 +5825,10 @@
     },
     {
       "id": "llying-glm-vllm-router-tokenization-rca",
-      "disposition": "observation",
-      "routes": [],
+      "disposition": "route",
+      "routes": [
+        "router-bypass-sync-tokenization"
+      ],
       "source": {
         "path": "graph/source-coverage/llying-original.json",
         "locator": "llying-glm-vllm-router-tokenization-rca",
@@ -4494,6 +5849,34 @@
             "path_sha256": "1d0836897dd34bcd77a128a6ec62bc7c7b35f745c88a8a8cdf4c9abf0f4178b3",
             "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
             "lines": "197-198"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+            "path_sha256": "f2d458c2ed7e551d2e865681d3f5409afd12a7bf2f6cc23c9835a6cd65e0150c",
+            "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+            "lines": "385-420,529-541"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-p4d4-crusoe-20261117/results/summary.out",
+            "path_sha256": "a37d24ec01197d5c955769a19be7355eb49619b2a3958a61fdfc2f12dd18512d",
+            "sha256": "efbe07a22e5190df4ae4eff6c9ba9ec9b961643e2609b0064fe17f1885c5877f",
+            "lines": "18-20"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-pd-tools-20261117/scripts/pd1_up.sh",
+            "path_sha256": "af2b40122bf82d5553730ac03baaaee07f78c03998501c80a16d5e8bdea69fad",
+            "sha256": "13d719e275afa78407a5194e194ac567678a0e0da589f15336474c99f8a50d39",
+            "lines": "90-107"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+            "path_sha256": "1d0836897dd34bcd77a128a6ec62bc7c7b35f745c88a8a8cdf4c9abf0f4178b3",
+            "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+            "lines": "194-198"
           }
         ],
         "run_ids": [
@@ -4515,9 +5898,86 @@
       "context": "GLM-5.2 vLLM v0.34 P4D4 C104, early Python-router throughput limitation, Nov18. Actual source profile capture and matched operator context.",
       "comparator": "Observe router process stack and HTTP metrics responsiveness before blaming engine/tokenizer. Config of s7b/s8/s9/s10 differs; successful s9/s10 demonstrate practical operating points but not isolated worker-pool fix.",
       "quality_evidence": "Actual py-spy dump and score JSON committed. Qualify diagnostic observation and stage latency only. Standalone U15 threadpool change unit-tested, not deployed in target A/B.",
-      "experiences": [],
-      "accepted_observations": [],
+      "experiences": [
+        "pr23-RT40"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT40",
+          "result": "Score s7b→s9 30,091.178→36,922.650 total tok/s/GPU (+22.7%), output 287.58→342.67 tok/s/GPU, throughput 2.511→3.001 req/s, TTFT p50 28.5→6.79 s, completed/dropped 4,593/5→5,489/3. Diagnostic s8 Python router one saturated core, 87% tokenizer.encode and /metrics >60 s; s9 /metrics approximately 15 ms. Prefix compute share approximately 5% unchanged. This is an operational bypass result, not a measurement of the standalone U15 threadpool patch.",
+          "context": "GLM-5.2 vLLM v0.34, MI355X 8 GPU P4D4 (one PP4 prefill worker, DP4 decode), C104, 1800 s AgentX simulated acceptance; Nov 18, 2026. Python serial Mooncake router kept.",
+          "quality_evidence": "s9 router startup initially failed after tokenizer-path removal; required tokenizer path restored, engines not restarted during correction, smoke passed and full score rc0. Source routing-only change leaves arithmetic unchanged. Original baseline model gate separately checked real acceptance, GSM8K/needle. Score limitations include simulated MTP and historical non-root dropped requests.",
+          "handoff": "llying-glm-vllm-router-tokenization-rca"
+        }
+      ],
       "handoff": "llying-glm-vllm-router-tokenization-rca"
+    },
+    {
+      "id": "llying-glm-vllm-serial-mooncake-admission",
+      "disposition": "route",
+      "routes": [
+        "mooncake-serial-pull-prefill-reordering"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-serial-mooncake-admission",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/vllm-p4d4-crusoe-20261117/README.zh-CN.md",
+            "path_sha256": "f2d458c2ed7e551d2e865681d3f5409afd12a7bf2f6cc23c9835a6cd65e0150c",
+            "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+            "lines": "95-124,503-514,418-420"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/upstream-vllm-20261117/PR-U16-infera-vllm-mooncake-serial.md",
+            "path_sha256": "077d679ff1f7e5bc3f0b2490e1ece1d539ca136f1d35e57512e7bd9a0bbf833f",
+            "sha256": "7c5cdc7e084f95f4bc647b928c791b9142c7cb63acc61db4e8fdd80ed1d95889",
+            "lines": "9-21,29-61"
+          },
+          {
+            "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+            "path": "llying/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+            "path_sha256": "1d0836897dd34bcd77a128a6ec62bc7c7b35f745c88a8a8cdf4c9abf0f4178b3",
+            "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+            "lines": "194"
+          }
+        ],
+        "run_ids": [
+          "s2b",
+          "s4",
+          "s10",
+          "s13",
+          "J3"
+        ],
+        "source_records": [
+          "pr23-RT38",
+          "pr23-KV51"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Concurrent two-leg dispatch with cache-aware prefill admission stalled s2b: 0 running, 76 queued, 99.7% P KV, zero prompt throughput and client responses frozen >1 min. s4 and subsequent series used ordered dispatch plus admission 128/0 with no repeat of that stall; s10 36,265, s13 42,724 and J3 43,269 total tok/s/GPU completed. This is an observed stability result with a bundle of controls and tested dispatch semantics, not an isolated throughput gain.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, cache-aware prefill scheduling, vLLM Mooncake, Nov 17–19 2026. Serial setting adopted for Python and later Rust router.",
+      "comparator": "Failed s2b concurrent dispatch vs stable s4 ordered dispatch with same cache-aware policy family, while s4 also changed copy descriptor cap and API-server count. Later s10 Rust serial path and J3 stable. No isolated device-level measurement of the hypothesized circular wait.",
+      "quality_evidence": "Source U16 functional CI 3055 Python and 370 Rust tests vs baselines 3054 and 369. New Rust test checks decode is never posted before prefill reply and never after failed prefill; Python checks topology/transfer IDs. J3 score and health retained, s9 smoke and s4 score retained. Adopted in successful full deployments with independently tested real model acceptance.",
+      "experiences": [
+        "pr23-RT38"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT38",
+          "result": "Concurrent two-leg dispatch with cache-aware prefill admission stalled s2b: 0 running, 76 queued, 99.7% P KV, zero prompt throughput and client responses frozen >1 min. s4 and subsequent series used ordered dispatch plus admission 128/0 with no repeat of that stall; s10 36,265, s13 42,724 and J3 43,269 total tok/s/GPU completed. This is an observed stability result with a bundle of controls and tested dispatch semantics, not an isolated throughput gain.",
+          "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, cache-aware prefill scheduling, vLLM Mooncake, Nov 17–19 2026. Serial setting adopted for Python and later Rust router.",
+          "quality_evidence": "Source U16 functional CI 3055 Python and 370 Rust tests vs baselines 3054 and 369. New Rust test checks decode is never posted before prefill reply and never after failed prefill; Python checks topology/transfer IDs. J3 score and health retained, s9 smoke and s4 score retained. Adopted in successful full deployments with independently tested real model acceptance.",
+          "handoff": "llying-glm-vllm-serial-mooncake-admission"
+        }
+      ],
+      "handoff": "llying-glm-vllm-serial-mooncake-admission"
     },
     {
       "id": "llying-glm-vllm-shared-offload-pp-slot-width",
@@ -4862,6 +6322,135 @@
       ]
     },
     {
+      "id": "llying-glm52-aiter-moe-tuning-bucket",
+      "disposition": "route",
+      "routes": [
+        "aiter-moe-tuning-row-override"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-aiter-moe-tuning-bucket",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+            "path_sha256": "5fe75ae53c33380e36a1336e18268428da42ae8021a7031849bb4ff3d7fccb3c",
+            "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+            "lines": "L79-L103"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+            "path_sha256": "5fe75ae53c33380e36a1336e18268428da42ae8021a7031849bb4ff3d7fccb3c",
+            "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+            "lines": "L160-L169"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+            "path_sha256": "5fe75ae53c33380e36a1336e18268428da42ae8021a7031849bb4ff3d7fccb3c",
+            "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+            "lines": "L334-L344"
+          }
+        ],
+        "run_ids": [
+          "moe_i256_keys",
+          "TP8 C208 baseline trace",
+          "PP8 combined tuned-kernel trace"
+        ],
+        "source_records": [
+          "pr23-DC40"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Actual original graph replay event median auto→k512 at M704 is 191.826→168.666us (−12.1%, SQNR48.7dB); M576–832 lower table rows save 6–14%. A modified 1024 row dispatches at M704/768 at 170.6/179.2us vs191.8/195.8us. Production per-layer MoE in graph improved ~8us (~0.6ms per step).",
+      "context": "GLM-5.2 MXFP4 decode TP8, hidden6144, expert intermediate256, 257 experts and top9, graph replay four independent random weight sets. Live 2P1D C208 graph bs20–24 yields M640–768. Scope is verified operator choice and matched graph-kernel timing.",
+      "comparator": "One operator, same shape, random input, identical weight sets and kernel timing protocol, change lookup row only. Production graph comparison comes from a bundle of three tuning changes and differs in placement/load context, so do not assign a global throughput effect; isolate per-call MoE timing.",
+      "quality_evidence": "Raw moe_i256_keys.json records unchanged shape and SQNR against first arm at each M, including 48.7dB at M704. Source describes 48–49dB differences from tile/atomic order and direct table-selection validation. The earlier unrelated KF inter512 random-input launcher mismatch was scoped out, and this arm uses TP8 intermediate256.",
+      "experiences": [
+        "pr23-DC40"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC40",
+          "result": "Actual original graph replay event median auto→k512 at M704 is 191.826→168.666us (−12.1%, SQNR48.7dB); M576–832 lower table rows save 6–14%. A modified 1024 row dispatches at M704/768 at 170.6/179.2us vs191.8/195.8us. Production per-layer MoE in graph improved ~8us (~0.6ms per step).",
+          "context": "GLM-5.2 MXFP4 decode TP8, hidden6144, expert intermediate256, 257 experts and top9, graph replay four independent random weight sets. Live 2P1D C208 graph bs20–24 yields M640–768. Scope is verified operator choice and matched graph-kernel timing.",
+          "quality_evidence": "Raw moe_i256_keys.json records unchanged shape and SQNR against first arm at each M, including 48.7dB at M704. Source describes 48–49dB differences from tile/atomic order and direct table-selection validation. The earlier unrelated KF inter512 random-input launcher mismatch was scoped out, and this arm uses TP8 intermediate256.",
+          "handoff": "llying-glm52-aiter-moe-tuning-bucket"
+        }
+      ],
+      "handoff": "llying-glm52-aiter-moe-tuning-bucket"
+    },
+    {
+      "id": "llying-glm52-dcp4-runtime-stability-bundle",
+      "disposition": "route",
+      "routes": [
+        "dcp-decode-bounded-runtime-memory"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-dcp4-runtime-stability-bundle",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dcp4-improve-20261023/README.zh-CN.md",
+            "path_sha256": "b06d37d9732b3d70c2b0d5b72df9e47cee1684871bd75c20ab0f25c7f465b428",
+            "sha256": "88661ecc2a3bf0fbc5fac1b91cc5f922c5aad358ad515614b00e9a8f1db03a40",
+            "lines": "L11-L33"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dcp4-improve-20261023/README.zh-CN.md",
+            "path_sha256": "b06d37d9732b3d70c2b0d5b72df9e47cee1684871bd75c20ab0f25c7f465b428",
+            "sha256": "88661ecc2a3bf0fbc5fac1b91cc5f922c5aad358ad515614b00e9a8f1db03a40",
+            "lines": "L76-L80"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+            "path_sha256": "ed2035a0a5ee98bebc6e9d8e081b39ff383656d27ae4eeb81f2ca25b8ac9e102",
+            "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+            "lines": "L825-L846"
+          }
+        ],
+        "run_ids": [
+          "dcp4-c80",
+          "dcp4-c80-mem090",
+          "dcp4a-hc-correct",
+          "dcp4a-c80 c80-1023T0508"
+        ],
+        "source_records": [
+          "pr23-ST27"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Before at memory .92 and .90, DCP4 aborts with HSA out-of-resources after sudden KV occupancy .19→.96/.16→.98; postcapture headroom5.42/11.02GB. Plan A raises postcapture headroom17.45GB (10,864,128 KV tokens), keeps decode allocator stable274.4–274.9GiB, completes full C80 with 8,012 successful and 5 client invalid, no abort or guard trigger. Independent native quality and stage transport pass. Throughput30,903 vs DPA4 37,310 (−17.2%), so not a max-tput alternative absent a DCP requirement.",
+      "context": "GLM-5.2 SGLang v0.5.22 PP4 prefill + DCP4 decode, 4+4 MI355X, C80. Production experiment Plan A bundle versus earlier DCP attempts aborting ~6 min into score. Scope is stable DCP deployment enablement and measured memory headroom, not superiority to DPA4.",
+      "comparator": "Two earlier aborted DCP4 C80 arms, then four-change Plan A bundle: conditional cache reclaim, cross-node pack/queue repair, max running128 equal graph coverage, split indexer. No individual contribution isolated. DPA4 score supplied for cost boundary only.",
+      "quality_evidence": "Raw DCP4A GSM8K JSON strict .969674, flexible .971190, smoke6/6 including repeated long prefix, actual acceptance median4.53; raw startup text and full benchmark metrics retained. Gate exercised PP cached-prefix transfer path explicitly.",
+      "experiences": [
+        "pr23-ST27"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST27",
+          "result": "Before at memory .92 and .90, DCP4 aborts with HSA out-of-resources after sudden KV occupancy .19→.96/.16→.98; postcapture headroom5.42/11.02GB. Plan A raises postcapture headroom17.45GB (10,864,128 KV tokens), keeps decode allocator stable274.4–274.9GiB, completes full C80 with 8,012 successful and 5 client invalid, no abort or guard trigger. Independent native quality and stage transport pass. Throughput30,903 vs DPA4 37,310 (−17.2%), so not a max-tput alternative absent a DCP requirement.",
+          "context": "GLM-5.2 SGLang v0.5.22 PP4 prefill + DCP4 decode, 4+4 MI355X, C80. Production experiment Plan A bundle versus earlier DCP attempts aborting ~6 min into score. Scope is stable DCP deployment enablement and measured memory headroom, not superiority to DPA4.",
+          "quality_evidence": "Raw DCP4A GSM8K JSON strict .969674, flexible .971190, smoke6/6 including repeated long prefix, actual acceptance median4.53; raw startup text and full benchmark metrics retained. Gate exercised PP cached-prefix transfer path explicitly.",
+          "handoff": "llying-glm52-dcp4-runtime-stability-bundle"
+        }
+      ],
+      "handoff": "llying-glm52-dcp4-runtime-stability-bundle"
+    },
+    {
       "id": "llying-glm52-decode-hicache-mtp-host-restore",
       "disposition": "route",
       "routes": [
@@ -5126,6 +6715,145 @@
       "handoff": "llying-glm52-decode-rank-step-fit"
     },
     {
+      "id": "llying-glm52-decode-request-weight-fit",
+      "disposition": "route",
+      "routes": [
+        "router-decode-request-token-weight"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-request-weight-fit",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L209-L220"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L421-L445"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+            "path_sha256": "3124cd3c4b310d76118576e3ea457c3ca1bd78ea7dc36c493f795705e82b0da1",
+            "sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+            "lines": "L209-L223"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+            "path_sha256": "3124cd3c4b310d76118576e3ea457c3ca1bd78ea7dc36c493f795705e82b0da1",
+            "sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+            "lines": "L291-L293"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/STATUS.zh-CN.md",
+            "path_sha256": "9152e3b00a170c41a14a11869b5e526821b08908fafa6b9de295b106e8919187",
+            "sha256": "400f64b329beda934258cb1795cb15457c4eaf1c1df66c062e6fdd063b0a37ea",
+            "lines": "L60-L62"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/STATUS.zh-CN.md",
+            "path_sha256": "9152e3b00a170c41a14a11869b5e526821b08908fafa6b9de295b106e8919187",
+            "sha256": "400f64b329beda934258cb1795cb15457c4eaf1c1df66c062e6fdd063b0a37ea",
+            "lines": "L201-L205"
+          }
+        ],
+        "run_ids": [
+          "baseline no-HIP C104",
+          "c104-1105T1105 DP400k",
+          "v2 K3 C88",
+          "v2 DP400k K3 C88"
+        ],
+        "source_records": [
+          "pr23-RT35"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "C104 same-node weight0→400,000 tokens/request: p90 interactivity61.0→65.0 (+6.6%), p50 70.3→73.4 (+4.4%), busiest rank running median16→14 and p90 23→20; throughput53,209→52,813 (−0.7%, flat). TTFT p90 9.64→12.39 (+29%), preallocation wait2.9→5.0. v2 same-node C88 p90 63.9→69.3 (+8.5%), throughput50,316→50,650 (+0.7%), TTFT p90 5.61→6.91s (+23%).",
+      "context": "GLM-5.2 SGLang November repaired production 4+4 TP4/DP4 decode, MI355X, same-node no-HIP RDMA, C104. A later v2 C88 same-node pair corroborates the interactivity direction. Model/native gate separate from simulated-acceptance scoring windows.",
+      "comparator": "Identical same-node no-HIP production C104 weights0 vs400k; v2 C88 same-node additional pair. Current fitted b/c≈423,308 token-equivalent per request (R².878); previous 1M value fit another layout and overcompensates. Objective is D step/rank balance and interactivity rather than max score with fixed TTFT.",
+      "quality_evidence": "The underlying no-HIP production bundle separately passed native full gate .970, AL3.62, and v2 native smoke6/6, GSM8K .975, needle32/32 and31/32, AL3.66. The changed software policy is request-to-rank assignment, not model computation or KV encoding. Complete same-node score output includes 12,470 successful /4 dropped; source's native per-weight gate result is absent.",
+      "experiences": [
+        "pr23-RT35"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT35",
+          "result": "C104 same-node weight0→400,000 tokens/request: p90 interactivity61.0→65.0 (+6.6%), p50 70.3→73.4 (+4.4%), busiest rank running median16→14 and p90 23→20; throughput53,209→52,813 (−0.7%, flat). TTFT p90 9.64→12.39 (+29%), preallocation wait2.9→5.0. v2 same-node C88 p90 63.9→69.3 (+8.5%), throughput50,316→50,650 (+0.7%), TTFT p90 5.61→6.91s (+23%).",
+          "context": "GLM-5.2 SGLang November repaired production 4+4 TP4/DP4 decode, MI355X, same-node no-HIP RDMA, C104. A later v2 C88 same-node pair corroborates the interactivity direction. Model/native gate separate from simulated-acceptance scoring windows.",
+          "quality_evidence": "The underlying no-HIP production bundle separately passed native full gate .970, AL3.62, and v2 native smoke6/6, GSM8K .975, needle32/32 and31/32, AL3.66. The changed software policy is request-to-rank assignment, not model computation or KV encoding. Complete same-node score output includes 12,470 successful /4 dropped; source's native per-weight gate result is absent."
+        }
+      ]
+    },
+    {
+      "id": "llying-glm52-decode-session-cache-affinity",
+      "disposition": "route",
+      "routes": [
+        "router-decode-session-affinity"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-decode-session-cache-affinity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/router-capacity-campaign-20260928/b3-interrupted/RESULT.zh-CN.md",
+            "path_sha256": "4616e538eeb2a5ac464d14d61cf53069a0b5e7d4a1b4692bf841be3bc662e333",
+            "sha256": "1603e71db6da1f3522cdb1aed52263a504f58d8f1ae98712313fa7580e9f0f31",
+            "lines": "L3-L21"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/experiment-summary-20261008/ANALYSIS.zh-CN.md",
+            "path_sha256": "8ed9b4e964a053ad662e8466bdd72ff6b5d35ea3b8f90eb1adcd51fe7dedf175",
+            "sha256": "a5e0202cde995e2b8ad2ab66e88c8758823a30e5797dba2f38b9e368a647752e",
+            "lines": "L55-L63"
+          }
+        ],
+        "run_ids": [
+          "campaign-b2-radix C80",
+          "campaign-b3-decode-affinity C80"
+        ],
+        "source_records": [
+          "pr23-RT20",
+          "pr23-KV19"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "D prefix reuse B2 23.62% to B3 91.8% in observed 9,955 complete-request subset (1,104,992,128 local tokens /1,203,671,241 input tokens; 8,068 requests reused). Sum of eight D NIC RX rates15.54→4.89GB/s (−68.5%); matched9,307 requests D allocation waiting−57.43%. B3 raw recovered output TPS+3.06% mostly from actual output length+2.925%, completed request count only+0.126%; mean TTFT+2.47%.",
+      "context": "GLM-5.2 SGLang MI355X P8D8 C80 historical router-capacity experiment with D radix, B2 prefill-only binding and B3 prefill+decode affinity, matching workload and runtime contract; B3 complete client window, interrupted final export and diagnostics. Qualified scope: local prefix reuse and NIC traffic.",
+      "comparator": "B2 D radix without D affinity versus B3 same D radix plus D session affinity, R2 disabled. B3 completed measured client window; diagnostic subset and NIC sample window differ slightly. Directly measured traffic/locality gain, not throughput.",
+      "quality_evidence": "B3 baseline-contract validation and real 3-request preflight both passed in raw JSON; B3 actual client log recovered10,308 completed,9 boundary cancels,0 runner errors. Earlier independently qualified native D radix/HiCache gate exists in Wiki. Session selection is routing-only; B3 full native output correctness evaluation not retained separately.",
+      "experiences": [
+        "pr23-RT20"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-RT20",
+          "result": "D prefix reuse B2 23.62% to B3 91.8% in observed 9,955 complete-request subset (1,104,992,128 local tokens /1,203,671,241 input tokens; 8,068 requests reused). Sum of eight D NIC RX rates15.54→4.89GB/s (−68.5%); matched9,307 requests D allocation waiting−57.43%. B3 raw recovered output TPS+3.06% mostly from actual output length+2.925%, completed request count only+0.126%; mean TTFT+2.47%.",
+          "context": "GLM-5.2 SGLang MI355X P8D8 C80 historical router-capacity experiment with D radix, B2 prefill-only binding and B3 prefill+decode affinity, matching workload and runtime contract; B3 complete client window, interrupted final export and diagnostics. Qualified scope: local prefix reuse and NIC traffic.",
+          "quality_evidence": "B3 baseline-contract validation and real 3-request preflight both passed in raw JSON; B3 actual client log recovered10,308 completed,9 boundary cancels,0 runner errors. Earlier independently qualified native D radix/HiCache gate exists in Wiki. Session selection is routing-only; B3 full native output correctness evaluation not retained separately."
+        }
+      ]
+    },
+    {
       "id": "llying-glm52-destination-hca-pinned-matrix",
       "disposition": "route",
       "routes": [
@@ -5188,6 +6916,68 @@
         }
       ],
       "handoff": "llying-glm52-destination-hca-pinned-matrix"
+    },
+    {
+      "id": "llying-glm52-disable-custom-allreduce-quality",
+      "disposition": "route",
+      "routes": [
+        "decode-disable-custom-allreduce"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-disable-custom-allreduce-quality",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/mix-v0522-correctness-20261019/README.zh-CN.md",
+            "path_sha256": "d9be2ce865c561550bc5281efde7889beedefeb62d16b978638e288998ffd498",
+            "sha256": "38d1ad719c1ee9a7120971d90d24edafed6117f8e04ffd39edabc547d5412002",
+            "lines": "L3-L33"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/mix-v0522-correctness-20261019/README.zh-CN.md",
+            "path_sha256": "d9be2ce865c561550bc5281efde7889beedefeb62d16b978638e288998ffd498",
+            "sha256": "38d1ad719c1ee9a7120971d90d24edafed6117f8e04ffd39edabc547d5412002",
+            "lines": "L80-L107"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/README.kit-210.md",
+            "path_sha256": "b9ebc368b59de13d2252ffd4856d42d9c5d7f82947278e163ca4b769466e567b",
+            "sha256": "860aac63f3f520b04da0a3e4fef68d9df7beb66f8f69d6c8f2d07c0a2d7e3f85",
+            "lines": "L71-L97"
+          }
+        ],
+        "run_ids": [
+          "v0521-dcar-200",
+          "v0522-dcar-200",
+          "later corrected PP4/TP8 stock recipe"
+        ],
+        "source_records": [
+          "pr23-ST24"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Only adding --disable-custom-all-reduce restored 197/200 GSM8K, 0 garbled (.985), v0.5.21, and 195/200, 0 garbled (.975), v0.5.22. Without it earlier v0.5.21 lm-eval .745 and 59 garbled. Narrower QuickReduce-only, copy-in, RS-off and AG-off were insufficient on those image versions. Later corrected stock DI recipe used the same CAR-disable fallback and native quality gate.",
+      "context": "GLM-5.2 aggregated TP4 with DP attention, MTP, HiCache and graph execution, MI355X, SGLang v0.5.21/v0.5.22 October 19–20. Runtime compatibility fallback to regain correct text; no performance gain claimed.",
+      "comparator": "Identical baseline engine features with one added --disable-custom-all-reduce flag; verify correctness across two image variants, with historical no-CAR score tradeoff and no throughput claim.",
+      "quality_evidence": "Native 200-question per-arm probes demonstrate exact text restoration; source includes per-arm counts and long-context independent retrieval check. Later stock PP4/TP8 native gate smoke 6/6, GSM8K .9666/.9674, AL4.62, and 2,656 passing unit/engine tests. The old narrow copy-in failure is version-specific and does not invalidate a later independently qualified collective fix.",
+      "experiences": [
+        "pr23-ST24"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-ST24",
+          "result": "Only adding --disable-custom-all-reduce restored 197/200 GSM8K, 0 garbled (.985), v0.5.21, and 195/200, 0 garbled (.975), v0.5.22. Without it earlier v0.5.21 lm-eval .745 and 59 garbled. Narrower QuickReduce-only, copy-in, RS-off and AG-off were insufficient on those image versions. Later corrected stock DI recipe used the same CAR-disable fallback and native quality gate.",
+          "context": "GLM-5.2 aggregated TP4 with DP attention, MTP, HiCache and graph execution, MI355X, SGLang v0.5.21/v0.5.22 October 19–20. Runtime compatibility fallback to regain correct text; no performance gain claimed.",
+          "quality_evidence": "Native 200-question per-arm probes demonstrate exact text restoration; source includes per-arm counts and long-context independent retrieval check. Later stock PP4/TP8 native gate smoke 6/6, GSM8K .9666/.9674, AL4.62, and 2,656 passing unit/engine tests. The old narrow copy-in failure is version-specific and does not invalidate a later independently qualified collective fix."
+        }
+      ]
     },
     {
       "id": "llying-glm52-dmabuf-startup-recovery",
@@ -5458,6 +7248,44 @@
         }
       ],
       "handoff": "llying-glm52-dsa-backend-triton-pd"
+    },
+    {
+      "id": "llying-glm52-e10-capacity-pressure-observation",
+      "disposition": "observation",
+      "routes": [
+        "decode-tp-degree-kv-headroom",
+        "decode-raise-gpu-kv-budget-with-headroom"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-e10-capacity-pressure-observation",
+        "description": "Observed queue and device resource state; the indicated cause requires an elasticity check."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/best-4p4-51k-20261103/README.zh-CN.md",
+            "path_sha256": "64a92d8840cc210e8a17b832985a57f7638d497c5e14ff73fb21cadc0ef7cc24",
+            "sha256": "ba7ec4c423cffe46f3720ae29d52148ad8bd8cedefc7693cc8f4d81e5c74a18f",
+            "lines": "88-90,113-116"
+          }
+        ],
+        "run_ids": [
+          "E10 C104"
+        ],
+        "source_records": [
+          "pr23-DC29"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "E10 C104 observed nonempty P queues in 59% of samples, P GPU busy approximately 50%, D KV usage mean 0.82 and at least 0.97 in 25% of samples, 4.2 requests waiting for allocation and 15.9 waiting for transfer. This pattern motivates testing D capacity and upstream/downstream feedback.",
+      "context": "GLM-5.2 SGLang P4D4 C104, E10 measured operating point.",
+      "comparator": "Within-run role-conditioned observations, without a matched intervention isolating the binding stage. Earlier frontier measurements precede E10.",
+      "quality_evidence": "The original source reports the actual occupancy and timing statistics. The observation supplies a diagnostic signal; it does not establish an optimization effect, a fully localized bottleneck, or a new correctness-qualified serving score.",
+      "experiences": [],
+      "accepted_observations": []
     },
     {
       "id": "llying-glm52-effective-concurrency-alignment",
@@ -5884,6 +7712,69 @@
       ]
     },
     {
+      "id": "llying-glm52-hicache-writeback-effective-capacity",
+      "disposition": "route",
+      "routes": [
+        "prefill-hicache-writeback-policy"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-hicache-writeback-effective-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+            "path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+            "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+            "lines": "L148-L187"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+            "path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+            "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+            "lines": "L435-L439"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/README.kit-210.md",
+            "path_sha256": "b9ebc368b59de13d2252ffd4856d42d9c5d7f82947278e163ca4b769466e567b",
+            "sha256": "860aac63f3f520b04da0a3e4fef68d9df7beb66f8f69d6c8f2d07c0a2d7e3f85",
+            "lines": "L71-L97"
+          }
+        ],
+        "run_ids": [
+          "a1-wt2 C176",
+          "a1-wb C176",
+          "a3-wt native host restore",
+          "a4-wb-m092 native host restore"
+        ],
+        "source_records": [
+          "pr23-CA27"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "Write-back changes effective cache from host-only 5.56M to GPU 2.50M plus host 5.56M tokens/rank (+45% nominal usable tier capacity). Recorded server cache share 93.0→95.3%, new prefill compute 28.9→22.9k tok/s, P queue 16.5→10.9s. Independent pressure gate restored 557,056 host tokens (100%) both policies; write/evicted tokens 27.85/27.86M with write-through vs 11.14/11.14M with write-back. Full-chunk time increased ~13%.",
+      "context": "GLM-5.2 SGLang v0.5.21, MI355X, two TP4/DP4 prefill workers and TP8/DP8 decode, C176 on 16 devices. Early benchmark replay lacked prefill MTP seeding and D had warmed across arms; the qualified scope is host/GPU cache policy, capacity, and directly exercised native retrieval correctness.",
+      "comparator": "a1-wt2 vs a1-wb; restart P only to change HiCache write policy, keep warmer D. Earlier aggregate TP4 direct correctness probes on both policies support mechanism independently. The +19.3% historical raw score is confounded and superseded as a benchmark baseline.",
+      "quality_evidence": "A purpose-built native retrieval gate ran 16 unique-answer ~40k prompt cases, filled 1.6x GPU pool and re-read from host: 16/16 first-token matches, top-1 logprob deltas ≤.0005/.0006. Independent aggregate raw a3-wt and a4-wb-m092 HiCache checks both report 'pass', 640,000 probe tokens, logprob delta .0013/.0005. Corrected PP4 production recipe runs write-back with prefiller draft KV seeded, native GSM8K .9666/.9674.",
+      "experiences": [
+        "pr23-CA27"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA27",
+          "result": "Write-back changes effective cache from host-only 5.56M to GPU 2.50M plus host 5.56M tokens/rank (+45% nominal usable tier capacity). Recorded server cache share 93.0→95.3%, new prefill compute 28.9→22.9k tok/s, P queue 16.5→10.9s. Independent pressure gate restored 557,056 host tokens (100%) both policies; write/evicted tokens 27.85/27.86M with write-through vs 11.14/11.14M with write-back. Full-chunk time increased ~13%.",
+          "context": "GLM-5.2 SGLang v0.5.21, MI355X, two TP4/DP4 prefill workers and TP8/DP8 decode, C176 on 16 devices. Early benchmark replay lacked prefill MTP seeding and D had warmed across arms; the qualified scope is host/GPU cache policy, capacity, and directly exercised native retrieval correctness.",
+          "quality_evidence": "A purpose-built native retrieval gate ran 16 unique-answer ~40k prompt cases, filled 1.6x GPU pool and re-read from host: 16/16 first-token matches, top-1 logprob deltas ≤.0005/.0006. Independent aggregate raw a3-wt and a4-wb-m092 HiCache checks both report 'pass', 640,000 probe tokens, logprob delta .0013/.0005. Corrected PP4 production recipe runs write-back with prefiller draft KV seeded, native GSM8K .9666/.9674."
+        }
+      ]
+    },
+    {
       "id": "llying-glm52-hicache-writeback-quota",
       "disposition": "route",
       "routes": [
@@ -5946,6 +7837,63 @@
         }
       ],
       "handoff": "llying-glm52-hicache-writeback-quota"
+    },
+    {
+      "id": "llying-glm52-historical-dense-fp8-capacity",
+      "disposition": "route",
+      "routes": [
+        "nonexpert-fp8-weights"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-historical-dense-fp8-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L421-L439"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/QA-20261105.zh-CN.md",
+            "path_sha256": "3124cd3c4b310d76118576e3ea457c3ca1bd78ea7dc36c493f795705e82b0da1",
+            "sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+            "lines": "L238-L245"
+          }
+        ],
+        "run_ids": [
+          "arm-C-prod-ptpcfix-nohip C104",
+          "arm-C-prod-ptpcfix-densefp8 native gate",
+          "arm-C-prod-ptpcfix-densefp8-nohip C104"
+        ],
+        "source_records": [
+          "pr23-CA48"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Target weight residency −10.9 GB/GPU, D KV capacity +7.7%, TTFT p90 9.64→7.36s (p50 4.25→3.67), throughput 53,209→53,176 flat. P full chunk 331→311ms. Interactivity p90 61.0→55.4 (~−9%); matched D step 2–5ms slower. Capacity-positive conditional experience.",
+      "context": "GLM-5.2 SGLang v0.5.22 ROCm, same-node 4+4 C104, repaired #45800 production arm and explicit no-HIP RDMA transport. Both-phase target nonexpert dense online FP8. Add a distinct measured SGLang historical capacity experience under the existing route.",
+      "comparator": "No-HIP same-node C104 baseline vs both-side dense FP8; not the earlier HIP-bottlenecked +5.3% result. A correct deployment can gain memory headroom while failing to improve the chosen max-throughput/interactivity objective.",
+      "quality_evidence": "Both-side dense online FP8 arm passed native full gate .969, lm-eval .9704 strict/.9727 flexible and AL3.63; two long-context probe artifacts and exact native answer probes retained. Independent no-HIP production gate .970, lm-eval .9682/.9689, AL3.62 establishes the transport flag compatibility.",
+      "experiences": [
+        "pr23-CA48"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA48",
+          "result": "Target weight residency −10.9 GB/GPU, D KV capacity +7.7%, TTFT p90 9.64→7.36s (p50 4.25→3.67), throughput 53,209→53,176 flat. P full chunk 331→311ms. Interactivity p90 61.0→55.4 (~−9%); matched D step 2–5ms slower. Capacity-positive conditional experience.",
+          "context": "GLM-5.2 SGLang v0.5.22 ROCm, same-node 4+4 C104, repaired #45800 production arm and explicit no-HIP RDMA transport. Both-phase target nonexpert dense online FP8. Add a distinct measured SGLang historical capacity experience under the existing route.",
+          "quality_evidence": "Both-side dense online FP8 arm passed native full gate .969, lm-eval .9704 strict/.9727 flexible and AL3.63; two long-context probe artifacts and exact native answer probes retained. Independent no-HIP production gate .970, lm-eval .9682/.9689, AL3.62 establishes the transport flag compatibility.",
+          "handoff": "llying-glm52-historical-dense-fp8-capacity"
+        }
+      ],
+      "handoff": "llying-glm52-historical-dense-fp8-capacity"
     },
     {
       "id": "llying-glm52-indexer-k3-dispatch-grouping",
@@ -6148,6 +8096,70 @@
       "experiences": [],
       "accepted_observations": [],
       "handoff": "llying-glm52-kernel-cost-roofline-review"
+    },
+    {
+      "id": "llying-glm52-megamoetp-qualified-interactivity",
+      "disposition": "route",
+      "routes": [
+        "moe-megamoetp-tuning"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-megamoetp-qualified-interactivity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/MEGATP-SUMMARY-20261111.zh-CN.md",
+            "path_sha256": "0c0bb98f46320d8a5d2bc409f72ef264343d76ca7e270086fb7204f899ce0632",
+            "sha256": "0041ca0fa6f3f9aa46c244283f00b7ea6731d464d9281cf40951e4c398b0d666",
+            "lines": "L5-L32"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+            "path_sha256": "5fe75ae53c33380e36a1336e18268428da42ae8021a7031849bb4ff3d7fccb3c",
+            "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+            "lines": "L972-L985"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/opt/config/arm-C-1p1d-pp8-megatp-mt4.env",
+            "path_sha256": "55e606997832863e010753e0970c01d45137b51e8cba7e4f523cd23cc1d5bc90",
+            "sha256": "c9de90c7ed409ae3cf8a5459cfc2ccaf674d0ec3f42d40781b91da91880729ab",
+            "lines": "L1-L6"
+          }
+        ],
+        "run_ids": [
+          "69a6n",
+          "69a6o",
+          "arm-C-1p1d-pp8-megatp-mt4 native gate"
+        ],
+        "source_records": [
+          "pr23-SH32"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "Same-node measured throughput54,506→54,743 tok/s/GPU (+0.4%, flat), interactivity p90 78.4→84.4 (+7.7%), ITL p90 12.8→11.8ms (−7.8%). At busiest rank16–22 D step improves 2–4ms; tiny batch2–7 slows 1ms. TTFT p90 14.74→15.81s (+7%). Native gate196/200 and AL3.61.",
+      "context": "GLM-5.2 SGLang v0.5.22, MI355X PP8 prefill and TP8 decode, C208, 3600s same allocated node pair, matching repaired model and SIM acceptance benchmark convention. Baseline already contains two operator tuning changes; only MegaMoeTP is added.",
+      "comparator": "69a6n kopt-nocap and 69a6o MegaMoeTP mt4/npp2/q2 on same allocation and same pair, complete one-hour windows. Earlier different-node score was misleading, corrected by this pair. Exact separate score outputs retained.",
+      "quality_evidence": "Tuned TP8 native GSM8K196/200, long-context32/32 and31/32, actual AL3.61. True-weight numerical validation selected BF16 transport rather than FP8; raw native gate and score files are preserved. Existing DC52/DC54 experiences established component/in-graph improvement separately.",
+      "experiences": [
+        "pr23-SH32"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-SH32",
+          "result": "Same-node measured throughput54,506→54,743 tok/s/GPU (+0.4%, flat), interactivity p90 78.4→84.4 (+7.7%), ITL p90 12.8→11.8ms (−7.8%). At busiest rank16–22 D step improves 2–4ms; tiny batch2–7 slows 1ms. TTFT p90 14.74→15.81s (+7%). Native gate196/200 and AL3.61.",
+          "context": "GLM-5.2 SGLang v0.5.22, MI355X PP8 prefill and TP8 decode, C208, 3600s same allocated node pair, matching repaired model and SIM acceptance benchmark convention. Baseline already contains two operator tuning changes; only MegaMoeTP is added.",
+          "quality_evidence": "Tuned TP8 native GSM8K196/200, long-context32/32 and31/32, actual AL3.61. True-weight numerical validation selected BF16 transport rather than FP8; raw native gate and score files are preserved. Existing DC52/DC54 experiences established component/in-graph improvement separately.",
+          "handoff": "llying-glm52-megamoetp-qualified-interactivity"
+        }
+      ],
+      "handoff": "llying-glm52-megamoetp-qualified-interactivity"
     },
     {
       "id": "llying-glm52-megamoetp-real-weight-graph-tuning",
@@ -7566,6 +9578,137 @@
       "handoff": "llying-glm52-runtime-scratch-reclaim-recovery"
     },
     {
+      "id": "llying-glm52-sglang-pp4-microbatch-reduction",
+      "disposition": "route",
+      "routes": [
+        "prefill-pipeline-microbatch-reduction"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-sglang-pp4-microbatch-reduction",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-v0522-20261020/README.zh-CN.md",
+            "path_sha256": "ed2035a0a5ee98bebc6e9d8e081b39ff383656d27ae4eeb81f2ca25b8ac9e102",
+            "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+            "lines": "L511-L548"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/README.kit-210.md",
+            "path_sha256": "b9ebc368b59de13d2252ffd4856d42d9c5d7f82947278e163ca4b769466e567b",
+            "sha256": "860aac63f3f520b04da0a3e4fef68d9df7beb66f8f69d6c8f2d07c0a2d7e3f85",
+            "lines": "L71-L97"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+            "path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+            "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+            "lines": "L435-L439"
+          }
+        ],
+        "run_ids": [
+          "pp4-c88 16k",
+          "pp4-ck8k-c88 8k",
+          "corrected #210 PP4 native recipe"
+        ],
+        "source_records": [
+          "pr23-PF22"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "16384→8192 prefill cap: full-stage batch cadence956→464ms; worker prefill_forward4.30→2.76s and prefill_transfer_kv_cache4.63→2.78s; <2k uncached TTFT p50/p90 6.73/16.75→4.20/9.76s; D transferred12.17→10.70s. P queue mean4.72→8.74 and ≥32k TTFT p90 123→224s. Old raw score+3.1% is ineligible as E2E conclusion.",
+      "context": "GLM-5.2 SGLang v0.5.22, 1P1D PP4 prefill + TP8 D, C88, AgentX frequent <8k uncached continuation requests. Early performance records predate P draft-KV fix; later corrected stock recipe uses PP4 chunk8192 and native gate. Scoped finding is pipeline/transfer and short-request latency.",
+      "comparator": "pp4-c88 chunk16384 vs pp4-ck8k-c88 chunk8192, same described config except chunked-prefill-size/max-prefill-tokens, C88. Recorded D step bins unchanged. Later independent corrected PP4 gate validates chosen 8k parameters.",
+      "quality_evidence": "Later #210 corrected PP4/TP8 recipe explicitly sets chunk8192 and matching EAGLE flags. Native smoke6/6, GSM8K .9666/.9674 and AL4.62. Older C88 performance had shared small invalid-request limitation and prefill MTP omission; do not admit full E2E score or claim exact independent causal magnitude beyond measured P cadence/phase contrast.",
+      "experiences": [
+        "pr23-PF22"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-PF22",
+          "result": "16384→8192 prefill cap: full-stage batch cadence956→464ms; worker prefill_forward4.30→2.76s and prefill_transfer_kv_cache4.63→2.78s; <2k uncached TTFT p50/p90 6.73/16.75→4.20/9.76s; D transferred12.17→10.70s. P queue mean4.72→8.74 and ≥32k TTFT p90 123→224s. Old raw score+3.1% is ineligible as E2E conclusion.",
+          "context": "GLM-5.2 SGLang v0.5.22, 1P1D PP4 prefill + TP8 D, C88, AgentX frequent <8k uncached continuation requests. Early performance records predate P draft-KV fix; later corrected stock recipe uses PP4 chunk8192 and native gate. Scoped finding is pipeline/transfer and short-request latency.",
+          "quality_evidence": "Later #210 corrected PP4/TP8 recipe explicitly sets chunk8192 and matching EAGLE flags. Native smoke6/6, GSM8K .9666/.9674 and AL4.62. Older C88 performance had shared small invalid-request limitation and prefill MTP omission; do not admit full E2E score or claim exact independent causal magnitude beyond measured P cadence/phase contrast."
+        }
+      ]
+    },
+    {
+      "id": "llying-glm52-sglang-shortest-prefill-first",
+      "disposition": "route",
+      "routes": [
+        "prefill-shortest-first"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-sglang-shortest-prefill-first",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+            "path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+            "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+            "lines": "L201-L223"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+            "path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+            "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+            "lines": "L246-L261"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/2p1d-aus-v0521-20261019/RESULT.zh-CN.md",
+            "path_sha256": "032888ec9af220cf1bd81290d875be765d685aa3a066c43161a7d94305c66bcd",
+            "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+            "lines": "L435-L439"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/README.kit-210.md",
+            "path_sha256": "b9ebc368b59de13d2252ffd4856d42d9c5d7f82947278e163ca4b769466e567b",
+            "sha256": "860aac63f3f520b04da0a3e4fef68d9df7beb66f8f69d6c8f2d07c0a2d7e3f85",
+            "lines": "L71-L97"
+          }
+        ],
+        "run_ids": [
+          "a1-wb C176",
+          "a1-spf C176",
+          "corrected #210 PP4 native recipe"
+        ],
+        "source_records": [
+          "pr23-PF18"
+        ],
+        "source_author": "llying",
+        "handoff_status": "missing"
+      },
+      "description": "FCFS→shortest-prefill-first queue 10.9→3.25s, single-request full-chunk busy time49→23%, time with one rank idle and another queued≥5 requests38→9%, per-rank D running8.35→9.79, D transfer-wait8.28→5.21. TTFT p90 40.3→15.0s but max280→685s. Earlier +15.4% raw score is superseded and must not be claimed as valid E2E gain.",
+      "context": "GLM-5.2 SGLang v0.5.21 2P1D TP4/TP8, C176, long cold first turns plus frequent short cache-reusing continuations; early experiment lacked prefill MTP seeding. The corrected validated PP4 native recipe retained SPF. Admit measured queue and scheduling effect.",
+      "comparator": "a1-wb C176 vs a1-spf C176, same workload/policy pair; recorded scheduler-order effects and P queues are directly observed. Later corrected stock PP4 policy shows compatible working native path; scheduling improvement magnitude comes from older experiment.",
+      "quality_evidence": "Later exact production recipe explicitly selected shortest-prefill-first, write_back and matching EAGLE prefill/decode, native smoke6/6 and GSM8K strict/flexible .9666/.9674, AL4.62. Older E2E quality issue concerned uninitialized draft KV, not queue ordering. Queue effect is measured, while old throughput magnitude is ineligible.",
+      "experiences": [
+        "pr23-PF18"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-PF18",
+          "result": "FCFS→shortest-prefill-first queue 10.9→3.25s, single-request full-chunk busy time49→23%, time with one rank idle and another queued≥5 requests38→9%, per-rank D running8.35→9.79, D transfer-wait8.28→5.21. TTFT p90 40.3→15.0s but max280→685s. Earlier +15.4% raw score is superseded and must not be claimed as valid E2E gain.",
+          "context": "GLM-5.2 SGLang v0.5.21 2P1D TP4/TP8, C176, long cold first turns plus frequent short cache-reusing continuations; early experiment lacked prefill MTP seeding. The corrected validated PP4 native recipe retained SPF. Admit measured queue and scheduling effect.",
+          "quality_evidence": "Later exact production recipe explicitly selected shortest-prefill-first, write_back and matching EAGLE prefill/decode, native smoke6/6 and GSM8K strict/flexible .9666/.9674, AL4.62. Older E2E quality issue concerned uninitialized draft KV, not queue ordering. Queue effect is measured, while old throughput magnitude is ineligible."
+        }
+      ]
+    },
+    {
       "id": "llying-glm52-sparse-mla-split-pool-decode",
       "disposition": "route",
       "routes": [
@@ -7620,8 +9763,10 @@
     },
     {
       "id": "llying-glm52-tokenizer-process-saturation-diagnosis",
-      "disposition": "observation",
-      "routes": [],
+      "disposition": "route",
+      "routes": [
+        "decode-tokenizer-worker-scaling"
+      ],
       "source": {
         "path": "graph/source-coverage/llying-original.json",
         "locator": "llying-glm52-tokenizer-process-saturation-diagnosis",
@@ -7656,12 +9801,28 @@
             "path_sha256": "ee435c9891eb45e95d900434aa65a418d177ba17a31c53feee4cf958333061c3",
             "sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
             "lines": "L475-L502"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/README.kit-210.md",
+            "path_sha256": "b9ebc368b59de13d2252ffd4856d42d9c5d7f82947278e163ca4b769466e567b",
+            "sha256": "860aac63f3f520b04da0a3e4fef68d9df7beb66f8f69d6c8f2d07c0a2d7e3f85",
+            "lines": "L71-L97"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/inferencex-publish-plan-20261027/aus-stock-kit/engine/worker.sh",
+            "path_sha256": "c2e240033731865c34ad1ab74a99e17196b83cdf2b455a7074c4594ad5cd9c45",
+            "sha256": "db4135f2df23fa6fe0c614cf0fe173f13063df05e339b1c7d57d3cdde41df8d3",
+            "lines": "L110"
           }
         ],
         "run_ids": [
           "t2a-best c144",
           "t4d-tok4 c144",
-          "CPU sample_window diagnostic"
+          "CPU sample_window diagnostic",
+          "t2a-best C144 / C176",
+          "t4d-tok4 C144 / C176"
         ],
         "source_records": [
           "pr23-DC9",
@@ -7675,8 +9836,17 @@
       "context": "October 14 historical GLM-5.2 SGLang v0.5.21 3P(TP4/DPA)+1D(TP8/DPA), MI355X, streaming interval1, C144/C176 closed-loop AgentX. Same-process CPU sampling using deltas across monotonic interval, role-level TTFT stage and output progress.",
       "comparator": "Correlate measured role-level queue/TTFT and CPU process utilization before attributing GPU-bound plateau. Inspect exact tokenizer worker count and real decoder transfer state. Compare observed load and per-process distribution around changed worker count. Source distinguishes separately aborted t4-tok4 from completed t4d-tok4.",
       "quality_evidence": "Retained actual t2a-best and t4d-tok4 official metrics and command/engine-config evidence plus sampler and sample_window implementation. Exact CPU stage totals recorded in original result report; full raw sampler JSONL not tracked. Early r2 known-answer probes are documented but candidate arm lacks fully isolated native quality; only diagnostic output is retained.",
-      "experiences": [],
-      "accepted_observations": [],
+      "experiences": [
+        "pr23-DC9"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-DC9",
+          "result": "D HTTP/TokenizerManager process saturated at 101% CPU on one core; measured before C176 decode TTFT 34.4 s vs P arrival→complete 5.9 s. With four tokenizer workers, measured after C144 D TTFT 2.9 s and P stage 3.1 s; combined CPU106%, busiest worker29% (C160 117%/35%; C176 125%/36%). Deployment C144 raw score recorded 22,237.76→25,269.25 tok/s/GPU; active D running requests/rank 8.0→10.3. CPU process balance is qualified, not the exact universal latency or score magnitude.",
+          "context": "GLM-5.2 SGLang MI355X 3P1D historical v0.5.21 with streaming responses and long prompt frontend. Focus on measured host/tokenizer process saturation and a later corrected production setting; early throughput experiments lacked prefill MTP seeding.",
+          "quality_evidence": "Later stock PP4/TP8 recipe explicitly enabled four tokenizer workers and both-phase EAGLE, native smoke 6/6 and GSM8K .9666/.9674, AL4.62. Later repaired PTPC production gates also healthy. The direct per-process CPU observations and source-confirmed worker count independently establish frontend load redistribution."
+        }
+      ],
       "handoff": "llying-glm52-tokenizer-process-saturation-diagnosis"
     },
     {
@@ -7741,6 +9911,83 @@
         }
       ],
       "handoff": "llying-glm52-topk-v2-stock-path"
+    },
+    {
+      "id": "llying-glm52-tp8-decode-kv-headroom",
+      "disposition": "route",
+      "routes": [
+        "decode-tp-degree-kv-headroom"
+      ],
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-tp8-decode-kv-headroom",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "provenance": {
+        "source_files": [
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L185-L191"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L201-L205"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L221-L227"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+            "path_sha256": "7a87d945c749c11a1178da4d9c2472964927f7fe1facaf6b4e04ed2ade4e0697",
+            "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+            "lines": "L236-L238"
+          },
+          {
+            "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+            "path": "llying/dp-graph-variant-fix-aus-20261103/BOTTLENECK-PP8-20261109.zh-CN.md",
+            "path_sha256": "0490fb48aead0d3de62b16838b77ec329c5874d52564f3a7aa83690b7f659ca6",
+            "sha256": "c5c87675922d4876a7f210c06cfe6d8f3a4b5b63f1ebfee005c35bec8cdcd9b9",
+            "lines": "L121-L127"
+          }
+        ],
+        "run_ids": [
+          "arm-C-prod-ptpcfix C104",
+          "arm-C-2p1d-ptpcfix C208"
+        ],
+        "source_records": [
+          "pr23-CA47"
+        ],
+        "source_author": "llying",
+        "handoff_status": "reconstructable"
+      },
+      "description": "TP8 KV capacity 4,069,696 vs TP4 3,093,376 tokens/rank (+31.6%); decode preallocation wait occupancy 2.6 to 0.2 requests, p50/p90 interactivity 70.8/61.9 to 77.2/65.7 (+9%/+6%); throughput 53,666 to 54,094 tok/s/GPU (+0.8%, within noise). Decode shifted from KV-capacity pressure toward waiting for prefill; P queues increased. At matched busiest-rank running requests TP8 recorded ~3 ms shorter decode steps.",
+      "context": "GLM-5.2 MXFP4, MI355X, SGLang v0.5.22 family, PP4 prefill, TP/DP-attention decode, true PTPC draft MoE restored by #45800; compared 4+4 C104 and 2xPP4 + TP8 C208 at the same offered lanes/GPU. AgentX SIM 2.99 in throughput windows, independent native acceptance gate.",
+      "comparator": "Same repaired #45800 production bundle at two shapes; 8 vs 16 total GPUs and C104 vs C208. This validates a scoped capacity/admission and interactivity outcome, not an isolated independent effect of TP degree or a universal throughput gain.",
+      "quality_evidence": "TP8 native gate 6/6 smoke, 196/200 correct, no malformed/garbled, one token-cap hit, 32/32 needle and 31/32 long-prefix, true AL3.43. TP4 native gate 198/200 and AL3.60; full production gate 1,319 questions .971, native AL3.62. Exact compressed TP8 and TP4 probe artifacts retained.",
+      "experiences": [
+        "pr23-CA47"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "pr23-CA47",
+          "result": "TP8 KV capacity 4,069,696 vs TP4 3,093,376 tokens/rank (+31.6%); decode preallocation wait occupancy 2.6 to 0.2 requests, p50/p90 interactivity 70.8/61.9 to 77.2/65.7 (+9%/+6%); throughput 53,666 to 54,094 tok/s/GPU (+0.8%, within noise). Decode shifted from KV-capacity pressure toward waiting for prefill; P queues increased. At matched busiest-rank running requests TP8 recorded ~3 ms shorter decode steps.",
+          "context": "GLM-5.2 MXFP4, MI355X, SGLang v0.5.22 family, PP4 prefill, TP/DP-attention decode, true PTPC draft MoE restored by #45800; compared 4+4 C104 and 2xPP4 + TP8 C208 at the same offered lanes/GPU. AgentX SIM 2.99 in throughput windows, independent native acceptance gate.",
+          "quality_evidence": "TP8 native gate 6/6 smoke, 196/200 correct, no malformed/garbled, one token-cap hit, 32/32 needle and 31/32 long-prefix, true AL3.43. TP4 native gate 198/200 and AL3.60; full production gate 1,319 questions .971, native AL3.62. Exact compressed TP8 and TP4 probe artifacts retained.",
+          "handoff": "llying-glm52-tp8-decode-kv-headroom"
+        }
+      ],
+      "handoff": "llying-glm52-tp8-decode-kv-headroom"
     }
   ]
 }

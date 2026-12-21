@@ -1,0 +1,109 @@
+{
+  "id": "decode-moe-fp8-combine-graph",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "description": "Graph-replayed decode combine uses wider BF16 peer contributions even at shapes where a validated FP8 exchange saves device time.",
+    "signals": [
+      "Exposed BF16 reduce-scatter/combine in D graph profile.",
+      "Actual graph replay and hidden size meet tested implementation support.",
+      "Measured FP8 peer exchange faster at relevant aggregate token count, with eager fallback crossing measured."
+    ],
+    "title": "Decode MoE routing collectives and their input traffic consume exposed step time"
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use the qualified graph-compatible FP8 combine collective",
+    "action": "Evaluate supported FP8 peer-contribution combine in FULL decode graphs with explicit precision opt-in and shape threshold; maintain local exact contribution and numerical bounds.",
+    "parameters": {
+      "qualified_settings": [
+        "Evaluate supported FP8 peer-contribution combine in FULL decode graphs with explicit precision opt-in and shape threshold; maintain local exact contribution and numerical bounds."
+      ],
+      "qualified_experience_ids": [
+        "llying-dsv41-decode-fp8-combine-graph"
+      ]
+    },
+    "mechanism": "Quantize remote contributions to reduce payload; keep the local contribution exact and combine with verified numerical error bounds. Graph replay amortizes the extra kernel launches.",
+    "verification": "Verify active backend and rank-consistent collective selection during capture/replay. Replay varied inputs and compare eager/reference with specified elementwise bound; model accuracy gate. Measure device event times across actual graph and eager shape distribution; avoid claiming full-step or E2E speedup without matched evidence.",
+    "pitfalls": [
+      "At smaller eager shapes, FP8 quant/dequant launch overhead can outweigh payload saving.",
+      "Use actual graph mode and supported rank/hidden shape; AITER custom collective takes precedence where applicable.",
+      "Do not enable lossy FP8 without model/workload correctness and appropriate aggregate token threshold.",
+      "Latest serving decode results are within drift; graph operator benefit must be preserved as operator-only."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Exposed BF16 reduce-scatter/combine in D graph profile.",
+        "Actual graph replay and hidden size meet tested implementation support.",
+        "Measured FP8 peer exchange faster at relevant aggregate token count, with eager fallback crossing measured.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Verify active backend and rank-consistent collective selection during capture/replay. Replay varied inputs and compare eager/reference with specified elementwise bound; model accuracy gate. Measure device event times across actual graph and eager shape distribution; avoid claiming full-step or E2E speedup without matched evidence."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:moe",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-decode-fp8-combine-graph",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-decode-fp8-combine-graph/README.md",
+      "locator": "llying-dsv41-decode-fp8-combine-graph",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "llying-dsv41-decode-fp8-combine-graph",
+      "score": 2,
+      "description": "Independent correct latest collective bench: BF16 reduce-scatter vs FP8 combine graph time at 64/512/1536 tokens/rank 34.2/119.1/336.2 ->22.1/78.5/189.5 us. At 64 rows eager instead 34.1->64.1 us, demonstrating graph dependence/crossover. Real CudaCommunicator, 2 MI355X hidden5120, 50 iterations, graph10 calls; back-to-back within2.4%. Source earlier D bundle reduced combined RCCL27.3->9.4ms/step, not a valid old E2E result or isolated combine effect.",
+      "context": "DSv4.1 decode naive DP AG/RS where FULL graph payload dominates and FP8 peer-contribution path applies. Latest code #72385 explicitly tests new inputs under replay and numerical bounds. E2E decode +0.3% and high-conc +1.2% within drift, so only graph-collective operator scope is admitted.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-decode-fp8-combine-graph",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:moe",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-decode-fp8-combine-graph"
+    }
+  ]
+}

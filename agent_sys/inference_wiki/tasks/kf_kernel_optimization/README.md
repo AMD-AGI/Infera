@@ -66,6 +66,10 @@ The native leaf produces kernel campaign result (`kernel_campaign_result`). The 
 - [GLM-5.2 vLLM gluon indexer flattened rows](../../handoffs/glm-5-2/llying-glm-vllm-gluon-indexer-flattened-rows/README.md)
 - [GLM-5.2 vLLM sorted exact decode topk](../../handoffs/glm-5-2/llying-glm-vllm-sorted-exact-decode-topk/README.md)
 
+- [GLM-5.2 megamoetp qualified interactivity](../../handoffs/glm-5-2/llying-glm52-megamoetp-qualified-interactivity/README.md).
+
+- [DeepSeek-V4.1 Flash decode fp8 combine graph](../../handoffs/deepseek-v4-1-flash/llying-dsv41-decode-fp8-combine-graph/README.md).
+
 ## Similar tasks
 
 - [gemm retune](../gemm_retune/README.md). Prefer config tuning when the incumbent kernel already exposes an applicable table.

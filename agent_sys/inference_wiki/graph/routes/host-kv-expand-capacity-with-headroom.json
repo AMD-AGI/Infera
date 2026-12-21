@@ -1,0 +1,176 @@
+{
+  "id": "host-kv-expand-capacity-with-headroom",
+  "cause": {
+    "id": "host-kv-tier-capacity-shortage",
+    "title": "Insufficient usable host KV or SWA tier capacity",
+    "signals": [
+      "Theoretical session prefix reuse high but measured prefill newly computed fraction high.",
+      "Host/GPU tier eviction and restore counters indicate cache capacity turnover; prefill compute busy and D idle.",
+      "Long requests and many concurrent sessions expand the active prefix working set.",
+      "Host cache evictions are frequent at the workload working set.",
+      "Prefill local and host cache hits jointly fall and recompute/request rises.",
+      "Actual pinned/GTT and host memory budgets leave room for capacity without renewed KFD eviction."
+    ],
+    "description": "More resident reusable prefixes can survive the interval between agent turns, reducing actual newly computed prompt tokens and freeing prefill compute. Router stability must be separately maintained."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Expand usable host KV capacity within actual memory limits",
+    "action": "Expand the usable host KV cache within measured host, NUMA/cgroup, registration and GPU memory budgets. Recheck cache turnover, fresh prefill work and transport health at the actual session working set.",
+    "parameters": {
+      "qualified_settings": [
+        "Size the vLLM OffloadingConnector P CPU tier within the allowed host budget. Reproduce the measured 1.0→1.25 TB test at otherwise fixed configuration, use actual pinned and logical capacity, and verify full long-prefix cache restoration.",
+        "Expand the verified host KV tier within measured GTT and NUMA/cgroup limits, preserving sharing and connector correctness. Compare pool sizes at fixed load and retune concurrency if P recompute binds."
+      ],
+      "qualified_experience_ids": [
+        "pr23-CA55",
+        "llying-dsv41-host-kv-pool-expansion"
+      ]
+    },
+    "mechanism": "More usable host-tier slots can retain reusable session prefixes that would otherwise be evicted, reducing repeated prefill computation. The effective pool depends on the actual allocator, registration and memory constraints.",
+    "verification": "Compare same-workload new-token/ISL fraction, hit/restore by tier, eviction and P queue/compute, actual host memory and allocation errors; smoke and real cache restore gate; score with nofile and other knobs fixed.",
+    "pitfalls": [
+      "CPU tier budget should reflect physical and cgroup memory, pinned allocation, cache metadata, staging and all processes. Source 2 TB startup OOM. Larger capacity may increase CPU cache transfer stalls. Source nofile fix confounds throughput; observed miss/share reduction does not establish isolated score gain. Do not reuse over-cap m10 or invalid aborted scores.",
+      "Allocate against actual host/GTT/cgroup limits and first-card VMM bookkeeping, not just free aggregate host memory.",
+      "More capacity can become counterproductive through compaction, KFD eviction and transfer failure.",
+      "h03 later stable baseline invalidates prior throughput claims. The source accepted larger usable capacity and fewer recomputations."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Theoretical session prefix reuse high but measured prefill newly computed fraction high.",
+        "Host/GPU tier eviction and restore counters indicate cache capacity turnover; prefill compute busy and D idle.",
+        "Long requests and many concurrent sessions expand the active prefix working set.",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence.",
+        "Host cache evictions are frequent at the workload working set.",
+        "Prefill local and host cache hits jointly fall and recompute/request rises.",
+        "Actual pinned/GTT and host memory budgets leave room for capacity without renewed KFD eviction."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Compare same-workload new-token/ISL fraction, hit/restore by tier, eviction and P queue/compute, actual host memory and allocation errors; smoke and real cache restore gate; score with nofile and other knobs fixed. Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure. Check actual pool placement and size; compare eviction counts and computed tokens/request using role-conditioned metrics. Keep KFD/compaction/host availability and correctness gates within limits. Time-bracket throughput comparisons; retain capacity effect even at a D- or compute-bound E2E operating point."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:cache",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "method:cache",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-prefill-host-tier-capacity",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-prefill-host-tier-capacity/README.md",
+      "locator": "pr23-CA55",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-dsv41-host-kv-pool-expansion",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-host-kv-pool-expansion/README.md",
+      "locator": "llying-dsv41-host-kv-pool-expansion",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/llying-dsv41-engram-cross-leg-capacity/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA55",
+      "score": 1,
+      "description": "Prefill host tier 1.00→1.25 TB (+25% configured capacity); measured five-minute freshly computed fraction 0.08–0.15→0.04–0.08. Full score 26,540.867→30,091.178 (+13.4%) and request rate 2.272→2.511 are sequential bundled operating points. Benefit directly observed is reduced recomputation under the larger tier; throughput causality is unisolated.",
+      "context": "GLM-5.2 vLLM v0.34 P4D4 PP4 P CPU tier, C104 1800 s, Nov 17–18. Host tier values are decimal bytes. Exclude later m10 1.9 TB over historical per-role evaluation cap; the 1.25 TB case is the source’s within-budget setting.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-prefill-host-tier-capacity",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:cache",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-prefill-host-tier-capacity"
+    },
+    {
+      "id": "llying-dsv41-host-kv-pool-expansion",
+      "score": 2,
+      "description": "With shared Engram and same C1152, host UMBP pool 800 -> 1000 GB increased realized pool by 25%; object evictions 143k ->108k (~−24.5%), P computed tokens per request 8,566 ->8,429 (−1.6%); P full step 448 ->447 ms. KFD evictions zero in both. Throughput 820,621 vs825,266 is not a causal gain (later baseline829,392, repeat831,215 near noise). This demonstrates a cache-capacity benefit and usable budget, independent from the already admitted Engram sharing mechanism.",
+      "context": "Corrected k39 1P1D four MI355X, P/D immutable Engram cross-leg shared table, UMBP 800/1000 GB, same-node C1152. Larger 1100GB unshared pool had pressure/−12.7% throughput. The two pool-size comparison arms both use sharing and had passed gates.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-dsv41-host-kv-pool-expansion",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "method:cache",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "llying-dsv41-host-kv-pool-expansion"
+    }
+  ]
+}

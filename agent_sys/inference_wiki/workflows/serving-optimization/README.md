@@ -69,7 +69,10 @@ python3 "$wiki/utils/route.py" show "$RELATIONSHIP_ID"
 ```
 
 Choose one or more candidate experiments using the linked evidence,
-diagnostic uncertainty, compatibility and cost. Use the shortest valid
+diagnostic uncertainty, compatibility and cost. Select, repeat or combine
+diagnostic methods as the evidence warrants, and include independently
+derived hypotheses and candidate actions in the same experiment loop.
+Use the shortest valid
 test to prove dispatch and compare against a matched control. Re-sweep
 after meaningful layout or capacity changes and return to diagnosis when
 the bottleneck moves. The

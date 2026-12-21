@@ -164,6 +164,30 @@ or calling Workflow and leave the experiment unsealed.
 - [GLM-5.2 runtime scratch reclaim recovery](../../handoffs/glm-5-2/llying-glm52-runtime-scratch-reclaim-recovery/README.md)
 - [GLM-5.2 topk v2 stock path](../../handoffs/glm-5-2/llying-glm52-topk-v2-stock-path/README.md)
 
+- [GLM-5.2 tp8 decode KV headroom](../../handoffs/glm-5-2/llying-glm52-tp8-decode-kv-headroom/README.md).
+
+- [GLM-5.2 historical dense fp8 capacity](../../handoffs/glm-5-2/llying-glm52-historical-dense-fp8-capacity/README.md).
+
+- [GLM-5.2 dcp4 runtime stability bundle](../../handoffs/glm-5-2/llying-glm52-dcp4-runtime-stability-bundle/README.md).
+
+- [GLM-5.2 vLLM serial mooncake admission](../../handoffs/glm-5-2/llying-glm-vllm-serial-mooncake-admission/README.md).
+
+- [GLM-5.2 vLLM prefill host tier capacity](../../handoffs/glm-5-2/llying-glm-vllm-prefill-host-tier-capacity/README.md).
+
+- [GLM-5.2 vLLM engine dp rank selection](../../handoffs/glm-5-2/llying-glm-vllm-engine-dp-rank-selection/README.md).
+
+- [GLM-5.2 vLLM decode KV budget 097](../../handoffs/glm-5-2/llying-glm-vllm-decode-kv-budget-097/README.md).
+
+- [GLM-5.2 vLLM decode KV weighted engine lb](../../handoffs/glm-5-2/llying-glm-vllm-decode-kv-weighted-engine-lb/README.md).
+
+- [DeepSeek-V4.1 Flash prefill graph KV headroom](../../handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-graph-kv-headroom/README.md).
+
+- [DeepSeek-V4.1 Flash host KV pool expansion](../../handoffs/deepseek-v4-1-flash/llying-dsv41-host-kv-pool-expansion/README.md).
+
+- [DeepSeek-V4.1 Flash prefill shared expert aux](../../handoffs/deepseek-v4-1-flash/llying-dsv41-prefill-shared-expert-aux/README.md).
+
+- [DeepSeek-V4.1 Flash host process thp suppression](../../handoffs/deepseek-v4-1-flash/llying-dsv41-host-process-thp-suppression/README.md).
+
 ## Similar tasks
 
 [Serving optimization Workflow](../../workflows/serving-optimization/README.md)

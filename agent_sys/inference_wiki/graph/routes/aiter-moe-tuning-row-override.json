@@ -1,0 +1,125 @@
+{
+  "id": "aiter-moe-tuning-row-override",
+  "cause": {
+    "id": "moe-padded-token-bucket-cliff",
+    "title": "A padded-token bucket boundary triggers a much slower MoE execution path",
+    "description": "nextPow2(M) dispatch can select a tile family tuned for 1024 rows when actual live M is near 704; a lower row selects a better tile and atomic reduction path for this range.",
+    "signals": [
+      "Actual live M distribution straddles a tuning-table boundary",
+      "Selected table row and tile family are slower on workset despite same shape",
+      "High kernel timing contribution inside device graph"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Retune the AITER MoE lookup row for the actual token bucket",
+    "action": "Retune the AITER MXFP4 MoE table bucket using actual live row shape coverage; replace the affected (hidden=6144, intermediate=256, experts=257, token=1024) row with a validated lower-bound kernel for the M576–832 range. A more general adaptive bucketing change needs separate verification.",
+    "parameters": {
+      "qualified_settings": [
+        "Retune the AITER MXFP4 MoE table bucket using actual live row shape coverage; replace the affected (hidden=6144, intermediate=256, experts=257, token=1024) row with a validated lower-bound kernel for the M576–832 range. A more general adaptive bucketing change needs separate verification."
+      ],
+      "qualified_experience_ids": [
+        "pr23-DC40"
+      ]
+    },
+    "mechanism": "nextPow2(M) dispatch can select a tile family tuned for 1024 rows when actual live M is near 704; a lower row selects a better tile and atomic reduction path for this range.",
+    "verification": "Use graph replay and actual workset min/median/max; test numerical agreement and tail sizes. Verify modified CSV row truly selected and no duplicate keys. Compare per-kernel graph timings at matched busiest-rank rows and actual router outputs; qualify E2E separately.",
+    "pitfalls": [
+      "For M960–1024 the overridden row slows 3–13%; M1024 206→232us. Apply only after actual batch distribution validation.",
+      "Uniform random routing overstates live gain because experts can exceed the 32-token tile; use real router outputs.",
+      "Do not publish faster global AgentX score from the later three-change multi-node bundle.",
+      "AITER duplicate table keys can rewrite source and fail."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Actual live M distribution straddles a tuning-table boundary",
+        "Selected table row and tile family are slower on workset despite same shape",
+        "High kernel timing contribution inside device graph",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Use graph replay and actual workset min/median/max; test numerical agreement and tail sizes. Verify modified CSV row truly selected and no duplicate keys. Compare per-kernel graph timings at matched busiest-rank rows and actual router outputs; qualify E2E separately."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Extract the exercised shape, strides, dtype, grouping, graph/MTP mode and reference outputs from the source workload."
+      ],
+      "discriminate": "Compare candidate and reference at identical exercised shapes and verify output tolerances before extending the measurement scope."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:aiter-fused-moe",
+    "method:gemm-tuning",
+    "metric:operator-latency",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm52-aiter-moe-tuning-bucket",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-aiter-moe-tuning-bucket/README.md",
+      "locator": "pr23-DC40",
+      "description": "Retained execution evidence for the stated scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm52-kernel-cost-roofline-review/README.md",
+      "locator": "Related execution or diagnostic",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC40",
+      "score": 2,
+      "description": "Actual original graph replay event median auto→k512 at M704 is 191.826→168.666us (−12.1%, SQNR48.7dB); M576–832 lower table rows save 6–14%. A modified 1024 row dispatches at M704/768 at 170.6/179.2us vs191.8/195.8us. Production per-layer MoE in graph improved ~8us (~0.6ms per step).",
+      "context": "GLM-5.2 MXFP4 decode TP8, hidden6144, expert intermediate256, 257 experts and top9, graph replay four independent random weight sets. Live 2P1D C208 graph bs20–24 yields M640–768. Scope is verified operator choice and matched graph-kernel timing.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm52-aiter-moe-tuning-bucket",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:aiter-fused-moe",
+        "method:gemm-tuning",
+        "metric:operator-latency",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm52-aiter-moe-tuning-bucket"
+    }
+  ]
+}

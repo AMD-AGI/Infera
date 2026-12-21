@@ -30,5 +30,38 @@
     "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
   ],
   "record_kind": "historical evidence projection",
-  "source_author": "llying"
+  "source_author": "llying",
+  "additional_observations": [
+    {
+      "run_ids": [
+        "s7b",
+        "gate-b1-r1",
+        "score-b1-r1"
+      ],
+      "result": "Tested GEM/VMM prefill memory target raised GPU KV from approximately 4.6M to 12,082,688 tokens, about 2.6x, local prefix hit 14.9%→48.1%, TTFT p50 28.50→18.96 s. b1 full score 33,203 vs 30,091 is +10.3% cross-node and cannot be independently attributed. This is direct usable GPU cache capacity and measured cache/TTFT evidence.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm10 MI355X PP4/DP4 P4D4 C104 1800 s, 1.25 TB P host tier; Nov 18–19. P ordinary memory target 0.60 vs qualified GEM VMM 0.88; D remains GEM 0.95.",
+      "comparator": "s7b ordinary non-GEM P target0.60 versus b1-r1 new VMM allocator with GEM P target0.88, same intended recipe otherwise. Different nodes and no repeated score. Existing VMM device-copy route already uses b1 for separate correctness/device semantics.",
+      "quality_evidence": "Real-acceptance b1 gate: smoke6/6, GSM8K197/200, needle32/32, long filler31/32, real AL3.458, zero garbled/bad starts and no prefill memory faults. Full 1800 s scored successfully with no prefill fault.",
+      "source_locators": [
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/vllm-prefill-trackB-20261118/README.zh-CN.md",
+          "lines": "87-98,101-126"
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/vllm-prefill-trackB-20261118/results/b1/gate-b1-r1/summary.txt",
+          "lines": "1-end"
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "llying/vllm-prefill-trackB-20261118/results/b1/score-b1-r1/summary.txt",
+          "lines": "1-end"
+        }
+      ],
+      "missing": [
+        "Current Handoff contains the baseline report and b1 gate, config and score summary, but adding baseline environment/score and metrics-delta improves direct capacity/caching comparison."
+      ]
+    }
+  ]
 }

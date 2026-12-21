@@ -1,0 +1,117 @@
+{
+  "id": "prefill-fp4-indexer-cta-budget",
+  "cause": {
+    "id": "prefill-indexer-score-cost",
+    "title": "Prefill indexer logits scoring has excessive exposed device cost",
+    "description": "A CTA partition and per-request launch strategy mismatched to the active ragged prefill batch increases indexer logits scoring time.",
+    "signals": [
+      "FP4 logits scoring has material device-union time on P rank(s).",
+      "Actual ragged batch distribution is dominated by short request counts with long prefixes.",
+      "Sweep identical valid-window inputs and compare the active CTA budget and per-chunk launch count."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Tune the FP4 prefill indexer CTA budget for live ragged shapes",
+    "action": "On the tested SGLang FP4 indexer implementation, evaluate the qualified one-AITER-launch-per-chunk tk2 path with SGLANG_FP4_PREFILL_PARALLEL_UNITS=8192 against tk and units=0. Keep identical ragged worksets and validate logits and active dispatch.",
+    "parameters": {
+      "qualified_settings": [
+        "On the tested SGLang FP4 indexer implementation, evaluate the qualified one-AITER-launch-per-chunk tk2 path with SGLANG_FP4_PREFILL_PARALLEL_UNITS=8192 against tk and units=0. Keep identical ragged worksets and validate logits and active dispatch."
+      ],
+      "qualified_experience_ids": [
+        "pr23-PF71"
+      ]
+    },
+    "mechanism": "Avoid per-request launches and select a CTA budget suitable for the actual ragged prefix distribution. The tested 8192 budget lowers scoring wall time on common one- to four-request batches while larger or denser batches can lose efficiency.",
+    "verification": "Extract live query rows, prefix distribution, request counts and valid windows. Compare device and host timing against the same old and units=0 path; require bitwise matching valid-window logits and independently gate the serving path.",
+    "pitfalls": [
+      "The tk2 default 16384 CTA budget was slower on the actual 437k single-request shape. A fixed 8192 budget also slowed 16-request batches. Select by measured shape distribution.",
+      "The tested tkb combined recipe did not establish a net E2E gain; apply this when prefill indexer device cost is binding. Runtime implementation and exact raw multi-request outputs need recovery."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "FP4 logits scoring has material device-union time on P rank(s).",
+        "Actual ragged batch distribution is dominated by short request counts with long prefixes.",
+        "Sweep identical valid-window inputs and compare the active CTA budget and per-chunk launch count.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
+      ],
+      "discriminate": "Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch. Extract live query rows, prefix distribution, request counts and valid windows. Compare device and host timing against the same old and units=0 path; require bitwise matching valid-window logits and independently gate the serving path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Extract the exercised shape, strides, dtype, grouping, graph/MTP mode and reference outputs from the source workload."
+      ],
+      "discriminate": "Compare candidate and reference at identical exercised shapes and verify output tolerances before extending the measurement scope."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "main-kernel:indexer",
+    "model:glm-5-2",
+    "moe:routed",
+    "precision:mxfp4",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-sglmain-fp4-logits-cta-budget",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-PF71",
+      "score": 2,
+      "description": "On the actual PP0 long-prefix shape (437k prefix, 8192 query rows, 445,192 keys), the tested new 8192 CTA budget reduced steady layer wall time 16.489 to 16.133 ms (−2.2%). Every one of 3,613,462,528 valid-window logits matched the old implementation bit-exactly. The source also measured new/old times of 0.79x and 0.85x on one- and four-request ragged batches; 16-request batches were slower (1.36x). Up to four requests represented 95.6% of the measured P batches. Native gate on the combined tkb deployment passed; full serving score remained within variation. Scope: the exercised FP4 prefill logits operator, not an independently established E2E speedup.",
+      "context": "GLM-5.2 SGLang-main, MI355X, FP4 DSA prefill, PP4 prefill C136. December 7–8. The earlier qualified tk stride-aligned implementation is the operator baseline; tk2 merges launches per row chunk and exposes CTA budget. Historical serving scores use simulated acceptance with independent native gate.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-sglmain-fp4-logits-cta-budget",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "main-kernel:indexer",
+        "model:glm-5-2",
+        "moe:routed",
+        "precision:mxfp4",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "run_ids": [
+    "313052",
+    "313262",
+    "313263",
+    "R19/job313726",
+    "c30 gate"
+  ],
+  "result": "Real-shape 2-GPU microbench: serialized all-gather plus shared FP8 GEMMs 3.725 ms -> 3.075 ms when overlapped, 17.5% layer span saved (AG alone3.071, GEMMs alone0.621). Engine novel-input profile without priority: 856 large FP8 GEMMs all main queue, 0% overlap. With working high-priority auxiliary queue: 320 GEMMs (89 ms) moved; 74% of their time overlapped RCCL. All eight fresh requests complete; source R19 b2 P full step −3.5%, actual trace77% overlap. Scope measured overlap, not independently proven +2.1% end-to-end.",
+  "context": "Early Crusoe MI355X ROCm runtime with different hardware queues for high- and normal-priority HIP streams, P DP2 16k real-shaped steps, before the FP4 dequant bug introduced in b3. Active graph/runtime and token threshold must allow overlap.",
+  "comparator": "job313052 isolates serialized vs overlapped real-shaped AG+GEMMs; actual engine jobs313262/313263 compare aux-priority off/on and observe hardware-queue placement. R19 author-reported A/B on same node, but GATE=0 and A first run, so no causal E2E score claim.",
+  "quality_evidence": "Pre-b3 overlap changes scheduling rather than arithmetic. Actual smoke on the corrected active path completed eight fresh long requests. Later corrected c30 gate documents both aux_prio and relevant expert path active; retained c30 raw gate GSM8K196/200, all needles 32/32, kv-aware8/8. No separate strict R19 correctness export survives.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "613-637,677"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/HANDOFF.zh-CN.md",
+      "lines": "167-173,197-200"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/microbench-1126/job-313052.txt",
+      "lines": "1-7"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261123/raw/microbench-1126/aux-prio-overlap.txt",
+      "lines": "1-5"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-aus-20261129/LOG.zh-CN.md",
+      "lines": "301-302"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-crusoe-20261202/raw/cr-001-c30-gate-summary.txt",
+      "lines": "10-13"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72381-close-comment-1217.md",
+      "lines": "1-4"
+    }
+  ],
+  "missing": [
+    "R19 paired E2E score export and strict gate log are absent. Do not reconstruct R19 as a complete serving Handoff."
+  ],
+  "scope": "Original measured operation and its necessary controls within the stated validation boundary.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "llying"
+}

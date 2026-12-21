@@ -1,0 +1,5 @@
+375: [p_smla_rope] pid 482: 32768-token step keeps the separate Q pass (no metadata (profile / dummy run))
+376: [aiter] import [module_deepgemm_opus] under /usr/local/lib/python3.12/dist-packages/aiter/jit/module_deepgemm_opus.so
+377: [aiter] import [module_deepgemm_opus] under /usr/local/lib/python3.12/dist-packages/aiter/jit/module_deepgemm_opus.so
+378: [p_moe_chunk2] patched vllm.model_executor.layers.fused_moe.prepare_finalize.naive_dp_ep.MoEPrepareAndFinalizeNaiveDPEPModular buffers/_comm_region in pid 481
+379: [p_moe_chunk2] pid 481: comm stream 0x2eb54480 on cuda:0 priority -1 (range 0..-1, GPU_MAX_HW_QUEUES=default)

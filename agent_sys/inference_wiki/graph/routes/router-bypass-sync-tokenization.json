@@ -1,0 +1,117 @@
+{
+  "id": "router-bypass-sync-tokenization",
+  "cause": {
+    "id": "router-synchronous-tokenization",
+    "title": "Synchronous prompt tokenization saturates the router event loop",
+    "signals": [
+      "Router liveness and /metrics slow while engine /metrics responsive and prefill workers idle.",
+      "Py-spy shows tokenizer.encode under prefix-hash policy on event loop; CPU one core saturated.",
+      "Router-reported prefill time far exceeds measured engine prefill queue/compute time."
+    ],
+    "description": "Avoid request-length synchronous tokenize/hash work on the event loop when the cache-aware prefill choice is redundant. It removes router serialization; it changes D routing policy and can expose a subsequent queue bottleneck."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Bypass redundant synchronous prompt tokenization in single-prefill routing",
+    "action": "For the tested single-prefill Python router deployment, set ROUTER_POLICY_ARGS=\"--router-policy round-robin\", retain --router-tokenizer-path and serial Mooncake dispatch, measure router responsiveness and end-to-end metrics. A supported parallel Rust implementation is another later operating point but has different controls.",
+    "parameters": {
+      "qualified_settings": [
+        "For the tested single-prefill Python router deployment, set ROUTER_POLICY_ARGS=\"--router-policy round-robin\", retain --router-tokenizer-path and serial Mooncake dispatch, measure router responsiveness and end-to-end metrics. A supported parallel Rust implementation is another later operating point but has different controls."
+      ],
+      "qualified_experience_ids": [
+        "pr23-RT40"
+      ]
+    },
+    "mechanism": "Avoid request-length synchronous tokenize/hash work on the event loop when the cache-aware prefill choice is redundant. It removes router serialization; it changes D routing policy and can expose a subsequent queue bottleneck.",
+    "verification": "Capture router py-spy and /metrics latency under representative long-prompt load; verify active router policy, single P and correct launch. Smoke then full same-node score at unchanged workload, compare stage residence, TTL/TTFT, interaction and quality.",
+    "pitfalls": [
+      "Only one prefill worker: cache-aware prefill target selection has no choice; round-robin sacrifices D load-aware routing and may affect interaction latency. D queue mean 6.3 s; later Rust load-aware route still 5.08 s, so do not infer all D waiting caused by imbalance. Interaction p50 59.4→52.2; evaluate user goodput.",
+      "Keep required tokenizer path even when the policy does not tokenize. U15 threadpool implementation was not deployed independently. Do not transfer the bypass performance to that code patch."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Router liveness and /metrics slow while engine /metrics responsive and prefill workers idle.",
+        "Py-spy shows tokenizer.encode under prefix-hash policy on event loop; CPU one core saturated.",
+        "Router-reported prefill time far exceeds measured engine prefill queue/compute time.",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance. Capture router py-spy and /metrics latency under representative long-prompt load; verify active router policy, single P and correct launch. Smoke then full same-node score at unchanged workload, compare stage residence, TTL/TTFT, interaction and quality."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Check actual effective flags, backend dispatch and role-local runtime settings. Execute the relevant native correctness and acceptance gate."
+      ],
+      "discriminate": "Distinguish a working supported path from an inert configuration, unsupported branch, silent fallback, or correctness regression."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/llying-original.json",
+      "locator": "llying-glm-vllm-router-tokenization-rca",
+      "description": "Original measured evidence, comparator, quality and retained limits."
+    },
+    {
+      "path": "handoffs/glm-5-2/llying-glm-vllm-router-tokenization-rca/README.md",
+      "locator": "pr23-RT40",
+      "description": "Retained execution evidence for the stated scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT40",
+      "score": 3,
+      "description": "Score s7b→s9 30,091.178→36,922.650 total tok/s/GPU (+22.7%), output 287.58→342.67 tok/s/GPU, throughput 2.511→3.001 req/s, TTFT p50 28.5→6.79 s, completed/dropped 4,593/5→5,489/3. Diagnostic s8 Python router one saturated core, 87% tokenizer.encode and /metrics >60 s; s9 /metrics approximately 15 ms. Prefix compute share approximately 5% unchanged. This is an operational bypass result, not a measurement of the standalone U15 threadpool patch.",
+      "context": "GLM-5.2 vLLM v0.34, MI355X 8 GPU P4D4 (one PP4 prefill worker, DP4 decode), C104, 1800 s AgentX simulated acceptance; Nov 18, 2026. Python serial Mooncake router kept.",
+      "source": {
+        "path": "graph/source-coverage/llying-original.json",
+        "locator": "llying-glm-vllm-router-tokenization-rca",
+        "description": "Original measured evidence, comparator, quality and retained limits."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:cpu",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "llying-glm-vllm-router-tokenization-rca"
+    }
+  ]
+}
