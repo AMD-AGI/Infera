@@ -4,6 +4,8 @@
 
 [未收录优化与实验审阅表](excluded-optimizations.zh-CN.md) 记录本轮明确排除的条目及原因。公开 Wiki 只收录经过实际验证且有效、符合适用正确性要求的优化。新增专家来源的逐项审阅见 [llying 第一轮扩充审阅](llying-source-review.zh-CN.md)，合格实测而 Handoff 缺失的经验见 [恢复清单](../graph/missing-handoffs.json)。
 
+[查看本轮增量图（SVG）](expansion-delta.zh-CN.svg)。按扩充提交的原始父版本 `4e875e248` 统计，展示新增 Handoff、全部 26 条新增病因－解法关系、55 条既有关系的修订范围、诊断 Task 增强及 Handoff 缺失登记机制。
+
 ## 数量与结构
 
 | 条目 | 数量 | 计数口径 |
