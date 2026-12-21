@@ -157,6 +157,7 @@ def save_anchor(anchor: DLLMAnchor, path: str) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(anchor.as_dict(), f, indent=2)
+        f.write("\n")
 
 
 def load_anchor(path: str) -> DLLMAnchor:
