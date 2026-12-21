@@ -31,24 +31,44 @@
 
 | 来源 | 原研究行 | 仅关联已收录证据 | 同时关联收录证据及排除范围 | 仅排除 | 未定位处置 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Knowledge #21 | 207 | 26 | 8 | 173 | 0 |
-| Knowledge #23 | 654 | 53 | 53 | 548 | 0 |
-| 合计 | 861 | 79 | 61 | 721 | 0 |
+| Knowledge #21 | 207 | 26 | 23 | 158 | 0 |
+| Knowledge #23 | 654 | 53 | 84 | 517 | 0 |
+| 合计 | 861 | 79 | 107 | 675 | 0 |
 
-收录关联包含合格解法和已成功执行的诊断方法。独立正向点评仍按实际 run、有效对照和验证边界去重。以下交叉引用给出同时出现于两个审阅范围的所有研究行，表中的 G 编号可在[排除审阅表](excluded-optimizations.zh-CN.md)中查到对应的未采纳主张。
+收录关联包含合格解法和已成功执行的诊断方法，也包含与合格实测范围有关的原研究行。独立正向点评仍按实际 run、有效对照和验证边界去重。源研究行作为诊断样例或其他有效观测被关联时，原独立优化主张、未资格化范围或不另计点评的重复证据可以同时保留在排除审阅表。
+
+此次复核补齐了 14 个既有来源记录中遗漏的 52 个来源引用，涉及 46 个原研究行。它们原已关联本轮审计通过的诊断样例或有效实测范围。这次改动补全了来源索引，并同步修正以下覆盖计数。
+
+以下交叉引用给出同时出现于两个审阅范围的所有研究行，表中的 G 编号可在[排除审阅表](excluded-optimizations.zh-CN.md)中查到原独立主张的处置理由。
 
 | 原研究行 | 公开保留的来源记录及类型 | 对应排除范围 |
 | --- | --- | --- |
+| `pr21-D1` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0850 |
 | `pr21-D17` | [llying-dsv41-vllm-flydsl-sparse-mla-c33](../graph/source-coverage/llying-original.json)（解法证据）、[llying-dsv41-vllm-router-topk-c32](../graph/source-coverage/llying-original.json)（解法证据） | G0857 |
+| `pr21-G5` | [llying-dsv41-kfd-event-alignment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0892 |
+| `pr21-G8` | [llying-dsv41-kfd-event-alignment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0894 |
 | `pr21-H23` | [llying-dsv41-engram-cross-leg-capacity](../graph/source-coverage/llying-original.json)（解法证据） | G0177、G0911 |
+| `pr21-M1` | [llying-dsv41-prefill-critical-path-k92](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0927 |
+| `pr21-M13` | [llying-dsv41-prefill-critical-path-k92](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0184、G0930 |
 | `pr21-M15` | [llying-dsv41-prefill-fp4-dispatch-aba72388](../graph/source-coverage/llying-original.json)（解法证据） | G0185、G0931 |
 | `pr21-M16` | [llying-dsv41-prefill-fp8-combine-aba72385](../graph/source-coverage/llying-original.json)（解法证据） | G0186、G0932 |
 | `pr21-M17` | [llying-dsv41-prefill-fp8-combine-aba72385](../graph/source-coverage/llying-original.json)（解法证据） | G0187、G0933 |
 | `pr21-M24` | [llying-dsv41-large-batch-column-overlap-74895](../graph/source-coverage/llying-original.json)（解法证据） | G0195、G0941 |
+| `pr21-M3` | [llying-dsv41-rccl-message-shape-microbench](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0197、G0945 |
 | `pr21-M5` | [llying-dsv41-prefill-split-ag-rs-e20](../graph/source-coverage/llying-original.json)（解法证据） | G0198、G0951 |
+| `pr21-M9` | [llying-dsv41-prefill-critical-path-k92](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0955 |
+| `pr21-O2` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0966 |
+| `pr21-O5` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0973 |
+| `pr21-O8` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0976 |
+| `pr21-P1` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0977 |
+| `pr21-P18` | [llying-dsv41-prefill-critical-path-k92](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0984 |
+| `pr21-P2` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0986 |
+| `pr21-P40` | [llying-dsv41-prefill-critical-path-k92](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1005 |
+| `pr21-P7` | [llying-dsv41-original-pd-queue-sweep](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1008 |
 | `pr21-U15` | [llying-dsv41-large-batch-column-overlap-74895](../graph/source-coverage/llying-original.json)（解法证据） | G0219、G1021 |
 | `pr23-CA32` | [llying-glm52-pd-residence-c80-c112-closure](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1056 |
 | `pr23-CA36` | [llying-glm52-prefill-writeback-fence-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1060 |
+| `pr23-CA48` | [llying-glm-sglmain-target-dense-online-fp8](../graph/source-coverage/llying-original.json)（解法证据） | G0227、G1072 |
 | `pr23-CA68` | [llying-glm-vllm-activation-cap-2048](../graph/source-coverage/llying-original.json)（解法证据） | G0237、G1091 |
 | `pr23-CA71` | [llying-glm-vllm-target-indexer-mxfp4](../graph/source-coverage/llying-original.json)（解法证据） | G0239、G1094 |
 | `pr23-DC11` | [llying-glm52-tokenizer-process-saturation-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1106 |
@@ -60,9 +80,11 @@
 | `pr23-DC5` | [llying-glm52-dsa-backend-triton-pd](../graph/source-coverage/llying-original.json)（解法证据） | G0248 |
 | `pr23-DC61` | [llying-glm52-kernel-cost-roofline-review](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1155 |
 | `pr23-DC62` | [llying-glm52-kernel-cost-roofline-review](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1156 |
+| `pr23-DC78` | [llying-glm-vllm-step-fit-and-rank-balance](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1168 |
 | `pr23-DC83` | [llying-glm-vllm-packed-ag-component](../graph/source-coverage/llying-original.json)（解法证据） | G0255、G1172 |
 | `pr23-DC87` | [llying-glm-vllm-target-indexer-mxfp4](../graph/source-coverage/llying-original.json)（解法证据） | G1175 |
 | `pr23-DC9` | [llying-glm52-tokenizer-process-saturation-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1178 |
+| `pr23-DC91` | [llying-glm-sglmain-actual-gpu-span-analysis](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1179 |
 | `pr23-DC93` | [llying-glm-sglmain-rocm700a-three-arm](../graph/source-coverage/llying-original.json)（解法证据） | G0259、G1181 |
 | `pr23-DC94` | [llying-glm-sglmain-target-dense-online-fp8](../graph/source-coverage/llying-original.json)（解法证据） | G1182 |
 | `pr23-KV10` | [llying-glm52-hca-rail-conservation-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1189 |
@@ -71,37 +93,65 @@
 | `pr23-KV33` | [llying-glm52-mooncake-same-node-rdma-loopback](../graph/source-coverage/llying-original.json)（解法证据） | G0263 |
 | `pr23-KV4` | [llying-glm52-hca-rail-conservation-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1220 |
 | `pr23-KV5` | [llying-glm52-hca-rail-conservation-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1228 |
+| `pr23-KV59` | [llying-glm-vllm-kfd-eviction-event-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1237 |
 | `pr23-KV6` | [llying-glm52-hca-rail-conservation-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1238 |
+| `pr23-KV65` | [llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1243 |
 | `pr23-ME16` | [llying-glm52-effective-concurrency-alignment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1254 |
 | `pr23-ME25` | [llying-glm52-effective-concurrency-alignment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1264 |
 | `pr23-ME26` | [llying-glm52-effective-concurrency-alignment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1265 |
 | `pr23-ME34` | [llying-glm52-native-quality-error-attribution](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1274 |
 | `pr23-ME48` | [llying-glm52-decode-rank-step-fit](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm52-kernel-cost-roofline-review](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1289 |
 | `pr23-ME53` | [llying-glm52-pp8-c208-reference](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1295 |
+| `pr23-ME62` | [llying-glm-vllm-gate-acceptance-outlier-analysis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1305 |
+| `pr23-ME65` | [llying-glm-vllm-gate-acceptance-outlier-analysis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1308 |
+| `pr23-ME66` | [llying-glm-vllm-kfd-eviction-event-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1309 |
+| `pr23-ME68` | [llying-glm-vllm-c1-qualified-deployment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1311 |
+| `pr23-ME69` | [llying-glm-vllm-c1-qualified-deployment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1312 |
 | `pr23-ME73` | [llying-glm-vllm-packed-ag-component](../graph/source-coverage/llying-original.json)（解法证据） | G1317 |
+| `pr23-ME76` | [llying-glm-sglmain-actual-gpu-span-analysis](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1320 |
+| `pr23-ME77` | [llying-glm-sglmain-actual-gpu-span-analysis](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1321 |
 | `pr23-PF1` | [llying-glm52-pd-residence-c80-c112-closure](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1324 |
 | `pr23-PF2` | [llying-glm52-pd-residence-c80-c112-closure](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1335 |
 | `pr23-PF26` | [llying-glm52-prefill-writeback-fence-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1342 |
 | `pr23-PF30` | [llying-glm52-pp-nonfinal-kv-event-fix](../graph/source-coverage/llying-original.json)（解法证据） | G0274 |
 | `pr23-PF35` | [llying-glm52-prefill-writeback-fence-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1352 |
 | `pr23-PF43` | [llying-glm52-kernel-cost-roofline-review](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm52-pp8-c208-reference](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1361 |
+| `pr23-PF47` | [llying-glm-vllm-rank-queue-little-law](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm-vllm-router-tokenization-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0280、G1365 |
+| `pr23-PF51` | [llying-glm-vllm-composed-threshold-topk-deployment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1370 |
+| `pr23-PF52` | [llying-glm-vllm-rank-queue-little-law](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1371 |
 | `pr23-PF54` | [llying-glm-vllm-prefill-smaller-microbatch](../graph/source-coverage/llying-original.json)（解法证据） | G0282、G1372 |
+| `pr23-PF55` | [llying-glm-vllm-composed-threshold-topk-deployment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1373 |
+| `pr23-PF56` | [llying-glm-vllm-composed-threshold-topk-deployment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0283、G1374 |
+| `pr23-PF68` | [llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1387 |
 | `pr23-PF69` | [llying-glm-sglmain-fp4-prefill-row-stride](../graph/source-coverage/llying-original.json)（解法证据） | G0288、G1388 |
+| `pr23-PF70` | [llying-glm-sglmain-actual-gpu-span-analysis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1390 |
+| `pr23-PF73` | [llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1392 |
 | `pr23-RT1` | [llying-glm52-pd-residence-c80-c112-closure](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1395 |
 | `pr23-RT12` | [llying-glm52-router-decode-token-demand](../graph/source-coverage/llying-original.json)（解法证据） | G1398 |
 | `pr23-RT18` | [llying-glm52-prefill-session-cache-affinity](../graph/source-coverage/llying-original.json)（解法证据） | G1404 |
 | `pr23-RT24` | [llying-glm52-p8d4-headroom-and-unpin](../graph/source-coverage/llying-original.json)（解法证据） | G1411 |
 | `pr23-RT30` | [llying-glm52-decode-rank-step-fit](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1418 |
 | `pr23-RT31` | [llying-glm52-decode-rank-step-fit](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1419 |
+| `pr23-RT39` | [llying-glm-vllm-router-tokenization-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0297、G1427 |
+| `pr23-RT40` | [llying-glm-vllm-rank-queue-little-law](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm-vllm-router-tokenization-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0298、G1429 |
+| `pr23-RT41` | [llying-glm-vllm-rank-queue-little-law](../graph/source-coverage/llying-original.json)（诊断/辅助观测）、[llying-glm-vllm-router-tokenization-rca](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1430 |
 | `pr23-RT42` | [llying-glm-vllm-router-nofile-limit](../graph/source-coverage/llying-original.json)（解法证据） | G0299 |
+| `pr23-RT44` | [llying-glm-vllm-step-fit-and-rank-balance](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0300、G1433 |
+| `pr23-RT46` | [llying-glm-vllm-step-fit-and-rank-balance](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1435 |
+| `pr23-RT47` | [llying-glm-vllm-step-fit-and-rank-balance](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0301、G1436 |
 | `pr23-RT8` | [llying-glm52-pd-residence-c80-c112-closure](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1449 |
 | `pr23-RT9` | [llying-glm52-prefill-router-guard-release](../graph/source-coverage/llying-original.json)（解法证据） | G0307、G1450 |
 | `pr23-SH28` | [llying-glm52-pp8-c208-reference](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G0313、G1471 |
+| `pr23-SH46` | [llying-glm-sglmain-steady-profile-correction](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1491 |
 | `pr23-ST40` | [llying-glm52-native-quality-error-attribution](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1530 |
+| `pr23-ST74` | [llying-glm-vllm-kfd-eviction-event-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1565 |
+| `pr23-ST75` | [llying-glm-vllm-kfd-eviction-event-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1566 |
 | `pr23-UP11` | [llying-glm52-tokenizer-process-saturation-diagnosis](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1584 |
+| `pr23-UP56` | [llying-glm-vllm-c1-qualified-deployment](../graph/source-coverage/llying-original.json)（诊断/辅助观测） | G1629 |
 | `pr23-UP62` | [llying-glm-vllm-packed-ag-component](../graph/source-coverage/llying-original.json)（解法证据） | G0328、G1635 |
+| `pr23-UP67` | [llying-glm-sglmain-target-dense-online-fp8](../graph/source-coverage/llying-original.json)（解法证据） | G0329、G1640 |
 
-本轮发现 7 条早期排除表的 `experience:` 标识已与当前合格实战 ID 重合。上述排除行现在标为 `unadmitted-scope:`，具体记录仍欠验证的模型、引擎、配置、独立归因或泛化范围。有效实战的来源记录和点评以现行 Graph 为准。
+本轮发现 7 条早期排除表的 `experience:` 标识已与当前合格实战 ID 重合。上述排除行现标为 `unadmitted-scope:`，具体记录仍欠验证的模型、引擎、配置、独立归因或泛化范围。有效实战的来源记录和点评以现行 Graph 为准。
 
 ## 重审旧来源排除条目
 

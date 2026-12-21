@@ -827,7 +827,10 @@
           "hang2-r4-a4w4p-1124T1658",
           "hang2-r4-hipvmm-1124T1840"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr21-G5",
+          "pr21-G8"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -1256,7 +1259,15 @@
           "pd1p1d-c768-hyper-1121T1745",
           "pd1p1d-c892-1123T0458"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr21-D1",
+          "pr21-O2",
+          "pr21-O5",
+          "pr21-O8",
+          "pr21-P1",
+          "pr21-P2",
+          "pr21-P7"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -1374,7 +1385,13 @@
         "run_ids": [
           "cr-A-025-k92-pprof-diag-1202T1333"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr21-M1",
+          "pr21-M13",
+          "pr21-M9",
+          "pr21-P18",
+          "pr21-P40"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -1694,7 +1711,9 @@
         "run_ids": [
           "rccl-bench-307619"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr21-M3"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -2399,7 +2418,12 @@
           "B0bestix-prefill-20261205-PP0",
           "R-decode-20261205-DP0"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-DC91",
+          "pr23-ME76",
+          "pr23-ME77",
+          "pr23-PF70"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -2747,7 +2771,15 @@
           "D68",
           "D69"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-DC91",
+          "pr23-KV65",
+          "pr23-ME76",
+          "pr23-ME77",
+          "pr23-PF68",
+          "pr23-PF73",
+          "pr23-SH46"
+        ],
         "source_author": "llying",
         "handoff_status": "missing"
       },
@@ -2809,7 +2841,9 @@
           "dfp8-bench-r2"
         ],
         "source_records": [
-          "pr23-DC94"
+          "pr23-DC94",
+          "pr23-CA48",
+          "pr23-UP67"
         ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
@@ -3057,7 +3091,11 @@
           "a49-replay",
           "C1-GEM-multiple-nodes"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-ME68",
+          "pr23-ME69",
+          "pr23-UP56"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -3102,7 +3140,11 @@
           "a25-S",
           "a37-A1"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-PF51",
+          "pr23-PF55",
+          "pr23-PF56"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -3657,7 +3699,10 @@
           "a25-S",
           "gate-accept-fit"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-ME62",
+          "pr23-ME65"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -3842,7 +3887,12 @@
           "a36-A-clean",
           "a38-D-KFD-window-analysis"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-KV59",
+          "pr23-ME66",
+          "pr23-ST74",
+          "pr23-ST75"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -4347,7 +4397,12 @@
         "run_ids": [
           "s9-C104-05:49–06:09"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-PF47",
+          "pr23-PF52",
+          "pr23-RT40",
+          "pr23-RT41"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -4447,7 +4502,12 @@
           "s9",
           "s10"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-PF47",
+          "pr23-RT39",
+          "pr23-RT40",
+          "pr23-RT41"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },
@@ -4663,7 +4723,12 @@
           "a5-dplbkv",
           "a42-B"
         ],
-        "source_records": [],
+        "source_records": [
+          "pr23-DC78",
+          "pr23-RT44",
+          "pr23-RT46",
+          "pr23-RT47"
+        ],
         "source_author": "llying",
         "handoff_status": "reconstructable"
       },

@@ -67,16 +67,16 @@
 <rect x="659" y="348" width="690" height="232" rx="17" fill="#FFFFFF" stroke="#D7E3EB" stroke-width="1.4"/>
 <text x="681" y="379" fill="#132C40" font-size="25" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">861 个草稿研究行全部有处置</text>
 <rect x="681" y="407" width="59.27293844367015" height="38" rx="0" fill="#087C63"/>
-<rect x="740.2729384436701" y="407" width="45.767711962833914" height="38" rx="0" fill="#D89A43"/>
-<rect x="786.040650406504" y="407" width="540.959349593496" height="38" rx="0" fill="#BAC8D3"/>
+<rect x="740.2729384436701" y="407" width="80.28106852497096" height="38" rx="0" fill="#D89A43"/>
+<rect x="820.554006968641" y="407" width="506.44599303135897" height="38" rx="0" fill="#BAC8D3"/>
 <circle cx="686" cy="471" r="5" fill="#087C63"/>
 <text x="699" y="478" fill="#087C63" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">79</text>
 <text x="682" y="508" fill="#506979" font-size="18" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">仅关联收录证据</text>
 <circle cx="902" cy="471" r="5" fill="#A55E0A"/>
-<text x="915" y="478" fill="#A55E0A" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">61</text>
+<text x="915" y="478" fill="#A55E0A" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">107</text>
 <text x="898" y="508" fill="#506979" font-size="18" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">保留和排除并存</text>
 <circle cx="1118" cy="471" r="5" fill="#506979"/>
-<text x="1131" y="478" fill="#506979" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">721</text>
+<text x="1131" y="478" fill="#506979" font-size="28" font-weight="700" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">675</text>
 <text x="1114" y="508" fill="#506979" font-size="18" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">仅排除</text>
 <text x="681" y="553" fill="#506979" font-size="21" font-weight="400" text-anchor="start" font-family="&#x27;Inter&#x27;,&#x27;Arial&#x27;,&#x27;Noto Sans CJK SC&#x27;,&#x27;Droid Sans Fallback&#x27;,sans-serif">已收录有效范围与未采纳主张逐项交叉引用</text>
 </a>
