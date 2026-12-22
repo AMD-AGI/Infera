@@ -3010,7 +3010,7 @@
 | A0001 | Muse / off-node external-prefill + prefix replay (C112) | 原始试验因 GPU memory fault 提前结束，判为 INVALID。 |
 | A0002 | Muse / off-node TP8 C112 reference | 仅用于 A0001 的无效比较，未建立独立有效优化。两条 off-node 记录不属于此前 306 条已打包运行的核算。 |
 | A0003 | DeepSeek vLLM November standalone mHC / later indexer / MoE / wo_b refinements | 单独测得的改进低于原项目阶段目标，或未形成适用的端到端证据；已验证的 AB3 组合按其实际范围收录。 |
-| A0004 | DeepSeek SGLang P5 fused inverse-RoPE / quant epilogue | 数值误差尚未完全归因，缺少该阶段适用的模型级验收。 |
+| A0004 | DeepSeek SGLang P5 fused inverse-RoPE / quant epilogue | 数值误差尚未完全归因，缺少该阶段适用的模型级验收。P7 的实测构建包含 P5 代码且设置了 P5 开关；dsv41-sglang-uniform-e4m3-kv 为复现该构建完整保留 P7 文件，不构成对 P5 的优化主张。 |
 | A0005 | DeepSeek SGLang P6 unified KV prefill timing | 变化落在重复测量波动内；在 P7 的适用条件中保留必要的接口信息。 |
 | A0006 | DeepSeek SGLang N11 bounded SWA replay and admission change | 历史计分存在明显改善，但未找到相同干预和配置的独立正确性门槛证据。 |
 | A0007 | DeepSeek SGLang N15 E1/E1b router-affinity throughput comparison | 跨集群比较存在混杂因素，原始候选缺少相同实验臂的独立验收。单独验证的诊断方法可引用已有条目。 |

@@ -110,7 +110,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-sglang-uniform-e4m3-kv",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/SOURCE.json",
-        "public_file_sha256": "912bf319980fffa7a389d9570943c5c0997542be07ee16b64246eb300c5fddda"
+        "public_file_sha256": "a82547ab4c1d040414221ea817f7ec343c08f1067d30384abecc46b9a05233a0"
       }
     },
     {

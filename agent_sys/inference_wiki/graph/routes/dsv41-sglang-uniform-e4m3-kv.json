@@ -22,7 +22,8 @@
     "mechanism": "Smaller fixed-width rows reserve less memory for the same KV population and avoid conversion on the eligible native graph path.",
     "verification": "Measure the actual token capacity, exact KV format signature and independent output/graph-replay checks; compare fixed-step timing across occupied buckets.",
     "pitfalls": [
-      "CSR preparation can offset the gain at low occupancy. P/D transfer requires matching layout signatures; verify transfer and numerical behavior before a serving claim."
+      "CSR preparation can offset the gain at low occupancy. P/D transfer requires matching layout signatures; verify transfer and numerical behavior before a serving claim.",
+      "Rebuild from the Handoff's retained P7 files, not from the P6/P7 diffs alone: the measured build also contains the P5 fused prefill epilogue, and both measured arms set the P3, P4 and P5 prefill gates."
     ]
   },
   "diagnostics": [
