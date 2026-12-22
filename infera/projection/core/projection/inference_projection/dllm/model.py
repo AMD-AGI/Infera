@@ -88,6 +88,9 @@ class DLLMModelSpec:
     global_head_dim: int = 0
     global_kv_heads: int = 0
     head_size: int = 0
+    # The LM head reuses the embedding matrix (``tie_word_embeddings``): one allocation
+    # where both live on the same rank.
+    tied_embeddings: bool = False
 
     def __post_init__(self) -> None:
         if self.num_query_groups <= 0:
@@ -146,6 +149,7 @@ class DLLMModelSpec:
             "moe_shared_expert_intermediate_size": "moe_shared_ffn_hidden_size",
             "first_k_dense_replace": "first_k_dense",
             "use_qk_norm": "qk_norm",
+            "tie_word_embeddings": "tied_embeddings",
         }
         known = {f.name for f in fields(cls)}
         out: dict[str, Any] = {"name": name}
@@ -335,9 +339,11 @@ def build_stage_graph(
     first: bool,
     last: bool,
     runtime: RuntimeConfig | None = None,
+    stage: int | None = None,
 ) -> StageGraph:
     """One rank's ops for one pipeline stage of one refinement step, as the
-    ``runtime`` (default: a serving engine) launches them."""
+    ``runtime`` (default: a serving engine) launches them. ``stage`` places the
+    stage's layers in the stack, which a model with a dense prefix needs."""
     tp = par.tp
     T = float(sum(s.q for s in seqs))
     logits = float(sum(s.logits for s in seqs))
@@ -349,6 +355,14 @@ def build_stage_graph(
 
     n_layers = math.ceil(spec.num_layers / par.pp)
     n_moe = round(spec.num_moe_layers() * n_layers / spec.num_layers)
+    if spec.first_k_dense and spec.num_moe_layers():
+        # The dense prefix sits on the first stages; past it, MoE layers keep their share.
+        lo = (stage or 0) * n_layers
+        hi = min(lo + n_layers, spec.num_layers) if stage is not None else lo + n_layers
+        n_layers = max(1, hi - lo)
+        prefix = max(0, min(hi, spec.first_k_dense) - lo)
+        share = spec.num_moe_layers() / max(1, spec.num_layers - spec.first_k_dense)
+        n_moe = round((n_layers - prefix) * share)
     n_dense = n_layers - n_moe
     g = StageGraph(tokens=int(T), n_dense=n_dense, n_moe=n_moe)
     L = n_layers
@@ -451,9 +465,15 @@ def build_stage_graph(
             # Every local expert on every token; the routing weights zero the rest.
             routed, touched = T_e * local, local
         g.ops.append(_gemm("router", T, spec.num_experts, h, "bf16", ad, n_moe, M))
+        if dense_all:
+            # The experts concatenated into one wide GEMM a projection: up/gate widens N,
+            # down widens K. Traffic and any activation cast follow those shapes.
+            gemm("expert_up_gate", T_e, mlp_mult * moe_ffn * local, h, n_moe, M)
+            gemm("expert_down", T_e, h, moe_ffn * local, n_moe, M)
         for name, n_out, k_in in (
-            ("expert_up_gate", mlp_mult * moe_ffn, h),
-            ("expert_down", h, moe_ffn),
+            ()
+            if dense_all
+            else (("expert_up_gate", mlp_mult * moe_ffn, h), ("expert_down", h, moe_ffn))
         ):
             op = gemm(name, routed, n_out, k_in, n_moe, M)
             # Grouped GEMM: only the experts some token reached are streamed.
@@ -462,15 +482,7 @@ def build_stage_graph(
             )
             # As a batch of the touched experts at the mean tokens per expert,
             # the approximation InferaSim's MoE profiler hands Origami too.
-            # Densified, the experts are concatenated into one wide GEMM per
-            # projection: up/gate widens N, down widens K.
-            if dense_all:
-                up = name == "expert_up_gate"
-                wide = (T_e, n_out * local, k_in) if up else (T_e, n_out, k_in * local)
-                op.gemm = (*(math.ceil(x) for x in wide), 1)
-                if up:  # one activation read for the whole width
-                    op.bytes_read -= (routed - T_e) * k_in * dtype_bytes(ad)
-            elif touched >= 1:
+            if touched >= 1:
                 op.gemm = (
                     math.ceil(routed / touched),
                     math.ceil(n_out),

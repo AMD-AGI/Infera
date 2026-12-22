@@ -249,6 +249,7 @@ class AnchoredStepModel:
                 spec, anchor.parallel, a_hw, comm, contention, runtime=rt
             )
         self.spec, self.par, self.hw = spec, par, hw
+        self.runtime = rt
         self.comm = self.target.comm
         self._cache: dict[tuple, StepBreakdown] = {}
 

@@ -73,7 +73,8 @@ class Op:
     time_scale: float = 1.0
     # ``(compute, memory)``: the most of the peak matrix rate and of the peak bandwidth the
     # runtime's GEMM kernels reach. The op takes at least as long as either bound at those
-    # fractions, whatever the pricer says a tuned kernel would do. None = no such ceiling.
+    # fractions, whatever the pricer says a tuned kernel would do. None, or a 0 in either
+    # place = no such bound.
     gemm_eff: tuple[float, float] | None = None
 
     def __post_init__(self) -> None:
@@ -110,11 +111,10 @@ class Op:
             t = max(t, fmha_fwd_ms(self.attn, self.dtype, hw))
         if self.gemm_eff is not None:
             ce, me = self.gemm_eff
-            t = max(
-                t,
-                self.flops / (hw.peak_flops(self.dtype) / hw.compute_eff * ce) * 1e3,
-                self.bytes_moved / (hw.hbm_gbps * 1e9 * me) * 1e3,
-            )
+            if ce > 0:
+                t = max(t, self.flops / (hw.peak_flops(self.dtype) / hw.compute_eff * ce) * 1e3)
+            if me > 0:
+                t = max(t, self.bytes_moved / (hw.hbm_gbps * 1e9 * me) * 1e3)
         t *= self.time_scale
         if launch:
             t += (hw.kernel_launch_us if self.overhead_us is None else self.overhead_us) / 1e3

@@ -36,8 +36,10 @@ from infera.projection.core.projection.simulation_backends.origami_backend impor
 
 # A client APU has no HBM of its own: the GPU allocates from the LPDDR5X it
 # shares with the CPU, as much as the BIOS carve-out dedicates to it. 32 GB is
-# the carve-out of the 64 GB Ryzen AI Max+ 395 these profiles were measured on
-# (LLaDA2-mini peaked at 31.2 GB of it); set ``hbm_gb`` to the machine's own.
+# the carve-out of the 64 GB Ryzen AI Max+ 395 these profiles were measured on;
+# set ``hbm_gb`` to the machine's own. Windows lets allocations spill past it
+# into shared system memory (LLaDA2-mini's 32.5 GB of weights ran there), which
+# is not counted as capacity here.
 _HBM_GB = {
     "mi300x": 192.0,
     "gfx942": 192.0,

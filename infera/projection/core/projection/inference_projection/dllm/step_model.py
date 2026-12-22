@@ -188,7 +188,7 @@ class DLLMStepModel:
         pp = self.par.pp
         first, last = s == 0, s == pp - 1
         g = build_stage_graph(
-            self.spec, seqs, self.par, first=first, last=last, runtime=self.runtime
+            self.spec, seqs, self.par, first=first, last=last, runtime=self.runtime, stage=s
         )
         parts = self.backend.stage_compute(g, seqs, first=first, last=last)
         compute = sum(parts.values())

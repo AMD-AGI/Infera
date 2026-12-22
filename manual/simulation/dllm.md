@@ -363,7 +363,10 @@ describes it as one rather than as a small datacenter GPU:
 * **Unified memory.** The GPU's "HBM" is the 256-bit LPDDR5X-8000 it shares
   with the CPU, 256 GB/s. Its capacity is the BIOS carve-out, not the
   package: `hbm_gb` defaults to 32 (the 64 GB machine below) and should be
-  set to the machine's own.
+  set to the machine's own. Windows lets the GPU's allocations spill past the
+  carve-out into shared system memory, so a model that does not fit can still
+  run: LLaDA2-mini's 32.5 GB of weights (a 32.7 GB peak working set) ran on the
+  32 GB carve-out below. The memory report counts only the carve-out.
 * **RDNA 3.5 WMMA.** 40 CUs at 2.9 GHz, 512 BF16 FLOPs per CU per clock,
   59.4 TFLOP/s; no FP8 or FP4 matrix rate, so FP8 and FP4 weights stream at
   their width but issue at the BF16 rate. Origami has gfx1151's own WMMA and
@@ -413,8 +416,8 @@ Forwards (ms), with the `hip_ep` runtime fitted on Qwen2.5-0.5B and SDAR-8B
 | SDAR-8B | 64 | 100.0 (100-129) | 106.0 (+6%) |
 | | 128 | 142.0 (142-177) | 111.0 (-22%) |
 | | 256 | 208.2 (208-316) | 194.4 (-7%) |
-| LLaDA2-mini, held out | 64 | 664.6 (665-699) | 589.4 (-11%) |
-| | 128 | 721.7 (722-766) | 609.2 (-16%) |
+| LLaDA2-mini, held out | 64 | 664.6 (665-699) | 581.8 (-12%) |
+| | 128 | 721.7 (722-766) | 594.0 (-18%) |
 
 What sets each:
 

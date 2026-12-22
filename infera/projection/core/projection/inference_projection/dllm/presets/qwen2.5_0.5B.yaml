@@ -10,3 +10,4 @@ num_query_groups: 2
 head_dim: 64
 vocab_size: 151936
 gated_mlp: true
+tied_embeddings: true

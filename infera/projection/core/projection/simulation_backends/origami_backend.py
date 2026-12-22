@@ -432,7 +432,7 @@ def _dtype_operand_bytes(sim_dtype: str, native_fp8: bool = False) -> float:
 # Sub-byte operands that only CDNA4 (gfx950) has a matrix instruction for. On
 # CDNA3 (gfx942) the engines upcast them to BF16 inside the kernel, so they still
 # stream at their packed width but issue at the BF16 rate.
-_FP4_FAMILY = frozenset({"mxfp4", "fp4", "mxfp6"})
+_FP4_FAMILY = frozenset({"mxfp4", "fp4", "mxfp6", "int4"})
 _FP8_FAMILY = frozenset({"fp8", "fp8_e4m3", "fp8_e5m2", "int8"})
 # RDNA 3.5 (gfx1151) has neither: FP8 and sub-byte weights issue at the BF16
 # WMMA rate, and so does IU8.

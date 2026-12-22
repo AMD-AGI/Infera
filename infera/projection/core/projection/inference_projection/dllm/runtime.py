@@ -104,7 +104,7 @@ class RuntimeConfig:
     expert_iter_us: float | None = None
     # Fractions of the peak matrix rate and peak bandwidth the runtime's GEMM kernels reach,
     # from GEMM probes on the target (a compute-bound and a bandwidth-bound shape). Every
-    # GEMM takes at least as long as either bound at them; 0 = the pricer alone.
+    # GEMM takes at least as long as either bound at them; each 0 = no such bound.
     gemm_compute_eff: float = 0.0
     gemm_mem_eff: float = 0.0
     # One router top-k kernel, when the runtime's is slow enough to matter on its own; per
@@ -193,7 +193,7 @@ RUNTIMES = {
         elementwise_kernels_per_layer=29.0,
         norm_kernels=9.7,
         # Fitted on Qwen2.5-0.5B and SDAR-8B forwards (seq 64-512, bench/dllm/hip_ep_fit.py,
-        # 9% MAPE; LLaDA2-mini held out at -11 / -16%). The fixed cost of a session run fits
+        # 9% MAPE; LLaDA2-mini held out at -12 / -18%). The fixed cost of a session run fits
         # to 0: input upload and launch are inside the per-kernel floor.
         kernel_floor_us=3.75,
         host_step_ms=0.0,
@@ -271,7 +271,7 @@ def apply_runtime(
     if rt == RUNTIMES["engine"]:
         return ops
     ops = _scale(ops, rt)
-    if rt.gemm_compute_eff and rt.gemm_mem_eff:
+    if rt.gemm_compute_eff or rt.gemm_mem_eff:
         eff = (rt.gemm_compute_eff, rt.gemm_mem_eff)
         ops = [replace(o, gemm_eff=eff) if o.kind == GEMM else o for o in ops]
     out: list[Op] = []

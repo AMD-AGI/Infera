@@ -201,3 +201,105 @@ def test_hip_ep_gemms_never_beat_their_measured_ceiling():
             t = op.time_ms(HW, launch=False)
             assert t >= op.bytes_moved / (256e9 * rt.gemm_mem_eff) * 1e3 * (1 - 1e-9)
             assert t >= op.flops / (59.4e12 * rt.gemm_compute_eff) * 1e3 * (1 - 1e-6)
+
+
+def test_dense_prefix_lands_on_the_first_pipeline_stage():
+    spec = load_model("llada2_mini", {"first_k_dense": 1})
+    seqs = [SeqShape(32, 32, 32)]
+    stages = [
+        build_stage_graph(spec, seqs, Parallel(pp=2), first=s == 0, last=s == 1, stage=s)
+        for s in range(2)
+    ]
+    assert [(g.n_dense, g.n_moe) for g in stages] == [(1, 9), (0, 10)]
+    whole = build_stage_graph(spec, seqs, Parallel(), first=True, last=True)
+    assert (whole.n_dense, whole.n_moe) == (1, spec.num_layers - 1)
+
+
+def test_dense_all_traffic_and_casts_follow_the_wide_shapes():
+    seqs = [SeqShape(32, 32, 32)]
+    rt = RuntimeConfig(moe_dispatch="dense_all")
+    spec = DLLMModelSpec(**{**_moe().__dict__, "weight_dtype": "fp8"})
+    g = build_stage_graph(spec, seqs, Parallel(), first=True, last=True, runtime=rt)
+    by = {o.name: o for o in g.ops}
+    e, f, h = spec.num_experts, spec.moe_ffn_hidden_size, spec.hidden_size
+    up, down = by["expert_up_gate"], by["expert_down"]
+    # FP8 weights, FP8 activations after the cast: every expert's weights plus one activation.
+    assert up.bytes_read == pytest.approx(e * 2 * f * h + 32 * h)
+    assert down.bytes_read == pytest.approx(e * h * f + 32 * e * f)
+    # One output of the hidden width, not one per expert.
+    assert down.bytes_written == pytest.approx(32 * h * 2.0)
+    assert by["expert_up_gate_act_quant"].bytes_read == pytest.approx(32 * h * 2.0)
+    assert by["expert_down_act_quant"].bytes_read == pytest.approx(32 * e * f * 2.0)
+    assert all(o.bytes_read >= 0 for o in g.ops)
+
+
+def test_tied_embeddings_are_one_allocation_on_one_stage():
+    from infera.projection.core.projection.inference_projection.dllm.memory import (
+        weights_bytes_per_rank,
+    )
+
+    tied = load_model("qwen2.5_0.5B")
+    untied = DLLMModelSpec(**{**tied.__dict__, "tied_embeddings": False})
+    emb = tied.hidden_size * tied.vocab_size * 2.0
+    assert tied.tied_embeddings
+    assert weights_bytes_per_rank(untied, Parallel()) - weights_bytes_per_rank(
+        tied, Parallel()
+    ) == pytest.approx(emb)
+    # Across stages each end still holds its own copy.
+    assert weights_bytes_per_rank(tied, Parallel(pp=2)) == pytest.approx(
+        weights_bytes_per_rank(untied, Parallel(pp=2))
+    )
+
+
+def test_memory_follows_the_runtime():
+    from infera.projection.core.projection.inference_projection.dllm import DLLMWorkload
+    from infera.projection.core.projection.inference_projection.dllm.memory import (
+        activation_bytes,
+        max_batch,
+    )
+    from infera.projection.core.projection.inference_projection.dllm.runtime import RUNTIMES
+
+    wl = DLLMWorkload(prompt_len=0, gen_len=128, steps=1)
+    dense = load_model("sdar_8B")
+    # The host sampler leaves only the BF16 logits on the GPU.
+    assert activation_bytes(dense, Parallel(), wl, 1, RuntimeConfig(sampler="host")) == (
+        pytest.approx(activation_bytes(dense, Parallel(), wl, 1) / 5)
+    )
+    moe = load_model("llada2_mini")
+    top_k = activation_bytes(moe, Parallel(), wl, 64, RuntimeConfig(sampler="host"))
+    every = activation_bytes(moe, Parallel(), wl, 64, RUNTIMES["hip_ep"])
+    # Every expert's gated intermediate beside the residual stream, for 64 x 128 positions.
+    e, f, h = moe.num_experts, moe.moe_ffn_hidden_size, moe.hidden_size
+    assert every == pytest.approx(64 * 128 * (2 * e * f + 3 * h) * 2.0)
+    assert every > top_k
+    # LLaDA2-mini's 32.5 GB of weights exceed the 32 GB carve-out under either runtime.
+    assert max_batch(moe, Parallel(), HW, wl, runtime=RUNTIMES["hip_ep"]) == 0
+    # A dense model's logits dominate; sampling on the host holds a fifth of them.
+    wl = DLLMWorkload(prompt_len=0, gen_len=1024, steps=1)
+    gpu_sampler = max_batch(dense, Parallel(), HW, wl)
+    host = max_batch(dense, Parallel(), HW, wl, runtime=RuntimeConfig(sampler="host"))
+    assert 0 < gpu_sampler < host
+
+
+@pytest.mark.parametrize("ce, me", [(0.1, 0.0), (0.0, 0.1)])
+def test_gemm_bounds_apply_independently(ce, me):
+    spec, seqs = load_model("sdar_8B"), [SeqShape(512, 512, 512)]
+    base = build_stage_graph(
+        spec, seqs, Parallel(), first=True, last=True, runtime=RuntimeConfig(sampler="host")
+    )
+    capped = build_stage_graph(
+        spec,
+        seqs,
+        Parallel(),
+        first=True,
+        last=True,
+        runtime=RuntimeConfig(sampler="host", gemm_compute_eff=ce, gemm_mem_eff=me),
+    )
+    t0 = sum(o.time_ms(HW) * o.count for o in base.ops if o.kind == GEMM)
+    t1 = sum(o.time_ms(HW) * o.count for o in capped.ops if o.kind == GEMM)
+    assert t1 > t0
+
+
+def test_int4_has_no_matrix_rate_on_gfx1151():
+    assert arch_peak_multiple("gfx1151", "int4") == 1.0
+    assert arch_peak_multiple("mi355x", "int4") == 4.0
