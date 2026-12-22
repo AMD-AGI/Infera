@@ -16,7 +16,7 @@ Kimi-K3 SGLang on MI355X, TP8/DCP8 DSpark and HiCache constrained configuration 
 
 ## Results
 
-Inherited no-reclaim mode repeatedly crashed 3/3 at about45–50min. Setting HSA_NO_SCRATCH_RECLAIM=0 completed a clean1800s C44 diagnostic window with cache hit0.95. The later r4 native output gate is documented separately. The clean window is shorter than prior crash onset and cannot establish stabilization over that onset.
+Inherited no-reclaim mode repeatedly crashed 3/3 at about45–50min. Setting HSA_NO_SCRATCH_RECLAIM=0 completed a clean1800s C44 diagnostic window with cache hit0.95. The later r4 native output gate is documented separately. One clean run against three crashes is supporting evidence, not established stability.
 
 [Structured evidence](content/items/result/summary.json).
 
@@ -26,7 +26,7 @@ Record effective HSA scratch policy and device memory during the same constraine
 
 ## Limitations
 
-Verified scoped stabilization observation, one successful constrained run; exact fault cause not fully isolated. Later allocator pressure caused a different hang. No inferred throughput uplift or unrestricted long-window correctness.
+Single successful constrained run, not a repeated comparison; exact fault cause not fully isolated. The later r4 configuration (still HSA_NO_SCRATCH_RECLAIM=0) hung at C44 about 16 min into its window, with VRAM at 307.8–309.2 of 309.2 GB after creeping up from about 290 GB over about 1 h. No inferred throughput uplift or unrestricted long-window correctness.
 
 ## Evidence
 

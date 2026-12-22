@@ -384,13 +384,13 @@
         "locator": "Results",
         "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
       },
-      "description": "Actual no-reclaim failure history and completed reclaim-enabled diagnostic window; 1800s is shorter than the prior failure onset, so causal stabilization is not established.",
+      "description": "Actual no-reclaim failure history and completed reclaim-enabled diagnostic window; it is a single clean run, so causal stabilization is not established.",
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
         "source_manifest": "handoffs/kimi-k3/kimi-k3-scratch-reclaim/SOURCE.json",
         "original_handoff_id": "kimi-k3-scratch-reclaim",
-        "public_file_sha256": "5005515c41a716f6792cf7e1f1c70ea8f86f0919d02ae00fb551fbb60c811df0"
+        "public_file_sha256": "ce37a77b92b1772543d9b2f77798fbdc16d03e98038d4b90f2ba6e6a14e01dd5"
       }
     },
     {

@@ -6,14 +6,14 @@
       "source_sha256": "488c6aa1ac6af7b48f4d59994688b7b342da10f9636906c0a7dc7ad0085a0b7b",
       "source_bytes": 25144,
       "public_path": "content/items/result/source/scratch-window-recovery.txt",
-      "public_sha256": "738af61b4073a547ed002562bcce457027a083699a6c4d6d779c8a84bb861d3d",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "aaa5d33a349b5eabe26f29e6a2ffdaec2b21c81bb5315109db3f614121b6e992",
+      "disposition": "Selected original report lines, copied verbatim. Original language and measured values preserved."
     }
   ],
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "971f4eae6308e5d22db1916b4a7f9a29de64dc625f05365b80596f202199d074",
+      "public_sha256": "3da7b1607f22eec0fc76281466ba979b1b46053d7a6a89df162be6808bf66660",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "c52f4b89de82e2754fe7a4b356c8e948526708b969cac86aa2821c1834afa05c",
+      "public_sha256": "0c86601f9b08c02dc61bb4dd285091771e219569ed945ca99d41fc5d6a419ce6",
       "description": "Authored evidence projection or portability notes."
     }
   ]

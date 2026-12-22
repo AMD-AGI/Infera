@@ -7,7 +7,7 @@
 - [ReplaySSM and state-pool capacity](../../kimi-k3/kimi-k3-replayssm-capacity/README.md)
 - [Kernel/page-first HiCache host restore](../../kimi-k3/kimi-k3-hicache-kernel-restore/README.md)
 - [Worker-only cache metrics](../../kimi-k3/kimi-k3-cache-metric-accounting/README.md)
-- [Scratch reclaim stability](../../kimi-k3/kimi-k3-scratch-reclaim/README.md)
+- [Scratch policy completed constrained load window](../../kimi-k3/kimi-k3-scratch-reclaim/README.md)
 
 ```sh
 python3 agent_sys/inference_wiki/utils/route.py diagnostics --tag model:kimi-k3

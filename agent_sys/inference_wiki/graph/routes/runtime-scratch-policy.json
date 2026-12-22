@@ -26,7 +26,7 @@
       "The single-node aggregated test does not establish a separate policy for prefill and decode. Monitor free reserve, collective activity and full-window stability.",
       "The single source comparison is limited; similar looking hangs had different causes.",
       "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
-      "Kimi-K3 no-reclaim failures clustered after about 45–50 min, whereas the clean window was only 1800 s; it cannot establish stabilization over that failure onset."
+      "Kimi-K3 no-reclaim failures clustered after about 45–50 min; the reclaim-enabled evidence is one clean 1800 s C44 window, and a single clean run cannot establish stabilization."
     ]
   },
   "diagnostics": [

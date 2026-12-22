@@ -3024,4 +3024,4 @@
 | A0015 | Kimi-K3 r5b full serving bundle | 合成 acceptance 的 TTFT 有改善，未能对应完整新配置的 native 结果验收。 |
 | A0016 | Kimi-K3 direct HiCache r3hc/full C44 | 高负载下发生崩溃或挂起；只收录真实通过验证的 host restore 传输实验及其适用范围。 |
 | A0017 | DeepSeek AKLR final integrated serving qualification | 端到端计分确实执行，仍缺精确最终集成版本的独立正确性证据和逐路由端到端准入数据。合格的 native operator points 已单独收录。 |
-| A0018 | Kimi-K3 scratch reclaim stability | 新配置只验证了 1800 秒工作窗口，短于旧配置的典型崩溃时间；已收录成功执行的诊断输出，未建立长期稳定性提升的独立比较。 |
+| A0018 | Kimi-K3 scratch reclaim stability | 新配置只有一次干净运行（488 条预热记录后的 1800 秒窗口，约 85 分钟 C44 负载），对照旧配置三次约 45–50 分钟负载时的崩溃，只构成支持性证据；后续同为 =0 的 r4 在 C44 挂起、在 C60 因资源不足崩溃。已收录成功执行的诊断输出，未建立长期稳定性提升的独立比较。 |

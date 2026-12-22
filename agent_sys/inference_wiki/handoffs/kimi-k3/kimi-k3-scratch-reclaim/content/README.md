@@ -18,7 +18,7 @@ Record effective HSA scratch policy and device memory during the same constraine
 
 ## Limitations
 
-Verified scoped stabilization observation, one successful constrained run; exact fault cause not fully isolated. Later allocator pressure caused a different hang. No inferred throughput uplift or unrestricted long-window correctness.
+Single successful constrained run, not a repeated comparison; exact fault cause not fully isolated. The later r4 configuration (still HSA_NO_SCRATCH_RECLAIM=0) hung at C44 about 16 min into its window, with VRAM at 307.8–309.2 of 309.2 GB after creeping up from about 290 GB over about 1 h. No inferred throughput uplift or unrestricted long-window correctness.
 
 ## Evidence
 
