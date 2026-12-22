@@ -244,9 +244,17 @@ def _project_settings() -> tuple[Path, ...]:
     if marker.exists():
         paths.extend(root / name for name in PROJECT_SETTINGS)
         if marker.is_file():
-            local = local_settings(root)
+            # Without Git access to the main repository its opt-out is unreadable:
+            # fail closed, naming the worktree and the Git failure.
+            try:
+                local = local_settings(root)
+            except OSError as exc:
+                raise ValueError(f"linked worktree {root}: cannot run git: {exc}") from exc
             if local is None:
-                raise ValueError("could not resolve worktree settings")
+                raise ValueError(
+                    f"linked worktree {root}: git cannot locate the main checkout: "
+                    + _git_failure(root)
+                )
             paths.append(local)
     return tuple(dict.fromkeys(paths))
 
@@ -265,8 +273,8 @@ def private_knowledge_policy() -> tuple[str, str]:
         return "disabled", f"{PRIVATE_KNOWLEDGE_ENV} in the environment: {reason}"
     try:
         paths = _project_settings()
-    except (OSError, RuntimeError, ValueError):
-        return "disabled", "could not determine the project settings location"
+    except (OSError, RuntimeError, ValueError) as exc:
+        return "disabled", f"could not determine the project settings location: {exc}"
     for path in paths:
         try:
             data = json.loads(path.read_text())
@@ -456,6 +464,17 @@ def _git_path(cwd: Path, *args: str) -> Path | None:
         ["git", "-C", str(cwd), "rev-parse", *args], capture_output=True, text=True, check=False
     )
     return Path(res.stdout.strip()) if res.returncode == 0 and res.stdout.strip() else None
+
+
+def _git_failure(cwd: Path) -> str:
+    """Git's own reason for not reading the repository at `cwd`, for a diagnostic."""
+    res = subprocess.run(
+        ["git", "-C", str(cwd), "rev-parse", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return res.stderr.strip() or f"git rev-parse exited {res.returncode}"
 
 
 def local_settings(cwd: Path) -> Path | None:

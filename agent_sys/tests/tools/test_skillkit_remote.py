@@ -623,6 +623,43 @@ def test_repository_policy_applies_to_nested_projects_and_worktrees(
         assert state == "disabled" and str(policy) in reason
 
 
+def test_unreachable_main_checkout_fails_closed_with_the_git_failure(tmp_path, env, monkeypatch):
+    repo, linked = tmp_path / "main", tmp_path / "linked"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "init"], check=True
+    )
+    # The records `git worktree add` writes, so the worktree can be cut off below.
+    admin = repo / ".git/worktrees/linked"
+    admin.mkdir(parents=True)
+    linked.mkdir()
+    (linked / ".git").write_text(f"gitdir: {admin}\n")
+    (admin / "gitdir").write_text(f"{linked / '.git'}\n")
+    (admin / "commondir").write_text("../..\n")
+    head = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, check=True
+    )
+    (admin / "HEAD").write_bytes(head.stdout)
+    policy = _project_policy(repo, "disabled", local=True)
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    monkeypatch.chdir(linked)
+    state, reason = settings.private_knowledge_policy()
+    assert state == "disabled" and str(policy) in reason
+    _project_policy(repo, "enabled", local=True)
+    assert settings.private_knowledge_policy() == ("enabled", "")
+
+    # Mounted without its main repository: an enabled environment cannot override.
+    (linked / ".git").write_text(f"gitdir: {tmp_path / 'absent/.git/worktrees/linked'}\n")
+    monkeypatch.setenv(settings.PRIVATE_KNOWLEDGE_ENV, "enabled")
+    state, reason = settings.private_knowledge_policy()
+    assert state == "disabled" and f"linked worktree {linked.resolve()}" in reason
+    assert "git cannot locate the main checkout" in reason and "absent" in reason
+    (linked / ".git").write_text(f"gitdir: {admin}\n")
+    monkeypatch.setenv("PATH", str(tmp_path / "no-git"))
+    state, reason = settings.private_knowledge_policy()
+    assert state == "disabled" and "cannot run git" in reason
+
+
 def test_disabled_skill_report_keeps_earlier_clones_and_project_ancestors(
     tmp_path, env, monkeypatch
 ):
@@ -655,6 +692,9 @@ def test_disabled_skill_report_keeps_earlier_clones_and_project_ancestors(
     for cwd in (root, session):
         monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(cwd))
         assert set(settings.private_skill_links()) == set(links)
+    # Without a session project, the working directory's ancestors are scanned.
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    assert set(settings.private_skill_links()) == set(links)
 
 
 def test_disabled_skill_report_resolves_symlinked_default_cache(tmp_path, env, monkeypatch):

@@ -313,8 +313,11 @@ diagram views are supplied in `review/`, refresh them with
 Use `graph/coverage.md` for the canonical counts. Remove the temporary views
 and their renderer together before publication.
 
-The required lint job runs `check_wiki.py` for Agent System changes, including
-documentation. The separate Agent System suite covers execution and export.
+The required lint job runs `check_wiki.py` whenever it runs: for code,
+Agent System files including documentation, and `examples/`. A change
+limited to other documentation (`manual/`, other Markdown files, the root
+`LICENSE`) skips lint, so a Wiki link into it is checked by the next run.
+The separate Agent System suite covers execution and export.
 The documentation check follows relative Markdown links, references and images
 in authored Wiki pages, including bundled example READMEs. Use Markdown links
 inside the repository. It skips symlinked pages and the payload files under
@@ -324,8 +327,9 @@ the archive promotion ledger pin by checksum.
 The checks verify the published record schemas, positive-evidence rating
 rules, Task and Handoff references, source-ledger identities, canonical
 entry templates, tags, workflow closure mappings, adoption history,
-generated index consistency and the published artifact checksums declared
-in source manifests, source ledgers and the archive promotion ledger. Run
+generated index consistency, the published artifact checksums declared
+in source manifests, source ledgers and the archive promotion ledger, and
+the bundled inputs that archive and Task example commands name. Run
 the same checks on a fresh export of the tracked release tree; archived
 logs and source directories can match generic Git ignore patterns. Use
 [the native export and inspect instructions](README.md#export-and-inspect-native-packages)

@@ -870,6 +870,33 @@ def test_installer_disabled_knowledge_never_invokes_remote(
     assert link.is_symlink()
 
 
+def test_check_reports_project_skill_links_from_the_working_directory(env, tmp_path):
+    """With no session project, `--check` covers the working directory's project
+    and every ancestor up to the Git root."""
+    project = tmp_path.resolve() / "project"
+    working = project / "sub" / "deeper"
+    working.mkdir(parents=True)
+    (project / ".git").mkdir()
+    (project / ".claude").mkdir()
+    (project / ".claude/settings.json").write_text(
+        json.dumps({"env": {settings.PRIVATE_KNOWLEDGE_ENV: "disabled"}})
+    )
+    clone = tmp_path / "private-clone"
+    Path(env["INFERA_AGENT_SYS_CONFIG"]).write_text(json.dumps({"clone": str(clone)}))
+    links = []
+    for directory in (project, project / "sub", working):
+        link = directory / ".claude/skills/private-skill"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(clone / "release/tasks/example/assets/handbook")
+        links.append(link)
+    unset = ("CLAUDE_PROJECT_DIR", settings.PRIVATE_KNOWLEDGE_ENV)
+    env = {key: value for key, value in env.items() if key not in unset}
+    result = _run(["sh", str(INSTALL), "--check", "--no-post"], env, cwd=working)
+    assert "private_knowledge: disabled" in result.stdout, result.stdout + result.stderr
+    for link in links:
+        assert f"unavailable private skill link: {link} " in result.stdout
+
+
 @pytest.mark.parametrize("mode", ["off", "disable", "disabled"])
 def test_install_explicit_alias_explains_private_knowledge(env, mode):
     result = _install(env, "--no-post", "--mode", mode)

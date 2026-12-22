@@ -56,8 +56,11 @@ environment or either project settings file is restrictive and cannot be
 overridden by `enabled` in another scope. ASTK checks the project specified
 by `CLAUDE_PROJECT_DIR` when set, or locates the project settings from the
 working directory. A repository root opt-out also applies in nested
-projects. Linked worktrees share the main checkout's local settings.
-Use an inherited environment setting to preserve the
+projects. Linked worktrees share the main checkout's local settings, which
+ASTK locates with Git. If Git is unavailable or cannot reach the main
+repository, for example in a container that mounts only the worktree,
+private access is disabled and the diagnostic names the worktree and the
+Git failure. Use an inherited environment setting to preserve the
 same policy when executing in another checkout or workspace. Invalid
 values or unreadable/malformed settings disable private access and report
 a diagnostic. Configuration scopes and environment settings follow the
@@ -155,6 +158,8 @@ item, and malformed `META.astk.json` fields are normalized.
 A permitted private task may ship a Claude Code skill.
 `astk remote install-skill <name>` syncs, finds the skill by its frontmatter
 name (release, then staging, then draft; your own first) and links it into
-`~/.claude/skills/`, pointing into the clone so a sync keeps it current. An
-existing entry that is not such a link is left alone. For PD serving
-optimization use the public Wiki's [serving workflow](../../../inference_wiki/workflows/serving-optimization/README.md).
+the user skills directory (`$CLAUDE_CONFIG_DIR/skills/`, by default
+`~/.claude/skills/`) or into the directory given with `--dest`, such as a
+project's `.claude/skills/`. The link points into the clone so a sync keeps
+it current. An existing entry that is not such a link is left alone. For PD
+serving optimization use the public Wiki's [serving workflow](../../../inference_wiki/workflows/serving-optimization/README.md).

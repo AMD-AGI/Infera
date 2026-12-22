@@ -78,20 +78,25 @@ jobs:
           else
             range="${{ github.event.before }}...${{ github.sha }}"
           fi
-          files=$(git diff --name-only "$range" 2>/dev/null) || files=""
-          [ -z "$files" ] && files=$(git diff --name-only HEAD~1 2>/dev/null || true)
+          # --no-renames lists both sides of a move, so a page moved out of
+          # agent_sys/ still counts; core.quotePath=false prints a non-ASCII
+          # path as it is instead of C-quoting it past the prefix tests below.
+          files=$(git -c core.quotePath=false diff --name-only --no-renames "$range" 2>/dev/null) || files=""
+          [ -z "$files" ] && files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD~1 2>/dev/null || true)
           echo "changed files:"; printf '%s\n' "$files"
           code=false
           agent=false
           while IFS= read -r f; do
             [ -z "$f" ] && continue
-            if [[ "$f" == agent_sys/* ]]; then agent=true; fi
+            # Wiki pages link into examples/: a change there runs the Wiki check.
+            if [[ "$f" == agent_sys/* || "$f" == examples/* ]]; then agent=true; fi
             case "$f" in
               # Wiki payloads use the Agent System suite, including native package tests.
               agent_sys/inference_wiki/*) ;;
               # docs / examples / meta — no package code to lint, test, or run on
               # GPU. manual/ is validated by the ReadTheDocs check; examples/ are
-              # standalone recipes; *.md / LICENSE are prose.
+              # standalone recipes (linked from the Wiki: agent above); *.md /
+              # LICENSE are prose.
               manual/*|examples/*|*.md|LICENSE) ;;
               *)        code=true ;;
             esac
@@ -168,9 +173,9 @@ jobs:
         with:
           python-version: "3.10"
       - run: pip install pre-commit
-      # Validate the public knowledge contract in the required lint job too.
+      # Validate the public knowledge contract in the required lint job too,
+      # whenever lint runs: Wiki pages link into infera/ and examples/.
       - name: Wiki integrity
-        if: needs.changes.outputs.agent == 'true'
         run: |
           pip install 'pyyaml>=6' 'jsonschema>=4.18' 'markdown-it-py>=3'
           python agent_sys/inference_wiki/utils/check_wiki.py
