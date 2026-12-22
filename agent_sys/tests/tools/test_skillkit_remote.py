@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import pytest
@@ -268,6 +269,77 @@ def test_not_configured_and_reserved_user_names(tmp_path, env):
     remote.config_path().write_text(json.dumps({**cfg.__dict__, "user": "release"}))
     with pytest.raises(remote.RemoteError, match="reserved"):
         remote.load()
+
+
+@dataclass
+class OlderConfig:
+    """remote.Config of the ASTK versions before the clones file, which build it
+    with OlderConfig(**json.loads(config.json)) and so fail on any other key."""
+
+    url: str
+    clone: str
+    user: str
+    branch: str = "main"
+
+
+def test_config_with_a_key_this_version_does_not_know_loads(repo):
+    data = json.loads(remote.config_path().read_text())
+    remote.config_path().write_text(json.dumps({**data, "added_later": {"any": "value"}}))
+    assert remote.load() == repo
+
+
+def test_init_writes_only_the_keys_every_astk_version_reads(tmp_path, env):
+    """config.json is shared by every checkout of the user; the clone locations
+    go beside it, where they survive an older ASTK rewriting config.json."""
+    bare = _bare(tmp_path)
+    first = remote.init(str(bare), user="alice", clone=str(tmp_path / "first"))
+    cfg = remote.init(str(bare), user="alice", clone=str(tmp_path / "second"))
+    data = json.loads(remote.config_path().read_text())
+    assert sorted(data) == ["branch", "clone", "url", "user"]
+    assert asdict(OlderConfig(**data)) == asdict(cfg)
+    recorded = json.loads(settings.knowledge_clones_path().read_text())
+    assert recorded == {"clones": sorted([first.clone, cfg.clone])}
+    third = str(tmp_path / "third")
+    remote.config_path().write_text(json.dumps(asdict(OlderConfig(**{**data, "clone": third}))))
+    assert settings.configured_clones() == {first.clone, cfg.clone, third}
+
+
+def test_legacy_previous_clones_key_moves_beside_the_config(repo, tmp_path, monkeypatch):
+    """A pre-release ASTK kept former clones in config.json, which older ASTK
+    versions then failed to read; the next load moves them to the clones file."""
+    old = str(tmp_path / "old-clone")
+    data = json.loads(remote.config_path().read_text())
+    legacy = json.dumps({**data, settings.LEGACY_CLONES_KEY: [old]}, indent=2) + "\n"
+
+    def unwritable(path, _):
+        raise PermissionError(path)
+
+    with monkeypatch.context() as patch:  # a config that cannot be rewritten is still read
+        patch.setattr(remote, "_write_json", unwritable)
+        remote.config_path().write_text(legacy)
+        assert remote.load() == repo
+        assert remote.config_path().read_text() == legacy
+    assert old in settings.configured_clones()  # read without moving the key
+    assert remote.load() == repo
+    rewritten = json.loads(remote.config_path().read_text())
+    assert rewritten == data and asdict(OlderConfig(**rewritten)) == asdict(repo)
+    recorded = json.loads(settings.knowledge_clones_path().read_text())
+    assert recorded == {"clones": sorted([old, repo.clone])}
+    assert settings.configured_clones() == {old, repo.clone}
+
+
+def test_moving_the_key_keeps_a_symlinked_config_and_its_mode(repo, tmp_path):
+    link, real = remote.config_path(), tmp_path / "dotfiles" / "config.json"
+    real.parent.mkdir()
+    data = json.loads(link.read_text())
+    real.write_text(json.dumps({**data, settings.LEGACY_CLONES_KEY: []}))
+    real.chmod(0o600)
+    link.unlink()
+    link.symlink_to(real)
+    assert remote.load() == repo
+    assert link.is_symlink() and json.loads(real.read_text()) == data
+    assert real.stat().st_mode & 0o777 == 0o600
+    assert [p.name for p in real.parent.iterdir()] == ["config.json"]  # no temporary left
 
 
 def test_hostile_items_cannot_break_or_abuse_search(tmp_path, env):
@@ -573,7 +645,10 @@ def test_disabled_skill_report_keeps_earlier_clones_and_project_ancestors(
         for d in (root, session, working)
     ]
     remote.init(str(bare), user="alice", clone=str(tmp_path / "second"))
-    assert remote.load().previous_clones == [cfg.clone]
+    # The first clone is now named only by the clones file beside config.json.
+    config = json.loads(remote.config_path().read_text())
+    assert config["clone"] != cfg.clone and settings.LEGACY_CLONES_KEY not in config
+    assert cfg.clone in json.loads(settings.knowledge_clones_path().read_text())["clones"]
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
     monkeypatch.setenv(settings.PRIVATE_KNOWLEDGE_ENV, "disabled")
     monkeypatch.chdir(working)

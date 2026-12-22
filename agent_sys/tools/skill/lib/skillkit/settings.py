@@ -102,6 +102,21 @@ def knowledge_config_path() -> Path:
     return Path(override) if override else config_dir() / "config.json"
 
 
+#: Former clone locations that a pre-release ASTK wrote into config.json itself. Every
+#: older ASTK builds its config from all keys there and fails on this one, so it is
+#: read until `remote` moves it to `knowledge_clones_path()`, and never written again.
+LEGACY_CLONES_KEY = "previous_clones"
+
+
+def knowledge_clones_path() -> Path:
+    """Every clone location `remote init` has configured, kept beside config.json.
+
+    config.json is shared by every checkout of the user, and older ASTK versions
+    accept only its url, clone, user and branch keys, so nothing else goes there."""
+    config = knowledge_config_path()
+    return config.with_name(f"{config.stem}.clones.json")
+
+
 def knowledge_default_clone() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
     return Path(base) / "infera-agent-sys" / "knowledge"
@@ -120,16 +135,23 @@ def trigger_alias_hint(mode: str | None) -> str:
     return ""
 
 
-def configured_clones() -> set[str]:
-    """Current and former clone locations, without opening a repository."""
+def _json_object(path: Path) -> dict:
     try:
-        config = json.loads(knowledge_config_path().read_text())
+        data = json.loads(path.read_text())
     except (OSError, ValueError):
-        return set()
-    if not isinstance(config, dict):
-        return set()
-    previous = config.get("previous_clones", [])
-    paths = [config.get("clone"), *(previous if isinstance(previous, list) else [])]
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def configured_clones() -> set[str]:
+    """Current and former clone locations, without opening a repository: the
+    config's clone, the recorded clones beside it, and a legacy key not yet moved."""
+    config = _json_object(knowledge_config_path())
+    recorded = _json_object(knowledge_clones_path()).get("clones", [])
+    previous = config.get(LEGACY_CLONES_KEY, [])
+    paths = [config.get("clone")]
+    for more in (recorded, previous):
+        paths += more if isinstance(more, list) else []
     return {p for p in paths if isinstance(p, str) and p}
 
 

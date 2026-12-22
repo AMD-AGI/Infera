@@ -8,7 +8,12 @@ An optional private git repo shared by the team holds supplemental agent_sys **t
 kind of work) and **handoffs** (what someone achieved). Configured once per
 user with `astk remote init --url <git url>` when use is permitted; the clone defaults to
 `~/.cache/infera-agent-sys/knowledge`, the config to
-`~/.config/infera-agent-sys/config.json`.
+`~/.config/infera-agent-sys/config.json`. Every checkout of the user reads
+that file, and older ASTK versions accept only its `url`, `clone`, `user`
+and `branch` keys, so `remote init` writes nothing else there; it records
+the clone locations it has configured beside it, in `config.clones.json`.
+A `previous_clones` key that a pre-release ASTK wrote into `config.json` is
+moved there the next time a current ASTK reads the config.
 
 ```
 release/{tasks,handoffs}/<name>/          reviewed; changed ONLY by a merged pull request
@@ -83,7 +88,7 @@ private Knowledge access.
 
 When private Knowledge is disabled, `astk mode` and `agent_sys/install.sh
 --check` report direct skill links into the default clone, the configured
-clone and previous clones recorded by `remote init` in that configuration.
+clone and earlier clones recorded by `remote init` beside that configuration.
 The check uses local configuration and link metadata. It covers the user
 skills directory and `.claude/skills` from the working directory and session
 project up to their Git roots. Review custom install directories and links

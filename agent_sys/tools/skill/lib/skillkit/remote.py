@@ -25,7 +25,7 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from skillkit import AGENT_SYS, hstore, settings
@@ -63,11 +63,18 @@ def require_enabled() -> None:
 
 @dataclass
 class Config:
+    """The keys of config.json. Every checkout of the user shares that file, and
+    older ASTK versions build their Config from all of its keys, so a field added
+    here makes them fail. Keep other state beside it, as the clone locations are
+    (`settings.knowledge_clones_path`)."""
+
     url: str
     clone: str
     user: str
     branch: str = "main"
-    previous_clones: list[str] = field(default_factory=list)
+
+
+_CONFIG_KEYS = frozenset(f.name for f in fields(Config))
 
 
 def config_path() -> Path:
@@ -110,9 +117,27 @@ def load() -> Config:
             f"no knowledge repo configured ({path} missing). Configure it once with:\n"
             "  astk remote init --url <git url> [--user <name>] [--clone <dir>]"
         )
-    cfg = Config(**json.loads(path.read_text()))
+    data = json.loads(path.read_text())
+    if isinstance(data, dict):
+        if settings.LEGACY_CLONES_KEY in data:
+            data = _move_legacy_clones(path, data)
+        data = {k: v for k, v in data.items() if k in _CONFIG_KEYS}  # another version's key
+    cfg = Config(**data)
     user_slug(cfg.user)  # a config written before the name was reserved
     return cfg
+
+
+def _move_legacy_clones(path: Path, data: dict) -> dict:
+    """Move the legacy key out of config.json into the clones file, so that older
+    ASTK versions read the config again. A config that cannot be rewritten is read
+    as it is: `settings.configured_clones` reads the key too, so nothing is lost."""
+    rest = {k: v for k, v in data.items() if k != settings.LEGACY_CLONES_KEY}
+    try:
+        _record_clones(settings.configured_clones())  # the key included: still on disk
+        _write_json(path, rest)
+    except OSError:
+        pass
+    return rest
 
 
 def _proc(
@@ -142,6 +167,32 @@ def _git(where: Config | Path, *args: str, check: bool = True, **kw) -> str:
 # -- setup and sync ------------------------------------------------------------- #
 
 
+def _write_json(path: Path, data: object) -> None:
+    """Replace `path` whole, so that another checkout's ASTK never reads half a
+    file. A symlink is written through; an existing file keeps its mode, and a
+    new one gets the umask's, as a plain write gives it."""
+    path = Path(os.path.realpath(path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{os.urandom(4).hex()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        with os.fdopen(fd, "w") as out:
+            out.write(json.dumps(data, indent=2) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+        try:
+            os.chmod(tmp, path.stat().st_mode & 0o777)
+        except FileNotFoundError:
+            pass
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _record_clones(clones: set[str]) -> None:
+    _write_json(settings.knowledge_clones_path(), {"clones": sorted(clones)})
+
+
 def init(
     url: str, *, user: str | None = None, clone: str | None = None, branch: str = "main"
 ) -> Config:
@@ -165,9 +216,11 @@ def init(
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         _git(path.parent, "clone", "-q", url, str(path))
-    cfg.previous_clones = sorted(settings.configured_clones() - {cfg.clone})
-    config_path().parent.mkdir(parents=True, exist_ok=True)
-    config_path().write_text(json.dumps(asdict(cfg), indent=2) + "\n")
+    # Every clone this config has named stays recorded, so that a skill installed from
+    # a former one is still reported (settings.private_skill_links), even after an
+    # older ASTK, which knows no clones file, rewrites config.json.
+    _record_clones(settings.configured_clones() | {cfg.clone})
+    _write_json(config_path(), asdict(cfg))
     return cfg
 
 
