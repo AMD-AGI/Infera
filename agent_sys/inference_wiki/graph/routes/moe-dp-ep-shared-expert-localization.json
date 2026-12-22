@@ -50,13 +50,12 @@
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
-    "layout:pd-disaggregated",
+    "layout:aggregated",
     "model:deepseek-v3",
     "model:glm-5-2",
     "moe:routed",
-    "scope:di",
-    "stage:d",
-    "workload:agentic"
+    "scope:aggregated",
+    "stage:d"
   ],
   "sources": [
     {
@@ -75,7 +74,7 @@
       "id": "pr23-DC77",
       "score": 3,
       "description": "Test: localize shared-expert columns after dispatch. Observed result: main 0/200 -> 196/200 (J8). Source verdict: confirmed (EP only; P4D4 has no EP).",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "Aggregated GLM-5.2 on vLLM main, MI355X. J8 ran two separate four-GPU DP4 servers with expert parallelism and fused shared experts, one on main and one on main with the fix, and compared their smoke and GSM8K gates. The result qualifies output correctness, not serving throughput.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC77",
@@ -86,18 +85,17 @@
         "attention:mla",
         "engine:vllm",
         "hardware:mi355x",
-        "layout:pd-disaggregated",
+        "layout:aggregated",
         "model:glm-5-2",
         "moe:routed",
-        "scope:di",
-        "workload:agentic"
+        "scope:aggregated"
       ]
     },
     {
       "id": "pr23-UP48",
       "score": 3,
       "description": "Test: J8 gate; later DeepSeek-V3-0324 cross-check. Observed result: GLM-5.2 main 0/200 vs 196/200; DSV3 smoke 0/5 -> 5/5, GSM8K 0.0023 -> 0.9386. Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "Aggregated vLLM on MI355X. GLM-5.2 J8 ran two separate four-GPU DP4 servers with expert parallelism and fused shared experts, on main and on main with the fix. The DeepSeek-V3-0324 check used DP8 with expert parallelism and fused shared experts, following vLLM's DeepSeek-R1 MI355X recipe, on a nightly build with and without the fix. Both are output-correctness gates, not serving throughput measurements.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-UP48",
@@ -108,12 +106,11 @@
         "attention:mla",
         "engine:vllm",
         "hardware:mi355x",
-        "layout:pd-disaggregated",
+        "layout:aggregated",
         "model:deepseek-v3",
         "model:glm-5-2",
         "moe:routed",
-        "scope:di",
-        "workload:agentic"
+        "scope:aggregated"
       ]
     }
   ]

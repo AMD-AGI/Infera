@@ -633,7 +633,7 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "d3923df5675197d06f1c8400816e0987691b39357358a52be10bd15c206380f9",
+      "public_sha256": "b626feda7584087a6015ec63e0af5906806a25dd9139f5b8ebc851e447cbc417",
       "source_path": "yihou/staging/handoffs/dsv41-decode-worksets-kfcap/content/items/result/summary.json",
       "source_sha256": "16e562910a518a1a80ce0e6e9b15e5ea9597fc9ab648d1cd67f011a930fc024a",
       "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."

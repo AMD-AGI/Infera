@@ -7,7 +7,7 @@
 | 审查范围 | 条目数 |
 | --- | ---: |
 | Graph 解法、实战点评与来源条目 | 1677 |
-| Handoff 及其原始实验 | 999 |
+| Handoff 及其原始实验 | 1000 |
 | Muse 原始运行补充审查 | 285 |
 | 原始 Packup 补充审查 | 18 |
 
@@ -123,7 +123,7 @@
 | G0092 | experience:glm-decode-kernel-overlay-release-a2 / Integrate a shape-gated GLM decode kernel overlay | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
 | G0093 | experience:hicache-direct-io-hierarchical-cache-09 / Evaluate HiCache direct I/O and memory layout | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0094 | experience:hicache-enable-host-tier-hierarchical-cache-01 / Enable a usable host KV tier | 来源未确立可采用的成功优化方案或适用正确性验证；已记录的观察不足以证明实际效果。 |
-| G0095 | experience:hicache-evict-headroom-hierarchical-cache-10 / Evict KV with explicit headroom | 原 GLM 编纂表的吞吐记录使用模拟接受长度，当前候选缺少适用的独立正确性验证。 |
+| G0095 | experience:hicache-evict-headroom-hierarchical-cache-10 / Evict KV with explicit headroom | 同一 E1 C104 比较（48,360 → 49,807 / 49,631）已由 hicache-eviction-headroom 收录，按模拟接受长度计分并附历史 capped 原生门禁；此旧条目不再单独发布。 |
 | G0096 | experience:hicache-gtt-host-pool-hierarchical-cache-13 / Evaluate GTT host cache allocation | 来源未确立可采用的成功优化方案或适用正确性验证；已记录的观察不足以证明实际效果。 |
 | G0097 | experience:hicache-host-capacity-hierarchical-cache-02 / Tune HiCache host capacity by rank and tier | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G0098 | experience:hicache-host-capacity-hierarchical-cache-03 / Tune HiCache host capacity by rank and tier | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
@@ -474,7 +474,7 @@
 | G0445 | route:hicache-copy-widening / Evaluate ROCm HiCache copy widening and K-only host pool | 没有符合公开收录标准的独立实验证据。 |
 | G0446 | route:hicache-direct-io / Evaluate HiCache direct I/O and memory layout | 全部历史实战均未满足有效性、可比性或适用正确性要求。 |
 | G0447 | route:hicache-enable-host-tier / Enable a usable host KV tier | 全部历史实战均未满足有效性、可比性或适用正确性要求。 |
-| G0448 | route:hicache-evict-headroom / Evict KV with explicit headroom | 全部历史实战均未满足有效性、可比性或适用正确性要求。 |
+| G0448 | route:hicache-evict-headroom / Evict KV with explicit headroom | 旧路由已由 hicache-eviction-headroom 替代，后者按历史 capped 原生门禁范围收录 E1 的 C104 比较。CA49 与 CA50 的 main 分支结果见 G0228 与 G0229，未收录。 |
 | G0449 | route:hicache-gtt-host-pool / Evaluate GTT host cache allocation | 全部历史实战均未满足有效性、可比性或适用正确性要求。 |
 | G0450 | route:hicache-host-capacity / Tune HiCache host capacity by rank and tier | 全部历史实战均未满足有效性、可比性或适用正确性要求。 |
 | G0451 | route:hicache-write-back / Compare HiCache write policies | 全部历史实战均未满足有效性、可比性或适用正确性要求。 |
@@ -1731,7 +1731,7 @@
 | H0020 | allocator-empty-cache / ppdc1 | 该次运行同时改变流水线、调度、缓存和显存设置，无法归因于单个优化。独立支持的启动及显存稳定性证据已另列。 |
 | H0021 | analysis-toolkit / llsum rows C104 llr37r2/llr50/llr51/llr52 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0022 | best-stack-garble | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
-| H0023 | best-stack-garble / llr37 + v3 (teammate) | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
+| H0023 | best-stack-garble / llr37 + v3 (teammate) | v3 修正栈的二手单次运行（48,360，对参考 48,408 为 −0.1%），不构成吞吐收益。该分数与 v3 的原生正确性证据已在 pp-chunk-wait-native-gate 收录。 |
 | H0024 | best-stack-garble / llr37 / llr37r / llr37r2 | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
 | H0025 | best-stack-garble / llr44 | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
 | H0026 | best-stack-garble / llr45 | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
@@ -1799,10 +1799,10 @@
 | H0088 | case-crossnode-g3x1 / g4x2 A1/A2 cross-node G4 C56 replicate | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
 | H0089 | case-crossnode-g3x1 / g4xb5 A2 (same-node, sender shard dest) | 实际输出、路由或数值正确性未通过相应验收，性能结果未达公开标准。 |
 | H0090 | case-crossnode-g3x1 / g4xm4 A2 (same-node, sender shard mix) | 源实验判定该优化无效或产生负收益。 |
-| H0091 | case-crossnode-g3x1 / idxf1a A2 (new rule + idlefix) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
-| H0092 | case-crossnode-g3x1 / idxf1b A2 | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
-| H0093 | case-crossnode-g3x1 / idxf1c A2 | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
-| H0094 | case-crossnode-g3x1 / same-node band mean (idxf1a/b/c A2) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
+| H0091 | case-crossnode-g3x1 / idxf1a A2 (new rule + idlefix) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
+| H0092 | case-crossnode-g3x1 / idxf1b A2 | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
+| H0093 | case-crossnode-g3x1 / idxf1c A2 | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
+| H0094 | case-crossnode-g3x1 / same-node band mean (idxf1a/b/c A2) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
 | H0095 | case-dcp-decode-leg | 原始汇总涉及多轮未达到公开标准的尝试；已合格证据按独立条目保留。 |
 | H0096 | case-dcp-decode-leg / dcpx10 | 原始汇总涉及多轮未达到公开标准的尝试；已合格证据按独立条目保留。 |
 | H0097 | case-dcp-decode-leg / dcpx11 | 原始汇总涉及多轮未达到公开标准的尝试；已合格证据按独立条目保留。 |
@@ -2009,9 +2009,10 @@
 | H0301 | context-resend-decode-radix / teammate P8D4 R2 + decode hit credit 0.5 | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
 | H0302 | context-resend-decode-radix / teammate P8D8 C80 B2 (decode radix only) | 单次历史对照：输出吞吐 −1.04%（总吞吐 +0.23%），D 分配等待 +8.56 ms，作者未声明吞吐收益。该结果作为坑点写入 decode-radix-with-mtp。 |
 | H0303 | context-resend-decode-radix / teammate P8D8 C80 B3 (B2 + decode session affinity both) | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
+| H0304 | correctness / R03 -&gt; R05 (decode --disable-custom-all-reduce) | 此处为汇总副本。R03 与 R05 已作为必要对照收录在 custom-ar-garble。 |
 | H0305 | correctness / first real-acceptance run C40 output fulfilment | 改动尚未完成实际有效性与适用正确性验证。 |
 | H0306 | correctness / llr35 real-acceptance check | 改动尚未完成实际有效性与适用正确性验证。 |
-| H0307 | correctness / llr37 + patch v3 | 二手组合记录引入了后续补丁。未证明该吞吐变化可归因于本条预填充集合通信修复。 |
+| H0307 | correctness / llr37 + patch v3 | 二手组合记录引入了后续补丁。未证明该吞吐变化可归因于 patch v3 的 PP chunk-wait 修正（非末块 KV 读取等待该阶段前向完成）。 |
 | H0308 | correctness / llr44 (overlap off) | 未满足适用的正确性或质量约束。 |
 | H0309 | correctness / llr48 (overlap off, decode custom AR off, async depth 1) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0310 | correctness / prefill MAF 0xfffffffff000 | 改动尚未完成实际有效性与适用正确性验证。 |
@@ -2064,7 +2065,7 @@
 | H0364 | dcp-step-levers / customAR-KV-cost | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0365 | dcp-step-levers / customAR-PD-r2-to-r4 | 同时改变了调试日志设置，且仅各跑一次，无法独立归因。 |
 | H0366 | dcp-step-levers / customAR-mixed-smoke600 | 运行崩溃、资源不足、挂起或测量未满足有效性要求。 |
-| H0367 | dcp-step-levers / customAR-on-vs-off-decodebench-34K | 仅在短上下文 decodebench 测得加速，无法确认同配置 PD 图执行正确性。与 T10 和 T16 验收范围不同。 |
+| H0367 | dcp-step-levers / customAR-on-vs-off-decodebench-34K | 仅在 decodebench 测得加速，无法确认同配置 PD 图执行正确性。与 T10 和 T16 验收范围不同。 |
 | H0368 | dcp-step-levers / pdE2-r2-r6-sim-off-gates-DP2xDCP2-PD-graph | 改动尚未完成实际有效性与适用正确性验证。 |
 | H0369 | dcp-step-levers / trace-pdBeperf-r2-verify-bs24 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0370 | decode | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
@@ -2245,21 +2246,21 @@
 | H0546 | hicache / ppdc3 write_through vs ppdc1 write_back | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
 | H0547 | hicache / wts48 write_through_selective | 源实验判定该优化无效或产生负收益。 |
 | H0548 | hicache / wts64 write_through_selective at C64 | 源实验判定该优化无效或产生负收益。 |
-| H0549 | hicache-evict-headroom | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
-| H0550 | hicache-evict-headroom / E1 (SGLANG_EVICT_HEADROOM_TOKENS=524288) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
-| H0551 | hicache-evict-headroom / E1 capped-pool gate (300K tokens, headroom 64K) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
-| H0552 | hicache-evict-headroom / E1-r2 (replicate) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
+| H0549 | hicache-evict-headroom | 该手册 Handoff 未单独投影。E1 的 C104 比较、llr37-v3 对照与 capped 门禁已由 prefill-evict-headroom-c104 按原始来源收录；其余运行见各自条目。 |
+| H0550 | hicache-evict-headroom / E1 (SGLANG_EVICT_HEADROOM_TOKENS=524288) | 此处为手册副本。该运行（49,807）已在 prefill-evict-headroom-c104 中按原始来源收录。 |
+| H0551 | hicache-evict-headroom / E1 capped-pool gate (300K tokens, headroom 64K) | 此处为手册副本。该 capped 原生输出门禁已在 prefill-evict-headroom-c104 中按原始来源收录。 |
+| H0552 | hicache-evict-headroom / E1-r2 (replicate) | 此处为手册副本。该复验运行（49,631）已在 prefill-evict-headroom-c104 中按原始来源收录。 |
 | H0553 | hicache-evict-headroom / E2 (SGLANG_HICACHE_NO_WRITE_FENCE=1) | 改动尚未完成实际有效性与适用正确性验证。 |
 | H0554 | hicache-evict-headroom / HC300+E1 | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
 | H0555 | hicache-evict-headroom / HC500 (--hicache-size 500) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0556 | hicache-evict-headroom / HC500+E1 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
-| H0557 | hicache-evict-headroom / llr37-v3 base | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
+| H0557 | hicache-evict-headroom / llr37-v3 base | 此处为手册副本。该对照基线（48,360）已在 prefill-evict-headroom-c104 中按原始来源收录。 |
 | H0558 | image-provenance / node pool platform difference | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0559 | index-share-for-mtp | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0560 | index-share-for-mtp / DCP decodebench true vs false (34K, sim off) | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
 | H0561 | index-share-for-mtp / e2d (true, fresh, debug agent + seed guard) | 改动尚未完成实际有效性与适用正确性验证。 |
 | H0562 | index-share-for-mtp / g4n1 A1 (true, no fix) | 运行崩溃、资源不足、挂起或测量未满足有效性要求。 |
-| H0563 | index-share-for-mtp / idxf1a A2 (true + idle fix) vs g4n3 A2 (false) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
+| H0563 | index-share-for-mtp / idxf1a A2 (true + idle fix) vs g4n3 A2 (false) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
 | H0564 | index-share-for-mtp / llr3 (llr1 + flag true both legs) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0565 | index-share-for-mtp / peer P8D8 off+fused on vs on+fused off | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0566 | index-share-for-mtp / t2f vs same-node triton + true (v0.5.19) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
@@ -2557,9 +2558,9 @@
 | H0881 | same-node-hip-ipc / g4h1 | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
 | H0882 | same-node-hip-ipc / g4x1 | 跨节点运行的输入分布或卸载配置与对照不同，未建立同节点 IPC 的独立收益。 |
 | H0883 | same-node-hip-ipc / g4x2 | 跨节点运行的输入分布或卸载配置与对照不同，未建立同节点 IPC 的独立收益。 |
-| H0884 | same-node-hip-ipc / idxf1a | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
-| H0885 | same-node-hip-ipc / idxf1b | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
-| H0886 | same-node-hip-ipc / idxf1c | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
+| H0884 | same-node-hip-ipc / idxf1a | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
+| H0885 | same-node-hip-ipc / idxf1b | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
+| H0886 | same-node-hip-ipc / idxf1c | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
 | H0888 | samenode-pid-collision / R011 a5 legacy on decode only | 源实验判定该优化无效或产生负收益。 |
 | H0892 | samenode-pid-collision / R013 legacy both legs (v0.5.19) | 源实验判定该优化无效或产生负收益。 |
 | H0894 | samenode-pid-collision / R016 IPC matrix (no model) | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
@@ -2634,7 +2635,7 @@
 | H0967 | shape-same-vs-cross-node / g4c1 same-node C52 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0968 | shape-same-vs-cross-node / g4x1 cross-node C56 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0969 | shape-same-vs-cross-node / g4x2 cross-node C56 replicate | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
-| H0970 | shape-same-vs-cross-node / idxf1a/b/c same-node C56 (3 nodes) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果仅在 index-share-maf 中作为稳定性实证。 |
+| H0970 | shape-same-vs-cross-node / idxf1a/b/c same-node C56 (3 nodes) | 未收录独立吞吐收益。idxf1a/b/c 的零访存故障结果已在 index-share-maf 中作为稳定性实证收录，correctness 汇总亦将其列为诊断观察。 |
 | H0971 | shape-same-vs-cross-node / ppda1 cross-node PP4+DPA4 C80 vs same-node S1 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0972 | shape-same-vs-cross-node / ppdc2 cross-node PP4+DCP4 C72 vs same-node S2n | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0973 | shape-same-vs-cross-node / v0.5.19 same-node tilelang midpoint vs cross-node t2f | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |

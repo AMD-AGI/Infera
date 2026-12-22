@@ -186,7 +186,7 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "97760566dfeb37c11cce98ec95908e21c9f2c6fd278083dcc091e087a4b6e1b0",
+      "public_sha256": "206423b2831fcf1c70150bf6e4a6abffa9683d828ca10e531564a3d05fbe3c68",
       "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/result/summary.json",
       "source_sha256": "7aa18df7c383952460d5f4e5867d9642046e8282876ef64e6ed4b76474585245",
       "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."

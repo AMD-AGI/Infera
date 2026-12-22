@@ -8,7 +8,7 @@
       "Unequal per-stage cadence",
       "Idle gaps between stage work",
       "P queue grows despite allocated compute",
-      "The GLM PP4 setup measured 6–10% inter-stage wait. There was no isolated PP4 versus TP comparison.",
+      "There was no isolated PP4 versus TP comparison.",
       "C88 instance busy 81% vs rank mean 57%.",
       "2P1D prefill-bound."
     ]
@@ -41,7 +41,7 @@
       "observations": [
         "PP stage timelines, cadence and last-chunk ordering",
         "Queue residence",
-        "The GLM PP4 setup measured 6–10% inter-stage wait. There was no isolated PP4 versus TP comparison.",
+        "There was no isolated PP4 versus TP comparison.",
         "C88 instance busy 81% vs rank mean 57%.",
         "2P1D prefill-bound."
       ],
@@ -58,7 +58,7 @@
     {
       "task": "queue-residence",
       "observations": [
-        "The GLM PP4 setup measured 6–10% inter-stage wait. There was no isolated PP4 versus TP comparison.",
+        "There was no isolated PP4 versus TP comparison.",
         "C88 instance busy 81% vs rank mean 57%.",
         "2P1D prefill-bound."
       ],

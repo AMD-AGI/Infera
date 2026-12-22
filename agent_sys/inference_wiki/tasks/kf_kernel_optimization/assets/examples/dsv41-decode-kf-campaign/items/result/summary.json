@@ -89,8 +89,8 @@
   "correctness": "Per-op sealed reference gates passed for selected results.",
   "historical_provenance": {
     "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/result/summary.json",
-    "source_sha256": "7529513f6c44559680d37ea9e0a1d9f34d2e40691c5ec5ac8a166b19b0b154fe",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_sha256": "7aa18df7c383952460d5f4e5867d9642046e8282876ef64e6ed4b76474585245",
+    "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046"
   },
   "positive_inprocess_bundles": [
     {

@@ -58,15 +58,16 @@
     "attention:mla",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
-    "layout:pd-disaggregated",
+    "layout:aggregated",
     "main-kernel:moe",
     "model:glm-5-2",
     "moe:routed",
-    "scope:di",
+    "scope:aggregated",
     "stage:d",
-    "workload:agentic"
+    "workload:random"
   ],
   "sources": [
     {
@@ -80,7 +81,7 @@
       "id": "pr23-DC76",
       "score": 1,
       "description": "The matched step-time comparison measured about 2.4 ms/step saved with the fused shared-expert path. The admitted scope is non-EP; EP requires its separately validated configuration.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "Aggregated GLM-5.2, vLLM v0.34.0 on MI355X, DP4 TP1 MTP3. The decode window used 104 random-token requests with 65,536 input and 4,096 output tokens. The non-EP fusion-off arm ran once after a 195/200 GSM8K gate; repeated default fused runs measured 52.86–52.98 ms. The step-time comparison does not measure a disaggregated serving gain.",
       "source": {
         "path": "graph/source-coverage/new-reviews.json",
         "locator": "pr23-DC76",
@@ -90,12 +91,13 @@
         "attention:dsa",
         "attention:mla",
         "engine:vllm",
+        "evidence:e2e-unverified",
         "hardware:mi355x",
-        "layout:pd-disaggregated",
+        "layout:aggregated",
         "model:glm-5-2",
         "moe:routed",
-        "scope:di",
-        "workload:agentic"
+        "scope:aggregated",
+        "workload:random"
       ]
     }
   ]
