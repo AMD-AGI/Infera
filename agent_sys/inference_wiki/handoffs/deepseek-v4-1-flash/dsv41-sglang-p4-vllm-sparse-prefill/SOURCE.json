@@ -123,12 +123,39 @@
       "public_sha256": "df400f30195f354be36a0d5a5d2ff1987bb4b2b2a35d0361a2977737c7559a95",
       "disposition": "Retained source evidence, byte-identical.",
       "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/go_p4acc.sh",
+      "source_sha256": "f91a8e5b9658fef55ae493c7ca3e2293451d85a0cde13796529aec22d80433e9",
+      "source_bytes": 2660,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 2-3 and 12-19: one P2D2 slot starts through s3_pd_p2d2r.sh, then GSM8K-200 runs through its router.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/s3_pd_p2d2r.sh",
+      "source_sha256": "137a42c856fa520a360b008549d675c734d69a4477c238ecf484eb1e145bbfb4",
+      "source_bytes": 2604,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 8: the P2D2 slot launcher sources s3_pd_lib3.sh.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/s3_pd_lib3.sh",
+      "source_sha256": "cec9007625909a85448ea09b8bb0c243390c580e6a76e6a2e65bb5eb1f4a624b",
+      "source_bytes": 20319,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 104-105, 145 and 175: pd_envs sets SGLANG_SIMULATE_ACC_LEN=3.51, SGLANG_SIMULATE_ACC_METHOD=match-expected and SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token; pd_start passes that env list to every engine container.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
     }
   ],
   "published_files": [
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "ce5af5ae4128faccffb0e58cb8196f0d85133036027f5430f463628b538d2784"
+      "public_sha256": "5e7b7b73b6f14b620ac0b2653b32258b179381624dada1a45428aaab2eece7b2"
     },
     {
       "public_path": "content/items/result/summary.json",
@@ -136,7 +163,7 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "71739679985f71dd519b4a2041004378246ac965c6f8eed5bddb09c1ce7f2136"
+      "public_sha256": "17303365f63dbeaddf4020a8d2b2dffd718218b72a29bdfcb6821ed98fe51358"
     }
   ]
 }

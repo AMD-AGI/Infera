@@ -48,13 +48,13 @@
         {
           "experience": "original-dsv41-p3-fp8-prefill",
           "result": "Two-segment sparse MLA 3.38→2.26 ms (FP8 relative L2 3.8%); paired P traces reduced sparse MLA from approximately 70–73 to 48–51 ms per step. The source accepted the kernel under its recorded GSM8K gate (0.91→0.88 and 0.880→0.875).",
-          "context": "SGLang 6be0d75ae, MI355X, P4D4 TP4 DPA4. Historical operator and prefill-step result, no E2E gain."
+          "context": "SGLang 6be0d75ae, MI355X, P4D4 TP4 DPA4. Historical operator and prefill-step result, no E2E gain. GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-sglang-p3-fp8-sparse-prefill",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/SOURCE.json",
-        "public_file_sha256": "ee6abcdc68f2a5dbb37a7463a644374f10ac24473975800351c2aac95dca1c5f"
+        "public_file_sha256": "22e46e9effab16c5402c190f182e654f178ea5b38df8630df009cf8fec9746e8"
       }
     },
     {
@@ -76,13 +76,13 @@
         {
           "experience": "original-dsv41-p4-vllm-smla-port",
           "result": "Matched Tool2 prefill TTFT 371.5→350.1 ms, sparse attention 46.8→23.4 ms/forward; independent two-segment op rerun 2246→1158 μs with relative Frobenius 0.0413→0.0422 and no NaNs. Later active P4 GSM8K-200 was 0.90.",
-          "context": "SGLang 6be0d75ae, real weights MI355X, ISL16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E."
+          "context": "SGLang 6be0d75ae, real weights MI355X, ISL16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-sglang-p4-vllm-sparse-prefill",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/SOURCE.json",
-        "public_file_sha256": "e6d5b933e6f9b34d67f15b026c2ba404be1b16d3909d294518cd2e8e07d57fa9"
+        "public_file_sha256": "cdc62c5178b36ab0d9c6dac2708f448aa099514349429ee7932a11d3ed360d53"
       }
     },
     {
@@ -104,7 +104,7 @@
         {
           "experience": "original-dsv41-p7-uniform-kv",
           "result": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL6900) and 32.35→30.03 ms (C64 ISL27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
-          "context": "Original SGLang 6be0d75ae TP2 DPA2 EP2 MI355X, exact uniform layout graph and sampled operator/real prompt scope. No saturation stress, transfer or E2E qualification."
+          "context": "Original SGLang 6be0d75ae TP2 DPA2 EP2 MI355X, exact uniform layout graph and sampled operator/real prompt scope. No saturation stress, transfer or E2E qualification. DSpark step timings ran under simulated acceptance 3.51, not native acceptance."
         }
       ],
       "provenance": {
@@ -501,7 +501,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-sglang-vllm-aligned-moe-engagement",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-vllm-aligned-moe-engagement/SOURCE.json",
-        "public_file_sha256": "7baeda49d08273b308e2737a3f83a6bff5fa50e4048506885bedbfe8bb59f166"
+        "public_file_sha256": "a3cc7e79d7035880abc33b41319073f0e92cc2475cbe05166cf84c27251e1cee"
       }
     },
     {
@@ -519,7 +519,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-sglang-p16d8-official-deployment",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p16d8-official-deployment/SOURCE.json",
-        "public_file_sha256": "eb94002f9867a87022ca7ab64d4b55adc37b385d25293a43862f77b462131aab"
+        "public_file_sha256": "185ffccfbec167080ef87e8d725eb30a9b283b9ae058c8eeb228d04df9393347"
       }
     },
     {
@@ -556,7 +556,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-infera-router-session-affinity-bringup",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-infera-router-session-affinity-bringup/SOURCE.json",
-        "public_file_sha256": "c3b3321974e8d19faaf72de8a75920608e288db6876b32033f1bb4a11642edcb"
+        "public_file_sha256": "873829b2066433db918737070f18bd3ce26a41cd29dd57fa2a3a77b87e688694"
       }
     },
     {

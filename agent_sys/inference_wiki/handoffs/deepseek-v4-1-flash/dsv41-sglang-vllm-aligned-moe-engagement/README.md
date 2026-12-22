@@ -18,7 +18,7 @@ Verify the actual A4W4 MoE path after bringing up the vLLM-aligned SGLang config
 
 ## Results
 
-The source r24-B engine profile on actual serving requests confirmed `gemm1_a4w4_port` at 1275 μs/call (vLLM reference 1240 μs); matched trace RCCL 1.57 ms/call in the B arm versus 1.74 ms in A. Native source GSM8K-200 was 0.895 for B and 0.885 for A. The source identified a major remaining sparse-MLA gap (2.52 vs 1.06 ms/call). The successful B deployment demonstrates that this A4W4 path engages in the measured image. Concurrent-node slot interference confounded throughput, so no independent throughput improvement is established.
+The source r24-B engine profile on actual serving requests confirmed `gemm1_a4w4_port` at 1275 μs/call (vLLM reference 1240 μs); matched trace RCCL 1.57 ms/call in the B arm versus 1.74 ms in A. Source GSM8K-200 was 0.895 for B and 0.885 for A, measured through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); it is not a native-acceptance gate. The source identified a major remaining sparse-MLA gap (2.52 vs 1.06 ms/call). The successful B deployment demonstrates that this A4W4 path engages in the measured image. Concurrent-node slot interference confounded throughput, so no independent throughput improvement is established.
 
 [Selected measured data](content/items/result/summary.json).
 

@@ -32,12 +32,30 @@
       "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
       "disposition": "Original source provenance for the authored scoped summary.",
       "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/environment.md",
+      "source_sha256": "ab885e69e70cb576cfbb104f464832229fdcac2e020ccab13932f3b5492d0d02",
+      "source_bytes": 22819,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 120-136: the s6-p16d8 env of all engines includes SGLANG_SIMULATE_ACC_*, recorded as synthetic DSpark acceptance 3.51, the InferenceX contract setting.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/s3_pd_lib.sh",
+      "source_sha256": "bd923047f252fbd41acd8dbd073c234a5d34e533016b9c98108078830e13c21c",
+      "source_bytes": 19569,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 99-100, 140 and 170: pd_envs sets SGLANG_SIMULATE_ACC_LEN=3.51, SGLANG_SIMULATE_ACC_METHOD=match-expected and SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token; pd_start passes that env list to every engine container.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
     }
   ],
   "published_files": [
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "28f14cd12cf37c7e5c19b1c9638efc62af59b2a52f0b5e243a8a5c20fb9564a3"
+      "public_sha256": "c04153b091e4e28b1b6249983144f2df7aa1ec027dc5546ecc63fd5cca88a29c"
     },
     {
       "public_path": "content/items/result/summary.json",
@@ -45,7 +63,7 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "fb38cd48d45b8bc15fa9cf47d205886554e56f35c1f1deca33bcf491ba7fbe95"
+      "public_sha256": "627046fcf4eefaab4f4feaee7ec8b916507f864b9889a1ef269ed29b31888782"
     }
   ]
 }
