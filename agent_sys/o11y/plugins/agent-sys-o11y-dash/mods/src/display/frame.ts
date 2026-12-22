@@ -1,13 +1,13 @@
 // The display frame (design §9): fleet root, activation from the registry, polling of the files D reads,
 // the pane (tab row, age / stale line, the open tab's renderer), the band, and the menu.
-import { P, authorizedProc, mainAllowed, fleetDirOf, loadConfig, readDoc, readEnv, readJsonl, type ConfigState } from '../../../protocol/ts/index.ts'
+import { P, currentMain, mainAllowed, fleetDirOf, loadConfig, readDoc, readEnv, readJsonl, type ConfigState, type Env } from '../../../protocol/ts/index.ts'
 import { ago, dur, num, pct, tok, type Line } from './fmt.ts'
 import { general } from './general.ts'
 import { detail } from './detail.ts'
 import { kernelforge } from './kernelforge.ts'
 import { LEVELS, log } from './log.ts'
 import { all } from './all.ts'
-import { openForm } from './forms.ts'
+import { FORM, openForm } from './forms.ts'
 
 export const PANE = 'o11y'
 export const MENU = 'o11y-menu'
@@ -19,6 +19,7 @@ const SHORT: Record<Tab, string> = { all: 'all', general: 'gen', detail: 'det', 
 
 let root: string | null = null
 let sessionId = ''
+let env: Env = {}
 let active = false
 let registryKey = ''
 let cfgState: ConfigState | null = null
@@ -56,18 +57,28 @@ export async function stop($: any) {
   for (const f of FACTS) delete docs[f]
   if (active) {
     active = false
-    await $.ui.close({ id: PANE })
+    for (const id of [PANE, MENU, FORM]) await $.ui.close({ id })
     $.ui.invalidate('ui.render')
   }
+}
+
+export async function authorized($: any): Promise<boolean> {
+  if (!root) return false
+  if (await currentMain($, env, sessionId)) return true
+  await stop($)
+  return false
 }
 
 export async function start($: any) {
   const sid = await $.session.id()
   if (root && sid !== sessionId) await stop($)
   if (!(await mainAllowed($))) return stop($)
-  if (root) return
-  const env = await readEnv($)
-  if (!(await authorizedProc($, env, sid))) return
+  if (root) {
+    await authorized($)
+    return
+  }
+  env = await readEnv($)
+  if (!(await currentMain($, env, sid))) return
   const { fleet, pinned } = await fleetDirOf($, env, sid)
   if (pinned?.role === 'child') return
   sessionId = sid
@@ -94,6 +105,7 @@ async function checkActive($: any) {
   if (mine && !active) {
     active = true
     await poll($)
+    if (!active || !cfgState) return
     mode = cfg().mode
     await openPane($) // opened unasked: placed only in a wide enough terminal; the band always shows
   } else if (!mine && active) {
@@ -104,8 +116,7 @@ async function checkActive($: any) {
 }
 
 async function poll($: any) {
-  if (!root) return
-  if (sessionId !== await $.session.id() || !(await mainAllowed($))) return stop($)
+  if (!(await authorized($))) return
   polls++
   let changed = false
   try {
@@ -288,6 +299,7 @@ export async function renderMenu($: any, e: any) {
 }
 
 async function menuPick($: any, k: string) {
+  if (!active || !(await authorized($))) return
   await $.ui.close({ id: MENU })
   const tabs: Record<string, Tab> = { 0: 'all', g: 'general', d: 'detail', k: 'kernelforge', l: 'log' }
   const forms: Record<string, 'trigger' | 'analysis' | 'display'> = { t: 'trigger', a: 'analysis', v: 'display' }

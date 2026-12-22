@@ -139,6 +139,9 @@ test('config forms: a value outside the schema is refused; a valid one is writte
   assert.match(texts(await emit(f.$, 'ui.render', { component: 'Pane', requestId: 'o11y-cfg' }))[0], /not saved: \/kick\/interval_s: must be >= 60/)
   await field.onSubmit('120')
   assert.equal(f.get(`${FLEET}/config/trigger.json`).kick.interval_s, 120)
+  f.put(PREFIX + '/state/activation/sid-main.json', { v: 1, session_id: 'sid-main', proc: '4242:101' })
+  await field.onSubmit('240')
+  assert.equal(f.get(`${FLEET}/config/trigger.json`).kick.interval_s, 120, 'an open form cannot write after revocation')
 })
 
 test('config forms: an array field (sources.campaign_roots) is edited as JSON and checked against the schema', async () => {
@@ -339,5 +342,22 @@ test('display stays dormant despite stale registry and pin, starts on consent an
     await f.tick()
     assert.equal(f.timers.length, 0)
     assert.deepEqual(await band(f, emit), [])
+  }
+})
+
+test('revoked grants stop the display on poll, command and turn start', async () => {
+  for (const event of ['poll', 'command.run', 'turn.start']) {
+    const f = world()
+    const { emit } = await load()
+    activeRegistry(f)
+    await emit(f.$, 'session.start')
+    await f.tick()
+    assert.ok((await band(f, emit)).length)
+    f.put(PREFIX + '/state/activation/sid-main.json', { v: 1, session_id: 'sid-main', proc: '4242:101' })
+    if (event === 'poll') await f.tick()
+    else await emit(f.$, event, { command: 'as_o11y', args: '' })
+    assert.equal(f.timers.length, 0)
+    assert.deepEqual(await band(f, emit), [])
+    assert.deepEqual(await pane(f, emit), [])
   }
 })

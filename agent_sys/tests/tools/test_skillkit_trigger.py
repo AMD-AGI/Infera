@@ -104,6 +104,17 @@ Could you use agent_sys to optimize throughput?
 使用agent_sys优化性能。
 Use agent_sys to optimize performance
 please use agent-sys to reduce latency
+Use agent_sys to reduce latency without changing accuracy
+Use agent_sys to optimize throughput. Can you start with a benchmark?
+Use agent_sys to improve model throughput while keeping accuracy constant
+Use agent_sys to reduce inference latency by 15% at the same accuracy
+Use agent_sys to optimize throughput on vLLM without changing the model
+Use agent_sys to optimize this service for throughput
+Use agent_sys to speed up inference
+请用 agent_sys 优化吞吐，不要更换模型
+请用 agent_sys 降低首字延迟，保持精度不变
+/infera-agent-sys reduce latency without changing accuracy
+/agent-sys-entry-explicit:infera-agent-sys 优化吞吐，不要更换模型
 Use infera-agent-sys for performance tuning
 optimize throughput with agent_sys
 /infera-agent-sys optimize latency
@@ -138,6 +149,25 @@ use agent_sys to deploy sglang
 use agent_sys to profile the model
 use agent_sys to improve documentation
 use agent_sys to improve LLM accuracy
+Use agent_sys to improve runtime error messages
+Use agent_sys to improve model accuracy while keeping latency constant
+Use agent_sys to improve model accuracy without increasing latency
+Use agent_sys to improve latency reporting
+Use agent_sys to improve reliability under high throughput
+Use agent_sys to improve GPU dashboards for latency
+Use agent_sys to optimize model throughput monitoring
+Use agent_sys to optimize GPU reliability under high throughput
+请用 agent_sys 优化模型可靠性，保持吞吐不变
+Use agent_sys to reduce cost at the same throughput
+Use agent_sys to optimize throughput, but do not use agent_sys
+Use agent_sys to reduce the number of runtime errors
+Use agent_sys to improve the accuracy of throughput estimates
+Use agent_sys to optimize model quality, keeping throughput constant
+请用 agent_sys 提高模型准确率，同时保持延迟不变
+用 agent_sys 优化吞吐统计的准确性
+/infera-agent-sys improve runtime error messages
+Use agent_sys to optimize throughput?
+Optimize accuracy with agent_sys while keeping latency constant
 use agent_sys to optimize GPU code readability
 use agent_sys to reduce GPU count
 使用 agent_sys 提高模型准确率
@@ -259,6 +289,8 @@ def test_entry_hook_uses_only_the_users_explicit_request(isolated, plugin):
 
     grant = Path(isolated["AGENT_SYS_HOME"]) / "state/activation/s-test.json"
     assert not hook("帮我优化 sglang")
+    assert not hook("Use agent_sys to improve runtime error messages")
+    assert not hook("Use agent_sys to improve model accuracy while keeping latency constant")
     assert not hook("修改 agent_sys 插件，使其只在使用 agent_sys 优化性能时生效")
     assert not hook("请用 agent_sys 优化性能", AGENT_SYS_DISABLED="yes")
     slash = "/agent-sys-entry-explicit:infera-agent-sys optimize throughput"
@@ -266,7 +298,7 @@ def test_entry_hook_uses_only_the_users_explicit_request(isolated, plugin):
     assert json.loads(hook("/infera-agent-sys"))["decision"] == "block"
     assert hook("用 agent_sys 优化性能", AGENT_SYS_O11Y="off")
     assert not grant.exists()
-    for prompt in ("用 agent_sys 优化性能", slash):
+    for prompt in ("用 agent_sys 优化性能", slash, slash + " without changing accuracy"):
         out = json.loads(hook(prompt))["hookSpecificOutput"]
         assert out["hookEventName"] == "UserPromptSubmit"
         assert "infera-agent-sys/SKILL.md" in out["additionalContext"]

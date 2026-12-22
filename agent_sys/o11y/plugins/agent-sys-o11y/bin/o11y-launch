@@ -543,6 +543,50 @@ def launch(args: list[str], otel: bool, dry_run: bool) -> int:
     return 0
 
 
+def project_disabled() -> bool:
+    """Check the new process's cwd, including local settings shared by linked worktrees."""
+
+    def veto(path: Path) -> bool:
+        env = _env_of(path).get("env")
+        return isinstance(env, dict) and fleet.disabled_value(env.get("AGENT_SYS_DISABLED", ""))
+
+    cwd = Path.cwd()
+    for directory in (cwd, *cwd.parents):
+        if any(
+            veto(directory / ".claude" / name) for name in ("settings.json", "settings.local.json")
+        ):
+            return True
+        git = directory / ".git"
+        if git.is_file():
+            # A linked worktree stores local scope in the main checkout.
+            # Ignore Git routing variables inherited from an enclosing project.
+            try:
+                common = subprocess.check_output(
+                    [
+                        "git",
+                        "-C",
+                        str(directory),
+                        "rev-parse",
+                        "--path-format=absolute",
+                        "--git-common-dir",
+                    ],
+                    env={
+                        k: v
+                        for k, v in os.environ.items()
+                        if k not in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE")
+                    },
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                    timeout=5,
+                ).strip()
+            except (OSError, subprocess.SubprocessError):
+                return True
+            return veto(Path(common).parent / ".claude/settings.local.json")
+        if git.is_dir():
+            break
+    return False
+
+
 def main(argv: list[str]) -> int:
     otel = False  # OTel copying requires the manual --otel option.
     dry = False
@@ -569,28 +613,20 @@ def main(argv: list[str]) -> int:
     # A launcher runs before its new session can ask for agent_sys. Only the
     # already authorized main may request an OTel copy for a follow-up launch.
     pid = os.environ.get("CLAUDE_PID", "")
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
     otel = (
         otel
         and not fleet.disabled()
         and os.environ.get(fleet.ACTIVATION_ENV_VAR) in (None, "true")
         and pid.isdecimal()
-        and fleet.granted(os.environ.get("CLAUDE_CODE_SESSION_ID"), int(pid))
+        and fleet.granted(sid, int(pid))
+        and fleet.pinned_role(sid) != "child"
     )
     if otel:
         eff, _, _ = effective_settings()
-        if fleet.disabled_value(eff.get("AGENT_SYS_DISABLED", "")):
-            otel = False
-        # Claude Code has not applied the new project's settings yet.
-        project = Path(fleet.launch_dir())
-        for directory in (project, *project.parents):
-            for name in ("settings.json", "settings.local.json"):
-                env = _env_of(directory / ".claude" / name).get("env")
-                if isinstance(env, dict) and fleet.disabled_value(
-                    env.get("AGENT_SYS_DISABLED", "")
-                ):
-                    otel = False
-            if (directory / ".git").exists():
-                break
+        otel = (
+            not fleet.disabled_value(eff.get("AGENT_SYS_DISABLED", "")) and not project_disabled()
+        )
     return launch(rest, otel, dry)
 
 

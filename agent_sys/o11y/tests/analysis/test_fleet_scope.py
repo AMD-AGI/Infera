@@ -2,13 +2,17 @@
 not_in_fleet are ignored. Replays the shape of the live dsv41 ledger of 2026-11-25 (ids shortened)."""
 
 import json
+import os
 
 import analysis_paths  # noqa: F401  (sys.path as o11y-run arranges)
 import pytest
+from door_paths import authorize
 from o11y_door import api
 from o11y_facts import handle as facts_handle
-from o11y_job import run_consumer
+from o11y_job import config, run_consumer
+from o11y_protocol import fleet as fleet_mod
 from o11y_protocol import store
+from o11y_sources import registry
 
 MAIN, MAIN_OLD, KF, FORK = "s-main", "s-main-0", "s-kf", "s-fork"
 
@@ -95,6 +99,46 @@ def fleet(tmp_path, monkeypatch):
 def _facts(root):
     assert run_consumer("facts", facts_handle, root=root, force=True)["passes"] == 1
     return {k: store.read_json(root / store.FACTS[k]) for k in ("general", "detail")}
+
+
+def test_passive_main_rechecked_before_locating_history(fleet, monkeypatch):
+    doc = store.read_json(fleet / store.SESSIONS)
+    pid = os.getpid()
+    doc["sessions"].append(
+        {
+            "session_id": "peer",
+            "pid": pid,
+            "alive": True,
+            "role": "main",
+            "status": "idle",
+            "active": False,
+        }
+    )
+    store.write_json(fleet / store.SESSIONS, doc)
+    store.write_json(
+        fleet_mod.pin_path("peer"),
+        {
+            "v": 1,
+            "session_id": "peer",
+            "role": "main",
+            "pinned_at": store.now(),
+            "fleet_dir": str(fleet),
+        },
+    )
+    located = []
+    monkeypatch.setattr(registry, "transcript_path", lambda sid, *_: located.append(sid))
+
+    def read(expected):
+        located.clear()
+        _, problem = config.fleet(fleet, {"sources": {"claude_config_dir": ""}})
+        assert problem is None
+        assert located == expected
+
+    read([MAIN, KF])
+    authorize(fleet_mod.prefix(), "peer", pid)
+    read([MAIN, KF, "peer"])
+    authorize(fleet_mod.prefix(), "peer", os.getppid())
+    read([MAIN, KF])
 
 
 def test_fleet_plan_task_and_best_come_from_the_main(fleet):

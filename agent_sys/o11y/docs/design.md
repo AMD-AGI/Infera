@@ -134,12 +134,16 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
   For an explicit request to optimize performance with agent_sys, it atomically writes
   `$AGENT_SYS_HOME/state/activation/<sid>.json` with mode 0600. The file contains version 1,
   the session id and the Claude pid with its Linux process start time. No prompt is stored.
-  A missing, unreadable or mismatched grant leaves observability off.
+  The trigger rechecks the grant before submitting prompts and starting jobs, including
+  deferred launches. The display rechecks on each poll and before applying user actions.
+  A missing, unreadable or mismatched grant stops both.
 - **Root pin**. At activation T writes `$AGENT_SYS_HOME/state/o11y/sessions/<sid>.json`
   with the launch directory and fleet root. It writes child pins for registered children.
   Pins locate data across directory changes and confer no authorization. A child pin
   vetoes main activation. T, D and the door resolve a pin first, then the fleet environment
-  variable, then the launch directory.
+  variable, then the launch directory. A registered child depends on the active, authorized
+  main named by its `parent_session_id`, even if the child has a grant of its own. The CLI
+  in Claude and the MCP server use the same checked fleet, session id and writer role.
 - **Slug**: every non-alphanumeric character → `-`; longer than 200 characters → the first 200 + `-` +
   sha256[:12]. Used only for the fleet directory name.
 - **History location**: from the session record / hook input, else `<config dir>/projects/*/<sid>.jsonl`,
@@ -223,12 +227,15 @@ packup, question, update), `counters`, `spawn`, `otel_health`, `index` (event wi
   and on `session.start` for plugin reloads. An authorized main writes its pin and starts
   the registry timer. Tool calls and command names never authorize a session. On `/clear`
   or session end, stop the timer and require a new user request for the new session.
+  On reauthorization in the same fleet and process (pid and start time), T restores
+  the previous ids in `lineage` so unfinished runs still belong to the session.
 - **One writer per fleet** (spec §3.2): the shared files T writes (`triggers/`, `requests/analysis.json`,
   `registry/sessions.json`, `state/trigger.json`, child pins) are read-modify-write or numbered from memory, so
   two mains writing them lose updates. A mod has no file lock, so instead of locking every update one main
   holds a lease, `state/trigger.writer.json` (`proc` = pid:process start, renewed each tick); the others stay
-  passive (no prompts, no requests, no shared writes; listed as `role: main`, `active: false` via their main
-  pin). The lease passes on a clean `session.end` (released), when its holder's process is gone, or after 3
+  passive (no prompts, requests or shared writes). Each live passive main needs its own
+  matching process grant and fleet pin. Analysis checks these again before locating its
+  transcript. The lease passes on a clean `session.end` (released), when its holder's process is gone, or after 3
   unrenewed ticks; a claimant writes it, re-reads it on a tick 2 s later and acts only if it still holds,
   continuing `seq` from `state/trigger.json` and re-reading `requests/analysis.json`. Requests counted while a
   claim is pending are made when it holds.

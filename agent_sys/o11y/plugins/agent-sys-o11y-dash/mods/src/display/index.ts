@@ -2,9 +2,9 @@
 // own AGENT_SYS_O11Y veto; otherwise active while the registry lists this session as an alive, active main.
 // Reads only facts/*, logs/events.jsonl, triggers/*, registry/sessions.json and config/*; writes only
 // config/*.json through the forms.
-import { disabled, mainAllowed } from '../../../protocol/ts/index.ts'
+import { disabled } from '../../../protocol/ts/index.ts'
 import { FORM, openForm, renderForm } from './forms.ts'
-import { MENU, PANE, type Tab, bandShown, fleetRoot, isActive, openMenu, renderBand, renderMenu, renderPane, setBand, setMode, showTab, start, stop } from './frame.ts'
+import { MENU, PANE, type Tab, authorized, bandShown, fleetRoot, isActive, openMenu, renderBand, renderMenu, renderPane, setBand, setMode, showTab, start, stop } from './frame.ts'
 
 const CMD = 'as_o11y' // the command prefix: /as_o11y (menu), /as_o11y-<sub>
 const COMMANDS = [
@@ -25,7 +25,7 @@ const TAB_OF: Record<string, Tab> = { all: 'all', general: 'general', detail: 'd
 let vetoReason = ''
 
 async function command($: any, name: string, args: string): Promise<any> {
-  if (!isActive() || !(await mainAllowed($))) {
+  if (!isActive() || !(await authorized($))) {
     const why = vetoReason || 'start a main session with an explicit agent_sys performance request'
     return { text: `/${CMD}: the o11y display is inactive: ${why}`, isTextDisplayOnly: true }
   }
@@ -70,9 +70,10 @@ export function register(on: any) {
   }
 
   on('ui.render', { component: 'Pane' }, async ($: any, e: any, next: any) => {
-    if (e.requestId === FORM) return renderForm($, e)
+    if (!isActive()) return next(e)
+    if (e.requestId === FORM) return renderForm($, e, () => authorized($))
     if (e.requestId === MENU) return renderMenu($, e)
-    if (e.requestId === PANE && isActive()) return renderPane($, e)
+    if (e.requestId === PANE) return renderPane($, e)
     return next(e)
   })
 

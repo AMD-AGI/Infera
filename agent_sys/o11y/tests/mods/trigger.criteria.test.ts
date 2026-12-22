@@ -224,7 +224,7 @@ test('criterion 27 (mods side): a torn Claude record keeps the last good value; 
   const f = world()
   const { emit } = await load()
   f.put(`/proc/900/stat`, procStat(900, '9'))
-  f.put(`${FLEET}/registry/launches.jsonl`, JSON.stringify({ v: 1, decision: 'child', name: 'kf', purpose: 'kf campaign' }) + '\n{"torn":')
+  f.put(`${FLEET}/registry/launches.jsonl`, JSON.stringify({ v: 1, decision: 'child', parent_session_id: 'sid-main', name: 'kf', purpose: 'kf campaign' }) + '\n{"torn":')
   f.put(`${CFG}/sessions/900.json`, { pid: 900, sessionId: 'sid-kf', cwd: LAUNCH, procStart: '9', startedAt: 3000, status: 'busy', name: 'kf' })
   await emit(f.$, 'session.start')
   await f.flushAfter() // the writer claim holds from the confirming tick
@@ -276,8 +276,8 @@ test('child pins: every registered child (launched by name or adopted by session
   f.put(`/proc/900/stat`, procStat(900, '9'))
   f.put(`/proc/901/stat`, procStat(901, '8'))
   f.put(`${FLEET}/registry/launches.jsonl`, [
-    { v: 1, decision: 'child', name: 'kf', purpose: 'kf campaign' },
-    { v: 1, decision: 'child', session_id: 'sid-ad', purpose: 'adopted' },
+    { v: 1, decision: 'child', parent_session_id: 'sid-main', name: 'kf', purpose: 'kf campaign' },
+    { v: 1, decision: 'child', parent_session_id: 'sid-main', session_id: 'sid-ad', purpose: 'adopted' },
   ].map((r) => JSON.stringify(r)).join('\n') + '\n')
   f.put(`${CFG}/sessions/900.json`, { pid: 900, sessionId: 'sid-kf', cwd: LAUNCH, procStart: '9', startedAt: 3000, status: 'idle', name: 'kf' })
   f.put(`${CFG}/sessions/901.json`, { pid: 901, sessionId: 'sid-ad', cwd: LAUNCH, procStart: '8', startedAt: 3100, status: 'idle' })
@@ -463,4 +463,116 @@ test('/as_update_dashboard in a session that is not an active main: says so, sub
   await f.flushAfter()
   assert.match(out.text, /not .*main/)
   assert.equal(f.prompts.length, 0)
+})
+
+test('passive sessions require their own live grant even after a previous listing or torn record', async () => {
+  const f = world()
+  const { emit } = await load()
+  const peer = { pid: 901, sessionId: 'peer', procStart: '8', status: 'idle' }
+  const pin = { v: 1, session_id: 'peer', fleet_dir: FLEET, role: 'main', pinned_at: new Date().toISOString() }
+  const grant = { v: 1, session_id: 'peer', proc: '901:8' }
+  const grantPath = PREFIX + '/state/activation/peer.json'
+  const record = CFG + '/sessions/901.json'
+  const listed = () => f.get(FLEET + '/registry/sessions.json').sessions.some((r: any) => r.session_id === 'peer')
+  f.put('/proc/901/stat', procStat(901, '8'))
+  f.put(record, peer)
+  f.put(CFG + '/projects/work/peer.jsonl', 'private')
+  f.put(PREFIX + '/state/o11y/sessions/peer.json', pin)
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  assert.equal(listed(), false)
+  for (const state of ['revoked', 'torn', 'reused']) {
+    f.put('/proc/901/stat', procStat(901, '8'))
+    f.put(grantPath, grant)
+    f.put(record, peer)
+    await f.tick()
+    assert.equal(listed(), true)
+    f.put(grantPath, { ...grant, proc: '901:7' })
+    if (state === 'torn') f.put(record, '{')
+    if (state === 'reused') f.put('/proc/901/stat', procStat(901, '9'))
+    await f.tick()
+    assert.equal(listed(), false, 'no dead-row fallback after revocation')
+  }
+})
+
+test('a child is observed only by its own parent until explicitly adopted again', async () => {
+  const f = world()
+  const { emit } = await load()
+  const join = { v: 1, decision: 'child', session_id: 'kid', parent_session_id: 'other' }
+  f.put('/proc/901/stat', procStat(901, '8'))
+  f.put(CFG + '/sessions/901.json', { pid: 901, sessionId: 'kid', procStart: '8', status: 'idle' })
+  f.put(FLEET + '/registry/launches.jsonl', JSON.stringify(join) + '\n')
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  const kid = () => f.get(FLEET + '/registry/sessions.json').sessions.find((r: any) => r.session_id === 'kid')
+  assert.equal(kid(), undefined)
+  f.put(FLEET + '/registry/launches.jsonl', JSON.stringify({ ...join, parent_session_id: 'sid-main' }) + '\n')
+  await f.tick()
+  assert.equal(kid().parent_session_id, 'sid-main')
+})
+
+test('reauthorization after clear restores lineage only for the same process', async () => {
+  const f = world()
+  const { emit } = await load()
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  const rows = () => f.get(FLEET + '/registry/sessions.json').sessions
+  for (const [sid, history] of [['second', ['sid-main']], ['third', ['sid-main', 'second']]] as const) {
+    await emit(f.$, 'session.end')
+    f.session.id = sid
+    f.put(CFG + '/sessions/4242.json', { pid: 4242, sessionId: sid, procStart: '100', status: 'idle' })
+    await emit(f.$, 'session.start')
+    await emit(f.$, 'turn.start')
+    assert.equal(f.timers.length, 0)
+    assert.ok(!rows().some((r: any) => r.session_id === sid))
+    f.put(PREFIX + '/state/activation/' + sid + '.json', { v: 1, session_id: sid, proc: '4242:100' })
+    await emit(f.$, 'turn.start')
+    await f.flushAfter()
+    assert.deepEqual(rows().find((r: any) => r.session_id === sid).lineage, history)
+    assert.deepEqual(f.get(PREFIX + '/state/o11y/sessions/' + sid + '.json').lineage, history)
+  }
+})
+
+test('a plugin reload recovers lineage only from a matching process start time', async () => {
+  for (const start of ['100', '101']) {
+    const f = world()
+    f.put(FLEET + '/registry/sessions.json', {
+      v: 1, generated_at: new Date().toISOString(), main_session_id: 'old',
+      sessions: [{ session_id: 'old', lineage: ['first'], pid: 4242, proc_start: start, alive: false, role: 'main', status: 'idle' }],
+    })
+    const { emit } = await load()
+    await emit(f.$, 'session.start')
+    await f.flushAfter()
+    const pin = f.get(PREFIX + '/state/o11y/sessions/sid-main.json')
+    assert.deepEqual(pin.lineage, start === '100' ? ['first', 'old'] : [])
+  }
+})
+
+test('revoked grants stop updates, queued prompts and deferred analysis', async () => {
+  for (const phase of ['manual', 'queued', 'deferred']) {
+    const f = world()
+    const { emit } = await load()
+    const update = () => emit(f.$, 'command.run', { command: 'as_update_dashboard' })
+    await emit(f.$, 'session.start')
+    await f.flushAfter()
+    if (phase === 'queued') await update()
+    if (phase === 'deferred') {
+      await update()
+      await f.flushAfter()
+      await update()
+      for (const timer of f.timers.filter(t => !t.every && t.ms === 1)) {
+        f.timers.splice(f.timers.indexOf(timer), 1)
+        await timer.fn()
+      }
+      assert.ok(f.timers.some(t => !t.every && t.ms > 1))
+    }
+    f.put(PREFIX + '/state/activation/sid-main.json', { v: 1, session_id: 'sid-main', proc: '4242:101' })
+    const launches = () => f.runs.filter(r => r[0] === 'sh').length
+    const before = [f.prompts.length, launches()]
+    if (phase === 'manual') assert.match((await update()).text, /not active/)
+    await f.flushAfter()
+    await f.tick()
+    assert.deepEqual([f.prompts.length, launches()], before)
+    assert.equal(f.timers.length, 0)
+  }
 })

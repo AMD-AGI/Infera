@@ -52,16 +52,15 @@ def current_session() -> str | None:
     return sid
 
 
-def context(root: Path | None) -> api.Context:
-    return api.Context(root=root, session_id=current_session())
+def context(root: Path | None) -> api.Context | None:
+    return membership.authorized_context(current_session(), os.getppid(), root)
 
 
 def is_member(root: Path | None = None) -> bool:
     """A launch flag, stale registry entry or pin alone never exposes tools."""
     if fleet.disabled():
         return False
-    sid = current_session()
-    return membership.allowed(sid, os.getppid(), root)
+    return context(root) is not None
 
 
 def _result(obj: dict) -> types.CallToolResult:
@@ -82,12 +81,13 @@ def run(root: Path | None = None) -> None:
 
     async def on_call_tool(_ctx, params):
         # Membership is checked on every call: the main can revoke it (not_in_fleet) while this server runs.
-        if not is_member(root):
+        ctx = context(root)
+        if ctx is None:
             return _result(
                 {"ok": False, "problems": ["this session is not part of an agent_sys o11y fleet"]}
             )
         try:  # identity and root are re-resolved per call: they follow /clear
-            return _result(call(context(root), params.name, dict(params.arguments or {})))
+            return _result(call(ctx, params.name, dict(params.arguments or {})))
         except Exception as exc:  # never kill the server on one bad call
             return _result(
                 {"ok": False, "problems": [f"internal error: {exc.__class__.__name__}: {exc}"]}

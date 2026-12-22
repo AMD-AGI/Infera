@@ -43,6 +43,20 @@ def prompt_text(spec: str | None, default_file: Path) -> str:
 def fleet(root: Path, cfg: dict) -> tuple[list, str | None]:
     """(fleet sessions from the trigger's registry, registry problem or None)."""
     rows, problem = api.read_registry(root)
+    # A passive main can lose consent between the writer's registry ticks.
+    # Check before fleet_sessions resolves any transcript paths.
+    rows = [
+        row
+        for row in rows
+        if row["role"] != "main"
+        or not row["alive"]
+        or row.get("active")
+        or (
+            fleet_mod.granted(row["session_id"], row["pid"])
+            and fleet_mod.pinned_role(row["session_id"]) == "main"
+            and fleet_mod.pinned_fleet_dir(row["session_id"]) == root
+        )
+    ]
     return registry.fleet_sessions(rows, cfg["sources"]["claude_config_dir"]), problem
 
 

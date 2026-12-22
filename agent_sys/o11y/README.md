@@ -30,7 +30,10 @@ fleet root `$AGENT_SYS_HOME/state/o11y/fleets/<slug(launch dir)>/`, pinned per s
 Start with a direct user request such as `Use agent_sys to optimize throughput`. The
 [entry plugin](../README.md#3-work) grants access to that Claude session and process.
 Skill calls, commands that open a dashboard, old pins and `AGENT_SYS_O11Y=true` cannot
-start a fleet. After `/clear` or a new process, ask explicitly again.
+start a fleet. After `/clear` or a new process, ask explicitly again. Reauthorizing
+after `/clear` in the same process restores the link to runs started before the clear.
+An adopted child can use the tools only while its registered parent is active and
+authorized. A new main must register the child again.
 Agents in the fleet use the door's tools (`ledger_append`, `ledger_query`,
 `session_register`, `fleet_status`) through the
 `agent-sys-o11y-writer` skill (`agent_sys/tools/skill/agent-sys-o11y-writer/`). Nothing in `agent_sys`
@@ -78,7 +81,9 @@ installed copy; the mods reload on save, once the current turn has ended).
 Children are launched with the command `session_register` returns, which carries the child variables.
 Until authorization, the MCP server answers with an empty tool list, the dashboard stays
 hidden and no analysis or scheduled prompts run. For an optional telemetry copy,
-`o11y-launch --otel` requires an already authorized parent. The old
+`o11y-launch --otel` requires an already authorized main. It checks the new process's
+working directory for the project veto, including the main checkout's
+`.claude/settings.local.json` for linked Git worktrees. The old
 `AGENT_SYS_O11Y_OTEL` environment variable cannot start a collector.
 
 Keys (after merging the snippet): `ctrl+q`, then `q` menu · `0` all (the default tab: a brief of every tab

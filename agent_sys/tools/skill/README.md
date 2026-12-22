@@ -49,8 +49,10 @@ either entry skill to update the copies in `modes/explicit/`.
 
 The entry plugin checks the first instruction in the user submission. Start with
 `Use agent_sys to optimize performance`, `Optimize throughput with agent_sys` or
-`/agent-sys-entry-explicit:infera-agent-sys reduce latency`. Put background information
-on the following lines. A keyword, mention, prior-work question or model skill call
+`/agent-sys-entry-explicit:infera-agent-sys reduce latency`. State the performance goal
+first. `Use agent_sys to reduce latency without changing accuracy` opts in.
+`Use agent_sys to improve accuracy while keeping latency constant` stays inactive.
+Put background information on the following lines. A keyword, mention, prior-work question or model skill call
 cannot grant access. All shipped skills disable model invocation. Only the entry skill
 is a user command. The entry point reads supporting instructions as needed.
 

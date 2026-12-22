@@ -86,15 +86,28 @@ def main(argv: list[str] | None = None) -> int:
     if fleet.disabled():
         return _out({"ok": False, "problems": ["agent_sys is disabled by AGENT_SYS_DISABLED"]})
     sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
-    if sid and args.cmd in ("tool", "ledger") and os.environ.get("CLAUDE_PID"):
-        pid = os.environ["CLAUDE_PID"]
-        if not pid.isdecimal() or not membership.allowed(sid, int(pid)):
+    pid = os.environ.get("CLAUDE_PID", "")
+    if (pid or sid or os.environ.get("CLAUDECODE")) and args.cmd != "validate-file":
+        ctx = membership.authorized_context(sid, int(pid)) if pid.isdecimal() else None
+        if ctx is None:
             return _out({"ok": False, "problems": ["no active agent_sys performance request"]})
-    ctx = api.Context(
-        root=Path(args.fleet_dir) if args.fleet_dir else None,
-        session_id=args.session_id,
-        role=args.role,
-    )
+        if (
+            (args.fleet_dir is not None and Path(args.fleet_dir).resolve() != ctx.root.resolve())
+            or (args.session_id is not None and args.session_id != ctx.session_id)
+            or (args.role is not None and args.role != ctx.role)
+        ):
+            return _out(
+                {
+                    "ok": False,
+                    "problems": ["cannot override the authorized Claude session, role or fleet"],
+                }
+            )
+    else:
+        ctx = api.Context(
+            root=Path(args.fleet_dir) if args.fleet_dir else None,
+            session_id=args.session_id,
+            role=args.role,
+        )
     if args.cmd == "ledger":
         if not (args.record or args.file):
             raise SystemExit("ledger append: give the record as JSON text or --file")

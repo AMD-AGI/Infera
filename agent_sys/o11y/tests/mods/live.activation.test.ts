@@ -63,6 +63,7 @@ test('live: criteria 5 (user-invoked skill, /clear), 24 (with adoption) and 2 in
     run.type(s.name, request)
     await waitFor('the registry after reauthorization', () => run.registry()?.main_session_id === sid1, 60_000)
     assert.equal(pin(sid1!)?.role, 'main')
+    assert.ok(pin(sid1!)?.lineage.includes(sid0))
   })
 
   await t.test('criterion 24: one question about a hand-started session; none after it', async () => {

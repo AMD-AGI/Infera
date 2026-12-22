@@ -93,13 +93,26 @@ export async function mainAllowed($: any): Promise<boolean> {
   return flag === undefined || flag === 'true'
 }
 
-export async function authorizedProc($: any, env: Env, sid: string): Promise<string | null> {
+export async function authorizedProc($: any, env: Env, sid: string, pid?: number): Promise<string | null> {
   if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null
   const grant = (await readDoc($, `${prefixOf(env)}/state/activation/${sid}.json`)).value
   if (grant?.v !== 1 || grant.session_id !== sid) return null
-  const stat = await $.fs.read('/proc/self/stat').catch(() => '')
-  const proc = `${stat.split(' ')[0]}:${stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]}`
-  return stat && grant.proc === proc ? proc : null
+  const stat = await $.fs.read(`/proc/${pid ?? 'self'}/stat`).catch(() => '')
+  const id = stat.split(' ')[0]
+  const start = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]
+  if (!id || !start || (pid !== undefined && id !== String(pid))) return null
+  const proc = `${id}:${start}`
+  return grant.proc === proc ? proc : null
+}
+
+// Recheck the live process and pin at each boundary, including delayed work.
+// An adopted child can have a grant left from its time as a main.
+export async function currentMain($: any, env: Env, sid: string): Promise<string | null> {
+  if (sid !== await $.session.id() || !(await mainAllowed($))) return null
+  const proc = await authorizedProc($, env, sid)
+  if (!proc) return null
+  const pin = await readDoc($, pinPath(env, sid), 'session_pin')
+  return pin.problem || pin.value?.role === 'child' ? null : proc
 }
 
 // The fleet root of a session: its pin first (design §4), then the derivation.

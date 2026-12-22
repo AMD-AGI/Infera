@@ -8,6 +8,7 @@ import os
 
 import pytest
 from analysis_paths import PLUGIN
+from door_paths import authorize
 
 LAUNCH = PLUGIN / "bin" / "o11y-launch"
 
@@ -263,6 +264,7 @@ def test_collector_setup_timeout_falls_back_to_plain_claude(ol, monkeypatch):
 
 
 def test_no_env_auto_launch_and_disabled_veto(ol, monkeypatch, capsys):
+    monkeypatch.chdir(ol.tmp)
     user_env(ol, BASE)
     monkeypatch.setenv("AGENT_SYS_O11Y_OTEL", "1")
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(ol.tmp))
@@ -286,3 +288,48 @@ def test_no_env_auto_launch_and_disabled_veto(ol, monkeypatch, capsys):
     (ol.tmp / ".claude/settings.json").write_text('{"env":{"AGENT_SYS_DISABLED":"1"}}')
     assert ol.main(["--otel", "--dry-run"]) == 0
     assert json.loads(capsys.readouterr().out)["otel"] is False
+
+
+def test_otel_launch_requires_a_main_even_with_a_valid_grant(ol, monkeypatch, capsys):
+    monkeypatch.chdir(ol.tmp)
+    user_env(ol, BASE)
+    for key, value in authorize(ol.tmp / "prefix", "kid", os.getpid()).items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("AGENT_SYS_O11Y", "child")
+    assert ol.main(["--otel", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is False
+
+    monkeypatch.delenv("AGENT_SYS_O11Y")
+    pin = ol.fleet.pin_path("kid")
+    pin.parent.mkdir(parents=True)
+    pin.write_text(json.dumps({"role": "child", "session_id": "kid", "fleet_dir": str(ol.tmp)}))
+    assert ol.main(["--otel", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is False
+
+
+@pytest.mark.parametrize("shared", [False, True], ids=["other-project", "shared-worktree-local"])
+def test_otel_checks_destination_instead_of_inherited_project(ol, monkeypatch, capsys, shared):
+    import subprocess
+
+    user_env(ol, BASE)
+    parent, destination = ol.tmp / "parent", ol.tmp / "dest"
+    parent.mkdir()
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(parent))
+    for key, value in authorize(ol.tmp / "prefix", "main", os.getpid()).items():
+        monkeypatch.setenv(key, value)
+    if shared:
+        repo = ol.tmp / "repo"
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        git = ["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.com"]
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+        subprocess.run([*git, "worktree", "add", "-q", "--detach", str(destination)], check=True)
+        settings = repo / ".claude/settings.local.json"
+    else:
+        settings = destination / ".claude/settings.json"
+    (destination / "subdir").mkdir(parents=True)
+    monkeypatch.chdir(destination / "subdir")
+    settings.parent.mkdir()
+    for value, allowed in [("0", True), ("1", False)]:
+        settings.write_text(json.dumps({"env": {"AGENT_SYS_DISABLED": value}}))
+        assert ol.main(["--otel", "--dry-run"]) == 0
+        assert json.loads(capsys.readouterr().out)["otel"] is allowed

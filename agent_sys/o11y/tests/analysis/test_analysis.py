@@ -185,6 +185,7 @@ class Env:
             "transcript_path": transcript_path,
         }
         row["role"] = role or row.get("role") or "child"
+        row["active"] = row["role"] == "main" and alive
         row["name"] = name or row.get("name") or sid
         self.rows[sid] = row
         doc = {

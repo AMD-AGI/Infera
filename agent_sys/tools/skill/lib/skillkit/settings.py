@@ -43,20 +43,36 @@ _ACTION = re.compile(
     re.I,
 )
 _METRIC = re.compile(
-    r"性能|吞吐|延迟|时延|速度|耗时|部署效率|显存|加速"
+    r"性能|吞吐量?|延迟|时延|速度|耗时|部署效率|显存|加速"
     r"|(?<![a-z0-9_])(?:perf(?:ormance)?|throughput|goodput|latency|speed|runtime|ttft|tpot|itl|tok/s|"
-    r"memory usage|memory footprint)(?![a-z_])",
+    r"memory usage|memory footprint)(?=$|[,，:：/?？]|\s+(?:\d|tuning\b|optimi[sz]ation\b))",
     re.I,
 )
 _TARGET = re.compile(
-    r"推理|模型|算子|内核|(?<![a-z0-9_])(?:serving|inference|decod(?:e|ing)|prefill|kernels?|gemm|attention|llm|sglang|vllm|"
-    r"qwen|glm|deepseek|llama|moe|triton|rocm|gpu|kv cache)(?![a-z_])",
+    r"(?:推理|模型|算子|内核|(?<![a-z0-9_])(?:serving|inference|decod(?:e|ing)|prefill|kernels?|gemm|"
+    r"attention|llm|sglang|vllm|qwen|glm|deepseek|llama|moe|triton|rocm|gpu|kv cache)"
+    r"(?:-?\d[\w.-]*)?)[?？]?$",
     re.I,
 )
 _EXCLUDE = re.compile(
     r"\b(?:not|never|without|disable[ds]?|off|avoid|don['’]t|instead|example|documentation|docs?|readme)\b"
     r"|不要|不用|别用|禁止|关闭|禁用|示例|文档|触发|如何|怎么|什么意思|这句话|的功能|的例子",
     re.I,
+)
+_CONSTRAINT = re.compile(
+    r"\s+(?:without|while|keeping|maintaining|subject to|but|at (?:the )?(?:same|fixed|constant))\b"
+    r"|[,，]\s*(?:do not|don['’]t|avoid|keep|不要|不用|别|禁止|不改变|保持|同时|确保)"
+    r"|(?:同时|并且?|且)?(?:保持|不改变|不更换|不降低|不影响)",
+    re.I,
+)
+_NONPERF_GOAL = re.compile(
+    r"\b(?:accuracy|precision|quality|correctness|readability|errors?|messages?|reporting|estimates?)\b"
+    r"|\b(?:logging|monitoring|dashboards?|alerts?|charts?|reports?)\b"
+    r"|准确率|准确性|精度|质量|正确性|可读性|报错|错误信息|统计|日志|监控|图表|报告|提示|文案",
+    re.I,
+)
+_QUALIFIER = re.compile(
+    r"\s+(?:of|on|in|for|to|by|at|under|from|and|with|using|via|about|around)\s+", re.I
 )
 
 
@@ -66,13 +82,24 @@ def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> 
         return False
     # Only the opening instruction can grant access. Ignore any pasted context below it.
     line = prompt.strip().partition("\n")[0]
-    if not line or len(line) > 2048 or _EXCLUDE.search(line):
-        return False
-    if re.search("[?？]", line) and not re.match(
-        r"(?:(?:can|could|would) you |能否|可以)", line, re.I
-    ):
+    if not line or len(line) > 2048:
         return False
     instruction = re.split(r"[。;；!！]|\.\s|\.$", line, maxsplit=1)[0]
+    if re.search("[?？]", instruction) and not re.match(
+        r"(?:(?:can|could|would) you |能否|可以)", instruction, re.I
+    ):
+        return False
+    # Constraints can mention a metric that must stay constant or forbid a change
+    # to the model. Neither tells us what the user wants to optimize.
+    if re.search(
+        rf"(?:不要|不用|别|禁止|without|never|not|don['’]t)\s*(?:使用|用|(?:use|using)\s+)?{_NAME}",
+        line,
+        re.I,
+    ):
+        return False
+    instruction = _CONSTRAINT.split(instruction, maxsplit=1)[0].rstrip(" ,，")
+    if _EXCLUDE.search(instruction):
+        return False
     head = ENTRY_COMMAND.match(instruction) or _USE.match(instruction)
     if head:
         goal = instruction[head.end() :].strip()
@@ -82,19 +109,22 @@ def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> 
         return False
     if not _ACTION.match(goal):
         return False
-    if _METRIC.search(goal):
+    # Match the object of the optimization verb. A metric in a qualifier
+    # ("improve reliability under high throughput") is not the object.
+    objective = _QUALIFIER.split(goal, maxsplit=1)[0]
+    if _NONPERF_GOAL.search(objective):
+        return False
+    if _METRIC.search(objective) or re.match(r"^(?:please\s+)?speed up\s+\S", objective, re.I):
         return True
     # Only a direct optimization verb can imply performance from a serving target.
     # “Improve model accuracy” and “reduce GPU count” are different requests.
-    return bool(
-        re.match(r"^(?:please\s+)?(?:optimi[sz]e|tune|accelerate|优化|调优)", goal, re.I)
-        and _TARGET.search(goal)
-        and not re.search(
-            r"accuracy|precision|quality|correctness|readability|准确率|精度|质量|正确性|可读性",
-            goal,
-            re.I,
-        )
-    )
+    if not re.match(r"^(?:please\s+)?(?:optimi[sz]e|tune|accelerate|优化|调优)", goal, re.I):
+        return False
+    if _NONPERF_GOAL.search(goal):
+        return False
+    # "Optimize this service for throughput" names the metric after "for".
+    parts = re.split(r"\s+for\s+", goal, maxsplit=1, flags=re.I)
+    return bool(_TARGET.search(objective) or (len(parts) == 2 and _METRIC.match(parts[1])))
 
 
 def config_dir() -> Path:

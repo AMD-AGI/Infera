@@ -7,7 +7,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeRun, skipReason, sleep, waitFor } from './live_harness.ts'
 
@@ -68,8 +68,10 @@ test('live: criterion 19 (collector clause) — kept while a fleet session lives
   const a = run.start({ otel: true, env })
   await waitFor('the collector', running, 120_000, 1000)
   await waitFor('session A as main', () => run.registry()?.sessions?.some((s: any) => s.pid === a.pid && s.active), 90_000)
-  const b = run.start({ otel: true, env: { ...env, AGENT_SYS_O11Y: 'child' }, args: ['--name', 'b'] }) // a child: its trigger stays dormant
+  // Both clients require their own opt-in. A child launch is ineligible for --otel.
+  const b = run.start({ otel: true, env, args: ['--name', 'b'] })
   await waitFor('session B listed', () => run.sidOf(b.pid), 60_000)
+  for (const client of [a, b]) assert.ok(existsSync(join(otelDir, 'clients', String(client.pid) + '.json')))
 
   await t.test('after /exit of one fleet session the collector stays while the other lives', async () => {
     await waitFor('A idle', () => run.liveStatus(a.pid) === 'idle', 120_000)

@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 from analysis_paths import PLUGIN
+from door_paths import authorize
 from o11y_job import run_consumer
 from o11y_log import handle as log_handle
 from o11y_protocol import store
@@ -126,6 +127,7 @@ def _remove(name: str):
 class Live:
     def __init__(self, root: Path):
         self.root = root
+        self.parent = authorize(root / "prefix", str(uuid.uuid4()), os.getpid())
         self.cc = root / "cc"  # isolated Claude config dir: its settings point OTel at the stand-in
         self.work = root / "work"
         self.odir = root / "otel"
@@ -185,7 +187,12 @@ class Live:
             else [str(Path.home() / ".local/bin/claude"), *args]
         )
         p = subprocess.run(
-            argv, cwd=self.work, env=self.env(**extra), capture_output=True, text=True, timeout=300
+            argv,
+            cwd=self.work,
+            env=self.env(**(self.parent if launched else {}), **extra),
+            capture_output=True,
+            text=True,
+            timeout=300,
         )
         time.sleep(6)  # exporters flush at exit; the collector forwards as it receives
         return p
@@ -466,6 +473,7 @@ def test_analysis_consumes_the_otel_copy_live(live):
                     "session_id": sid,
                     "pid": os.getpid(),
                     "alive": True,
+                    "active": True,
                     "role": "main",
                     "status": "busy",
                     "status_since": store.now(),
