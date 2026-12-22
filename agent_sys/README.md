@@ -85,9 +85,12 @@ To disable agent_sys and o11y even for explicit requests, merge this into a proj
 }
 ```
 
-For one launch, use `AGENT_SYS_DISABLED=1 claude`. Remove the setting to allow explicit
-requests again. The default is always explicit. Use `AGENT_SYS_O11Y=off` if you want
-to allow agent_sys while keeping observability off.
+For one launch, use `AGENT_SYS_DISABLED=1 claude`. A veto in the launch environment,
+project settings or local settings wins even when another scope sets the value to
+`0`. Linked Git worktrees also respect the main checkout's local settings. A disabled
+project's sessions are excluded from observation by other projects. Remove each veto
+and restart Claude Code to allow explicit requests again. Use `AGENT_SYS_O11Y=off`
+if you want to allow agent_sys while keeping observability off.
 
 - Test a request without starting a workflow with `python3 agent_sys/tools/skill/lib/astk.py mode --prompt "Use agent_sys to optimize throughput"`.
   This command reads the environment of the calling shell. Claude Code supplies project settings to its plugins.

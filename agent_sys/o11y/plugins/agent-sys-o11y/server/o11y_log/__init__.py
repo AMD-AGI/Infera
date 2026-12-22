@@ -128,7 +128,7 @@ def model_pass(job, cfg: dict, sessions: list) -> None:
 
 def handle(job) -> None:
     cfg, problems, new = config.load(job.root, job.state_dir)
-    sessions, reg_problem = config.fleet(job.root, cfg)
+    sessions, reg_problem = job.fleet(cfg)
     det = Detectors(job.root, cfg, job.state_dir, sessions)
     det.run(reg_problem, problems, new)
     job.report["detector_events"] = job.report.get("detector_events", 0) + det.emitted

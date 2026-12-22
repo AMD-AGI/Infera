@@ -458,10 +458,12 @@ def test_c30_killed_collector_restarted_and_outage_reported(live):
     assert len(down) == 1 and down[0]["severity_text"] == "ERROR"
 
 
-def test_analysis_consumes_the_otel_copy_live(live):
+def test_analysis_consumes_the_otel_copy_live(live, monkeypatch):
     """api_retries_exhausted reaches the log job only through OTel (the transcript has no such record)."""
     fake = Fake503(live.fake_port)
     sid = str(uuid.uuid4())
+    monkeypatch.setenv("AGENT_SYS_HOME", live.parent["AGENT_SYS_HOME"])
+    authorize(live.root / "prefix", sid, os.getpid())
     store.write_json(
         live.fleet / store.SESSIONS,
         {

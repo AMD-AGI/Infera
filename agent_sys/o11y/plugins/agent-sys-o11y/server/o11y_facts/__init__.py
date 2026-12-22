@@ -18,7 +18,7 @@ from . import facts
 
 def handle(job) -> None:
     cfg, cfg_problems, _ = config.load(job.root, job.state_dir)
-    sessions, reg_problem = config.fleet(job.root, cfg)
+    sessions, reg_problem = job.fleet(cfg)
     problems, store, now = Problems(), CursorStore(job.state_dir), time.time()
     per, _, _, commit = tr_src.scan_sessions(store, sessions, problems, "usage")
     pdir = cfg["sources"]["pool_dir"]

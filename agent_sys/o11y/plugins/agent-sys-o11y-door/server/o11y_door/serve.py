@@ -52,7 +52,7 @@ def serve_empty(stdin=sys.stdin, stdout=sys.stdout) -> None:
 
 if __name__ == "__main__":
     if (
-        fleet.disabled()
+        fleet.disabled(os.getppid())
         or os.environ.get(fleet.ACTIVATION_ENV_VAR) not in (None, "true", "child")
         or (os.environ.get("CLAUDE_CODE_ENTRYPOINT", "cli") != "cli" and not _member_at_start())
     ):

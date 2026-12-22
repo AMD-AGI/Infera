@@ -58,7 +58,7 @@ def context(root: Path | None) -> api.Context | None:
 
 def is_member(root: Path | None = None) -> bool:
     """A launch flag, stale registry entry or pin alone never exposes tools."""
-    if fleet.disabled():
+    if fleet.disabled(os.getppid()):
         return False
     return context(root) is not None
 

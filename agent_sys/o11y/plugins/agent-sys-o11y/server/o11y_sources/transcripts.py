@@ -280,6 +280,7 @@ def scan_sessions(
         first_ts = last_ts = None
         files = session_files(s.transcript_path)
         for path in files:
+            s.check_access()
             key = f"{prefix}:{path}"
             chunk = read_new(store.get(key, path))
             extra = chunk.cursor.extra

@@ -226,7 +226,10 @@ async function activate($: any) {
   active = true
   const ctx: SpawnCtx = {
     fleet, pluginRoot: $.plugin.root,
-    env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) },
+    env: {
+      AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env),
+      AGENT_SYS_O11Y_WRITER: `${sessionId}:${myProc}`,
+    },
     capBytes: () => cfg().rotate_mb * 1024 * 1024,
     authorized: async () => ctx === spawnCtx && await stillActive($),
   }

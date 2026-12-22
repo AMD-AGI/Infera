@@ -1,7 +1,7 @@
 // Registry normaliser (design §7): Claude Code's session records + registry/launches.jsonl → the fleet's
 // sessions. The only judge of alive, crashed, status, status_since and lineage. Also returns the live
 // sessions outside the launch convention that the main should be asked about (spec §3.5).
-import { P, authorizedProc, nowIso, pinPath, readDoc, readJsonl, type Env } from '../../../protocol/ts/index.ts'
+import { P, authorizedProc, launchDisabled, nowIso, pinPath, projectDisabled, readDoc, readJsonl, type Env } from '../../../protocol/ts/index.ts'
 
 // Lineage contains earlier, explicitly authorized ids of this process.
 export interface RegCtx { fleet: string; launchDir: string; configDir: string; sessionId: string; lineage: string[]; env: Env }
@@ -47,6 +47,19 @@ function tmuxMatches(recTmux: string | null, target: unknown): boolean {
 const statusOf = (s: unknown) => (['busy', 'idle', 'waiting', 'shell'].includes(s as string) ? (s as string) : 'unknown')
 const under = (dir: unknown, root: string) => typeof dir === 'string' && (dir === root || dir.startsWith(root.replace(/\/$/, '') + '/'))
 
+async function excluded($: any, pid: number, cwd: string, alive: boolean) {
+  return (alive && await launchDisabled($, pid)) || await projectDisabled($, cwd)
+}
+
+// A launch recorded before the child has an id must also match the
+// environment returned by session_register. Names and tmux targets are reusable.
+async function launchedBy($: any, c: RegCtx, pid: number) {
+  const fields = (await read($, `/proc/${pid}/environ`))?.split('\0')
+  return fields?.includes('AGENT_SYS_O11Y=child')
+    && fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${c.sessionId}`)
+    && fields.includes(`AGENT_SYS_O11Y_FLEET_DIR=${c.fleet}`)
+}
+
 async function authorizedPeer($: any, c: RegCtx, sid: string, pid: number) {
   const pin = (await readDoc($, pinPath(c.env, sid), 'session_pin')).value
   return pin?.role === 'main' && pin.session_id === sid && pin.fleet_dir === c.fleet
@@ -85,6 +98,7 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
       const old = r.__last
       observed.add(old.session_id)
       if (old.pid === pid && old.session_id !== c.sessionId) continue
+      if (old.pid !== pid && await excluded($, old.pid, old.cwd, old.alive)) continue
       if (old.role === 'main' && (!(await aliveOf($, old.pid, old.proc_start))
           || !(await authorizedPeer($, c, old.session_id, old.pid)))) continue
       if (old.role === 'child' && old.parent_session_id !== c.sessionId) continue
@@ -94,17 +108,26 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
     const alive = await aliveOf($, r.pid, r.procStart)
     // Only a dead record for the same pid can fall back to its old snapshot.
     if (alive || prevByPid.get(r.pid)?.session_id !== r.sessionId) observed.add(r.sessionId)
-    const join = launches.findLast((x) => x.session_id === r.sessionId || (x.name && x.name === r.name) || tmuxMatches(r.tmux ?? null, x.tmux_target))
+    // An adoption names exactly one session. Only pre-launch registrations
+    // without a session id may match by name or tmux target.
+    const join = launches.findLast((x) => x.session_id === r.sessionId)
+      ?? launches.findLast((x) => x.session_id == null
+        && ((x.name && x.name === r.name) || tmuxMatches(r.tmux ?? null, x.tmux_target)))
     const mine = isMe(r)
     if (!mine && r.sessionId === c.sessionId) continue
     let role = mine ? 'main' : 'other'
     if (!mine && join?.decision === 'child') {
-      if (join.parent_session_id !== c.sessionId) continue
+      if (join.parent_session_id !== c.sessionId || await excluded($, r.pid, r.cwd, alive)) continue
+      if (!alive) {
+        const old = prevByPid.get(r.pid)
+        if (old?.role !== 'child' || old.session_id !== r.sessionId || old.parent_session_id !== c.sessionId) continue
+      } else if (!join.session_id && !(await launchedBy($, c, r.pid))) continue
       role = 'child'
     } else if (!mine && !join && (prevMains.has(r.sessionId) || (await $.fs.exists(pinPath(c.env, r.sessionId))))) {
-      if (!alive || !(await authorizedPeer($, c, r.sessionId, r.pid))) continue
+      if (!alive || !(await authorizedPeer($, c, r.sessionId, r.pid)) || await excluded($, r.pid, r.cwd, alive)) continue
       role = 'main'
     } else if (!mine && !join && me && alive && r.tmux && under(r.cwd, c.launchDir) && (r.startedAt ?? 0) > (me.startedAt ?? 0)) {
+      if (await excluded($, r.pid, r.cwd, true)) continue
       const server = await tmuxServerOf($, r.pid)
       if (!myServer || !server || server === myServer) candidates.push({ sid: r.sessionId, name: r.name ?? '', tmux: r.tmux, cwd: r.cwd })
     }
@@ -117,7 +140,7 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
       session_id: sid, pid: r.pid, proc_start: r.procStart ?? null, alive, crashed: !alive,
       name: r.name ?? null, cwd: r.cwd ?? null, tmux: r.tmux ?? null,
       messaging_socket: typeof r.messagingSocketPath === 'string' ? r.messagingSocketPath : null,
-      transcript_path: await transcriptOf($, c.configDir, sid),
+      transcript_path: alive ? await transcriptOf($, c.configDir, sid) : null,
       status: statusOf(r.status), waiting_for: r.waitingFor ?? null, ...(r.statusUpdatedAt ? { status_since: nowIso(r.statusUpdatedAt) } : {}),
       role, parent_session_id: role === 'child' ? join.parent_session_id : null, lineage,
       ...(r.startedAt ? { started_at: nowIso(r.startedAt) } : {}), ...(r.updatedAt ? { updated_at: nowIso(r.updatedAt) } : {}),

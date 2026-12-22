@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from analysis_paths import FIX, SERVER
+from door_paths import authorize
 from o11y_door import api
 from o11y_extract import handle as extract_handle
 from o11y_facts import handle as facts_handle
@@ -128,6 +129,9 @@ class Env:
     def __init__(self, tmp: Path, monkeypatch):
         self.tmp, self.mp = tmp, monkeypatch
         self.root = tmp / "fleet"
+        self.prefix = tmp / "prefix"
+        monkeypatch.setenv("AGENT_SYS_HOME", str(self.prefix))
+        authorize(self.prefix, MAIN_SID, os.getpid())
         self.claude = tmp / "claude"
         self.pool = tmp / "pool"
         self.forge = tmp / "work" / "campaigns" / "forge"
@@ -186,6 +190,12 @@ class Env:
         }
         row["role"] = role or row.get("role") or "child"
         row["active"] = row["role"] == "main" and alive
+        if row["role"] == "child":
+            row["parent_session_id"] = MAIN_SID
+            if alive:
+                row["pid"] = os.getppid()
+        if row["active"] and sid != MAIN_SID:
+            authorize(self.prefix, sid, pid)
         row["name"] = name or row.get("name") or sid
         self.rows[sid] = row
         doc = {
@@ -936,6 +946,96 @@ def _request(root, kind):
     }
     assert schemas.problems("requests.v1", doc) == []
     store.write_json(p, doc)
+
+
+def test_scheduled_job_binds_to_original_writer_across_clear_and_pid_reuse(env, monkeypatch):
+    grant = store.read_json(env.prefix / f"state/activation/{MAIN_SID}.json")
+    record = env.claude / f"sessions/{os.getpid()}.json"
+    store.write_json(record, {"sessionId": MAIN_SID})
+    store.write_json(
+        env.prefix / f"state/o11y/sessions/{MAIN_SID}.json",
+        {
+            "v": 1,
+            "session_id": MAIN_SID,
+            "fleet_dir": str(env.root),
+            "role": "main",
+            "pinned_at": store.now(),
+        },
+    )
+    monkeypatch.setenv("AGENT_SYS_O11Y_WRITER", f"{MAIN_SID}:{grant['proc']}")
+    assert env.run("facts")["passes"] == 1
+    store.write_json(record, {"sessionId": "cleared"})
+    assert env.run("facts")["skipped"] == "authorization lost"
+    store.write_json(record, {"sessionId": MAIN_SID})
+    monkeypatch.setenv("AGENT_SYS_O11Y_WRITER", f"{MAIN_SID}:{os.getpid()}:0")
+    assert env.run("facts")["skipped"] == "authorization lost"
+
+
+def test_revocation_prevents_detached_successor(env, monkeypatch):
+    import o11y_job
+
+    _request(env.root, "facts")
+
+    def queue_and_revoke(job):
+        _request(env.root, "facts")
+        authorize(env.prefix, MAIN_SID, os.getppid())
+
+    monkeypatch.setattr(o11y_job, "_hand_off", lambda *_: pytest.fail("spawn after revocation"))
+    report = run_consumer("facts", queue_and_revoke, budget_s=0, root=env.root)
+    assert report.get("skipped") == "authorization lost"
+
+
+def test_revoke_between_passes_prevents_reading_new_history(env, monkeypatch):
+    from o11y_job import llm
+
+    _request(env.root, "extract")
+    calls = []
+
+    def revoke(job, cfg, prompt, schema):
+        calls.append(prompt)
+        if len(calls) == 1:
+            _request(env.root, "extract")
+            authorize(env.prefix, MAIN_SID, os.getppid())
+            _w(env.transcript, [{"type": "user", "message": {"content": "after revocation"}}])
+        return {"ledger": []}
+
+    monkeypatch.setattr(llm, "ask", revoke)
+    report = run_consumer("extract", extract_handle, root=env.root)
+    assert len(calls) == 1 and "after revocation" not in calls[0]
+    assert report.get("skipped") == "authorization lost"
+
+
+@pytest.mark.parametrize("stage", ["before_read", "before_model", "retry"])
+def test_revalidate_before_history_and_every_model_attempt(env, monkeypatch, stage):
+    import o11y_extract
+    from o11y_job import llm
+
+    def revoke():
+        authorize(env.prefix, MAIN_SID, os.getppid())
+
+    calls = []
+
+    def fake_model(*args, **kwargs):
+        calls.append(1)
+        revoke()
+        return llm.LlmResult(False, None, 0, 0, None, "no structured_output")
+
+    monkeypatch.setattr(llm, "run", fake_model)
+    if stage == "before_read":
+        monkeypatch.setattr(o11y_extract, "task_book", lambda *_: revoke())
+        monkeypatch.setattr(CursorStore, "get", lambda *_: pytest.fail("read after revocation"))
+    if stage == "before_model":
+        collect = o11y_extract.collect_slices
+
+        def revoke_after_read(*args):
+            slices = collect(*args)
+            revoke()
+            return slices
+
+        monkeypatch.setattr(o11y_extract, "collect_slices", revoke_after_read)
+    report = env.run("extract")
+    assert len(calls) == int(stage == "retry")
+    assert report.get("skipped") == "authorization lost"
 
 
 def test_requests_served_by_seq_nothing_deleted_and_lock_busy(env):

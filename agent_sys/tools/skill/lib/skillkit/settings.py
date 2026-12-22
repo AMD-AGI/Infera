@@ -8,25 +8,16 @@ import re
 import subprocess
 from pathlib import Path
 
+from .veto import disabled
+
 TRIGGERS = ("explicit",)
 DEFAULTS = {"trigger": "explicit", "ask_remote": True}
 GATED = ("infera-agent-sys", "agent-sys-prior-work")
 
 
-def disabled() -> bool:
-    """Claude supplies the effective env, including a project's .claude/settings.json."""
-    return os.environ.get("AGENT_SYS_DISABLED", "").strip().lower() not in (
-        "",
-        "0",
-        "false",
-        "no",
-        "off",
-    )
-
-
 # Match a direct instruction at the start of the request. A reference in a path,
 # an example, a question about configuration or a request for prior work is inert.
-_NAME = r"(?:infera[-_ ]?)?agent[-_ ]?sys(?![a-z0-9_./-])"
+_NAME = r"(?:infera[-_ ]?)?agent[-_ ]?sys(?![a-z0-9_/-]|\.\w)"
 ENTRY_COMMAND = re.compile(r"^/(?:agent-sys-entry(?:-explicit)?:)?infera-agent-sys(?=\s|$)", re.I)
 _USE = re.compile(
     r"^(?:(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:use|invoke|run)\s+"
@@ -59,16 +50,29 @@ _EXCLUDE = re.compile(
     r"|不要|不用|别用|禁止|关闭|禁用|示例|文档|触发|如何|怎么|什么意思|这句话|的功能|的例子",
     re.I,
 )
+# Only a veto of the workflow itself or an instruction to wait cancels
+# the opening request. A constraint like "do not change the model" is fine.
+_VETO = re.compile(
+    rf"(?:不要|不用|别|禁止|暂缓|暂停)\s*(?:再|实际)?(?:使用|用|启动|执行|调用|运行|开启)?\s*{_NAME}"
+    rf"|\b(?:without|never|not|don['’]t|avoid)\s+(?:actually\s+)?"
+    rf"(?:(?:us(?:e|ing)|run(?:ning)?|start(?:ing)?|invok(?:e|ing)|activat(?:e|ing))\s+)?{_NAME}"
+    r"|(?:先|暂时)?(?:不要|别)(?:开始|执行|运行|启动)(?:[，,。！! ]|$)"
+    r"|(?:等|等待|待)(?:我|我的|用户)?(?:确认|批准|同意|指令)"
+    r"|\b(?:wait for|until|after)\s+(?:my |user |the user's )?(?:confirmation|approval|permission|go[- ]ahead)\b"
+    r"|\b(?:do not|don['’]t)\s+(?:actually\s+)?(?:start|proceed|run|execute)(?: it)?(?: yet| anything| now)\b",
+    re.I,
+)
 _CONSTRAINT = re.compile(
     r"\s+(?:without|while|keeping|maintaining|subject to|but|at (?:the )?(?:same|fixed|constant))\b"
     r"|[,，]\s*(?:do not|don['’]t|avoid|keep|不要|不用|别|禁止|不改变|保持|同时|确保)"
+    r"|(?:[,，]\s*|同时|并且?|且)(?:吞吐量?|延迟|时延|性能|速度|显存|耗时|精度)(?:保持)?不变"
     r"|(?:同时|并且?|且)?(?:保持|不改变|不更换|不降低|不影响)",
     re.I,
 )
 _NONPERF_GOAL = re.compile(
     r"\b(?:accuracy|precision|quality|correctness|readability|errors?|messages?|reporting|estimates?)\b"
     r"|\b(?:logging|monitoring|dashboards?|alerts?|charts?|reports?)\b"
-    r"|准确率|准确性|精度|质量|正确性|可读性|报错|错误信息|统计|日志|监控|图表|报告|提示|文案",
+    r"|准确率|准确性|精度|质量|正确性|可读性|报错|错误信息|统计|日志|监控|图表|报告|提示|文案|覆盖率|测试用例|翻译|这几个字",
     re.I,
 )
 _QUALIFIER = re.compile(
@@ -80,24 +84,16 @@ def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> 
     """The entry point and prior-work gate share the same opt-in, even with legacy settings."""
     if disabled():
         return False
-    # Only the opening instruction can grant access. Ignore any pasted context below it.
+    # Only the opening instruction can grant access. A later veto still wins.
     line = prompt.strip().partition("\n")[0]
     if not line or len(line) > 2048:
         return False
     instruction = re.split(r"[。;；!！]|\.\s|\.$", line, maxsplit=1)[0]
+    instruction = _CONSTRAINT.split(instruction, maxsplit=1)[0].rstrip(" ,，")
     if re.search("[?？]", instruction) and not re.match(
         r"(?:(?:can|could|would) you |能否|可以)", instruction, re.I
     ):
         return False
-    # Constraints can mention a metric that must stay constant or forbid a change
-    # to the model. Neither tells us what the user wants to optimize.
-    if re.search(
-        rf"(?:不要|不用|别|禁止|without|never|not|don['’]t)\s*(?:使用|用|(?:use|using)\s+)?{_NAME}",
-        line,
-        re.I,
-    ):
-        return False
-    instruction = _CONSTRAINT.split(instruction, maxsplit=1)[0].rstrip(" ,，")
     if _EXCLUDE.search(instruction):
         return False
     head = ENTRY_COMMAND.match(instruction) or _USE.match(instruction)
@@ -107,10 +103,11 @@ def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> 
         goal = instruction[: tail.start()]
     else:
         return False
-    if not _ACTION.match(goal):
+    if not _ACTION.match(goal) or _VETO.search(prompt):
         return False
     # Match the object of the optimization verb. A metric in a qualifier
     # ("improve reliability under high throughput") is not the object.
+    goal = re.sub(r"\bend to end\b", "end-to-end", goal, flags=re.I)
     objective = _QUALIFIER.split(goal, maxsplit=1)[0]
     if _NONPERF_GOAL.search(objective):
         return False
@@ -124,7 +121,9 @@ def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> 
         return False
     # "Optimize this service for throughput" names the metric after "for".
     parts = re.split(r"\s+for\s+", goal, maxsplit=1, flags=re.I)
-    return bool(_TARGET.search(objective) or (len(parts) == 2 and _METRIC.match(parts[1])))
+    if len(parts) == 2:
+        return bool(_METRIC.match(_QUALIFIER.split(parts[1], maxsplit=1)[0]))
+    return bool(_TARGET.search(objective))
 
 
 def config_dir() -> Path:

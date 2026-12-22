@@ -137,6 +137,10 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
   The trigger rechecks the grant before submitting prompts and starting jobs, including
   deferred launches. The display rechecks on each poll and before applying user actions.
   A missing, unreadable or mismatched grant stops both.
+  Claude can override an inherited environment value when applying project settings.
+  The entry hook and observers check the launch environment in Linux `/proc` and the
+  project and local files independently. A veto in any one takes precedence. A process
+  with an unreadable launch environment cannot opt in.
 - **Root pin**. At activation T writes `$AGENT_SYS_HOME/state/o11y/sessions/<sid>.json`
   with the launch directory and fleet root. It writes child pins for registered children.
   Pins locate data across directory changes and confer no authorization. A child pin
@@ -144,6 +148,10 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
   variable, then the launch directory. A registered child depends on the active, authorized
   main named by its `parent_session_id`, even if the child has a grant of its own. The CLI
   in Claude and the MCP server use the same checked fleet, session id and writer role.
+  An adoption with a session id matches only that id. Name and tmux matching apply
+  only to pre-launch registrations without an id and require the child, parent and
+  fleet environment returned by `session_register`. The writer checks the child's own
+  project and launch vetoes before looking up its transcript or writing a pin.
 - **Slug**: every non-alphanumeric character → `-`; longer than 200 characters → the first 200 + `-` +
   sha256[:12]. Used only for the fleet directory name.
 - **History location**: from the session record / hook input, else `<config dir>/projects/*/<sid>.jsonl`,
@@ -273,6 +281,13 @@ packup, question, update), `counters`, `spawn`, `otel_health`, `index` (event wi
 ## 8. Analysis — `o11y-run`, `o11y_job`, `o11y_sources`, `o11y_extract`, `o11y_log`, `o11y_facts`
 
 ### 8.1 Launch contract and job mechanics
+The trigger passes `AGENT_SYS_O11Y_WRITER` containing the session id, pid and process
+start time to each detached job. The job checks the writer's grant and current Claude
+session before every pass and handoff. It rechecks the contributing sessions before
+reading history and before every model call, including retries. Losing authorization
+discards the pending prompt. The job cannot recall a request already sent to a model.
+Dead sessions retain status metadata for crash reporting without further history reads.
+
 `o11y-run --kind extract|log|facts` maps the kind to its job module. `o11y_job.run_consumer(kind, handler,
 budget)`: non-blocking fcntl lock per kind (busy → exit 0) → target = `requests/analysis.json[kind].seq` →
 handler → record `served` in `state/<kind>/` → loop while `seq > served`, within `budget_s` → release the lock

@@ -476,3 +476,11 @@ def test_agent_sys_disabled_prevents_run_and_panel(monkeypatch, capsys) -> None:
     monkeypatch.setattr(cli_main, "_start_o11y", lambda *a, **kw: 1 / 0)
     assert cli_main.main(["run", "--package", "pkg"]) == cli_main.PRECONDITION
     assert "AGENT_SYS_DISABLED" in capsys.readouterr().err
+
+
+def test_agent_sys_disabled_project_prevents_run(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    monkeypatch.setenv("AGENT_SYS_DISABLED", "0")
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude/settings.json").write_text('{"env":{"AGENT_SYS_DISABLED":"1"}}')
+    assert cli_main.main(["run", "--package", "pkg"]) == cli_main.PRECONDITION

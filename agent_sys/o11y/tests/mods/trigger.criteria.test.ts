@@ -13,13 +13,16 @@ const LAUNCH = '/work/proj'
 const CFG = '/cfg'
 const FLEET = `${PREFIX}/state/o11y/fleets/-work-proj`
 const MAIN_PID = 4242
+const CHILD_ENV = `AGENT_SYS_O11Y=child\0AGENT_SYS_O11Y_PARENT_SESSION_ID=sid-main\0AGENT_SYS_O11Y_FLEET_DIR=${FLEET}\0`
 let instance = 0
 
 // A main session's world: its Claude record, /proc entries, a fast config.
 function world(env: Record<string, string> = {}, authorized = true) {
   const f = fakeApi(mkdtempSync(join(tmpdir(), 'o11y-trig-')), { HOME: '/home/u', AGENT_SYS_HOME: PREFIX, CLAUDE_CONFIG_DIR: CFG, ...env })
   if (authorized) f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:100' })
+  f.put(LAUNCH + '/.git/HEAD', 'ref: refs/heads/main\n')
   f.put(`/proc/self/stat`, procStat(MAIN_PID, '100'))
+  f.put('/proc/self/environ', '')
   f.put(`/proc/${MAIN_PID}/stat`, procStat(MAIN_PID, '100'))
   f.put(`/proc/${MAIN_PID}/environ`, 'TMUX=/tmp/tmux-1/default,1,0\0HOME=/home/u\0')
   f.put(`${CFG}/sessions/${MAIN_PID}.json`, { pid: MAIN_PID, sessionId: 'sid-main', cwd: LAUNCH, procStart: '100', startedAt: 1000, status: 'idle', tmux: 'main:@1.%1' })
@@ -224,6 +227,7 @@ test('criterion 27 (mods side): a torn Claude record keeps the last good value; 
   const f = world()
   const { emit } = await load()
   f.put(`/proc/900/stat`, procStat(900, '9'))
+  f.put('/proc/900/environ', CHILD_ENV)
   f.put(`${FLEET}/registry/launches.jsonl`, JSON.stringify({ v: 1, decision: 'child', parent_session_id: 'sid-main', name: 'kf', purpose: 'kf campaign' }) + '\n{"torn":')
   f.put(`${CFG}/sessions/900.json`, { pid: 900, sessionId: 'sid-kf', cwd: LAUNCH, procStart: '9', startedAt: 3000, status: 'busy', name: 'kf' })
   await emit(f.$, 'session.start')
@@ -274,7 +278,9 @@ test('child pins: every registered child (launched by name or adopted by session
   const f = world()
   const { emit } = await load()
   f.put(`/proc/900/stat`, procStat(900, '9'))
+  f.put('/proc/900/environ', CHILD_ENV)
   f.put(`/proc/901/stat`, procStat(901, '8'))
+  f.put('/proc/901/environ', '')
   f.put(`${FLEET}/registry/launches.jsonl`, [
     { v: 1, decision: 'child', parent_session_id: 'sid-main', name: 'kf', purpose: 'kf campaign' },
     { v: 1, decision: 'child', parent_session_id: 'sid-main', session_id: 'sid-ad', purpose: 'adopted' },
@@ -424,6 +430,12 @@ test('/as_update_dashboard: an update prompt to the main session and extract/log
   try {
     const f = world()
     const registered: string[] = []
+    const writers: string[] = []
+    const run = f.$.process.run
+    f.$.process.run = async (argv: string[], options: any) => {
+      if (argv.includes('--kind')) writers.push(options.env.AGENT_SYS_O11Y_WRITER)
+      return run(argv, options)
+    }
     f.$.command.register = async (c: any) => void registered.push(c.name)
     const { emit } = await load()
     await emit(f.$, 'session.start')
@@ -435,6 +447,7 @@ test('/as_update_dashboard: an update prompt to the main session and extract/log
     const out = await emit(f.$, 'command.run', { command: 'as_update_dashboard', args: '' })
     assert.match(out.text, /update/)
     await f.flushAfter()
+    assert.deepEqual(writers, Array(3).fill('sid-main:4242:100'))
     assert.ok(f.prompts.at(-1)!.startsWith('[o11y update] '))
     assert.match(f.prompts.at(-1)!, /mcp__plugin_agent-sys-o11y-door_o11y__ledger_append/)
     const rec = fires(f).at(-1)
@@ -468,13 +481,14 @@ test('/as_update_dashboard in a session that is not an active main: says so, sub
 test('passive sessions require their own live grant even after a previous listing or torn record', async () => {
   const f = world()
   const { emit } = await load()
-  const peer = { pid: 901, sessionId: 'peer', procStart: '8', status: 'idle' }
+  const peer = { pid: 901, sessionId: 'peer', cwd: LAUNCH, procStart: '8', status: 'idle' }
   const pin = { v: 1, session_id: 'peer', fleet_dir: FLEET, role: 'main', pinned_at: new Date().toISOString() }
   const grant = { v: 1, session_id: 'peer', proc: '901:8' }
   const grantPath = PREFIX + '/state/activation/peer.json'
   const record = CFG + '/sessions/901.json'
   const listed = () => f.get(FLEET + '/registry/sessions.json').sessions.some((r: any) => r.session_id === 'peer')
   f.put('/proc/901/stat', procStat(901, '8'))
+  f.put('/proc/901/environ', '')
   f.put(record, peer)
   f.put(CFG + '/projects/work/peer.jsonl', 'private')
   f.put(PREFIX + '/state/o11y/sessions/peer.json', pin)
@@ -500,7 +514,8 @@ test('a child is observed only by its own parent until explicitly adopted again'
   const { emit } = await load()
   const join = { v: 1, decision: 'child', session_id: 'kid', parent_session_id: 'other' }
   f.put('/proc/901/stat', procStat(901, '8'))
-  f.put(CFG + '/sessions/901.json', { pid: 901, sessionId: 'kid', procStart: '8', status: 'idle' })
+  f.put('/proc/901/environ', '')
+  f.put(CFG + '/sessions/901.json', { pid: 901, sessionId: 'kid', cwd: LAUNCH, procStart: '8', status: 'idle' })
   f.put(FLEET + '/registry/launches.jsonl', JSON.stringify(join) + '\n')
   await emit(f.$, 'session.start')
   await f.flushAfter()
@@ -574,5 +589,83 @@ test('revoked grants stop updates, queued prompts and deferred analysis', async 
     await f.tick()
     assert.deepEqual([f.prompts.length, launches()], before)
     assert.equal(f.timers.length, 0)
+  }
+})
+
+test('launch veto survives a project override of the effective environment', async () => {
+  const f = world({ AGENT_SYS_DISABLED: '0' })
+  f.put('/proc/self/environ', 'AGENT_SYS_DISABLED=1\0')
+  const { emit } = await load()
+  await emit(f.$, 'session.start')
+  await emit(f.$, 'turn.start')
+  await f.flushAfter()
+  assert.equal(f.timers.length, 0)
+  assert.equal(existsSync(f.path(FLEET + '/registry/sessions.json')), false)
+})
+
+test('a registration with a session id cannot adopt a namesake or reused tmux target', async () => {
+  const f = world()
+  const { emit } = await load()
+  const rec = { v: 1, decision: 'child', parent_session_id: 'sid-main', session_id: 'chosen', name: 'worker', tmux_target: 'worker' }
+  f.put(FLEET + '/registry/launches.jsonl', JSON.stringify(rec) + '\n')
+  for (const [pid, sid] of [[900, 'chosen'], [901, 'other']] as const) {
+    f.put(`/proc/${pid}/stat`, procStat(pid, '8'))
+    f.put(`/proc/${pid}/environ`, '')
+    f.put(`${CFG}/sessions/${pid}.json`, { pid, sessionId: sid, procStart: '8', name: 'worker', tmux: 'worker:@1.%1', cwd: '/work/' + sid })
+  }
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  const children = f.get(FLEET + '/registry/sessions.json').sessions.filter((s: any) => s.role === 'child')
+  assert.deepEqual(children.map((s: any) => s.session_id), ['chosen'])
+  assert.equal(existsSync(f.path(PREFIX + '/state/o11y/sessions/other.json')), false)
+})
+
+test('a pre-launch name also requires the child environment for this main and fleet', async () => {
+  const f = world()
+  const { emit } = await load()
+  const join = { v: 1, decision: 'child', parent_session_id: 'sid-main', name: 'worker' }
+  f.put(FLEET + '/registry/launches.jsonl', JSON.stringify(join) + '\n')
+  const envs = ['', CHILD_ENV.replace('sid-main', 'another'), CHILD_ENV.replace(FLEET, '/other'), CHILD_ENV]
+  for (const [i, env] of envs.entries()) {
+    const pid = 900 + i
+    f.put(`/proc/${pid}/stat`, procStat(pid, '8'))
+    f.put(`/proc/${pid}/environ`, env)
+    f.put(`${CFG}/sessions/${pid}.json`, { pid, sessionId: 's' + i, procStart: '8', name: 'worker', cwd: LAUNCH })
+  }
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  const children = f.get(FLEET + '/registry/sessions.json').sessions.filter((s: any) => s.role === 'child')
+  assert.deepEqual(children.map((s: any) => s.session_id), ['s3'])
+})
+
+test('disabled children stay out of the registry, transcript lookup and pin writes', async () => {
+  for (const veto of ['env', 'settings.json', 'settings.local.json', 'worktree']) {
+    const f = world()
+    const { emit } = await load()
+    const sid = 'disabled-' + veto.replaceAll('.', '-')
+    const join = { v: 1, decision: 'child', parent_session_id: 'sid-main', session_id: sid }
+    f.put(FLEET + '/registry/launches.jsonl', JSON.stringify(join) + '\n')
+    f.put('/proc/901/stat', procStat(901, '8'))
+    f.put('/proc/901/environ', veto === 'env' ? 'AGENT_SYS_DISABLED=yes\0' : '')
+    const settings = { env: { AGENT_SYS_DISABLED: '1' } }
+    if (veto === 'worktree') {
+      f.put('/other/.git', 'gitdir: /repo/.git/worktrees/a\n')
+      f.put('/repo/.git/worktrees/a/commondir', '../..\n')
+      f.put('/repo/.claude/settings.local.json', settings)
+    } else if (veto !== 'env') f.put('/other/.claude/' + veto, settings)
+    f.put(CFG + '/sessions/901.json', { pid: 901, sessionId: sid, cwd: '/other/src', procStart: '8', status: 'idle' })
+    const transcript = CFG + '/projects/p/' + sid + '.jsonl'
+    f.put(transcript, 'private')
+    const exists = f.$.fs.exists
+    let looked = false
+    f.$.fs.exists = async (p: string) => {
+      if (p === transcript) looked = true
+      return exists(p)
+    }
+    await emit(f.$, 'session.start')
+    await f.flushAfter()
+    assert.equal(looked, false, veto)
+    assert.equal(f.get(FLEET + '/registry/sessions.json').sessions.some((s: any) => s.session_id === sid), false, veto)
+    assert.equal(existsSync(f.path(PREFIX + '/state/o11y/sessions/' + sid + '.json')), false, veto)
   }
 })

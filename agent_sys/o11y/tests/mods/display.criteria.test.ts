@@ -15,6 +15,7 @@ const header = (msAgo: number) => ({ v: 1, generated_at: iso(msAgo), stale_after
 function world(env: Record<string, string> = {}, authorized = true) {
   const f = fakeApi(mkdtempSync(join(tmpdir(), 'o11y-dash-')), { HOME: '/home/u', AGENT_SYS_HOME: PREFIX, ...env })
   f.put('/proc/self/stat', procStat(4242, '100'))
+  f.put('/proc/self/environ', '')
   if (authorized) f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:100' })
   f.put(`${PREFIX}/state/o11y/sessions/sid-main.json`, { v: 1, session_id: 'sid-main', fleet_dir: FLEET, role: 'main', pinned_at: iso(0) })
   f.put(`${FLEET}/facts/general.json`, {

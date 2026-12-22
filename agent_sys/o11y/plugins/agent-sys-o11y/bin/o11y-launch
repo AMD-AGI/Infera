@@ -543,50 +543,6 @@ def launch(args: list[str], otel: bool, dry_run: bool) -> int:
     return 0
 
 
-def project_disabled() -> bool:
-    """Check the new process's cwd, including local settings shared by linked worktrees."""
-
-    def veto(path: Path) -> bool:
-        env = _env_of(path).get("env")
-        return isinstance(env, dict) and fleet.disabled_value(env.get("AGENT_SYS_DISABLED", ""))
-
-    cwd = Path.cwd()
-    for directory in (cwd, *cwd.parents):
-        if any(
-            veto(directory / ".claude" / name) for name in ("settings.json", "settings.local.json")
-        ):
-            return True
-        git = directory / ".git"
-        if git.is_file():
-            # A linked worktree stores local scope in the main checkout.
-            # Ignore Git routing variables inherited from an enclosing project.
-            try:
-                common = subprocess.check_output(
-                    [
-                        "git",
-                        "-C",
-                        str(directory),
-                        "rev-parse",
-                        "--path-format=absolute",
-                        "--git-common-dir",
-                    ],
-                    env={
-                        k: v
-                        for k, v in os.environ.items()
-                        if k not in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE")
-                    },
-                    stderr=subprocess.DEVNULL,
-                    text=True,
-                    timeout=5,
-                ).strip()
-            except (OSError, subprocess.SubprocessError):
-                return True
-            return veto(Path(common).parent / ".claude/settings.local.json")
-        if git.is_dir():
-            break
-    return False
-
-
 def main(argv: list[str]) -> int:
     otel = False  # OTel copying requires the manual --otel option.
     dry = False
@@ -624,9 +580,9 @@ def main(argv: list[str]) -> int:
     )
     if otel:
         eff, _, _ = effective_settings()
-        otel = (
-            not fleet.disabled_value(eff.get("AGENT_SYS_DISABLED", "")) and not project_disabled()
-        )
+        otel = not fleet.disabled_value(
+            eff.get("AGENT_SYS_DISABLED", "")
+        ) and not fleet.project_disabled(Path.cwd())
     return launch(rest, otel, dry)
 
 

@@ -36,6 +36,12 @@ def main() -> None:
     prompt = event.get("prompt") or ""
     sid = event.get("session_id")
     valid_session = isinstance(sid, str) and re.fullmatch(r"[a-zA-Z0-9_-]+", sid)
+    # CLAUDE_PID is normally exported to hooks. An exec-based hook also
+    # knows the parent when the variable is absent.
+    if not os.environ.get("CLAUDE_PID"):
+        os.environ["CLAUDE_PID"] = str(os.getppid())
+    if not os.environ.get("CLAUDE_PROJECT_DIR") and isinstance(event.get("cwd"), str):
+        os.environ["CLAUDE_PROJECT_DIR"] = event["cwd"]
     if not valid_session or not settings.engaged(prompt):
         if settings.ENTRY_COMMAND.match(prompt.lstrip()):
             reason = (

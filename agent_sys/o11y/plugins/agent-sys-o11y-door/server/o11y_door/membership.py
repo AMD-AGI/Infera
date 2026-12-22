@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 def authorized_context(sid: str | None, pid: int, root: Path | None = None) -> api.Context | None:
     """Return the exact identity and fleet checked, or deny the operation."""
     flag = os.environ.get(fleet.ACTIVATION_ENV_VAR)
-    if fleet.disabled() or not sid or flag not in (None, "true", "child"):
+    if fleet.disabled(pid) or not sid or flag not in (None, "true", "child"):
         return None
     # Adopted children have no launch flag and can even have a main grant of
     # their own. The child pin takes precedence until the registration ends.

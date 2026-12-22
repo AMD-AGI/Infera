@@ -1842,8 +1842,39 @@ async function readEnv($) {
     CLAUDE_CONFIG_DIR: await $.env.get("CLAUDE_CONFIG_DIR")
   };
 }
+var veto = (value) => !["", "0", "false", "no", "off"].includes(String(value ?? "").trim().toLowerCase());
+async function launchDisabled($, pid) {
+  const raw = await $.fs.read(`/proc/${pid}/environ`).catch(() => null);
+  const key = "AGENT_SYS_DISABLED=";
+  return raw === null || raw.split("\0").some((item) => item.startsWith(key) && veto(item.slice(key.length)));
+}
 async function disabled($) {
-  return !["", "0", "false", "no", "off"].includes((await $.env.get("AGENT_SYS_DISABLED") ?? "").trim().toLowerCase());
+  return veto(await $.env.get("AGENT_SYS_DISABLED")) || await launchDisabled($, "self");
+}
+async function settingsVeto($, path) {
+  const r = await readDoc($, path);
+  return !!r.problem || veto(r.value?.env?.AGENT_SYS_DISABLED);
+}
+async function projectDisabled($, cwd) {
+  if (!cwd?.startsWith("/")) return true;
+  for (let dir = trim(cwd); ; dir = dir.slice(0, dir.lastIndexOf("/"))) {
+    const base = dir === "/" ? "" : dir;
+    if (await settingsVeto($, base + "/.claude/settings.json") || await settingsVeto($, base + "/.claude/settings.local.json")) return true;
+    const git = base + "/.git";
+    if (await $.fs.exists(git)) {
+      if (await $.fs.exists(git + "/HEAD")) return false;
+      const link = (await $.fs.read(git).catch(() => "")).trim();
+      if (!link.startsWith("gitdir: ")) return true;
+      const target2 = link.slice(8);
+      const gitdir = target2.startsWith("/") ? target2 : base + "/" + target2;
+      if (!await $.fs.exists(gitdir + "/commondir")) return false;
+      const common = (await $.fs.read(gitdir + "/commondir").catch(() => "")).trim();
+      if (!common) return true;
+      const shared = common.startsWith("/") ? common : gitdir + "/" + common;
+      return settingsVeto($, shared + "/../.claude/settings.local.json");
+    }
+    if (!base) return false;
+  }
 }
 async function mainAllowed($) {
   if (await disabled($)) return false;
@@ -1864,7 +1895,7 @@ async function authorizedProc($, env2, sid, pid) {
 async function currentMain($, env2, sid) {
   if (sid !== await $.session.id() || !await mainAllowed($)) return null;
   const proc = await authorizedProc($, env2, sid);
-  if (!proc) return null;
+  if (!proc || await projectDisabled($, await $.session.root())) return null;
   const pin = await readDoc($, pinPath(env2, sid), "session_pin");
   return pin.problem || pin.value?.role === "child" ? null : proc;
 }

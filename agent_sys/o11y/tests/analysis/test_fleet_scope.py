@@ -37,10 +37,11 @@ def fleet(tmp_path, monkeypatch):
     monkeypatch.setenv("AGENT_SYS_O11Y_OTEL_DIR", str(tmp_path / "otel"))
     monkeypatch.setenv("AGENT_SYS_HOME", str(tmp_path / "prefix"))
     monkeypatch.delenv("AGENT_SYS_O11Y", raising=False)
+    authorize(tmp_path / "prefix", MAIN, os.getpid())
     rows = [
-        {"session_id": MAIN, "pid": 1, "alive": True, "role": "main", "status": "idle", "active": True,
+        {"session_id": MAIN, "pid": os.getpid(), "alive": True, "role": "main", "status": "idle", "active": True,
          "name": "main", "lineage": [MAIN_OLD]},
-        {"session_id": KF, "pid": 2, "alive": True, "role": "child", "status": "busy", "name": "infera-kf",
+        {"session_id": KF, "pid": os.getppid(), "alive": True, "role": "child", "status": "busy", "name": "infera-kf",
          "parent_session_id": MAIN},
     ]  # fmt: skip
     store.write_json(
@@ -139,6 +140,18 @@ def test_passive_main_rechecked_before_locating_history(fleet, monkeypatch):
     read([MAIN, KF, "peer"])
     authorize(fleet_mod.prefix(), "peer", os.getppid())
     read([MAIN, KF])
+
+
+def test_new_project_veto_prevents_child_transcript_lookup(fleet, monkeypatch):
+    doc = store.read_json(fleet / store.SESSIONS)
+    project = fleet.parent / "child"
+    doc["sessions"][1]["cwd"] = str(project)
+    store.write_json(fleet / store.SESSIONS, doc)
+    store.write_json(project / ".claude/settings.json", {"env": {"AGENT_SYS_DISABLED": "1"}})
+    located = []
+    monkeypatch.setattr(registry, "transcript_path", lambda sid, *_: located.append(sid))
+    config.fleet(fleet, {"sources": {"claude_config_dir": ""}})
+    assert located == [MAIN]
 
 
 def test_fleet_plan_task_and_best_come_from_the_main(fleet):

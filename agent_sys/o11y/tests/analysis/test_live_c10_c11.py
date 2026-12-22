@@ -196,8 +196,12 @@ class Run:
             return []
         return [e for e in map(json.loads, filter(None, lines)) if e.get("event_name") == name]
 
-    def door(self, *args: str, sid: str) -> dict:
-        env = {**self.env, "CLAUDE_CODE_SESSION_ID": sid}
+    def door(self, *args: str, main: dict) -> dict:
+        env = {
+            **self.env,
+            "CLAUDE_CODE_SESSION_ID": main["session_id"],
+            "CLAUDE_PID": str(main["pid"]),
+        }
         p = subprocess.run(
             [str(PLUGINS / "agent-sys-o11y-door" / "bin" / "py"), "-m", "o11y_door", *args],
             env=env,
@@ -222,33 +226,29 @@ def test_c10_c11_permission_wait_and_killed_child_within_one_slow_period(run):
     main = _wait(
         "the main in the registry", lambda: (m := run.row("main")) and m.get("alive") and m, 120
     )
+    children = {}
     for name in ("kid-wait", "kid-dead"):
-        run.door(
-            "session",
-            "register",
-            "--decision",
-            "child",
-            "--name",
-            name,
-            "--purpose",
-            "live c10/c11",
-            sid=main["session_id"],
+        entry = run.door(
+            "tool",
+            "session_register",
+            json.dumps({"decision": "child", "name": name, "purpose": "live c10/c11"}),
+            main=main,
         )
-    child = {
-        "AGENT_SYS_O11Y": "child",
-        "AGENT_SYS_O11Y_FLEET_DIR": str(run.fleet),
-        "AGENT_SYS_O11Y_PARENT_SESSION_ID": main["session_id"],
-    }
+        children[name] = entry["env"]
     probe = run.dir / "perm_probe"
     run.launch(
         "kid-wait",
-        child,
+        children["kid-wait"],
         "--permission-mode",
         "default",
         f"Use the Bash tool to run exactly this command and nothing else: touch {probe}",
     )
     dead_pid = run.launch(
-        "kid-dead", child, "--permission-mode", "dontAsk", "Reply with the single word OK."
+        "kid-dead",
+        children["kid-dead"],
+        "--permission-mode",
+        "dontAsk",
+        "Reply with the single word OK.",
     )
     _wait(
         "kid-dead registered as an alive child",

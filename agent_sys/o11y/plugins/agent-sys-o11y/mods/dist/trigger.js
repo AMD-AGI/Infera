@@ -1845,8 +1845,39 @@ async function readEnv($) {
     CLAUDE_CONFIG_DIR: await $.env.get("CLAUDE_CONFIG_DIR")
   };
 }
+var veto = (value) => !["", "0", "false", "no", "off"].includes(String(value ?? "").trim().toLowerCase());
+async function launchDisabled($, pid) {
+  const raw = await $.fs.read(`/proc/${pid}/environ`).catch(() => null);
+  const key = "AGENT_SYS_DISABLED=";
+  return raw === null || raw.split("\0").some((item) => item.startsWith(key) && veto(item.slice(key.length)));
+}
 async function disabled($) {
-  return !["", "0", "false", "no", "off"].includes((await $.env.get("AGENT_SYS_DISABLED") ?? "").trim().toLowerCase());
+  return veto(await $.env.get("AGENT_SYS_DISABLED")) || await launchDisabled($, "self");
+}
+async function settingsVeto($, path) {
+  const r = await readDoc($, path);
+  return !!r.problem || veto(r.value?.env?.AGENT_SYS_DISABLED);
+}
+async function projectDisabled($, cwd) {
+  if (!cwd?.startsWith("/")) return true;
+  for (let dir = trim(cwd); ; dir = dir.slice(0, dir.lastIndexOf("/"))) {
+    const base = dir === "/" ? "" : dir;
+    if (await settingsVeto($, base + "/.claude/settings.json") || await settingsVeto($, base + "/.claude/settings.local.json")) return true;
+    const git = base + "/.git";
+    if (await $.fs.exists(git)) {
+      if (await $.fs.exists(git + "/HEAD")) return false;
+      const link = (await $.fs.read(git).catch(() => "")).trim();
+      if (!link.startsWith("gitdir: ")) return true;
+      const target = link.slice(8);
+      const gitdir = target.startsWith("/") ? target : base + "/" + target;
+      if (!await $.fs.exists(gitdir + "/commondir")) return false;
+      const common = (await $.fs.read(gitdir + "/commondir").catch(() => "")).trim();
+      if (!common) return true;
+      const shared = common.startsWith("/") ? common : gitdir + "/" + common;
+      return settingsVeto($, shared + "/../.claude/settings.local.json");
+    }
+    if (!base) return false;
+  }
 }
 async function mainAllowed($) {
   if (await disabled($)) return false;
@@ -1867,7 +1898,7 @@ async function authorizedProc($, env2, sid, pid) {
 async function currentMain($, env2, sid) {
   if (sid !== await $.session.id() || !await mainAllowed($)) return null;
   const proc = await authorizedProc($, env2, sid);
-  if (!proc) return null;
+  if (!proc || await projectDisabled($, await $.session.root())) return null;
   const pin = await readDoc($, pinPath(env2, sid), "session_pin");
   return pin.problem || pin.value?.role === "child" ? null : proc;
 }
@@ -2029,6 +2060,13 @@ function tmuxMatches(recTmux, target) {
 }
 var statusOf = (s) => ["busy", "idle", "waiting", "shell"].includes(s) ? s : "unknown";
 var under = (dir, root) => typeof dir === "string" && (dir === root || dir.startsWith(root.replace(/\/$/, "") + "/"));
+async function excluded($, pid, cwd, alive) {
+  return alive && await launchDisabled($, pid) || await projectDisabled($, cwd);
+}
+async function launchedBy($, c, pid) {
+  const fields = (await read($, `/proc/${pid}/environ`))?.split("\0");
+  return fields?.includes("AGENT_SYS_O11Y=child") && fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${c.sessionId}`) && fields.includes(`AGENT_SYS_O11Y_FLEET_DIR=${c.fleet}`);
+}
 async function authorizedPeer($, c, sid, pid) {
   const pin = (await readDoc($, pinPath(c.env, sid), "session_pin")).value;
   return pin?.role === "main" && pin.session_id === sid && pin.fleet_dir === c.fleet && !!await authorizedProc($, c.env, sid, pid);
@@ -2064,6 +2102,7 @@ async function normalise($, c, deadSince, now) {
       const old = r.__last;
       observed.add(old.session_id);
       if (old.pid === pid && old.session_id !== c.sessionId) continue;
+      if (old.pid !== pid && await excluded($, old.pid, old.cwd, old.alive)) continue;
       if (old.role === "main" && (!await aliveOf($, old.pid, old.proc_start) || !await authorizedPeer($, c, old.session_id, old.pid))) continue;
       if (old.role === "child" && old.parent_session_id !== c.sessionId) continue;
       sessions.push({ ...old, active: old.pid === pid && old.role === "main", record_stale: true });
@@ -2071,17 +2110,22 @@ async function normalise($, c, deadSince, now) {
     }
     const alive = await aliveOf($, r.pid, r.procStart);
     if (alive || prevByPid.get(r.pid)?.session_id !== r.sessionId) observed.add(r.sessionId);
-    const join = launches.findLast((x) => x.session_id === r.sessionId || x.name && x.name === r.name || tmuxMatches(r.tmux ?? null, x.tmux_target));
+    const join = launches.findLast((x) => x.session_id === r.sessionId) ?? launches.findLast((x) => x.session_id == null && (x.name && x.name === r.name || tmuxMatches(r.tmux ?? null, x.tmux_target)));
     const mine = isMe(r);
     if (!mine && r.sessionId === c.sessionId) continue;
     let role = mine ? "main" : "other";
     if (!mine && join?.decision === "child") {
-      if (join.parent_session_id !== c.sessionId) continue;
+      if (join.parent_session_id !== c.sessionId || await excluded($, r.pid, r.cwd, alive)) continue;
+      if (!alive) {
+        const old = prevByPid.get(r.pid);
+        if (old?.role !== "child" || old.session_id !== r.sessionId || old.parent_session_id !== c.sessionId) continue;
+      } else if (!join.session_id && !await launchedBy($, c, r.pid)) continue;
       role = "child";
     } else if (!mine && !join && (prevMains.has(r.sessionId) || await $.fs.exists(pinPath(c.env, r.sessionId)))) {
-      if (!alive || !await authorizedPeer($, c, r.sessionId, r.pid)) continue;
+      if (!alive || !await authorizedPeer($, c, r.sessionId, r.pid) || await excluded($, r.pid, r.cwd, alive)) continue;
       role = "main";
     } else if (!mine && !join && me && alive && r.tmux && under(r.cwd, c.launchDir) && (r.startedAt ?? 0) > (me.startedAt ?? 0)) {
+      if (await excluded($, r.pid, r.cwd, true)) continue;
       const server = await tmuxServerOf($, r.pid);
       if (!myServer || !server || server === myServer) candidates.push({ sid: r.sessionId, name: r.name ?? "", tmux: r.tmux, cwd: r.cwd });
     }
@@ -2100,7 +2144,7 @@ async function normalise($, c, deadSince, now) {
       cwd: r.cwd ?? null,
       tmux: r.tmux ?? null,
       messaging_socket: typeof r.messagingSocketPath === "string" ? r.messagingSocketPath : null,
-      transcript_path: await transcriptOf($, c.configDir, sid),
+      transcript_path: alive ? await transcriptOf($, c.configDir, sid) : null,
       status: statusOf(r.status),
       waiting_for: r.waitingFor ?? null,
       ...r.statusUpdatedAt ? { status_since: nowIso(r.statusUpdatedAt) } : {},
@@ -2446,7 +2490,12 @@ async function activate($) {
   const ctx = {
     fleet,
     pluginRoot: $.plugin.root,
-    env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) },
+    env: {
+      AGENT_SYS_O11Y_FLEET_DIR: fleet,
+      CLAUDE_CONFIG_DIR: configDir,
+      AGENT_SYS_HOME: prefixOf(env),
+      AGENT_SYS_O11Y_WRITER: `${sessionId}:${myProc}`
+    },
     capBytes: () => cfg().rotate_mb * 1024 * 1024,
     authorized: async () => ctx === spawnCtx && await stillActive($)
   };

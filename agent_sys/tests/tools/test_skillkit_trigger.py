@@ -111,6 +111,12 @@ Use agent_sys to reduce inference latency by 15% at the same accuracy
 Use agent_sys to optimize throughput on vLLM without changing the model
 Use agent_sys to optimize this service for throughput
 Use agent_sys to speed up inference
+Use agent_sys to reduce end to end latency
+/agent-sys-entry-explicit:infera-agent-sys reduce end to end latency
+请用 agent_sys 优化吞吐，不要改模型，能先跑个基准吗？
+Use agent_sys to improve end-to-end latency by 10%
+Use agent_sys to optimize inference for throughput
+Use agent_sys to optimize throughput, but do not change the model
 请用 agent_sys 优化吞吐，不要更换模型
 请用 agent_sys 降低首字延迟，保持精度不变
 /infera-agent-sys reduce latency without changing accuracy
@@ -157,6 +163,16 @@ Use agent_sys to improve reliability under high throughput
 Use agent_sys to improve GPU dashboards for latency
 Use agent_sys to optimize model throughput monitoring
 Use agent_sys to optimize GPU reliability under high throughput
+Use agent_sys to optimize inference for cost
+Use agent_sys to optimize inference for safety
+请用 agent_sys 降低推理成本，吞吐保持不变
+请用 agent_sys 优化性能测试的覆盖率
+请用 agent_sys 优化性能。先不要启动 agent_sys，等我确认
+请用 agent_sys 优化性能，等我确认后再执行
+用 agent_sys 优化性能这几个字应该翻译成英文
+Use agent_sys to optimize throughput, but do not actually run agent_sys
+Use agent_sys to optimize throughput. Do not use agent_sys.
+Use agent_sys to optimize throughput. Wait for my confirmation before running anything.
 请用 agent_sys 优化模型可靠性，保持吞吐不变
 Use agent_sys to reduce cost at the same throughput
 Use agent_sys to optimize throughput, but do not use agent_sys
@@ -226,6 +242,39 @@ def test_prior_work_gate(isolated):
     assert _mode(off, "Use agent_sys to optimize throughput", "--prior-work") == 1
     denied = _run([sys.executable, str(ASTK), "remote", "search", "sglang"], off)
     assert denied.returncode == 1 and "AGENT_SYS_DISABLED" in denied.stderr
+
+
+def test_later_lines_can_veto_but_cannot_grant_access(isolated):
+    assert not settings.engaged("请用 agent_sys 优化性能\n先不要启动，等我确认")
+    assert not settings.engaged("Use agent_sys to optimize throughput.\nDon't run it yet.")
+    assert not settings.engaged("Translate the following\nUse agent_sys to optimize throughput")
+
+
+def test_original_launch_veto_survives_project_override(isolated, tmp_path):
+    # A Claude process started with the veto sees an effective value of 0 after
+    # applying settings.json. Its child hook must still honor the original 1.
+    script = """
+import json, os, subprocess, sys
+env = dict(os.environ, CLAUDE_PID=str(os.getpid()), AGENT_SYS_DISABLED="0")
+event = {"session_id":"overridden","prompt":"/infera-agent-sys optimize throughput"}
+subprocess.run([sys.executable, sys.argv[1]], input=json.dumps(event), text=True, env=env, check=True)
+"""
+    result = _run(
+        [sys.executable, "-c", script, str(SKILL / "hooks/activate.py")],
+        {**isolated, "AGENT_SYS_DISABLED": "1"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["decision"] == "block"
+    assert not (tmp_path / "prefix/state/activation/overridden.json").exists()
+
+
+def test_project_and_local_veto_are_independent(isolated, tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    directory = tmp_path / ".claude"
+    directory.mkdir()
+    (directory / "settings.json").write_text('{"env":{"AGENT_SYS_DISABLED":"1"}}')
+    (directory / "settings.local.json").write_text('{"env":{"AGENT_SYS_DISABLED":"0"}}')
+    assert not settings.engaged("Use agent_sys to reduce latency")
 
 
 def test_mode_runs_on_the_standard_library_and_crashes_are_not_step_aside(isolated, tmp_path):
@@ -298,7 +347,12 @@ def test_entry_hook_uses_only_the_users_explicit_request(isolated, plugin):
     assert json.loads(hook("/infera-agent-sys"))["decision"] == "block"
     assert hook("用 agent_sys 优化性能", AGENT_SYS_O11Y="off")
     assert not grant.exists()
-    for prompt in ("用 agent_sys 优化性能", slash, slash + " without changing accuracy"):
+    for prompt in (
+        "用 agent_sys 优化性能",
+        slash,
+        slash + " without changing accuracy",
+        "/agent-sys-entry-explicit:infera-agent-sys reduce end to end latency",
+    ):
         out = json.loads(hook(prompt))["hookSpecificOutput"]
         assert out["hookEventName"] == "UserPromptSubmit"
         assert "infera-agent-sys/SKILL.md" in out["additionalContext"]
