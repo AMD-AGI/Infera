@@ -74,4 +74,15 @@ numbers here are priors, not rules.
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+This is a process record with no throughput claim. It was exercised on the GLM-5.2 PD tuning campaign: two 8-GPU MI355X nodes with Mooncake RDMA between the prefill and decode legs, SGLang v0.5.19 to v0.5.22-based ROCm images, closed-loop AgentX points of 3600 s with simulated MTP acceptance, and Claude Code agent teams with Workflow scripts. It applies to any campaign in which one benchmark point is expensive, the bottleneck moves as the stack improves, many external recipes compete for runs and rare failures are costly to reproduce. The GLM-5.2 counts and noise bands are priors, not thresholds.
+
+## Watch out
+
+1. A row kept under simulated MTP acceptance is kept for throughput only. The best simulated GLM-5.2 stack later garbled under real acceptance (teammate bisect, second-hand), so label such rows, re-qualify the final stack with simulation off, and never cite stack throughput as upstream patch evidence.
+2. Rank imported knobs by probability and size against your own measured limiter, not by their published gain elsewhere; most imported runs did not transfer on GLM-5.2. Grep a peer kit's deltas against your image's defaults and readers before launching them: three of four were no-ops.
+3. Confirm that a knob was live in the run's own server log or `server_args` dump, not in the recipe or site file. A generic `EXTRA_ENV` the launcher never reads, or a patch whose target module is absent from the image, is a silent no-op.
+4. Record the acceptance mode, the memory fraction and the blocking fact in every ledger row: a proven real-acceptance run was once compared with later simulated runs as if equal, and a rejected item can succeed after the stack changes. Read VRAM with an occupancy metric, because `rocm-smi --showmemuse` reports memory activity.
+5. Re-derive every decision-relevant research claim with an independent adversarial verifier, and dry-start code-read inferences before booking a 1 h slot. "Nothing exists upstream" and "passes [inferred]" were the most fragile claims; also check that a "success" CI run actually benchmarked.
+6. A single surviving config difference is a candidate, not a cause: a clean run can be a lucky survivor of a non-deterministic defect. Resolve configs to their runtime meaning (an empty model override means the model default), and do not treat the last logged batch before an async abort as the crashing input.
+7. Arm liveness guards only after the benchmark's profiling phase starts (one armed during warm-up stopped a healthy run), and verify a clean stop and free disk on both nodes before the next round. Keep agent waits at 5 min or less, timestamp status messages, and state write scope, escalation path and delete rules in every brief.
+8. Upstream: skipped CI jobs are not passes, sign off as yourself without an assistant co-author trailer, expect some upstreams to require human line-by-line review of AI-assisted changes, and open a linked replacement because a force-pushed closed PR cannot be reopened.

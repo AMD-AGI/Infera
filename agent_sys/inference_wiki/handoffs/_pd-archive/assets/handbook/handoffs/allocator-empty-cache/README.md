@@ -62,4 +62,15 @@ to save GPU hours, not a checklist to complete line by line; adapt them to the n
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Validated on GLM-5.2-MXFP4 with an SGLang v0.5.22-dev-based ROCm image (local DSA DCP/PD branch at sglang `ab7a898b77`, PyTorch 2.9.1+rocm7.2.0) and Mooncake: same-node P4D4 PD on one 8 x MI355X node (prefill PP4 x TP1 on GPUs 0-3, decode TP4 EP4 DCP4 on GPUs 4-7), EAGLE 5/1/6, fp8_e4m3 KV, simulated acceptance 3.61, AgentX C80 for 1800 s. The admitted claim is decode runtime stability: at `--mem-fraction-static 0.88` the decode without the release aborted under load, while the build with the all-rank release completed (one run). The diagnosis (allocated vs reserved vs device free on every rank) and the every-rank rule apply to any PyTorch caching-allocator server; the 6 GiB threshold, the 8-iteration period and the throughput difference are specific to this stack, and the port to sglang `e9b22a0818` was never run.
+
+## Watch out
+
+1. The failure signature is a HIP runtime abort, `HSA_STATUS_ERROR_OUT_OF_RESOURCES` followed by `Fatal Python error: Aborted`, not a torch OOM, so grep for that string rather than "out of memory". The link from a full device to the abort was inferred from timing, so confirm reserve growth with the memlog (`rsv - alloc` rising while `alloc` stays flat) before applying the release.
+2. Place the release where every decode rank executes it: `03-ec2-allrank.decode.patch` hooks both disagg-decode event loops, and `grep -c "gmu: release"` on the mounted `decode.py` must print 2. A release at the TP0-only log point (patch 02 alone) let TP0 recover while ranks 1-2 aborted.
+3. The memlog line is printed by TP0 only, because the "Decode batch" line is TP0-only, so TP0 can look healthy while other ranks fill up. Log on every rank or sample `rocm-smi --showmeminfo vram` on all decode GPUs.
+4. `PYTORCH_HIP_ALLOC_CONF=expandable_segments:True` and `PYTORCH_HIP_ALLOC_CONF=garbage_collection_threshold:0.9` did not change the reserve growth in this setup; do not retry them as a substitute for the release without a new allocator trace.
+5. The patch is experiment-grade: a hard-coded 6 GiB threshold and 8-iteration period, a `getattr` counter and an unmeasured cost. If free memory after graph capture is already below the threshold it fires every 8 iterations from the start, so derive the threshold from your steady-state free memory and count firings and their duration on every rank.
+6. The measured builds carried patches 01, 02 and 03 together, and 03 alone was never run. Each arm is a single run, the throughput difference crosses nodes, and the only spread estimate is two 0.85 runs 2.0 % apart.
+7. A higher fraction is not monotonically faster: 0.92 with the release was stable but slower than 0.88 with the release, cause unmeasured. Replicate before raising the fraction another notch.
+8. The throughput runs used simulated acceptance (`SGLANG_SIMULATE_ACC_LEN=3.61`) and carry no correctness evidence.

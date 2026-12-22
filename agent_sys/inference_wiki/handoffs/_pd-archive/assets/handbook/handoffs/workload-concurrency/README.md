@@ -68,4 +68,15 @@ steps land inside the noise band, step back: re-diagnose the binding stage and l
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Measured with GLM-5.2-MXFP4 (fp8_e4m3 KV) on 8-GPU MI355X nodes served PD-disaggregated by SGLang (0.5.19-, 0.5.21- and 0.5.22-based ROCm images) with Mooncake KV transfer, same-node and cross-node 1P1D layouts, driven by the InferenceX AgentX closed-loop replay (InferenceX 918524ff, AIPerf 0.12.0, trace set `semianalysisai/cc-traces-weka-062126`, 393 traces, seed 42, 3600 s full mode), 2026-09-18 to 10-28. Every throughput number used simulated MTP acceptance except one real-acceptance C40 run. The rules transfer to closed-loop agentic replays on any model; ISL, OSL, the CONC peak and the noise band must be re-measured, and the ~99 % input share assumes long ISL, short OSL and high prefix reuse.
+
+## Watch out
+
+1. Throughput here is timing only: every number used simulated MTP acceptance and the campaign's best stack garbles with real acceptance. OSL measured under simulation describes the simulated draft, not the model's real outputs.
+2. The score is ~99 % input tokens (cache hits included), so a delta can be pure mix: one change lowered the score while raising qps because mean ISL fell. Report qps, mean ISL, TTFT p50/p90 and TPOT with every score.
+3. Mean ISL falls as concurrency rises and differs by several percent between runs of the same config, so part of a higher-CONC score is a lighter mix; treat score deltas below ~1-2 % as noise without replicates.
+4. Whole-run averages hide the late-run limit: contexts grow through the hour (ISL mean ~105k in the first 10 min, ~166k in the last 10 min at C96), so bucket queue and capacity counters by time.
+5. Warm-up is not the scored workload. Warm-up requests are `max_tokens=1` on a cold prefix cache, so missing decode batch lines, prefill `/health` timeouts and `returned=0/N` for minutes are normal (a liveness guard armed during warm-up killed a run); warm-up speed did not track the score, first-wave extrapolation was badly wrong, and a warm-up lasting well over an hour (one overloaded C64 run) is a sign to abort and lower CONC.
+6. Per-chip throughput divides by all prefill and decode GPUs (one kit's JSON metadata divided by 5 instead of 8), and published headlines may be input-only columns or 1800 s windows; check how a reference defines its number before comparing.
+7. Do not cap `--context-length` without the ISL histogram: the AgentX ISL tail runs far past 262144 tokens, so that cap rejects part of the workload.
+8. The closed-loop model (lambda = C / (gap + TTFT + decode)) was fitted on two runs; use it to rank directions, not as a result.

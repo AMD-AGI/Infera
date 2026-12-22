@@ -14,7 +14,18 @@ import pytest
 WIKI = Path(__file__).resolve().parents[2] / "inference_wiki"
 sys.path.insert(0, str(WIKI / "utils"))
 
-from check_wiki import check, related_targets, validate_published_artifacts  # noqa: E402
+from check_wiki import (  # noqa: E402
+    GENERIC_PITFALLS,
+    check,
+    check_generic_pitfalls,
+    check_watch_out_citations,
+    related_targets,
+    sections,
+    validate_published_artifacts,
+)
+
+ARCHIVE_ENTRY = "handoffs/_pd-archive/assets/handbook/handoffs/sample"
+EXAMPLE_ENTRY = "tasks/sample/assets/examples/run"
 
 
 def test_published_wiki_matches_templates_and_indexes_all_task_examples():
@@ -350,6 +361,128 @@ def test_archive_command_cannot_reference_an_absent_bundled_file(tmp_path):
         check_archive_commands(tmp_path)
     (items / "code/missing.patch").touch()
     check_archive_commands(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("entry", "source", "citation"),
+    [
+        (ARCHIVE_ENTRY, "README.md", "1. Gate the run (see Watch out)."),
+        (ARCHIVE_ENTRY, "README.md", "   any lever (Watch out), so treat it as a hint."),
+        (
+            ARCHIVE_ENTRY,
+            "README.md",
+            "3. Set it on decode only (see Watch out for the prefill side).",
+        ),
+        (EXAMPLE_ENTRY, "README.md", 'distribution (see "Operating point" in Watch out).'),
+        (EXAMPLE_ENTRY, "README.md", "Gate the run (see [Watch out](#watch-out))."),
+        (EXAMPLE_ENTRY, "items/command", '# NOT turnkey (README "Watch out"): stage the inputs.'),
+    ],
+)
+def test_watch_out_citation_needs_the_section(tmp_path, entry, source, citation):
+    readme = tmp_path / entry / "README.md"
+    (readme.parent / "items").mkdir(parents=True)
+    body = citation if source == "README.md" else "Run the command."
+    readme.write_text(f"# Sample\n\n## Procedure\n\n{body}\n\n## Applicability\n\nScope.\n")
+    if source != "README.md":
+        (readme.parent / source).write_text(f"#!/bin/bash\n{citation}\n")
+    line, owner = (5, "this README") if source == "README.md" else (2, f"{entry}/README.md")
+    assert check_watch_out_citations(tmp_path) == [
+        f"{entry}/{source}: line {line} cites Watch out, but {owner} has no '## Watch out' section"
+    ]
+    readme.write_text(readme.read_text().replace("## Applicability", "## Watch out"))
+    assert check_watch_out_citations(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("source", "citation", "line"),
+    [
+        ("README.md", "4. Run the check tool first (Watch out 3).", 3),
+        ("items/command", "# The config is the CALIB_STEPS reference (README Watch out 3).", 1),
+    ],
+)
+def test_numbered_watch_out_citation_needs_the_item(tmp_path, source, citation, line):
+    example = tmp_path / EXAMPLE_ENTRY
+    (example / "items").mkdir(parents=True)
+    (example / "items/command").write_text(f"{citation}\n" if source != "README.md" else "true\n")
+    readme = example / "README.md"
+    lead = f"{citation}\n\n" if source == "README.md" else ""
+    traps = "1. First trap.\n   1. A nested detail is not an item.\n2. Second trap.\n"
+    readme.write_text(f"# Run\n\n{lead}## Watch out\n\n{traps}")
+    owner = "this README" if source == "README.md" else f"{EXAMPLE_ENTRY}/README.md"
+    assert check_watch_out_citations(tmp_path) == [
+        f"{EXAMPLE_ENTRY}/{source}: line {line} cites Watch out 3, "
+        f"but the Watch out section of {owner} has 2 numbered items"
+    ]
+    readme.write_text(readme.read_text() + "3. Third trap.\n")
+    assert check_watch_out_citations(tmp_path) == []
+
+
+def test_watch_out_prose_headings_and_other_pages_are_not_citations(tmp_path):
+    readme = tmp_path / ARCHIVE_ENTRY / "README.md"
+    (readme.parent / "items").mkdir(parents=True)
+    readme.write_text(
+        "# Sample\n\n### Watch out 2: a sub-heading names an item\n\n"
+        "Watch out for stale caches; watch out for retries.\n"
+        "[See Watch out](../decode/README.md#watch-out) for the decode side.\n"
+        "Read its `## Watch out` first; cite an item as `README Watch out 3`.\n"
+        "Sections: Purpose / How to run / Result / Environment / Watch out.\n"
+        "```text\nsee Watch out 9\n```\n"
+    )
+    # Only a README-qualified reference in items/command cites the README.
+    (readme.parent / "items/command").write_text("# kit defaults (see Watch out)\n")
+    assert check_watch_out_citations(tmp_path) == []
+
+
+def test_shared_placeholder_cannot_stand_in_for_pitfalls(tmp_path):
+    placeholder, boilerplate = GENERIC_PITFALLS
+    assert hashlib.sha256(f"{placeholder}\n".encode()).hexdigest() == (
+        "3956cb0e64fabe48937c7bb8653a794c4ac87cfe4955ea6507538f1fd34a46f8"
+    )
+    archive = tmp_path / ARCHIVE_ENTRY
+    example = tmp_path / EXAMPLE_ENTRY
+    for entry in (archive, example):
+        (entry / "items").mkdir(parents=True)
+    (archive / "items/watchout").write_text(f"{placeholder}\n")
+    (archive / "README.md").write_text(f"# Sample\n\n## Applicability\n\n{boilerplate}\n")
+    (example / "items/watchout").write_text("1. Duplicate keys fail start-up.\n")
+    (example / "README.md").write_text(
+        f"# Run\n\n## Watch out\n\n{placeholder}\n\n## Boundary\n\n{boilerplate}\n{placeholder}\n"
+    )
+    generic = "holds the shared placeholder instead of source-backed pitfalls"
+    assert check_generic_pitfalls(tmp_path) == [
+        f"{ARCHIVE_ENTRY}/items/watchout: shared placeholder instead of source-backed pitfalls",
+        f"{ARCHIVE_ENTRY}/README.md: '## Applicability' {generic}",
+        f"{EXAMPLE_ENTRY}/README.md: '## Watch out' {generic}",
+        f"{EXAMPLE_ENTRY}/README.md: '## Boundary' {generic}",
+    ]
+    (archive / "items/watchout").write_text("1. Restart after changing a csv.\n")
+    (archive / "README.md").write_text(
+        f"# Sample\n\n## Applicability\n\n{boilerplate} Pin the image.\n"
+    )
+    (example / "README.md").write_text(
+        "# Run\n\n## Watch out\n\n1. Keep COMMON on one line.\n\n## Boundary\n\nSingle runs.\n"
+    )
+    assert check_generic_pitfalls(tmp_path) == []
+
+
+def test_one_line_backtick_span_does_not_hide_later_headings():
+    text = "# T\n\n``` Fatal error ```\n\n## Applicability\n\nBody\n```text\n## Fenced\n```\n"
+    assert list(sections(text)) == ["", "Applicability"]
+
+
+def test_check_reports_watch_out_findings(tmp_path):
+    wiki = tmp_path / "wiki"
+    shutil.copytree(WIKI / "templates", wiki / "templates")
+    entry = wiki / ARCHIVE_ENTRY
+    (entry / "items").mkdir(parents=True)
+    (entry / "items/watchout").write_text(f"{GENERIC_PITFALLS[0]}\n")
+    (entry / "README.md").write_text("# Sample\n\nGate the run (see Watch out).\n")
+    findings = check(wiki)
+    for message in (
+        "items/watchout: shared placeholder instead of source-backed pitfalls",
+        "README.md: line 3 cites Watch out, but this README has no '## Watch out' section",
+    ):
+        assert f"{ARCHIVE_ENTRY}/{message}" in findings
 
 
 @pytest.mark.parametrize(

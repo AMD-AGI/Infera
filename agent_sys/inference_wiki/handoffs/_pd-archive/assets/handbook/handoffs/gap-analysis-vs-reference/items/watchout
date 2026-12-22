@@ -1,1 +1,8 @@
-Preserve the published measurement, hardware, workload and acceptance scope. Revalidate accuracy, engagement and the matched control when changing the deployment or operator.
+1. Align the measurement before reading any gap: window, warm-up per lane, client commit, scheduler caps and the score denominator. A teammate's aligned and unaligned runs differed by more than any single lever, with several settings changed together (second-hand, single run).
+2. Do not judge by the score alone, because the closed-loop mix varies between runs. Report qps, TTFT p50/p90, TPOT, stage histograms and the mean ISL change with every score.
+3. Server-side histograms are cumulative and include warm-up. Compare per-stage means and per-rank counts, take TTFT and score from the client, and do not compare server-side TTFT or cache-hit counters across the two sides.
+4. Trust launch commands and `server_args` lines over result JSON metadata, which listed pp=1/tp=4 for PP4 runs. Verify each switch in the running binary through the router startup Config line and per-pick logs, because env names differ per router build.
+5. A reproduction is not identity: rebuilt image IDs differ, patches can apply at an offset, and cluster transport settings (`MOONCAKE_DISABLE_HIP_DMABUF`, rails per rank, rail pinning) must be adapted. Record each difference.
+6. Single runs carry about ±3.5 % noise (second-hand, measured on a different setup), so "within noise" means no detectable difference, not equality.
+7. Draft analyses contain errors: wrong citations, effect sizes carried over to other payload or batch sizes, a feature credited to the wrong owner, and omitted contrary data. Keep an adversarial critic pass, label claims VERIFIED or INFERRED, and do not count bundles or rules without an isolated measurement as gains when porting a stack.
+8. Simulated MTP acceptance (3.61) gives throughput only and says nothing about correctness.

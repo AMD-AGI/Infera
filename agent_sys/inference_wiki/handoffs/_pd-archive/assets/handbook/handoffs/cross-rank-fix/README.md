@@ -69,7 +69,7 @@ correctness warnings (switches silently absent, timeout length, cascade counting
      per class.
 5. **Reading the result.** The fix is doing its job when transfer failures, CQE12, retry-exhausted and session-failed
    counts are 0, receiver `nic_rx_loss` is 0, and throughput is no worse than the reference. A small number of ACK timeouts
-   with no loss and no errors is the known residual (see Watch out). Raising `MC_IB_TIMEOUT` to close it is
+   with no loss and no errors is the known residual (see Watch out 7). Raising `MC_IB_TIMEOUT` to close it is
    counter-productive (24 caused failures, 20 gave no gain).
 6. **If failures persist**, the single-variable matrices (`items/command` sections C and D) are cheaper and more
    discriminating than more inference runs:
@@ -80,4 +80,15 @@ correctness warnings (switches silently absent, timeout length, cascade counting
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Validated second-hand on GLM-5.2 P8D8 (DP attention on both legs) at C80 over 1200 s: MI355X VMs with a flat PCI topology and eight ionic RoCE NICs per node on a rail-isolated fabric, an SGLang v0.5.19-based ROCm image with Mooncake `faae8dd4` plus the three patches, HiCache off, router rank affinity off and simulated MTP acceptance, one run per version. It qualifies transfer reliability only (transfer failures 51 -> 0); throughput and output quality need their own evidence, and our later stacks used the fix only as an enabler, without a throughput A/B. It applies to PD shapes that pair prefill and decode ranks of different indices (P8/D8 DP attention without rank affinity, a PP prefill, a DCP decode) on a fabric where each NIC reaches only its own rail.
+
+## Watch out
+
+1. Confirm the patched switches are live. `MC_ENABLE_DEST_LOCAL_RAIL` and `MC_IB_TIMEOUT` exist only in a patched Mooncake (the v0.5.22 base image lacked them), and `MC_ENABLE_DEST_LOCAL_RAIL` is ignored with a warning unless `MC_ENABLE_DEST_DEVICE_AFFINITY=1`; check the `engine.so` strings and the logged config dump (`enable_dest_local_rail = true`, `ib_timeout = 18`).
+2. Register the shared NIC list on every rank. `--disaggregation-ib-device` and `MC_TE_FILTERS` must both list every rail because the filter is ANDed with the device list; a per-GPU single-NIC map makes cross-rank pairs unreachable on a rail-isolated fabric.
+3. Apply all three patches. The destination-local rail patch alone removed the cross-socket receive (condition A), but the NICs still dropped frames when several of them wrote into one GPU (condition B); the destination-pinned HCA patch is required.
+4. Do not tune around the loss. A longer `MC_IB_TIMEOUT` delays real failure detection (7 x the timeout), gave no gain at 20 and caused transfer failures at 24; `MC_MAX_WR=16` and `MC_NUM_QP_PER_EP=1` only reduced ACK timeouts, and traffic class, DSCP, ECN and PCIe relaxed-ordering changes had no effect.
+5. Count first failures and cascades separately. After one send failure SGLang's Mooncake backend blacklists the whole decode session, so later requests fail with `session ... is not alive`; `SGLANG_ENABLE_FAILED_SESSION_PROBE=1` only shortens that cascade.
+6. Test under multi-rank concurrency and fan-in. Sequential pair tests and 1:1 concurrent permutations passed while production failed, because the failures need cross-NUMA receives and several NICs writing into one GPU, not more total bandwidth.
+7. Keep the residual as an open gate and read the logs carefully. About 20 `tx_rdma_ack_timeout` per 1200 s at C80 remain with no loss, no PFC and no errors, independent of the timeout length; end-of-window "Aborted by AbortReq" lines are client cancellations, and "Process failed for slice ... retry counter exceeded" is usually absorbed by Mooncake's resubmit.
+8. Inspect the topology Mooncake resolves before assuming you need this fix. The trigger came from VMs whose flat PCI topology tied Mooncake's HCA choice across the four NICs of a NUMA node (bare metal with PCIe switches was not tested), and one NIC per decode GPU caps ingress at about 41 GB/s from a same-socket sender (33 GB/s cross-socket), so re-check models with much larger KV per request.

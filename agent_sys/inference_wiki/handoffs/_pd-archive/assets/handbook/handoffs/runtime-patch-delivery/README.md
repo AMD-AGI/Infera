@@ -79,4 +79,15 @@ run may not test what it claims; GLM-5.2 had runs voided because env vars they s
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Used across the GLM-5.2 PD campaign on MI355X from 2026-09-18 to 2026-10-28 with SGLang ROCm images: a thin-layer applier on a v0.5.19 nightly image, single-file mounts on a v0.5.21-based image (same-node P4D4), a whole-tree overlay (tree `93034eba91`) on a pinned v0.5.22-based image for the DCP decode branch, and kit hooks on a teammate's 2P1D kit run as a cross-node 4+4 best stack. The checks establish that a patch was delivered and active, not a throughput or correctness effect, and the line numbers, hunks and slot offsets are specific to those image trees.
+
+## Watch out
+
+1. Never mount a single file on top of a whole-tree overlay. The mounted file replaces the branch version and silently reverts branch commits (here it would have dropped the DCP relayout in `mooncake/conn.py` and the PP wait-event fix in `prefill.py`), so map each mount to branch content instead.
+2. Set mount lists and other knobs after sourcing the base config. A plain assignment in the base overwrites an earlier export while `:=` defaults do not; render the dryrun, token-diff it against the reference and record the exact rendered command, image ID and overlay sha at launch.
+3. Check every "additive only" claim. One of three mounts described as additive had a change hunk (`90c95,103`); classify every hunk against the file of the exact image ID you run and re-diff after each image bump.
+4. Positional and line-addressed patches fail silently. A slot-indexed patch can compile and pass bytecode-marker checks while reading the wrong field, so audit the absolute pack length and offsets by hand; anchor appliers on a syntactic landmark such as the class statement, skip when already applied and fail when the marker is absent afterwards.
+5. Verify in the real runtime. Some model modules query the GPU at import, so `docker build` cannot verify them, and a source grep can pass while stale `__pycache__` bytecode is loaded; use a GPU-container import, a per-rank log marker and `sha256sum` inside the container, and `cd /tmp` before `import sglang`.
+6. Keep one model path for both legs. Routers and validators assume a single model path, so change one leg's model by mounting `config.json` over that path in that leg's container only.
+7. Kit hooks turn features on. `DECODE_CUSTOM_AR=1` enables decode custom all-reduce, which is implicated in garbled output under real acceptance, and every hook variable must also be in the kit's forwarded-variable list; patch delivery says nothing about correctness.
+8. Public benchmark harnesses do not accept this delivery. The InferenceX review checklist rejects inline patching, overwritten container files and rebuilt engine components without a waiver, so plan the upstream-PR or pinned-wheel route early and re-test on every engine upgrade whether each workaround is still needed.

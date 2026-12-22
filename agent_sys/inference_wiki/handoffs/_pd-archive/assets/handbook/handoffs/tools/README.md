@@ -71,7 +71,18 @@ budget for exploratory runs. GLM-5.2 findings below are priors, not rules.
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Built and used on the GLM-5.2 MXFP4 PD campaign from 2026-09-18 to 10-28: two 8 x MI355X nodes with 8 isolated 400 Gb/s RoCE v2 ionic rails each (plus same-node rounds on one node), SGLang v0.5.21- and v0.5.22-based ROCm images with local patches, Mooncake KV transfer (RDMA cross-node, HIP transport same-node) and the InferenceX AgentX closed-loop client on aiperf. All throughput numbers quoted with these tools used simulated MTP acceptance (3.61, later 2.99), and the tools do not check output correctness. The patterns are engine- and model-agnostic; regexes, NIC counter names, HIP APIs, container names and overlay targets must be re-checked on a new stack.
+
+## Watch out
+
+1. Validate each tool on a known answer: the hipMemcpyAsync copy shim times at most 1024 copies per batch, and the overflowed batches made the first whole-run ratios wrong (wall/GPU-span 1.46 and 6.35 GiB/s per copy, against 1.00 and 4.89 GiB/s on clean batches). Drop or flag truncated records and raise the caps.
+2. Make the preflight mirror the engine: auto HCA choice and a missing GPUDirect provider mount gave false failures, a diagonal-only (i -> i) preflight never tested the off-diagonal pairs that cross-rank routing uses, and one container per GPU pair gave false hipIpcGetMemHandle failures (the last two second-hand). Before blaming hardware, check a contradicting path such as CPU-DRAM RDMA over the same NICs.
+3. NIC hardware counters are cumulative and may hold old fault values, so diff a t0 and a t1 reading. Check liveness on the primary source: a dead scheduler still answered /metrics with 200 and frozen counters, and a log follower died silently while a watcher reported 0 faults for about 90 min.
+4. Arm guards after warm-up: AgentX warm-up (max_tokens=1) printed no Decode batch lines for about 19 min, and guard v1 killed a healthy run. Progress greps also go blind (no progress line during profiling, thousands separators above 1,000), and the client's exit trap may still be writing the result, so re-check about 20 s later.
+5. Instrument the implementation that is actually live: a timing patch went into an unused cache class (second-hand), and an overlay whose target module was renamed upstream became a silent no-op. Require a positive per-rank installed or patched line, and gate overlays on forward mode as well as shape, because a non-verify call routed into a verify-only kernel faulted the GPU.
+6. Profiling is not free: a profiled replicate scored below its unprofiled run, so never quote a profiled run as a score. The decode bench sizes KV uniform-max for mixed ISL and uses synthetic KV and simulated acceptance; check the realized accept length, and do not treat short e2e smokes as scores.
+7. Re-probe after every fix, not only the score: a room % 4 shard key still left one active transfer worker per prefill DP because the router already sets the DP rank to room % dp_size. Transfer workers each spin a full core in getBatchTransferStatus, so budget host cores; the effect of near-100 % decode host threads on launch latency was not measured.
+8. Keep the run wrapper's delete guard: remove only your own exited containers by name prefix, never with -v and never anyone else's, and never write a recursive delete with a variable target.
 
 ## RDMA preflight tools - RDMA preflight and RCA tools
 

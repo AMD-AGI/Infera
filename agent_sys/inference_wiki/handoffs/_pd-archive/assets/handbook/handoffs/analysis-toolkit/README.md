@@ -76,4 +76,15 @@ qps AND ISL mean AND TTFT/TPOT AND hit rates AND stage percentiles - against a n
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+The tools are stdlib-only, read-only Python 3 parsers of run outputs and need no GPU. They were validated on GLM-5.2-MXFP4 PD runs on MI355X (SGLang v0.5.21- and v0.5.22-based ROCm images, Mooncake RDMA KV transfer; PP4 x TP1 and DPA prefill, TP4/DPA4 and DCP4 decode) driven by the InferenceX AgentX client on aiperf with a 3600 s window. They assume that engine's `Prefill batch,` / `Decode batch,` status lines at `--decode-log-interval 40` and that client's export schemas, and the accept lengths in those logs were simulated. Re-validate each parser before using it on another engine version, client or shape.
+
+## Watch out
+
+1. Validate each parser against a run with a known answer before trusting it, and re-validate after an engine or client upgrade. Log formats and export schemas change, and a parser that misses lines fails silently.
+2. Do not compare step times across definitions: `bneck.py` implies the step from running x accept / gen tok/s on busy lines, `decode_stats_dcp.py` divides the wall window by the steps (idle gaps included) and `step_quantiles.py` uses the status-line gap / interval. Under simulated acceptance the implied step uses the forced accept length.
+3. Windows and filters change means. `bneck.py` skips 10 min after the first busy line and drops the last 3 min, and the `extract_pd_stats.py --run-min` default of 15 is per rank, so on a DPA4 decode whose per-rank running averages below 15 it drops most steady lines (inferred from the code); set it to about half the per-rank running.
+4. Rank tags depend on the shape: DPA ranks log `DP<r> TP<t>`, a PP prefill `PP<s>` (count PP0 only, because every stage repeats the batch) and a DCP decode `TP<t> EP<t>`. `extract_pd_stats.py` applies one `--rank` filter to both legs, and `qseries.py` hard-codes 4 decode DP ranks.
+5. `hist.py` p50/p90 are means of per-rank estimates, not pooled quantiles; use them for run-to-run comparison only. A re-scored run is like-for-like only after `jsonl_score.py` reproduced the official score of an intact run on the same harness; reprocessing with NUL lines dropped was not.
+6. Read qps, mean ISL and the time series next to the score. A higher score at equal qps can be a longer request mix, and the AgentX ISL mean drifted upward within a 3600 s run.
+7. Parse only real `Prefill batch,` / `Decode batch,` status lines, because a naive grep also matches the `server_args` echo. `argdiff.py` compares `server_args` only; diff the container environment (`MC_*`, `HSA_*`) separately.
+8. These log statistics localize a stage; they do not establish a mechanism.

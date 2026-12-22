@@ -72,8 +72,17 @@ tok/s/chip vs the non-DCP PD decode at equal conditions.
 
 Decision rule: DCP-on-PD is *enabled* when all gates pass; it is *kept* only if it beats the DPA/TP decode at the same
 prefill, concurrency and acceptance setting (parent handoff). Do not trust perf numbers from a stack that passed only
-5-request gates (see Watch out).
+5-request gates (see Watch out 2).
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Validated for GLM-5.2-MXFP4 (DSA sparse attention, MLA latent KV, one NextN draft layer, fp8_e4m3 KV, DSA page 64) as a DCP1 TP4 + DPA4 prefill without EAGLE feeding a TP4/EP4 DCP4 decode (no DP attention, EAGLE 5/1/6, triton DSA backends), same-node 1P1D P4D4 on 8 x MI355X nodes with Mooncake over HIP IPC, using an SGLang v0.5.22-based ROCm 7.2 image and the DCP-PD source tree (main `fda84f80b7` + PR #44322 + local commits) mounted on both legs, 2026-10-21/22. The qualified scope is enablement correctness: CPU unit tests and the 5-request eager and CUDA-graph gates (exact answer, passkey 8K/34K/96K, real accept length 2.85). Concurrency correctness, the sharded-draft relayout on GPU and any gain over the DPA decode are outside it; the per-buffer method transfers to MLA-style latent KV, while the guard, file names and draft layout rule are SGLang/ROCm/DSA specific.
+
+## Watch out
+
+1. Garbled DCP output stays fluent and its first tokens are right. On ROCm, upstream main with `--dcp-size` > 1 crashed in decode graph capture with the default `trtllm` DSA backend or, with triton forced, garbled (second-hand, PR #44322 review: no LSE from the sparse-MLA kernel, FP8 latent write not sharded), so gate with exact-answer prompts and passkey recall at several lengths, never with "it answers".
+2. 5-request gates are not concurrency correctness. The DCP4 PD decode passed only 5-request sim-off gates (the 40-concurrent sim-off check, full GSM8K and the real-acceptance comparison were never run on it), and the sibling DP2 x DCP2 PD decode garbled under 40-concurrent CUDA-graph load while its eager check was clean.
+3. The draft path is unverified on GPU. Every gate ran a prefill without EAGLE (mode N), which never exercises the sharded-draft relayout, and under DCP the MTP seed is not remapped to local slots (code read); simulated acceptance hides a mis-sent draft KV, so before relying on it run a mode-S gate (prefill with the decode's EAGLE flags) and compare real accept length with a mixed (non-PD) DCP server, where a value near 1 means the draft path is broken.
+4. `attn_tp_size % dcp_size == 0` is required but no launch guard enforces it, so do not run DP4 x DCP4. On the DCP decode do not pass `--enable-hierarchical-cache`, `--disaggregation-decode-enable-radix-cache`, `--disaggregation-decode-host-receive-threshold` < 1, `--disaggregation-decode-allocation-policy prefill_complete` or `--enable-dp-attention` (branch state 2026-10-21); the token plan also needs `decode_prefix_len % (page x W) == 0`, which decode radix off satisfies with a prefix length of 0.
+5. DCP pack buffers are allocated on the prefill after KV sizing (4 queues x chunk x per-token bytes: about 1.4 GB/GPU at chunk 8192, about 6 GB at 32768), so lower the prefill memory fraction or chunk and grep the allocation line. Replicated per-token state such as the DSA index-K costs x W in memory and on the wire (arithmetic, not measured).
+6. Check what actually runs. Mount the same DCP-PD SGLang tree on both legs and re-cut image-baked patches as commits (the source overlay shadows them), verify DCP from the server args because the AgentX result JSON records `decode_dcp_size: 1` even for DCP4, and keep the ROCm debug agent off for perf (it aborted a prefill scheduler in 2/2 perf runs on amdgpu 6.16 nodes; cause not established).

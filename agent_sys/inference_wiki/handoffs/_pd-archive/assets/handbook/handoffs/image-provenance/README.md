@@ -84,4 +84,15 @@ stop and re-check the image before launching, because it means the two legs or t
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+This is a container-identity procedure with no throughput claim. It was exercised during the GLM-5.2 PD campaign (2026-09-18 to 2026-10-28) on 8 x MI355X nodes in cross-node and same-node 1P1D shapes, across four generations of SGLang ROCm images (v0.5.18-era to v0.5.22-based), ROCm 7.2, Mooncake, and docker 29.6.x with either the overlay2 or the containerd image store. It applies to every model and deployment shape, most of all when two PD legs on different nodes must run one engine build and the engine is patched by overlays, thin layers or runtime mounts; the IDs, commits and file names are GLM-5.2 and SGLang-ROCm specific.
+
+## Watch out
+
+1. A tag is not an identity, and neither is an image ID. Equal IDs across nodes did not catch a drifted rebuild, while thin-layer builds per node, overlay2 versus containerd stores and `docker load` re-IDs gave different IDs for the same content; compare RootFS DiffID lists and in-image commits.
+2. Version labels hide hundreds of commits, and the version string can lag the installed tree: the "v0.5.21" image held a later HEAD plus a 353-line local diff. Check PR containment against the image commit and read code from the tree inside the image.
+3. `docker build` has no GPU, and importing the ROCm SGLang model module calls `torch.cuda.get_device_properties(0)`. Import-check after the build with `/dev/kfd` and `/dev/dri`, or compile fresh bytecode and check `__pycache__` freshness; a source grep can pass while a stale `.pyc` runs, so drop `__pycache__` after patching.
+4. Caches keyed by image ID (aiter JIT) are empty after a re-ID and dangerous when half-built: a partial cache with a stale build lock coincided with a warm-up that failed after 30 min. Re-seed with `cp -an` and check the `.so` count per role (16 prefill / 14 decode here), zero `lock_*` files and zero KFD processes before launch.
+5. Pin `EXPECTED_IMAGE_ID` per node and let the launcher stop on a mismatch or an empty value. Add a new node in a new config copy, never in a config that a running chain re-sources.
+6. Before blaming "the image", hash the suspect component in both images. The HIP/ROCr runtime was byte-identical across three images, and the real cause was a PID collision between the two legs.
+7. Rebuilds from the same Dockerfile commit are not byte-identical when the base or build-time dependencies float: pin the base by registry digest and record the resulting ID, pip freeze and build log. Do not stack current-main PRs onto a frozen image that already bakes earlier revisions of the same fixes.
+8. Record kernel and amdgpu driver per run, because node pools differed under one image (effect not measured). Open recording gaps: one re-ID's content identity rests on a harness comment, the Infera commit inside the v0.5.22-based image is unknown (`__commit_id__ = None`), and quoted throughput used simulated MTP acceptance.

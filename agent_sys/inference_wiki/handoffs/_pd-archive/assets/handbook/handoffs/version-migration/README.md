@@ -77,4 +77,15 @@ false on v0.5.21 because it was never re-tested there).
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Validated once: a GLM-5.2-MXFP4 PD recipe on one 8x MI355X node (same-node 1P1D P4D4, TP4/DP4 DP attention on both legs, Mooncake over HIP IPC, prefill HiCache, EAGLE 5/1/6 with simulated acceptance 3.61) moved from an SGLang v0.5.19-based to the v0.5.21-based ROCm image (ROCm 7.2). The recorded gate is stability: the E2 target passed the full 3600 s AgentX window at C44 with zero MAF and Traceback lines in a single run (e2c). It certifies neither output correctness nor an upgrade throughput delta. The listed faults are specific to that bump; the relax-then-step-back method applies to any engine bump.
+
+## Watch out
+
+1. A hang with idle GPUs and no MAF, Traceback or OOM is a blocked scheduler loop: `py-spy dump` the scheduler main thread first. On SGLang v0.5.21 it was a blocking ZMQ PUSH for KV metrics with no receiver (non-blocking send in `items/code/kv-metrics-noblock.patch`).
+2. Classify inherited runtime mounts one by one when porting a harness: four of five dropped mounts were obsolete, and the fifth was the fix for the first failure.
+3. A knob named in a recipe may never have been applied: the old launcher ignored a generic `EXTRA_ENV`, so the "proven" run never set `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB`. Diff the new launch against the proven run's live docker command and `server_args`, not its README.
+4. The old version can look fine by luck: its runs never filled the host pool past 256 GiB, and its PID layout happened not to collide.
+5. A prepared fix is not evidence: deploy it only after a micro-repro with predicted control, trigger and fix arms discriminates (the first absorb-BMM hypothesis was weakened before the sweep found M=256). A MAF with "Reason: Unknown" is asynchronous, so the logged host stack is not the faulting kernel; use a lean ROCm debug-agent run to name it.
+6. Renamed or split CLI flags become ambiguous argparse prefixes (v0.5.22 split `--cuda-graph-max-bs`, and the old spelling exited with code 2), and validators compare fields whose meaning moved (v0.5.21 reports `dp_size=1`, `attn_dp_size=4` under DP attention). Grep all recipes and run the project's e2e tests after a bump.
+7. Same-node legs share the host network namespace: keep fixed ports below the ephemeral range, keep PIDs disjoint across containers (a PID offset when `--pid host` is not allowed) and match the IPC mode on both legs. Transport env names changed between base images (`MC_USE_HIP_IPC` added; `MOONCAKE_DISABLE_HIP_DMABUF` and `MC_DISABLE_HIP` gone), so re-check transport selection after every bump.
+8. A pass certifies stability only. Simulated acceptance was on in every throughput round, and the upgrade throughput deltas are confounded single runs (nodes, concurrency, transport, `index_share`, fresh versus warm stacks); `index_share=true` was not re-tested on v0.5.21, and the target pass has no replicate.

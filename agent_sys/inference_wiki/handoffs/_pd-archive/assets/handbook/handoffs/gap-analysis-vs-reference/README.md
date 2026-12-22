@@ -53,7 +53,7 @@ and spend the saved effort on the stage that differs. Reproduction (step 3) cost
    router startup log, `server_args` lines of every engine, docker env lines, site/launch scripts.
 2. **Align measurement knobs** (table above). If the reference cannot be re-run, at least read its window, warm-up,
    client commit and denominator from its result JSON and runtime env; an unaligned comparison can be off by more than
-   any lever (Watch out), so treat it as a hint, not a gap.
+   any lever (Watch out 1), so treat it as a hint, not a gap.
 3. **Reproduce the reference on your nodes.** Use its kit unchanged, rebuild its image from the same Dockerfile at the
    same commit (default ARGs), `docker save | ssh <decode-node> docker load`, check the image ID is identical on both
    nodes. Only site-specific values change (node IPs, GPUs, RDMA devices, work dir). Record every unavoidable diff
@@ -90,4 +90,15 @@ and spend the saved effort on the stage that differs. Reproduction (step 3) cost
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+This is a measurement and diagnosis method with no lever claim. It was exercised on GLM-5.2-MXFP4 on MI355X in a cross-node 4+4 PD shape (PP4 x TP1 prefill to TP4/DPA4 decode, KV over Mooncake RDMA) at C80, with SGLang v0.5.22-based ROCm images, the Infera Rust router and the InferenceX AgentX client 918524ff (3600 s window, 10 warm-up requests per lane, simulated MTP acceptance 3.61); every comparison is one run per side. The procedure applies to any engine that exports per-stage request latency histograms per DP rank; the located stage belongs to this shape and its long mix with uneven per-request KV (mean ISL about 116k).
+
+## Watch out
+
+1. Align the measurement before reading any gap: window, warm-up per lane, client commit, scheduler caps and the score denominator. A teammate's aligned and unaligned runs differed by more than any single lever, with several settings changed together (second-hand, single run).
+2. Do not judge by the score alone, because the closed-loop mix varies between runs. Report qps, TTFT p50/p90, TPOT, stage histograms and the mean ISL change with every score.
+3. Server-side histograms are cumulative and include warm-up. Compare per-stage means and per-rank counts, take TTFT and score from the client, and do not compare server-side TTFT or cache-hit counters across the two sides.
+4. Trust launch commands and `server_args` lines over result JSON metadata, which listed pp=1/tp=4 for PP4 runs. Verify each switch in the running binary through the router startup Config line and per-pick logs, because env names differ per router build.
+5. A reproduction is not identity: rebuilt image IDs differ, patches can apply at an offset, and cluster transport settings (`MOONCAKE_DISABLE_HIP_DMABUF`, rails per rank, rail pinning) must be adapted. Record each difference.
+6. Single runs carry about ±3.5 % noise (second-hand, measured on a different setup), so "within noise" means no detectable difference, not equality.
+7. Draft analyses contain errors: wrong citations, effect sizes carried over to other payload or batch sizes, a feature credited to the wrong owner, and omitted contrary data. Keep an adversarial critic pass, label claims VERIFIED or INFERRED, and do not count bundles or rules without an isolated measurement as gains when porting a stack.
+8. Simulated MTP acceptance (3.61) gives throughput only and says nothing about correctness.

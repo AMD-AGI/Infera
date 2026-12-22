@@ -80,4 +80,15 @@ harness. The probe costs a patch port plus several GPU-hours of arms, so start w
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+A diagnostic method demonstrated on GLM-5.2-MXFP4 (256 routed experts, top-8 sigmoid routing, one NextN layer) with an SGLang v0.5.21-based ROCm 7.2.0 image and Mooncake RDMA: same-node 1P1D P4D4 on one 8 x MI355X node, TP4/DP4 DP-attention on both legs, EAGLE 5/1/6 with simulated acceptance 3.61, prefill HiCache, AgentX at C48 for 3600 s, one run per arm on different nodes. It applies to MoE models whose experts can be removed without changing attention and KV geometry, and it bounds what a faithful memory lever could buy on the leg it identifies; the truncated leg is non-faithful, so its scores are neither model-quality nor deliverable throughput results. A dense model needs the downward probe (capping one leg's KV with `--max-total-tokens`), which was not run here.
+
+## Watch out
+
+1. Throughput only: the truncated leg is a non-faithful model whose output is garbage by design, and acceptance was simulated (`SGLANG_SIMULATE_ACC_LEN=3.61`). Never quote these scores as model quality or real throughput.
+2. Truncation changes both KV capacity and MoE compute and weight reads (expert8 also routes every token to the same 8 experts at EP4), and only the capped control, `--max-total-tokens` set back to the real pool size, separates them. The control ran on the prefill leg only, so the decode-only arm has no control.
+3. Each arm is one run on a different node and node-to-node spread was not measured in that session, so close arms such as x8p and x128p are not resolvable. x128p also logged 180 `InvalidInferenceResultError` (empty content) per bench, cause not investigated.
+4. Read `amd-smi metric --ecc` on every GPU before each round: an arm on a GPU with HBM ECC errors ended in a memory access fault and had to be discarded.
+5. Never carry capacity knobs from the synthetic model to the real one: the real 256 experts at EP4 add 87.40 GB of weights per rank, so the synthetic `--max-total-tokens 3670016` would exceed the card's HBM. Re-derive capacity from the real model's "Load weight end" and "Memory pool end" log lines.
+6. The 3,670,016 cap was inherited from v0.5.19 runs rather than derived, and whether v0.5.21 needs any cap at 8 experts was not tested. Trace the provenance of a remembered synthetic number before chasing it (the remembered 26k came from v0.5.19 with 8 experts on both legs including the draft at C56), and confirm that an old kit ran the same features (MTP, HiCache, EP).
+7. On a leg that runs MTP use the NextN-capable expert8 patch, because the target-only variant drops the NextN layer and raises on the draft; the expert128 hook refuses the draft model, so it is prefill-only. Keep one `--model-path` on both legs by mounting the overlay `config.json` over `${MODEL_DIR}/config.json` in the reduced leg's container only.
+8. The capacity ordering is specific to the regime it was measured in (same-node C48 on that recipe): higher concurrency did not follow capacity, and the larger pool was not shown to be sustainable at full occupancy. Re-probe after every structural change.

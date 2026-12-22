@@ -88,4 +88,15 @@ Plan them before the first co-located launch (a cold launch costs a full JIT / g
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+This is a bring-up procedure with no throughput claim. It was validated on one node with 8 x MI355X (gfx950), prefill GPU0-3 and decode GPU4-7, each leg TP4 with four attention-DP ranks, running GLM-5.2-MXFP4 with decode EAGLE 5/1/6 under simulated acceptance 3.61, on SGLang v0.5.19 and v0.5.21-based ROCm images with Mooncake and containers started with `--network host --ipc host --init` and private PID namespaces. The checklist applies to any co-located PD legs or multi-instance kits; the port arithmetic is SGLang v0.5.19-v0.5.22 and the PID collision points are ROCm 7.2.0. On GLM-5.2 the same-node shape itself was later dropped because its KV path was slower than cross-node RDMA.
+
+## Watch out
+
+1. Every failure was one shared-namespace identity collision: the SGLang port block derived at `--port + 233`, ephemeral and publisher ports, PIDs (ROCr `@hsa<pid>` socket, CLR same-PID guard 201), cache dirs and harness uniqueness checks. Fixing one exposed the next, so enumerate all of them before the first launch.
+2. Adjacent engine ports overlap the derived blocks, including an example kit's 30000/30001 spacing. Use a stride of 256 per instance and mirror it in every URL derivation (launcher, benchmark client, router).
+3. Fixed ports inside the ephemeral range collide with the first leg's OS-assigned sockets, deterministically for the life of that leg. Read `ip_local_port_range` on every node, keep fixed ports below 30000 and preflight them with `ss`; do not copy port numbers from a kit run elsewhere.
+4. The `/health` start gate and decode retries looked like fixes in one or two runs but were not; the cause was PIDs (`samenode-pid-collision`). Census PIDs and ports before calling a failure a race.
+5. HTTP health is not readiness: a teammate's extra prefill worker passed health and then failed a port bind. Include registration (etcd) and a port check before model load in readiness.
+6. Keep the IPC mode identical on both legs, because legacy IPC on one leg broke KV import (201 / 17). Give each role or GPU slot its own JIT cache dir, because aiter's JIT build lock is PID-based.
+7. Check per node that a plain socket connect from the host to its advertised `HOST_IP` works: Mooncake reportedly connects to that literal IP for same-host peers (not re-verified by a code read), and some hosts refuse such hairpin connects. Same-host RDMA between two different NICs passed no traffic, so same-node KV used HIP IPC.
+8. Open: whether the dynamic allocator de-conflicts ports between two legs that share `INFERA_NODEPORT_RANGE=30000-32767` was not verified. The same-node runs used simulated acceptance 3.61, so their output text is not a correctness check.

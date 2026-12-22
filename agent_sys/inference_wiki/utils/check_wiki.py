@@ -44,6 +44,30 @@ TAG_DIMENSIONS = TAG_VALUES.keys() | {
     "evidence",
 }
 LINK = re.compile(r"\[[^\]]*\]\((<[^>\n]+>|[^\s()]+)(?:\s+['\"][^'\"]+['\"])?\)")
+# A backtick fence cannot carry a backtick in its info string, so a one-line
+# "``` text ```" is an inline code span and does not open a fence.
+FENCE = r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})"
+# Shared generic sentences that stood in for source-specific pitfalls. The first,
+# with a final newline, is the 175-byte items/watchout placeholder (SHA-256
+# 3956cb0e64fabe48937c7bb8653a794c4ac87cfe4955ea6507538f1fd34a46f8).
+GENERIC_PITFALLS = (
+    "Preserve the published measurement, hardware, workload and acceptance scope. "
+    "Revalidate accuracy, engagement and the matched control when changing the "
+    "deployment or operator.",
+    "Use the exact context and applicable correctness/measurement boundary in the "
+    "retained evidence. Required controls supply comparison context; they carry the "
+    "selected solution's scope and measurement constraints.",
+)
+PITFALL_SECTIONS = ("Watch out", "Boundary", "Applicability")
+# Citations of a page's own "Watch out" section: 'see Watch out', 'in Watch out',
+# '(Watch out)', 'README "Watch out"' and numbered 'Watch out N'. Prose such as
+# 'Watch out for ...' and lists of section names are not citations.
+WATCH_OUT_CITATION = re.compile(
+    r"(?P<lead>(?<![\w-])(?:[Ss]ee|[Ii]n|README)\s+|\()?"
+    r"(?P<open>[\"“]?)\bWatch out\b(?P<close>[\"”]?)(?:\s+(?P<item>\d+)\b)?"
+)
+WATCH_OUT_HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+Watch out\b")
+TEXT_LINK = re.compile(r"\[([^\]]*)\]\((<[^>\n]+>|[^\s()]+)(?:\s+['\"][^'\"]+['\"])?\)")
 
 
 def sections(text: str) -> dict[str, str]:
@@ -52,7 +76,7 @@ def sections(text: str) -> dict[str, str]:
     fence = ""
     lines: dict[str, list[str]] = {"": []}
     for line in text.splitlines():
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        marker = re.match(FENCE, line)
         if marker:
             token = marker[1]
             if not fence:
@@ -106,18 +130,24 @@ def lookup_pages(wiki: Path):
     return sorted(pages)
 
 
-def prose_lines(text: str):
-    """Yield only lines outside Markdown fences."""
+def numbered_prose_lines(text: str):
+    """Yield line numbers and lines outside Markdown fences."""
     fence = ""
-    for line in text.splitlines():
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+    for number, line in enumerate(text.splitlines(), 1):
+        marker = re.match(FENCE + r"(.*)$", line)
         if marker:
             if not fence:
                 fence = marker[1]
             elif marker[1].startswith(fence) and not marker[2].strip():
                 fence = ""
         elif not fence:
-            yield line
+            yield number, line
+
+
+def prose_lines(text: str):
+    """Yield only lines outside Markdown fences."""
+    for _, line in numbered_prose_lines(text):
+        yield line
 
 
 def entry_tags(summary: str) -> list[str]:
@@ -215,6 +245,141 @@ def check_documentation(wiki: Path, canonical: set[Path]) -> list[str]:
     return findings
 
 
+def pitfall_readmes(wiki: Path) -> list[Path]:
+    """Canonical, payload, example and archive READMEs that carry their own sections."""
+    handoffs = wiki / "handoffs"
+    pages = [
+        page
+        for page in handoffs.glob("*/*/content/README.md")
+        if not page.relative_to(handoffs).parts[0].startswith("_")
+        and page.relative_to(handoffs).parts[0] != "by-model"
+    ]
+    for layer in ("handoffs", "tasks", "workflows"):
+        pages.extend(entries(wiki, layer))
+    for layer in ("tasks", "workflows"):
+        pages.extend((wiki / layer).glob("*/assets/examples/*/README.md"))
+    pages.extend((handoffs / "_pd-archive/assets/handbook/handoffs").glob("*/README.md"))
+    return sorted({page.resolve(): page for page in pages}.values())
+
+
+def watch_out_citations(line: str, command: bool = False) -> list[int | None]:
+    """Return the item cited (or None) by each reference to a README's own Watch out.
+
+    In an items/command line only a 'README Watch out' reference counts.
+    """
+    if not command:
+        # Code spans and links to another page do not cite this page's section.
+        line = re.sub(r"`+[^`]*`+", " CODE ", line)
+        line = TEXT_LINK.sub(
+            lambda link: " LINK " if urlsplit(link[2].strip("<>")).path else link[1], line
+        )
+    cited = []
+    for match in WATCH_OUT_CITATION.finditer(line):
+        lead = match["lead"] or ""
+        if command:
+            citation = lead.startswith("README")
+        else:
+            citation = bool(lead or match["item"] or (match["open"] and match["close"]))
+        if citation:
+            cited.append(int(match["item"]) if match["item"] else None)
+    return cited
+
+
+def numbered_items(body: str) -> int:
+    """Count the top-level ordered list items of one section body."""
+    from markdown_it import MarkdownIt
+
+    count = 0
+    ordered = False
+    for token in MarkdownIt().parse(body):
+        if token.level == 0 and token.type in {"ordered_list_open", "bullet_list_open"}:
+            ordered = token.type == "ordered_list_open"
+        elif ordered and token.level == 1 and token.type == "list_item_open":
+            count += 1
+    return count
+
+
+def check_watch_out_citations(wiki: Path) -> list[str]:
+    """A cited Watch out section, and each numbered item cited, must exist."""
+    findings = []
+    canonical = {
+        page.resolve()
+        for layer in ("handoffs", "tasks", "workflows")
+        for page in entries(wiki, layer)
+    }
+    for page in pitfall_readmes(wiki):
+        label = page.relative_to(wiki)
+        text = page.read_text(encoding="utf-8")
+        try:
+            section = sections(text).get("Watch out")
+        except ValueError as exc:
+            if page.resolve() not in canonical:  # the template check reports canonical pages
+                findings.append(f"{label}: {exc}")
+            continue
+        citations = [
+            (label, number, item)
+            for number, line in numbered_prose_lines(text)
+            if not WATCH_OUT_HEADING.match(line)
+            for item in watch_out_citations(line)
+        ]
+        command = page.parent / "items/command"
+        if command.is_file():
+            lines = command.read_text(encoding="utf-8").splitlines()
+            citations.extend(
+                (command.relative_to(wiki), number, item)
+                for number, line in enumerate(lines, 1)
+                for item in watch_out_citations(line, command=True)
+            )
+        items = None if section is None else numbered_items(section)
+        for source, number, item in citations:
+            owner = "this README" if source == label else label
+            if items is None:
+                findings.append(
+                    f"{source}: line {number} cites Watch out, "
+                    f"but {owner} has no '## Watch out' section"
+                )
+            elif item and item > items:
+                findings.append(
+                    f"{source}: line {number} cites Watch out {item}, "
+                    f"but the Watch out section of {owner} has {items} numbered items"
+                )
+    return findings
+
+
+def generic_pitfall(text: str) -> bool:
+    """Whether a nonempty text holds only the shared generic pitfall sentences."""
+    remainder = " ".join(text.split())
+    for sentence in GENERIC_PITFALLS:
+        remainder = remainder.replace(sentence, "")
+    return bool(text.strip()) and not remainder.strip()
+
+
+def check_generic_pitfalls(wiki: Path) -> list[str]:
+    """Reject the shared placeholder text in place of source-backed pitfalls."""
+    findings = []
+    for watchout in sorted(wiki.rglob("items/watchout")):
+        if (
+            watchout.is_file()
+            and not watchout.is_symlink()
+            and generic_pitfall(watchout.read_text(encoding="utf-8"))
+        ):
+            findings.append(
+                f"{watchout.relative_to(wiki)}: shared placeholder instead of source-backed pitfalls"
+            )
+    for page in pitfall_readmes(wiki):
+        try:
+            document = sections(page.read_text(encoding="utf-8"))
+        except ValueError:
+            continue  # reported by the citation and template checks
+        for heading in PITFALL_SECTIONS:
+            if heading in document and generic_pitfall(document[heading]):
+                findings.append(
+                    f"{page.relative_to(wiki)}: '## {heading}' holds the shared placeholder "
+                    "instead of source-backed pitfalls"
+                )
+    return findings
+
+
 def check(wiki: Path = WIKI) -> list[str]:
     findings = []
     handoffs = entries(wiki, "handoffs")
@@ -226,6 +391,8 @@ def check(wiki: Path = WIKI) -> list[str]:
     if len(task_ids) != len(task_pages):
         findings.append("tasks/workflows: duplicate canonical Task ID")
     findings.extend(check_documentation(wiki, handoff_pages | task_pages))
+    findings.extend(check_watch_out_citations(wiki))
+    findings.extend(check_generic_pitfalls(wiki))
     handoff_ids = {page.parent.name.removeprefix("pdx-"): page.resolve() for page in handoffs}
     if len(handoff_ids) != len(handoffs):
         findings.append("handoffs: duplicate canonical evidence ID")

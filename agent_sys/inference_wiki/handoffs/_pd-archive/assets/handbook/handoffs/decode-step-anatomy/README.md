@@ -86,4 +86,15 @@ What to read / decision rule:
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Measured on GLM-5.2 MXFP4 on MI355X (78 decoder layers, MLA with a DSA indexer on 21 layers, 257-expert MoE including one fused shared expert, one NextN MTP draft layer). The operator table comes from an offline in-process decode bench on SGLang 0.5.19.dev20260917+ga9fb1c3238 (AITER 4ad99832, triton 3.7.0) that replays the 2026-09 C40 decode leg: TP4/DP4 DP-attention with EP1, EAGLE 5/1/6, fp8_e4m3 KV, triton DSA backends, custom all-reduce off, synthetic KV and simulated acceptance 3.61, at B = 4 requests per rank and 110K context. The live anatomy is one 40-step torch trace of a v0.5.22-based PD decode leg (TP4/DP4 DP-attention, custom all-reduce on, AgentX C80), and the context table is a DCP4 microbenchmark on a mixed (non-PD) server. The procedure applies to any speculative-decoding decode leg with graphs; the shares are a ranking at one small batch point, not a production profile.
+
+## Watch out
+
+1. The operator shares (routed MoE 35.5 %, sparse MLA 18.4 %, collectives 13.4 %, o_proj 10.0 %, indexer about 9.8 % of verify) were measured at B = 4 requests per rank, while the live decode ran about 10-12 per rank; shares at bs 8-14 were never measured. Do not extrapolate them across batch.
+2. The live verify graph had 0 kernel records in the torch trace, so 42.3 ms of the 50.93 ms step is an upper bound that assumes in-order streams. Visibility differs by run (the offline graph-ON profile hid the draft-decode graph instead), so check which graphs have kernel records before reading shares.
+3. A profiled run is not a score: the profiled replicate of the live stack scored below the same configuration without profiling. Keep profiling windows out of throughput comparisons.
+4. Eager profiles inflated verify 1.56x and added a 2.8 ms glue phase that is 0.04 ms under graphs. Take timings from graph mode and kernel-to-shape attribution from an eager twin at the same batch and context.
+5. A graph-ON run can silently run eager: check that graph_execution_counts equals the step count. One run captured graphs and never replayed them because the bench set the old flag can_run_dp_cuda_graph instead of can_run_decode_cuda_graph.
+6. Never run two profiles concurrently on one node: the eager pair here did, so its absolute times, including the eager growth at about 2x context, are contaminated.
+7. The offline bench uses synthetic KV and simulated acceptance (3.61): shapes are exact, but MoE routing balance and verify rows are not the deployment's. The profile also predates custom all-reduce on, the FP8 draft MoE, MTP K3 and the kernel overlay, so re-profile after any of these changes.
+8. Only the indexer's shapes depend on context; its timing growth was measured only in the contaminated eager pair and the step growth only on a DCP4 decode, not graph-ON on DP attention.

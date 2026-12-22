@@ -81,4 +81,15 @@ margin; exclude a node that lost a job to NODE_FAIL / prolog failure / docker fa
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Operational observations from one shared multi-tenant Slurm cluster of 8x MI355X nodes during the GLM-5.2 AgentX PD campaign, where SGLang v0.5.21- and v0.5.22-based engines were started with `docker run` on Slurm hold jobs (bring-up 25-35 min, about 3.5 h of node time per round), plus second-hand notes from a teammate's cluster. The QoS names, the 20-min exempt window, the inferred 24 h MaxWall and the controller errors are specific to that cluster. The rules apply to any shared scheduler, and none of the records is a performance claim.
+
+## Watch out
+
+1. Read the preemption settings of every partition and QoS (`PreemptMode`, `PreemptExemptTime`, MaxWall) and compare the exempt window with the measured round length before planning. On a partition that cancelled jobs at 20 min, no round with a 25-35 min bring-up reached a benchmark, and lifetimes of 20 min to 19.5 h with no visible pattern on another preemptible partition were not a plan either.
+2. Request GPUs explicitly (`--gres=gpu:<gpu-type>:8`): without it a preemptible job was granted `cpu=1` and `ROCR_VISIBLE_DEVICES=-1`. Verify the visible devices at job start, before any launch.
+3. A hold job lives exactly as long as its batch script, and an accepted `scontrol update TimeLimit` does not change that: `sleep 86400` ended a job at 24 h, and a wrapper slept `HOLD_SECONDS` (default 8 h) regardless of `-t`. Use `exec sleep infinity`, and end scored benches well before the inferred 24 h MaxWall of the reserved QoS.
+4. A preempted stack can look alive (containers Up, router `/health` 200) while the prefill and decode `/health` are silent and the detokenizer heartbeat has stopped. Stop the leftover task containers and bring up a fresh stack; never reuse it.
+5. Containers outlive the Slurm job and keep the GPUs, and a node with such orphans became unusable (cause not established). Start them with `docker run --init` under `job_container_guard.sh` or `stop_before_maxwall.sh`, and stop distroless containers (etcd), which the guard cannot cover, explicitly.
+6. Reserved capacity and the scheduler also fail: a cluster-wide event ended all jobs of the session, including a reserved one (cause not confirmed), and the controller produced launch-failure requeue loops, prolog failures and stuck pending holds. Run round drivers on the compute node (`setsid nohup`) and keep the queue-and-rerun discipline for reserved nodes too.
+7. Touch only your own jobs and containers: stop containers by your task prefix, never `docker rm` other users' containers or use `-v`, and never cancel jobs you did not submit (same-user job names from other sessions exist).
+8. A round interrupted by preemption is invalid: record no score, never splice a partial window, and rerun under a new name. Take timing from node-side logs; `sacct` end times disagreed with them once.

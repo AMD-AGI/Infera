@@ -67,4 +67,15 @@ the parts that protect correctness.
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Correctness evidence for SGLang on ROCm (MI355X, gfx950) with aiter custom all-reduce, DP attention and CUDA graphs, on GLM-5.2 MXFP4 with DSA attention and EAGLE/NextN MTP. The PD bisect ran on SGLang v0.5.19, cross-node 1P1D with decode TP4/DP4 DP attention, EAGLE 5/1/6, IndexShare off and real acceptance, one run per round; the copy-in repair was validated second-hand on an aggregated TP4 + DP4-attention deployment with a v0.5.22 image (GSM8K, 200 prompts at concurrency 64). It is a correctness gate, not a throughput lever; another shape, aiter build or engine version needs its own real-acceptance gate.
+
+## Watch out
+
+1. Use real acceptance for every correctness run. `SGLANG_SIMULATE_ACC_LEN` forces the accept count and never looks at the output, and an empty-but-set override survives only `${VAR-default}` (single dash); `${VAR:-default}` silently restores simulated acceptance.
+2. Check content, not the acceptance gauge. Garbled output can still read as high acceptance, idle DP ranks report `spec_accept_length` 0.0, accept length and accept rate are different metrics, and rank-periodic garbage is a clue, not a localization.
+3. Re-gate every shape you ship. Decode TP4/DP4 garbled with custom all-reduce on, while a TP8/DP8 run with it on was coherent, but TP size and IndexShare both differed between them; re-gate after any change of TP size, graph sizes, MTP depth or aggregated vs PD mode.
+4. Do not assume one mechanism. The aggregated registered-capture garble needs eager EXTEND steps interleaved with decode-graph replays and also occurred with MTP off (second-hand), while the September PD failure appeared only on the speculative path and its mechanism is not established.
+5. `--disable-custom-all-reduce` also turns off QuickReduce on SGLang/ROCm, and the base image enables lossy INT8 QuickReduce. QuickReduce off alone did not fix the aggregated garble.
+6. Do not rely on the stock copy-in knob. `SGLANG_AITER_CAPTURE_COPY_IN` defaults to "0" although its source comment says "Set to 0 to restore it", and without `items/code/ar-capture-copy-in.patch` it does not cover the all-reduce, so setting it alone left the garble in place.
+7. Confirm every toggle from the engine's own server-args dump. SGLang has no `--no-enable-aiter-allreduce-fusion`, so turning the fusion off needed a launcher conditional (`AITER_ALLREDUCE_FUSION=0`); `--enable-fused-qk-norm-rope` with aiter all-reduce fusion and custom all-reduce also gave garbage on a v0.5.22-based image in one test, culprit not isolated.
+8. Do not blame custom all-reduce from a config diff or a small probe. A decode memory fault in the same weeks occurred with it both off and on and went away only with IndexShare off (correlation only), and rare bad-start garbles seen only with it on in 200-prompt probes did not reproduce on 1319 prompts.

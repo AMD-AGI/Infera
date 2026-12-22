@@ -53,7 +53,7 @@ Suggested procedure (a guide, not a checklist to polish; the correctness-related
    `SGLANG_SIMULATE_ACC_LEN` is cheap and prevents a simulated run from being read as an accuracy result.
 2. Measure real acceptance on workload-like prompts at each MTP depth you will benchmark (see
    `acceptance-measurement`). Write it next to the simulated value you will use.
-3. Perf track: set the three envs on the decode leg only (as here; see Watch out for the prefill side), keep the
+3. Perf track: set the three envs on the decode leg only (as here; see Watch out 6 for the prefill side), keep the
    value fixed for every run that is compared, and run the bring-up smoke only as a transport check (KV arrived,
    no error) - garbled text is a pass. Skip the coherence gate here (or set the driver's override, e.g.
    `ALLOW_GARBLED=1`); on GLM-5.2 it tore down a healthy run.
@@ -73,4 +73,15 @@ reproducing every detail.
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+This is a diagnostic pitfall record with no throughput delta. The observations come from GLM-5.2 MXFP4 (KV fp8_e4m3) on MI355X with SGLang v0.5.19, v0.5.21 and v0.5.22-based ROCm images, in same-node and cross-node 1P1D PD deployments and on single TP4/DP4 servers, with decode EAGLE K5 (5/1/6, forced 3.61) or K3 (3/1/4, forced 2.99) and the simulation envs set on the decode leg only. The env names, code paths and the HIP side effect are SGLang-specific; the rule that forced acceptance is timing-only applies to any draft-verify speculative scheme with a forced-acceptance knob.
+
+## Watch out
+
+1. `SGLANG_SIMULATE_ACC_LEN` forces the accept count, not which tokens are right, so every simulated run emits wrong text by design and its throughput is timing only. A forced value below the real mean is not "conservative": real acceptance counts tokens that agree with the target.
+2. Under simulation a garbled smoke only proves that KV moved from prefill to decode: do not fix it, gate on it or tear the stack down for it, as a healthy run was lost that way. Under real acceptance a garbled reply is a fault, so read the decode env (`docker inspect`) before judging any reply.
+3. The acceptance gauge `sglang:spec_accept_length` reports the forced value and is only a per-rank wiring check. Read it only on ranks whose counters moved, because a rank that served no decode reads 0.0.
+4. Simulation hides real bugs: the best simulated GLM-5.2 stack garbled under real acceptance (teammate bisect, second-hand), and kit decode fusion flags plus custom all-reduce gave garbage on a single real-acceptance server (flag not isolated). Re-qualify every lever that touches numerics or communication with simulation off.
+5. Levers that change acceptance (MTP depth, draft precision) are judged only on the chosen forced values, which were borrowed (3.61 from InferenceX, 2.99 from the ATOM-derived recipe, Infera PR #209) rather than measured on this stack. Real acceptance depends strongly on the prompts: it was below both forced values on AgentX-style synthetic prompts and above them on real coding prompts.
+6. Audit the live container env of each leg. With the envs set on the decode only, a prefill that runs EAGLE on HIP auto-enables rejection sampling because the env is not visible there (code read; perf effect not measured).
+7. Keep `SGLANG_SIMULATE_ACC_TOKEN_MODE`, the method and the value identical across compared runs: the read overlay defaults to `fixed` (token id 100), while these runs used `real-draft-token`. OSL and output-token figures from simulated runs describe the draft's output, not the target's.
+8. Add an eval-script guard that exits when the decode env has `SGLANG_SIMULATE_ACC_LEN`. A user waiver of correctness for a perf phase is a scope decision, not evidence; report garble-free throughput separately, since no scored GLM-5.2 stack had a real-acceptance end-to-end AgentX run.

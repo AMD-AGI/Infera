@@ -82,4 +82,15 @@ series.
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Founded on GLM-5.2-MXFP4 PD serving on MI355X with an SGLang v0.5.21-based ROCm image: same-node P4D4 (prefill GPUs 0-3, decode GPUs 4-7), both legs TP4 with DP attention 4, an EAGLE 5/1/6 decode with simulated acceptance 3.61 and no prefill speculative algorithm, InferenceX AgentX at C40 over 3600 s windows. Cross-node pairs at C56 and later fresh A1-only rounds on v0.5.22-based stacks reused the protocol. The protocol and variance check apply to any closed-loop benchmark whose server keeps state across requests, but the size and sign of the state effect must be measured on each stack, and all scores are throughput only.
+
+## Watch out
+
+1. Never compare a warm number with a fresh one. In the founding GLM-5.2 same-node PD series the second AgentX run after `POST /flush_cache` (A2) scored 7.6 % to 12.6 % above the first run on a fresh stack (A1); the flush did not reset the effect, a restart did.
+2. A protocol change is not a lever. The "v0.5.21 beats v0.5.19" headline (+5.1 %) compared a warm A2 with a fresh run (fresh vs fresh the v0.5.21 target config scored 6.6 % below the v0.5.19 reference), and a time-of-day correlation and an apparent chunk-size penalty were artifacts of the same mix-up.
+3. Do not hide a cold penalty with pre-load traffic, non-zero pool initialization or warm-only scoring. The InferenceX AgentX leaderboard redeploys the server for every concurrency point (10 warm-up requests per lane, no flush) and scores that cold state.
+4. One pair proves nothing, and stack position matters. A2 fell below A1 in some pairs (same-node idxf1c -3.6 %, cross-node g4x1 -2.5 %), and comparing an A2 with an A3 (possibly at another concurrency) or with an A2 after a partial A1 is a protocol deviation.
+5. Compare equal windows only. A 1800 s window reads about 6 % lower than 3600 s on the same run because later lane turns are longer, and unscored warm-up windows are low for the same reason.
+6. A `/flush_cache` that keeps answering 400 means requests are pending, i.e. a bench is still running. Check for a live client process and output directory before relaunching; one launch reported as rejected had actually run.
+7. Node-to-node differences for one config can exceed the protocol effect. Keep A/B arms on one node or replicate across nodes, and remember that the founding series had only 4 warm runs and later replicates 2-3.
+8. Every number here is throughput only, because simulated acceptance (`SGLANG_SIMULATE_ACC_LEN`) garbles text by design. The cause of the cold penalty is not established for these runs: the teammate's prefill-MTP finding is a candidate, and the fresh-only kineto gap was never compared with a warm trace.

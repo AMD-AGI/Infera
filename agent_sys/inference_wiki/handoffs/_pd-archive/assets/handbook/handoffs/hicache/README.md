@@ -62,7 +62,8 @@ sweeps and policy A/Bs cost hours each (pinning + teardown scale with pool size)
    exercised (backup and load-back counters non-zero, `dropped` 0) and that a host-read-back correctness probe
    passes (a teammate's 16-probe HiCache check: fill > device pool, re-ask, first tokens equal).
 5. **Find the operating point first, then A/B `write_back`** at a concurrency where the prefill is the limit (it
-   path is gated consistently for all host pools (see Watch out).
+   did not help where the prefill had slack, and the only prefill-bound pair drifted; see Watch out 7). On ROCm
+   check that the staged write-back path is gated consistently for all host pools (see Watch out 6).
 6. **If `write_back` and the device pool is full: read the eviction counters** (evictions per step, average ms per
    eviction) and the scheduler-thread blocking calls -> child `hicache-evict-headroom`.
 7. **Size sweep last**, at the scoring concurrency, with the counters: host used vs total, host-hit tokens, computed
@@ -79,4 +80,16 @@ binding stage (see "Open directions").
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Prefill leg of SGLang PD serving for GLM-5.2-MXFP4 (MLA latent KV in fp8_e4m3 plus a DSA indexer host pool) on MI355X under the AgentX multi-turn workload; decode HiCache was not used, because the launcher rejects it together with MTP. The qualified result is the ROCm host-registration repair on the SGLang 0.5.21-based image (same-node P4D4, C40/C44): with `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`, a 450 GB/rank pool registered once and filled to near-full occupancy with zero prefill memory access faults. The source throughput runs used simulated MTP acceptance and are not correctness evidence; HiCache output correctness needs a host-read-back probe.
+
+## Watch out
+
+1. The size and on/off comparisons are confounded single runs: their pairs differ in node, image build, cache location, run mode, DSA backend or `index_share`. Quote them only with those caveats, not as a clean HiCache effect.
+2. `--hicache-size` is GB per process (per DP or PP rank) for the KV pool only; auxiliary pools come on top (the GLM-5.2 DSA indexer pool adds 22.9-23 %). Multiply by ranks per node and check free host RAM, the benchmark DRAM rule and the GTT cap (MemTotal/2 node-wide; the PR #42553 path raises with no fallback), because the SGLang per-rank check does not protect the node total and pinned memory is unswappable.
+3. On ROCm a pool larger than `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB` (default 256 GiB) is registered in pieces, and kernels that index from the base pointer fault (prefill memory access fault) only after the pool fills past the boundary, tens of minutes into a run. Set the chunk above the pool size in GiB (512 covers pools up to 549 GB) and confirm inside the container that the server received the variable.
+4. Judge the tier by its counters, not by hit rate: a full host pool is normal, but one whose load-back counter stays flat is pure write overhead. Read host used, backup, load-back, evicted and dropped per rank with the computed prompt tokens; a load-back also needs device space, async copies and a per-round completion check.
+5. HiCache correctness needs its own host-read-back probe (fill beyond the device pool, re-ask, compare first tokens or logprobs), because every throughput run used simulated MTP acceptance.
+6. Staged write-back gating on ROCm differs per host pool in SGLang v0.5.22 (MLA pool JIT on HIP, DSA indexer pool CUDA-only); the recorded local patch also forces the non-JIT path for the MLA pool, and full prefill chunks were slower with `write_back`. The MI355X SGLang HiCache recipes on InferenceX use `write_through` or `write_through_selective`, and the router logged "dropped store events whose parent was never seen" under `write_back`.
+7. `write_back` is a prefill-bound lever: it did not help where the prefill had slack, and the only prefill-bound pair restarted only the prefill while the mean input rose. Re-measure it with both legs restarted; with a full device pool, eviction can also stall each step on a write fence (child `hicache-evict-headroom`).
+8. `write_through_selective` only delays host backup to the second hit and did not move the concurrency knee, and the `direct` IO backend with `page_first_direct` collapsed the MI355X prefill. Do not retry either without new evidence.
+9. Teardown time grows with the pinned pool: VRAM drain took tens of minutes after large pools, while benchmark runners wait at most 15 min for GPU memory to clear. Budget teardown and start-up time for every size point.

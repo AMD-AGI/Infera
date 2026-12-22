@@ -83,4 +83,15 @@ Decision rule used: pass = full A1+A2 at C56 with 0 decode MAF, index_share true
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Validated on GLM-5.2-MXFP4 with `index_share_for_mtp_iteration=true` (the model default) on PD with DP attention on both legs (TP4/DP4, decode EAGLE 5/1/6 under simulated acceptance 3.61, triton DSA backends, Mooncake KV transfer) from an SGLang v0.5.21-based ROCm image on 8 x MI355X nodes; the fault also appeared on v0.5.19 cross-node rounds with tilelang DSA. The repair was qualified same-node 1P1D P4D4 at C56 with the IDLE fix as the only change: A1 + A2 (3600 s each) without a decode fault on three nodes. The fault needs IDLE (DP-padding) ranks drafting eagerly from seedless PD batches; the DCP decode idle path and the upstream #45156 form were not run, and the claim is stability, not output correctness or throughput.
+
+## Watch out
+
+1. "0 MAF" is a stability statement only: every scored round ran simulated acceptance (`SGLANG_SIMULATE_ACC_LEN=3.61`), so these runs say nothing about output correctness.
+2. A clean run is not proof. A clean ~80 min C40 run on v0.5.19 was a lucky survivor and a 60 min run on v0.5.21 with the feature on was also clean; the fix rests on one A1 + A2 window per node (~170 min wall on idxf1a) on three nodes, so quote faults per hour per variant and soak longer than 1.5 h at load.
+3. The model default enables the feature: GLM-5.2 `config.json` sets `index_share_for_mtp_iteration` true, so an empty override `{}` is ON (reporting the literal config value hid the switch for hours). Resolve config values to their runtime effect and keep the setting equal on both legs.
+4. Read the first error on the right device. HIP faults are asynchronous, so the host stack at the abort is not the faulting kernel (use the ROCm debug agent), the KFD node id in `Memory access fault by GPU node-N` is not the HIP index (KFD = HIP + 2 here), and the other DP ranks die ~10 min later on the collective watchdog, followed by Mooncake retry errors.
+5. A matching log line is not a matching mechanism. Upstream #39517 names a kernel and an `HSA_STATUS` where this fault named neither, a plausible negative-length-as-uint32 site sat in a kernel disabled on ROCm, and an image upgrade fixes nothing when the hazard files are byte-identical to upstream main; check the gate and the file diff before adopting a mechanism.
+6. Arm guards before CUDA-graph capture and check eager calls synchronously: four guard versions that allocated lazily or reported through a periodic logger missed the call that killed the process.
+7. The fix covers one path. Under a DCP decode the idle path differs (a separate DP2 x DCP2 idle-rank indexer fault needed its own fix), and the top-k kernel still has no row-bound check, so any other producer of stale lengths would over-read again.
+8. Switching the feature off is a valid stability fallback but outlived its reason here (about a month), and the throughput value of index sharing stayed inside noise in single runs; this case supports a stability claim, not a performance claim.

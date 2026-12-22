@@ -69,4 +69,15 @@ parts that protect correctness are the per-container cache dirs (step 2) and re-
 
 ## Applicability
 
-Use the exact context and applicable correctness/measurement boundary in the retained evidence. Required controls supply comparison context; they carry the selected solution's scope and measurement constraints.
+Observed on GLM-5.2-MXFP4 PD bring-ups on MI355X from 2026-09-18 to 2026-10-24, with SGLang v0.5.19 and v0.5.21 ROCm images and a v0.5.22-dev overlay whose aiter and Triton kernels compile just in time and whose engines capture CUDA graphs at launch, in same-node P4D4, cross-node P4D4 and P8D8 shapes. The qualified effects are startup stability with a tmpfs `TMPDIR` and a 61 s PD warm-up after re-seeding a partial, locked aiter cache that had timed out after 30 min (one run, no isolated timing A/B). The durations are specific to that stack and its nodes; re-measure cold and warm bring-up on a new stack before using them as timeouts.
+
+## Watch out
+
+1. A stack killed during bring-up can leave an aiter build lock (`build/lock_module_<name>`) and partial modules, and the next PD warm-up deadlocks in `file_baton.wait`. Deleting only the lock failed (`ModuleNotFoundError: module_norm`); re-seed from a complete cache with `cp -an` and count `.so` files against a reference before calling a cache seeded.
+2. The aiter cache is keyed by the local docker image ID, and `docker load` of the same tar gave different IDs on different nodes. Copy the seed under the new ID, or the bring-up is silently cold.
+3. Give each container (role or GPU slot) its own aiter directory. The aiter lock is PID-based and breaks across PID namespaces; two containers sharing one directory crashed at the first request (second-hand).
+4. Mount the container-private compile caches. Triton's default cache is cold on every bring-up unless `TRITON_CACHE_DIR` is bind-mounted, and TileLang DSA prefill kernels compile once per `inner_iter` bucket (about 11 s each, contexts above 2048 tokens) while the other DP ranks wait, so pre-warm every bucket before measuring.
+5. Put `TMPDIR` on tmpfs, not shared NFS. An NFS `TMPDIR` made HIP fail with "Failed to unbundle code object" and SIGSEGV even in `torch.fill_`; do not declare the node or GPU broken from that.
+6. Root-owned files written by the container survive a user-level `rm`, partially and silently. Wipe through a throwaway root container and check that the directory is empty before using "cold cache" as an experimental variable.
+7. Call a hang from progress signals, with the measured cold bring-up time as the threshold. Dead `<defunct>` schedulers can sit behind a live HTTP server (`/health` 503), and PD warm-up posts to the engine itself (`FAKE_BOOTSTRAP_HOST`), so a stuck warm-up is never a P/D pairing problem.
+8. Arm liveness guards on decode batch lines only after the AgentX client warm-up: its `max_tokens=1` requests left decode without batch lines for about 19 min. A 22-35 min bring-up also exceeded a 20-min preemption-exempt window.
