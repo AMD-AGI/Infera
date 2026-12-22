@@ -59,8 +59,17 @@ class DLLMModelSpec:
     moe_shared_ffn_hidden_size: int = 0
     # Every ``moe_layer_freq``-th layer is MoE; the rest are dense.
     moe_layer_freq: int = 1
+    # Leading layers that stay dense ahead of the MoE stack (``first_k_dense_replace``).
+    first_k_dense: int = 0
+    # RMSNorm over every q and k head before RoPE (Qwen3, SDAR, LLaDA2). Priced as its own
+    # element-wise op; an engine fuses it into the RoPE kernel, so the presets leave it off.
+    qk_norm: bool = False
     # Busiest EP rank's expert tokens over the mean (1.0 = balanced).
     moe_imbalance: float = 1.0
+    # Top-k selections the router makes per MoE layer: 2 for group- or block-limited routing
+    # (LLaDA2 picks the blocks' experts, then each token's). Priced only by a runtime that
+    # gives the top-k kernel a cost of its own (``RuntimeConfig.router_topk_us``).
+    router_topk_calls: int = 1
     # Precisions: weights the GEMMs stream and compute at, the activations
     # between kernels, and the KV cache a cached mode keeps.
     weight_dtype: str = "bf16"
@@ -79,6 +88,9 @@ class DLLMModelSpec:
     global_head_dim: int = 0
     global_kv_heads: int = 0
     head_size: int = 0
+    # The LM head reuses the embedding matrix (``tie_word_embeddings``): one allocation
+    # where both live on the same rank.
+    tied_embeddings: bool = False
 
     def __post_init__(self) -> None:
         if self.num_query_groups <= 0:
@@ -95,7 +107,7 @@ class DLLMModelSpec:
     def num_moe_layers(self) -> int:
         if not self.is_moe:
             return 0
-        return self.num_layers // max(1, self.moe_layer_freq)
+        return max(0, self.num_layers - self.first_k_dense) // max(1, self.moe_layer_freq)
 
     def output_width(self) -> int:
         if self.vocab_head:
@@ -135,6 +147,9 @@ class DLLMModelSpec:
             "kv_channels": "head_dim",
             "swiglu": "gated_mlp",
             "moe_shared_expert_intermediate_size": "moe_shared_ffn_hidden_size",
+            "first_k_dense_replace": "first_k_dense",
+            "use_qk_norm": "qk_norm",
+            "tie_word_embeddings": "tied_embeddings",
         }
         known = {f.name for f in fields(cls)}
         out: dict[str, Any] = {"name": name}
@@ -324,9 +339,11 @@ def build_stage_graph(
     first: bool,
     last: bool,
     runtime: RuntimeConfig | None = None,
+    stage: int | None = None,
 ) -> StageGraph:
     """One rank's ops for one pipeline stage of one refinement step, as the
-    ``runtime`` (default: a serving engine) launches them."""
+    ``runtime`` (default: a serving engine) launches them. ``stage`` places the
+    stage's layers in the stack, which a model with a dense prefix needs."""
     tp = par.tp
     T = float(sum(s.q for s in seqs))
     logits = float(sum(s.logits for s in seqs))
@@ -338,6 +355,14 @@ def build_stage_graph(
 
     n_layers = math.ceil(spec.num_layers / par.pp)
     n_moe = round(spec.num_moe_layers() * n_layers / spec.num_layers)
+    if spec.first_k_dense and spec.num_moe_layers():
+        # The dense prefix sits on the first stages; past it, MoE layers keep their share.
+        lo = (stage or 0) * n_layers
+        hi = min(lo + n_layers, spec.num_layers) if stage is not None else lo + n_layers
+        n_layers = max(1, hi - lo)
+        prefix = max(0, min(hi, spec.first_k_dense) - lo)
+        share = spec.num_moe_layers() / max(1, spec.num_layers - spec.first_k_dense)
+        n_moe = round((n_layers - prefix) * share)
     n_dense = n_layers - n_moe
     g = StageGraph(tokens=int(T), n_dense=n_dense, n_moe=n_moe)
     L = n_layers
@@ -368,6 +393,10 @@ def build_stage_graph(
     A = ATTN_BLOCK
     g.ops.append(_elementwise("attn_norm", T * h, T * h, L, A))
     gemm("qkv_proj", T, (heads + 2 * kv_heads) * hd, h, L, A)
+    if spec.qk_norm:
+        g.ops.append(
+            _elementwise("qk_norm", T * (heads + kv_heads) * hd, T * (heads + kv_heads) * hd, L, A)
+        )
     g.ops.append(
         _elementwise("rope", T * (heads + kv_heads) * hd, T * (heads + kv_heads) * hd, L, A)
     )
@@ -431,10 +460,20 @@ def build_stage_graph(
         moe_ffn = spec.moe_ffn_hidden_size / expert_tp
         touched = _expected_experts_touched(spec.num_experts, spec.moe_router_topk, T_e) / ep
         touched = min(local, touched)
+        dense_all = runtime is not None and runtime.moe_dispatch == "dense_all"
+        if dense_all:
+            # Every local expert on every token; the routing weights zero the rest.
+            routed, touched = T_e * local, local
         g.ops.append(_gemm("router", T, spec.num_experts, h, "bf16", ad, n_moe, M))
+        if dense_all:
+            # The experts concatenated into one wide GEMM a projection: up/gate widens N,
+            # down widens K. Traffic and any activation cast follow those shapes.
+            gemm("expert_up_gate", T_e, mlp_mult * moe_ffn * local, h, n_moe, M)
+            gemm("expert_down", T_e, h, moe_ffn * local, n_moe, M)
         for name, n_out, k_in in (
-            ("expert_up_gate", mlp_mult * moe_ffn, h),
-            ("expert_down", h, moe_ffn),
+            ()
+            if dense_all
+            else (("expert_up_gate", mlp_mult * moe_ffn, h), ("expert_down", h, moe_ffn))
         ):
             op = gemm(name, routed, n_out, k_in, n_moe, M)
             # Grouped GEMM: only the experts some token reached are streamed.
@@ -455,7 +494,8 @@ def build_stage_graph(
         g.ops.append(
             _elementwise("expert_act", mlp_mult * routed * moe_ffn, routed * moe_ffn, n_moe, M)
         )
-        g.ops.append(_elementwise("moe_permute", 2 * routed * h, 2 * routed * h, n_moe, M))
+        if not dense_all:
+            g.ops.append(_elementwise("moe_permute", 2 * routed * h, 2 * routed * h, n_moe, M))
         if spec.moe_shared_ffn_hidden_size:
             sffn = spec.moe_shared_ffn_hidden_size / tp
             gemm("shared_up_gate", T, mlp_mult * sffn, h, n_moe, M)
@@ -471,7 +511,11 @@ def build_stage_graph(
                 # two passes over the logits.
                 g.ops.append(_elementwise("unmask_select", 2 * logits * out, logits, 1, ONCE))
     if runtime is not None:
-        moe = {"experts": local, "touched": touched} if n_moe else {}
+        moe = (
+            {"experts": local, "touched": touched, "topk_calls": spec.router_topk_calls}
+            if n_moe
+            else {}
+        )
         g.ops = apply_runtime(g.ops, runtime, heads=heads, kv_heads=kv_heads, layers=L, **moe)
     return g
 

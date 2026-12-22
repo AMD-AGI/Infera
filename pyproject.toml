@@ -80,6 +80,7 @@ include = ["infera*"]
 "infera.projection.core.projection.inference_projection.dllm" = [
     "presets/*.yaml",
     "examples/*.yaml",
+    "anchors/**/*.json",
 ]
 
 # Version from git tags; release with `git tag vX.Y.Z`.

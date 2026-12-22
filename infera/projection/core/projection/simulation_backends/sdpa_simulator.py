@@ -156,7 +156,17 @@ _HW_PROFILES: dict[str, GPUHardwareSpec] = {
         n_cu=256,
         n_xcd=4,
     ),
+    # Strix Halo: one die, LPDDR5X shared with the CPU, no FP8 WMMA.
+    "gfx1151": GPUHardwareSpec(
+        peak_tflops_bf16=59.4,
+        peak_tflops_fp16=59.4,
+        peak_tflops_fp8=59.4,
+        hbm_bandwidth_gbps=256.0,
+        n_cu=40,
+        n_xcd=1,
+    ),
 }
+_HW_PROFILES["strix_halo"] = _HW_PROFILES["gfx1151"]
 
 
 def _get_hardware_spec(
