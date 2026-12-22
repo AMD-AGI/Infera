@@ -70,7 +70,7 @@
       "id": "original-dsv41-p3-fp8-prefill",
       "score": 1,
       "handoff": "dsv41-sglang-p3-fp8-sparse-prefill",
-      "description": "Two-segment sparse MLA 3.38→2.26 ms (FP8 relative L2 3.8%); paired P traces reduced sparse MLA from approximately 70–73 to 48–51 ms per step. The source accepted the kernel under its recorded GSM8K gate (0.91→0.88 and 0.880→0.875).",
+      "description": "Two-segment sparse MLA 3.38→2.26 ms (FP8 relative L2 3.8% vs OPUS); paired P traces reduced sparse MLA from approximately 70–73 to 48–51 ms per step. The source kept P3 after same-job GSM8K-200 probes 0.91→0.88 and 0.880→0.875, which it judged unchanged; it recorded no numeric GSM8K threshold.",
       "context": "SGLang 6be0d75ae, MI355X, P4D4 TP4 DPA4. Historical operator and prefill-step result, no E2E gain. GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate.",
       "source": {
         "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/README.md",

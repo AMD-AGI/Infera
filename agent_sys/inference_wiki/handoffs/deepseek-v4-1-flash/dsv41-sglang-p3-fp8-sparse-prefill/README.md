@@ -18,7 +18,7 @@ Replace OPUS BF16 sparse prefill dots with the recorded AITER FP8 path and check
 
 ## Results
 
-Random two-segment operation: OPUS 3.38 ms, P3 FP8 2.26 ms, P3 BF16 dots 2.82 ms; relative L2 against OPUS 3.8% / 0.28%. Separate same-job prefill traces reproduced ~70–73→48–51 ms sparse MLA per step, and about 21.5/22.7 ms lower prefill step. GSM8K-200 controls/candidates were 0.91/0.88 and 0.880/0.875. The source accepted the targeted kernel improvement under its historical gate. End-to-end score comparisons −0.5% and +1.5% were within observed operating spread, so no serving throughput improvement was established.
+Random two-segment operation: OPUS 3.38 ms, P3 FP8 2.26 ms, P3 BF16 dots 2.82 ms; relative L2 against OPUS 3.8% / 0.28%. Separate same-job prefill traces reproduced ~70–73→48–51 ms sparse MLA per step, and about 21.5/22.7 ms lower prefill step. GSM8K-200 controls/candidates were 0.91/0.88 and 0.880/0.875. The source kept P3 after these same-job probes, judging GSM8K unchanged; it recorded no numeric GSM8K threshold, and the candidate scored lower in both pairs. End-to-end score comparisons −0.5% and +1.5% were within observed operating spread, so no serving throughput improvement was established.
 
 [Selected measured data](content/items/result/summary.json).
 
@@ -28,7 +28,7 @@ Use the retained P3 patch and original op comparison script with the recorded en
 
 ## Limitations
 
-Historical source output gate and approximate FP8 operator check; no statistically established E2E score gain. Relative L2 error is not bit-identical equivalence. Downstream numerical quality and long-context inputs require their own checks.
+The primary correctness evidence is the approximate FP8 operator check (relative L2 3.8% vs OPUS); the same-job GSM8K-200 probes had no recorded numeric threshold. No statistically established E2E score gain. Relative L2 error is not bit-identical equivalence. Downstream numerical quality and long-context inputs require their own checks.
 
 ## Evidence
 

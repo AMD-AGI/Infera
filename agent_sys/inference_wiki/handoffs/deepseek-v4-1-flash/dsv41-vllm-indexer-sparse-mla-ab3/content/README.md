@@ -6,7 +6,7 @@ Measure the paired DSA indexer and sparse MLA implementation on real vLLM fixed-
 
 ## Run and environment
 
-2026-11-26, MI355X, vLLM DP2 TP1, C448, ISL 173000, OSL 1024, DSpark 5, synthetic acceptance 3.51, seed 1234 and ten warmup iterations. The source built stock and candidate containers; B3 used a fresh compilation cache.
+2026-11-26, MI355X, vLLM DP2 TP1, C448, ISL 173000, OSL 1024, DSpark 5, synthetic acceptance 3.51, seed 1234 and ten warmup iterations. The source built stock and candidate containers; B3 used a fresh compilation cache. Both arms used image `infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2`, image id `sha256:57ab3dc0e10f873d117f6c7d581737d3f80c5b6062d25ef38c167163f79d9326` as pinned by the source A/B3 chain, built from infera `deploy/docker/Dockerfile.vllm.dsv41` at commit `0007cd8087f1fefd447a3ade75994f6c7d172fe8` on `vllm/vllm-openai-rocm:nightly-9c1d45c21836370104d4eb51d3b46eda20719c47@sha256:694108707f333787b1041caa0e948dd18b86f2450365a94e38819f026275ee32`; vLLM 0.34.0rc1.dev897+g9c1d45c21 with the base image's `aiter` 0.1.29.
 
 ## Results
 
@@ -16,7 +16,7 @@ Four interleaved pairs measured native step p50 103.757, 103.692, 103.930 and 10
 
 ## Reproduction
 
-Apply the two retained source patches to the AITER source version used by the original workset. Mount all six changed modules read-only into the same pinned serving image. Use the [vLLM in-process Tools 2 and 3](../../dsv41-inproc-tools-vllm/README.md) with the recorded fixed shape. Alternate A,B3 and B3,A for four pairs; check each module hash and graph execution count, then compare p50. Profile a separate point for attribution.
+Apply the two retained source patches with `patch -p1` to copies of that image's own `aiter` 0.1.29 modules; the stock and patched modules must match the stock and B3 sha256 prefixes in the retained A/B3 record. Mount all six changed modules read-only over their `dist-packages` targets in the same image. Use the [vLLM in-process Tools 2 and 3](../../dsv41-inproc-tools-vllm/README.md) with the recorded fixed shape; that kit accepts only image id `sha256:51ceb17d…` by default, so set `PINNED_DIGEST` to the id of the image actually used, as the source A/B3 chain did for `sha256:57ab3dc0…`. Alternate A,B3 and B3,A for four pairs; check each module hash and graph execution count, then compare p50. Profile a separate point for attribution.
 
 ## Limitations
 

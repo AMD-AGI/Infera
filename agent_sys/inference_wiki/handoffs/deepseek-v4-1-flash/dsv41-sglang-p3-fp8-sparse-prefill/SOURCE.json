@@ -124,6 +124,24 @@
       "locator": "Lines 22 and 46-57: the launcher archived with the r20 base arm carries the simulated-acceptance env, and its decode log averaged accept length 3.508.",
       "disposition": "Original source provenance for the authored scoped summary.",
       "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/spec/mission_20261130.md",
+      "source_sha256": "3da9b294f9c917b4d61daf75a8e2e8fbd0b4c1736acc0b0626aed4991cb8de10",
+      "source_bytes": 7673,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 70-71: numerics changes need an op-level error check against the reference plus a short e2e accuracy check, e.g. GSM8K via PD_ACC_N; no numeric GSM8K threshold is set.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/acc/gsm8k_acc.py",
+      "source_sha256": "4bd0c17f9c7e28d2ba9f3e4e56bde31e1116cbc36dba613dc300d5550355375b",
+      "source_bytes": 2245,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 34: the GSM8K-200 probe records n, correct, accuracy, invalid and seconds; it has no pass/fail threshold.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
     }
   ],
   "published_files": [
@@ -137,7 +155,7 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "6041ccc165f1c39d56ccef57e9cb71e450e1564fd2383b23319dc8d6719f2da4"
+      "public_sha256": "1ba9e3f8e0efbc3f7f386aad27f910f3dbe73beef8b7502b57d0d4c1bd36be1e"
     }
   ]
 }

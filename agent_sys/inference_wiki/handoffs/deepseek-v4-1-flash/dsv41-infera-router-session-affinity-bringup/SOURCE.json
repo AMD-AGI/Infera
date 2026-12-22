@@ -67,6 +67,15 @@
       "locator": "Line 6: the 2P1D launcher sources s3_pd_lib7rt.sh.",
       "disposition": "Original source provenance for the authored scoped summary.",
       "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
+      "source_sha256": "fb7cdb491e8056be130bc5cfb66fd10093ee87f77920146b39d3395e97c2533b",
+      "source_bytes": 3385,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "locator": "Lines 3-4: the project goal was about the old-gateway best (E1b 339,481.3 tok/s/GPU) with --router-tokenize on and the #262 token prefix cache; >= ~300k was the bar for a new InferenceX PR. Lines 9-14: inf1b 325,578.5 vs the same-node old gateway 337,706.9 (-3.6%). Lines 26-27: both features are inert.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
     }
   ],
   "published_files": [
@@ -80,7 +89,7 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "8ffb2c5c7975b2909028eb0a389292f9787af3b3829808cc52af12f26150aa34"
+      "public_sha256": "d629c69deea8f5e069bacfa53e3851ea493da0d75d907cfe410c7395f3183a46"
     }
   ]
 }

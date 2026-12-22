@@ -42,5 +42,8 @@
   "corrected_route_l1": 0.0773,
   "effective_experts_corrected": 83.1,
   "effective_experts_reference": 87.3,
+  "mx_off_route_l1": 0.0491,
+  "effective_experts_mx_off": 86.7,
+  "routing_guard_conditions": "Expert recorder on; simulated acceptance 3.51 with garbled output text in every arm; not a real-acceptance evaluation.",
   "serving_claim": false
 }

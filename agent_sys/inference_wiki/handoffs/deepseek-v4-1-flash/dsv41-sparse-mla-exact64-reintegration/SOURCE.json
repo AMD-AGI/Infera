@@ -65,6 +65,7 @@
       "source_sha256": "564416af59de96294db5d9c9ccff2f05462ee221f34d5a66cec4529d9fe46be4",
       "source_bytes": 20495,
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "locator": "Lines 177-186: rid 18 routing guard, recorder on; pooled L1 to the AKLR-on reference 0.0773 for the fixed overlay and 0.0491 for the MX-off control, with 83.1 and 86.7 effective experts per layer in round 1 (reference 87.3). Line 192: fixed vs MX-off end to end within noise. Lines 222-224 and 241: simulated acceptance 3.51 and garbled output text in every arm; the routing guard is the only e2e accuracy signal, does not replace a real-accept eval and was measured with the recorder on.",
       "disposition": "Original source provenance for the authored scoped summary.",
       "source_repository": "Infera Knowledge repository"
     }
@@ -76,11 +77,11 @@
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "8985f34324d22a952565241b084be3da74cd2f53b556b0b2418fd5a7f6201cb7"
+      "public_sha256": "f96867aaeeb37b996e6ab4f15c11fb24098f992d5ab70dd8b273e1ad540e2e7d"
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "a4e59b9f46cd2fd2145af8b392691d4bdab5ad635ee3bb19292ce8cb73fb9e98"
+      "public_sha256": "c0201984e4aae54c248ceeb59c845e9d7939b8bb8d505e6618a9c2d9583fe673"
     }
   ]
 }

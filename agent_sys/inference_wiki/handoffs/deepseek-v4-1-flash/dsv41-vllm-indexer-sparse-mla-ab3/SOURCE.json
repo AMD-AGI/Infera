@@ -60,12 +60,39 @@
       "public_sha256": "2e1b1ee3ebbb9c11d9b7f744d275b0143cde87b5d4018d8018d0853281029bb0",
       "disposition": "Retained source evidence, byte-identical.",
       "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/results/external_tool3_ab/results_20261126_overlays_ab3/chain_ab3.sh",
+      "source_sha256": "c4338c9ecb00c58112d5fd9320db76a363bd9fc53671bd30eeefd64b5a952a35",
+      "source_bytes": 1416,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 4: the A/B3 chain sets PINNED_DIGEST=sha256:57ab3dc0e10f873d117f6c7d581737d3f80c5b6062d25ef38c167163f79d9326 for both arms.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/environment.md",
+      "source_sha256": "d16fb9c11672ef2201167a595000ac4f1f6e8d676540c8256630b11bb921535d",
+      "source_bytes": 8678,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 42-48: Step E image tag, image id sha256:57ab3dc0..., Dockerfile commit 0007cd8087f1, base image digest sha256:694108707f... and vLLM 0.34.0rc1.dev897+g9c1d45c21, with the aiter/vLLM kernel code of the 9c1d45c2 base. Lines 62-65: that base image ships aiter 0.1.29.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/patches/README.md",
+      "source_sha256": "391567d8e5bf62e48d6e2dfeb05287848a3629048a61f3001126d36754851027",
+      "source_bytes": 3801,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 7-10: the stock reference for every diff is the image's own aiter, vllm and flydsl files of vLLM nightly 9c1d45c2.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
     }
   ],
   "published_files": [
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "b63e8a2e6959b36752fc22ef88538ffc42480ce1be8cc3e640dbe6ff1b10b4a8"
+      "public_sha256": "a599584e879d48976f8c3295c4be31aaceff914ad50749b0468bd9ced60f9020"
     },
     {
       "public_path": "content/items/result/summary.json",
@@ -73,7 +100,7 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "a968db478354e745175d0fbb8025d82df74da1fb9eb98acda48501b0ce23985f"
+      "public_sha256": "fb3a7653a51d8224988774ddc513f69bd07abb7f8773844bc482fd7d2c056637"
     }
   ]
 }
