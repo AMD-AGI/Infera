@@ -39,7 +39,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`dsv41-vllm-fp8-combine-collective`](deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md) | DeepSeek-V4.1 vLLM native FP8 combine collective qualification | inprocess |
 | [`dsv41-vllm-host-vmm-functional-check`](deepseek-v4-1-flash/dsv41-vllm-host-vmm-functional-check/README.md) | DeepSeek-V4.1 vLLM HIP VMM host memory functional regression | auxiliary |
 | [`dsv41-vllm-indexer-sparse-mla-ab3`](deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/README.md) | DeepSeek-V4.1 vLLM indexer and sparse MLA overlay A/B3 | kernel-forge |
-| [`dsv41-vllm-mxfp4-target-dispatch`](deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md) | DeepSeek-V4.1 vLLM target-only MXFP4 dispatch | e2e |
+| [`dsv41-vllm-mxfp4-target-dispatch`](deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md) | DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied | e2e |
 | [`dsv41-vllm-prefill-split-moe-overlap`](deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md) | DeepSeek-V4.1 vLLM prefill split AG/RS expert overlap | inprocess |
 | [`dsv41-vllm-spf-ordering-connector-lookahead`](deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md) | DeepSeek-V4.1 vLLM shortest-prefill Ordering and connector lookahead | e2e |
 | [`dsv41-vllm-u16-recipe`](deepseek-v4-1-flash/dsv41-vllm-u16-recipe/README.md) | DeepSeek-V4.1 vLLM 1P1D u16 repeated deployment recipe | e2e |

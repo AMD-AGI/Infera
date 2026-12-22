@@ -234,14 +234,14 @@
       "accepted_observations": [
         {
           "experience": "original-dsv41-vllm-l4-decode-mxfp4",
-          "result": "Corrected target dispatch native aggregate A/B/A C512 decode 24,836 / 26,064 / 25,043 total tok/s (+4.5%); actual GSM8K .961/.964/.964 and real acceptance 2.554/2.547/2.560. All requests completed and GPU test suites passed.",
-          "context": "vLLM #72388 head 2580a7e8f8, MI355X DP2 TP1 aggregate, DSpark2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. No isolated PD deployment benefit."
+          "result": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate A/B/A C512 decode 24,836 / 26,064 / 25,043 total tok/s (+4.5%); actual GSM8K .961/.964/.964 and real acceptance 2.554/2.547/2.560. All requests completed and GPU test suites passed.",
+          "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate, DSpark2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-vllm-mxfp4-target-dispatch",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/SOURCE.json",
-        "public_file_sha256": "2a3ca7e3c3ccc4b6de0a0c66579a30248a0a0407d842f55f58f9a17de8651a7b"
+        "public_file_sha256": "33ddf418d5497b34eccd54c8508e7786b993d76ef709638d0f269aa18ed5993b"
       }
     },
     {
@@ -262,14 +262,14 @@
       "accepted_observations": [
         {
           "experience": "original-dsv41-vllm-l4-prefill-mxfp4",
-          "result": "Corrected target dispatch native aggregate prefill A/B/A 77,162 / 90,017 / 76,851 total tok/s (+16.9%), TTFT p50 1493/1107/1494 ms. All requests completed; GSM8K .961/.964/.964, actual DSpark acceptance 2.554/2.547/2.560 and GPU unit suites passed.",
-          "context": "vLLM #72388 head 2580a7e8f8, MI355X DP2 TP1 aggregate random prefill 16384/32 C32; preserve historical target-only implementation. No isolated PD deployment benefit."
+          "result": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate prefill A/B/A 77,162 / 90,017 / 76,851 total tok/s (+16.9%), TTFT p50 1493/1107/1494 ms. All requests completed; GSM8K .961/.964/.964, actual DSpark acceptance 2.554/2.547/2.560 and GPU unit suites passed.",
+          "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate random prefill 16384/32 C32. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-vllm-mxfp4-target-dispatch",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/SOURCE.json",
-        "public_file_sha256": "2a3ca7e3c3ccc4b6de0a0c66579a30248a0a0407d842f55f58f9a17de8651a7b"
+        "public_file_sha256": "33ddf418d5497b34eccd54c8508e7786b993d76ef709638d0f269aa18ed5993b"
       }
     },
     {

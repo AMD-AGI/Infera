@@ -14,22 +14,23 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Dispatch packed FP4 activations directly into the supported decode A4W4 expert path.",
-    "action": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER target expert path, preserving the BF16 speculative draft boundary.",
+    "action": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER expert path and keep each speculative draft at its own precision: the GLM-5.2 MTP layer retains BF16, and the DeepSeek-V4.1 DSpark draft MoE keeps its shipped a8w4 precision (BF16 dispatch) with #72389.",
     "parameters": {
-      "controlled_change": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER target expert path, preserving the BF16 speculative draft boundary.",
+      "controlled_change": "Apply the qualified routed MXFP4 dispatch configuration on the supported AITER expert path and keep each speculative draft at its own precision: the GLM-5.2 MTP layer retains BF16, and the DeepSeek-V4.1 DSpark draft MoE keeps its shipped a8w4 precision (BF16 dispatch) with #72389.",
       "qualified_settings": [
         "DeepSeek-V4.1 k38 exact-reference verified D A4W4 dispatch with 2048 bucket remap",
         "GLM-5.2 #71277 per-model opt-in allow_mxfp4_dispatch",
         "Quantization before DP all-gather on validated AITER path",
         "MTP layer retains BF16",
-        "Qualified #72388 target-only A/B/A at aggregate DP2 C512"
+        "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate DP2 C512 A/B/A"
       ]
     },
     "mechanism": "Packing and quantizing before gather can reduce transport bytes and avoid a duplicated downstream quantization.",
     "verification": "Verify correct FP4 code/scale decoding with an independent reference, capture the active graph path and compare per-step and serving outcomes.",
     "pitfalls": [
       "Confirm the actual expert transport path reads the packed FP4 format and independently gate numerical output and acceptance. Restrict to the verified model/implementation context.",
-      "The native #72388 aggregate A/B/A is an independent exact implementation and measured shape scope. Preserve the target/draft distinction; separate P/D efficacy was not measured."
+      "The native #72388 aggregate A/B/A is an independent exact implementation and measured shape scope. Every arm ran a4w4 on the target and DSpark draft MoE without #72389, and by design #72388's MXFP4 window also covers the draft E128 top-3 shape; the source flags this draft-MoE FP4 configuration as high-risk under the InferenceX draft-precision rule. Separate P/D efficacy was not measured.",
+      "The target-only production stack (#72388 + #72389 on P and D) keeps the DSpark draft MoE at its shipped a8w4 precision (BF16 dispatch). It has 1P1D quality evidence (GSM8K 195/200, needles 32/32 at 16k/64k/128k) but no #72388 on/off A/B; the measured gains transfer to it only by inference from #72389's own A/B/A, which found no measurable throughput, acceptance or accuracy change."
     ]
   },
   "diagnostics": [
@@ -178,8 +179,8 @@
       "id": "original-dsv41-vllm-l4-decode-mxfp4",
       "score": 2,
       "handoff": "dsv41-vllm-mxfp4-target-dispatch",
-      "description": "Corrected target dispatch native aggregate A/B/A C512 decode 24,836 / 26,064 / 25,043 total tok/s (+4.5%); actual GSM8K .961/.964/.964 and real acceptance 2.554/2.547/2.560. All requests completed and GPU test suites passed.",
-      "context": "vLLM #72388 head 2580a7e8f8, MI355X DP2 TP1 aggregate, DSpark2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. No isolated PD deployment benefit.",
+      "description": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate A/B/A C512 decode 24,836 / 26,064 / 25,043 total tok/s (+4.5%); actual GSM8K .961/.964/.964 and real acceptance 2.554/2.547/2.560. All requests completed and GPU test suites passed.",
+      "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate, DSpark2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit.",
       "source": {
         "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md",
         "locator": "Results",

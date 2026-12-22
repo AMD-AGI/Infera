@@ -132,7 +132,7 @@ Optimize serving throughput under a goodput constraint
 | H022 | [dsv41-vllm-fp8-combine-collective](../handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md) | DeepSeek-V4.1 vLLM native FP8 combine collective qualification | In-process 运行 | T12 | R015 |
 | H023 | [dsv41-vllm-host-vmm-functional-check](../handoffs/deepseek-v4-1-flash/dsv41-vllm-host-vmm-functional-check/README.md) | DeepSeek-V4.1 vLLM HIP VMM host memory functional regression | 辅助 | T14 | — |
 | H024 | [dsv41-vllm-indexer-sparse-mla-ab3](../handoffs/deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/README.md) | DeepSeek-V4.1 vLLM indexer and sparse MLA overlay A/B3 | Kernel Forge | T07 | R064 |
-| H025 | [dsv41-vllm-mxfp4-target-dispatch](../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md) | DeepSeek-V4.1 vLLM target-only MXFP4 dispatch | 端到端运行 | T12 | R017 R090 |
+| H025 | [dsv41-vllm-mxfp4-target-dispatch](../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md) | DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied | 端到端运行 | T12 | R017 R090 |
 | H026 | [dsv41-vllm-prefill-split-moe-overlap](../handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md) | DeepSeek-V4.1 vLLM prefill split AG/RS expert overlap | In-process 运行 | T12 | R092 |
 | H027 | [dsv41-vllm-spf-ordering-connector-lookahead](../handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md) | DeepSeek-V4.1 vLLM shortest-prefill Ordering and connector lookahead | 端到端运行 | T12 | R086 |
 | H028 | [dsv41-vllm-u16-recipe](../handoffs/deepseek-v4-1-flash/dsv41-vllm-u16-recipe/README.md) | DeepSeek-V4.1 vLLM 1P1D u16 repeated deployment recipe | 端到端运行 | T12 | — |

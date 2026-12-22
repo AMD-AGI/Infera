@@ -113,7 +113,7 @@ for a new live run. The remaining Handoffs are operational references.
 - [DeepSeek-V4.1 vLLM decode GEMM2 and FP8 combine overlap](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/README.md)
 - [DeepSeek-V4.1 vLLM prefill split AG/RS expert overlap](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md)
 - [DeepSeek-V4.1 vLLM shortest-prefill Ordering and connector lookahead](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md)
-- [DeepSeek-V4.1 vLLM target-only MXFP4 dispatch](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md)
+- [DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md)
 - [DeepSeek-V4.1 vLLM native FP8 combine collective qualification](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md)
 - [DeepSeek-V4.1 vLLM 1P1D u16 repeated deployment recipe](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-u16-recipe/README.md)
 - [DeepSeek-V4.1 SGLang P16D8 measured deployment point](../../handoffs/deepseek-v4-1-flash/dsv41-sglang-p16d8-official-deployment/README.md)

@@ -741,7 +741,7 @@
 <text x="505" y="796" font-size="14" fill="#278065" font-weight="bold" >H022</text>
 </a>
 <rect x="574" y="782" width="66" height="20" rx="9" fill="#f7fafc" stroke="none"/>
-<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>DeepSeek-V4.1 vLLM target-only MXFP4 dispatch</title><circle cx="577" cy="792" r="5" fill="#278065"/>
+<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied</title><circle cx="577" cy="792" r="5" fill="#278065"/>
 <text x="585" y="796" font-size="14" fill="#278065" font-weight="bold" >H025</text>
 </a>
 <rect x="654" y="782" width="66" height="20" rx="9" fill="#f7fafc" stroke="none"/>
@@ -1097,7 +1097,7 @@
 <text x="1152" y="1327" font-size="13" fill="#278065" font-weight="bold" >H024</text>
 </a>
 <text x="1203" y="1327" font-size="13" fill="#263b4d" font-weight="normal" >dsv41-vllm-indexer-sparse-mla-ab3</text>
-<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>DeepSeek-V4.1 vLLM target-only MXFP4 dispatch</title><circle cx="1692" cy="1323" r="5" fill="#278065"/>
+<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied</title><circle cx="1692" cy="1323" r="5" fill="#278065"/>
 <text x="1700" y="1327" font-size="13" fill="#278065" font-weight="bold" >H025</text>
 </a>
 <text x="1751" y="1327" font-size="13" fill="#263b4d" font-weight="normal" >dsv41-vllm-mxfp4-target-dispatch</text>
@@ -2096,7 +2096,7 @@
 <text x="779" y="3549" font-size="12" fill="#263b4d" font-weight="normal" >4 条</text>
 <line x1="840" y1="3545" x2="857" y2="3545" stroke="#278065" stroke-width="1.1"/>
 <rect x="854" y="3535" width="60" height="20" rx="9" fill="#f7fafc" stroke="none"/>
-<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>实战证据：DeepSeek-V4.1 vLLM target-only MXFP4 dispatch</title><circle cx="857" cy="3545" r="4" fill="#278065"/>
+<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>实战证据：DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied</title><circle cx="857" cy="3545" r="4" fill="#278065"/>
 <text x="864" y="3549" font-size="11" fill="#278065" font-weight="bold" >H025</text>
 </a>
 <a href="../tasks/kernel_profiling/README.md" ><title>诊断方法：Attribute live and replayed kernel profiles</title><circle cx="70" cy="3576" r="4" fill="#177991"/>
@@ -4346,7 +4346,7 @@
 <text x="1885" y="4580" font-size="12" fill="#263b4d" font-weight="normal" >2 条</text>
 <line x1="1946" y1="4576" x2="1963" y2="4576" stroke="#278065" stroke-width="1.1"/>
 <rect x="1960" y="4566" width="60" height="20" rx="9" fill="#f7fafc" stroke="none"/>
-<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>实战证据：DeepSeek-V4.1 vLLM target-only MXFP4 dispatch</title><circle cx="1963" cy="4576" r="4" fill="#278065"/>
+<a href="../handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md" ><title>实战证据：DeepSeek-V4.1 vLLM MXFP4 dispatch: #72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied</title><circle cx="1963" cy="4576" r="4" fill="#278065"/>
 <text x="1970" y="4580" font-size="11" fill="#278065" font-weight="bold" >H025</text>
 </a>
 <a href="../tasks/kernel_profiling/README.md" ><title>诊断方法：Attribute live and replayed kernel profiles</title><circle cx="1176" cy="4607" r="4" fill="#177991"/>
