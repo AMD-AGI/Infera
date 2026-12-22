@@ -182,16 +182,31 @@ def _decide_plan(proposals: list[dict], world: int) -> dict:
         choices = [proposal.get("gpu_gids", []) for proposal in proposals]
         # Explicit, verified local pins may differ between ranks. Automatic
         # selection needs a common slot AND address family on every rail.
-        if all(options is None for options in choices):
-            return plan
-        common = _common_gids([options or [] for options in choices])
-        if common:
-            plan["gpu_gid"] = common[0][0]
-        else:
-            for label in gpu:
-                variants[label].append(
-                    f"cross-rank GID index or address family mismatch: {choices}. "
-                    "Select matching rails with MC_TE_FILTERS or verify and set "
+        if not all(options is None for options in choices):
+            common = _common_gids([options or [] for options in choices])
+            if common:
+                plan["gpu_gid"] = common[0][0]
+            else:
+                for label in gpu:
+                    variants[label].append(
+                        f"cross-rank GID index or address family mismatch: {choices}. "
+                        "Select matching rails with MC_TE_FILTERS or verify and set "
+                        "INFERA_PREFLIGHT_GID_INDEX on every rank."
+                    )
+    # The pinned host-memory control is GID-indexed too, so both ends must use
+    # one common slot and family on its HCA. Prefer the agreed GPU slot, so this
+    # rank's baseline and GPU rows use the same GID.
+    if "rdma" in variants and not variants["rdma"]:
+        cpu = [proposal.get("cpu_gids") for proposal in proposals]
+        if not all(options is None for options in cpu):
+            common = _common_gids([options or [] for options in cpu])
+            agreed = [pair for pair in common if pair[0] == plan.get("gpu_gid")] or common
+            if agreed:
+                plan["cpu_gid"] = agreed[0][0]
+            else:
+                variants["rdma"].append(
+                    f"cross-rank GID index or address family mismatch on the host-memory HCA: "
+                    f"{cpu}. Select matching rails with MC_TE_FILTERS or verify and set "
                     "INFERA_PREFLIGHT_GID_INDEX on every rank."
                 )
     return plan
@@ -720,11 +735,19 @@ def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
     devices = _effective_nics() if bindings else []
     override = _gid_override()
     gpu_gids = _gpu_gids(devices) if devices and override is None else None
+    cpu_dev = next((dev for label, *_, dev in variants if label == "rdma"), "")
+    cpu_gids = list(_gid_table(cpu_dev)[0].items()) if cpu_dev and override is None else None
     errors = {}
     for label, protocol, _, loc, _, _ in variants:
         errors[label] = ""
         if protocol == "rdma" and not devices:
             errors[label] = "no visible HCA matches the preflight and Mooncake device allow-lists"
+        elif label == "rdma" and cpu_gids == []:
+            errors[label] = (
+                f"no routable GID index on the host-memory HCA {cpu_dev}. "
+                "Set INFERA_PREFLIGHT_RDMA_DEVICE or MC_TE_FILTERS to the production rails, "
+                "or verify and set INFERA_PREFLIGHT_GID_INDEX on every selected HCA."
+            )
         elif loc == "gpu" and gpu_gids == []:
             errors[label] = (
                 f"no common routable GID index and family on {', '.join(devices)}. "
@@ -744,6 +767,7 @@ def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
                 "world": world,
                 "variants": errors,
                 "gpu_gids": gpu_gids,
+                "cpu_gids": cpu_gids,
             },
         )
     except (OSError, ValueError) as exc:
@@ -767,7 +791,13 @@ def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
         )
     by_name = {variant[0]: variant for variant in variants}
     gid_by_label = {
-        label: plan.get("gpu_gid", override) if loc == "gpu" else _ref_gid(dev)
+        label: (
+            plan.get("gpu_gid", override)
+            if loc == "gpu"
+            else plan["cpu_gid"]
+            if "cpu_gid" in plan
+            else _ref_gid(dev)
+        )
         for label, _, env_kind, loc, _, dev in variants
         if env_kind == "gid"
     }

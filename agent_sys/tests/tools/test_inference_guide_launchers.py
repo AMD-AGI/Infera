@@ -36,8 +36,17 @@ TOOL = GUIDE / (
         "reasoning-limit",
     ],
 )
-def test_serving_smoke_checks_whole_answer_and_finish_reason(response):
+def test_serving_smoke_checks_whole_answer_and_finish_reason(response, tmp_path):
     prompts = []
+    # A curl wrapper first on PATH records curl's argument list, which other
+    # local users can read in /proc/<pid>/cmdline, then runs the real curl.
+    argv_log = tmp_path / "curl-argv.txt"
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    (shim / "curl").write_text(
+        f'#!/bin/sh\nprintf "%s\\n" "$@" >> "{argv_log}"\nexec "{shutil.which("curl")}" "$@"\n'
+    )
+    (shim / "curl").chmod(0o755)
     requests = []
     authorization = []
 
@@ -87,6 +96,7 @@ def test_serving_smoke_checks_whole_answer_and_finish_reason(response):
                 ["sh", str(SMOKE)],
                 env={
                     **os.environ,
+                    "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}",
                     "INFERA_API_BASE": f"http://127.0.0.1:{server.server_port}/v1",
                     "INFERA_MODEL": "test-model",
                     "INFERA_API_KEY": "mock" if response == "long-needle" else "",
@@ -110,6 +120,10 @@ def test_serving_smoke_checks_whole_answer_and_finish_reason(response):
         assert len(prompts[1]) > 131072
         assert authorization == ["Bearer mock"] * 2
         assert "mock" not in result.stdout + result.stderr
+        # The credential reaches curl through fd 3, never as an argument.
+        argv = argv_log.read_text().splitlines()
+        assert argv.count("@/dev/fd/3") == 2
+        assert not any("mock" in arg for arg in argv)
     else:
         assert authorization == [None, None]
     assert all(r["max_tokens"] == (768 if response == "reasoning" else 512) for r in requests)

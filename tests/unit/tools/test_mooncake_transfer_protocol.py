@@ -261,3 +261,73 @@ def test_mooncake_names_unscoped_host_control_hca(
     findings = probe.run(str(tmp_path), 0, 2, "node-a")
     reported = [f.details["dev"] for f in findings if "unscoped" in f.message]
     assert reported == ([] if scoped else ["bnxt_re0"])
+
+
+@pytest.fixture
+def agreed_run(monkeypatch, tmp_path):
+    """run() on rank 0 of 2 with a stubbed rendezvous and stubbed workers."""
+    import sys
+    from types import ModuleType
+
+    mooncake = ModuleType("mooncake")
+    mooncake.engine = ModuleType("mooncake.engine")
+    monkeypatch.setitem(sys.modules, "mooncake", mooncake)
+    monkeypatch.setitem(sys.modules, "mooncake.engine", mooncake.engine)
+    for name in (
+        "INFERA_PREFLIGHT_RUN_ID",
+        "SLURM_JOB_ID",
+        "MC_TE_FILTERS",
+        "INFERA_PREFLIGHT_GID_INDEX",
+        "INFERA_PREFLIGHT_RDMA_DEVICE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(probe, "_kv_gpus", lambda: 1)
+    monkeypatch.setattr(probe, "_nics", lambda: ["ionic_0", "mlx5_0"])
+    # On its own this rank would prefer 1/IPv6; the agreed plan says 3.
+    tables = {"ionic_0": {1: "IPv6", 3: "IPv4"}, "mlx5_0": {1: "IPv6", 3: "IPv4"}}
+    monkeypatch.setattr(probe, "_gid_table", lambda dev: (tables[dev], []))
+    monkeypatch.setattr(probe, "_gid_index", lambda dev: 1)
+    monkeypatch.setattr(probe, "_mgmt_ip", lambda: "127.0.0.1")
+    monkeypatch.setattr(probe, "_barrier", lambda *args: True)
+    seen = {}
+
+    def agree(root, rank, world, local):
+        seen["local"] = local
+        return {
+            "world": 2,
+            "operation": "read",
+            "variants": {label: [] for label in local["variants"]},
+            **seen.get("plan", {}),
+        }
+
+    launched = []
+
+    def spawn(role, sig, hostname, host, protocol, env_kind, operation, loc, gpu_id, dev, gid):
+        launched.append((Path(sig).name.split("_", 2)[2], gid))
+        return 0, ""
+
+    monkeypatch.setattr(probe, "_agree_plan", agree)
+    monkeypatch.setattr(probe, "_spawn", spawn)
+    monkeypatch.setattr(probe, "_load_result", lambda *args, **kwargs: {"label": args[1]})
+    monkeypatch.setattr(probe, "_finding", lambda rec, host: None)
+    return str(tmp_path), seen, launched
+
+
+def test_run_publishes_and_uses_agreed_gids(agreed_run):
+    dump, seen, launched = agreed_run
+    seen["plan"] = {"gpu_gid": 3, "cpu_gid": 3}
+    probe.run(dump, 0, 2, "node-a")
+    assert seen["local"]["gpu_gids"] == [(1, "IPv6"), (3, "IPv4")]
+    assert seen["local"]["cpu_gids"] == [(1, "IPv6"), (3, "IPv4")]
+    gids = {}
+    for label, gid in launched:
+        gids.setdefault(label, set()).add(gid)
+    # Both GPU rows and the pinned host-memory control use the agreed GID.
+    assert gids["rdma-gpu0"] == {3}
+    assert gids["rdma"] == {3}
+
+
+def test_run_keeps_rank_local_host_gid_without_an_agreed_one(agreed_run):
+    dump, seen, launched = agreed_run
+    probe.run(dump, 0, 2, "node-a")
+    assert {gid for label, gid in launched if label == "rdma"} == {1}

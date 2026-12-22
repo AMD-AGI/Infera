@@ -466,3 +466,41 @@ def test_mooncake_explicit_rank_local_gpu_pins_are_preserved():
     plan = mooncakeperf._decide_plan([explicit, explicit], world=2)
     assert not plan["variants"]["rdma-gpu0"]
     assert "gpu_gid" not in plan
+
+
+@pytest.mark.parametrize(
+    "cpu_gids,gpu_gids,expected",
+    [
+        # Both ranks can use 1/IPv6 or 3/IPv4: the agreed GPU slot wins, so this
+        # rank's host baseline and GPU rows use one GID.
+        ([[(1, "IPv6"), (3, "IPv4")]] * 2, [[(3, "IPv4")]] * 2, 3),
+        # One rank has only IPv4 at 3: both ends of the host control use it.
+        ([[(1, "IPv6"), (3, "IPv4")], [(3, "IPv4")]], None, 3),
+        # No common slot and family: blocked like a GPU row.
+        ([[(1, "IPv6")], [(3, "IPv4")]], None, "blocked"),
+        # Verified explicit pins on every rank stay rank-local.
+        ([None, None], None, "local"),
+        # Mixed explicit and automatic selection is blocked.
+        ([None, [(1, "IPv6")]], None, "blocked"),
+    ],
+)
+def test_mooncake_host_memory_control_agrees_on_gid(cpu_gids, gpu_gids, expected):
+    labels = ["rdma", "rdma-default", "tcp"] + (["rdma-gpu0"] if gpu_gids else [])
+    proposals = [
+        dict(
+            _proposal(**dict.fromkeys(labels, "")),
+            cpu_gids=cpu,
+            gpu_gids=gpu_gids[rank] if gpu_gids else None,
+        )
+        for rank, cpu in enumerate(cpu_gids)
+    ]
+    plan = mooncakeperf._decide_plan(proposals, world=2)
+    if expected == "blocked":
+        assert "host-memory HCA" in plan["variants"]["rdma"][0]
+        assert "cpu_gid" not in plan
+    elif expected == "local":
+        assert not plan["variants"]["rdma"]
+        assert "cpu_gid" not in plan
+    else:
+        assert not plan["variants"]["rdma"]
+        assert plan["cpu_gid"] == expected
