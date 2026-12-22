@@ -28,6 +28,8 @@
       "~20 residual ACK timeouts per 1200 s",
       "A destination socket rule alone can expose fan-in loss.",
       "Pinned rail behavior varies with driver and topology.",
+      "`MC_ENABLE_DEST_LOCAL_RAIL=1` targets historical-cluster-b, where every rank shares the node's NIC group and receiver fan-in drops frames. On historical-cluster-a, where each GPU has its own NIC, it cut one cross-node GPU-to-GPU flow from 38.59 to 28.25 GB/s (about -27%), which the source attributes to the sender's cross-root read; enable it only for those shared-NIC receiver fan-in drops.",
+      "Keep `MC_ENABLE_DEST_DEVICE_AFFINITY=1` separate from that choice: it was on in both arms of the -27% comparison, and on the rail-only historical-cluster-b fabric one GPU reached all eight destination GPUs only with it (8/8 versus 1/8 without it, pr21-O18).",
       "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
       "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]

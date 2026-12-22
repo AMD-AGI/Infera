@@ -102,7 +102,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`methodology`](glm-5-2/methodology/README.md) | Methodology: tuning flow, measurement discipline, bottleneck localization | e2e, analysis |
 | [`misc`](glm-5-2/misc/README.md) | Miscellaneous diagnostics and instrumentation | auxiliary |
 | [`model-intake`](glm-5-2/model-intake/README.md) | Model intake: characterize a new model before tuning (dtype inventory, KV cell, compute budget, feature switches, silent defaults) | auxiliary |
-| [`mooncake-qp-timeout-validation`](glm-5-2/mooncake-qp-timeout-validation/README.md) | Mooncake data and notification QP timeout readback validation | auxiliary |
+| [`mooncake-qp-timeout-validation`](glm-5-2/mooncake-qp-timeout-validation/README.md) | Mooncake #4541 QP timeout readback and #4540 destination-local rail validation | auxiliary |
 | [`node-preflight`](glm-5-2/node-preflight/README.md) | Node preflight and health | auxiliary |
 | [`offloaderv2-capacity-gates`](glm-5-2/offloaderv2-capacity-gates/README.md) | OffloaderV2 measured prefill capacity with native output gates | e2e |
 | [`offloaderv2-shuffled-onload`](glm-5-2/offloaderv2-shuffled-onload/README.md) | OffloaderV2 shuffled-weight metadata correctness regression | inprocess |

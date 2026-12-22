@@ -191,7 +191,7 @@ Optimize serving throughput under a goodput constraint
 | H071 | [methodology](../handoffs/glm-5-2/methodology/README.md) | Methodology: tuning flow, measurement discipline, bottleneck localization | 分析、端到端运行 | T01 | — |
 | H072 | [misc](../handoffs/glm-5-2/misc/README.md) | Miscellaneous diagnostics and instrumentation | 辅助 | T06 T10 | — |
 | H073 | [model-intake](../handoffs/glm-5-2/model-intake/README.md) | Model intake: characterize a new model before tuning (dtype inventory, KV cell, compute budget, feature switches, silent defaults) | 辅助 | T03 | — |
-| H074 | [mooncake-qp-timeout-validation](../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md) | Mooncake data and notification QP timeout readback validation | 辅助 | T10 | — |
+| H074 | [mooncake-qp-timeout-validation](../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md) | Mooncake #4541 QP timeout readback and #4540 destination-local rail validation | 辅助 | T10 | — |
 | H075 | [node-preflight](../handoffs/glm-5-2/node-preflight/README.md) | Node preflight and health | 辅助 | T03 | R112 |
 | H076 | [offloaderv2-capacity-gates](../handoffs/glm-5-2/offloaderv2-capacity-gates/README.md) | OffloaderV2 measured prefill capacity with native output gates | 端到端运行 | T12 | R087 |
 | H077 | [offloaderv2-shuffled-onload](../handoffs/glm-5-2/offloaderv2-shuffled-onload/README.md) | OffloaderV2 shuffled-weight metadata correctness regression | In-process 运行 | T13 | R083 |

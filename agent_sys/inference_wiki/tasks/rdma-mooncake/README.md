@@ -35,7 +35,7 @@ fabric test. This supplies evidence for the Graph's candidate causes.
 - [Same-rail NIC pinning on rail-isolated fabrics](../../handoffs/glm-5-2/rail-pinning/README.md)
 - [Same-node KV over HIP IPC/XGMI and its unexplained slowness](../../handoffs/glm-5-2/same-node-hip-ipc/README.md)
 
-- [Mooncake data and notification QP timeout readback validation](../../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md)
+- [Mooncake #4541 QP timeout readback and #4540 destination-local rail validation](../../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md)
 - [Unified Mooncake runtime registration modes stress test](../../handoffs/deepseek-v4-pro/unified-mooncake-runtime-modes/README.md)
 
 ## Similar tasks

@@ -687,7 +687,7 @@
 <text x="345" y="726" font-size="14" fill="#278065" font-weight="bold" >H072</text>
 </a>
 <rect x="414" y="712" width="66" height="20" rx="9" fill="#f7fafc" stroke="none"/>
-<a href="../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md" ><title>Mooncake data and notification QP timeout readback validation</title><circle cx="417" cy="722" r="5" fill="#278065"/>
+<a href="../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md" ><title>Mooncake #4541 QP timeout readback and #4540 destination-local rail validation</title><circle cx="417" cy="722" r="5" fill="#278065"/>
 <text x="425" y="726" font-size="14" fill="#278065" font-weight="bold" >H074</text>
 </a>
 <rect x="494" y="712" width="66" height="20" rx="9" fill="#f7fafc" stroke="none"/>
@@ -1295,7 +1295,7 @@
 <text x="1152" y="1777" font-size="13" fill="#278065" font-weight="bold" >H073</text>
 </a>
 <text x="1203" y="1777" font-size="13" fill="#263b4d" font-weight="normal" >model-intake</text>
-<a href="../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md" ><title>Mooncake data and notification QP timeout readback validation</title><circle cx="1692" cy="1773" r="5" fill="#278065"/>
+<a href="../handoffs/glm-5-2/mooncake-qp-timeout-validation/README.md" ><title>Mooncake #4541 QP timeout readback and #4540 destination-local rail validation</title><circle cx="1692" cy="1773" r="5" fill="#278065"/>
 <text x="1700" y="1777" font-size="13" fill="#278065" font-weight="bold" >H074</text>
 </a>
 <text x="1751" y="1777" font-size="13" fill="#263b4d" font-weight="normal" >mooncake-qp-timeout-validation</text>

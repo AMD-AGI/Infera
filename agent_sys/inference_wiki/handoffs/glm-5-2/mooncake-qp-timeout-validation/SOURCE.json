@@ -6,29 +6,29 @@
       "source_sha256": "c2cc1b990befb38b54873e2053eecd9769899b29c0cb66b37988de2232e08ccb",
       "source_bytes": 17667,
       "public_path": "content/items/result/source/qp-readback.txt",
-      "public_sha256": "ecfbbbf3e14224cd044609cbe21ac460ff75b794c7762c9a3f02901b8d3d395e",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "a5996cdb16c67c6c6e1a3ba1820029c8115f3a54ae05c1245fd047b66a0dc84c",
+      "disposition": "Selected original report lines 39–69, 71–87 and 121–133; site details removed (node names as historical-node, cluster names as historical-cluster-a/-b, scheduler job numbers as <allocation>). Original language and measured values preserved."
     }
   ],
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "3f43dd6bb2781a629b66b82b51cbbadb3031492dde8a3e3838c3ba82c8b79f54",
+      "public_sha256": "c16e229898d89b73ed1210007121649ad4edc21a9fc72647fb85cbcfae96faa7",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/command",
-      "public_sha256": "402ace0d755e9ea4057d3b77a21cccb8b66a083be729e3bcd9a4edd2424a61eb",
+      "public_sha256": "65754f7f4099ff2a207ff57d91d69820f74584c7eeabd946ba2a5356119f4cae",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "9444c4f2f381eb182b9186431f55624c9249996e85aa6ca2443885fd56ac0c5b",
+      "public_sha256": "2dd1503d61236e497db14471c58750949b3ce7cf25e3bf3ed406b8c2e268e1c6",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "27ea7ac512ca53aa7210c84578293d3fea91d587a91d6dcf3f7a777251f63969",
+      "public_sha256": "1ec57932cf80a87990a9536d1780ca1429466aff6512b03706938ae37d89d613",
       "description": "Authored evidence projection or portability notes."
     }
   ]

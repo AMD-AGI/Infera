@@ -1209,7 +1209,7 @@
 | G1187 | source:pr23-DC99 / Tune speculative draft depth | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1188 | source:pr23-KV1 / Cross-rank P i -&gt; D j is infeasible on historical-cluster-a (by analogy with old historical-cluster-b failures) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1189 | source:pr23-KV10 / Cond. B: several NICs fanning into one decode GPU exceed its PCIe link and drop even same-socket | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1190 | source:pr23-KV11 / v3 dest-pinned HCA (GPU j &lt;-&gt; `ionic_j` on both ends) eliminates A and B | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1190 | source:pr23-KV11 / v3 dest-pinned HCA (GPU j &lt;-&gt; `ionic_j` on both ends) eliminates A and B | 与已有资料重复（同一修复已由 kv-transfer-02 收录），未形成独立已验收的新增优化证据。原行结论限于 historical-cluster-b；historical-cluster-a 单流测试中开启 `MC_ENABLE_DEST_LOCAL_RAIL` 使带宽从 38.59 降至 28.25 GB/s（约 -27%），该适用范围已作为坑点保留在 mooncake-destination-affinity 与 mooncake-qp-timeout-validation。 |
 | G1191 | source:pr23-KV12 / Residual v3 ACK timeouts are stalls slightly over 1.07 s (`MC_IB_TIMEOUT=20`, 4.3 s, removes them) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1192 | source:pr23-KV13 / Residual ACK timeouts are a timer misfire, or specific to node 136's NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1193 | source:pr23-KV14 / NIC bandwidth / rail hotspot limits P8D8 C144 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |

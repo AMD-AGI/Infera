@@ -468,13 +468,13 @@
         "locator": "Results",
         "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
       },
-      "description": "Original QP readback confirms MC_IB_TIMEOUT propagates to both data and notification QPs on two pairs, plus HIP/test corrections. Function and transport diagnostic proof only.",
+      "description": "Original QP readback confirms MC_IB_TIMEOUT propagates to both data and notification QPs on two pairs, plus HIP/test corrections. The #4540 rail test records destination-local NIC selection and its single-flow cost on a cluster with one NIC per GPU. Function and transport diagnostic proof only.",
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/mooncake-qp-timeout-validation/SOURCE.json",
         "original_handoff_id": "mooncake-qp-timeout-validation",
-        "public_file_sha256": "fdb424d499a073cc115c4f827c9b55c4a15ed204de5cd3eca6f751172a9eed52"
+        "public_file_sha256": "2ecfd2a7ea732f1af4bec7864cbcc053488f178fa2fcc8096687d0374e7f6465"
       }
     },
     {
