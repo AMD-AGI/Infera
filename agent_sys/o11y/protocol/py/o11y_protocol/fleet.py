@@ -21,11 +21,22 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
+from . import store
+
 DIRNAME = ".infera_agent_sys"
 HOME_ENV_VAR = "AGENT_SYS_HOME"
 FLEET_DIR_ENV_VAR = "AGENT_SYS_O11Y_FLEET_DIR"
 PARENT_ENV_VAR = "AGENT_SYS_O11Y_PARENT_SESSION_ID"
 ACTIVATION_ENV_VAR = "AGENT_SYS_O11Y"
+
+
+def disabled() -> bool:
+    """The project or session veto always wins, including in child sessions."""
+    return disabled_value(os.environ.get("AGENT_SYS_DISABLED", ""))
+
+
+def disabled_value(value: object) -> bool:
+    return str(value).strip().lower() not in ("", "0", "false", "no", "off")
 
 
 def _home(environ: Mapping[str, str]) -> Path:
@@ -47,6 +58,20 @@ def prefix(environ: Mapping[str, str] | None = None) -> Path:
     if override:
         return Path(override).expanduser().resolve()
     return _home(environ) / DIRNAME
+
+
+def granted(sid: str | None, pid: int) -> bool:
+    """Match the grant with the live Claude process, including its start time."""
+    if not sid or not re.fullmatch(r"[a-zA-Z0-9_-]+", sid):
+        return False
+    grant = store.read_json(prefix() / "state" / "activation" / f"{sid}.json")
+    if not isinstance(grant, dict) or grant.get("v") != 1 or grant.get("session_id") != sid:
+        return False
+    try:
+        start = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    except (IndexError, OSError):
+        return False
+    return grant.get("proc") == f"{pid}:{start}"
 
 
 SLUG_MAX = 200

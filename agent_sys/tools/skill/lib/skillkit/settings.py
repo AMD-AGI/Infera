@@ -1,17 +1,4 @@
-"""Per-user settings of the infera-agent-sys skills, and the one decision of
-when the entry skills engage.
-
-`trigger`:
-  auto      — on a request in the domain (LLM serving, perf, kernels, …), decided
-              by `matches()`; the same function drives the hint hook.
-  explicit  — only when the user names agent_sys. The entry skills come from the
-              plugin `agent-sys-entry-explicit` instead, whose copies have a
-              description that says so (`render_explicit`), so Claude does not
-              even load them for a generic request.
-`ask_remote`: offer to configure the knowledge repo when it is missing.
-
-Standard library only: `hooks/prompt_hint.py` imports this module directly.
-"""
+"""Explicit performance requests and installation settings. Standard library only."""
 
 from __future__ import annotations
 
@@ -21,71 +8,93 @@ import re
 import subprocess
 from pathlib import Path
 
-TRIGGERS = ("auto", "explicit")
-ALIASES = {"on": "auto", "enable": "auto"} | dict.fromkeys(
-    ("off", "disable", "disabled"), "explicit"
-)
-DEFAULTS = {"trigger": "auto", "ask_remote": True}
-#: The entry skills, one copy per mode; the others are the same in both modes.
+TRIGGERS = ("explicit",)
+DEFAULTS = {"trigger": "explicit", "ask_remote": True}
 GATED = ("infera-agent-sys", "agent-sys-prior-work")
 
-#: Naming agent_sys: agent_sys, agent-sys, agentsys, "agent sys", infera-agent(-sys), the
-#: slash command, also as the head of a module or skill name (`agent_sys.closure`,
-#: `agent-sys-task-runner`). Not a path component (`.../agent_sys/x.py` is not a
-#: request), nor the tail of a dotted or dashed identifier (`dev.yihou.agentsys.skills`,
-#: `my-agentsys-x`).
-EXPLICIT = re.compile(
-    r"(?<![/.\-A-Za-z0-9_])(?:agent[\s_-]?sys|infera[\s_-]?agent(?:[\s_-]?sys)?)"
-    r"(?![A-Za-z0-9_/])",
+
+def disabled() -> bool:
+    """Claude supplies the effective env, including a project's .claude/settings.json."""
+    return os.environ.get("AGENT_SYS_DISABLED", "").strip().lower() not in (
+        "",
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+# Match a direct instruction at the start of the request. A reference in a path,
+# an example, a question about configuration or a request for prior work is inert.
+_NAME = r"(?:infera[-_ ]?)?agent[-_ ]?sys(?![a-z0-9_./-])"
+ENTRY_COMMAND = re.compile(r"^/(?:agent-sys-entry(?:-explicit)?:)?infera-agent-sys(?=\s|$)", re.I)
+_USE = re.compile(
+    r"^(?:(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:use|invoke|run)\s+"
+    r"|(?:请你?|麻烦|能否|可以)?(?:帮我|给我)?(?:使用|用|通过|借助|调用|让)\s*)"
+    rf"{_NAME}\s*[,，:]?\s*(?:to\s+|for\s+|来)?\s*(?:帮我|帮忙|给我)?\s*",
+    re.I,
+)
+_WITH = re.compile(rf"\s+(?:using|with|via)\s+{_NAME}(?:\s|$)", re.I)
+_ACTION = re.compile(
+    r"^(?:(?:please\s+)?(?:optimi[sz]e|tune|accelerate|speed up|improve|boost|increase|reduce|lower|cut)\b"
+    r"|(?:performance|perf) (?:optimi[sz]ation|tuning)\b"
+    r"|(?:对[^，,。]{1,80})?(?:进行|做)(?:一下)?性能(?:优化|调优)"
+    r"|(?:性能优化|性能调优|优化|调优|加速|提升|提高|降低|减少))",
+    re.I,
+)
+_METRIC = re.compile(
+    r"性能|吞吐|延迟|时延|速度|耗时|部署效率|显存|加速"
+    r"|(?<![a-z0-9_])(?:perf(?:ormance)?|throughput|goodput|latency|speed|runtime|ttft|tpot|itl|tok/s|"
+    r"memory usage|memory footprint)(?![a-z_])",
+    re.I,
+)
+_TARGET = re.compile(
+    r"推理|模型|算子|内核|(?<![a-z0-9_])(?:serving|inference|decod(?:e|ing)|prefill|kernels?|gemm|attention|llm|sglang|vllm|"
+    r"qwen|glm|deepseek|llama|moe|triton|rocm|gpu|kv cache)(?![a-z_])",
+    re.I,
+)
+_EXCLUDE = re.compile(
+    r"\b(?:not|never|without|disable[ds]?|off|avoid|don['’]t|instead|example|documentation|docs?|readme)\b"
+    r"|不要|不用|别用|禁止|关闭|禁用|示例|文档|触发|如何|怎么|什么意思|这句话|的功能|的例子",
     re.I,
 )
 
 
-def _terms(text: str) -> list[str]:
-    """A comma-separated term list (terms may hold a space: `llm serving`)."""
-    return [t.strip() for t in text.split(",") if t.strip()]
-
-
-#: STRONG terms point at this domain on their own; WEAK ones need a second hit,
-#: one of them a SIGNAL term (see `matches`), so "optimise my web page" and
-#: "a stack trace from the linux kernel" stay quiet.
-STRONG_EN = _terms(
-    "agent_sys, agent-sys, infera, inferencex, inference x, sglang, vllm, trt-llm, tensorrt-llm, "
-    "llm serving, model serving, ttft, tpot, goodput, rocprof, torch profiler, tracelens, "
-    "kernelforge, kernel forge, hyperloom, aklr, forge-loop, geak, magpie, triton, aiter, hipblaslt, ck tile, "
-    "composable kernel, attention backend, flash attention, attention kernel, gemm, moe, "
-    "fused moe, pd disaggregation, disagg, chunked prefill, mooncake, kv cache, "
-    "speculative decoding, mxfp4, cuda graph, hip graph, rocm, mi300x, mi325x, mi355x, gfx942, "
-    "gfx950, tensor parallel, expert parallel, deepseek, qwen, kimi, llama, task package, agentx, "
-    "tok/s/chip, tok/s/gpu, prefill/decode"
-)
-WEAK_EN = (
-    "atom mla agentic mtp eagle glm handoff itl deploy deployment serving throughput latency "
-    "benchmark bench profiling profiler trace kernel occupancy profile e2e end-to-end decode rdma "
-    "quantization fp8 fp4 llm inference gpu optimize optimise speedup prefill disaggregation"
-).split()
-#: Matched case-sensitively: the ATOM engine, not an atom.
-STRONG_CASED = ["ATOM"]
-STRONG_ZH = _terms(
-    "投机解码, kv缓存, 专家并行, 张量并行, 推理加速, pd分离, 大模型, 算子优化, 算子开发, 算子调优, "
-    "算子性能, 算子融合, 融合算子, 算子库, 预填充阶段, 首字延迟, 首字时延, 首字时间, 首token, "
-    "首 token, 加速比, 投机采样, 推理服务, pd 分离, pd上线, pd 上线"
-)
-WEAK_ZH = (
-    "部署 推理 性能 优化 调优 内核 压测 基准 吞吐 延迟 剖析 性能分析 分离 解码 量化 多机 集群 显卡 "
-    "算子 预填充"
-).split()
-#: A Chinese term inside a longer common word is not a hit: 运算子 (an operator
-#: in C++), 演算子.
-ZH_GUARD = {"算子": r"(?<![运演])算子"}
-
-#: Asking for prior work: `agent-sys-prior-work` engages on these too (its own
-#: description lists them), in auto mode only.
-PRIOR_WORK_EN = _terms(
-    "prior work, previous work, previous result, earlier result, knowledge repo, knowledge base, "
-    "handoff, anyone done, anybody done, done this before"
-)
-PRIOR_WORK_ZH = "有没有人做过 有人做过 之前的结果 以前的结果 之前做过 知识库 前人".split()
+def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> bool:
+    """The entry point and prior-work gate share the same opt-in, even with legacy settings."""
+    if disabled():
+        return False
+    # Only the opening instruction can grant access. Ignore any pasted context below it.
+    line = prompt.strip().partition("\n")[0]
+    if not line or len(line) > 2048 or _EXCLUDE.search(line):
+        return False
+    if re.search("[?？]", line) and not re.match(
+        r"(?:(?:can|could|would) you |能否|可以)", line, re.I
+    ):
+        return False
+    instruction = re.split(r"[。;；!！]|\.\s|\.$", line, maxsplit=1)[0]
+    head = ENTRY_COMMAND.match(instruction) or _USE.match(instruction)
+    if head:
+        goal = instruction[head.end() :].strip()
+    elif tail := _WITH.search(instruction):
+        goal = instruction[: tail.start()]
+    else:
+        return False
+    if not _ACTION.match(goal):
+        return False
+    if _METRIC.search(goal):
+        return True
+    # Only a direct optimization verb can imply performance from a serving target.
+    # “Improve model accuracy” and “reduce GPU count” are different requests.
+    return bool(
+        re.match(r"^(?:please\s+)?(?:optimi[sz]e|tune|accelerate|优化|调优)", goal, re.I)
+        and _TARGET.search(goal)
+        and not re.search(
+            r"accuracy|precision|quality|correctness|readability|准确率|精度|质量|正确性|可读性",
+            goal,
+            re.I,
+        )
+    )
 
 
 def config_dir() -> Path:
@@ -102,108 +111,28 @@ def load() -> dict:
     p = path()
     try:
         data = json.loads(p.read_text()) if p.is_file() else {}
-    except ValueError:
+    except (OSError, ValueError):
         data = {}
     # a hand-edited file holding a list or a string is ignored
     data = {**DEFAULTS, **(data if isinstance(data, dict) else {})}
-    # and an alias or unknown trigger reads as its mode, or the default
-    trigger = ALIASES.get(str(data["trigger"]), data["trigger"])
-    data["trigger"] = trigger if trigger in TRIGGERS else DEFAULTS["trigger"]
+    # Saved auto/on settings from older installations cannot restore automatic activation.
+    data["trigger"] = "explicit"
     return data
 
 
 def save(**changes: object) -> dict:
-    if "trigger" in changes:
-        changes["trigger"] = ALIASES.get(str(changes["trigger"]), changes["trigger"])
     data = {**load(), **changes}
     if data["trigger"] not in TRIGGERS:
-        raise ValueError(f"trigger must be one of {TRIGGERS} (or {sorted(ALIASES)})")
+        raise ValueError("only explicit mode is supported")
     path().parent.mkdir(parents=True, exist_ok=True)
     path().write_text(json.dumps(data, indent=2) + "\n")
     return data
 
 
-#: The WEAK terms that point at LLM serving or kernels. The others (trace, kernel,
-#: decode, deploy, e2e, 部署, 集群, 分离, 解码, ...) are as common in web, devops and
-#: debugging work, so two of those alone are "make my web page faster".
-SIGNAL = frozenset("mla agentic mtp eagle glm itl rdma quantization fp8 fp4 量化 显卡 算子".split())
-#: BROAD terms point at the domain only next to a WEAK term that is not GENERIC:
-#: "prefill throughput", "llm inference" engage; "prefill the form and optimize
-#: the page", "optimize this GPU shader", "deploy an LLM chatbot" stay quiet.
-BROAD = frozenset("llm gpu prefill disaggregation 预填充".split())
-GENERIC = frozenset(
-    "optimize optimise speedup deploy deployment e2e end-to-end 优化 调优 性能 部署".split()
-)
-#: Only the head of a huge pasted prompt is examined (the hook has a time budget).
-SCAN_CHARS = 20000
-
-
-def matches(prompt: str) -> list[str]:
-    """Domain terms in `prompt`, or [] when it is not in the domain.
-
-    One STRONG term is enough; otherwise two WEAK terms, at least one of them
-    a SIGNAL term (or a BROAD one next to a non-GENERIC one). Model and hardware
-    names may carry a version (`qwen3.6`, `glm5.2`, `mi300x`)."""
-    head = prompt[:SCAN_CHARS]
-    low = head.lower()
-    strong = (
-        _en(STRONG_EN, low)
-        + [k for k in STRONG_CASED if re.search(rf"(?<![A-Za-z0-9]){k}(?![A-Za-z])", head)]
-        + _zh(STRONG_ZH, low)
-    )
-    weak = [w for w in _en(WEAK_EN, low) + _zh(WEAK_ZH, low) if not any(w in x for x in strong)]
-    if strong or (len(weak) >= 2 and any(_signals(w, weak) for w in weak)):
-        return strong + weak
-    return []
-
-
-def _signals(w: str, weak: list[str]) -> bool:
-    return w in SIGNAL or (w in BROAD and any(o != w and o not in GENERIC for o in weak))
-
-
-def _en(words: list[str], low: str) -> list[str]:
-    return [k for k in words if re.search(rf"(?<![a-z0-9]){re.escape(k)}(?![a-z])", low)]
-
-
-def _zh(words: list[str], low: str) -> list[str]:
-    hits = [k for k in words if re.search(ZH_GUARD.get(k) or re.escape(k), low)]
-    return [k for k in hits if not any(k != o and k in o for o in hits)]  # 性能 inside 性能分析
-
-
-def asks_prior_work(prompt: str) -> bool:
-    """The prompt asks what the team already has (a handoff, the knowledge repo, ...)."""
-    low = prompt[:SCAN_CHARS].lower()
-    return bool(_en(PRIOR_WORK_EN, low) or _zh(PRIOR_WORK_ZH, low))
-
-
-#: A slash command of one of these skills names agent_sys too, bare or with its
-#: plugin's prefix (`/agent-sys-entry:infera-agent-sys`).
-SLASH = re.compile(r"(?:^|\s)/(?:[a-z0-9-]+:)?(?:infera-agent-sys|agent-sys-[a-z-]+)\b")
-
-
-def named(prompt: str) -> bool:
-    head = prompt[:SCAN_CHARS]
-    return bool(EXPLICIT.search(head) or SLASH.search(head))
-
-
-def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> bool:
-    """The entry skill engages: agent_sys is named, or (auto mode) the prompt is in
-    the domain. With `prior_work` (the gate of `agent-sys-prior-work`), auto mode
-    also engages on a request for prior work, which is that skill's own trigger."""
-    data = data or load()
-    if named(prompt):
-        return True
-    if data["trigger"] != "auto":
-        return False
-    return bool(matches(prompt)) or (prior_work and asks_prior_work(prompt))
-
-
-# -- the entry skills, one plugin per mode ------------------------------------- #
-
-#: The Claude Code marketplace of this checkout (`agent_sys/.claude-plugin/marketplace.json`).
 MARKETPLACE = "agent-sys"
-#: The plugin holding the entry skills in each mode; exactly one of them is enabled.
-ENTRY_PLUGIN = {"auto": "agent-sys-entry", "explicit": "agent-sys-entry-explicit"}
+ENTRY_PLUGIN = {"explicit": "agent-sys-entry-explicit"}
+# Kept for migrating and uninstalling older installs. Its skills are gated too.
+ENTRY_PLUGINS = (*ENTRY_PLUGIN.values(), "agent-sys-entry")
 #: Where the explicit-mode copies of the gated skills live, under tools/skill/.
 EXPLICIT_DIR = Path("modes") / "explicit"
 _ROOT_EXPR = '$(realpath "${CLAUDE_SKILL_DIR}/..")'
@@ -212,22 +141,15 @@ _ROOT_EXPR = '$(realpath "${CLAUDE_SKILL_DIR}/..")'
 def explicit_text(skill_root: Path, name: str) -> str:
     """The explicit-mode copy of gated skill `name`.
 
-    The repo's SKILL.md carries both descriptions: `description` (auto) and
-    `metadata.explicit_description`. The copy takes the explicit one, and finds
-    tools/skill three levels up, because it lives in `modes/explicit/<name>/`."""
+    Both plugin names use the same policy. This copy finds tools/skill three
+    levels up because it lives in `modes/explicit/<name>/`."""
     text = (Path(skill_root) / name / "SKILL.md").read_text()
     _, front, body = text.split("---", 2)
-    lines = front.strip("\n").splitlines()
-    explicit = next((ln for ln in lines if ln.strip().startswith("explicit_description:")), None)
-    if explicit is None:
-        raise ValueError(f"{name}/SKILL.md has no metadata.explicit_description")
-    desc = "description:" + explicit.split(":", 1)[1]
-    lines = [desc if ln.startswith("description:") else ln for ln in lines]
     body = body.replace(_ROOT_EXPR, '$(realpath "${CLAUDE_SKILL_DIR}/../../..")')
     header = (
         f"<!-- generated by astk render from {name}/SKILL.md (explicit mode); edit that file -->"
     )
-    return "---\n" + "\n".join(lines) + f"\n---\n{header}{body}"
+    return f"---{front}---\n{header}{body}"
 
 
 def render_explicit(skill_root: Path) -> list[Path]:
@@ -310,39 +232,20 @@ def plugin_rows(rows: list, cwd: Path) -> dict[str, dict[str, dict]]:
     return out
 
 
-def places(rows: list, cwd: Path) -> list[tuple[Path, dict[str, dict[str, dict]]]]:
-    """Where a mode switch acts: (directory to run claude in, the rows as they apply
-    there). First `cwd` (user, local and project scope); then every other repository
-    with a local-scope install, local scope only. Another repository's project scope is
-    a tracked file shared with its team, so it is never changed from here."""
-    out = [(cwd, plugin_rows(rows, cwd))]
-    seen = {local_settings(cwd)}
-    for row in rows if isinstance(rows, list) else []:
-        if not isinstance(row, dict) or row.get("scope") != "local" or not row.get("projectPath"):
-            continue
-        where = Path(str(row["projectPath"]))
-        if not where.is_dir():
-            continue
-        key = local_settings(where)
-        if key is None or key in seen:
-            continue
-        seen.add(key)
-        there = plugin_rows(rows, where).get("local", {})
-        if there:
-            out.append((where, {"local": there}))
-    return out
-
-
 def entry_steps(
     by_scope: dict[str, dict[str, dict]], trigger: str, scope: str | None = None
 ) -> list[tuple[str, str, str]]:
-    """(verb, plugin, scope) steps that leave only the entry plugin of `trigger` enabled,
-    in each scope holding an entry plugin and in `scope`. In each scope the mode's plugin
-    comes first: the other one is disabled only after it (see apply_entry)."""
+    """An installer targets its own scope. A manual migration only touches active entries."""
     want = ENTRY_PLUGIN[trigger]
-    ids = {f"{p}@{MARKETPLACE}" for p in ENTRY_PLUGIN.values()}
-    scopes = {sc for sc, rows in by_scope.items() if ids & rows.keys()} | (
-        {scope} if scope else set()
+    ids = {f"{p}@{MARKETPLACE}" for p in ENTRY_PLUGINS}
+    scopes = (
+        {scope}
+        if scope
+        else {
+            sc
+            for sc, rows in by_scope.items()
+            if any(rows[i].get("enabled") for i in ids & rows.keys())
+        }
     )
     steps = []
     for sc in sorted(scopes):
@@ -358,20 +261,18 @@ def entry_steps(
 def entry_plan(
     rows: list, trigger: str, cwd: Path, scope: str | None = None
 ) -> list[tuple[Path, str, str, str]]:
-    """(where, verb, plugin, scope) for every place of `places`; `scope` gains the entry
-    plugin at `cwd` even when none is installed yet."""
-    plan = []
-    for n, (where, by_scope) in enumerate(places(rows, cwd)):
-        for verb, plugin, sc in entry_steps(by_scope, trigger, scope if n == 0 else None):
-            plan.append((where, verb, plugin, sc))
-    return plan
+    """Both entry names enforce the same gate. Never edit another project's settings."""
+    return [
+        (cwd, verb, plugin, sc)
+        for verb, plugin, sc in entry_steps(plugin_rows(rows, cwd), trigger, scope)
+    ]
 
 
 def apply_entry(plan, run) -> tuple[list[tuple], bool]:
-    """Run `plan` with `run(verb, plugin, scope, where) -> CompletedProcess`. Where the
-    mode's plugin fails to install or enable, the other one is left enabled, so the
-    entry skills keep working in the old mode. Returns ([(step, result or None if
-    skipped)], whether every mode plugin is in place)."""
+    """Apply a migration plan, retaining the legacy entry if installation fails.
+
+    Return the result for each step (None if skipped) and whether all installs succeeded.
+    """
     failed: set[tuple[Path, str]] = set()
     done = []
     for step in plan:
@@ -402,10 +303,7 @@ def _claude(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
 
 
 def switch_entry(trigger: str) -> tuple[list[str], bool]:
-    """Enable the entry plugin of `trigger`, and disable the other one, wherever `places`
-    finds one (the mode is per user). Returns (what was done, for printing; whether the
-    mode's plugin is in place everywhere). Takes effect in the next session (or after
-    /reload-plugins). Without a usable claude CLI nothing is done and the fix is named."""
+    """Migrate active entry plugins here. Changes apply on reload or in the next session."""
     try:
         res = _claude("list", "--json")
         rows = json.loads(res.stdout)

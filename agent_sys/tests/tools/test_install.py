@@ -181,10 +181,10 @@ def _mutating(calls: list[str]) -> list[str]:
 
 
 def test_marketplace_ships_every_skill_once():
-    """Every skill in the tree is in exactly one plugin (the two entry skills once per mode)."""
+    """Supporting skills ship once. Both entry plugin names serve the same gated skills."""
     plugins = {p["name"]: p for p in MKT["plugins"]}
     assert MKT["name"] == settings.MARKETPLACE
-    assert set(settings.ENTRY_PLUGIN.values()) <= set(plugins)
+    assert set(settings.ENTRY_PLUGINS) <= set(plugins)
     shipped: dict[str, list[str]] = {}
     for p in MKT["plugins"]:
         root = AGENT_SYS / p["source"]
@@ -197,7 +197,7 @@ def test_marketplace_ships_every_skill_once():
     tree += [d.parent.name for d in (AGENT_SYS / "kernel_registry" / "skills").glob("*/SKILL.md")]
     assert sorted(shipped) == sorted(tree)
     for name, owners in shipped.items():
-        want = sorted(settings.ENTRY_PLUGIN.values()) if name in settings.GATED else owners[:1]
+        want = sorted(settings.ENTRY_PLUGINS) if name in settings.GATED else owners[:1]
         assert sorted(owners) == want, (name, owners)
 
 
@@ -215,36 +215,32 @@ def test_marketplace_validates_with_claude_code():
 def test_install_is_idempotent_and_check_changes_nothing(env):
     res = _install(env, "--no-post")
     assert res.returncode == 0, res.stdout + res.stderr
-    assert _rows(env) == dict.fromkeys([*BASE, "agent-sys-entry", *O11Y], True)
+    assert _rows(env) == dict.fromkeys([*BASE, "agent-sys-entry-explicit", *O11Y], True)
     assert f"plugin marketplace add {AGENT_SYS}" in _calls(env)
     assert "== o11y runtime" in res.stdout and "MISSING  uv" in res.stdout  # reported, not fatal
     Path(env["FAKE_LOG"]).write_text("")
     again = _install(env, "--no-post").stdout
     assert _mutating(_calls(env)) == [], _calls(env)
-    assert all(f"  ok       {p}" in again for p in [*BASE, "agent-sys-entry", *O11Y])
+    assert all(f"  ok       {p}" in again for p in [*BASE, "agent-sys-entry-explicit", *O11Y])
     check = _install(env, "--check")
     assert check.returncode == 0 and _mutating(_calls(env)) == []
     assert "== permission" in check.stdout and "missing  " + DOOR_RULE in check.stdout
-    hook = _install(
-        env, "--check", "--hook", "--no-post"
-    ).stdout  # --hook is not applied by --check
+    hook = _install(env, "--check", "--no-hook", "--no-post").stdout
     assert "  ok       agent-sys-skills" in hook and "disabled" not in hook
 
 
-def test_mode_explicit_switches_entry_plugins(env):
-    _install(env, "--no-post")
-    out = _install(env, "--no-post", "--mode", "explicit").stdout
+def test_install_migrates_auto_and_never_reenables_it(env):
+    Path(env["INFERA_AGENT_SYS_SETTINGS"]).write_text('{"trigger":"auto"}')
+    old = {"id": "agent-sys-entry@agent-sys", "enabled": True, "scope": "user"}
+    Path(env["FAKE_STATE"]).write_text(json.dumps({"mkt": {}, "rows": [old]}))
+    out = _install(env, "--no-post").stdout
     assert _rows(env)["agent-sys-entry-explicit"] and not _rows(env)["agent-sys-entry"]
     assert "disabled agent-sys-entry (the mode is explicit)" in out
+    for mode in ("auto", "on", "enable", "maybe"):
+        assert _install(env, "--mode", mode).returncode == 2
+    assert _rows(env)["agent-sys-entry-explicit"] and not _rows(env)["agent-sys-entry"]
+    assert _install(env, "--no-post", "--mode", "explicit").returncode == 0
     assert json.loads(Path(env["INFERA_AGENT_SYS_SETTINGS"]).read_text())["trigger"] == "explicit"
-    _install(env, "--no-post", "--mode", "on")  # alias of auto: re-enables the auto plugin
-    assert _rows(env)["agent-sys-entry"] and not _rows(env)["agent-sys-entry-explicit"]
-    assert _install(env, "--mode", "maybe").returncode == 2
-    # the new mode's plugin fails to enable: the old one stays enabled, the mode unchanged
-    res = _install({**env, "FAKE_FAIL": "enable"}, "--no-post", "--mode", "explicit")
-    assert res.returncode == 1 and "mode not changed (auto)" in res.stdout
-    assert _rows(env)["agent-sys-entry"] and not _rows(env)["agent-sys-entry-explicit"]
-    assert json.loads(Path(env["INFERA_AGENT_SYS_SETTINGS"]).read_text())["trigger"] == "auto"
 
 
 def test_conflicting_options_are_refused_before_any_change(env):
@@ -259,7 +255,7 @@ def test_conflicting_options_are_refused_before_any_change(env):
 
 def test_no_o11y_and_no_claude(env, tmp_path):
     _install(env, "--no-post", "--no-o11y")
-    assert set(_rows(env)) == {*BASE, "agent-sys-entry"}
+    assert set(_rows(env)) == {*BASE, "agent-sys-entry-explicit"}
     bare = {**env, "PATH": str(_bin_dir(tmp_path / "noclaude"))}
     res = _install(bare, "--no-post")
     assert res.returncode == 1 and "MISSING  Claude Code's claude CLI" in res.stdout
@@ -276,21 +272,15 @@ def test_hook_option_and_the_older_settings_hook(env):
         json.dumps({"env": {"X": "1"}, "hooks": {"UserPromptSubmit": groups}})
     )
     out = _install(env, "--no-post").stdout
-    assert "off      plugin option hint_hook" in out and "older    keyword hint hook" in out
-    failed = _install({**env, "FAKE_FAIL": "install"}, "--no-post", "--hook")
-    assert failed.returncode == 1 and "kept: agent-sys-skills is not enabled" in failed.stdout
+    assert "keyword hints retired" in out and "older    keyword hint hook" in out
+    assert _install(env, "--no-post", "--hook").returncode == 2
     assert json.loads((cfg / "settings.json").read_text())["hooks"]["UserPromptSubmit"] == groups
-    out = _install(env, "--no-post", "--hook").stdout
-    assert (
-        "plugin install agent-sys-skills@agent-sys --scope user --config hint_hook=true"
-        in _calls(env)
-    )
-    assert "moved    the older keyword hint hook" in out
+    out = _install(env, "--no-post", "--no-hook").stdout
+    assert not any("hint_hook" in c for c in _calls(env))
+    assert "removed  the older keyword hint hook" in out
     data = json.loads((cfg / "settings.json").read_text())
     assert data["env"] == {"X": "1"} and data["hooks"]["UserPromptSubmit"] == [{"hooks": [foreign]}]
-    assert data["pluginConfigs"]["agent-sys-skills@agent-sys"]["options"]["hint_hook"] is True
     assert len(list(cfg.glob("settings.json.bak-astk-*"))) == 1
-    assert "on       plugin option hint_hook" in _install(env, "--check").stdout
 
 
 @pytest.mark.parametrize("text", ["{not json", "[]"])
@@ -349,7 +339,7 @@ def test_uninstall_keeps_data_and_reports_the_rest(env):
 
 
 def test_real_claude_round_trip(tmp_path):
-    """The real CLI, isolated: install, load what Claude Code lists, switch the mode, uninstall."""
+    """Use an isolated real CLI to install, list, reinstall in explicit mode and uninstall."""
     claude = shutil.which("claude")
     if not claude:
         pytest.skip("claude CLI not on PATH")
@@ -367,21 +357,17 @@ def test_real_claude_round_trip(tmp_path):
         "AGENT_SYS_HOME": str(tmp_path / "prefix"),
         "HOME": str(tmp_path),  # no ~/.local/bin/uv: the o11y venv is not built here
     }
-    res = _install(real, "--no-post", "--hook")
+    res = _install(real, "--no-post")
     assert res.returncode == 0, res.stdout + res.stderr
 
     def listed() -> dict[str, bool]:
         rows = json.loads(_run([claude, "plugin", "list", "--json"], real, cwd=tmp_path).stdout)
         return {r["id"]: r["enabled"] for r in rows}
 
-    assert listed() == {f"{p}@agent-sys": True for p in [*BASE, "agent-sys-entry", *O11Y]}
-    assert json.loads((cfg / "settings.json").read_text())["pluginConfigs"] == {
-        "agent-sys-skills@agent-sys": {"options": {"hint_hook": True}}
-    }
+    assert listed() == {f"{p}@agent-sys": True for p in [*BASE, "agent-sys-entry-explicit", *O11Y]}
+    assert "hint_hook" not in (cfg / "settings.json").read_text()
     _install(real, "--no-post", "--mode", "explicit")
-    assert (
-        listed()["agent-sys-entry-explicit@agent-sys"] and not listed()["agent-sys-entry@agent-sys"]
-    )
+    assert listed()["agent-sys-entry-explicit@agent-sys"]
     assert "  ok       agent-sys-entry-explicit" in _install(real, "--check").stdout
     assert _install(real, "--uninstall").returncode == 0 and listed() == {}
 
@@ -748,7 +734,7 @@ def _scoped(env: dict) -> dict[tuple[str, str], bool]:
 
 def test_repo_counts_only_its_own_installs_and_follows_the_mode(env, tmp_path):
     """Claude Code lists every repository's local installs; --repo counts only this one's,
-    switches the per-user mode in every scope, keeps o11y off beside an older user-scope
+    installs the explicit entry in that scope, keeps o11y off beside an older user-scope
     o11y, and never re-points the one marketplace registration that other installs use."""
     old = [{"id": f"{p}@agent-sys-local", "scope": "user", "enabled": True} for p in O11Y]
     Path(env["FAKE_STATE"]).write_text(
@@ -768,14 +754,14 @@ def test_repo_counts_only_its_own_installs_and_follows_the_mode(env, tmp_path):
     refused = _run(["sh", str(b), "--repo", "--no-post"], env)
     assert refused.returncode == 1 and "Run install.sh --repo from" in refused.stdout
     assert not (tmp_path / "b" / ".claude" / "settings.local.json").exists()
-    out = _run(["sh", str(a), "--repo", "--mode", "explicit", "--hook", "--no-post"], env).stdout
+    out = _run(["sh", str(a), "--repo", "--mode", "explicit", "--no-post"], env).stdout
     rows = _scoped(env)
-    assert not rows["agent-sys-entry", "user"] and rows["agent-sys-entry-explicit", "user"]
+    assert ("agent-sys-entry", "user") not in rows and rows["agent-sys-entry-explicit", "user"]
     assert rows["agent-sys-entry-explicit", "local"]
-    assert "Claude Code keeps plugin options per user" in out
+    assert "keyword hints retired" in out
     local = json.loads((tmp_path / "a" / ".claude" / "settings.local.json").read_text())
     assert local["enabledPlugins"]["agent-sys-entry-explicit@agent-sys"] is True
-    assert local["enabledPlugins"]["agent-sys-entry@agent-sys"] is False
+    assert "agent-sys-entry@agent-sys" not in local["enabledPlugins"]
 
 
 def test_probe_reports_missing_and_too_old_packages_and_commands():

@@ -15,10 +15,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from . import api, tools
+from o11y_protocol import fleet
+
+from . import api, membership, tools
 
 GUESS = {
     "runs.jsonl": "runs.v1",
@@ -80,6 +83,13 @@ def main(argv: list[str] | None = None) -> int:
     cf.add_argument("which", choices=["trigger", "analysis", "display"])
 
     args = p.parse_args(argv)
+    if fleet.disabled():
+        return _out({"ok": False, "problems": ["agent_sys is disabled by AGENT_SYS_DISABLED"]})
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if sid and args.cmd in ("tool", "ledger") and os.environ.get("CLAUDE_PID"):
+        pid = os.environ["CLAUDE_PID"]
+        if not pid.isdecimal() or not membership.allowed(sid, int(pid)):
+            return _out({"ok": False, "problems": ["no active agent_sys performance request"]})
     ctx = api.Context(
         root=Path(args.fleet_dir) if args.fleet_dir else None,
         session_id=args.session_id,

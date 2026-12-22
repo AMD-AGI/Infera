@@ -53,7 +53,8 @@ def child_env(environ, disable_thinking: bool = True) -> dict:
     env = {k: v for k, v in environ.items() if k in ENV_KEEP or k.startswith(ENV_KEEP_PREFIXES)}
     if disable_thinking:
         env["CLAUDE_CODE_DISABLE_THINKING"] = "1"
-    env["AGENT_SYS_O11Y"] = "off"  # never start nested o11y machinery
+    env["AGENT_SYS_DISABLED"] = "1"  # analysis prompts cannot authorize a nested workflow
+    env["AGENT_SYS_O11Y"] = "off"
     return env
 
 

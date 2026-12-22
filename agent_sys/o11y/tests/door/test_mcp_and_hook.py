@@ -3,7 +3,7 @@ import os
 import subprocess
 
 import anyio
-from door_paths import DOOR, PY
+from door_paths import DOOR, PY, authorize
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from o11y_door import api, mcp_server
@@ -32,6 +32,14 @@ def test_tool_schemas_have_no_top_level_combinators_or_refs():
 
 
 def _call_server(root, calls):
+    from o11y_protocol import fleet
+
+    sid = "sess-test-0001"
+    member = authorize(root.parent / "prefix", sid, os.getpid())
+    store.write_json(
+        fleet.claude_config_dir() / "sessions" / f"{os.getpid()}.json", {"sessionId": sid}
+    )
+
     async def go():
         # the same invocation as the door's plugin.json; a session launched as main
         params = StdioServerParameters(
@@ -39,6 +47,7 @@ def _call_server(root, calls):
             args=["-m", "o11y_door.serve"],
             env={
                 **os.environ,
+                **member,
                 "AGENT_SYS_O11Y_FLEET_DIR": str(root),
                 "AGENT_SYS_O11Y": "true",
                 "CLAUDE_CODE_ENTRYPOINT": "sdk-cli",  # a member's -p run still gets the server
@@ -123,9 +132,21 @@ def test_serve_print_mode_non_member_is_an_empty_server(tmp_path):
     pin = tmp_path / "prefix" / "state" / "o11y" / "sessions" / "s-p.json"
     pin.parent.mkdir(parents=True)
     pin.write_text("{}")
-    env["CLAUDE_CODE_SESSION_ID"] = "s-p"  # a pinned main session's -p run keeps the server
-    p = subprocess.run(run, input="", capture_output=True, text=True, env=env, timeout=30)
-    assert "o11y_door.mcp_server" in p.stderr
+    env["CLAUDE_CODE_SESSION_ID"] = "s-p"
+    for flag in ("true", "child"):
+        env["AGENT_SYS_O11Y"] = flag
+        p = subprocess.run(run, input=feed, capture_output=True, text=True, env=env, timeout=30)
+        assert "o11y_door.mcp_server" not in p.stderr
+        assert json.loads(p.stdout.splitlines()[1])["result"]["tools"] == []
+    env.update(
+        authorize(tmp_path / "prefix", "s-p", os.getpid()),
+        AGENT_SYS_DISABLED="1",
+        AGENT_SYS_O11Y="true",
+        CLAUDE_CODE_ENTRYPOINT="cli",
+    )
+    p = subprocess.run(run, input=feed, capture_output=True, text=True, env=env, timeout=30)
+    assert "o11y_door.mcp_server" not in p.stderr
+    assert json.loads(p.stdout.splitlines()[1])["result"]["tools"] == []
 
 
 def _hook(root, payload, member=True, env_extra=None):
@@ -140,7 +161,11 @@ def _hook(root, payload, member=True, env_extra=None):
         root.parent / "prefix"
     )  # no venv there: bin/py falls back to python3
     if member:
-        env.update(AGENT_SYS_O11Y="true", AGENT_SYS_O11Y_FLEET_DIR=str(root))
+        env.update(
+            authorize(root.parent / "prefix", "s-test", os.getpid()),
+            AGENT_SYS_O11Y="true",
+            AGENT_SYS_O11Y_FLEET_DIR=str(root),
+        )
     env.update(env_extra or {})
     p = subprocess.run(
         [str(HOOK)],
@@ -182,7 +207,7 @@ def test_backstop_hook(ctx, root):
 
 
 def test_backstop_pinned_main_session(ctx, root):
-    """A main session has no env marker: the sh precheck finds its pin, the hook resolves the fleet from it."""
+    """An old pin and an inherited flag cannot opt in. The veto beats a live grant."""
     from o11y_protocol import fleet
 
     prefix = root.parent / "prefix"
@@ -209,6 +234,11 @@ def test_backstop_pinned_main_session(ctx, root):
             "pinned_at": store.now(),
         },
     )
+    env.update(CLAUDE_PID=str(os.getpid()), AGENT_SYS_O11Y="true")
+    assert _hook(root, bash, member=False, env_extra=env) == (0, "")
+    env.update(authorize(prefix, "s-pinned", os.getpid()))
+    assert _hook(root, bash, member=False, env_extra={**env, "AGENT_SYS_DISABLED": "1"}) == (0, "")
+    assert not (root / "state/backstop/cursor").exists()
     rc, err = _hook(root, bash, member=False, env_extra=env)
     assert rc == 2 and "not valid JSON" in err
 
@@ -224,7 +254,8 @@ def test_membership_revoked_while_connected(root, tmp_path):
         params = StdioServerParameters(
             command=str(PY),
             args=["-m", "o11y_door.serve"],
-            env={**os.environ, "AGENT_SYS_O11Y_FLEET_DIR": str(root), "AGENT_SYS_O11Y": "child",
+            env={**os.environ, **authorize(tmp_path / "prefix", "s-rev", os.getpid()),
+                 "AGENT_SYS_O11Y_FLEET_DIR": str(root), "AGENT_SYS_O11Y": "true",
                  "CLAUDE_CONFIG_DIR": str(cfg), "CLAUDE_CODE_ENTRYPOINT": "sdk-cli"},
         )  # fmt: skip
         async with stdio_client(params) as (r, w), ClientSession(r, w) as s:

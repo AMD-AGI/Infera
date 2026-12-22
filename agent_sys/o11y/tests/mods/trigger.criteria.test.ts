@@ -16,8 +16,9 @@ const MAIN_PID = 4242
 let instance = 0
 
 // A main session's world: its Claude record, /proc entries, a fast config.
-function world(env: Record<string, string> = { AGENT_SYS_O11Y: 'true' }) {
+function world(env: Record<string, string> = {}, authorized = true) {
   const f = fakeApi(mkdtempSync(join(tmpdir(), 'o11y-trig-')), { HOME: '/home/u', AGENT_SYS_HOME: PREFIX, CLAUDE_CONFIG_DIR: CFG, ...env })
+  if (authorized) f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:100' })
   f.put(`/proc/self/stat`, procStat(MAIN_PID, '100'))
   f.put(`/proc/${MAIN_PID}/stat`, procStat(MAIN_PID, '100'))
   f.put(`/proc/${MAIN_PID}/environ`, 'TMUX=/tmp/tmux-1/default,1,0\0HOME=/home/u\0')
@@ -146,26 +147,48 @@ test('criterion 4: a child (or any non-true activation value) never activates, e
   }
 })
 
-test('criterion 5: no activation variable → main on the first agent_sys skill use (model or user); stays main after /clear', async () => {
-  for (const how of ['model', 'user']) {
-    const f = world({})
+test('criterion 5: no flag, skill, command, stale grant or pin can authorize a session', async () => {
+  for (const flag of [undefined, 'true']) {
+    const f = world(flag ? { AGENT_SYS_O11Y: flag } : {}, false)
+    f.put(`${PREFIX}/state/o11y/sessions/sid-main.json`, { v: 1, session_id: 'sid-main', fleet_dir: FLEET, role: 'main', pinned_at: new Date().toISOString() })
     const { emit } = await load()
     await emit(f.$, 'session.start')
-    await emit(f.$, 'tool.call', { tool: 'Skill', skill: 'plain-skill' })
+    await emit(f.$, 'tool.call', { tool: 'Skill', skill: 'agent-sys-entry-explicit:infera-agent-sys' })
+    await emit(f.$, 'command.run', { command: 'infera-agent-sys', origin: { kind: 'composer' } })
+    await emit(f.$, 'turn.start', { text: 'optimize sglang' })
+    f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:99' })
+    await emit(f.$, 'turn.start')
+    await emit(f.$, 'turn.complete')
     await f.flushAfter()
-    assert.equal(f.timers.filter((t) => t.every).length, 0, 'a non-agent_sys skill does not activate')
-    if (how === 'model') await emit(f.$, 'tool.call', { tool: 'Skill', skill: 'agent-sys-demo' })
-    else await emit(f.$, 'command.run', { command: 'infera-agent-sys', origin: { kind: 'composer' } })
+    assert.deepEqual([f.timers, f.runs, f.prompts], [[], [], []])
+    f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:100' })
+    await emit(f.$, 'turn.start', { agentId: 'sub' })
+    assert.equal(f.timers.length, 0)
+    await emit(f.$, 'turn.start')
     await f.flushAfter()
-    assert.equal(f.get(`${PREFIX}/state/o11y/sessions/sid-main.json`).fleet_dir, FLEET, how)
-    assert.equal(f.get(`${FLEET}/registry/sessions.json`).sessions.find((s: any) => s.active).session_id, 'sid-main')
-    f.session.id = 'sid-cleared' // /clear: new id, same process
+    assert.equal(f.get(`${FLEET}/registry/sessions.json`).main_session_id, 'sid-main')
+    f.session.id = 'sid-cleared'
     await f.tick()
-    const pin = f.get(`${PREFIX}/state/o11y/sessions/sid-cleared.json`)
-    assert.deepEqual(pin.lineage, ['sid-main'])
-    const reg = f.get(`${FLEET}/registry/sessions.json`)
-    assert.equal(reg.main_session_id, 'sid-cleared')
-    assert.equal(reg.sessions.find((s: any) => s.active).session_id, 'sid-cleared')
+    await emit(f.$, 'turn.start')
+    assert.equal(f.timers.length, 0)
+    assert.equal(existsSync(f.path(`${PREFIX}/state/o11y/sessions/sid-cleared.json`)), false)
+  }
+})
+
+test('the project veto beats a valid grant, legacy true, pending analysis and manual update', async () => {
+  for (const initiallyDisabled of [true, false]) {
+    const f = world({ AGENT_SYS_DISABLED: initiallyDisabled ? 'true' : '0', AGENT_SYS_O11Y: 'true' })
+    const { emit } = await load()
+    await emit(f.$, 'session.start')
+    if (initiallyDisabled) assert.equal(f.runs.length, 0)
+    await emit(f.$, 'turn.complete')
+    f.env.AGENT_SYS_DISABLED = '1'
+    await emit(f.$, 'turn.start')
+    await emit(f.$, 'command.run', { command: 'as_update_dashboard' })
+    await f.tick()
+    await f.flushAfter()
+    assert.deepEqual([f.timers, f.prompts], [[], []])
+    assert.ok(!f.runs.some(r => r[0] === 'sh'))
   }
 })
 
@@ -310,6 +333,7 @@ test('spec §3.2: two mains in one fleet — one writer: every submitted prompt 
     const root = mkdtempSync(join(tmpdir(), 'o11y-two-'))
     const main = (pid: number, sid: string) => {
       const f = fakeApi(root, { HOME: '/home/u', AGENT_SYS_HOME: PREFIX, CLAUDE_CONFIG_DIR: CFG, AGENT_SYS_O11Y: 'true' }, { id: sid, root: LAUNCH }, pid)
+      f.put(`${PREFIX}/state/activation/${sid}.json`, { v: 1, session_id: sid, proc: `${pid}:${pid}` })
       f.put(`/proc/${pid}/stat`, procStat(pid, String(pid)))
       f.put(`/proc/${pid}/environ`, 'TMUX=/tmp/tmux-1/default,1,0\0')
       f.put(`${CFG}/sessions/${pid}.json`, { pid, sessionId: sid, cwd: LAUNCH, procStart: String(pid), startedAt: pid, status: 'idle', tmux: `${sid}:@1.%1` })

@@ -1046,6 +1046,7 @@ def test_c08_c31_extract_dedup_stripped_child_no_tools(env):
     assert (
         "O11Y_TEST_SECRET_NOT_FOR_CHILD" not in call["env"]
         and "AGENT_SYS_O11Y_FLEET_DIR" not in call["env"]
+        and "AGENT_SYS_DISABLED" in call["env"]
     )
     env.run("extract")
     assert len(env.calls()) == 1  # nothing new -> no model call

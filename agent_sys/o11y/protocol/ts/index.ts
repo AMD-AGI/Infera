@@ -81,6 +81,27 @@ export async function readEnv($: any): Promise<Env> {
   }
 }
 
+// UserPromptSubmit writes one grant for the Claude process and session, without prompt text.
+// Old pins and registry entries only locate a fleet. Neither can grant consent.
+export async function disabled($: any): Promise<boolean> {
+  return !['', '0', 'false', 'no', 'off'].includes((await $.env.get('AGENT_SYS_DISABLED') ?? '').trim().toLowerCase())
+}
+
+export async function mainAllowed($: any): Promise<boolean> {
+  if (await disabled($)) return false
+  const flag = await $.env.get('AGENT_SYS_O11Y')
+  return flag === undefined || flag === 'true'
+}
+
+export async function authorizedProc($: any, env: Env, sid: string): Promise<string | null> {
+  if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null
+  const grant = (await readDoc($, `${prefixOf(env)}/state/activation/${sid}.json`)).value
+  if (grant?.v !== 1 || grant.session_id !== sid) return null
+  const stat = await $.fs.read('/proc/self/stat').catch(() => '')
+  const proc = `${stat.split(' ')[0]}:${stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]}`
+  return stat && grant.proc === proc ? proc : null
+}
+
 // The fleet root of a session: its pin first (design §4), then the derivation.
 export async function fleetDirOf($: any, env: Env, sid: string): Promise<{ fleet: string; pinned: any | null }> {
   const pin = (await readDoc($, pinPath(env, sid), 'session_pin')).value

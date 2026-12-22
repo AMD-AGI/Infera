@@ -4,8 +4,8 @@
   sh agent_sys/install.sh                  register the marketplace `agent-sys` (this checkout's
                                            agent_sys/), install its plugins, the o11y runtime, then
                                            the post-install steps (permission, shortcuts, dashboard)
-  sh agent_sys/install.sh --hook           also turn on the keyword hint hook (--no-hook: off)
-  sh agent_sys/install.sh --mode explicit  entry skills engage only when agent_sys is named
+  sh agent_sys/install.sh --no-hook        remove a legacy settings.json keyword hook
+  sh agent_sys/install.sh --mode explicit  only explicit performance requests (the default)
   sh agent_sys/install.sh --remote <git url> [--user <name>] [--clone <dir>]
                                            configure the shared knowledge repo now
   sh agent_sys/install.sh --check          report what is installed; change nothing
@@ -46,7 +46,7 @@ from skillkit import settings as s  # noqa: E402
 MKT = s.MARKETPLACE
 BASE = ("agent-sys-skills", "agent-sys-kernel-registry")
 O11Y = ("agent-sys-o11y-door", "agent-sys-o11y", "agent-sys-o11y-dash")
-ENTRIES = tuple(s.ENTRY_PLUGIN.values())
+ENTRIES = s.ENTRY_PLUGINS
 OLD_MKT = "agent-sys-local"  # o11y's own marketplace before this installer
 OLD_HOOK = "/tools/skill/hooks/prompt_hint.py"  # the older installer's settings.json hook
 OLD_LINK_PARTS = ("/tools/skill/", "/kernel_registry/skills/", "/infera-agent-sys/rendered/")
@@ -435,13 +435,11 @@ def section_plugins(ctx: Ctx, trigger: str) -> bool:
             print(f"           {migrate_cmd(sc)}")
     else:
         want += O11Y
-    hook = None if a.check else {True: "true", False: "false"}.get(a.hook)
     new = []  # installed by this run
     for name in want:
         pid = f"{name}@{MKT}"
         row = rows.get(pid)
-        config = ["--config", f"hint_hook={hook}"] if name == BASE[0] and hook else []
-        if row and row.get("enabled") and not config:
+        if row and row.get("enabled"):
             where = row.get("readFromFolder") or ""
             note = (
                 ""
@@ -453,15 +451,13 @@ def section_plugins(ctx: Ctx, trigger: str) -> bool:
             print(
                 f"  {'disabled' if row else 'missing '} {name} (install.sh {'enables' if row else 'installs'} it)"
             )
-        elif row and not row.get("enabled") and not config:
+        elif row:
             report(ctx, ctx.run_claude("enable", pid, "--scope", ctx.scope), "enabled", name)
-        else:  # install, or re-install to set the hook option (an installed plugin keeps its files)
-            res = ctx.run_claude("install", pid, "--scope", ctx.scope, *config)
-            report(ctx, res, "updated" if row else "installed", name)
-            if res.returncode == 0 and not row:
+        else:
+            res = ctx.run_claude("install", pid, "--scope", ctx.scope)
+            report(ctx, res, "installed", name)
+            if res.returncode == 0:
                 new.append(pid)
-            if res.returncode == 0 and row and not row.get("enabled"):
-                ctx.run_claude("enable", pid, "--scope", ctx.scope)
     if migrating and not a.no_o11y:
         migrate(ctx, [i for i, _ in old], new)
     ok = section_entry(ctx, trigger)
@@ -496,8 +492,7 @@ def migrate(ctx: Ctx, old: list[str], new: list[str]) -> None:
 
 
 def section_entry(ctx: Ctx, trigger: str) -> bool:
-    """The entry plugin of the mode, here and wherever else one is installed: the mode is
-    per user. The new mode's plugin goes in first; the old one is disabled only after."""
+    """Migrate the selected scope, installing the explicit entry before disabling the legacy name."""
     plan = s.entry_plan(ctx.raw(), trigger, ctx.cwd, ctx.scope)
     if not any(w == ctx.cwd and sc == ctx.scope and v != "disable" for w, v, _, sc in plan):
         print(f"  ok       {s.ENTRY_PLUGIN[trigger]}")
@@ -536,21 +531,7 @@ def _place(ctx: Ctx, where: Path, scope: str) -> str:
 
 def section_hook(ctx: Ctx) -> None:
     a = ctx.a
-    print("== hook (keyword hint)")
-    try:
-        opts = post.load_json(post.config_dir() / "settings.json").get("pluginConfigs", {})
-        on = (opts.get(f"{BASE[0]}@{MKT}") or {}).get("options", {}).get("hint_hook")
-    except (OSError, ValueError, AttributeError):
-        on = None
-    # read back, not taken from --hook: it shows whether the install above applied it
-    print(
-        f"  {'on ' if on is True else 'off'}      plugin option hint_hook"
-        + ("" if on else " (install.sh --hook turns it on)")
-    )
-    if a.repo and a.hook is not None:
-        print("           (Claude Code keeps plugin options per user: it holds wherever")
-        print(f"           {BASE[0]} is enabled, not only in this repository)")
-    # The older installer wrote the hook into settings.json; the plugin's hook replaces it.
+    print("== explicit activation (keyword hints retired)")
     path = (post.repo_root() / ".claude" if a.repo else post.config_dir()) / "settings.json"
     try:
         data = post.load_json(path)
@@ -566,27 +547,19 @@ def section_hook(ctx: Ctx) -> None:
         print(
             f"  ERROR    {path} is not a settings file this installer understands ({exc}); left untouched"
         )
-        if a.hook is not None and not a.check:
+        if a.no_hook and not a.check:
             ctx.rc = ctx.rc or 1
         return
     if not ours:
         return
-    skills = ctx.rows().get(f"{BASE[0]}@{MKT}") if ctx.claude else None
-    applied = bool(skills and skills.get("enabled")) and on is a.hook
-    if a.hook is None or a.check or not applied:
-        print(
-            f"  older    keyword hint hook in {path} ({len(ours)} entr{'y' if len(ours) == 1 else 'ies'});"
-        )
-        if a.hook is not None and not a.check:  # removed only once the plugin's hook took over
-            print(f"           kept: {BASE[0]} is not enabled with the option set; see above")
-        else:
-            print("           install.sh --hook (or --no-hook) replaces it with the plugin's")
+    if a.check or not a.no_hook:
+        print(f"  older    keyword hint hook in {path} (install.sh --no-hook removes it)")
         return
     for g in groups:
         g["hooks"] = [h for h in g.get("hooks", []) if OLD_HOOK not in str(h.get("command", ""))]
     groups[:] = [g for g in groups if g["hooks"]]
     post.save_json(path, data)
-    print(f"  moved    the older keyword hint hook out of {path} (the plugin's hook replaces it)")
+    print(f"  removed  the older keyword hint hook from {path}")
 
 
 def section_runtime(ctx: Ctx, uv: Uv, python: str | None) -> None:
@@ -669,9 +642,8 @@ def section_settings_and_repo(ctx: Ctx, deps_ok: bool) -> None:
     a = ctx.a
     print("== settings")
     d = s.load()
-    print(
-        f"  trigger: {d['trigger']}  ask_remote: {'yes' if d['ask_remote'] else 'no'}  ({s.path()})"
-    )
+    mode = "disabled (AGENT_SYS_DISABLED)" if s.disabled() else d["trigger"]
+    print(f"  trigger: {mode}  ask_remote: {'yes' if d['ask_remote'] else 'no'}  ({s.path()})")
     print("== knowledge repo")
     if not deps_ok:
         print("  (skipped: install the dependencies above first)")
@@ -742,18 +714,12 @@ def parser() -> argparse.ArgumentParser:
         help="install only for the git repository that holds this checkout (Claude Code's local scope), "
         "not for your user; unrelated to the knowledge repo (--remote)",
     )
-    hook = p.add_mutually_exclusive_group()
-    hook.add_argument(
-        "--hook",
-        dest="hook",
-        action="store_const",
-        const=True,
-        help="turn the keyword hint hook on",
+    p.add_argument(
+        "--no-hook", action="store_true", help="remove the old settings.json keyword hook"
     )
-    hook.add_argument(
-        "--no-hook", dest="hook", action="store_const", const=False, help="turn it off"
+    p.add_argument(
+        "--mode", choices=s.TRIGGERS, help="only explicit performance requests are supported"
     )
-    p.add_argument("--mode", choices=[*s.TRIGGERS, *s.ALIASES], help="when the entry skills engage")
     p.add_argument("--remote", help="the knowledge repo's git URL")
     p.add_argument("--user", help="your name in the knowledge repo (with --remote)")
     p.add_argument("--clone", help="where to clone the knowledge repo (with --remote)")
@@ -779,7 +745,6 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--uninstall", action="store_true", help="uninstall this marketplace's plugins (data kept)"
     )
-    p.set_defaults(hook=None)
     return p
 
 
@@ -796,7 +761,7 @@ def main(argv: list[str] | None = None) -> int:
     uv = Uv(a)
     python = section_python(a, uv)
     # a new mode is saved once its entry plugin is in place (or there is no claude CLI to ask)
-    trigger = s.ALIASES.get(a.mode, a.mode) if a.mode else s.load()["trigger"]
+    trigger = a.mode or s.load()["trigger"]
     entry_ok = None
     print(f"== claude ({ctx.claude or 'NOT FOUND'})")
     if not ctx.claude:

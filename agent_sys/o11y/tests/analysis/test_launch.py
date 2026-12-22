@@ -260,3 +260,29 @@ def test_collector_setup_timeout_falls_back_to_plain_claude(ol, monkeypatch):
     with pytest.raises(SystemExit):
         ol.launch(["-p", "hi"], otel=True, dry_run=False)
     assert started == [(["-p", "hi"], None)]  # plain claude, normal export
+
+
+def test_no_env_auto_launch_and_disabled_veto(ol, monkeypatch, capsys):
+    user_env(ol, BASE)
+    monkeypatch.setenv("AGENT_SYS_O11Y_OTEL", "1")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(ol.tmp))
+    monkeypatch.setenv("AGENT_SYS_DISABLED", "0")
+    assert ol.main(["--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is False
+    assert ol.main(["--otel", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is False
+    monkeypatch.setenv("CLAUDE_PID", str(os.getpid()))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s-test")
+    monkeypatch.setattr(
+        ol.fleet, "granted", lambda sid, pid: sid == "s-test" and pid == os.getpid()
+    )
+    assert ol.main(["--otel", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is True
+    monkeypatch.setenv("AGENT_SYS_DISABLED", "true")
+    assert ol.main(["--otel", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is False
+    monkeypatch.delenv("AGENT_SYS_DISABLED")
+    (ol.tmp / ".claude").mkdir()
+    (ol.tmp / ".claude/settings.json").write_text('{"env":{"AGENT_SYS_DISABLED":"1"}}')
+    assert ol.main(["--otel", "--dry-run"]) == 0
+    assert json.loads(capsys.readouterr().out)["otel"] is False

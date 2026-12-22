@@ -1,9 +1,16 @@
 ---
 name: agent-sys-task-from-history
-description: Use when the user wants Claude's past work (this session, earlier sessions, a date range, a topic in the history) turned into an agent_sys task or task package — "把这段工作总结成 task / 把历史沉淀成 agent_sys 任务 / make this reusable as a task / capture what we did as a task with handoff and validators". Produces as few tasks as possible (prefer one), each a large decoupled module, with handoff definitions and calibrated validators, in agent_sys's real format. NOT for packaging a result as a handoff (that is agent-sys-handoff-packup) or running a task (agent-sys-task-runner).
+description: Capture the procedure of an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Task from history
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 Turn work Claude already did into an agent_sys task package that an agent can
 re-run. The deliverable is **few, large, decoupled tasks** — prefer exactly one.

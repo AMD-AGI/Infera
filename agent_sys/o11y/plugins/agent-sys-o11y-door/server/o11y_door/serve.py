@@ -6,24 +6,19 @@ the first turn, and the SDK import cost +2.1 s per `-p` run on this host (measur
 is not an option: Claude Code then records the server in <config dir>/mcp-needs-auth-cache.json and skips it in
 the sessions that start after (a member `-p` run saw no door tools until the entry was removed; measured).
 `-p` fleets are out of scope (spec §1.2), so such a session cannot gain membership later. Interactive sessions
-keep the full server (activation can come later). Membership at start: AGENT_SYS_O11Y in {true, child}, or the
-trigger's pin for this session exists.
+keep the full server (activation can come later).
 """
 
 import os
 import sys
 
+from o11y_protocol import fleet
+
+from . import membership
+
 
 def _member_at_start() -> bool:
-    if os.environ.get("AGENT_SYS_O11Y") in ("true", "child"):
-        return True
-    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
-    prefix = os.environ.get("AGENT_SYS_HOME") or os.path.join(
-        os.path.expanduser("~"), ".infera_agent_sys"
-    )
-    return bool(sid) and os.path.exists(
-        os.path.join(prefix, "state", "o11y", "sessions", f"{sid}.json")
-    )
+    return membership.allowed(os.environ.get("CLAUDE_CODE_SESSION_ID"), os.getppid())
 
 
 def serve_empty(stdin=sys.stdin, stdout=sys.stdout) -> None:
@@ -56,7 +51,11 @@ def serve_empty(stdin=sys.stdin, stdout=sys.stdout) -> None:
 
 
 if __name__ == "__main__":
-    if os.environ.get("CLAUDE_CODE_ENTRYPOINT", "cli") != "cli" and not _member_at_start():
+    if (
+        fleet.disabled()
+        or os.environ.get(fleet.ACTIVATION_ENV_VAR) not in (None, "true", "child")
+        or (os.environ.get("CLAUDE_CODE_ENTRYPOINT", "cli") != "cli" and not _member_at_start())
+    ):
         serve_empty()
         sys.exit(0)
     from o11y_door.mcp_server import run

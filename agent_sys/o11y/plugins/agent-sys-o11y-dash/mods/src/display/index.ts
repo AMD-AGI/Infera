@@ -2,8 +2,9 @@
 // own AGENT_SYS_O11Y veto; otherwise active while the registry lists this session as an alive, active main.
 // Reads only facts/*, logs/events.jsonl, triggers/*, registry/sessions.json and config/*; writes only
 // config/*.json through the forms.
+import { disabled, mainAllowed } from '../../../protocol/ts/index.ts'
 import { FORM, openForm, renderForm } from './forms.ts'
-import { MENU, PANE, type Tab, bandShown, fleetRoot, isActive, openMenu, renderBand, renderMenu, renderPane, setBand, setMode, showTab, start } from './frame.ts'
+import { MENU, PANE, type Tab, bandShown, fleetRoot, isActive, openMenu, renderBand, renderMenu, renderPane, setBand, setMode, showTab, start, stop } from './frame.ts'
 
 const CMD = 'as_o11y' // the command prefix: /as_o11y (menu), /as_o11y-<sub>
 const COMMANDS = [
@@ -24,8 +25,8 @@ const TAB_OF: Record<string, Tab> = { all: 'all', general: 'general', detail: 'd
 let vetoReason = ''
 
 async function command($: any, name: string, args: string): Promise<any> {
-  if (!isActive()) {
-    const why = vetoReason || `this session is not the active main of fleet ${fleetRoot()} (AGENT_SYS_O11Y=true or a first agent_sys skill use makes it one; the display follows within one trigger tick)`
+  if (!isActive() || !(await mainAllowed($))) {
+    const why = vetoReason || 'start a main session with an explicit agent_sys performance request'
     return { text: `/${CMD}: the o11y display is inactive: ${why}`, isTextDisplayOnly: true }
   }
   const a = (args ?? '').trim()
@@ -40,6 +41,7 @@ async function command($: any, name: string, args: string): Promise<any> {
 
 export function register(on: any) {
   on('session.start', async ($: any, e: any, next: any) => {
+    if (await disabled($)) return next(e)
     for (const c of COMMANDS) {
       try {
         await $.command.register({ ...c, immediate: true })
@@ -50,6 +52,16 @@ export function register(on: any) {
     const flag = await $.env.get('AGENT_SYS_O11Y')
     if (flag !== undefined && flag !== 'true') vetoReason = `AGENT_SYS_O11Y=${flag}; the display runs only in a fleet's main session`
     else await start($)
+    return next(e)
+  })
+
+  on('turn.start', async ($: any, e: any, next: any) => {
+    if (!e.agentId) await start($)
+    return next(e)
+  })
+
+  on('session.end', async ($: any, e: any, next: any) => {
+    await stop($)
     return next(e)
   })
 

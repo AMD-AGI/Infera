@@ -1845,6 +1845,22 @@ async function readEnv($) {
     CLAUDE_CONFIG_DIR: await $.env.get("CLAUDE_CONFIG_DIR")
   };
 }
+async function disabled($) {
+  return !["", "0", "false", "no", "off"].includes((await $.env.get("AGENT_SYS_DISABLED") ?? "").trim().toLowerCase());
+}
+async function mainAllowed($) {
+  if (await disabled($)) return false;
+  const flag = await $.env.get("AGENT_SYS_O11Y");
+  return flag === void 0 || flag === "true";
+}
+async function authorizedProc($, env2, sid) {
+  if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null;
+  const grant = (await readDoc($, `${prefixOf(env2)}/state/activation/${sid}.json`)).value;
+  if (grant?.v !== 1 || grant.session_id !== sid) return null;
+  const stat = await $.fs.read("/proc/self/stat").catch(() => "");
+  const proc = `${stat.split(" ")[0]}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
+  return stat && grant.proc === proc ? proc : null;
+}
 async function fleetDirOf($, env2, sid) {
   const pin = (await readDoc($, pinPath(env2, sid), "session_pin")).value;
   if (pin) return { fleet: pin.fleet_dir, pinned: pin };
@@ -2167,6 +2183,7 @@ function start($, c, kind) {
 }
 async function launch($, c, argv) {
   try {
+    if (c.sessionId !== await $.session.id() || !await mainAllowed($)) return null;
     const r = await $.process.run(detachArgv(`${c.fleet}/state/spawn.log`, argv, c.capBytes()), { env: c.env, timeoutMs: 1e4 });
     return r.exitCode === 0 ? null : `${argv[0]}: exit ${r.exitCode} ${String(r.stderr).slice(0, 200)}`;
   } catch (err) {
@@ -2192,12 +2209,10 @@ async function sweep($, c) {
 }
 
 // plugins/agent-sys-o11y/mods/src/trigger/index.ts
-var SKILL_RE = /^(infera-agent-sys|agent-sys-[\w-]+)$/;
 var UPDATE_CMD = "as_update_dashboard";
 var REGISTRY_TICK_MS = 3e4;
 var WRITER = "state/trigger.writer.json";
 var sessionId = "";
-var vetoed = false;
 var active = false;
 var env = {};
 var reg = null;
@@ -2218,10 +2233,6 @@ var cfg = () => cfgState.cfg;
 var abs = (rel) => `${reg.fleet}/${rel}`;
 var serial = (fn) => chain2 = chain2.then(fn).catch(() => {
 });
-function skillName(raw) {
-  const bare = typeof raw === "string" ? raw.replace(/^\//, "").split(/\s/)[0].split(":").pop() ?? "" : "";
-  return SKILL_RE.test(bare) ? bare : null;
-}
 function saveState($) {
   if (!writer) return;
   const snap = JSON.parse(JSON.stringify(st));
@@ -2255,13 +2266,17 @@ async function reloadConfig($) {
   if (st && before !== void 0 && cfg().kick.interval_s !== before) st.schedule.next_kick_at = Math.min(st.schedule.next_kick_at, Date.now() + cfg().kick.interval_s * 1e3);
 }
 async function submit($, kind, text, subject, detail) {
+  if (!active || !await stillActive($)) return;
   st.pending = { kind, submitted_at: Date.now(), ...subject ? { subject } : {} };
   pendingLive = true;
   const sent = fire($, kind, "submitted", { text, subject, detail });
+  const current = st;
   $.prompt.submit({ text }).then(
-    (r) => r?.drop ? (st.retry = { kind, text, subject }, fire($, kind, "refused", { detail: String(r.drop), subject })) : void sent.then((rec) => started = rec),
-    (err) => fire($, kind, "failed", { detail: String(err?.message ?? err), subject })
-  ).finally(() => (st.pending = null, saveState($)));
+    (r) => current === st && (r?.drop ? (st.retry = { kind, text, subject }, fire($, kind, "refused", { detail: String(r.drop), subject })) : void sent.then((rec) => started = rec)),
+    (err) => current === st && fire($, kind, "failed", { detail: String(err?.message ?? err), subject })
+  ).finally(() => {
+    if (current === st) return st.pending = null, saveState($);
+  });
   await sent;
 }
 var taskBook = () => cfg().task_book.startsWith("/") ? cfg().task_book : `${reg.launchDir}/${cfg().task_book}`;
@@ -2278,9 +2293,9 @@ async function prompts($, now, sessions, candidates) {
     await submit($, "question", questionText(c), c.sid);
   }
 }
-function updateDashboard($) {
+async function updateDashboard($) {
   const say = (text) => ({ text: `/${UPDATE_CMD}: ${text}`, isTextDisplayOnly: true });
-  if (!active || !st) return say("o11y is not active in this session; run it in the fleet's main session (AGENT_SYS_O11Y=true)");
+  if (!st || !await stillActive($)) return say("o11y is not active in this session. Start a main session with an explicit agent_sys performance request.");
   if (!writer) return say("another main session of this fleet holds the writer lease; run it there");
   const sessions = JSON.parse(lastRegistry || "[]");
   $.clock.after(1, () => submit($, "update", kickText("update", cfg(), taskBook(), sessions)));
@@ -2289,12 +2304,17 @@ function updateDashboard($) {
 }
 function requestLater($, kinds, reason) {
   if (claiming) held.push(...kinds.map((k) => [k, reason]));
-  if (writer) for (const k of kinds) $.clock.after(1, () => request($, spawnCtx, k, reason).then((p) => p && $.ui.log(`o11y: ${p}`, { to: "debug" })));
+  const ctx = spawnCtx;
+  if (writer && ctx) for (const k of kinds) $.clock.after(1, async () => {
+    if (ctx !== spawnCtx || !await stillActive($)) return;
+    const problem = await request($, ctx, k, reason);
+    if (problem) $.ui.log(`o11y: ${problem}`, { to: "debug" });
+  });
 }
 async function tick($) {
   if (!active || !st) return;
   try {
-    await followClear($);
+    if (!await stillActive($)) return;
     const now = Date.now();
     if (!await holdWriter($, now)) return;
     await reloadConfig($);
@@ -2347,17 +2367,33 @@ async function pinChildren($, sessions) {
 function writePin($) {
   return writeDoc($, pinPath(env, sessionId), { v: 1, session_id: sessionId, fleet_dir: reg.fleet, role: "main", launch_dir: reg.launchDir, pinned_at: nowIso(), lineage: reg.lineage });
 }
-async function activate($, by) {
-  if (active || vetoed) return;
+function stop() {
+  ticker?.cancel();
+  ticker = null;
+  active = writer = claiming = pendingLive = false;
+  held.length = 0;
+  childPins.clear();
+  started = spawnCtx = cfgState = st = null;
+  lastRegistry = "";
+}
+async function stillActive($) {
+  if (active && (sessionId !== await $.session.id() || !await mainAllowed($))) stop();
+  return active;
+}
+async function activate($) {
+  if (await stillActive($) || !await mainAllowed($)) return;
+  sessionId = await $.session.id();
+  env = await readEnv($);
+  const proc = await authorizedProc($, env, sessionId);
+  if (!proc) return;
   const { fleet, pinned } = await fleetDirOf($, env, sessionId);
-  if (pinned?.role === "child" && by !== "env") return void (vetoed = true);
+  if (pinned?.role === "child") return;
   active = true;
   const launchDir = pinned?.launch_dir ?? String(await $.session.root());
   const configDir = configDirOf(env);
   reg = { fleet, launchDir, configDir, sessionId, lineage: pinned?.lineage ?? [], pins: pinPath(env, "").slice(0, -6) };
-  const stat = await $.fs.read("/proc/self/stat");
-  myProc = `${stat.split(" ")[0]}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
-  spawnCtx = { fleet, pluginRoot: $.plugin.root, env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) }, capBytes: () => cfg().rotate_mb * 1024 * 1024 };
+  myProc = proc;
+  spawnCtx = { fleet, sessionId, pluginRoot: $.plugin.root, env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) }, capBytes: () => cfg().rotate_mb * 1024 * 1024 };
   await writePin($);
   await reloadConfig($);
   const s = (await readDoc($, abs(P.triggerState))).value;
@@ -2367,61 +2403,38 @@ async function activate($, by) {
   ticker?.cancel();
   ticker = $.clock.every(REGISTRY_TICK_MS, () => tick($));
   await tick($);
-  $.ui.log(`o11y active (${by}); fleet ${fleet}`);
-}
-async function followClear($) {
-  const sid = await $.session.id();
-  if (!sid || sid === sessionId) return;
-  const old = sessionId;
-  sessionId = sid;
-  if (!active || !reg) return;
-  reg = { ...reg, sessionId: sid, lineage: [...reg.lineage, old] };
-  st.session_id = sid;
-  await writePin($);
-}
-function onSkill($, name, by) {
-  const s = skillName(name);
-  if (s && !active && !vetoed) $.clock.after(1, () => activate($, `${by}${s}`));
+  $.ui.log(`o11y active (explicit agent_sys request), fleet ${fleet}`);
 }
 function register(on) {
   on("session.start", async ($, e, next) => {
+    if (await disabled($)) return next(e);
     try {
       await $.command.register({ name: UPDATE_CMD, description: "agent_sys o11y: update the dashboard now (the session updates its run ledger, then the analysis jobs run)", immediate: true });
     } catch (err) {
       $.ui.log(`o11y: /${UPDATE_CMD} not registered: ${err.message}`);
     }
-    sessionId = await $.session.id();
-    const flag = await $.env.get("AGENT_SYS_O11Y");
-    vetoed = flag !== void 0 && flag !== "true";
-    if (!vetoed) {
-      env = await readEnv($);
-      const pin = (await readDoc($, pinPath(env, sessionId), "session_pin")).value;
-      if (flag === "true" || pin) await activate($, flag === "true" ? "env" : "re-armed");
-    }
+    await activate($);
     return next(e);
   });
   on("tool.call", async ($, e, next) => {
     const r = await next(e);
-    if (e.agentId || vetoed) return r;
-    if (!active) onSkill($, e.tool === "Skill" ? e.skill : null, "skill ");
-    else {
+    if (!e.agentId && st && await stillActive($)) {
       const c = count(st.counts, "tool", cfg());
       st.counts = c.counts;
       requestLater($, c.kinds, c.reason);
     }
     return r;
   });
-  on("command.run", async ($, e, next) => {
-    if (e.origin?.kind === "composer") onSkill($, e.command, "skill /");
-    return next(e);
-  });
   on("command.run", { command: UPDATE_CMD }, async ($) => updateDashboard($));
   on("turn.start", async ($, e, next) => {
-    if (active && st?.pending && !pendingLive && !e.agentId) st.pending = null;
+    if (!e.agentId) {
+      await activate($);
+      if (st?.pending && !pendingLive) st.pending = null;
+    }
     return next(e);
   });
   on("turn.complete", async ($, e, next) => {
-    if (!active || !st || e.agentId) return next(e);
+    if (!st || e.agentId || !await stillActive($)) return next(e);
     if (started && writer) void writeFire($, { ...started, completed_at: nowIso(), completion: e.isAborted ? "aborted" : "done" });
     if (started?.kind === "update") requestLater($, ["extract", "log", "facts"], "manual");
     started = null;
@@ -2436,17 +2449,15 @@ function register(on) {
     return next(e);
   });
   on("session.end", async ($, e, next) => {
-    if (active && st && e.reason !== "clear" && e.reason !== "resume") {
-      ticker?.cancel();
-      ticker = null;
-      if (!writer) return next(e);
+    if (active && st && writer && await mainAllowed($)) {
       const ended = JSON.parse(lastRegistry || "[]").map((s) => s.session_id === sessionId ? { ...s, alive: false, active: false, crashed: false } : s);
       lastRegistry = "";
       await writeRegistry($, ended);
       await serial(() => writeDoc($, abs(WRITER), { proc: myProc, session_id: sessionId, renewed_ms: Date.now(), released: true }));
       if (await $.env.get("AGENT_SYS_O11Y_OTEL_HEALTH_URL")) void sweep($, spawnCtx);
+      await saveState($);
     }
-    if (active && st) void saveState($);
+    stop();
     return next(e);
   });
 }

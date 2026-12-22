@@ -1,12 +1,12 @@
 // Spawner (design §7, §8.1): bump a kind's seq in requests/analysis.json (the whole file; T is its only
 // writer), then launch `<pluginRoot>/server/o11y-run --kind <k>` detached. The job serves every seq up to
 // the one it reads, so a launch while one runs is never lost.
-import { P, nowIso, readDoc, writeDoc } from '../../../protocol/ts/index.ts'
+import { P, mainAllowed, nowIso, readDoc, writeDoc } from '../../../protocol/ts/index.ts'
 import { detachArgv } from '../../../protocol/ts/detach.ts'
 import type { JobKind } from './counters.ts'
 
 // env: AGENT_SYS_O11Y_FLEET_DIR, CLAUDE_CONFIG_DIR, AGENT_SYS_HOME for the launched process
-export interface SpawnCtx { fleet: string; pluginRoot: string; env: Record<string, string>; capBytes: () => number } // capBytes: spawn.log rotation
+export interface SpawnCtx { sessionId: string; fleet: string; pluginRoot: string; env: Record<string, string>; capBytes: () => number } // capBytes: spawn.log rotation
 
 const SPAWN_GAP_MS = 5000 // at most one launch per kind this often; the job serves every seq up to the newest
 let requests: any = null, chain: Promise<unknown> = Promise.resolve() // bumps: read-modify-write of one file, one at a time
@@ -39,6 +39,7 @@ function start($: any, c: SpawnCtx, kind: JobKind): Promise<string | null> {
 // Detached; returns a problem line or null.
 export async function launch($: any, c: SpawnCtx, argv: string[]): Promise<string | null> {
   try {
+    if (c.sessionId !== await $.session.id() || !(await mainAllowed($))) return null
     const r = await $.process.run(detachArgv(`${c.fleet}/state/spawn.log`, argv, c.capBytes()), { env: c.env, timeoutMs: 10000 })
     return r.exitCode === 0 ? null : `${argv[0]}: exit ${r.exitCode} ${String(r.stderr).slice(0, 200)}`
   } catch (err: any) {

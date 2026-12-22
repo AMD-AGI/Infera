@@ -1,11 +1,16 @@
 ---
 name: agent-sys-prior-work
-description: Use when invoked by the infera-agent-sys entry skill, or when the user asks about prior work for an LLM deployment / serving / performance / kernel / profiling / bench task - "有没有人做过 / 之前的结果 / 知识库里有没有 / prior work / is there a task or handoff for this". Syncs the shared infera knowledge repo, finds agent_sys tasks (how to do the work) and handoffs (what predecessors achieved) relevant to the request, reads and judges them, and reports what may help before the work continues. Usually invoked by the infera-agent-sys entry skill. Also handles the one-time knowledge-repo setup.
-metadata:
-  explicit_description: Use ONLY when invoked by the infera-agent-sys entry skill or when the user explicitly names agent_sys (agent_sys, agent-sys, agentsys, its knowledge repo, an agent_sys task or handoff) and asks about prior work. The user set explicit mode - do not use it for generic LLM or performance requests. Syncs the shared infera knowledge repo, finds relevant agent_sys tasks and handoffs, reads and judges them, and reports what may help.
+description: Find prior tasks and handoffs for an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Prior work — what the team already knows about this
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 A **task** says how a kind of work is done (a tested procedure: STEPS with
 acceptance checks, traps, the bar its validators enforce); a **handoff** is
@@ -17,17 +22,6 @@ says which.
 SKILL_ROOT="$(realpath "${CLAUDE_SKILL_DIR}/..")"
 ASTK="$SKILL_ROOT/lib/astk.py"     # executable; one word, so `$ASTK cmd` works in bash and zsh
 ```
-
-## 0. Gate (skip when the entry skill invoked you — it already checked)
-
-```bash
-$ASTK mode --prior-work --prompt-file - <<'PROMPT'   # exit 0 = go on, 1 = step aside silently
-<the user's request, verbatim>
-PROMPT
-```
-
-Any other exit code means astk is broken, not "step aside": tell the user in
-one line (quote the error), then continue as far as it works.
 
 ## 1. Is the knowledge repo configured?
 
@@ -89,9 +83,7 @@ Tell the user, briefly (their language):
 
 then one line of recommendation (e.g. "run task X with the runner, seeded
 from handoff Y; skip Z, it is for a different GPU"). Nothing relevant is a
-useful one-line answer. If the entry skill invoked you, return the report and
-stop — it routes the work; otherwise continue the user's work, citing the item
-path whenever you rely on it.
+useful one-line answer. Return the report to the entry workflow for routing.
 
 ## Observability
 

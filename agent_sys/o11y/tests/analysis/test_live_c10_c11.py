@@ -165,6 +165,11 @@ class Run:
             "-c",
             str(self.proj),
             *env_args,
+            *(
+                ["python3", str(O11Y / "tests/door/authorized_claude.py")]
+                if extra_env.get("AGENT_SYS_O11Y") == "true"
+                else []
+            ),
             BIN,
             "--model",
             "haiku",

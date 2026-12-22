@@ -1842,6 +1842,22 @@ async function readEnv($) {
     CLAUDE_CONFIG_DIR: await $.env.get("CLAUDE_CONFIG_DIR")
   };
 }
+async function disabled($) {
+  return !["", "0", "false", "no", "off"].includes((await $.env.get("AGENT_SYS_DISABLED") ?? "").trim().toLowerCase());
+}
+async function mainAllowed($) {
+  if (await disabled($)) return false;
+  const flag = await $.env.get("AGENT_SYS_O11Y");
+  return flag === void 0 || flag === "true";
+}
+async function authorizedProc($, env, sid) {
+  if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null;
+  const grant = (await readDoc($, `${prefixOf(env)}/state/activation/${sid}.json`)).value;
+  if (grant?.v !== 1 || grant.session_id !== sid) return null;
+  const stat = await $.fs.read("/proc/self/stat").catch(() => "");
+  const proc = `${stat.split(" ")[0]}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
+  return stat && grant.proc === proc ? proc : null;
+}
 async function fleetDirOf($, env, sid) {
   const pin = (await readDoc($, pinPath(env, sid), "session_pin")).value;
   if (pin) return { fleet: pin.fleet_dir, pinned: pin };
@@ -2288,9 +2304,33 @@ var abs = (rel) => `${root2}/${rel}`;
 var cfg = () => cfgState.cfg;
 var isActive = () => active;
 var fleetRoot = () => root2;
+async function stop($) {
+  poller?.cancel();
+  poller = null;
+  root2 = null;
+  registryKey = lastFireName = "";
+  eventsSize = -1;
+  cfgState = trigCfg = anaCfg = lastFire = null;
+  sessions = [];
+  events = [];
+  for (const f of FACTS) delete docs[f];
+  if (active) {
+    active = false;
+    await $.ui.close({ id: PANE });
+    $.ui.invalidate("ui.render");
+  }
+}
 async function start($) {
-  sessionId = await $.session.id();
-  root2 = (await fleetDirOf($, await readEnv($), sessionId)).fleet;
+  const sid = await $.session.id();
+  if (root2 && sid !== sessionId) await stop($);
+  if (!await mainAllowed($)) return stop($);
+  if (root2) return;
+  const env = await readEnv($);
+  if (!await authorizedProc($, env, sid)) return;
+  const { fleet, pinned } = await fleetDirOf($, env, sid);
+  if (pinned?.role === "child") return;
+  sessionId = sid;
+  root2 = fleet;
   cfgState = await loadConfig($, abs(P.config("display")), "config.display", null);
   startPoller($);
 }
@@ -2300,11 +2340,6 @@ function startPoller($) {
   poller = $.clock.every(pollMs, () => poll($));
 }
 async function checkActive($) {
-  const sid = await $.session.id() || sessionId;
-  if (sid !== sessionId || !active && polls % 5 === 0) {
-    sessionId = sid;
-    root2 = (await fleetDirOf($, await readEnv($), sessionId)).fleet;
-  }
   const sp = abs(P.sessions);
   const m = await $.fs.exists(sp) ? (await $.fs.stat(sp)).mtimeMs : 0;
   const key = `${root2}:${m}:${sessionId}`;
@@ -2325,6 +2360,7 @@ async function checkActive($) {
 }
 async function poll($) {
   if (!root2) return;
+  if (sessionId !== await $.session.id() || !await mainAllowed($)) return stop($);
   polls++;
   let changed = false;
   try {
@@ -2367,7 +2403,7 @@ async function poll($) {
   } catch (err) {
     $.ui.log(`o11y: display poll: ${err.message}`, { to: "debug" });
   }
-  if (cfg().poll_ms !== pollMs) startPoller($);
+  if (cfgState && cfg().poll_ms !== pollMs) startPoller($);
   if (changed) $.ui.invalidate("ui.render");
 }
 function staleOf(name) {
@@ -2531,8 +2567,8 @@ var COMMANDS = [
 var TAB_OF = { all: "all", general: "general", detail: "detail", kf: "kernelforge", log: "log" };
 var vetoReason = "";
 async function command($, name, args) {
-  if (!isActive()) {
-    const why = vetoReason || `this session is not the active main of fleet ${fleetRoot()} (AGENT_SYS_O11Y=true or a first agent_sys skill use makes it one; the display follows within one trigger tick)`;
+  if (!isActive() || !await mainAllowed($)) {
+    const why = vetoReason || "start a main session with an explicit agent_sys performance request";
     return { text: `/${CMD}: the o11y display is inactive: ${why}`, isTextDisplayOnly: true };
   }
   const a = (args ?? "").trim();
@@ -2546,6 +2582,7 @@ async function command($, name, args) {
 }
 function register(on) {
   on("session.start", async ($, e, next) => {
+    if (await disabled($)) return next(e);
     for (const c of COMMANDS) {
       try {
         await $.command.register({ ...c, immediate: true });
@@ -2556,6 +2593,14 @@ function register(on) {
     const flag = await $.env.get("AGENT_SYS_O11Y");
     if (flag !== void 0 && flag !== "true") vetoReason = `AGENT_SYS_O11Y=${flag}; the display runs only in a fleet's main session`;
     else await start($);
+    return next(e);
+  });
+  on("turn.start", async ($, e, next) => {
+    if (!e.agentId) await start($);
+    return next(e);
+  });
+  on("session.end", async ($, e, next) => {
+    await stop($);
     return next(e);
   });
   for (const c of COMMANDS) {

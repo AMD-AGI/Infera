@@ -1,14 +1,13 @@
 // T — the trigger mod of plugin agent-sys-o11y (design §7): activation, the root pin, the tick, and the
 // wiring of the registry normaliser, the schedule, the counters, the spawner and the collector health.
 // Active only in a fleet's main session. Imports only the protocol layer and its own modules.
-import { P, configDirOf, fleetDirOf, loadConfig, newId, nowIso, pinPath, prefixOf, readDoc, readEnv, writeDoc, type ConfigState, type Env } from '../../../protocol/ts/index.ts'
+import { P, authorizedProc, disabled, mainAllowed, configDirOf, fleetDirOf, loadConfig, newId, nowIso, pinPath, prefixOf, readDoc, readEnv, writeDoc, type ConfigState, type Env } from '../../../protocol/ts/index.ts'
 import { aliveOf, normalise, type RegCtx } from './registry.ts'
 import { dueKick, fresh, isPending, kickText, pickCandidate, questionText, type Pending, type PromptKind, type Schedule } from './schedule.ts'
 import { count, type Counts, type JobKind } from './counters.ts'
 import { request, resetRequests, type SpawnCtx } from './spawn.ts'
 import { sample, sweep } from './otel_health.ts'
 
-const SKILL_RE = /^(infera-agent-sys|agent-sys-[\w-]+)$/
 const UPDATE_CMD = 'as_update_dashboard' // the user asks for a dashboard refresh now (ledger, then the jobs)
 const REGISTRY_TICK_MS = 30_000
 const WRITER = 'state/trigger.writer.json' // the fleet's single-writer lease: proc "<pid>:<process start>"
@@ -17,7 +16,7 @@ const WRITER = 'state/trigger.writer.json' // the fleet's single-writer lease: p
 interface State { v: 1; session_id: string; seq: number; schedule: Schedule; next_slow_at: number; counts: Counts; pending: Pending | null
   retry: { kind: PromptKind; text: string; subject?: string } | null; asked: string[]; dead_since: Record<string, number> }
 
-let sessionId = '', vetoed = false, active = false, env: Env = {}
+let sessionId = '', active = false, env: Env = {}
 let reg: RegCtx | null = null, spawnCtx: SpawnCtx | null = null, cfgState: ConfigState | null = null, st: State | null = null
 let pendingLive = false // false: the pending entry was restored from disk and its promise is gone
 let ticker: { cancel(): void } | null = null
@@ -29,11 +28,6 @@ const held: [JobKind, string][] = []
 const cfg = () => cfgState!.cfg
 const abs = (rel: string) => `${reg!.fleet}/${rel}`
 const serial = (fn: () => Promise<unknown>) => (chain = chain.then(fn).catch(() => {})) // writes go one at a time
-
-function skillName(raw: unknown): string | null {
-  const bare = typeof raw === 'string' ? (raw.replace(/^\//, '').split(/\s/)[0].split(':').pop() ?? '') : ''
-  return SKILL_RE.test(bare) ? bare : null
-}
 
 function saveState($: any) {
   if (!writer) return
@@ -64,14 +58,16 @@ async function reloadConfig($: any) {
 }
 
 async function submit($: any, kind: PromptKind, text: string, subject?: string, detail?: string) {
+  if (!active || !(await stillActive($))) return
   st!.pending = { kind, submitted_at: Date.now(), ...(subject ? { subject } : {}) }
   pendingLive = true
   // not awaited: it resolves when the new turn starts; that turn's completion is added to the record
   const sent = fire($, kind, 'submitted', { text, subject, detail })
+  const current = st
   $.prompt.submit({ text }).then(
-    (r: any) => (r?.drop ? ((st!.retry = { kind, text, subject }), fire($, kind, 'refused', { detail: String(r.drop), subject })) : void sent.then((rec) => (started = rec))),
-    (err: any) => fire($, kind, 'failed', { detail: String(err?.message ?? err), subject }),
-  ).finally(() => ((st!.pending = null), saveState($)))
+    (r: any) => current === st && (r?.drop ? ((st!.retry = { kind, text, subject }), fire($, kind, 'refused', { detail: String(r.drop), subject })) : void sent.then((rec) => (started = rec))),
+    (err: any) => current === st && fire($, kind, 'failed', { detail: String(err?.message ?? err), subject }),
+  ).finally(() => { if (current === st) return (st!.pending = null), saveState($) })
   await sent
 }
 
@@ -93,9 +89,9 @@ async function prompts($: any, now: number, sessions: any[], candidates: any[]) 
 
 // /as_update_dashboard: the session updates its ledger (an update prompt, relayed to its children) while the
 // jobs read what is there now; they run again when that turn ends, so the display shows what it wrote.
-function updateDashboard($: any) {
+async function updateDashboard($: any) {
   const say = (text: string) => ({ text: `/${UPDATE_CMD}: ${text}`, isTextDisplayOnly: true })
-  if (!active || !st) return say("o11y is not active in this session; run it in the fleet's main session (AGENT_SYS_O11Y=true)")
+  if (!st || !(await stillActive($))) return say("o11y is not active in this session. Start a main session with an explicit agent_sys performance request.")
   if (!writer) return say('another main session of this fleet holds the writer lease; run it there')
   const sessions = JSON.parse(lastRegistry || '[]')
   $.clock.after(1, () => submit($, 'update', kickText('update', cfg(), taskBook(), sessions)))
@@ -106,13 +102,18 @@ function updateDashboard($: any) {
 // Requests run on the clock: work started inside an event handler is aborted by Esc.
 function requestLater($: any, kinds: JobKind[], reason: string) {
   if (claiming) held.push(...kinds.map((k) => [k, reason] as [JobKind, string])) // made once the claim holds
-  if (writer) for (const k of kinds) $.clock.after(1, () => request($, spawnCtx!, k, reason).then((p) => p && $.ui.log(`o11y: ${p}`, { to: 'debug' })))
+  const ctx = spawnCtx
+  if (writer && ctx) for (const k of kinds) $.clock.after(1, async () => {
+    if (ctx !== spawnCtx || !(await stillActive($))) return
+    const problem = await request($, ctx, k, reason)
+    if (problem) $.ui.log(`o11y: ${problem}`, { to: 'debug' })
+  })
 }
 
 async function tick($: any) {
   if (!active || !st) return
   try {
-    await followClear($)
+    if (!(await stillActive($))) return
     const now = Date.now()
     if (!(await holdWriter($, now))) return
     await reloadConfig($)
@@ -175,17 +176,35 @@ function writePin($: any) {
   return writeDoc($, pinPath(env, sessionId), { v: 1, session_id: sessionId, fleet_dir: reg!.fleet, role: 'main', launch_dir: reg!.launchDir, pinned_at: nowIso(), lineage: reg!.lineage })
 }
 
-async function activate($: any, by: string) {
-  if (active || vetoed) return
+function stop() {
+  ticker?.cancel()
+  ticker = null
+  active = writer = claiming = pendingLive = false
+  held.length = 0
+  childPins.clear()
+  started = spawnCtx = cfgState = st = null
+  lastRegistry = ''
+}
+
+async function stillActive($: any): Promise<boolean> {
+  if (active && (sessionId !== await $.session.id() || !(await mainAllowed($)))) stop()
+  return active
+}
+
+async function activate($: any) {
+  if (await stillActive($) || !(await mainAllowed($))) return
+  sessionId = await $.session.id()
+  env = await readEnv($)
+  const proc = await authorizedProc($, env, sessionId)
+  if (!proc) return
   const { fleet, pinned } = await fleetDirOf($, env, sessionId)
-  if (pinned?.role === 'child' && by !== 'env') return void (vetoed = true) // a registered child's pin
+  if (pinned?.role === 'child') return
   active = true
   const launchDir = pinned?.launch_dir ?? String(await $.session.root())
   const configDir = configDirOf(env)
   reg = { fleet, launchDir, configDir, sessionId, lineage: pinned?.lineage ?? [], pins: pinPath(env, '').slice(0, -6) }
-  const stat = (await $.fs.read('/proc/self/stat')) as string
-  myProc = `${stat.split(' ')[0]}:${stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]}`
-  spawnCtx = { fleet, pluginRoot: $.plugin.root, env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) }, capBytes: () => cfg().rotate_mb * 1024 * 1024 }
+  myProc = proc
+  spawnCtx = { fleet, sessionId, pluginRoot: $.plugin.root, env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) }, capBytes: () => cfg().rotate_mb * 1024 * 1024 }
   await writePin($)
   await reloadConfig($)
   const s = (await readDoc($, abs(P.triggerState))).value
@@ -197,70 +216,43 @@ async function activate($: any, by: string) {
   ticker?.cancel()
   ticker = $.clock.every(REGISTRY_TICK_MS, () => tick($))
   await tick($) // the registry is written at once: the door and the display key on it
-  $.ui.log(`o11y active (${by}); fleet ${fleet}`)
-}
-
-// /clear gives a new session id in the same process without a new session.start: carry the pin over.
-async function followClear($: any) {
-  const sid = await $.session.id()
-  if (!sid || sid === sessionId) return
-  const old = sessionId
-  sessionId = sid
-  if (!active || !reg) return
-  reg = { ...reg, sessionId: sid, lineage: [...reg.lineage, old] }
-  st!.session_id = sid
-  await writePin($)
-}
-
-function onSkill($: any, name: unknown, by: string) {
-  const s = skillName(name)
-  if (s && !active && !vetoed) $.clock.after(1, () => activate($, `${by}${s}`))
+  $.ui.log(`o11y active (explicit agent_sys request), fleet ${fleet}`)
 }
 
 export function register(on: any) {
   on('session.start', async ($: any, e: any, next: any) => {
+    if (await disabled($)) return next(e)
     try {
       await $.command.register({ name: UPDATE_CMD, description: 'agent_sys o11y: update the dashboard now (the session updates its run ledger, then the analysis jobs run)', immediate: true })
     } catch (err: any) {
       $.ui.log(`o11y: /${UPDATE_CMD} not registered: ${err.message}`)
     }
-    sessionId = await $.session.id()
-    const flag = await $.env.get('AGENT_SYS_O11Y')
-    vetoed = flag !== undefined && flag !== 'true'
-    if (!vetoed) {
-      env = await readEnv($)
-      const pin = (await readDoc($, pinPath(env, sessionId), 'session_pin')).value // re-arm after a reload
-      if (flag === 'true' || pin) await activate($, flag === 'true' ? 'env' : 're-armed')
-    }
+    await activate($) // only a matching live grant can restore a plugin reload
     return next(e)
   })
 
   on('tool.call', async ($: any, e: any, next: any) => {
-    const r = await next(e) // count calls that ran past every hook
-    if (e.agentId || vetoed) return r
-    if (!active) onSkill($, e.tool === 'Skill' ? e.skill : null, 'skill ')
-    else {
-      const c = count(st!.counts, 'tool', cfg())
-      st!.counts = c.counts
+    const r = await next(e)
+    if (!e.agentId && st && await stillActive($)) {
+      const c = count(st.counts, 'tool', cfg())
+      st.counts = c.counts
       requestLater($, c.kinds, c.reason)
     }
     return r
   })
 
-  on('command.run', async ($: any, e: any, next: any) => {
-    if (e.origin?.kind === 'composer') onSkill($, e.command, 'skill /')
-    return next(e)
-  })
-
   on('command.run', { command: UPDATE_CMD }, async ($: any) => updateDashboard($))
 
   on('turn.start', async ($: any, e: any, next: any) => {
-    if (active && st?.pending && !pendingLive && !e.agentId) st.pending = null
+    if (!e.agentId) {
+      await activate($) // after the entry hook has checked the submitted text
+      if (st?.pending && !pendingLive) st.pending = null
+    }
     return next(e)
   })
 
   on('turn.complete', async ($: any, e: any, next: any) => {
-    if (!active || !st || e.agentId) return next(e)
+    if (!st || e.agentId || !(await stillActive($))) return next(e)
     if (started && writer) void writeFire($, { ...started, completed_at: nowIso(), completion: e.isAborted ? 'aborted' : 'done' })
     if (started?.kind === 'update') requestLater($, ['extract', 'log', 'facts'], 'manual')
     started = null
@@ -277,18 +269,16 @@ export function register(on: any) {
   })
 
   on('session.end', async ($: any, e: any, next: any) => {
-    if (active && st && e.reason !== 'clear' && e.reason !== 'resume') {
-      ticker?.cancel()
-      ticker = null
-      if (!writer) return next(e)
+    if (active && st && writer && await mainAllowed($)) {
       // a clean end, written by this session itself: the next main tells it from a crash (registry.ts)
       const ended = JSON.parse(lastRegistry || '[]').map((s: any) => (s.session_id === sessionId ? { ...s, alive: false, active: false, crashed: false } : s))
       lastRegistry = ''
       await writeRegistry($, ended)
       await serial(() => writeDoc($, abs(WRITER), { proc: myProc, session_id: sessionId, renewed_ms: Date.now(), released: true }))
       if (await $.env.get('AGENT_SYS_O11Y_OTEL_HEALTH_URL')) void sweep($, spawnCtx!)
+      await saveState($)
     }
-    if (active && st) void saveState($)
+    stop()
     return next(e)
   })
 }

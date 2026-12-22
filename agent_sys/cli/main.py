@@ -263,6 +263,15 @@ def _common(sub: argparse.ArgumentParser) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     top = parser()
     args = top.parse_args(argv)
+    if args.verb == "run" and os.environ.get("AGENT_SYS_DISABLED", "").strip().lower() not in (
+        "",
+        "0",
+        "false",
+        "no",
+        "off",
+    ):
+        print("agent-sys run is disabled by AGENT_SYS_DISABLED", file=sys.stderr)
+        return PRECONDITION
     # Parsed here rather than by a `type=` callback, because a `--var` naming a
     # reserved variable is a fault about the *set* of them and not about one
     # token, and because `parser.error` wants the parser.

@@ -1,6 +1,6 @@
 // The display frame (design §9): fleet root, activation from the registry, polling of the files D reads,
 // the pane (tab row, age / stale line, the open tab's renderer), the band, and the menu.
-import { P, fleetDirOf, loadConfig, readDoc, readEnv, readJsonl, type ConfigState } from '../../../protocol/ts/index.ts'
+import { P, authorizedProc, mainAllowed, fleetDirOf, loadConfig, readDoc, readEnv, readJsonl, type ConfigState } from '../../../protocol/ts/index.ts'
 import { ago, dur, num, pct, tok, type Line } from './fmt.ts'
 import { general } from './general.ts'
 import { detail } from './detail.ts'
@@ -44,9 +44,34 @@ const cfg = () => cfgState!.cfg
 export const isActive = () => active
 export const fleetRoot = () => root
 
+export async function stop($: any) {
+  poller?.cancel()
+  poller = null
+  root = null
+  registryKey = lastFireName = ''
+  eventsSize = -1
+  cfgState = trigCfg = anaCfg = lastFire = null
+  sessions = []
+  events = []
+  for (const f of FACTS) delete docs[f]
+  if (active) {
+    active = false
+    await $.ui.close({ id: PANE })
+    $.ui.invalidate('ui.render')
+  }
+}
+
 export async function start($: any) {
-  sessionId = await $.session.id()
-  root = (await fleetDirOf($, await readEnv($), sessionId)).fleet
+  const sid = await $.session.id()
+  if (root && sid !== sessionId) await stop($)
+  if (!(await mainAllowed($))) return stop($)
+  if (root) return
+  const env = await readEnv($)
+  if (!(await authorizedProc($, env, sid))) return
+  const { fleet, pinned } = await fleetDirOf($, env, sid)
+  if (pinned?.role === 'child') return
+  sessionId = sid
+  root = fleet
   cfgState = await loadConfig($, abs(P.config('display')), 'config.display', null)
   startPoller($)
 }
@@ -59,11 +84,6 @@ function startPoller($: any) {
 
 // Active iff the registry lists this session as an alive, active main (design §9).
 async function checkActive($: any) {
-  const sid = (await $.session.id()) || sessionId
-  if (sid !== sessionId || (!active && polls % 5 === 0)) {
-    sessionId = sid
-    root = (await fleetDirOf($, await readEnv($), sessionId)).fleet // the pin appears at activation
-  }
   const sp = abs(P.sessions)
   const m = (await $.fs.exists(sp)) ? (await $.fs.stat(sp)).mtimeMs : 0
   const key = `${root}:${m}:${sessionId}`
@@ -85,6 +105,7 @@ async function checkActive($: any) {
 
 async function poll($: any) {
   if (!root) return
+  if (sessionId !== await $.session.id() || !(await mainAllowed($))) return stop($)
   polls++
   let changed = false
   try {
@@ -131,7 +152,7 @@ async function poll($: any) {
   } catch (err: any) {
     $.ui.log(`o11y: display poll: ${err.message}`, { to: 'debug' })
   }
-  if (cfg().poll_ms !== pollMs) startPoller($)
+  if (cfgState && cfg().poll_ms !== pollMs) startPoller($)
   if (changed) $.ui.invalidate('ui.render')
 }
 

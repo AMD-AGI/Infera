@@ -469,3 +469,10 @@ def test_a_run_without_a_panel_passes_none_rather_than_failing(monkeypatch) -> N
 
     assert cli_main.main(["run", "--package", "pkg"]) == 0
     assert seen["url"] is None
+
+
+def test_agent_sys_disabled_prevents_run_and_panel(monkeypatch, capsys) -> None:
+    monkeypatch.setenv("AGENT_SYS_DISABLED", "1")
+    monkeypatch.setattr(cli_main, "_start_o11y", lambda *a, **kw: 1 / 0)
+    assert cli_main.main(["run", "--package", "pkg"]) == cli_main.PRECONDITION
+    assert "AGENT_SYS_DISABLED" in capsys.readouterr().err

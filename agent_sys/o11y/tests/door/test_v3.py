@@ -8,7 +8,7 @@ import subprocess
 
 import anyio
 import pytest
-from door_paths import PY
+from door_paths import PY, authorize
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from o11y_door import api
@@ -190,10 +190,28 @@ def test_selective_listing_and_list_changed(tmp_path, adopted):
                 )
             else:
                 row.update(role="main", active=True)
+            rows = [row]
+            if adopted:
+                rows.append(
+                    {
+                        "session_id": "main",
+                        "pid": os.getppid(),
+                        "alive": True,
+                        "role": "main",
+                        "active": True,
+                        "status": "busy",
+                    }
+                )
+                store.write_json(cfg / "sessions" / f"{os.getppid()}.json", {"sessionId": "main"})
             store.write_json(
                 fleet_root / store.SESSIONS,
-                {"v": 1, "generated_at": store.now(), "sessions": [row]},
+                {"v": 1, "generated_at": store.now(), "sessions": rows},
             )
+            assert not (await s.list_tools()).tools  # the registry alone cannot activate
+            if adopted:
+                authorize(tmp_path / "prefix", "main", os.getppid())
+            else:
+                authorize(tmp_path / "prefix", "sess-act", os.getpid())
             with anyio.fail_after(10):
                 while not any("ToolListChanged" in n for n in seen):
                     await anyio.sleep(0.1)
@@ -234,8 +252,12 @@ def test_a_session_declared_not_in_fleet_is_no_member(root, monkeypatch):
     a background fork of the KF child)."""
     from o11y_door import mcp_server
 
-    monkeypatch.setenv("AGENT_SYS_O11Y", "child")  # inherited from the session it was forked from
+    monkeypatch.setenv("AGENT_SYS_O11Y", "child")
     monkeypatch.setattr(mcp_server, "current_session", lambda: "s-fork")
+    monkeypatch.setenv("AGENT_SYS_HOME", str(root.parent / "prefix"))
+    assert not mcp_server.is_member(root)
+    authorize(root.parent / "prefix", "s-fork", os.getppid())
+    monkeypatch.setenv("AGENT_SYS_O11Y", "true")
     assert mcp_server.is_member(root)
     store.append(
         root / store.LAUNCHES,
