@@ -421,11 +421,153 @@ def test_archive_command_cannot_reference_an_absent_bundled_file(tmp_path):
 
     items = tmp_path / "sample/items"
     (items / "code").mkdir(parents=True)
-    (items / "command").write_text('git apply "${PATCHES}/missing.patch"\n')
-    with pytest.raises(ValueError, match="missing bundled command input missing.patch"):
+    (items / "command").write_text(
+        "PATCHES=${HANDOFF_DIR:?set to this Handoff directory}/items/code\n"
+        'git apply "${PATCHES}/missing.patch"\n'
+    )
+    with pytest.raises(ValueError, match="missing bundled command input items/code/missing.patch"):
         check_archive_commands(tmp_path)
     (items / "code/missing.patch").touch()
     check_archive_commands(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("command", "missing"),
+    [
+        (
+            'CODE_DIR="${CODE_DIR:-$(dirname "$0")/code}"\npython3 "${CODE_DIR}/tool.py"\n',
+            "code/tool.py",
+        ),
+        ('CODE=$(dirname "$0")/code\nbash $CODE/tool.py\n', "code/tool.py"),
+        (
+            'HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\npython3 "${HERE}/code/tool.py"\n',
+            "code/tool.py",
+        ),
+        (
+            'M="$(cd "$(dirname "$0")/codes/kit" && pwd)"\ncp -a "$M/tool.py" "$WORK/"\n',
+            "codes/kit/tool.py",
+        ),
+        ('bash "$(dirname "$0")/code/tool.py"\n', "code/tool.py"),
+        (
+            'docker build -f "$HANDOFF_DIR/items/code/fix.patch/../absent.sh" .\n',
+            "items/code/fix.patch/../absent.sh",
+        ),
+        (
+            'patch -p1 <"${HANDOFF_DIR:?}/items/code/../../../outside.patch"\n',
+            "items/code/../../../outside.patch",
+        ),
+    ],
+)
+def test_command_paths_through_local_roots_resolve_in_full(tmp_path, command, missing):
+    from check_wiki import check_bundled_inputs
+
+    entry = tmp_path / "sample"
+    (entry / "items/code").mkdir(parents=True)
+    (entry / "items/code/fix.patch").touch()
+    (tmp_path / "outside.patch").touch()
+    (entry / "items/command").write_text(command)
+    findings = check_bundled_inputs(entry)
+    assert len(findings) == 1 and findings[0].endswith(f"missing bundled command input {missing}")
+    if "outside" not in missing and "absent" not in missing:
+        target = entry / "items" / missing
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.touch()
+        assert check_bundled_inputs(entry) == []
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        '"${KIT_DIR}/items/code/fix.patch"',
+        '"$KIT_DIR/code/fix.patch"',
+        '"${PATCHES}/fix.patch"',
+        '"${KIT_DIR}/items/code/absent.patch"',
+    ],
+)
+def test_the_external_kit_cannot_reach_the_bundled_payload(tmp_path, reference):
+    from check_wiki import check_bundled_inputs
+
+    entry = tmp_path / "sample"
+    (entry / "items/code").mkdir(parents=True)
+    (entry / "items/code/fix.patch").touch()
+    binding = "PATCHES=${KIT_DIR}/sample/items/code\n" if "PATCHES" in reference else ""
+    (entry / "items/command").write_text(
+        f'KIT_DIR="${{KIT_DIR:-${{WORK}}/kit}}"\n{binding}patch -p1 <{reference}\n'
+        'bash "${KIT_DIR}/run.sh" "${KIT_DIR}/mounts/fix.patch"   # the kit\'s own files\n'
+        "# patch -p1 <${KIT_DIR}/items/code/fix.patch (comment)\n"
+    )
+    findings = check_bundled_inputs(entry)
+    assert findings and all("reached through KIT_DIR" in finding for finding in findings)
+    assert any(finding.split(": ")[1] == f"line {2 + bool(binding)}" for finding in findings)
+    (entry / "items/command").write_text(
+        f"patch -p1 <{reference.replace('KIT_DIR', 'HANDOFF_DIR').replace('PATCHES', 'HANDOFF_DIR')}\n"
+    )
+    assert not any("KIT_DIR" in finding for finding in check_bundled_inputs(entry))
+
+
+@pytest.mark.parametrize(
+    ("reference", "accepted"),
+    [
+        ('"${WORK}/items/code/fix.patch"', True),
+        ('"${WORK}/sample/items/code/fix.patch"', True),
+        ('"${WORK}/gates/items/code/suite.py"', True),
+        ('"${WORK}/nowhere/items/code/fix.patch"', False),
+        ('"${WORK}/items/code/absent.patch"', False),
+        ('"${WORK}/gates/items/code/fix.patch"', False),
+        ('"${WORK}/handbook/sample/items/code/fix.patch"', True),
+        ('"${WORK}/sample/nowhere/items/code/fix.patch"', False),
+    ],
+)
+def test_user_copies_mirror_this_or_a_sibling_entry(tmp_path, reference, accepted):
+    from check_wiki import check_bundled_inputs
+
+    entry = tmp_path / "sample"
+    sibling = tmp_path / "gates"
+    for code in (entry / "items/code", sibling / "items/code"):
+        code.mkdir(parents=True)
+    (entry / "items/code/fix.patch").touch()
+    (sibling / "items/code/suite.py").touch()
+    (entry / "items/command").write_text(f"patch -p1 <{reference}\n")
+    assert (check_bundled_inputs(entry) == []) is accepted
+
+
+def test_documented_bundled_inputs_name_shipped_files(tmp_path):
+    from check_wiki import check_bundled_inputs
+
+    entry = tmp_path / "sample"
+    sibling = tmp_path / "gates"
+    for code in (entry / "items/code", sibling / "items/code"):
+        code.mkdir(parents=True)
+    (entry / "items/code/probe.py.txt").touch()
+    (sibling / "items/code/suite.py").touch()
+    (entry / "items/env").mkdir()
+    (entry / "README.md").write_text(
+        "Run the probe (`items/code/probe.py`).\n"
+        "The suite is in the child `gates` (`items/code/suite.py` there).\n"
+        "The suite (`items/code/suite.py`) runs last.\n"
+    )
+    (entry / "items/env/environment.md").write_text("| tests | `items/code/probe.py.txt` |\n")
+    findings = check_bundled_inputs(entry)
+    assert [finding.rsplit(": ", 1)[-1] for finding in findings] == [
+        "missing bundled input items/code/probe.py",
+        "missing bundled input items/code/suite.py",
+    ]
+    assert ["line 1" in findings[0], "line 3" in findings[1]] == [True, True]
+
+
+def test_task_example_commands_are_checked(tmp_path):
+    wiki = tmp_path / "wiki"
+    example = wiki / "tasks/inspect/assets/examples/example"
+    (example / "items/code").mkdir(parents=True)
+    command = example / "items/command"
+    command.write_text('python3 "$(dirname "$0")/code/absent.py"\n')
+    row = {
+        "public_path": "items/command",
+        "public_sha256": hashlib.sha256(command.read_bytes()).hexdigest(),
+    }
+    (example / "SOURCE.json").write_text(json.dumps({"published_files": [row]}))
+    with pytest.raises(ValueError, match="missing bundled command input code/absent.py"):
+        validate_published_artifacts(wiki)
 
 
 @pytest.mark.parametrize(

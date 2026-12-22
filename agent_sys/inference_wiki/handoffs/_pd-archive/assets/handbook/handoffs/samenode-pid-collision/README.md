@@ -56,7 +56,7 @@ steps are guidance, not a checklist to complete for its own sake):
    is the one that fails.
 3. **Controls.** Run the failing leg solo (other leg down) with an unchanged env: predicted to pass. Run the
    2 MiB socket-squat test (`items/code/ipc_sockname.py`, `control` / `prebind` / `prebind` + legacy): predicted
-   rc 0 / 1 / 0. Run the two-container handle test (`items/code/ipc_xcontainer.py`) with both processes as PID 1,
+   rc 0 / 1 / 0. Run the two-container handle test (`items/code/ipc_xcontainer.py.txt`) with both processes as PID 1,
    then with `--pid host` or an offset exporter: predicted 201 / rc 0.
 4. **Fix.** Use `--pid host` on both engines if the cluster allows it. Otherwise set a PID offset on the
    second-starting leg (decode here; the teammate's kit offsets the second prefill), with K larger than the

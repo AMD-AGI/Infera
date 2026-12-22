@@ -43,7 +43,8 @@ Copied from the packup `dsv41_decode_kf_20261202.packup_20261204` (`environment.
 - 2P1D on one node: P TP2 DPA2 EP2 x2 (HiCache ratio 1.5), D TP4 attn-DP4 EP4, DSPARK block 5, simulated accept
   `SGLANG_SIMULATE_ACC_LEN=3.51`, mem 0.84, max-running-requests 1024, cuda-graph-max-bs-decode 256, sgl-router sticky
   (prefill) + power_of_two (decode), Mooncake over ionic_2, GEM allocator `gem_main_r10`, Engram GTT overlay.
-- D launch command: `items/result/cmd_d0.txt`. Launch chain: `items/kit/pd_chain_v200c2/` + NFS
+- D launch command: `items/result/cmd_d0.txt`, where `${RUN_DIR}` stands for the container run mount (`/yihou/run` in
+  `items/kit/pd_chain_v200c2/s3_pd_lib8.sh`). Launch chain: `items/kit/pd_chain_v200c2/` + NFS
   `${NFS_ROOT}/dsv41_vllm_pd_20261119/runs/chain`.
 - Workload: AgentX c320, dataset `semianalysisai/cc-traces-weka-062126` (rev 23f152f6f0f9399a85901b89a6458def0ef16729).
 - Model: `${SHARED_MODELS}/deepseek-ai/DeepSeek-V4.1-Flash`, staged to
@@ -59,8 +60,12 @@ ROCPROFILER_TOOL_CONTEXTS, ROCPROFILER_QUEUE_INTERPOSITION, ROCPROFILER_EXPERIME
 AITER_LOG_TUNED_CONFIG, LD_LIBRARY_PATH, HSA_NO_SCRATCH_RECLAIM, HSA_ENABLE_QUEUE_FAULT_MESSAGE,
 HSA_USERPTR_FOR_PAGED_MEM, SGLANG_ENGRAM_HOST_GTT, SGLANG_DSV41_ENGRAM_HOST_TABLE_LAYOUT, SGLANG_SIMULATE_ACC_LEN.
 
-Variables (`${NFS_ROOT}`, `${NODE_SCRATCH}`, `${SHARED_MODELS}`, `${OWNER_DIR}`, `${FORK_URL}`, `${LOGIN_HOST}`, `${REMOTE}`, node A-D,
-`<job>`) are defined in the Required inputs section of `items/command`; the original values are internal and not reproduced.
+`${NFS_ROOT}`, `${NODE_SCRATCH}`, `${FORK_URL}`, `${REMOTE}`, `${NODE_EXEC}` and the scheduler job id (`JOB`, written `<job>`)
+are defined in the Required inputs section of `items/command`. `${SHARED_MODELS}` is the cluster's shared model store,
+`${LOGIN_HOST}` the cluster login node, and `${OWNER_DIR}` the owner workspace directory in the Infera checkout that holds
+`dsv41_decode_kf_20261202/` (find it with `git show --stat 626535bab | grep packup_20261204`). Node A is the node of this
+run, node B that of the 2026-11-13 Muse run the kit was written for, and nodes C and D are other nodes named in the kit.
+The original values are internal and not reproduced.
 
 ## Secrets (names and sources only)
 Allocated scheduler SSH access (${LOGIN_HOST} + `${NODE_EXEC}`); Docker Hub anonymous pull of the public image; GitHub read access to

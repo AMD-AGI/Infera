@@ -21,6 +21,8 @@ A fresh run writes to the separate `t3r_b32_l128k` directory.
 
 Use the [recorded procedure](items/command) with the supplied kit.
 
+The copied scripts are desensitized editions of the Infera `626535bab` kit, not byte-identical to it. Kept as recorded because renaming would break the artifact: the `patches/*.diff` files are recorded against the originals at Infera `02a3ff5f8` and keep their literal owner guards and `_yihou` identifiers, and the `*_yihou` output and script names are the real names at `626535bab`. Renamed for publication: `scripts/nfs_chain/go_cru_nightly.sh` exports `ALLOCATION_ID` instead of the original scheduler job variable. The unshipped launcher it calls reads the original name, so with that launcher no allocation label is added.
+
 Set `MODE=prepare WORK=/path/to/wiki-artifact-run` to assemble the complete source kit on CPU. The default GPU mode requires the stated image, model and idle devices.
 
 ## Interface

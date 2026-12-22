@@ -6,11 +6,11 @@
 # For a new model: keep the procedure; change the model/parallel flags, the base mem fraction (find your highest
 # stable value first), the 6 GiB threshold (start from your steady-state free memory after graph capture), and
 # put the memlog on EVERY rank (ours printed on TP0 only).
-# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${KIT_DIR} ${RUN_DIR}. Not runnable as-is.
+# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${HANDOFF_DIR} ${RUN_DIR}. Not runnable as-is.
 set -euo pipefail
 
 SGL_SRC=${WORK}/src/sglang                      # git checkout of the sglang tree your image runs
-PATCHES=${KIT_DIR}/allocator-empty-cache/items/code
+PATCHES=${HANDOFF_DIR:?set to this Handoff directory}/items/code
 OVERLAY=${WORK}/overlay/sglang-memlog-ec2       # read-only overlay mounted over /sgl-workspace/sglang/python/sglang
 
 # ---- 1. build the overlay (01 memlog -> 02 TP0-only release (historical, measured builds had it) -> 03 all-rank) ----

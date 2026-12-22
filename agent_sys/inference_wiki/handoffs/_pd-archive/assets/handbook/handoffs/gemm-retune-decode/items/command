@@ -19,7 +19,7 @@ set -euo pipefail
 : "${IMAGE:?set IMAGE (the serving image, with aiter at /sgl-workspace/aiter)}"
 : "${WORK:?set WORK (a scratch dir you own)}"
 : "${RUN_DIR:?set RUN_DIR (dir with the decode engine log of the reference run)}"
-: "${KIT_DIR:?set KIT_DIR (this handoff content dir: items/code, items/result)}"
+: "${HANDOFF_DIR:?set HANDOFF_DIR (this handoff content dir: items/code, items/result)}"
 TUNE_GPUS="${TUNE_GPUS:-0,1,2,3}"        # free GPUs on <tuning-node>; never GPUs that serve a benchmark
 NAME="${NAME:-mymodel_decode}"           # -> ${NAME}_bf16_tuned_gemm.csv
 DECODE_LOG="${DECODE_LOG:-${RUN_DIR}/decode.log}"
@@ -34,7 +34,7 @@ grep -m1 "merge tuned file under model_configs/" "${DECODE_LOG}" || echo "no mod
 
 # ---- 1. harvest (log -> tuner input) --------------------------------------------------------------------------------
 # shellcheck disable=SC2086
-python3 -I "${KIT_DIR}/items/code/harvest_untuned.py" "${DECODE_LOG}" --out "${T}" --prefix decode \
+python3 -I "${HANDOFF_DIR}/items/code/harvest_untuned.py" "${DECODE_LOG}" --out "${T}" --prefix decode \
   ${PREV_TUNED:+--exclude ${PREV_TUNED}}
 # -> ${T}/decode_bf16_untuned_gemm.csv (M,N,K,bias,dtype,outdtype,scaleAB,bpreshuffle) + decode_bf16_untuned_fmoe.csv
 # GLM-5.2: csv #1 input = 65 shapes (K5 C96 run) + 10 new M after the switch to K3; csv #2 input = 49 shapes,
@@ -54,7 +54,7 @@ echo "TUNE_DONE rc=${rc}" >> "${T}/tune.log"
 # Fused MoE: aiter's fmoe tuner had no candidates for the BF16 (unquantized) E=257 draft MoE (stage-1 tasks 0).
 
 # ---- 3. pre-mount checks against the image's csvs -------------------------------------------------------------------
-docker run --rm -v "${T}:/w" -v "${KIT_DIR}/items/code:/k:ro" --entrypoint bash "${IMAGE}" -c \
+docker run --rm -v "${T}:/w" -v "${HANDOFF_DIR}/items/code:/k:ro" --entrypoint bash "${IMAGE}" -c \
   "python3 -I /k/check_tuned_csv.py --aiter-configs ${AITER}/aiter/configs --mine /w/${NAME}_bf16_tuned_gemm.csv \
    --shapes /w/decode_bf16_untuned_gemm.csv --gfx ${GFX:-gfx950} --cu ${CU_NUM:-256}"
 # GFX / CU_NUM: your GPU's arch and CU count (rocminfo); they are part of aiter's lookup key.
@@ -73,7 +73,7 @@ if [ -n "${NEW_LOG}" ] && [ -f "${NEW_LOG}" ]; then
   grep -m1 "merge tuned file under model_configs/" "${NEW_LOG}" | tr ':' '\n' | grep -c "${NAME}_bf16_tuned_gemm" \
     || echo "MERGE LINE MISSING OR FILE NOT LISTED: csv not used"
   echo "fallback lines left: $(grep -c 'not found tuned config' "${NEW_LOG}" || true)"
-  python3 -I "${KIT_DIR}/items/code/harvest_untuned.py" "${NEW_LOG}" --out "${T}/after" --prefix left
+  python3 -I "${HANDOFF_DIR}/items/code/harvest_untuned.py" "${NEW_LOG}" --out "${T}/after" --prefix left
   grep -c "not recognized by the current catalog" "${NEW_LOG}" || true   # FlyDSL rows dropped at run time
 fi
 # A/B (one variable vs the parent run): score (tok/s/chip), qps, TPOT, TTFT, and decode step p50/p90 PER RANK from the

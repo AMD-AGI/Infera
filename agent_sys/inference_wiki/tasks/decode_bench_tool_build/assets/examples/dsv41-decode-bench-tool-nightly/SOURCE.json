@@ -153,10 +153,10 @@
     },
     {
       "public_path": "items/codes/dsv41_decode_bench_tool_nightly.packup_20261204/scripts/nfs_chain/go_cru_nightly.sh",
-      "public_sha256": "05785854dc62563e1f8849fec9ebd647ea447a8399b23ebeafe30eb6d6328da8",
+      "public_sha256": "fce11c394c5755b3a04cb2feb39d52b9a89638d6c60f6e588e847149ac80acf6",
       "source_path": "yihou/staging/handoffs/dsv41-decode-bench-tool-nightly/content/items/codes/dsv41_decode_bench_tool_nightly.packup_20261204/scripts/nfs_chain/go_cru_nightly.sh",
       "source_sha256": "509d7c7188045bfd8f63dd07aa49e7dccf663d09ddc9c1951be2cb1ee577cea4",
-      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Comment added: ALLOCATION_ID is a publication rename that the original NFS launcher does not read."
     },
     {
       "public_path": "items/codes/dsv41_decode_bench_tool_nightly.packup_20261204/scripts/nfs_chain/launch_nt1s_prof_yihou.sh",

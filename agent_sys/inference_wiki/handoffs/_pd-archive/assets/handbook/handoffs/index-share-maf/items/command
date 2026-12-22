@@ -101,7 +101,10 @@ GUARD_ENV=(TOPK_GUARD=count)     # count | mask (mask clamps + dumps; run surviv
 # ---------------------------------------------------------------- G. the fix + validation rule
 apply_fix() {
     # Pure Python; bind-mount the patched file or patch the tree in the image (no rebuild).
-    patch -d "${SGLANG_SRC}" -p1 <"${KIT_DIR}/items/code/idlefix-eager-runner.patch"
+    # The bundled patch is the port to upstream main 93088901 (compile-checked, never run). The validated change
+    # ran on the v0.5.21-based image tree (sglang 9f5d8712 + image-local diff); on sglang 9f5d8712 the patch's
+    # import hunk fails (eager_runner.py:46), so add those two imports by hand there (items/code/idlefix-eager-runner.md).
+    patch -d "${SGLANG_SRC}" -p1 <"${HANDOFF_DIR:?set to this Handoff directory}/items/code/idlefix-eager-runner.patch"
     # or: docker run ... -v ${KIT_DIR}/eager_runner.fixed.py:${SGLANG_SRC}/python/sglang/srt/model_executor/runner/eager_runner.py:ro
     # Upstream: prefer sgl-project/sglang #45156 (equivalent, earlier) when it is merged.
 }

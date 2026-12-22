@@ -13,7 +13,7 @@ calls install() when any switch is on), set INFERA_KERNEL_FUSED_INDEXER=1, resta
 Rollback: unset the switch, restart. The candidate kernel file sits next to this module as kf_fused_indexer.py
 (= the KF task's fused_indexer_kernel.py at the integrated commit).
 
-What the gate does NOT check (lessons, see README "Watch out"): forward mode (sglang only calls this class for
+What the gate does NOT check (lessons, see README "Applicability"): forward mode (sglang only calls this class for
 DECODE / TARGET_VERIFY with rows <= 48), rows per request (the KF kernel picks its sibling-group logits kernel from
 `rows % 6 == 0 and 36 <= rows <= 48`, i.e. it assumes 6 draft tokens per request), and the live CHECK compares slot
 sets only on the FIRST eligible eager call, not the K-cache bytes and not every row count.

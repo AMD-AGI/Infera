@@ -70,9 +70,9 @@ are the exceptions: they guard against GPU faults and against runs that silently
    version id separate (the sparse overlay file differs in bytes from KF iter14 because of the import adaptation).
 2. **Kernel A/B inside the serving image, no server** (~10 min, 1 GPU): the same patched entry point timed under
    CUDA-graph replay with `FORCE_ORIG=True` (production) vs `False` (candidate) on the workset cases, plus correctness
-   per case (kbench; `handoff:kf-campaign-indexer` has `items/code/integration/kbench.py`). GLM-5.2 v0.5.22 image:
+   per case (kbench; `handoff:kf-campaign-indexer` has `items/code/integration/kbench.py.txt`). GLM-5.2 v0.5.22 image:
    sparse 3.13-3.48x, indexer 2.77-3.65x (identical top-k sets), MoE 1.09-1.13x (46-52 dB vs production).
-3. **Write one patch per kernel** in the overlay (`items/code/overlay/infera_kernels/__init__.py`, mechanism below):
+3. **Write one patch per kernel** in the overlay (`items/code/overlay/infera_kernels/__init__.py.txt`, mechanism below):
    gate = the validated envelope (shapes, dtypes, parallel layout, env flags, **forward mode**), else the original;
    `_guard` fallback; one live CHECK on the first eligible eager call; a decision log line per (gate, rows).
 4. **Harness hook-in = one variable.** On the decode leg only: mount the overlay dir read-only, put it first on

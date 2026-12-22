@@ -17,7 +17,9 @@ pre-port version; the SGLang 1.0 nightly port is in Wiki Handoff `dsv41-decode-b
 | `kit/common/` | container helpers (`lib.sh`), redaction, provenance, stats, generic gate | `lib.sh` header |
 | `kit/VALIDATION.md` | kit-level GPU validation and the bugs table | |
 
-The copy is not desensitized (see the handoff README "Watch out"): it keeps the original owner guards (`wiki-artifact-inproc-*`
-containers, label `owner=wiki-artifact`, `WORK_DIR` must contain `yihou`) and paths / node names in comments and docs.
+The kit guards were adapted for publication: containers must be named `wiki-artifact-inproc-*` and carry the docker label
+`owner=wiki-artifact`, and `WORK_DIR` and `CACHE_DIR` must lie under a `wiki-artifact` directory (`common/lib.sh`
+`kit_yihou_path`). Historical `yihou` identifiers remain in file and function names (for example `profiling_yihou.py`,
+`result_yihou.json` and `kit_yihou_path`) and in comments, for tracing to the source commit.
 
 Public projection: owner-specific paths, container names and launcher defaults were adapted. The per-point measurements retain the recorded values.

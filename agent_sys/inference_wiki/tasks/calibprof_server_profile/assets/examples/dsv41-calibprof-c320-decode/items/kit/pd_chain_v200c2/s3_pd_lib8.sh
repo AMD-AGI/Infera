@@ -163,7 +163,9 @@ pd_start() {
     --ulimit nofile=1048576:1048576 --ulimit memlock=-1 --label ${OWNER_TAG}.dsv41.tag=$TAG --label ${OWNER_TAG}.dsv41.role=$name
     -v "$M:/models/DeepSeek-V4.1-Flash:ro" -v "$L/root:/root" -v "$L/tmp:/tmp" -v "$L/cache:/cache" -v "$R:/yihou/run")
   [ -n "${PD_TRITON_CACHE:-}" ] && { mkdir -p "$PD_TRITON_CACHE"; D+=(-v "$PD_TRITON_CACHE:/tcache"); }
-  [ -n "${ALLOCATION_ID:-}" ] && D+=(--label "allocation_id=$ALLOCATION_ID")   # sglang CI: scheduler reaps untagged containers (2nd-hand)
+  [ -n "${ALLOCATION_ID:-}" ] && D+=(--label "allocation_id=$ALLOCATION_ID")   # sglang CI: scheduler reaps untagged containers (2nd-hand);
+  # variable and label key were renamed for publication from the original scheduler-specific names, so this
+  # protects a container only where the scheduler honours the allocation_id key (not verified).
   if [ "$PD_MOUNT_HOST_IONIC" = 1 ]; then
     # host ionic verbs provider only (kit serve.sh DOCKER_IONIC_PROVIDER, IX #5090): the image's provider rejects the host kernel ABI
     D+=(-v /usr/lib/x86_64-linux-gnu/libibverbs/libionic-rdmav34.so:/usr/lib/x86_64-linux-gnu/libibverbs/libionic-rdmav34.so:ro

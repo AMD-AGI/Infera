@@ -10,7 +10,7 @@ The GPU measurement used vLLM revision 9c1d45c21 on MI355X, DP2/TP1, DSpark K=5 
 
 ## How to run
 
-Run `WORK=/path/to/owned/wiki-artifact-run MODE=replay bash items/command` in a Python environment with pytest to replay three CPU suites, verify stored graph points, and regenerate client-side comparison data. Set MODE=gpu, MODEL_DIR and IMAGE to run the actual decode and server reference; a compatible image with the pinned vLLM build and idle MI355X devices is required.
+Run `WORK=/path/to/owned/wiki-artifact-run MODE=replay bash items/command` in a Python environment with pytest to replay three CPU suites, verify stored graph points, and regenerate client-side comparison data. Set MODE=gpu, MODEL_DIR and IMAGE to run the actual decode and server reference; a compatible image with the pinned vLLM build and idle MI355X devices is required. `create_container.sh` refuses an image whose `docker image inspect -f '{{.Id}}'` differs from `PINNED_DIGEST`; that ID is the config digest on the classic image store and the manifest digest on the containerd store, so record the ID your node reports before overriding `PINNED_DIGEST` for a rebuild.
 
 ## Interface
 

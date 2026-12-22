@@ -6,11 +6,11 @@
 #   (5) the bring-up assertion.
 # For a new model: nothing model-specific here. Change the container names, the GPU split, and K
 # (must exceed the other leg's highest rank PID and stay below pid_max). Not runnable as-is; placeholders:
-# ${IMAGE} ${MODEL_DIR} ${WORK} ${KIT_DIR} ${RUN_DIR}; node = <tuning-node> (both legs on it).
+# ${IMAGE} ${MODEL_DIR} ${WORK} ${HANDOFF_DIR} ${RUN_DIR}; node = <tuning-node> (both legs on it).
 set -uo pipefail
 
 PFX=${PFX:-pd}                         # containers: ${PFX}-prefill-0 and ${PFX}-decode-0
-CODE=${KIT_DIR}/items/code             # this handoff's items/code
+CODE=${HANDOFF_DIR:?set to this Handoff directory}/items/code   # this handoff's items/code
 K=${K:-30000}
 
 # ---- 1. signatures ------------------------------------------------------------------------------------------

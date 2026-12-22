@@ -9,8 +9,10 @@ file set and rephrased host and replay notes.
 The archived gate, score, RDMA counter excerpt, and both GPU allocation
 tables are byte-for-byte copies from the sanitized source bundle.
 The summary keeps the numerical fields and removes the site label.
-The verifier, original one-GPU reproduction and Python adapter retain
-their source bytes. The C allocator retains the original implementation
+The verifier and original one-GPU reproduction retain their source
+bytes. The Python adapter retains its source bytes apart from two header
+lines added after the copyright line: the upstream SGLang source URL and
+a modification notice. The C allocator retains the original implementation
 with one site reference removed from a comment. The included license
 is copied from the same source. The entrypoint
 exposes the retained verifier and diagnostic. The site-specific two-node

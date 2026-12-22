@@ -36,6 +36,9 @@ PP=${PPOL:-cache_aware}; PP=${PP/cache_aware/ca}; PP=${PP/round_robin/rr}; [ "${
   while docker ps --format '{{.Names}}' | grep -qx "${OWNER_TAG}-dsv41-$T-d0"; do t=$(date -u +%s)
     for p in 6100 6300 6200; do curl -s -m 5 http://127.0.0.1:$p/metrics 2>/dev/null | grep -E '^sglang:(num_[a-z_]+reqs|per_stage_req_latency_seconds|queue_time_seconds|kv_transfer_[a-z_]+|token_usage|cache_hit|gen_throughput|hicache|prompt_tokens_total|cached_tokens_total|prealloc|pending_prealloc)' | sed "s/^/$t $p /" >> "$R/stages.txt"; done
     sleep 15; done ) > /dev/null 2>&1 &
+# ALLOCATION_ID is a publication rename of the original scheduler job variable. Only the renamed reference
+# copies in KIT/pd_chain_v200c2 read it; the original chain at Infera 626535bab reads the original name and
+# then adds no allocation label.
 PD_IMG="$IMG" PD_ROUTER_KIND=sglrouter PD_RT_PPOL=${PPOL:-cache_aware} PD_RT_DPOL=${DPOL:-power_of_two} PD_VOLS="$OV ${EXTRA_VOLS:-}" PD_HEALTH_TRIES=720 PD_P_SEF="" PD_GBS_D=${GBS_D:-256} PD_MR_D=${MRD:-$CONC} \
 PD_TRITON_CACHE=$LT PD_GEM_DIR=$N/ws/${GEMD:-gem_main} PD_SGL10=1 PD_GEM=1 PD_BOUNDED_REPLAY=1 PD_PIDHOST=0 PD_PID_OFFSET_p1=15000 PD_PID_OFFSET_p2=45000 PD_PID_OFFSET_d0=30000 PD_PID_OFFSET_d1=60000 \
 PD_MODE=fast PD_XFER=mooncake PD_IB=${IB:-ionic_2} PD_MC_DISABLE_HIP=1 ALLOCATION_ID=$JOB PD_POINTS="${POINTS:-$CONC}" PD_MR_P=512 \

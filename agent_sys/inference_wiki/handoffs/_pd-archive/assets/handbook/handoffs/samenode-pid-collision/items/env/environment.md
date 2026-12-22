@@ -14,7 +14,7 @@
 | per-role env | `HIP_VISIBLE_DEVICES` 0-3 / 4-7; `HSA_NO_SCRATCH_RECLAIM` prefill 0 / decode 1 |
 | KV path | Mooncake HIP transport over XGMI (`MC_TE_FILTERS=<non-existent device>` -> `Found 0 HCAs`; do not use `MC_DISABLE_HIP`) |
 | fix in force | `DECODE_PID_OFFSET=30000`, `ENGINE_PID_HOST=0`, `IPC_MODE_LEGACY=0`, `DEBUG_AGENT=0`; fixed ports < 30000 |
-| micro-tests | no-model ctypes tests (`items/code/ipc_sockname.py`, `items/code/ipc_xcontainer.py`), one GPU per container, same `${IMAGE}` |
+| micro-tests | no-model ctypes tests (`items/code/ipc_sockname.py`, `items/code/ipc_xcontainer.py.txt`), one GPU per container, same `${IMAGE}` |
 | teammate kit (second-hand) | 2P1D: two TP4 prefill instances on one node with `--ipc host`; prefill instance 1 burns 30,000 PIDs |
 
 Secrets / access needed (no values): docker on the node; permission to run `docker exec` and to read the host's

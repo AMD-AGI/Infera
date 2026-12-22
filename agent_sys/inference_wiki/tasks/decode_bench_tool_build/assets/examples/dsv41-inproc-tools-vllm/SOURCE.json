@@ -3,9 +3,10 @@
   "source_files": [
     {
       "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/README.md",
-      "public_sha256": "c2b567f0f3be6c91650ccc40ed5512a0860f490b0022cc0b3016bc49cf1f86dd",
+      "public_sha256": "693bf2bb2a11ae33adacf07d34800632ec78fe212f348d16a46960976e969fca",
       "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/README.md",
-      "source_sha256": "92aa785c16c551e1a2a7688082add7959a4bcf3728cbc9c5e31a614e1d829766"
+      "source_sha256": "92aa785c16c551e1a2a7688082add7959a4bcf3728cbc9c5e31a614e1d829766",
+      "disposition": "Kit guard description matches the published wiki-artifact guards; dangling Watch out pointer removed."
     },
     {
       "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/.gitignore",

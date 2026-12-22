@@ -6,11 +6,11 @@
 # For a new model: point the loader filter at your model's expert tensor names and router tensors, keep every
 # attention / KV / indexer tensor untouched, pick N (8 = extreme, N/2 = mild), and re-derive every capacity number
 # (--max-total-tokens of the control arm = YOUR real-model pool size, read from the reference run).
-# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${KIT_DIR} ${RUN_DIR}. Not runnable as-is.
+# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${HANDOFF_DIR} ${RUN_DIR}. Not runnable as-is.
 # Throughput only: the truncated leg produces garbage; acceptance was simulated (SGLANG_SIMULATE_ACC_LEN=3.61).
 set -euo pipefail
 
-CODE=${KIT_DIR}/capacity-probe-truncation/items/code
+CODE=${HANDOFF_DIR:?set to this Handoff directory}/items/code
 SGL_SRC=${WORK}/src/sglang            # copy of the SGLang tree inside ${IMAGE} (python/sglang/...)
 OVL=${WORK}/overlay/expert8           # patched files + overlay config for the reduced leg
 LEG=${LEG:-prefill}                   # prefill | decode  (expert128 variant: prefill only)

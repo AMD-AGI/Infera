@@ -1,6 +1,17 @@
 {
   "source_scope": "Historical public evidence projection. Original source locators and measurement boundaries are retained in the entry evidence and source-coverage ledger.",
-  "source_files": [],
+  "source_files": [
+    {
+      "source_path": "yihou/draft/handoffs/pdx-crusoe-gem-kv-p8d8/content/items/code/mooncake_utils.py",
+      "source_sha256": "dff70a1bf1c3dc2c86eb27e243afaf0e2e9b204a0deb30566f2e987c7aa1a5c8",
+      "source_bytes": 7267,
+      "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+      "public_path": "content/items/code/mooncake_utils.py",
+      "public_sha256": "5b0bed3b1dcbc79a30527137e157e97fd8e18542ff209b9114a23b36c32c338c",
+      "disposition": "Source bytes with two header lines added after the copyright line: the upstream SGLang source URL and a modification notice.",
+      "source_repository": "Infera Knowledge repository"
+    }
+  ],
   "published_files": [
     {
       "public_path": "content/items/code/LICENSE.infera",
@@ -19,10 +30,6 @@
       "public_sha256": "c37a02d312223060bec864eae41fed6535554ed79fe3da3dae3cd737f73ac168"
     },
     {
-      "public_path": "content/items/code/mooncake_utils.py",
-      "public_sha256": "5b0bed3b1dcbc79a30527137e157e97fd8e18542ff209b9114a23b36c32c338c"
-    },
-    {
       "public_path": "content/items/command",
       "public_sha256": "c6d19e3941e5b2f06e08b67a4fc4515f381a246ae4c45fc532a14d0341ee62eb"
     },
@@ -32,7 +39,7 @@
     },
     {
       "public_path": "content/items/result/PROVENANCE.md",
-      "public_sha256": "39bd09cd3f4a74a63ff2546674f38beaca1e0c755b2ad5a12b2f86e12eea5f4c"
+      "public_sha256": "a061b8586965f7e0e55c1dcc5aaaad22953bcb51360eceb4a6979b51c6322938"
     },
     {
       "public_path": "content/items/result/c208-gate.txt",

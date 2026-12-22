@@ -38,7 +38,7 @@ done > "$KIT_DIR/mounts-v0521/src/ORIG.sha256"
 # a = pure insertion (upstream logic intact); c/d = changed/removed upstream lines -> justify each.
 # GLM-5.2 result: conn.py 82a83,133 / 382a434 / 507a560 (add only); forward_mla_rocm 158a159,162;
 # kv_events_publisher 90c95,103 (a CHANGE hunk in a mount that had been called additive).
-bash "$KIT_DIR/code/classify_mount_diff.sh" \
+bash "${HANDOFF_DIR:?set to this Handoff directory}/items/code/classify_mount_diff.sh" \
   "$TREE/sglang/srt/disaggregation/mooncake/conn.py" "$KIT_DIR/mounts-v0521/src/conn.local-regbase.py"
 # also list where the feature under test lives, and confirm none of those files is mounted:
 grep -rln "defer_decode_allocation" "$TREE/sglang/srt/disaggregation" || true

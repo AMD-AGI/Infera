@@ -68,6 +68,21 @@ WATCH_OUT_CITATION = re.compile(
 )
 WATCH_OUT_HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+Watch out\b")
 TEXT_LINK = re.compile(r"\[([^\]]*)\]\((<[^>\n]+>|[^\s()]+)(?:\s+['\"][^'\"]+['\"])?\)")
+# Bundled command inputs. HANDOFF_DIR is the entry directory and $(dirname "$0") the
+# command's own items/ directory; KIT_DIR is the external deployment kit.
+SHELL_NAME = re.compile(r"[A-Za-z_]\w*")
+SHELL_ASSIGNMENT = re.compile(r"^\s*(?:export\s+)?([A-Za-z_]\w*)=")
+SHELL_DEFAULT = re.compile(r"\$\{([A-Za-z_]\w*):([=?])")
+SHELL_EXPANSION = re.compile(r"\$(?:[{(]|[A-Za-z_]\w*)")
+SHELL_PATH = re.compile(r"/[\w.*/-]+")
+SCRIPT_DIRECTORY = re.compile(
+    r"\$\(\s*dirname\s+\"?\$(?:0|\{BASH_SOURCE(?:\[0\])?\})\"?\s*\)(?P<path>/[\w.*/-]*)?"
+)
+ROOT_VARIABLES = {"HANDOFF_DIR": "handoff", "KIT_DIR": "kit"}
+PAYLOAD_DIRECTORIES = ("code", "codes")
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+DOCUMENTED_INPUT = re.compile(r"(?<![\w./-])items/codes?/[\w.*/-]*")
+PAYLOAD_LAYOUT = re.compile(r"(?:^|/)items/codes?/")
 
 
 def sections(text: str) -> dict[str, str]:
@@ -688,16 +703,216 @@ def _verify_published_file(base: Path, name: str, digest: str, manifest: Path) -
         raise ValueError(f"{manifest}: published SHA-256 mismatch: {name}")
 
 
-def check_archive_commands(archive: Path) -> None:
-    """Check literal Handoff code inputs, excluding external harness variables."""
-    local = re.compile(r"(?:\$\{?(?:CODE|PATCHES)\}?/|items/code/)([\w.-]+)")
-    for command in archive.rglob("items/command"):
-        for line in command.read_text(encoding="utf-8").splitlines():
+def _expansion_end(text: str, start: int) -> int:
+    """Return the index just past the ${...} or $(...) expansion at text[start]."""
+    opener = text[start + 1]
+    closer = "}" if opener == "{" else ")"
+    depth, index, quote = 0, start + 1, None
+    while index < len(text):
+        char = text[index]
+        if quote == "'":
+            quote = None if char == "'" else quote
+        elif char == "\\":
+            index += 1
+        elif char == "$" and text[index + 1 : index + 2] in ("{", "("):
+            index = _expansion_end(text, index)
+            continue
+        elif quote:
+            quote = None if char == quote else quote
+        elif char in "\"'" and opener == "(":
+            quote = char
+        elif char == opener:
+            depth += 1
+        elif char == closer:
+            depth -= 1
+            if not depth:
+                return index + 1
+        index += 1
+    return len(text)
+
+
+def _shell_word(text: str, start: int) -> str:
+    """Return the shell word at text[start:] with quotes removed and expansions kept."""
+    word, index, quote = [], start, None
+    while index < len(text):
+        char = text[index]
+        if quote != "'" and char == "$" and text[index + 1 : index + 2] in ("{", "("):
+            end = _expansion_end(text, index)
+            word.append(text[index:end])
+            index = end
+            continue
+        if quote:
+            if char == quote:
+                quote = None
+            else:
+                word.append(char)
+        elif char in "\"'":
+            quote = char
+        elif char.isspace() or char in ";&|<>()":
+            break
+        else:
+            word.append(char)
+        index += 1
+    return "".join(word)
+
+
+def _command_bindings(lines: list[str]) -> dict[str, str]:
+    """Map each variable of a command to its first value; ${NAME:?} marks a required input."""
+    bound: dict[str, str] = {}
+    for line in lines:
+        if line.lstrip().startswith("#"):
+            continue
+        assignment = SHELL_ASSIGNMENT.match(line)
+        if assignment:
+            name = assignment[1]
+            value = _shell_word(line, assignment.end())
+            default = "${" + name + ":"
+            if value.startswith(default) and value[len(default) : len(default) + 1] in "-=":
+                end = _expansion_end(value, 0)
+                value = value[len(default) + 1 : end - 1] + value[end:]
+            bound.setdefault(name, value)
+        for default in SHELL_DEFAULT.finditer(line):
+            end = _expansion_end(line, default.start())
+            value = line[default.end() : end - 1] if default[2] == "=" else ""
+            bound.setdefault(default[1], value)
+    return bound
+
+
+def _command_root(
+    text: str, bound: dict[str, str], seen: frozenset[str] = frozenset()
+) -> tuple[str | None, str]:
+    """Return the root of a command path ('handoff', 'items', 'kit' or None) and the rest."""
+    if text.startswith("$("):
+        end = _expansion_end(text, 0)
+        rest = text[end:].lstrip("/")
+        script = SCRIPT_DIRECTORY.search(text[:end])
+        if not script:
+            return None, rest
+        return "items", "/".join(part for part in ((script["path"] or "").strip("/"), rest) if part)
+    name = SHELL_NAME.match(text, 2 if text.startswith("${") else 1)
+    if not text.startswith("$") or not name:
+        return None, text
+    end = _expansion_end(text, 0) if text.startswith("${") else name.end()
+    rest = text[end:].lstrip("/")
+    if name[0] in ROOT_VARIABLES:
+        return ROOT_VARIABLES[name[0]], rest
+    if bound.get(name[0]) and name[0] not in seen:
+        kind, base = _command_root(bound[name[0]], bound, seen | {name[0]})
+        return kind, "/".join(part for part in (base, rest) if part)
+    return None, rest
+
+
+def _command_paths(line: str):
+    """Yield each $NAME/..., ${...}/... or $(...)/... path of one command line."""
+    index = 0
+    while match := SHELL_EXPANSION.search(line, index):
+        start = match.start()
+        if line[start + 1] in "{(":
+            end = _expansion_end(line, start)
+        else:
+            end = match.end()
+        path = SHELL_PATH.match(line, end)
+        index = path.end() if path else end
+        if path:
+            yield line[start:index]
+
+
+def _ships(base: Path, path: str, entry: Path) -> bool:
+    """Whether a relative path (or glob) names existing files inside the entry."""
+    targets = sorted(base.glob(path)) if "*" in path else [base / path]
+    root = entry.resolve()
+    return bool(targets) and all(
+        target.exists() and target.resolve().is_relative_to(root) for target in targets
+    )
+
+
+def _names_payload(entry: Path, path: str) -> bool:
+    """Whether a path names the entry's own items/code(s) payload."""
+    parts = path.split("/")
+    for index, part in enumerate(parts):
+        if part in PAYLOAD_DIRECTORIES and (
+            (index and parts[index - 1] == "items")
+            or (index + 1 < len(parts) and (entry / "items" / part / parts[index + 1]).exists())
+        ):
+            return True
+    return False
+
+
+def check_bundled_inputs(entry: Path) -> list[str]:
+    """Check the bundled inputs that an entry's command, README and environment notes name.
+
+    A command path through HANDOFF_DIR or the command's own directory, directly or through
+    a variable bound to them in the same file, must exist inside the entry in full.
+    KIT_DIR is the external deployment kit, so it must not reach the entry's own payload.
+    Under any other root, an items/code path names a user copy of this or a sibling entry
+    (.../items/... or .../<entry>/items/...) and must name a file that entry ships.
+    A backticked items/code path in the README or an environment note must exist in this
+    entry or in a sibling entry named on the same line.
+    """
+    findings = []
+    command = entry / "items/command"
+    if command.is_file():
+        lines = command.read_text(encoding="utf-8").splitlines()
+        bound = _command_bindings(lines)
+        for number, line in enumerate(lines, 1):
             if line.lstrip().startswith("#"):
                 continue
-            for name in local.findall(line):
-                if not (command.parent / "code" / name).exists():
-                    raise ValueError(f"{command}: missing bundled command input {name}")
+            for reference in _command_paths(line):
+                kind, rest = _command_root(reference, bound)
+                parts = []
+                for part in rest.split("/"):
+                    if not part or "$" in part:
+                        break
+                    parts.append(part)
+                path = "/".join(parts)
+                if not path:
+                    continue
+                if kind in ("handoff", "items"):
+                    base = entry if kind == "handoff" else entry / "items"
+                    if not _ships(base, path, entry):
+                        findings.append(
+                            f"{command}: line {number}: missing bundled command input {path}"
+                        )
+                elif kind == "kit":
+                    if _names_payload(entry, path):
+                        findings.append(
+                            f"{command}: line {number}: bundled command input {path} is "
+                            "reached through KIT_DIR, the external kit; use HANDOFF_DIR"
+                        )
+                elif layout := PAYLOAD_LAYOUT.search(path):
+                    name = path[: layout.start()].rpartition("/")[2]
+                    owner = entry if name in ("", entry.name) else entry.parent / name
+                    if not _ships(owner, path[layout.start() :].lstrip("/"), owner):
+                        findings.append(
+                            f"{command}: line {number}: missing bundled command input {path}"
+                        )
+    for document in (entry / "README.md", *sorted((entry / "items/env").glob("*.md"))):
+        if not document.is_file():
+            continue
+        for number, line in enumerate(document.read_text(encoding="utf-8").splitlines(), 1):
+            for span in CODE_SPAN.finditer(line):
+                for match in DOCUMENTED_INPUT.finditer(span[1]):
+                    path = match[0].rstrip("/.")
+                    if _ships(entry, path, entry):
+                        continue
+                    siblings = [
+                        sibling
+                        for sibling in entry.parent.iterdir()
+                        if sibling != entry
+                        and sibling.is_dir()
+                        and re.search(rf"(?<![\w-]){re.escape(sibling.name)}(?![\w-])", line)
+                    ]
+                    if not any(_ships(sibling, path, sibling) for sibling in siblings):
+                        findings.append(f"{document}: line {number}: missing bundled input {path}")
+    return findings
+
+
+def check_archive_commands(archive: Path) -> None:
+    """Check the bundled inputs named by every archive Handoff."""
+    for command in sorted(archive.rglob("items/command")):
+        findings = check_bundled_inputs(command.parent.parent)
+        if findings:
+            raise ValueError("\n".join(findings))
 
 
 def validate_published_artifacts(wiki: Path = WIKI) -> int:
@@ -729,6 +944,9 @@ def validate_published_artifacts(wiki: Path = WIKI) -> int:
             if example.is_symlink() or not payload.is_dir():
                 continue
             manifests[example / "SOURCE.json"] = payload
+            findings = check_bundled_inputs(example)
+            if findings:
+                raise ValueError("\n".join(findings))
     for manifest, items in sorted(manifests.items()):
         if not manifest.is_file():
             raise ValueError(f"{manifest}: missing published payload manifest")

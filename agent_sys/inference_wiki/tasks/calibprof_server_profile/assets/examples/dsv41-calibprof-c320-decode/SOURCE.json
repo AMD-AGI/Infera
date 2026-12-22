@@ -16,10 +16,10 @@
     },
     {
       "public_path": "items/env/environment.md",
-      "public_sha256": "8ca3419d2c3e5ef5b7f3a98c9c1b05bda37763db04ab821e1d79112373e46978",
+      "public_sha256": "4ef23abf55b94ef43bf72cf16b5cbe825fd16fb351f27fecb5f69fa173dd498b",
       "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/env/environment.md",
       "source_sha256": "4a29470695759935a34c04bd87f7da9d4a1b8136049cc1fb3763f6ed64d61c9d",
-      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Defines RUN_DIR of cmd_d0.txt and the variables that items/command does not define."
     },
     {
       "public_path": "items/kit/RUNPLAN.md",
@@ -139,10 +139,10 @@
     },
     {
       "public_path": "items/kit/node/go_cru_nightly_calib.sh",
-      "public_sha256": "493318d89ad0c4a3fc3fef770d7eef3303b5c27ebf564e245cee0c25216ba915",
+      "public_sha256": "dca1c5bf88dedac2e59f0b0ecf23426cee25016af9faa6b9492b9d28baf5c7ad",
       "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/go_cru_nightly_calib.sh",
       "source_sha256": "664fb6e51587f5aa6d6de1e984f64d75c03e6320e126021370ae8fd039955042",
-      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Comment added: ALLOCATION_ID is a publication rename read only by the renamed reference chain."
     },
     {
       "public_path": "items/kit/node/in_container_build.sh",
@@ -195,10 +195,10 @@
     },
     {
       "public_path": "items/kit/pd_chain_v200c2/s3_pd_lib8.sh",
-      "public_sha256": "bc84c4c0d52c982423963e89749ff234c1404bc87b8a2f9db27c76c2dab879aa",
+      "public_sha256": "b92be52e483d7c845ddc6f29e00a14f25d59a8ad20c13953a4f531a5262024bf",
       "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/pd_chain_v200c2/s3_pd_lib8.sh",
       "source_sha256": "b04699e4b1eef098039ca6026f48f80c17e6df8a4c85a2891e46ac7018cafec1",
-      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Comment added on the publication rename of the allocation variable and label key."
     },
     {
       "public_path": "items/kit/prep_source.sh",
