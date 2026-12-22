@@ -155,7 +155,7 @@ def evaluate(evidence):
     load, served, workset = (evidence[name] for name in INPUTS)
     targets = bucket_targets(load)
     by_name = {entry["id"]: entry for entry in load["bins"]}
-    require(isinstance(workset["bin_gaps"], dict), "bin_gaps must map bins to gap reasons")
+    require(isinstance(workset.get("bin_gaps"), dict), "bin_gaps must map bins to gap reasons")
     check_shapes(load, served, workset, targets)
     points = indexed(served["measurements"], "id")
     comparisons = indexed(workset["comparisons"], "served_id")
@@ -177,10 +177,13 @@ def evaluate(evidence):
             bounds["min_running"] <= low <= high <= bounds["max_running"],
             f"{identifier}: VERIFY range outside named bin",
         )
-        require(
-            bucket == min(size for size in load["graph_buckets"] if size >= high),
-            f"{identifier}: graph bucket differs from padded VERIFY maximum",
+        smallest, largest = (
+            min(size for size in load["graph_buckets"] if size >= bs) for bs in (low, high)
         )
+        require(bucket == largest, f"{identifier}: graph bucket differs from padded VERIFY maximum")
+        # SGLang pads a step per rank or to the largest batch over attention-DP
+        # ranks. The record cannot show which, so the whole range must pad alike.
+        require(bucket == smallest, f"{identifier}: VERIFY range spans several graph buckets")
         require(bench["bucket"] == bucket, f"{identifier}: Tool 3 graph bucket differs")
         found[name].setdefault(bucket, []).append(compare(point, bench))
 

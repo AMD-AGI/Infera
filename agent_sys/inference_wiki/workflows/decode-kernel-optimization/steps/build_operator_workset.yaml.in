@@ -18,6 +18,11 @@
       - comparisons
       - exact_rows
       - gemm_shapes
+    min_matches:
+      items/text.json:
+        pattern: '"bin_gaps"\s*:\s*\{'
+        n: 1
+        why: bin_gaps must be an object of gap reasons by bin, {} when coverage is complete
 - module: handoff
   name: operator_workset_summary
   version: '1'

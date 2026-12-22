@@ -16,6 +16,11 @@ json_files:
   - workload
   - runs
   - headline
+  - decode_step_ms
+  - isl_osl
+  - running_per_rank
+  - acceptance
+  - replicate_delta_pct
 ```
 
 **Calibration.** It checks presence, structure, parseability and stated bounds —

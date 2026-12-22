@@ -158,8 +158,9 @@ reintegration enforces the selected scope and historical Forge screening bars.
 Separate trustworthiness validators recompute source-stage baseline, load-shape,
 calibrated-profile, serving reintegration and AKLR checks from attached measured
 extracts. The profile check compares the observed VERIFY range and each
-phase's family total with worker measurements. Parity maps this range to
-the load bin and padded graph bucket. It compares declared image digests,
+phase's family total with worker measurements and rebuilds the family split
+from the worker kernel rows. Parity requires this whole range to fit the
+load bin and pad to one graph bucket. It compares declared image digests,
 phase bases and acceptance modes across the pair. It cannot recover those
 settings from the capture or prove the origin of the reported GEMM shapes.
 Review the commands, source and independent correctness evidence before

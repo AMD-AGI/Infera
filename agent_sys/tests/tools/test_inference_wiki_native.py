@@ -1,5 +1,6 @@
 """Native Wiki packages keep their actual contracts and evidence checks in CI."""
 
+import ast
 import copy
 import csv
 import gzip
@@ -27,7 +28,13 @@ TEMPLATES = sorted(
 sys.path.insert(0, str(FLOW / "assets/lib"))
 sys.path.insert(0, str(WIKI / "utils"))
 
-from check_stage_evidence import check_load_topology, decode_attention_ranks, validate  # noqa: E402
+from check_stage_evidence import (  # noqa: E402
+    BRIEFS,
+    FAMILY_RULES,
+    check_load_topology,
+    decode_attention_ranks,
+    validate,
+)
 from export_package import export  # noqa: E402
 
 
@@ -43,10 +50,13 @@ def gate_args(step, validator):
     return next(m["args"] for m in modules if m["name"] == validator)
 
 
-def assert_completeness(content, step, validator):
+def completeness_problems(content, step, validator):
     checker = load_module("native_checker", WIKI / "utils/handoff_check.py")
-    problems, _ = checker.check(content, gate_args(step, validator))
-    assert not problems
+    return checker.check(content, gate_args(step, validator))[0]
+
+
+def assert_completeness(content, step, validator):
+    assert not completeness_problems(content, step, validator)
 
 
 # Collect the original specialist test cases under agent_sys's configured testpaths.
@@ -166,8 +176,18 @@ def test_stage_evidence_rejects_summary_only_record(tmp_path, phase):
     items = tmp_path / "items"
     items.mkdir()
     (items / "text.json").write_text("{}")
-    with pytest.raises((ValueError, OSError, KeyError)):
-        validate(tmp_path, {"phase": phase, "bars": {}})
+    args = {"phase": phase, "bars": {}}
+    brief = re.escape(BRIEFS[phase])
+    if phase == "profile":
+        with pytest.raises(ValueError, match=f"missing required key 'measurements'; see {brief}"):
+            validate(tmp_path, args)
+        return
+    with pytest.raises(ValueError, match=f"summary.json missing or not JSON .*; see {brief}"):
+        validate(tmp_path, args)
+    (items / "result").mkdir()
+    (items / "result/summary.json").write_text("not json")
+    with pytest.raises(ValueError, match=f"summary.json: Expecting value.*; see {brief}"):
+        validate(tmp_path, args)
 
 
 def test_forge_gate_checks_scope_and_positive_screen():
@@ -309,7 +329,7 @@ def reintegration_fixture(content):
             "noise_band_pct": 2,
         },
         "tpot_ms": {"base": 10, "new": 9},
-        "engagement": {"test-kernel": "synthetic evidence"},
+        "engagement": {"status": "measured", "evidence": "synthetic per-op dispatch hits"},
         "accuracy_guard": {
             "run_tag": "candidate",
             "moe_routing_l1": 0.08,
@@ -371,20 +391,50 @@ def test_unmeasured_reintegration_can_be_open_but_not_kept(tmp_path, missing):
         validate(tmp_path, args)
 
 
+@pytest.mark.parametrize(
+    "engagement,reason",
+    [
+        ({"status": "not_measured", "reason": "no dispatch dumps"}, "requires measured engagement"),
+        ({"status": "unmeasured", "reason": "no dispatch dumps"}, "engagement status measured"),
+        ({"status": "Not_Measured", "reason": "no dispatch dumps"}, "engagement status measured"),
+        ({"note": "dispatch not checked"}, "engagement status measured"),
+        ({"status": "measured", "evidence": " "}, "engagement status measured"),
+    ],
+)
+def test_kept_reintegration_requires_measured_engagement(tmp_path, engagement, reason):
+    # The routing guard and A/B stay valid, so only the engagement rule decides.
+    evidence, write = reintegration_fixture(tmp_path)
+    args = gate_args("reintegrate_decode_kernels", "validate_reintegration_evidence")
+    validate(tmp_path, args)
+    evidence["engagement"] = engagement
+    write()
+    with pytest.raises(ValueError, match=reason):
+        validate(tmp_path, args)
+    evidence.update(status="open", engagement={"status": "not_measured"})
+    write()
+    with pytest.raises(ValueError, match="missing engagement requires a reason"):
+        validate(tmp_path, args)
+
+
 def test_workset_can_have_no_coverage_gaps(tmp_path):
     items = tmp_path / "items"
     items.mkdir()
-    (items / "text.json").write_text(
-        json.dumps(
-            {
-                "bin_gaps": {},
-                "comparisons": ["test"],
-                "exact_rows": {"op": [1]},
-                "gemm_shapes": {"1x1": [1]},
-            }
-        )
-    )
+    record = {
+        "bin_gaps": {},
+        "comparisons": ["test"],
+        "exact_rows": {"op": [1]},
+        "gemm_shapes": {"1x1": [1]},
+    }
+    (items / "text.json").write_text(json.dumps(record))
     assert_completeness(tmp_path, "build_operator_workset", "check_operator_workset_summary")
+    # Parity reads bin_gaps, so an omitted or non-object value fails at this seal.
+    omitted = {key: value for key, value in record.items() if key != "bin_gaps"}
+    for changed in (omitted, {**record, "bin_gaps": []}, {**record, "bin_gaps": "none"}):
+        (items / "text.json").write_text(json.dumps(changed))
+        problems = completeness_problems(
+            tmp_path, "build_operator_workset", "check_operator_workset_summary"
+        )
+        assert any("bin_gaps" in problem for problem in problems)
 
 
 def test_workflow_native_schema_accepts_actual_file_items(tmp_path):
@@ -478,8 +528,43 @@ def test_baseline_recomputes_metrics_and_binds_each_projection(tmp_path):
         ("replicate_delta_pct", dict(deltas, tpot_p50_delta_pct=1), "replicate_delta_pct"),
         ("replicate_scope", "same-node", "replicate_scope"),
         ("runs", [runs[0], dict(runs[1], tpot_ms_p90=99)], "tpot_ms_p90"),
+        # A repeated run keeps the ID set, so only the run count refuses it.
+        ("runs", [*runs, runs[1]], "run IDs differ or repeat"),
     ):
         path.write_text(json.dumps({**record, field: new}))
+        with pytest.raises(ValueError, match=reason):
+            validate(tmp_path, args)
+    for key in (
+        "decode_step_ms",
+        "isl_osl",
+        "running_per_rank",
+        "acceptance",
+        "replicate_delta_pct",
+    ):
+        path.write_text(json.dumps({name: value for name, value in record.items() if name != key}))
+        with pytest.raises(ValueError, match=f"missing required key '{key}'; see run_agentx"):
+            validate(tmp_path, args)
+        problems = completeness_problems(
+            tmp_path, "run_agentx_baseline", "check_agentx_e2e_baseline"
+        )
+        assert any(key in problem for problem in problems)
+
+    # Source controls change the attached summary and, where needed, its projection.
+    repeat = {key: value for key, value in runs[1].items() if key != "node"}
+    unscoped = {key: value for key, value in record.items() if key != "replicate_scope"}
+    noise = summary["noise"]
+    two = "at least two replicates and a list of distinct"
+    for changed_summary, changed_record, reason in (
+        (
+            {**summary, "runs": [runs[0], repeat]},
+            {**record, "runs": [runs[0], repeat]},
+            "node identities for every repeat",
+        ),
+        ({**summary, "noise": {**noise, "runs": ["base", "base"]}}, unscoped, two),
+        ({**summary, "noise": {**noise, "runs": ["base"], "replicates": 1}}, unscoped, two),
+    ):
+        (items / "result/summary.json").write_text(json.dumps(changed_summary))
+        path.write_text(json.dumps(changed_record))
         with pytest.raises(ValueError, match=reason):
             validate(tmp_path, args)
 
@@ -537,18 +622,31 @@ def test_decode_load_replays_extractor_and_rejects_duplicate_bins(tmp_path):
     path = result.parent / "text.json"
     path.write_text(json.dumps(record))
     validate(tmp_path, args)
+    shifted = [dict(record["bins"][0], max_running=19), dict(record["bins"][1], min_running=20)]
+    for field, value, reason in (
+        ("attention_dp_ranks", 99, "attention_dp_ranks differs"),
+        ("graph_buckets", [10, 20, 30], "graph buckets differ"),
+        ("verify_tokens", 7, "VERIFY rows differ"),
+        ("draft_tokens", 4, "draft rows differ"),
+        ("isl_cap", 257, "isl_cap: source cap differs"),
+        ("osl_cap", 65, "osl_cap: source cap differs"),
+        ("bins", shifted, "running bins differ"),
+    ):
+        path.write_text(json.dumps({**record, field: value}))
+        with pytest.raises(ValueError, match=reason):
+            validate(tmp_path, args)
     record["bins"][0]["id"] = "M"
     path.write_text(json.dumps(record))
     with pytest.raises(ValueError, match="unique"):
         validate(tmp_path, args)
 
 
-def test_archived_profile_requires_observed_batch_sizes_and_phase_totals(tmp_path):
+def profile_fixture(content):
+    """The archived C320 B40 served record over its retained native capture."""
     archive = WIKI / "handoffs/deepseek-v4-1-flash/dsv41-c320-workset-parity/content"
     record = json.loads((archive / "items/text.json").read_text())["evidence"]["served"]
-    items = tmp_path / "items"
-    point = record["measurements"][0]
-    capture = items / "captures" / point["id"]
+    items = content / "items"
+    capture = items / "captures" / record["measurements"][0]["id"]
     example = WIKI / "tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode"
     shutil.copytree(example, capture)
     (items / "result").mkdir()
@@ -558,26 +656,90 @@ def test_archived_profile_requires_observed_batch_sizes_and_phase_totals(tmp_pat
         for nk, rows in record["gemm_shapes"].items():
             for m in rows:
                 stream.write(f"{nk.replace('x', ',')},{m}\n")
-    args = gate_args("profile_served_decode", "validate_profile_evidence")
-    path = items / "text.json"
-    path.write_text(json.dumps(record))
-    validate(tmp_path, args)
+    (items / "text.json").write_text(json.dumps(record))
+    return record, capture / "items/result"
 
-    original = point["verify_bs"]
-    point["verify_bs"] = [8, 8]
-    path.write_text(json.dumps(record))
-    with pytest.raises(ValueError, match="verify_bs"):
-        validate(tmp_path, args)
-    point["verify_bs"] = original
-    families = capture / "items/result/calib_families.md"
-    families.write_text(
-        families.read_text().replace("| moe_experts | 11.334 |", "| moe_experts | 21.334 |")
+
+def rewrite_json(path, change):
+    document = json.loads(path.read_text())
+    change(document)
+    path.write_text(json.dumps(document))
+
+
+def sidecar_leaves_table_range(record, result):
+    # Rank 31326 ran VERIFY at 36-37. A 35 keeps the window range [34, 38].
+    def dip(document):
+        next(step for step in document["steps"] if step["stage"] == "VERIFY")["bs"] = 35
+
+    rewrite_json(result / "steps/steps-31326.json", dip)
+
+
+def shift_family_time(record, result):
+    # Phase totals stay; 3 ms move from collectives to routed MoE.
+    path = result / "calib_families.md"
+    text = path.read_text()
+    for old, new in (
+        ("| collective | 6.794 |", "| collective | 3.794 |"),
+        ("| moe_experts | 11.334 |", "| moe_experts | 14.334 |"),
+    ):
+        assert text.count(old) == 1
+        text = text.replace(old, new)
+    path.write_text(text)
+    family = record["measurements"][0]["family_ms"]
+    family["collective"] -= 3
+    family["moe_experts"] += 3
+
+
+def inflate_draft_kernel_time(record, result):
+    def inflate(ranks):
+        for rank in ranks:
+            rank["stages"]["DRAFT"]["kernel_ms_per_step"] *= 1.05
+
+    rewrite_json(result / "table.json", inflate)
+
+
+def move_record_family_time(record, result):
+    record["measurements"][0]["family_ms"]["moe_experts"] += 0.3
+
+
+def test_archived_profile_requires_observed_batch_sizes_and_phase_totals(tmp_path):
+    args = gate_args("profile_served_decode", "validate_profile_evidence")
+    profile_fixture(tmp_path / "archived")
+    validate(tmp_path / "archived", args)
+    for name, change, reason in (
+        ("narrow", lambda r, _: r["measurements"][0].update(verify_bs=[8, 8]), "verify_bs"),
+        (
+            "no-range",
+            lambda r, _: r["measurements"][0].pop("verify_bs"),
+            "missing required key 'verify_bs'; see profile_served_decode",
+        ),
+        ("sidecar", sidecar_leaves_table_range, "between worker sidecar and table"),
+        ("split", shift_family_time, "VERIFY family split differs from the table.json kernel rows"),
+        ("draft", inflate_draft_kernel_time, "DRAFT family timing differs from measured rank mean"),
+        ("record", move_record_family_time, "moe_experts: summary differs from source evidence"),
+        (
+            "gemm",
+            lambda r, _: next(iter(r["gemm_shapes"].values())).append(999),
+            "GEMM shapes differ from observed rows",
+        ),
+    ):
+        record, result = profile_fixture(tmp_path / name)
+        change(record, result)
+        (tmp_path / name / "items/text.json").write_text(json.dumps(record))
+        with pytest.raises(ValueError, match=reason):
+            validate(tmp_path / name, args)
+
+
+def test_profile_family_rules_match_the_reference_kernel_table():
+    kit = "tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/items/kit"
+    module = ast.parse((WIKI / kit / "family_remap/kernel_table.py").read_text())
+    rules = next(
+        ast.literal_eval(node.value)
+        for node in module.body
+        if isinstance(node, ast.Assign)
+        and [getattr(target, "id", None) for target in node.targets] == ["DEFAULT_RULES"]
     )
-    point["family_ms"]["moe_experts"] += 10
-    point["kernel_ms"] += 10
-    path.write_text(json.dumps(record))
-    with pytest.raises(ValueError, match="VERIFY family timing"):
-        validate(tmp_path, args)
+    assert [(rule.pattern, family) for rule, family in FAMILY_RULES] == rules
 
 
 def test_decode_load_rank_population_is_bound_to_baseline(tmp_path):
@@ -733,3 +895,21 @@ def test_production_aklr_qualification_requires_all_gates_and_no_unresolved_issu
     unresolved.append("merge bar still under review")
     write()
     validate(tmp_path, args)
+
+    # Single-table controls on the passing open record.
+    source["prs"] = [pr, copy.deepcopy(pr)]
+    write()
+    with pytest.raises(ValueError, match="distinct positive integer PR numbers"):
+        validate(tmp_path, args)
+    source["prs"] = [pr]
+    for bounds, row, reason in (
+        ((1.15, 1.15), "123,test_op,test_schema,1.5,1,1.15,1.15,1", "counts must be integers"),
+        ((1.2, 1.1), "123,test_op,test_schema,1,1,1.2,1.1,1", "finite 0 < min <= max"),
+    ):
+        pr["kernel_bar"].update(min=bounds[0], max=bounds[1])
+        write()
+        (result / "speedup_table.csv").write_text(
+            f"pr,op,schema,workloads,measured,min,max,n_ge_1p05\n{row}\n"
+        )
+        with pytest.raises(ValueError, match=reason):
+            validate(tmp_path, args)

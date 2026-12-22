@@ -49,6 +49,18 @@ class WorksetParityTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, error):
                     PARITY.evaluate(self.evidence)
 
+    def test_whole_verify_range_must_pad_to_the_declared_bucket(self):
+        point = self.evidence["served"]["measurements"][0]
+        for verify_bs in ([33, 40], [34, 38]):
+            point["verify_bs"] = verify_bs
+            self.assertEqual(PARITY.evaluate(self.evidence)["forge_scope"]["bins"], {"M": [40]})
+        # Steps below 33 replay graph 32 or smaller, so the window ran several buckets.
+        for verify_bs in ([28, 38], [32, 40], [23, 33]):
+            with self.subTest(verify_bs=verify_bs):
+                point["verify_bs"] = verify_bs
+                with self.assertRaisesRegex(ValueError, "spans several graph buckets"):
+                    PARITY.evaluate(self.evidence)
+
     def test_controls_reject_unmatched_tools_and_shapes(self):
         def change_bucket(record):
             record["workset"]["comparisons"][0]["bucket"] = 32
@@ -96,3 +108,12 @@ class WorksetParityTests(unittest.TestCase):
         result = PARITY.evaluate(self.evidence)
         self.assertEqual(result["status"], "pass")
         self.assertEqual(result["forge_scope"]["bins"], {"M": [40], "S": [20]})
+        # Full coverage reads no gap reason, so only the type check refuses these.
+        for gaps in ([], None):
+            with self.subTest(bin_gaps=gaps):
+                workset["bin_gaps"] = gaps
+                with self.assertRaisesRegex(ValueError, "bin_gaps must map bins"):
+                    PARITY.evaluate(self.evidence)
+        workset.pop("bin_gaps")
+        with self.assertRaisesRegex(ValueError, "bin_gaps must map bins"):
+            PARITY.evaluate(self.evidence)

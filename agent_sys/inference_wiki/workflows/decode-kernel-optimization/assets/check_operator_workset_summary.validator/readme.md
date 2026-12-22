@@ -13,6 +13,11 @@ json_files:
   - comparisons
   - exact_rows
   - gemm_shapes
+min_matches:
+  items/text.json:
+    pattern: '"bin_gaps"\s*:\s*\{'
+    n: 1
+    why: bin_gaps must be an object of gap reasons by bin, {} when coverage is complete
 ```
 
 **Calibration.** It checks presence, structure, parseability and stated bounds —
@@ -22,4 +27,4 @@ the bar is wrong: fix the `args` and record why, do not pad the handoff.
 
 Reasons are written to `validator_report.txt` in the validation zone.
 
-The parity gate checks `bin_gaps` as an object and requires a reason for every incomplete bin. A fully covered workset uses `{}`.
+The parity gate checks `bin_gaps` as an object and requires a reason for every incomplete bin. A fully covered workset uses `{}`. The `min_matches` rule requires the object itself, so an omission fails here rather than at parity.

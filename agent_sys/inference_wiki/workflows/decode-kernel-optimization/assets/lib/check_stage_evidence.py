@@ -17,14 +17,76 @@ import check_aklr_merge_bars as aklr_source
 import check_load_shapes_recompute as shapes_source
 import check_reintegration_evidence as reintegration_source
 
+# Producing brief of each phase, named when a required input is missing.
+BRIEFS = {
+    "baseline": "run_agentx_baseline.task/readme.md",
+    "load": "derive_decode_load_shapes.task/readme.md",
+    "profile": "profile_served_decode.task/readme.md",
+    "reintegration": "reintegrate_decode_kernels.task/readme.md",
+    "aklr": "qualify_aklr_contribution.task/readme.md",
+}
+
+# DEFAULT_RULES of the reference capture's family_remap/kernel_table.py, which
+# calib_families_regen.py and Tool 3 share. The first match wins; unmatched
+# kernels are "other". Another kernel set needs its own reviewed rules.
+FAMILY_RULES = [
+    (re.compile(pattern, re.I), family)
+    for pattern, family in (
+        (r"pa_mqa_logits|mqa_logits|fp4_indexer|index_q_|index_k_|indexer", "indexer_logits_q"),
+        (
+            r"topk_mode_1|topk_transform|candidate_block|_candidate|topk_split_select|topk_main",
+            "indexer_topk_select",
+        ),
+        (
+            r"_sparse_mla|pa_decode_sparse|sparse_split_reduce|sparse_decode_reduce|flash_mla|compact_attention|_init_compressed_attn",
+            "sparse_attention",
+        ),
+        (
+            r"fused_k_norm_rope|norm_rope|rope_store|kv_store|set_swa|c1_decode|c2_decode|compress",
+            "kv_write_rope_compress",
+        ),
+        (
+            r"mfma_moe|gemm2_a4w4|a4w4|fused_moe|moe_sorting|MoeSorting|mxfp4_moe_sort|fused_mx_quant_moe_sort|moe_align",
+            "moe_experts",
+        ),
+        (
+            r"topk_gating|router_gate|grouped_topk|biased_grouped|topk_softmax|sqrtsoftplus|router_gemv|split_k_gemv",
+            "moe_router_topk",
+        ),
+        (
+            r"nccl|rccl|allgather|all_gather|allreduce|all_reduce|reduce_scatter|cross_device|quick_reduce|custom_ar",
+            "collective",
+        ),
+        (
+            r"hc_boundary|mhc|sinkhorn|hc_mix|hc_pre|hc_post|hc_head|hc_combine|rmsnorm|rms_norm|layernorm",
+            "mhc_norm",
+        ),
+        (r"bmm_a8w8|batched_gemm|wo_a|inverse_rope_group_quant", "wo_a_batched"),
+        (r"afp8wfp8|gemm_a8w8|blockscale|a8w8", "gemm_fp8_dense"),
+        (r"Cijk|hgemm|hipblaslt|wvSplitK|_mm_", "gemm_bf16_hipblaslt"),
+        (r"mxfp8_quant|dynamic_per_group|act_quant|fake_quant|_quant_kernel", "act_quant"),
+        (r"silu_and_mul|silu_mul|swiglu", "act_silu"),
+        (r"engram", "engram"),
+        (r"argmax|markov|accept|sampl|multinomial|verify|softmax", "sampling_accept_draft_head"),
+        (r"copyBuffer|Memcpy|memset|fillBuffer", "copy"),
+        (
+            r"elementwise|vectorized|reduce_kernel|index_select|gather|scatter|arange|masked_fill|Fill|cat_|CatArray|mask_indices|page_table|rotary",
+            "elementwise_misc",
+        ),
+    )
+]
+
 
 def reject_constant(value):
     raise ValueError(f"non-finite JSON number {value}")
 
 
 def read(path):
-    with path.open(encoding="utf-8") as stream:
-        return json.load(stream, parse_constant=reject_constant)
+    try:
+        with path.open(encoding="utf-8") as stream:
+            return json.load(stream, parse_constant=reject_constant)
+    except ValueError as error:
+        raise ValueError(f"{path.name}: {error}") from error
 
 
 def require(condition, reason):
@@ -217,27 +279,38 @@ def check_capture(result, point):
         "verify_bs differs from the observed VERIFY range",
     )
 
-    # The family report groups kernels differently from the dispatch table.
-    # Compare each phase against the mean time over the same worker population.
-    families = defaultdict(float)
-    totals = defaultdict(float)
+    # calib_families.md is each phase's rank mean of the table.json kernel rows
+    # by family (calib_families_regen.py). Rebuild it at its 3-decimal rounding.
+    reported = {"VERIFY": defaultdict(float), "DRAFT": defaultdict(float)}
     phase = None
     for line in (result / "calib_families.md").read_text().splitlines():
         if line.startswith("## "):
             phase = line[3:].partition(":")[0]
         row = re.match(r"\| ([a-z0-9_]+) \| ([0-9.]+) \|", line)
-        if row and phase in ("VERIFY", "DRAFT"):
-            value = float(row[2])
-            families[row[1]] += value
-            totals[phase] += value
-    for phase in ("VERIFY", "DRAFT"):
+        if row and phase in reported:
+            reported[phase][row[1]] += float(row[2])
+    families = defaultdict(float)
+    for phase, split in reported.items():
+        rebuilt = defaultdict(float)
+        for rank in ranks:
+            for kernel in rank["stages"][phase]["kernels"]:
+                family = next((f for rule, f in FAMILY_RULES if rule.search(kernel[0])), "other")
+                rebuilt[family] += number(kernel[2], f"{phase} kernel time") / len(ranks)
+        require(
+            split.keys() == rebuilt.keys()
+            and all(abs(split[name] - value) <= 0.0005 + 1e-9 for name, value in rebuilt.items()),
+            f"{phase} family split differs from the table.json kernel rows",
+        )
+        # The rows keep each rank's top 60 kernels; kernel_ms_per_step sums all.
         mean = statistics.fmean(
             number(rank["stages"][phase]["kernel_ms_per_step"], phase) for rank in ranks
         )
         require(
-            mean > 0 and abs(totals[phase] - mean) <= 0.02 * mean,
+            mean > 0 and abs(sum(split.values()) - mean) <= 0.02 * mean,
             f"{phase} family timing differs from measured rank mean by more than 2%",
         )
+        for name, value in split.items():
+            families[name] += value
     require(set(families) == set(point["family_ms"]), "profile families differ from source")
     for name, value in families.items():
         close(point["family_ms"][name], value, name)
@@ -297,6 +370,13 @@ def check_reintegration(root, record, source, args):
         "candidate scope differs from source or is empty",
     )
     if record["status"] == "kept":
+        engagement = record["engagement"]
+        require(
+            engagement.get("status") == "measured"
+            and isinstance(engagement.get("evidence"), str)
+            and engagement["evidence"].strip(),
+            "kept result requires engagement status measured with dispatch evidence",
+        )
         guard = record["correctness"]
         require(
             guard["independent_reference_passed"] is True and guard["evidence"],
@@ -375,11 +455,18 @@ def check_aklr(root, record, source, args):
 
 def validate(root, args):
     phase = args["phase"]
+    brief = BRIEFS[phase]
     record = read(root / "items/text.json")
-    if phase == "profile":
-        check_profile(root, record, args["bars"])
-    else:
-        source = read(root / "items/result/summary.json")
+    try:
+        if phase == "profile":
+            check_profile(root, record, args["bars"])
+            return
+        try:
+            source = read(root / "items/result/summary.json")
+        except (OSError, ValueError) as error:
+            raise ValueError(
+                f"items/result/summary.json missing or not JSON ({error}); see {brief}"
+            ) from error
         checks = {
             "baseline": check_baseline,
             "load": check_load,
@@ -387,6 +474,8 @@ def validate(root, args):
             "aklr": check_aklr,
         }
         checks[phase](root, record, source, args["bars"])
+    except KeyError as error:
+        raise ValueError(f"missing required key {error}; see {brief}") from error
 
 
 def main():

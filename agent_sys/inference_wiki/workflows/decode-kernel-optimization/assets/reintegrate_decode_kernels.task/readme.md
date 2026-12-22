@@ -14,8 +14,9 @@ Include `e2e.base_tag` and `e2e.new_tag` in the summary. They select the
 `run_tag` rows in `e2e_ab.csv`. Record `tpot_ms.base` and `tpot_ms.new` from
 the table, plus `e2e.same_node` and, when kept, `e2e.noise_band_pct`.
 Use CSV columns `run_tag,arm,node,image,kernel_set,accuracy,tpot_p50_ms,d_step_1_20_ms,d_step_21_40_ms,accept_mean`.
-For a kept result, provide dispatch evidence and the guard's `run_tag` and
-`moe_routing_l1` on the exact candidate kernel set. Always include
+For a kept result, set `engagement.status` to `measured` with an `evidence`
+reference to the per-operator, per-rank dispatch hits, and give the guard's
+`run_tag` and `moe_routing_l1` on the exact candidate kernel set. Always include
 `engagement` and `accuracy_guard` as objects in the source. For other
 statuses an unmeasured field may use `{"status":"not_measured","reason":"..."}`
 with the actual reason, or `{}`. Mirror it exactly in `items/text.json`.
