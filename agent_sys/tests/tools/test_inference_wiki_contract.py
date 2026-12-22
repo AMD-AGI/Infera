@@ -239,6 +239,28 @@ def test_manifest_cannot_drop_a_retained_payload(tmp_path, native):
         validate_published_artifacts(wiki)
 
 
+@pytest.mark.parametrize("link", ["directory", "dangling", "archive"])
+def test_payload_inventory_rejects_undeclared_symlinks(tmp_path, link):
+    wiki = tmp_path / "wiki"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "payload.txt").write_text("outside payload\n")
+    if link == "archive":
+        archive = wiki / "handoffs/_pd-archive"
+        (archive / "items/code").mkdir(parents=True)
+        (archive / "PROMOTION.tsv").write_text("public_path\tpublished_sha256\n")
+        alias = archive / "items/code/linked.txt"
+        alias.symlink_to(outside / "payload.txt")
+    else:
+        entry = wiki / "handoffs/model/example"
+        (entry / "content").mkdir(parents=True)
+        (entry / "SOURCE.json").write_text('{"source_files": []}')
+        alias = entry / "content" / ("linked-dir" if link == "directory" else "dangling.patch")
+        alias.symlink_to(outside if link == "directory" else "does-not-exist.patch")
+    with pytest.raises(ValueError, match=f"undeclared published artifact: .*{alias.name}"):
+        validate_published_artifacts(wiki)
+
+
 def test_archive_manifest_cannot_drop_a_retained_payload(tmp_path):
     wiki = tmp_path / "wiki"
     archive = wiki / "handoffs/_pd-archive"
@@ -329,6 +351,49 @@ def test_documentation_catches_lookup_drift_without_cascading_findings(tmp_path)
     )
     page.write_text("**Tags** invalid")
     assert any("by-model/glm52/README.md: expected one well-formed" in e for e in check(wiki))
+
+
+def test_documentation_validates_tagged_sections_of_canonical_entries(tmp_path):
+    wiki = tmp_path / "agent_sys/wiki"
+    shutil.copytree(WIKI / "templates", wiki / "templates")
+    task = wiki / "tasks/tool/README.md"
+    task.parent.mkdir(parents=True)
+    entry = (wiki / "templates/task.md").read_text().replace("kind:task", "kind:tool")
+    task.write_text(entry + "\n**Tags** `kind:tool` `stage:decode` `foo:bar`\n")
+    findings = check(wiki)
+    assert sum("tasks/tool/README.md" in e and "stage:decode" in e for e in findings) == 1
+    assert not any("tasks/tool/README.md: expected one" in e for e in findings)
+    task.write_text(entry + "\n**Tags** `kind:tool` see-below\n")
+    findings = check(wiki)
+    assert findings.count("tasks/tool/README.md: expected one well-formed Tags line") == 1
+
+
+def test_canonical_handoff_whitespace_is_reported_instead_of_rewritten(tmp_path):
+    wiki = tmp_path / "agent_sys/wiki"
+    shutil.copytree(WIKI / "templates", wiki / "templates")
+    page = wiki / "handoffs/model/example/README.md"
+    page.parent.mkdir(parents=True)
+    label = "handoffs/model/example/README.md"
+    page.write_text("# Example \n\nText")
+    findings = check(wiki)
+    assert f"{label}: trailing whitespace on line 1" in findings
+    assert f"{label}: end the file with exactly one newline" in findings
+    page.write_text("# Example\n\nText\n\n")
+    assert f"{label}: end the file with exactly one newline" in check(wiki)
+    page.write_text("# Example\n\nText\n")
+    assert not any("whitespace" in e or "one newline" in e for e in check(wiki))
+
+
+def test_bundled_example_readme_links_are_checked_unlike_payload_items(tmp_path):
+    wiki = tmp_path / "agent_sys/wiki"
+    shutil.copytree(WIKI / "templates", wiki / "templates")
+    example = wiki / EXAMPLE_ENTRY
+    (example / "items").mkdir(parents=True)
+    (example / "README.md").write_text("[Result](items/missing-result.json)\n")
+    (example / "items/notes.md").write_text("[Original](missing-original.md)\n")
+    findings = check(wiki)
+    assert f"{EXAMPLE_ENTRY}/README.md: unresolved local link items/missing-result.json" in findings
+    assert not any("missing-original.md" in e for e in findings)
 
 
 def test_authored_links_cover_references_images_and_repository_boundary(tmp_path):

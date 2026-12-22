@@ -187,6 +187,20 @@ def validate_query_tags(tags: list[str], available: set[str]) -> None:
             raise ValueError(f"unknown tag {tag!r}; {hint}") from exc
 
 
+def unmatched_query_notes(tags: list[str], available: set[str]) -> list[str]:
+    """Describe valid query tags that no current entry carries."""
+    notes = []
+    for tag in dict.fromkeys(tags):
+        if tag not in available:
+            dimension = tag.partition(":")[0]
+            values = sorted(item for item in available if item.startswith(dimension + ":"))
+            notes.append(
+                f"no current entries for {tag}; {dimension} values in use: "
+                + (", ".join(values) if values else "none")
+            )
+    return notes
+
+
 def related_targets(page: Path, text: str) -> set[Path]:
     targets = set()
     for line in prose_lines(text):
@@ -203,9 +217,12 @@ def check_documentation(wiki: Path, canonical: set[Path]) -> list[str]:
 
     findings = []
     for page in lookup_pages(wiki):
+        lines = list(prose_lines(page.read_text(encoding="utf-8")))
         if page.resolve() in canonical:
-            continue
-        for line in prose_lines(page.read_text(encoding="utf-8")):
+            # check() validates the header; tagged body sections are lookup results too.
+            body = next((i for i, line in enumerate(lines) if line.startswith("## ")), len(lines))
+            lines = lines[body:]
+        for line in lines:
             if line.startswith("**Tags**"):
                 try:
                     validate_tags(entry_tags(line), {"kind"})
@@ -216,7 +233,7 @@ def check_documentation(wiki: Path, canonical: set[Path]) -> list[str]:
     root = wiki.resolve().parents[1]
     for page in sorted(wiki.rglob("*.md")):
         relative = page.relative_to(wiki)
-        if page.is_symlink() or set(relative.parts) & {"_pd-archive", "items", "examples"}:
+        if page.is_symlink() or set(relative.parts) & {"_pd-archive", "items"}:
             continue
         for token in parser.parse(page.read_text(encoding="utf-8")):
             for child in token.children or [token]:
@@ -380,6 +397,19 @@ def check_generic_pitfalls(wiki: Path) -> list[str]:
     return findings
 
 
+def whitespace_findings(label: Path, text: str) -> list[str]:
+    """Report what the pre-commit whitespace hooks would rewrite on a page they exempt."""
+    findings = []
+    for number, line in enumerate(text.split("\n"), 1):
+        content = line.removesuffix("\r")
+        if content != content.rstrip(" \t\r\v\f"):
+            findings.append(f"{label}: trailing whitespace on line {number}")
+            break
+    if text and text[len(text.rstrip("\r\n")) :] not in {"\n", "\r\n", "\r"}:
+        findings.append(f"{label}: end the file with exactly one newline")
+    return findings
+
+
 def check(wiki: Path = WIKI) -> list[str]:
     findings = []
     handoffs = entries(wiki, "handoffs")
@@ -408,6 +438,9 @@ def check(wiki: Path = WIKI) -> list[str]:
         for page in pages:
             label = page.relative_to(wiki)
             text = page.read_text(encoding="utf-8")
+            if template == "handoff":
+                # Source ledgers pin some canonical pages, so the hooks exempt them all.
+                findings.extend(whitespace_findings(label, text))
             try:
                 document = sections(text)
             except ValueError as exc:
@@ -527,6 +560,15 @@ def check(wiki: Path = WIKI) -> list[str]:
     return findings
 
 
+def json_strings(value):
+    """Yield every string value of a JSON document."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list)):
+        for item in value.values() if isinstance(value, dict) else value:
+            yield from json_strings(item)
+
+
 def validate_versions(wiki: Path = WIKI) -> None:
     """Verify the shared source cutoff and adoption snapshots."""
     versions = json.loads((wiki / "versions.json").read_text(encoding="utf-8"))
@@ -560,7 +602,8 @@ def validate_versions(wiki: Path = WIKI) -> None:
     # Keep snapshots minimal. Explicit withdrawals belong to source review.
     adopted = set(versions[0]["knowledge_prs"])
     reviewed = set()
-    retired = set()
+    retired = {}
+    cited = {}
     for ledger in sorted((wiki / "graph/source-coverage").glob("*.json")):
         data = json.loads(ledger.read_text(encoding="utf-8"))
         reviews = data.get("source_reviews", [])
@@ -575,19 +618,42 @@ def validate_versions(wiki: Path = WIKI) -> None:
         if any(type(pr) is not int or pr <= 0 for pr in prs):
             raise ValueError(f"{ledger.name}: invalid source PR number")
         reviewed.update(prs)
+        for text in json_strings([data["records"], reviews]):
+            cited.setdefault(text, ledger.relative_to(wiki).as_posix())
         for row in data.get("retirements", []):
             if (
                 not isinstance(row, dict)
                 or type(row.get("pr")) is not int
                 or not isinstance(row.get("timestamp"), str)
+                or not isinstance(row.get("revision"), str)
+                or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", row["revision"])
                 or not isinstance(row.get("reason"), str)
                 or not row["reason"].strip()
             ):
                 raise ValueError(f"{ledger.name}: invalid source retirement")
-            retired.add((row["timestamp"], row["pr"]))
+            retired[(row["timestamp"], row["pr"])] = (ledger.name, row["revision"])
         if missing := set(prs) - adopted:
             raise ValueError(
                 f"{ledger.name}: source PRs absent from current adoption list: {sorted(missing)}"
+            )
+
+    # Published payload manifests can name their source PR or revision directly.
+    for manifest in sorted(wiki.rglob("SOURCE.json")):
+        label = manifest.relative_to(wiki).as_posix()
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        for text in json_strings(data):
+            cited.setdefault(text, label)
+        prs = [data[key] for key in ("knowledge_pr", "source_pr") if key in data]
+        if any(type(pr) is not int or pr <= 0 for pr in prs):
+            raise ValueError(f"{label}: invalid source PR number")
+        if missing := set(prs) - adopted:
+            raise ValueError(
+                f"{label}: source PRs absent from current adoption list: {sorted(missing)}"
+            )
+    for (_, pr), (name, revision) in sorted(retired.items()):
+        if revision in cited:
+            raise ValueError(
+                f"{name}: retired PR {pr} revision is still cited by {cited[revision]}"
             )
 
     if reviewed and adopted - reviewed:
@@ -597,9 +663,9 @@ def validate_versions(wiki: Path = WIKI) -> None:
         for new, old in zip(versions, versions[1:])
         for pr in set(old["knowledge_prs"]) - set(new["knowledge_prs"])
     }
-    if retired != dropped:
+    if set(retired) != dropped:
         raise ValueError(
-            f"source retirements disagree with adoption history: {sorted(retired ^ dropped)}"
+            f"source retirements disagree with adoption history: {sorted(set(retired) ^ dropped)}"
         )
 
 
@@ -683,8 +749,10 @@ def validate_published_artifacts(wiki: Path = WIKI) -> int:
         # Payloads in a manifest-backed Handoff must remain covered even if
         # someone drops a checksum declaration. Authored/derived payloads
         # can use published_files without claiming an original source hash.
+        # A symlink counts as a payload: only a declared file link within the
+        # manifest scope passes, so directory and dangling links are rejected.
         for payload in items.rglob("*"):
-            if payload.is_file() and payload not in declared:
+            if (payload.is_file() or payload.is_symlink()) and payload not in declared:
                 raise ValueError(f"{manifest}: undeclared published artifact: {payload}")
 
     for ledger in sorted((wiki / "graph/source-coverage").glob("*.json")):
@@ -720,7 +788,7 @@ def validate_published_artifacts(wiki: Path = WIKI) -> int:
                 count += 1
         check_archive_commands(promotion.parent)
         for payload in promotion.parent.rglob("*"):
-            if payload == promotion or not payload.is_file() or payload.is_symlink():
+            if payload == promotion or not (payload.is_file() or payload.is_symlink()):
                 continue
             if payload not in declared:
                 raise ValueError(f"{promotion}: undeclared published artifact: {payload}")

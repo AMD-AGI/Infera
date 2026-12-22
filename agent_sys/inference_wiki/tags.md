@@ -94,7 +94,8 @@ Technical dimensions accept new applicable values, such as new model or
 kernel names. Extend the documented vocabulary and validator together when
 adding a dimension or a controlled value. The lookup reports unknown query
 dimensions and invalid controlled values. The examples illustrate the vocabulary.
-A valid value can have zero current matches. With `--any`, other matches
+A valid value can have zero current matches. The lookup then notes the
+dimension's values in use on standard error. With `--any`, other matches
 still appear. Use `--list-tags` to see which tags are in use.
 Give every cause/solution relationship a stable ID,
 its diagnostic and action Task references, evidence sources, observable

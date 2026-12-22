@@ -52,6 +52,7 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -60,6 +61,7 @@
     "method:kernel-forge",
     "model:deepseek-v4-1-flash",
     "moe:routed",
+    "quality:operator-validated",
     "scope:di",
     "stage:p",
     "workload:agentic"
@@ -86,10 +88,12 @@
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:e2e-unverified",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:deepseek-v4-1-flash",
         "moe:routed",
+        "quality:operator-validated",
         "scope:di",
         "workload:agentic"
       ]

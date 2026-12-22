@@ -15,6 +15,9 @@ repos:
       # Preserve imported evidence bytes, replay digests, and patch context.
       # Exempt complete evidence projections and bundled examples (including
       # authored context) so an automatic rewrite cannot invalidate a pin.
+      # Every canonical Handoff README is exempt as well, because source ledgers
+      # pin some of them; check_wiki.py reports trailing whitespace and a missing
+      # or extra final newline on those pages instead of rewriting them.
       # Specs, validators, guide prose and the promotion ledger stay checked.
       - id: trailing-whitespace
         exclude: &inference-archive ^agent_sys/inference_wiki/(?:tasks/[^/]+/assets/examples/|handoffs/(?:_pd-archive/(?!PROMOTION\.tsv$)|(?!by-model/)[^/]+/[^/]+/(?:content/|README\.md$)))

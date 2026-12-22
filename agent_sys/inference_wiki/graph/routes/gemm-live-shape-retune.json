@@ -64,6 +64,7 @@
     "attention:mla",
     "bottleneck:kernel",
     "engine:sglang",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -73,6 +74,7 @@
     "model:glm-5-2",
     "moe:routed",
     "parallel:tp4",
+    "quality:operator-validated",
     "scope:di",
     "stage:all",
     "stage:d",
@@ -101,10 +103,12 @@
         "attention:dsa",
         "attention:mla",
         "engine:sglang",
+        "evidence:e2e-unverified",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:glm-5-2",
         "moe:routed",
+        "quality:operator-validated",
         "scope:di",
         "workload:agentic"
       ]

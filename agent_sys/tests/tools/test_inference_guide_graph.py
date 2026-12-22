@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -12,7 +13,13 @@ import pytest
 GUIDE = Path(__file__).resolve().parents[2] / "inference_wiki"
 sys.path.insert(0, str(GUIDE / "utils"))
 
-from check_wiki import validate_versions  # noqa: E402
+from check_wiki import (  # noqa: E402
+    TAG_DIMENSIONS,
+    TAG_PATTERN,
+    TAG_VALUES,
+    validate_tags,
+    validate_versions,
+)
 from route_records import reverse_index, select, validate_coverage, validate_routes  # noqa: E402
 
 
@@ -277,7 +284,12 @@ def test_source_adoption_history_can_retire_pr(tmp_path):
         "records": [],
         "source_reviews": [{"pr": 3}],
         "retirements": [
-            {"pr": 2, "timestamp": "2026-12-18T10:07:36Z", "reason": "Withdrawn example."}
+            {
+                "pr": 2,
+                "timestamp": "2026-12-18T10:07:36Z",
+                "revision": "a" * 40,
+                "reason": "Withdrawn example.",
+            }
         ],
     }
     path.write_text(json.dumps(data))
@@ -285,6 +297,59 @@ def test_source_adoption_history_can_retire_pr(tmp_path):
     data["source_reviews"].append({"pr": 2})
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="absent from current adoption"):
+        validate_versions(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("problem", "message"),
+    [
+        ("blank-reason", "acquisition.json: invalid source retirement"),
+        ("missing-revision", "acquisition.json: invalid source retirement"),
+        ("unreviewed", "adopted PRs missing source review: [4]"),
+        ("ledger-citation", "retired PR 2 revision is still cited by graph/source-coverage/"),
+        ("manifest-citation", "retired PR 2 revision is still cited by handoffs/model/run/"),
+        ("manifest-pr", "handoffs/model/run/SOURCE.json: source PRs absent from current"),
+    ],
+)
+def test_source_retirement_requires_review_and_withdrawn_citations(tmp_path, problem, message):
+    revision = "b" * 40
+    versions = [
+        {"timestamp": "2026-12-18T10:07:36Z", "knowledge_prs": [3]},
+        {"timestamp": "2026-12-14T09:02:50Z", "knowledge_prs": [2]},
+    ]
+    retirement = {
+        "pr": 2,
+        "timestamp": "2026-12-18T10:07:36Z",
+        "revision": revision,
+        "reason": "Withdrawn example.",
+    }
+    ledger = {"records": [], "source_reviews": [{"pr": 3}], "retirements": [retirement]}
+    path = tmp_path / "graph/source-coverage/acquisition.json"
+    path.parent.mkdir(parents=True)
+    manifest = tmp_path / "handoffs/model/run/SOURCE.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps({"source_files": []}))
+
+    def write():
+        (tmp_path / "versions.json").write_text(json.dumps(versions))
+        path.write_text(json.dumps(ledger))
+
+    write()
+    validate_versions(tmp_path)
+    if problem == "blank-reason":
+        retirement["reason"] = " "
+    elif problem == "missing-revision":
+        retirement.pop("revision")
+    elif problem == "unreviewed":
+        versions[0]["knowledge_prs"] = [3, 4]
+    elif problem == "ledger-citation":
+        ledger["records"].append({"provenance": {"knowledge_source_revision": revision}})
+    elif problem == "manifest-citation":
+        manifest.write_text(json.dumps({"source_files": [{"source_revision": revision}]}))
+    else:
+        manifest.write_text(json.dumps({"source_pr": 2, "source_files": []}))
+    write()
+    with pytest.raises(ValueError, match=re.escape(message)):
         validate_versions(tmp_path)
 
 
@@ -456,6 +521,59 @@ def test_query_vocabulary_is_independent_of_current_records():
         "find.py", "role:diagnostic"
     )
     assert not lookup("route.py", "causes", "--tag", "model:unseen-model-for-test")
+
+
+@pytest.mark.parametrize(
+    "arguments", [["find.py", "model:glm52"], ["route.py", "candidates", "--tag", "model:glm52"]]
+)
+def test_valid_query_tag_without_entries_notes_the_values_in_use(arguments):
+    result = subprocess.run(
+        [sys.executable, "-B", str(GUIDE / "utils" / arguments[0]), *arguments[1:]],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0 and not result.stdout
+    assert "note: no current entries for model:glm52; model values in use:" in result.stderr
+    assert "model:glm-5-2" in result.stderr
+
+
+def test_tag_index_documents_the_validated_vocabulary():
+    text = (GUIDE / "tags.md").read_text(encoding="utf-8")
+    documented = {}
+    for line in text.splitlines():
+        if line.startswith("| `"):
+            names, _, examples = line.strip().strip("|").split("|")
+            values = re.findall(rf"`({TAG_PATTERN})`", examples)
+            for name in re.findall(r"`([^`:]+)`", names):
+                documented[name] = {
+                    tag.partition(":")[2] for tag in values if tag.startswith(name + ":")
+                }
+    assert set(documented) == set(TAG_DIMENSIONS)
+    assert {name: documented[name] for name in TAG_VALUES} == TAG_VALUES
+    for tag in set(re.findall(rf"`({TAG_PATTERN})`", text)) - {"dimension:value"}:
+        validate_tags([tag])
+
+
+def test_route_cli_names_a_malformed_handoff_header_without_traceback(qualified_ledger):
+    wiki, routes, _, _ = qualified_ledger
+    (wiki / "utils").mkdir()
+    for name in ("check_wiki.py", "route.py", "route_records.py"):
+        shutil.copyfile(GUIDE / "utils" / name, wiki / "utils" / name)
+    (wiki / "graph/routes").mkdir()
+    for identifier, route in routes.items():
+        (wiki / "graph/routes" / f"{identifier}.json").write_text(json.dumps(route))
+    page = wiki / "handoffs/example-model/measured-run/README.md"
+    page.write_text("# Runtime observation\n\n**Tags** `kind:handoff` see-below\n\n## run-1\n")
+    result = subprocess.run(
+        [sys.executable, "-B", str(wiki / "utils/route.py"), "build-index", "--check"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 2
+    assert "measured-run/README.md: expected one well-formed Tags line" in result.stderr, (
+        result.stderr
+    )
+    assert "Traceback" not in result.stderr
 
 
 def test_duplicate_cross_layer_ids_and_invalid_diagnostic_header(new_contribution):

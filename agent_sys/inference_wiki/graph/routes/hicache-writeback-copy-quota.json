@@ -57,6 +57,7 @@
     "method:cache",
     "model:glm-5-2",
     "moe:routed",
+    "quality:operator-validated",
     "scope:di",
     "stage:kv",
     "stage:p",
@@ -89,10 +90,12 @@
         "attention:dsa",
         "attention:mla",
         "engine:sglang",
+        "evidence:e2e-unverified",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:glm-5-2",
         "moe:routed",
+        "quality:operator-validated",
         "scope:di",
         "workload:agentic"
       ]

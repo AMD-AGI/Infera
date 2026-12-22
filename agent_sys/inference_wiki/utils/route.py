@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections import defaultdict
 from difflib import get_close_matches
 
-from check_wiki import validate_query_tags
+from check_wiki import unmatched_query_notes, validate_query_tags
 from route_records import (
     GRAPH,
     WIKI,
@@ -185,7 +186,10 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
             describe(routes[args.id])
         return
 
-    validate_query_tags(args.tag, {tag for route in routes.values() for tag in route["tags"]})
+    available = {tag for route in routes.values() for tag in route["tags"]}
+    validate_query_tags(args.tag, available)
+    for note in unmatched_query_notes(args.tag, available):
+        print(f"note: {note}", file=sys.stderr)
 
     def require_id(name, value, choices):
         if value not in choices:

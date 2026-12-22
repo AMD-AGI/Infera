@@ -1492,6 +1492,7 @@
     {
       "pr": 2,
       "timestamp": "2026-12-18T11:39:00Z",
+      "revision": "f4bdc7ce4b099da33e523b1afc5c179db8fa52a8",
       "reason": "The only proposed GLM kernel integration example was withheld in full. No adopted payload remains."
     }
   ]

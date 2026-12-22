@@ -316,8 +316,10 @@ and their renderer together before publication.
 The required lint job runs `check_wiki.py` for Agent System changes, including
 documentation. The separate Agent System suite covers execution and export.
 The documentation check follows relative Markdown links, references and images
-in authored Wiki pages. Use Markdown links inside the repository. Imported
-archive pages, payload items and bundled examples have separate inventories.
+in authored Wiki pages, including bundled example READMEs. Use Markdown links
+inside the repository. It skips symlinked pages and the payload files under
+`items/` and `handoffs/_pd-archive/`, which the `SOURCE.json` inventories and
+the archive promotion ledger pin by checksum.
 
 The checks verify the published record schemas, positive-evidence rating
 rules, Task and Handoff references, source-ledger identities, canonical
@@ -351,8 +353,10 @@ numbers. Add PRs that contributed selected material and retire a PR number
 only when its adopted material has been withdrawn. Keep the adopted PRs
 in the ledgers' `source_reviews` or record provenance. When withdrawing one,
 remove its active citations and add a `retirements` row to the relevant
-source ledger with `pr`, the new snapshot's `timestamp` and a nonempty
-`reason`. The checker reconciles every drop against these decisions. Preserve earlier
+source ledger with `pr`, the new snapshot's `timestamp`, the PR's reviewed
+`revision` and a nonempty `reason`. The checker reconciles every drop against
+these decisions. It rejects a retirement while a source ledger or `SOURCE.json`
+still cites that revision or names that PR. Preserve earlier
 entries as history. Documentation-only updates keep the last completed
 source-review cutoff so that a later incremental extraction can still
 find new source changes.

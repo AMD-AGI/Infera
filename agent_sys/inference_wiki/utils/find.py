@@ -4,9 +4,17 @@
 
 import argparse
 import re
+import sys
 from pathlib import Path
 
-from check_wiki import TAG_LINE, TAG_PATTERN, lookup_pages, prose_lines, validate_query_tags
+from check_wiki import (
+    TAG_LINE,
+    TAG_PATTERN,
+    lookup_pages,
+    prose_lines,
+    unmatched_query_notes,
+    validate_query_tags,
+)
 
 GUIDE_ROOT = Path(__file__).resolve().parents[1]
 HEADING = re.compile(r"^(#{1,6}) (.+)$")
@@ -64,6 +72,8 @@ def main():
         validate_query_tags(args.tags, available)
     except ValueError as exc:
         parser.error(str(exc))
+    for note in unmatched_query_notes(args.tags, available):
+        print(f"note: {note}", file=sys.stderr)
 
     query = set(args.tags)
     for path, title, tags in entries:

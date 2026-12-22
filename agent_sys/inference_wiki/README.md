@@ -138,8 +138,9 @@ python3 "$wiki/utils/route.py" candidates --cause decode-moe-collective-traffic
 python3 "$wiki/utils/route.py" show moe-custom-allgather-reduce-scatter
 ```
 
-The candidate query returns the matching AITER AG/RS, packed FP4 dispatch
-and MegaMoeTP relationships. Read each relationship's actual diagnostic
+The candidate query returns every relationship recorded for that cause,
+including the AITER AG/RS, packed FP4 dispatch, MegaMoeTP and DeepSeek-V4.1
+vLLM FP8 combine relationships. Read each relationship's actual diagnostic
 conditions, intervention, context, verification, pitfalls and individual
 experience records. Select candidates based on the evidence, compatibility,
 expected benefit and experiment cost.
