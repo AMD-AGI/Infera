@@ -1060,7 +1060,7 @@
 | G1033 | source:pr23-CA11 / Tune HiCache host capacity by rank and tier | 源资料记录为无明确收益、无效或负向实战，不纳入公开优化证据。 |
 | G1034 | source:pr23-CA12 / P session-affinity gain comes from higher GPU hit rate | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1035 | source:pr23-CA13 / Worse D KV pressure caused the ITL rise under affinity | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1037 | source:pr23-CA15 / Decode radix raises throughput by cutting P-&gt;D transfer and prealloc wait | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1037 | source:pr23-CA15 / Decode radix raises throughput by cutting P-&gt;D transfer and prealloc wait | 未收录吞吐提升：C40 同镜像 A/B 每组只跑一次，TTFT p50/p90 变差；C80 B2 输出吞吐 −1.04%，作者未声明吞吐收益。CA14 兼容性门槛已在 decode-radix-with-mtp 收录，C80 结果作为坑点保留。 |
 | G1039 | source:pr23-CA17 / Decode HiCache (write_through) on top of decode radix adds throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
 | G1040 | source:pr23-CA18 / The decode-HiCache step overhead is CPU-side (per-step `check_hicache_events`, CPU all_reduce) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1041 | source:pr23-CA19 / Compare decode HiCache write-through against the decode radix control, retaining MTP compatibility. / Compare HiCache write policies | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -2003,11 +2003,11 @@
 | H0295 | concurrency-sweep / tb56n C56 -&gt; C64 | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0296 | context-resend-decode-radix | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0297 | context-resend-decode-radix / llr12 (ours) | 源实验判定该优化无效或产生负收益。 |
-| H0298 | context-resend-decode-radix / teammate P4D4 C40 B (decode radix, opt-in patch) | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
+| H0298 | context-resend-decode-radix / teammate P4D4 C40 B (decode radix, opt-in patch) | 每组只跑一次，TTFT p50/p90 变差，来源状态为 neutral，未收录吞吐对比。同一补丁的原生 GSM8K 与复用探测已在 decode-radix-mtp-gate 收录。 |
 | H0299 | context-resend-decode-radix / teammate P4D4 C40 C (B + decode HiCache write_through) | 源实验判定该优化无效或产生负收益。 |
 | H0300 | context-resend-decode-radix / teammate P8D4 C80 unpin decode (affinity prefill) + more decode KV | 缺少符合公开标准的正向优化、独立有效比较或必要对照；原始结果保留在来源工作区。 |
 | H0301 | context-resend-decode-radix / teammate P8D4 R2 + decode hit credit 0.5 | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
-| H0302 | context-resend-decode-radix / teammate P8D8 C80 B2 (decode radix only) | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
+| H0302 | context-resend-decode-radix / teammate P8D8 C80 B2 (decode radix only) | 单次历史对照：输出吞吐 −1.04%（总吞吐 +0.23%），D 分配等待 +8.56 ms，作者未声明吞吐收益。该结果作为坑点写入 decode-radix-with-mtp。 |
 | H0303 | context-resend-decode-radix / teammate P8D8 C80 B3 (B2 + decode session affinity both) | 测量未建立超过波动范围的有效收益，或效果没有得到复验确认。 |
 | H0305 | correctness / first real-acceptance run C40 output fulfilment | 改动尚未完成实际有效性与适用正确性验证。 |
 | H0306 | correctness / llr35 real-acceptance check | 改动尚未完成实际有效性与适用正确性验证。 |
@@ -3019,7 +3019,7 @@
 | A0010 | DeepSeek vLLM L10 static queue / first-round / wrong-image variants | 部分记录为作业首轮、抢占、错误镜像或负收益；只保留用于避免测量错误的诊断经验。 |
 | A0011 | DeepSeek vLLM L11 migrated EX deployment | 真实质量门槛通过但目标吞吐明显下降；无正向优化收录。 |
 | A0012 | GLM OffloaderV2 unqualified G4 and unmatched node throughput arms | 未找到 G4 完整 native 验收；跨节点吞吐符号不一致。只收录已通过独立验收的容量效果。 |
-| A0013 | GLM CA15 isolated decode radix performance estimate | 单次吞吐变化伴随 TTFT 恶化，未建立独立正向效果。 |
+| A0013 | GLM CA15 isolated decode radix performance estimate | 单次吞吐变化伴随 TTFT 恶化，C80 B2 输出吞吐 −1.04%，未建立独立正向效果。decode-radix-mtp-gate 只保留兼容性与正确性门槛，不附 C40 计分对比。 |
 | A0014 | GLM runshare V1/V2 | V1 影响 C40 性能，V2 没有完成可比计分；可保留已验证的功能限制，不能新增性能路径。 |
 | A0015 | Kimi-K3 r5b full serving bundle | 合成 acceptance 的 TTFT 有改善，未能对应完整新配置的 native 结果验收。 |
 | A0016 | Kimi-K3 direct HiCache r3hc/full C44 | 高负载下发生崩溃或挂起；只收录真实通过验证的 host restore 传输实验及其适用范围。 |

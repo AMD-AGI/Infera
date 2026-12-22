@@ -10,14 +10,6 @@
       "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/PERF-AB.zh-CN.md",
-      "source_sha256": "be61a57519cdb33c0d2df1b9b8cfa34024adf09351bc11b4470c7edfd7833abb",
-      "source_bytes": 21960,
-      "public_path": "content/items/result/source/same-image-comparison.txt",
-      "public_sha256": "ee20fa568b2f7e05add46cbc003f91e80bca617127750ef0531bb7694fabdf77",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
-    },
-    {
       "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gate.json",
       "source_sha256": "b4ec18877bebc90bc02323071b198e012ce7f835ee3e1a14424b7fcb0bfe57ec",
       "source_bytes": 32625,
@@ -40,22 +32,6 @@
       "public_path": "content/items/result/source/gsm8k-fixed.json",
       "public_sha256": "15af1833092dbf7c24490bc7b67e49b346472c1d2a636689939a95cb7bc2b591",
       "disposition": "Original structured evidence with private fields and site details removed."
-    },
-    {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/perf/a-perf-agentx-c40/agentx_conc40.json",
-      "source_sha256": "d96443102aec44b85c742fdeb07a7cc4730876f637858c26e8eaee553d5335d2",
-      "source_bytes": 5813,
-      "public_path": "content/items/result/source/a-chunkcache-score.json",
-      "public_sha256": "18672159d8f1de24453e2f1c0d4067b8cfe19320cb4b3e10ab51fb85efb7f19a",
-      "disposition": "Exact selected numeric metrics and gate verdicts from the raw result; private configuration and prompts omitted."
-    },
-    {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/perf/b-perf-agentx-c40/agentx_conc40.json",
-      "source_sha256": "22eb20d0d95ba6acc0dac62a3909928aae9074d7606e7a7a0dcb8729d171ad5d",
-      "source_bytes": 5758,
-      "public_path": "content/items/result/source/b-radix-score.json",
-      "public_sha256": "f87010871d34d89ecb9cdda1d29249a68d79ec936ad295e5fe1504197806a47b",
-      "disposition": "Exact selected numeric metrics and gate verdicts from the raw result; private configuration and prompts omitted."
     },
     {
       "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
@@ -85,7 +61,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "fc842c5151c6980243822eb792734e301c7fda708f4dce9724f9d993e72c7929",
+      "public_sha256": "621a9446486fabf8e999128eaee3c97dac570f25df0a94cc3f316a2abcc6edf3",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -95,17 +71,17 @@
     },
     {
       "public_path": "content/items/command",
-      "public_sha256": "4ea6fd9160709b726033d7aee3a00f2a8815edb020c71e3a126e091cdc16f161",
+      "public_sha256": "f63f6bd28816f286ab9ad29d7440531b47f2c475fdfb895f15f892caede1bacd",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "5dda744c4d496f11e088189bc903e6fdae121b19af3c40d617bf0144aec2b9f6",
+      "public_sha256": "b4aecdab940ce0163fb6ea954a31d42be55cd40d17dd9b99038aefcd536f3cf8",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "721d47690134e891b737e858c49cb78954f9088332ec9b10cad8539b8848cb02",
+      "public_sha256": "590610981e58f8d1f86840eb58e516d01397a28b67083c33c443bec70741cf84",
       "description": "Authored evidence projection or portability notes."
     }
   ]

@@ -2152,8 +2152,8 @@
       "accepted_observations": [
         {
           "experience": "decode-radix-mtp-gate-qualified-original",
-          "result": "Native GSM8K 0.9682/0.9757; 169/170 reused blocks and zero after decode flush. Same-image C40 20,779→21,410 total tok/s/GPU (+3.0%), one 3600s synthetic-AL3.61 run per arm with no scored errors; cache-hit requests 0→89%. Qualified compatibility and limited serving pair.",
-          "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance. C40 score uses synthetic AL3.61, 3600s, same image and allocated pair."
+          "result": "Stock SGLang rejected decode radix with MTP; the patched decode started with radix and KV events, and the router subscribed to all four decode DP ranks. Native-acceptance GSM8K 0.9682/0.9757 (random/fixed few-shot; 95.1% of fixed few-shot requests reused a decode prefix); 169/170 reused blocks and zero after decode-only flush. Compatibility gates only; no throughput gain established.",
+          "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance."
         }
       ]
     },
