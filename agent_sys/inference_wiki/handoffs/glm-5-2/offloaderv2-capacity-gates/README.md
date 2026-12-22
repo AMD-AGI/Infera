@@ -26,7 +26,7 @@ Use the documented OffloaderV2 CPU mode with --offload-group-size 8, 3, or 2; --
 
 ## Limitations
 
-Validated capacity and native output correctness only for the stated groups. G4 was not included because its native gate was 22/23. G8 synthetic C48 A1/A2 effects had opposite signs; G3/G2 follow-up scores lack a matched same-node high-concurrency reference. Offload increases H2D demand and need not improve service rate; no independent max-throughput gain established.
+Validated capacity and native output correctness only for the stated groups. G4 is not included: its later native gate (ofg4c) was 22/23 because one sampled 128k needle stopped at max_tokens, the same pattern as the no-offload reference cx90 (22/23), so no offload defect is established. G8 synthetic C48 A1/A2 effects had opposite signs; G3/G2 follow-up scores lack a matched same-node high-concurrency reference. Offload increases H2D demand and need not improve service rate; no independent max-throughput gain established.
 
 ## Evidence
 
@@ -36,3 +36,4 @@ Validated capacity and native output correctness only for the stated groups. G4 
 - [Source artifact 3](content/items/result/source/ofg3c-gate.json)
 - [Source artifact 4](content/items/result/source/ofg2c-gate.json)
 - [Source artifact 5](content/items/code/0001-offloader-carry-is_shuffled.diff)
+- [Source artifact 6](content/items/result/source/ofg4c-gate.json)

@@ -1,3 +1,18 @@
+Original lines 51–53:
+  关 CAR 的限池门禁复测两次：探测 0.980 / 0.980，乱码 0 / 0，**开头坏 0 / 0**，长上下文捞针 64/64、62/64 与 64/64、64/64，长前缀 GSM8K 63、63 与 61、62 / 64。
+  加上 night31 的 0，关 CAR 三次开头坏全是 0（探测 0.985 / 0.980 / 0.980）；CAR 开时同类运行 9 次里 7 次非 0（限池 3–8 / 200，不限池 5 / 200），经验 P(三次全 0 | CAR 开) ≈ 0.22³ ≈ 1%。
+  → **数据支持开头坏与 decode custom all-reduce 有关**（不是证明：关 CAR 同时改变了时序和 aiter allreduce fusion 的可用性）。关掉的吞吐代价未知，night35 测。
+
+Original lines 719–722:
+1. **E1 生产配置完整正确性（不限池，`gate/full-site-llr35-v3-evict512k-1028T1708.out`）**：smoke 6/6；16k × 128 捞针 64/64、长前缀 GSM8K 62/64；
+   100k × 32 16/16、16/16，乱码 0；**但 1,319 题探测 0.963、乱码 4、开头坏 5**（"The!!!!!!"、"The了多少"、"The77getParent"……；v3 参考 10-27 是 0.972 / 0 / 0）。
+   **与 E1 无关的证据**：整次运行 prefill 池用量最高 0.02，`evict_for_alloc` 只在容量缺口时调用（`allocator/base.py:166`、`unified_radix_cache.py:1857`），
+   E1 改的就是这个函数，所以整次运行 E1 的代码一次都没执行。→ **开头坏是当前栈本来就有的低频 bug（约 0.4%），10-27 参考的 0 / 1,319 是运气**；
+
+Original lines 763–764:
+   关于"开头坏"的历史：10-27 不限池的完整 llr35 + v3 1,319 题是 0 条（检测报的 1 条是人名 "Thea" 的误报），当时推断"v3 也修好了"，
+   **但那只是推断**；这次限池下 v3 本身就有 6 / 200 条真正的开头坏，推断不成立，问题仍在、在内存紧时出现，待单独查。
+
 Original lines 1002–1035:
 **新机制假设：PP 下中间块的 KV 在算完之前被 RDMA 读走**（读代码，11:30）。
 - llr35 的 PP4 切块是 8192（`PP4_CHUNK=8192`，所有二分变体都继承），所以 1.39 万 token 的长上下文 prompt 是两块；smoke 和 200 题探测都不切块。
@@ -38,8 +53,8 @@ Original lines 1072–1087:
 ## 10-27 晚：llr37 + v3 复测、prefill trace、kernel 分析
 
 **复测第一次被外部清理打断**：16:20:28 decode 的 `scheduler_1` 收到 SIGTERM（guard 停了 AgentX），16:22:46–16:24:57 140 上**所有**容器
-（我们的 decode、kimi-serve、anandaku-v41-v7-cpu、anandaku-blogb-monofly、我们 10-20 留下的已退出容器）每约 15 s 一个被 kill 9 / destroy
-（`docker events`）。节点层面的清理（140 跑着 fleet 的 k3s agent），不是配置或补丁的问题；prefill 侧 16:20:43 起的 KV 传输失败是连带。
+（我们的 decode、<other-workload>、<other-workload>、<other-workload>、我们 10-20 留下的已退出容器）每约 15 s 一个被 kill 9 / destroy
+（`docker events`）。节点层面的清理（140 跑着 <node-agent>），不是配置或补丁的问题；prefill 侧 16:20:43 起的 KV 传输失败是连带。
 16:35 重排：`scripts/night_1027.sh`（138 `$L/night-*.out`）= 复测 → prefill trace（C104，预热后 420 s，每级 30 步，带输入形状）→ HiCache 500 GB
 （`config/site-llr35-v3-hc500.env`）。decode 日志另在 140 `<historical-path>` 实时保存；`scripts/watch_night.sh` 每 5 分钟巡查。
 

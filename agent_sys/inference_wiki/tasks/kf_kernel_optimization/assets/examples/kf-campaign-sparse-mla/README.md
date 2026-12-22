@@ -8,7 +8,7 @@ A complete KernelForge (KF) campaign result for one decode operator of GLM-5.2-M
 
 Transferability: [arch:MLA] [arch:DSA] [arch:MTP] for the kernel content (any sparse/top-k MLA decode with all heads on a rank and many short query rows); [agnostic] for the campaign method, the verification ladder and the traps.
 
-Takeaway for a new model: the KF number (mean case ratio, CUDA-graph timing, workset shapes) was real and re-measured in the serving image (3.13-3.48x), and a re-engineered version still gave -11.8 % median ITL on its own in a DPA8 server. But the value only reached the deployment because (a) the timing mode matched production (graph replay; eager timing showed 1.07-1.42x for the same kernel), (b) the gate was calibrated to the incumbent's measured precision, (c) the overlay gated on forward mode and logged engagement, and (d) the kernel happened to engage at the much smaller batches the deployment actually ran. The same kernel was a no-op on a DCP decode layout, which runs a different sparse kernel (`handoff:kf-campaign-dcp-sparse`).
+Takeaway for a new model: the KF number (mean case ratio, CUDA-graph timing, workset shapes) was real and re-measured in the serving image (3.13-3.48x). But the value only reached the deployment because (a) the timing mode matched production (graph replay; eager timing showed 1.07-1.42x for the same kernel), (b) the gate was calibrated to the incumbent's measured precision, (c) the overlay gated on forward mode and logged engagement, and (d) the kernel happened to engage at the much smaller batches the deployment actually ran. The same kernel was a no-op on a DCP decode layout, which runs a different sparse kernel (`handoff:kf-campaign-dcp-sparse`).
 
 ## Environment
 

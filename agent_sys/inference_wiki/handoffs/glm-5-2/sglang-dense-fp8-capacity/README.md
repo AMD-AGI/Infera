@@ -26,7 +26,7 @@ Use the recorded target-layer allowlist, quark change and online-scale dtype han
 
 ## Limitations
 
-Validated memory/capacity improvement. On this SGLang workload no measured throughput uplift; activation quantization and small-M bandwidth limit the benefit. Do not inherit vLLM paired performance or early HIP-bottleneck comparison.
+Validated memory/capacity improvement. On this SGLang workload no measured throughput uplift: at the same C104 load interactivity p90 fell 61.0→55.4 while TTFT p90 fell 9.64→7.36 s, and the source found no benefit in the current form; activation quantization and small-M bandwidth limit the benefit. Do not inherit vLLM paired performance or early HIP-bottleneck comparison.
 
 ## Evidence
 

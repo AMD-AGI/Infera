@@ -25,7 +25,7 @@
     "mechanism": "Reducing resident experts increases actual prefill KV capacity while onload consumes host-to-device bandwidth.",
     "verification": "Verify actual group schedule and per-rank pool, run native correctness gates, then compare separate controlled scored windows.",
     "pitfalls": [
-      "The native gate passed for G8/G3/G2; G4 failed one test.",
+      "The native gate passed 23/23 for G8/G3/G2. G4 scored 22/23 when one sampled 128k needle stopped at max_tokens, as one 128k needle also did on the no-offload reference cx90; G4 stays outside the qualified settings, but no offload defect is established.",
       "Measured capacity only; offload may slow service and no matched net throughput gain was established."
     ]
   },

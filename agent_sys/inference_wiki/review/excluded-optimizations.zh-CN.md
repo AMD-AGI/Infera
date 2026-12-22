@@ -1061,7 +1061,7 @@
 | G1034 | source:pr23-CA12 / P session-affinity gain comes from higher GPU hit rate | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1035 | source:pr23-CA13 / Worse D KV pressure caused the ITL rise under affinity | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1037 | source:pr23-CA15 / Decode radix raises throughput by cutting P-&gt;D transfer and prealloc wait | 未收录吞吐提升：C40 同镜像 A/B 每组只跑一次，TTFT p50/p90 变差；C80 B2 输出吞吐 −1.04%，作者未声明吞吐收益。CA14 兼容性门槛已在 decode-radix-with-mtp 收录，C80 结果作为坑点保留。 |
-| G1039 | source:pr23-CA17 / Decode HiCache (write_through) on top of decode radix adds throughput | 与已有资料重复，未形成独立已验收的新增优化证据。 |
+| G1039 | source:pr23-CA17 / Decode HiCache (write_through) on top of decode radix adds throughput | 未收录吞吐提升：C40 在 decode radix 之上加开 decode HiCache（write_through）每组只跑一次，吞吐 −4.5%、ITL +6.2%；C56 对照未完成，作者 10-06 决定 decode 只开 radix。CA16 的主机层恢复功能已在 decode-hicache-with-mtp 收录，C40 结果作为坑点保留。 |
 | G1040 | source:pr23-CA18 / The decode-HiCache step overhead is CPU-side (per-step `check_hicache_events`, CPU all_reduce) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1041 | source:pr23-CA19 / Compare decode HiCache write-through against the decode radix control, retaining MTP compatibility. / Compare HiCache write policies | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1042 | source:pr23-CA2 / Prefill `token_usage` ~5% at C144 means the GPU prefix cache is nearly empty | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -3019,7 +3019,7 @@
 | A0009 | DeepSeek vLLM L9 auxiliary stream priority | 正确受控的试验没有测得有效收益，源 PR 已关闭。 |
 | A0010 | DeepSeek vLLM L10 static queue / first-round / wrong-image variants | 部分记录为作业首轮、抢占、错误镜像或负收益；只保留用于避免测量错误的诊断经验。 |
 | A0011 | DeepSeek vLLM L11 migrated EX deployment | 真实质量门槛通过但目标吞吐明显下降；无正向优化收录。 |
-| A0012 | GLM OffloaderV2 unqualified G4 and unmatched node throughput arms | 未找到 G4 完整 native 验收；跨节点吞吐符号不一致。只收录已通过独立验收的容量效果。 |
+| A0012 | GLM OffloaderV2 unqualified G4 and unmatched node throughput arms | G4 的 native 验收（ofg4c）为 22/23：一条 sampled 128k 捞针停在 max_tokens，与不 offload 的参照 cx90（22/23）同一模式，未完全通过，也未确立 offload 缺陷；跨节点吞吐符号不一致。只收录已通过独立验收的容量效果。 |
 | A0013 | GLM CA15 isolated decode radix performance estimate | 单次吞吐变化伴随 TTFT 恶化，C80 B2 输出吞吐 −1.04%，未建立独立正向效果。decode-radix-mtp-gate 只保留兼容性与正确性门槛，不附 C40 计分对比。 |
 | A0014 | GLM runshare V1/V2 | V1 影响 C40 性能，V2 没有完成可比计分；可保留已验证的功能限制，不能新增性能路径。 |
 | A0015 | Kimi-K3 r5b full serving bundle | 合成 acceptance 的 TTFT 有改善，未能对应完整新配置的 native 结果验收。 |

@@ -34,6 +34,14 @@
       "disposition": "Original gate case verdicts and test identities; prompt, response and reasoning omitted."
     },
     {
+      "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2-highconc.packup_20261015/results/correctness/ofg4c/results.jsonl.gz",
+      "source_sha256": "d25ea231526dc301513d56d90130fa5f6eaa1560516272a992fd8d761a2c420c",
+      "source_bytes": 6032,
+      "public_path": "content/items/result/source/ofg4c-gate.json",
+      "public_sha256": "73008bf27bec548c6fc6980c9e26d10dac43b56e0a09311c147ab8351b812a10",
+      "disposition": "Original gate case verdicts and test identities; prompt, response and reasoning omitted."
+    },
+    {
       "source_path": "infera.glm52.pd/yihou/glm52.v0521-offloaderv2.packup_20261015/patches/0001-offloader-carry-is_shuffled.diff",
       "source_sha256": "d640fccb97e79d1e849b6fff66e5c211daf124a20a8696e1e85a7552513dee9b",
       "source_bytes": 991,
@@ -45,7 +53,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "30cd1646421cdc7b6454da6837100533091bae83fa0d7d6a0e9fd90e6191f54b",
+      "public_sha256": "877b214f855d833d59461922289ad0195bbc76ab7158f52d4303b00e94f2966d",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -65,7 +73,7 @@
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "1dbfcddb575d4539ddb20aeae9b9b7e72367813b6b8ce11c01dd3001ddfb4824",
+      "public_sha256": "4cab651cf5e9b3f6f682eda84b1339a4c36faea5b5e74dd749f737fc846137ef",
       "description": "Authored evidence projection or portability notes."
     }
   ]

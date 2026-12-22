@@ -1,7 +1,7 @@
 Original lines 278–285:
 ## 2026-11-11 — Kimi-K3.1-Pro repro task (session infera-kimik3-50)
 - Task: reproduce InferenceX sglang + MI355X AgentX best (user figure 18.9k tok/s/GPU) for Kimi-K3.1-Pro.
-- Model on historical cluster: `<historical-path>` (owner duwang, 1.5 TB, 96 shards, `KimiK31ForConditionalGeneration`,
+- Model on historical cluster: `<historical-path>` (owner <other-user>, 1.5 TB, 96 shards, `KimiK31ForConditionalGeneration`,
   model_type kimi_k31; text config has `dsa_config` with index_topk 2048 on 24 layers 4,8,...,92,93 — K3.1 adds a DSA indexer).
   DFLASH draft: `<historical-path>` (5.2 GB, root's; the revision InferenceX pins).
 - InferenceX main fdb1d4b7 key `kimik3.1-fp4-mi355x-sglang-agentic-dflash`: image

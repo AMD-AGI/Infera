@@ -15,8 +15,6 @@
     "action": "Use the qualified decode radix/MTP compatibility patches and verified target/draft/DSA layer restore configuration.",
     "parameters": {
       "qualified_settings": [
-        "Device pool 200,000 tokens/rank",
-        "Host pool 1,318,592 tokens",
         "79 total target+draft layers",
         "kernel/page_first write-through"
       ]
@@ -25,7 +23,8 @@
     "verification": "Force actual device eviction, verify host writes, load-back counts and semantic answers; compare matched serving windows before choosing for throughput.",
     "pitfalls": [
       "Retained as functional host-tier enablement; historical C40 host-cache run was 4.5% slower than radix-only.",
-      "Extra host I/O can offset improved reuse; select only when the capacity/restore need is demonstrated."
+      "Extra host I/O can offset improved reuse; select only when the capacity/restore need is demonstrated.",
+      "The source closed the C40 throughput line on 10-06 with decode radix only; it expected decode HiCache to help only when decode device KV is the bottleneck, and its C56 check of that case was not completed."
     ]
   },
   "diagnostics": [

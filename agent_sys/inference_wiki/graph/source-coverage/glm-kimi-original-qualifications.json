@@ -26,7 +26,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/offloaderv2-capacity-gates/SOURCE.json",
         "original_handoff_id": "offloaderv2-capacity-gates",
-        "public_file_sha256": "d7daac8210d208ee464c93fc78a10e00a5544828dc5f68d758ed0ce9d009da02"
+        "public_file_sha256": "e7149c7435898edb5d0613f190b8ba7497cbf1fc6f8611b8c1170400e17698ae"
       }
     },
     {
@@ -131,14 +131,14 @@
       "accepted_observations": [
         {
           "experience": "pp-chunk-wait-native-gate-qualified-original",
-          "result": "v3 repaired multichunk garbling; native probe .980/0 garbles and 13.9k 16/16 needles, 26k 8/8 needles/math. Full corrected llr35 native GSM8K .972, zero garbles/bad starts, 16k 64/64 needles and 100k 16/16 needles/math. Correctness repair only.",
+          "result": "v3 repaired multichunk garbling; native probe .980/0 garbles and 13.9k 16/16 needles, 26k 8/8 needles/math. Full corrected llr35 native GSM8K .972, 16k 64/64 needles and 100k 16/16 needles/math; 0 garbles/0 bad starts in that 10-27 run, but 4 garbles/5 bad starts in a 10-28 rerun of the same uncapped suite. Rating covers the multichunk correctness repair only.",
           "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/pp-chunk-wait-native-gate/SOURCE.json",
         "original_handoff_id": "pp-chunk-wait-native-gate",
-        "public_file_sha256": "550b26da067d48dc32a972e1eed5c4e0521835cadf1cb9c31569f2db2340eadd"
+        "public_file_sha256": "5e03a60d9c1a5815cf5e5e547ded2a324f0b34470734e1bfef97d4b254383570"
       }
     },
     {
@@ -222,7 +222,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/sglang-dense-fp8-capacity/SOURCE.json",
         "original_handoff_id": "sglang-dense-fp8-capacity",
-        "public_file_sha256": "ac195d55ba0b2d4fcee348e9728272055cb419ab7ef2c08f61841833b999c1ad"
+        "public_file_sha256": "2b0e6d58865ef2cc486021d29308c35ef0d35d6709a64ef6301821bb6155633c"
       }
     },
     {
@@ -243,14 +243,14 @@
       "accepted_observations": [
         {
           "experience": "sglang-sparse-mla-rebase-qualified-original",
-          "result": "33 functional tests passed on rebase; bitwise compatibility where required. H64 FP8 96 rows 175.0→49.6 µs, 104 rows175.3→51.2 µs. Old serving image 96 rows120.3→46.6 µs with SNR36.5→37.0. Operator proof only.",
+          "result": "33 functional tests passed on rebase; bitwise compatibility where required. H64 FP8 96 rows 174.6→49.6 µs, 104 rows175.0→52.0 µs. Old serving image 96 rows120.3→46.6 µs with SNR36.5→37.0. Operator proof only.",
           "context": "GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch2.11 ROCm10 and Triton3.8."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/sglang-sparse-mla-rebase/SOURCE.json",
         "original_handoff_id": "sglang-sparse-mla-rebase",
-        "public_file_sha256": "87ae334a6d0d04d3bef88db890c9fc310dc713d8051f1c3a2900cfe0d4c491ac"
+        "public_file_sha256": "17fb0790e60ee498071f567d1e0690dac2522d56c2469017927a0730d98ff7b1"
       }
     },
     {

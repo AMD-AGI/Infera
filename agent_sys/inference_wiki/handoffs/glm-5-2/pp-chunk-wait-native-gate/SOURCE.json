@@ -6,8 +6,8 @@
       "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
       "source_bytes": 155044,
       "public_path": "content/items/result/source/native-v3-proof.txt",
-      "public_sha256": "7982af7c7132e243f161cd4ef80cd56032944d307b4e57f8a130966010ad67a6",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "d1cb127ee2364778d5f785dd23d9e75c91db4aa96e93013b70b4bf9c300d0b02",
+      "disposition": "Selected original report lines; site details removed and third-party workload and node-agent names replaced with placeholders. Original language and measured values preserved."
     },
     {
       "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/config/pp-chunk-wait.patch",
@@ -29,7 +29,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "52474c39fc0b0b60f88345e1899c1359a2d3496e787ea31d7283a060a82f6ba5",
+      "public_sha256": "b517fff3fd0ba01bc84176a983f6d4ceeb0f0c5e588eb88cfcf2ed27ca364a25",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -49,7 +49,7 @@
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "e7aba7387e4e84bf044df07e7c09a68174bf3c95b7becfa427a37c872ef7af02",
+      "public_sha256": "e93ab243b9e3187d0de2be4702060cdf2f5ae4fdca126ffd4040bf08377b118f",
       "description": "Authored evidence projection or portability notes."
     }
   ]

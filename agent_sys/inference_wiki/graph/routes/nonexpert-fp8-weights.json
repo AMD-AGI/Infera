@@ -29,7 +29,7 @@
     "verification": "Compare actual usable per-rank KV and matched decode step at the same P/D budget. Verify capacity and correctness before increasing load.\nAdditional reviewed comparison: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role.",
     "pitfalls": [
       "Preserve the tested eligible target-layer set and actual dense FP8 dispatch. Validate the reference accuracy and real acceptance of any changed quantization path.",
-      "Do not transfer the vLLM serving gain to SGLang; no-HIP same-node SGLang C104 was 53,176 versus 53,209."
+      "Do not transfer the vLLM serving gain to SGLang; no-HIP same-node SGLang C104 was 53,176 versus 53,209, interactivity p90 fell 61.0→55.4 while TTFT p90 fell 9.64→7.36 s, and the source found no benefit in the current form."
     ]
   },
   "diagnostics": [
