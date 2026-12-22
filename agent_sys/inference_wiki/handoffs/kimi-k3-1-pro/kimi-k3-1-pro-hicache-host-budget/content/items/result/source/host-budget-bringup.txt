@@ -9,7 +9,7 @@ Original lines 278–285:
   DFLASH (Dflash2) block verification, 5 drafts (AL 3.43) up to c32, 4 drafts (AL 3.25) at c48/c56. Golden curve
 
 Original lines 291–301:
-- Model staging rule (user): shared storage tier -> NFS load, local storage tier -> local copy if >= 200 GB free after.
+- Model staging rule (user): preemptible allocation -> NFS load; non-preemptible allocation -> local copy if >= 200 GB free after.
 - 2026-11-11 historical-node (preemptible historical job) c56 attempt 1 (recipe as-is): NFS load + init 72 min, then
   `hipHostMalloc of 120.52 GB for a HiCache host pool failed (out of memory)`. Per rank host pools: KV 54.98 GB
   (3,492,224 tok) + DSA indexer 11.06 GB + mamba 124.76 GB (2221 slots, ratio 10) = ~191 GB x 8 = ~1528 GB, but this

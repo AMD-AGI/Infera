@@ -6,7 +6,7 @@
       "source_sha256": "488c6aa1ac6af7b48f4d59994688b7b342da10f9636906c0a7dc7ad0085a0b7b",
       "source_bytes": 25144,
       "public_path": "content/items/result/source/replayssm-capacity-native-gate.txt",
-      "public_sha256": "2cbfcca1d45867693480e73f0d11e3d536bb56ba653d31205211b2dcc29d4286",
+      "public_sha256": "4922817746d247aace01125b55518380ce386b9ea8f84220b2597bffb803a183",
       "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
     },
     {
@@ -37,7 +37,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "3574d2c07672a28942e2302b652a41283c7f4a26fe87b54806b46d26e6d27e99",
+      "public_sha256": "00e2579f8d88e5b0875e33aae159be4fce6898db8fd610476927aead99d69133",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -47,17 +47,17 @@
     },
     {
       "public_path": "content/items/command",
-      "public_sha256": "bab8f6a494408a3632c95473c110eb1dd6ff668500abf2e62873162bbcece12d",
+      "public_sha256": "035d146cbb1bed4f4b33bcaeb44a68332089afffa1fe80ec14ed97b3ef14d7e9",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "009c2ff3d7b6e62a8798031a39264f8dfc9cd2f2b48feb5bf65a48ccc0166e29",
+      "public_sha256": "228a7648878b59d8e28cebad4a4956a7eb6f72438d71ab67815911ba12a9c2dc",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "228557046a2aaa67f046040cc2349927910251722eb659170730c7b2554f4f81",
+      "public_sha256": "3c48f1ee36a0d2118f6a9165f36a89ad1762b81be2d72b0ad74a75c2651a2d0e",
       "description": "Authored evidence projection or portability notes."
     }
   ]

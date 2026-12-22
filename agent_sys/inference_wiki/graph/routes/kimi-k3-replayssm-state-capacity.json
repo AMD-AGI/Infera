@@ -16,10 +16,10 @@
     "parameters": {
       "qualified_settings": [
         "TP8/DCP8 MI355X",
-        "DSpark block7",
+        "DSpark block 7",
         "--enable-linear-replayssm-spec",
         "--max-mamba-cache-size 320",
-        "MRR64 requested"
+        "MRR 64 requested"
       ]
     },
     "mechanism": "ReplaySSM and the state cap reduce preallocated recurrent-state footprint, freeing memory for KV.",
@@ -72,8 +72,8 @@
     {
       "id": "kimi-k3-replayssm-capacity-qualified-original",
       "score": 2,
-      "description": "Native-qualified bundle increases logical KV2,307,568→5,471,144 (2.37×), MRR46→64, 21GB device free. Native GSM8K .9651/.9644; coding real AL3.20/3.07. Capacity proof for the combined r2 bundle.",
-      "context": "Same Kimi-K3 TP8/DCP8 DSpark block7 on MI355X. r2 bundle enables linear ReplaySSM, caps mamba state pool at 320 and requests MRR64; Rust TreeCore on all 8 ranks and local weight loading used in this configuration.",
+      "description": "Native-qualified bundle increases logical KV 2,307,568→5,471,144 (2.37×), MRR 46→64, 21 GB device free. Native GSM8K .9651/.9644; coding real AL 3.20/3.07. Capacity proof for the combined r2 bundle.",
+      "context": "Same Kimi-K3 TP8/DCP8 DSpark block 7 on MI355X. r2 bundle enables linear ReplaySSM, caps mamba state pool at 320 and requests MRR 64; Rust TreeCore on all 8 ranks and local weight loading used in this configuration.",
       "source": {
         "path": "handoffs/kimi-k3/kimi-k3-replayssm-capacity/README.md",
         "locator": "Results",

@@ -1,4 +1,25 @@
-Original lines 197–218:
+Original lines 97–102:
+- r1 config: mem 0.85 honored, `--mamba-full-memory-ratio 5`, mrr 64 -> capped 46 by mamba slots, KV 2,307,568 tokens.
+- `--enable-linear-replayssm-spec` starts on HIP (545 slots, mrr 64 at mem 0.90) but HIP correctness unknown.
+- **r1 correctness (historical-node, 2026-11-04)**: GSM8K 1319 (InferenceX lm-eval, 5-shot chat) strict 0.9666 / flexible
+  0.9659 -> pass. Real DSpark (block 7) acceptance on AgentX-like coding prompts: token-weighted AL 3.11 @T=0,
+  3.02 @T=1 (golden K7 = 3.84). 90k needle + 132k prompt OK; kimi_k3 tool-call parser OK.
+  KV usage only 2% at 45 running -> state pool (mrr 46) is the binding capacity, not KV.
+
+Original lines 107–109:
+- **sglang r1 AgentX c44 RESULT (real accept, 3600 s, historical-node)**: **1,542 tok/s/GPU** (vs vLLM 14,438), qps 0.109,
+  ISL mean 111k, TTFT p50 108 s / p90 665 s, ITL p50 69 ms, 0 failed; server GPU prefix hit **0.131** (theory 0.958).
+  Dominant problem = prefix reuse (re-prefill of ~100k-token turns), cause under investigation.
+
+Original lines 180–182:
+  **r2 c44 (historical-node, fresh, real accept)**: 1,610.8 tok/s/GPU, qps 0.121, prefix hit 0.297 (r1 corrected 0.262;
+  infx_agg halves hit when router+worker are both scraped — scrape workers only), TTFT p50 182 s, ITL p50 194 ms.
+  Warm-up 4,511 s, 50% cached. +4.5% vs r1 within node-to-node band.
+
+Original lines 194–218:
+- **r1 AgentX c44 (in window, 24 min)**: KV pool full (token_usage 0.97), queue 42, running 8, mamba 0.16,
+  TTFT p95 664 s -> KV capacity binds, not state slots. 2,307,568 = logical cross-rank tokens (288,446 local/rank);
+  per logical token per GPU: MLA 1,728 B + RadixArk GQA draft KV 1,280 B (43%). `--max-mamba-cache-size N` gives
   all remaining memory to KV. r2 plan: ReplaySSM + 320 slots -> est. ~7.4M logical tokens. vLLM: 20.37M GPU tokens.
 - **r1 prefill (AgentX warm-up, read from log; `ws_yihou_kimik3/sgl/prefill_r1.md`)**: one request per 16k chunk;
   per-chunk 0.99 s at prefix 0 (16.5k tok/s) rising ~linearly to 2.59 s at 524k prefix (6.3k tok/s);

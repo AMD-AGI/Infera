@@ -314,7 +314,7 @@
       "provenance": {
         "source_manifest": "handoffs/kimi-k3/kimi-k3-tp8-dcp8-bringup/SOURCE.json",
         "original_handoff_id": "kimi-k3-tp8-dcp8-bringup",
-        "public_file_sha256": "77b925ca1fa8b115ba559fc2554e6d3f7a4bd9f8a05958586ee003a0d94468c0"
+        "public_file_sha256": "2f61cbc926e369aebffd870b803aa97feb097e698b2a7382b70320994a508ac5"
       }
     },
     {
@@ -335,14 +335,14 @@
       "accepted_observations": [
         {
           "experience": "kimi-k3-replayssm-capacity-qualified-original",
-          "result": "Native-qualified bundle increases logical KV2,307,568→5,471,144 (2.37×), MRR46→64, 21GB device free. Native GSM8K .9651/.9644; coding real AL3.20/3.07. Capacity proof for the combined r2 bundle.",
-          "context": "Same Kimi-K3 TP8/DCP8 DSpark block7 on MI355X. r2 bundle enables linear ReplaySSM, caps mamba state pool at 320 and requests MRR64; Rust TreeCore on all 8 ranks and local weight loading used in this configuration."
+          "result": "Native-qualified bundle increases logical KV 2,307,568→5,471,144 (2.37×), MRR 46→64, 21 GB device free. Native GSM8K .9651/.9644; coding real AL 3.20/3.07. Capacity proof for the combined r2 bundle.",
+          "context": "Same Kimi-K3 TP8/DCP8 DSpark block 7 on MI355X. r2 bundle enables linear ReplaySSM, caps mamba state pool at 320 and requests MRR 64; Rust TreeCore on all 8 ranks and local weight loading used in this configuration."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/kimi-k3/kimi-k3-replayssm-capacity/SOURCE.json",
         "original_handoff_id": "kimi-k3-replayssm-capacity",
-        "public_file_sha256": "4f4c283a9f8b1293deb2b0b8bf18f90dccd4b1281ad6b6bf5ca4d4dc8b3194ff"
+        "public_file_sha256": "d519000af8fcf991917e256dc2dfb75be27c9d374dcd26da707d7d2eacca4ae6"
       }
     },
     {
@@ -363,14 +363,14 @@
       "accepted_observations": [
         {
           "experience": "kimi-k3-hicache-kernel-restore-qualified-original",
-          "result": "Dummy 11×400k host-hit wave103.1→5.8 s; device-hit control6.4/5.7 s. Native r4 GSM8K .9636/.9629 and host-reload needle3/3. Qualified host transfer function only; full C44 serving later stalled.",
+          "result": "Dummy 11×400k host-hit wave 103.1→5.8 s; device-hit control 6.4/5.7 s. Native r4 GSM8K .9636/.9629 and host-reload needle 3/3. Qualified host transfer function only; full C44 serving later stalled.",
           "context": "Kimi-K3 TP8/DCP8 MLA/KDA on MI355X. Dummy host-hit microbench of 11 requests, each with 400k cached tokens; independent real model r4 uses kernel/page_first HiCache and native output gates."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/kimi-k3/kimi-k3-hicache-kernel-restore/SOURCE.json",
         "original_handoff_id": "kimi-k3-hicache-kernel-restore",
-        "public_file_sha256": "065b670b420243844a7d3bc9b76efe5c37cf0008db8f5fbdc7e32ecc2708b9de"
+        "public_file_sha256": "03750e2581b9f27f32ccba892b1235b904a0b4a127ce3acea5869e4cb1ca8fec"
       }
     },
     {
@@ -390,7 +390,7 @@
       "provenance": {
         "source_manifest": "handoffs/kimi-k3/kimi-k3-scratch-reclaim/SOURCE.json",
         "original_handoff_id": "kimi-k3-scratch-reclaim",
-        "public_file_sha256": "ce37a77b92b1772543d9b2f77798fbdc16d03e98038d4b90f2ba6e6a14e01dd5"
+        "public_file_sha256": "a22b41e29dd3cb00baa579894ebdc8d9843cb2e565ca91edb16c0b936d8b13af"
       }
     },
     {
@@ -426,7 +426,7 @@
       "provenance": {
         "source_manifest": "handoffs/kimi-k3-1-pro/kimi-k3-1-pro-hicache-host-budget/SOURCE.json",
         "original_handoff_id": "kimi-k3-1-pro-hicache-host-budget",
-        "public_file_sha256": "a2f5f45393e070ef0257b28188737910a9673d9437a194b1577530e8fff176b4"
+        "public_file_sha256": "cfe0c978843a755489088b88e225f96e2c6c084d97e2d469d92f6e750aac0500"
       }
     },
     {
@@ -447,14 +447,14 @@
       "accepted_observations": [
         {
           "experience": "dsa-padded-row-mtp-gate-qualified-original",
-          "result": "Patched head reaches padded DECODE and DRAFT_EXTEND_V2 and passes native GSM8K0.951 (threshold0.935), AL3.07. CPU tests12 pass; unpatched10 expected failures and two unpadded controls pass. Validated functional repair.",
-          "context": "DeepSeek-V3.2 on 8×MI355X, SGLang PR33059 head ab4407a57c against main base23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running512, graph-max-bs16."
+          "result": "Patched head reaches padded DECODE and DRAFT_EXTEND_V2 and passes native GSM8K 0.951 (threshold 0.935), AL 3.07. CPU tests 12 pass; unpatched 10 expected failures and two unpadded controls pass. Validated functional repair.",
+          "context": "DeepSeek-V3.2 on 8×MI355X, SGLang PR 33059 head ab4407a57c against main base 23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running 512, graph-max-bs 16."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/deepseek-v3-2/dsa-padded-row-mtp-gate/SOURCE.json",
         "original_handoff_id": "dsa-padded-row-mtp-gate",
-        "public_file_sha256": "042658dd42f71e4c935d0261bf1aaf51f55a4dcec0f6cea7e9cf838dbe02b840"
+        "public_file_sha256": "f0c5ef04e3018d2efcc67a40ff0cbe41b1f0db9deb5669f2c61fc2cbfc203daa"
       }
     },
     {

@@ -1609,6 +1609,7 @@
       "glm-dsa-indexer-kernel",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "kimi-k3-hicache-kernel-io",
       "moe-gemm2-tile-retune",
       "moe-megamoetp-tuning",
       "muse-compact-a4-weight-sweep",

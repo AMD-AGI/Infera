@@ -4,7 +4,7 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-Host-hit wave duration from direct io103.1s to kernel/page_first5.8s; device-hit control6.4/5.7s. Real r4 GSM8K .9636/.9629, host-reload needle3/3. The verified transfer function is the relevant scope.
+Host-hit wave duration from direct io 103.1 s to kernel/page_first 5.8 s; device-hit control 6.4/5.7 s. Real r4 GSM8K .9636/.9629, host-reload needle 3/3. The verified transfer function is the relevant scope.
 
 [Structured result](items/result/summary.json)
 

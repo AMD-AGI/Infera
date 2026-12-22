@@ -4,13 +4,13 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-Unpatched base reaches padded decode row mismatch and fails. Patched head reaches padded DECODE and DRAFT_EXTEND_V2, completes native GSM8K0.951 (threshold0.935), AL3.07. Independent CPU contract tests 12 pass versus baseline10 expected failures, 2 unpadded controls pass.
+Unpatched base reaches padded decode row mismatch and fails. Patched head reaches padded DECODE and DRAFT_EXTEND_V2, completes native GSM8K 0.951 (threshold 0.935), AL 3.07. Independent CPU contract tests 12 pass versus baseline 10 expected failures, 2 unpadded controls pass.
 
 [Structured result](items/result/summary.json)
 
 ## Environment
 
-DeepSeek-V3.2 on 8×MI355X, SGLang PR33059 head ab4407a57c against main base23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running512, graph-max-bs16.
+DeepSeek-V3.2 on 8×MI355X, SGLang PR 33059 head ab4407a57c against main base 23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running 512, graph-max-bs 16.
 
 ## Reproduce
 

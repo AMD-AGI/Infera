@@ -2,7 +2,7 @@
 - 16:40Z overlays/rsv_equal_v2 (md5 2da781d3): rsv overlay + one-time WARNING on first collapse / first unequal-size call, to verify the branch in the next rsv run (v1 untouched).
 
 ## Update 2026-11-29 17:15Z (packup trigger)
-- s12-<recorded-node>-base (job 339336) 203,116.5, qps 14.48, TTFT 1.71/3.52, GSM8K 0.91; P trace sparse MLA OPUS 69.7 ms/step, step 501 ms.
+- s12-<recorded-node>-base (job <allocation>) 203,116.5, qps 14.48, TTFT 1.71/3.52, GSM8K 0.91; P trace sparse MLA OPUS 69.7 ms/step, step 501 ms.
 - s12-<recorded-node>-p3 booting/warmup: SGLANG_DSV4_P3_FP8_SPARSE_PREFILL=1 and overlay confirmed inside the P container; smoke 17:08:44Z;
 
 
@@ -12,7 +12,7 @@
 - New: overlays/hicache_rc (formatter fix) and scripts/launch/go_r21host.sh; UMBP backend finding (mori.umbp -> user decision pending).
 - 01:40Z r20 P3 trace: steps 0-6 474-486 ms vs base 503-505 ms (sparse_mla ~51 vs ~73 ms); step 7's 2654 ms wall is profiler-stop idle (busy 476 ms).
 - 02:02Z r20 P3 repeat: 208,814.0 vs base 205,711.8 (+1.5%, inside the 6.6% same-node spread); <recorded-node> pair -0.5%. Trace win repeats.
-  DECISION: keep P3 in the stack (kernel win, GSM8K unchanged, op semantics = OPUS). <recorded-node> (346608) released 02:01Z.
+  DECISION: keep P3 in the stack (kernel win, GSM8K unchanged, op semantics = OPUS). <recorded-node> (<allocation>) released 02:01Z.
 
 ## Update 2026-11-30 02:15Z (packup trigger)
 - Machines: <recorded-node> job <allocation> released 02:01Z; granted <recorded-node> job <allocation> (<qos>, <request>, to 06:05Z after the pool's extension).

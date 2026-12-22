@@ -4,7 +4,7 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-Inherited no-reclaim mode repeatedly crashed 3/3 at about45–50min. Setting HSA_NO_SCRATCH_RECLAIM=0 completed a clean1800s C44 diagnostic window with cache hit0.95. The later r4 native output gate is documented separately.
+Inherited no-reclaim mode repeatedly crashed 3/3 at about 45–50 min. Setting HSA_NO_SCRATCH_RECLAIM=0 completed a clean 1800 s C44 diagnostic window with cache hit 0.95. The later r4 native output gate is documented separately.
 
 [Structured result](items/result/summary.json)
 

@@ -13,7 +13,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "3da7b1607f22eec0fc76281466ba979b1b46053d7a6a89df162be6808bf66660",
+      "public_sha256": "9fbdb6a798afd9d6f0e5f9d3f4235edc625d89e3379a0675a47acc731e431982",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "0c86601f9b08c02dc61bb4dd285091771e219569ed945ca99d41fc5d6a419ce6",
+      "public_sha256": "3df04c8c0b0d21cf6ec1c5749cb1574968b022095cef3364f026ba9d96c51ccb",
       "description": "Authored evidence projection or portability notes."
     }
   ]

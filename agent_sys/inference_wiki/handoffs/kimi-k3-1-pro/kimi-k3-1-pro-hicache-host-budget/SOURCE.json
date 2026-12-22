@@ -6,14 +6,14 @@
       "source_sha256": "8f4962afbdf9b4659af0df5e0eb3bf2bc470c3e7cad93be0ee7a2d0b4bdfff4f",
       "source_bytes": 27689,
       "public_path": "content/items/result/source/host-budget-bringup.txt",
-      "public_sha256": "b8aa2e18feba07fecd8cbd1d2926e7e9806b5c5367ee8f6a2a4f6c444edca09d",
-      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated; third-party account name replaced with a placeholder."
+      "public_sha256": "62744cc55eb14f881e23609cdb387b66aef5b03451c11df0f6dd40065cd5b3f7",
+      "disposition": "Selected original report lines; site paths, cluster and node names, scheduler job IDs and a third-party account name replaced by placeholders, and allocation-class names replaced by their preemption class. Measured values preserved."
     }
   ],
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "aaee6982cb6b873aada1ab2bf112f8296227582c21f8b88fe75752884e09cc73",
+      "public_sha256": "67ff0f04b5141c112eb7f6b6c0a575b5349f3a9ef72bd31a84dce13e1ecc3305",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "2aa4cd043cad220331f053842ede808d70a79cb1006927abf2d1d365698e8c24",
+      "public_sha256": "c2645c54d40490cf9c2c92d3943d12b784b82044516ef6a2b559eccaf70b51f4",
       "description": "Authored evidence projection or portability notes."
     }
   ]

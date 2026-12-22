@@ -16,7 +16,7 @@ Kimi-K3.1-Pro on MI355X, SGLang image dev-kimi-k31-pro-mi35x and DFlash2 referen
 
 ## Results
 
-Host mamba ratio10 failed hipHostMalloc when configured host pools exceeded GTT. Reducing SGLANG_HICACHE_MAMBA_HOST_RATIO to8 allowed healthy startup and a successful chat smoke. Full AgentX score unavailable after preemption during warmup.
+Host mamba ratio 10 failed hipHostMalloc when configured host pools exceeded GTT. Reducing SGLANG_HICACHE_MAMBA_HOST_RATIO to 8 allowed healthy startup and a successful chat smoke. Full AgentX score unavailable after preemption during warmup.
 
 [Structured evidence](content/items/result/summary.json).
 
