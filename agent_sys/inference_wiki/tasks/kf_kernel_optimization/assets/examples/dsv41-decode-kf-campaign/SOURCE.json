@@ -173,10 +173,10 @@
     },
     {
       "public_path": "items/env/environment.md",
-      "public_sha256": "1ea0e906d670015a7f564ecafd81defa464231095a48e63a7ffa451de74e420e",
+      "public_sha256": "346a0767a8e776a520a077ba279dd2838c158994ffece18ccf24d5e8becd13af",
       "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/env/environment.md",
       "source_sha256": "9a6380f2f672ca756bc984feafbc50ffac07d612b305faf7e1085189a9046a55",
-      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated; scheduler pool and QoS names replaced by <qos>."
     },
     {
       "public_path": "items/result/round2/final_remeasure_r2.csv",

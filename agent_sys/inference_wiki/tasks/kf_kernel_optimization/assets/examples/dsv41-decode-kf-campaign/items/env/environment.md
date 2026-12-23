@@ -9,9 +9,9 @@ Runtime dirs on these nodes were under `${NODE_SCRATCH}/` and were deleted at ea
 
 | node | job / pool request | held (UTC) | used for | part |
 |---|---|---|---|---|
-| cluster A node A | <job> (burst-p2) | 2026-12-02 13:10Z -> 19:15Z (cut early, cleaned) | tool2/tool3 port + parity + grid, e2e v200mp, calibprof e2e v200cp (failed) / v200c2, GEMM retune + A/B | 1, 2 |
+| cluster A node A | <job> (<qos>) | 2026-12-02 13:10Z -> 19:15Z (cut early, cleaned) | tool2/tool3 port + parity + grid, e2e v200mp, calibprof e2e v200cp (failed) / v200c2, GEMM retune + A/B | 1, 2 |
 | cluster A node A | <job> (<request>) | 2026-12-02 20:55Z -> 21:30Z | released unused (KF kit not ready) | 3 (incident) |
-| cluster A node B | <job> (agentx, <request>) | 2026-12-03 05:33Z -> ~07:15Z | AgentX capture (MoE routing, indexer chains) | 3 |
+| cluster A node B | <job> (<qos>, <request>) | 2026-12-03 05:33Z -> ~07:15Z | AgentX capture (MoE routing, indexer chains) | 3 |
 | cluster A node C | <job> (<qos>, <request>) | 2026-12-03 05:26Z -> 14:40Z (cancelled early) | Forge round 1 (5 campaigns + re-measure), tool3 A/B/C | 3 |
 | cluster A node C | <job> (<request>) | 2026-12-03 14:42Z -> 23:50Z | Forge round 2, overlay4 A/B, A-vs-C profile redo | 4 |
 | cluster A node D | <job> (<qos>, <request>) | 2026-12-04, in use by 02:09Z (grant time not recorded) -> released ~07:15Z | overlay5 build, tool3 r5 A/B + LOO, c320 e2e k5x182 / k5a182 / dbg2-4 / k5q182 | 5, 6 |
