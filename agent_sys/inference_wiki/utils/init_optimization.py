@@ -107,7 +107,7 @@ def initialize(workspace: Path) -> dict[str, dict[str, str]]:
                 ) as tmp:
                     staged[path] = Path(tmp.name)
                     tmp.write(result.encode("utf-8"))
-                staged[path].chmod(mode)
+                os.chmod(staged[path], mode)
         # Stage both files and all backups before publishing either update.
         for path, original, _, mode in updates:
             if _read(path) != (original, mode):
