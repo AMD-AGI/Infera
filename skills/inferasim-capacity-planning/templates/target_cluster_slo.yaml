@@ -1,0 +1,35 @@
+# Target cluster and latency budgets for `inferasim-tune --inference --seed-only`.
+# Copy it next to your workload, edit the lines marked EDIT, and pass an
+# absolute --out-dir (a relative one makes every trial fail):
+#   inferasim-tune --inference --seed-only --workload <workload.yaml> \
+#     --target-cluster target_cluster_slo.yaml --out-dir "$PWD/runs/<name>"
+target_cluster:
+  name: "my-inference-cluster"   # EDIT: also the default out-dir name
+  num_nodes: 1                   # EDIT
+  gpus_per_node: 8               # EDIT
+  gpu_arch: mi355x               # EDIT: mi355x, mi325x or mi300x
+
+available_for_benchmark:
+  has_gpu: false                 # false: score every trial on the cost model, never on GPUs
+  benchmark_gpus: 0
+
+optimization:
+  mode: inference
+  objective: max_throughput      # EDIT: see reference.md, Objectives
+  memory_safety_margin: 0.10
+  hbm_capacity_gb: 288.0         # EDIT: 288 MI355X, 256 MI325X, 192 MI300X
+  inference:
+    input_len: 4096              # EDIT: prompt tokens
+    output_len: 256              # EDIT: output tokens
+    max_concurrency: null        # null: the trial's batch size
+    prefix_cache_hit_rate: 0.0   # EDIT: the measured rate for multi-turn or agentic traffic
+  slo:                           # a trial that misses any budget is rejected
+    ttft_ms: 500                 # EDIT, or null for no budget
+    tpot_ms: 25                  # EDIT, or null
+    request_latency_ms: null
+  budget:
+    max_proposals: 16
+    max_perf_calls: 16           # the real cap on projector evaluations
+    max_benchmark_calls: 0       # keep 0 so a search never starts GPU runs
+    max_rounds: 1
+    max_rlm_iterations: 8
