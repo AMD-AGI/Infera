@@ -39,15 +39,15 @@ async function bump($: any, c: SpawnCtx, kind: JobKind, reason: string): Promise
   return null
 }
 
-function start($: any, c: SpawnCtx, kind: JobKind): Promise<string | null> {
+async function start($: any, c: SpawnCtx, kind: JobKind): Promise<string | null> {
+  if (!(await c.authorized())) return null // an analysis job needs consent, also after a deferral
   lastLaunch[kind] = Date.now()
   return launch($, c, [`${c.pluginRoot}/server/o11y-run`, '--kind', kind])
 }
 
-// Detached; returns a problem line or null.
+// Detached; returns a problem line or null. Consent is the caller's check: the sweep needs none.
 export async function launch($: any, c: SpawnCtx, argv: string[]): Promise<string | null> {
   try {
-    if (!(await c.authorized())) return null
     const r = await $.process.run(detachArgv(`${c.fleet}/state/spawn.log`, argv, c.capBytes()), { env: c.env, timeoutMs: 10000 })
     return r.exitCode === 0 ? null : `${argv[0]}: exit ${r.exitCode} ${String(r.stderr).slice(0, 200)}`
   } catch (err: any) {

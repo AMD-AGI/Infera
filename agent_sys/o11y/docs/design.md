@@ -277,7 +277,7 @@ packup, question, update), `counters`, `spawn`, `otel_health`, `index` (event wi
   launch when it ends.
 - **otel_health** (only when the session was launched through `o11y-launch`): sample the collector each
   tick, write outage edges to `otel/health.json`, run `o11y-launch --sweep` each tick and, detached, on
-  `session.end` other than `clear`/`resume`.
+  `session.end` other than `clear`/`resume`, also after consent ended (cleanup reads no history).
 
 ## 8. Analysis — `o11y-run`, `o11y_job`, `o11y_sources`, `o11y_extract`, `o11y_log`, `o11y_facts`
 

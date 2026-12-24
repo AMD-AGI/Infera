@@ -2255,13 +2255,13 @@ async function bump($, c, kind, reason) {
   }
   return null;
 }
-function start($, c, kind) {
+async function start($, c, kind) {
+  if (!await c.authorized()) return null;
   lastLaunch[kind] = Date.now();
   return launch($, c, [`${c.pluginRoot}/server/o11y-run`, "--kind", kind]);
 }
 async function launch($, c, argv) {
   try {
-    if (!await c.authorized()) return null;
     const r = await $.process.run(detachArgv(`${c.fleet}/state/spawn.log`, argv, c.capBytes()), { env: c.env, timeoutMs: 1e4 });
     return r.exitCode === 0 ? null : `${argv[0]}: exit ${r.exitCode} ${String(r.stderr).slice(0, 200)}`;
   } catch (err) {
@@ -2305,6 +2305,7 @@ var writer = false;
 var claiming = false;
 var myProc = "";
 var chain2 = Promise.resolve();
+var sweepCtx = null;
 var childPins = /* @__PURE__ */ new Set();
 var held = [];
 var cfg = () => cfgState.cfg;
@@ -2500,10 +2501,10 @@ async function activate($) {
       AGENT_SYS_HOME: prefixOf(env),
       AGENT_SYS_O11Y_WRITER: `${sessionId}:${myProc}`
     },
-    capBytes: () => cfg().rotate_mb * 1024 * 1024,
+    capBytes: () => cfgState ? cfg().rotate_mb * 1024 * 1024 : ROTATE_BYTES,
     authorized: async () => ctx === spawnCtx && await stillActive($)
   };
-  spawnCtx = ctx;
+  spawnCtx = sweepCtx = ctx;
   await writePin($);
   await reloadConfig($);
   const s = (await readDoc($, abs(P.triggerState))).value;
@@ -2565,9 +2566,10 @@ function register(on) {
       lastRegistry = "";
       await writeRegistry($, ended);
       await serial(() => writeDoc($, abs(WRITER), { proc: myProc, session_id: sessionId, renewed_ms: Date.now(), released: true }));
-      if (await $.env.get("AGENT_SYS_O11Y_OTEL_HEALTH_URL")) await sweep($, spawnCtx);
       await saveState($);
     }
+    const end = e.reason !== "clear" && e.reason !== "resume";
+    if (sweepCtx && end && await $.env.get("AGENT_SYS_O11Y_OTEL_HEALTH_URL")) await sweep($, sweepCtx);
     stop();
     return next(e);
   });

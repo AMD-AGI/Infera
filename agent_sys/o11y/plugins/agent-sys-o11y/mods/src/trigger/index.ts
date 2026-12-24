@@ -7,6 +7,7 @@ import { dueKick, fresh, isPending, kickText, pickCandidate, questionText, type 
 import { count, type Counts, type JobKind } from './counters.ts'
 import { request, resetRequests, type SpawnCtx } from './spawn.ts'
 import { sample, sweep } from './otel_health.ts'
+import { ROTATE_BYTES } from '../../../protocol/ts/detach.ts'
 
 const UPDATE_CMD = 'as_update_dashboard' // the user asks for a dashboard refresh now (ledger, then the jobs)
 const REGISTRY_TICK_MS = 30_000
@@ -22,6 +23,7 @@ let pendingLive = false // false: the pending entry was restored from disk and i
 let ticker: { cancel(): void } | null = null
 let started: any = null // the record of the prompt whose turn is running
 let lastRegistry = '', writer = false, claiming = false, myProc = '', chain: Promise<unknown> = Promise.resolve()
+let sweepCtx: SpawnCtx | null = null // outlives stop(): the collector sweep needs no consent
 const childPins = new Set<string>()
 const held: [JobKind, string][] = []
 
@@ -233,10 +235,10 @@ async function activate($: any) {
       AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env),
       AGENT_SYS_O11Y_WRITER: `${sessionId}:${myProc}`,
     },
-    capBytes: () => cfg().rotate_mb * 1024 * 1024,
+    capBytes: () => (cfgState ? cfg().rotate_mb * 1024 * 1024 : ROTATE_BYTES),
     authorized: async () => ctx === spawnCtx && await stillActive($),
   }
-  spawnCtx = ctx
+  spawnCtx = sweepCtx = ctx
   await writePin($)
   await reloadConfig($)
   const s = (await readDoc($, abs(P.triggerState))).value
@@ -309,9 +311,11 @@ export function register(on: any) {
       lastRegistry = ''
       await writeRegistry($, ended)
       await serial(() => writeDoc($, abs(WRITER), { proc: myProc, session_id: sessionId, renewed_ms: Date.now(), released: true }))
-      if (await $.env.get('AGENT_SYS_O11Y_OTEL_HEALTH_URL')) await sweep($, spawnCtx!)
       await saveState($)
     }
+    // On /clear or resume this process keeps using the collector.
+    const end = e.reason !== 'clear' && e.reason !== 'resume'
+    if (sweepCtx && end && (await $.env.get('AGENT_SYS_O11Y_OTEL_HEALTH_URL'))) await sweep($, sweepCtx)
     stop()
     return next(e)
   })

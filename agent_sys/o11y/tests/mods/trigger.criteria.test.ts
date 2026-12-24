@@ -264,6 +264,22 @@ test('a tool call is counted without reading the grant; launching a request rech
   assert.ok(reads.some((p) => p.includes('/state/activation/')))
 })
 
+test('session end sweeps the collector also after consent ended; /clear keeps it', async () => {
+  const f = world({ AGENT_SYS_O11Y_OTEL_HEALTH_URL: 'http://127.0.0.1:9/health' })
+  f.put('/plugins/agent-sys-o11y/bin/o11y-launch', '')
+  const { emit } = await load()
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  const sweeps = () => f.runs.filter((r) => r.includes('--sweep')).length
+  f.put(PREFIX + '/state/activation/sid-main.json', { v: 1, session_id: 'sid-main', proc: '4242:101' }) // revoked
+  await f.tick()
+  const before = sweeps()
+  await emit(f.$, 'session.end', { reason: 'clear' })
+  assert.equal(sweeps(), before)
+  await emit(f.$, 'session.end', { reason: 'other' })
+  assert.equal(sweeps(), before + 1)
+})
+
 test('criterion 6 (trigger side): counting, timing and registering make no model request', async () => {
   mock.timers.enable({ apis: ['Date'], now: 5_000_000 })
   try {
