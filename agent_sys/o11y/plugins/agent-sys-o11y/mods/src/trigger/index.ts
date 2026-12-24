@@ -265,7 +265,8 @@ export function register(on: any) {
 
   on('tool.call', async ($: any, e: any, next: any) => {
     const r = await next(e)
-    if (!e.agentId && st && await stillActive($)) {
+    // Counting is local; consent is rechecked where a request launches (spawn.ts), not per call.
+    if (!e.agentId && active && st) {
       const c = count(st.counts, 'tool', cfg())
       st.counts = c.counts
       requestLater($, c.kinds, c.reason)

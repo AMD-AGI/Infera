@@ -249,6 +249,21 @@ test('criterion 27 (mods side): a torn Claude record keeps the last good value; 
   assert.equal(old.active, false)
 })
 
+test('a tool call is counted without reading the grant; launching a request rechecks it', async () => {
+  const f = world()
+  const { emit } = await load()
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  const reads: string[] = []
+  const read = f.$.fs.read
+  f.$.fs.read = async (p: string, o?: any) => (reads.push(p), read(p, o))
+  await emit(f.$, 'tool.call', { tool: 'Bash' })
+  assert.deepEqual(reads.filter((p) => p.includes('/state/activation/')), [])
+  await emit(f.$, 'tool.call', { tool: 'Bash' }) // every_n_tool_calls: 2 requests extract and facts
+  await f.flushAfter()
+  assert.ok(reads.some((p) => p.includes('/state/activation/')))
+})
+
 test('criterion 6 (trigger side): counting, timing and registering make no model request', async () => {
   mock.timers.enable({ apis: ['Date'], now: 5_000_000 })
   try {

@@ -2528,7 +2528,7 @@ function register(on) {
   });
   on("tool.call", async ($, e, next) => {
     const r = await next(e);
-    if (!e.agentId && st && await stillActive($)) {
+    if (!e.agentId && active && st) {
       const c = count(st.counts, "tool", cfg());
       st.counts = c.counts;
       requestLater($, c.kinds, c.reason);
