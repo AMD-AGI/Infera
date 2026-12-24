@@ -61,7 +61,7 @@ _VETO = re.compile(
     rf"(?:(?:us(?:e|ing)|run(?:ning)?|start(?:ing)?|invok(?:e|ing)|activat(?:e|ing))\s+)?{_NAME}"
     r"|(?:先|暂时)?(?:不要|别)(?:开始|执行|运行|启动)(?:[，,。！! ]|$)"
     r"|(?:等|等待|待)(?:我|我的|用户)?(?:确认|批准|同意|指令)"
-    r"|(?:确认|批准|同意|允许)(?:了|过)?(?:之?后|以后)?(?:再|才)(?:执行|开始|动手|运行|跑|启动)"
+    r"|(?:我|用户)(?:确认|批准|同意|允许)(?:了|过)?(?:之?后|以后)?(?:再|才)(?:执行|开始|动手|运行|跑|启动)"
     r"|\b(?:wait for|until|after)\s+(?:my |user |the user's )?(?:confirmation|approval|permission|go[- ]ahead)\b"
     r"|\bwait\s+(?:for|until|till)\s+(?:me|I|my|the user)\b"
     r"|\b(?:until|till|before)\s+I\s+(?:confirm|approve|say\s+(?:go|so|ok))\b"
