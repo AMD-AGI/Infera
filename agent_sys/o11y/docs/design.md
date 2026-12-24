@@ -288,6 +288,8 @@ session before every pass and handoff. It rechecks the contributing sessions bef
 reading history and before every model call, including retries. Losing authorization
 discards the pending prompt. The job cannot recall a request already sent to a model.
 Dead sessions retain status metadata for crash reporting without further history reads.
+When the registry cannot be read, the job verifies the named writer directly and reports
+the problem without reading history.
 
 `o11y-run --kind extract|log|facts` maps the kind to its job module. `o11y_job.run_consumer(kind, handler,
 budget)`: non-blocking fcntl lock per kind (busy → exit 0) → target = `requests/analysis.json[kind].seq` →

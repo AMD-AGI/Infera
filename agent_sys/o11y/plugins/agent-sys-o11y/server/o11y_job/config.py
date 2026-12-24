@@ -63,12 +63,25 @@ def _permitted(root: Path, row: dict, revoked: set[str], writer: str | None = No
     return pin.get("role") == "main" and pin.get("fleet_dir") == str(root)
 
 
+def _named_writer(expected: str) -> dict | None:
+    """The writer the trigger launched this job for (`<sid>:<pid>:<start>`), as a registry row."""
+    sid, _, proc = expected.partition(":")
+    pid = proc.partition(":")[0]
+    if not pid.isdecimal():
+        return None
+    launch_dir = (fleet_mod.pin(sid) or {}).get("launch_dir")
+    return {"session_id": sid, "pid": int(pid), "role": "main", "launch_dir": launch_dir}
+
+
 def authorized_rows(root: Path) -> tuple[list[dict], str | None]:
     """Use the current grant and parent at every read, independently of registry refreshes."""
     rows, problem = api.read_registry(root)
     revoked = api.not_in_fleet(root)
     writer = next((r for r in rows if r["role"] == "main" and r.get("active") and r["alive"]), None)
     expected = os.environ.get("AGENT_SYS_O11Y_WRITER")
+    if problem and expected and not writer:
+        # An unreadable registry names no writer: verify ours, report the problem without history.
+        writer, rows = _named_writer(expected), []
     if fleet_mod.disabled() or (expected and not writer):
         raise ConsentLost
     if not writer:

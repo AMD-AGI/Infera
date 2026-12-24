@@ -985,6 +985,19 @@ def test_scheduled_job_binds_to_original_writer_across_clear_and_pid_reuse(env, 
     assert env.run("facts")["skipped"] == "authorization lost"
 
 
+def test_unreadable_registry_is_reported_to_the_verified_writer(env, monkeypatch):
+    grant = store.read_json(env.prefix / f"state/activation/{MAIN_SID}.json")
+    store.write_json(env.claude / f"sessions/{os.getpid()}.json", {"sessionId": MAIN_SID})
+    pin = {"v": 1, "session_id": MAIN_SID, "fleet_dir": str(env.root), "role": "main"}
+    store.write_json(env.prefix / f"state/o11y/sessions/{MAIN_SID}.json", pin)
+    monkeypatch.setenv("AGENT_SYS_O11Y_WRITER", f"{MAIN_SID}:{grant['proc']}")
+    (env.root / store.SESSIONS).write_text("{not json")
+    assert env.run("log")["passes"] == 1 and not env.calls()
+    assert len(env.named("o11y.registry.unavailable")) == 1
+    monkeypatch.setenv("AGENT_SYS_O11Y_WRITER", f"{MAIN_SID}:{os.getpid()}:0")
+    assert env.run("log")["skipped"] == "authorization lost"
+
+
 def test_revocation_prevents_detached_successor(env, monkeypatch):
     import o11y_job
 
