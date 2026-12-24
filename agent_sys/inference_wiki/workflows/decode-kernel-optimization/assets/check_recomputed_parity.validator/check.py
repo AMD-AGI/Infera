@@ -183,7 +183,11 @@ def evaluate(evidence):
         require(bucket == largest, f"{identifier}: graph bucket differs from padded VERIFY maximum")
         # SGLang pads a step per rank or to the largest batch over attention-DP
         # ranks. The record cannot show which, so the whole range must pad alike.
-        require(bucket == smallest, f"{identifier}: VERIFY range spans several graph buckets")
+        require(
+            bucket == smallest,
+            f"{identifier}: VERIFY range spans several graph buckets (can be a false refusal "
+            "when steps pad to the largest batch over ranks; see the profile_served_decode brief)",
+        )
         require(bench["bucket"] == bucket, f"{identifier}: Tool 3 graph bucket differs")
         found[name].setdefault(bucket, []).append(compare(point, bench))
 

@@ -14,7 +14,14 @@ against `table.json`. Use a window inside a single named running bin
 whose every VERIFY `bs` rounds up to one captured graph size, and set
 `bucket` to that size. SGLang pads each step per rank or to the largest
 batch over attention-DP ranks. The record does not show which, so parity
-requires both ends of `verify_bs` to pad to `bucket`. For each of VERIFY
+requires both ends of `verify_bs` to pad to `bucket`. This rule can refuse
+a genuine window: when SGLang pads to the largest batch over ranks, a step on
+which one rank dips to or below the next-smaller graph size still runs
+`bucket`. On a "VERIFY range spans several graph buckets" refusal, judge it
+from the per-rank step sidecars. If every step's largest batch over ranks pads
+to `bucket`, the refusal is false; choose a window whose every rank stays in
+`bucket`, or record that judgment and its evidence with the result. Otherwise
+the window really mixes graph sizes; choose another window. For each of VERIFY
 and DRAFT, the attributed family sum must be within 2% of the rank mean
 of `kernel_ms_per_step`.
 Record the image digest and acceptance mode from the resolved launch,
