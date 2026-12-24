@@ -140,7 +140,8 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
   Claude can override an inherited environment value when applying project settings.
   The entry hook and observers check the launch environment in Linux `/proc` and the
   project and local files independently. A veto in any one takes precedence. A process
-  with an unreadable launch environment cannot opt in.
+  with an unreadable launch environment cannot opt in. Tools read `CLAUDE_PID` only while
+  it names a live ancestor: a process that outlived its Claude keeps a stale value.
 - **Root pin**. At activation T writes `$AGENT_SYS_HOME/state/o11y/sessions/<sid>.json`
   with the launch directory and fleet root. It writes child pins for registered children.
   Pins locate data across directory changes and confer no authorization. A child pin

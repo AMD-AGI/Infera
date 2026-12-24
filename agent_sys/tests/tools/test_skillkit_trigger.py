@@ -281,6 +281,18 @@ subprocess.run([sys.executable, sys.argv[1]], input=json.dumps(event), text=True
     assert not (tmp_path / "prefix/state/activation/overridden.json").exists()
 
 
+def test_claude_pid_of_another_process_is_not_a_launch_veto(isolated):
+    # A process that outlived its Claude keeps CLAUDE_PID. Only a live ancestor carries a launch veto.
+    gone = _run([sys.executable, "-c", "import os; print(os.getpid())"], isolated).stdout.strip()
+    with subprocess.Popen(["sleep", "60"], env={**isolated, "AGENT_SYS_DISABLED": "1"}) as other:
+        try:
+            for pid in (gone, str(other.pid)):
+                prompt = "Use agent_sys to optimize throughput"
+                assert _mode({**isolated, "CLAUDE_PID": pid}, prompt) == 0, pid
+        finally:
+            other.kill()
+
+
 def test_project_and_local_veto_are_independent(isolated, tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
     directory = tmp_path / ".claude"

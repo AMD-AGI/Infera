@@ -26,6 +26,20 @@ def launch_disabled(pid: int) -> bool:
     )
 
 
+def _ancestor(pid: int) -> bool:
+    """`pid` is this process or one of its ancestors. A process that outlives its Claude keeps
+    the inherited CLAUDE_PID, whose pid may be gone or reused."""
+    current = os.getpid()
+    while current > 0:
+        if current == pid:
+            return True
+        try:
+            current = int(Path(f"/proc/{current}/stat").read_text().rsplit(")", 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            return False
+    return False
+
+
 def _veto(path: Path) -> bool:
     try:
         settings = json.loads(path.read_text(encoding="utf-8"))
@@ -67,8 +81,9 @@ def project_disabled(cwd: Path) -> bool:
 def disabled(pid: int | None = None) -> bool:
     if disabled_value(os.environ.get("AGENT_SYS_DISABLED", "")):
         return True
-    if pid is None and (raw := os.environ.get("CLAUDE_PID", "")).isdecimal():
-        pid = int(raw)
+    raw = os.environ.get("CLAUDE_PID", "")
+    if pid is None and raw.isdecimal() and _ancestor(int(raw)):
+        pid = int(raw)  # only the Claude this process still runs under
     if pid is not None and launch_disabled(pid):
         return True
     project = os.environ.get("CLAUDE_PROJECT_DIR")
