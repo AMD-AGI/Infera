@@ -1,0 +1,35 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "source_sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "source_bytes": 150167,
+      "public_path": "content/items/result/source/split-buffer-comparison.txt",
+      "public_sha256": "36f9ed74bd3a2d70737215c8c90b4d976557ae935110e73d632d730919925e46",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "68afdd23399b002b510ff916339bab6eb4f1afeec1c564cff208546141bb0f23",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "c90c49fd2dfa9258e3778636ff47699a6b0da2cd22881f45ead35969d75c17ba",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "6474ae0a68ed00522026947564d056f88ae7edbe8c5219cf52527827dafa3bfb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "57502279d4afebced505eb1a63c2f123e79f1e44dad56ba4f875a07a2bd7a0be",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

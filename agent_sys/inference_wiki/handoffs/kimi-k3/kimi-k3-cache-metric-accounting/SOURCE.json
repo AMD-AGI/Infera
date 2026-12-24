@@ -1,0 +1,48 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/results/bench_results.md",
+      "source_sha256": "24ee1483a310893d02c5e5ce059f05f95612edab8c1982a123218334b745a3c2",
+      "source_bytes": 19333,
+      "public_path": "content/items/result/source/metric-accounting-evidence.txt",
+      "public_sha256": "288d5f471e7e24080a77264424c75d4c672fc383cb78a48c9cd2cd89675267ed",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/scripts/sgl/cache_report_check.py",
+      "source_sha256": "9fbe5f4591b76cb7b745b5b425f94c2adbe632d05da1deabd7014bcbf189a482",
+      "source_bytes": 1507,
+      "public_path": "content/items/code/cache_report_check.py.txt",
+      "public_sha256": "9fbe5f4591b76cb7b745b5b425f94c2adbe632d05da1deabd7014bcbf189a482",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "7518f7d30ed95e09d33b08995631a4d2aa09cada814e97a5919237923d26d9a2",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "244f13b37ca1b556efa680abab2924595ade5b8e75d921f9c4db2ff5700cb705",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "b9178ffe4b9a98dafdf031df13d732bd56a9db8aa5af1f56c924c56434ea7e44",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "6384b8b9a61c31887b9b917d9062daa654dc9183eb33700fbf52624e3a2a88f8",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "ec2e503c46e526c0db1016e3c5ffd682eacbe26e010afae8da69440f450c5696",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

@@ -1,0 +1,603 @@
+{
+  "description": "Qualified DeepSeek-V4.1 original experiment and source-PR operator evidence, plus successful diagnostic/deployment observations.",
+  "records": [
+    {
+      "id": "original-dsv41-nov-vllm-ab3",
+      "disposition": "route",
+      "routes": [
+        "dsv41-vllm-indexer-sparse-mla-ab3"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-nov-vllm-ab3"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-nov-vllm-ab3",
+          "result": "The verified four-pair B3 in-process step mean decreased 103.820→102.613 ms (−1.16%); every candidate was faster and ranges did not overlap. All eight graph gates passed and independent sparse MLA output matched stock.",
+          "context": "vLLM DSv4.1 MI355X, DP2 TP1, 224 requests/rank, ISL 173000, OSL 1024, DSpark 5 synthetic acceptance 3.51. Timing and applicable isolated operator checks, no native serving claim."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-indexer-sparse-mla-ab3",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/SOURCE.json",
+        "public_file_sha256": "207ca9c44c7d78939d7790f8233e7c77fa89d4974deb4aa273ccae73bd5423b5"
+      }
+    },
+    {
+      "id": "original-dsv41-p3-fp8-prefill",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sglang-p3-fp8-sparse-prefill"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-p3-fp8-prefill"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-p3-fp8-prefill",
+          "result": "Two-segment sparse MLA 3.38→2.26 ms (FP8 relative L2 3.8% vs OPUS); paired P traces reduced sparse MLA from approximately 70–73 to 48–51 ms per step. The source kept P3 after same-job GSM8K-200 probes 0.91→0.88 and 0.880→0.875, which it judged unchanged; it recorded no numeric GSM8K threshold.",
+          "context": "SGLang 6be0d75ae, MI355X, P4D4 TP4 DPA4. Historical operator and prefill-step result, no E2E gain. GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-p3-fp8-sparse-prefill",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/SOURCE.json",
+        "public_file_sha256": "eaaf26347e36764d0b5cf0021d096246195816d0b9691fdd740b7923de7d02af"
+      }
+    },
+    {
+      "id": "original-dsv41-p4-vllm-smla-port",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sglang-p4-vllm-sparse-prefill"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-p4-vllm-smla-port"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-p4-vllm-smla-port",
+          "result": "Matched Tool2 prefill TTFT 371.5→350.1 ms, sparse attention 46.8→23.4 ms/forward; independent two-segment op rerun 2246→1158 μs with relative Frobenius 0.0413→0.0422 and no NaNs. Later active P4 GSM8K-200 was 0.90.",
+          "context": "SGLang 6be0d75ae, real weights MI355X, ISL 16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-p4-vllm-sparse-prefill",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/SOURCE.json",
+        "public_file_sha256": "e1fc3f8dad61e4e09a61c1ffe80d31dcfe2a87928ff1825fc95f7fe6c7eab06b"
+      }
+    },
+    {
+      "id": "original-dsv41-p7-uniform-kv",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sglang-uniform-e4m3-kv"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-p7-uniform-kv"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-p7-uniform-kv",
+          "result": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL 6900) and 32.35→30.03 ms (C64 ISL 27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
+          "context": "Original SGLang 6be0d75ae TP2 DPA2 EP2 MI355X, exact uniform layout graph and sampled operator/real prompt scope. No saturation stress, transfer or E2E qualification. DSpark step timings ran under simulated acceptance 3.51, not native acceptance."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-uniform-e4m3-kv",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/SOURCE.json",
+        "public_file_sha256": "d98eeddb2ccd6f8132061fe1d6d76087d0293f2a125a4b1730c02b888a9873a3"
+      }
+    },
+    {
+      "id": "original-dsv41-n14-queue-residence",
+      "disposition": "observation",
+      "routes": [
+        "serving-concurrency-bracket",
+        "prefill-pipeline-parallelism"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-early-allocation-queue-residence/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Actual matched queue populations and stage histograms establish early-allocation overlap and the applicable residency/censoring boundary.",
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-early-allocation-queue-residence",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-early-allocation-queue-residence/SOURCE.json",
+        "public_file_sha256": "4c280bb42cd7e5518e7e5a083c330eccc9f4408807cbad6090dbcfe1486a9929"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l1-overlap",
+      "disposition": "route",
+      "routes": [
+        "dsv41-vllm-decode-combine-overlap"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-vllm-l1-overlap"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-vllm-l1-overlap",
+          "result": "The non-first same-allocation C1152 source comparison measured 828,498→854,302 tok/s/GPU (+3.1%), D fitted step 68.8→66.9 ms at 360 requests; candidate GSM8K 0.970 and needles 16/64/128k passed. Other same-node controls 830,891 and 825,034.",
+          "context": "vLLM 899943466 first #74895 implementation, 1P1D P2/D2 GPUs MI355X, D-only switch, source synthetic scored acceptance and separate quality gate; one arm each, non-interleaved."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-decode-combine-overlap",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/SOURCE.json",
+        "public_file_sha256": "45d1662953fff82a900b3ad59bb78f8b70d97cc8e3f7a43c6892dfed5ed7087e"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l2-prefill-overlap",
+      "disposition": "route",
+      "routes": [
+        "dsv41-vllm-prefill-split-moe-overlap"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-vllm-l2-prefill-overlap"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-vllm-l2-prefill-overlap",
+          "result": "Controlled two-GPU prefill-only tests measured +23.7–24.2% for the PR alone and +9.5–9.6% with production prefill settings. Formal PD cross-node support measured mean 847,824 vs 822,207 tok/s/GPU with native quality gates, but not isolated same-node E2E proof.",
+          "context": "DeepSeek-V4.1 vLLM MI355X DP2 TP1, eligible 16k prefill-only static-queue controlled benchmark, with separate PD context. No mixed decode generalization."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-prefill-split-moe-overlap",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/SOURCE.json",
+        "public_file_sha256": "c34ee8668274d4c5cb99e06c501e38d1afadf0a7fdc02c160a1e404e773c10c3"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l3-spf-lookahead",
+      "disposition": "route",
+      "routes": [
+        "prefill-shortest-first"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-vllm-l3-spf-lookahead"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-vllm-l3-spf-lookahead",
+          "result": "Joint PR 72396/72397 Ordering and prefetch T4R measured 856,943 vs 826,862 tok/s/GPU and TTFT p50/p90 3.12/7.79 vs 7.11/17.83 s, GSM8K 0.975 both. Source paired different nodes and the off arm had KFD evictions; throughput magnitude is approximate.",
+          "context": "vLLM 899943466-compatible scheduler, actual 1P1D DP2 per leg MI355X C1152, UMBP tier; source synthetic scored acceptance and independent native quality. Joint latency result, no individual attribution."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-spf-ordering-connector-lookahead",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/SOURCE.json",
+        "public_file_sha256": "57a4e8852ade3b0a1858cac9c8a131c4513e7bb02ea5f0f3fc06ca95509846f1"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l4-decode-mxfp4",
+      "disposition": "route",
+      "routes": [
+        "moe-decode-fp4-dispatch"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-vllm-l4-decode-mxfp4"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-vllm-l4-decode-mxfp4",
+          "result": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate A/B/A C512 decode 24,836 / 26,064 / 25,043 total tok/s (+4.5%); actual GSM8K .961/.964/.964 and real acceptance 2.554/2.547/2.560. All requests completed and GPU test suites passed.",
+          "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate, DSpark 2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-mxfp4-target-dispatch",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/SOURCE.json",
+        "public_file_sha256": "33ddf418d5497b34eccd54c8508e7786b993d76ef709638d0f269aa18ed5993b"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l4-prefill-mxfp4",
+      "disposition": "route",
+      "routes": [
+        "moe-prefill-activation-a4w4"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-vllm-l4-prefill-mxfp4"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-vllm-l4-prefill-mxfp4",
+          "result": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate prefill A/B/A 77,162 / 90,017 / 76,851 total tok/s (+16.9%), TTFT p50 1493/1107/1494 ms. All requests completed; GSM8K .961/.964/.964, actual DSpark acceptance 2.554/2.547/2.560 and GPU unit suites passed.",
+          "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate random prefill 16384/32 C32. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-mxfp4-target-dispatch",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/SOURCE.json",
+        "public_file_sha256": "33ddf418d5497b34eccd54c8508e7786b993d76ef709638d0f269aa18ed5993b"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l5-fp8-combine",
+      "disposition": "route",
+      "routes": [
+        "dsv41-vllm-fp8-combine-collective"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-vllm-l5-fp8-combine"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-vllm-l5-fp8-combine",
+          "result": "Native corrected graph collective BF16→FP8 time 119.1→78.5, 336.2→189.5, 843.4→452.6, 3379.6→1756.9 μs at 512/1536/4096/16384 rows per rank. Eight distributed tests passed exact-reference bounds and new-input graph replay; two timing repeats within 2.4%.",
+          "context": "vLLM corrected #72385 938ddf9691, MI355X 2-rank hidden 5120 native communicator graph timing. Independent collective correctness scope; no isolated E2E speed claim."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-fp8-combine-collective",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/SOURCE.json",
+        "public_file_sha256": "36989202f5170f34c38ca10d3c131d1c91b4e5a18f805b29592b4929799e6c14"
+      }
+    },
+    {
+      "id": "original-dsv41-exact64-production-pool",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sparse-mla-exact64-reintegration"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-exact64-production-pool"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-exact64-production-pool",
+          "result": "Corrected exact64 passed production-pool 25 dB gates (36.03–36.69 dB, 3/3 per case); corrected inverse-RoPE/plain operator comparisons measured 1.039–1.047× over MX-off. Corrected routing guard L1 0.0773 vs the AKLR-on reference; the same-pass MX-off control measured 0.0491.",
+          "context": "MI355X, SGLang 0.5.23, production >2 GiB pool, rows 180/192/240 and page-size variants, bounded numerical operator check. No E2E speed claim. The routing guard ran with the expert recorder on under simulated acceptance 3.51, with garbled output text in every arm; the source does not treat it as a real-acceptance evaluation."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-sparse-mla-exact64-reintegration",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/SOURCE.json",
+        "public_file_sha256": "d36430ce0dbfbaf00d1c11f3264fc0a97276dbd2f7d2bf951d695863f8e48658"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l11-u16-recipe",
+      "disposition": "observation",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-u16-recipe/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Verified repeated qualified deployment recipe and baseline. Source records synthetic scored acceptance and separate native gates; migration speedup not established.",
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-u16-recipe",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-u16-recipe/SOURCE.json",
+        "public_file_sha256": "033e31fee6358cc227ba5f7304c80e86925eb0a6f3e81e6023f11a5248101177"
+      }
+    },
+    {
+      "id": "original-dsv41-aklr-pr510",
+      "disposition": "route",
+      "routes": [
+        "dsv41-mhc-kernel"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-aklr-pr510"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-aklr-pr510",
+          "result": "Native AKLR mHC boundary and norm: 21 of 21 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.808–2.206× over the native AKLR baseline. Exact qualified axes retained.",
+          "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #510 head d42d333a2, native deepseek_v4_hc_boundary_norm_mxfp8@1.0. Native operator-only accuracy and speedup, per-route E2E unmeasured."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-c320-aklr-integration",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/SOURCE.json",
+        "public_file_sha256": "342aba10ffb30fd9147e7db01cef200711d0e9e97f2d7b03187054c96c06ea3a"
+      }
+    },
+    {
+      "id": "original-dsv41-aklr-pr512",
+      "disposition": "route",
+      "routes": [
+        "dsv41-sparse-mla-kernel"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-aklr-pr512"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-aklr-pr512",
+          "result": "Native AKLR sparse MLA: 83 of 84 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.050–1.637× over the native AKLR baseline. Exact qualified axes retained.",
+          "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #512 reviewed head a57107bff, native dsv4_sparse_decode@1.0 four measured schemas. Native operator-only accuracy and speedup, per-route E2E unmeasured."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-c320-aklr-integration",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/SOURCE.json",
+        "public_file_sha256": "342aba10ffb30fd9147e7db01cef200711d0e9e97f2d7b03187054c96c06ea3a"
+      }
+    },
+    {
+      "id": "original-dsv41-aklr-pr514",
+      "disposition": "route",
+      "routes": [
+        "dsv41-indexer-kernel"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-aklr-pr514"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-aklr-pr514",
+          "result": "Native AKLR low-ratio DSA indexer: 63 of 63 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.225–8.804× over the native AKLR baseline. Exact qualified axes retained.",
+          "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #514 head 4021d9978, native plain/source/reindex verify contracts. Native operator-only accuracy and speedup, per-route E2E unmeasured."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-c320-aklr-integration",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/SOURCE.json",
+        "public_file_sha256": "342aba10ffb30fd9147e7db01cef200711d0e9e97f2d7b03187054c96c06ea3a"
+      }
+    },
+    {
+      "id": "original-dsv41-aklr-pr511",
+      "disposition": "route",
+      "routes": [
+        "dsv41-aklr-mxfp8-linear"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-aklr-pr511"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-aklr-pr511",
+          "result": "Native AKLR MXFP8 linears: 112 of 118 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.052–1.752× over the native AKLR baseline. Exact qualified axes retained.",
+          "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #511 head 678b433a6, native mxfp8_linear@1.0 five schemas. Native operator-only accuracy and speedup, per-route E2E unmeasured."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-c320-aklr-integration",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/SOURCE.json",
+        "public_file_sha256": "342aba10ffb30fd9147e7db01cef200711d0e9e97f2d7b03187054c96c06ea3a"
+      }
+    },
+    {
+      "id": "original-dsv41-aklr-pr513",
+      "disposition": "route",
+      "routes": [
+        "dsv41-aklr-ep4-moe"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Qualified original measured evidence; exact source scope is retained.",
+      "experiences": [
+        "original-dsv41-aklr-pr513"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "original-dsv41-aklr-pr513",
+          "result": "Native AKLR EP4 routed MoE: 2 of 21 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.068–1.133× over the native AKLR baseline. Exact qualified axes retained.",
+          "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #513 head 8efcfe21e, native fused_moe@1.0 expert-mask ABI. Native operator-only accuracy and speedup, per-route E2E unmeasured."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "dsv41-c320-aklr-integration",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/SOURCE.json",
+        "public_file_sha256": "342aba10ffb30fd9147e7db01cef200711d0e9e97f2d7b03187054c96c06ea3a"
+      }
+    },
+    {
+      "id": "original-dsv41-n10-moe-engagement",
+      "disposition": "observation",
+      "routes": [
+        "moe-prefill-activation-a4w4"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-vllm-aligned-moe-engagement/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Successful actual A4W4 MoE engagement and quality check; measured per-call profile and remaining sparse-MLA bottleneck. Concurrent slot interference prevents isolated E2E attribution.",
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-vllm-aligned-moe-engagement",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-vllm-aligned-moe-engagement/SOURCE.json",
+        "public_file_sha256": "a3cc7e79d7035880abc33b41319073f0e92cc2475cbe05166cf84c27251e1cee"
+      }
+    },
+    {
+      "id": "original-dsv41-n12-p16d8-operation",
+      "disposition": "observation",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p16d8-official-deployment/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Recorded successful source-contract-scored P16D8 C1536 deployment step; independent native output qualification and comparison against other layouts remain separate.",
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-p16d8-official-deployment",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p16d8-official-deployment/SOURCE.json",
+        "public_file_sha256": "185ffccfbec167080ef87e8d725eb30a9b283b9ae058c8eeb228d04df9393347"
+      }
+    },
+    {
+      "id": "original-dsv41-n13-runtime-stall-diagnosis",
+      "disposition": "observation",
+      "routes": [
+        "runtime-scratch-policy",
+        "host-vmm-kfd-eviction"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-scratch-and-host-eviction-diagnosis/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Successful operational diagnosis using actual scratch and host-page-migration signatures and zero eviction counter in the working bundled GTT configuration.",
+      "provenance": {
+        "original_handoff_id": "dsv41-sglang-scratch-and-host-eviction-diagnosis",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-scratch-and-host-eviction-diagnosis/SOURCE.json",
+        "public_file_sha256": "0d9922d95bef256e723bb3662010228e7894443777f1c73e39ab0104c823164d"
+      }
+    },
+    {
+      "id": "original-dsv41-n16-infera-router-bringup",
+      "disposition": "observation",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-infera-router-session-affinity-bringup/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Verified successful router deployment and actual session-affinity/encoder feature observations under its source contract; no positive optimization claim.",
+      "provenance": {
+        "original_handoff_id": "dsv41-infera-router-session-affinity-bringup",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-infera-router-session-affinity-bringup/SOURCE.json",
+        "public_file_sha256": "941719a9413f5b977c001639cb32bc24a169176e9dd1d249666e456f41886351"
+      }
+    },
+    {
+      "id": "original-dsv41-vllm-l7-host-vmm-tests",
+      "disposition": "observation",
+      "routes": [
+        "host-vmm-kfd-eviction"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-host-vmm-functional-check/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Native successful targeted UVA and Engram host-VMM functionality tests; broader suite limitation and absent exact isolated PD gain retained.",
+      "provenance": {
+        "original_handoff_id": "dsv41-vllm-host-vmm-functional-check",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-host-vmm-functional-check/SOURCE.json",
+        "public_file_sha256": "117286812c93d98dc6f30b939d3457c8b57f0912072846fe9410a7b6a9321da2"
+      }
+    },
+    {
+      "id": "original-dsv41-n15-router-affinity-observation",
+      "disposition": "observation",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "description": "Observed independent router metadata and engine KV eviction and the host-tier utilization/queue relationship. Source score comparison lacks the applicable separate native output gate.",
+      "provenance": {
+        "original_handoff_id": "pdx-router-prefill-affinity",
+        "source_manifest": "handoffs/deepseek-v4-1-flash/pdx-router-prefill-affinity/SOURCE.json",
+        "public_file_sha256": "a98306b29ae6615490fc1a46b25bb93df0a8e9bbc0b30472f2fd806d2aeabb6a"
+      }
+    }
+  ],
+  "disposition_counts": {
+    "route": 16,
+    "observation": 8
+  }
+}

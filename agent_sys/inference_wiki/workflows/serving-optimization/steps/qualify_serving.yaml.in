@@ -1,0 +1,34 @@
+- module: validator
+  name: check_serving_qualification
+  version: '1'
+  brief: Check the serving qualification record, status and required evidence references.
+  dimension: trustworthiness
+  strength: weak
+  inputs: [serving_qualification]
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args: {phase: qualification}
+- module: handoff
+  name: serving_qualification
+  version: '1'
+  description: Requalify the selected configuration and publish the final verdict and reproduction references.
+  content_type: structured_text
+  scope: fixed.required
+  validators: [check_serving_qualification]
+- module: task
+  name: qualify_serving
+  description: Requalify the selected configuration and publish the final verdict and reproduction references.
+  agent: serving_worker
+  handoffs: [serving_baseline, serving_tuning_evidence, serving_qualification]
+  validators: []
+  task:
+    goal: Requalify the selected configuration and publish the final verdict and reproduction references.
+    version: '1'
+    inputs: [serving_baseline, serving_tuning_evidence]
+    outputs: [serving_qualification]
+    permissions:
+      grants:
+      - {path: handoffs/serving_baseline, access: read, kind: serving_baseline}
+      - {path: handoffs/serving_tuning_evidence, access: read, kind: serving_tuning_evidence}
+      - {path: handoffs/serving_qualification, access: write, kind: serving_qualification}

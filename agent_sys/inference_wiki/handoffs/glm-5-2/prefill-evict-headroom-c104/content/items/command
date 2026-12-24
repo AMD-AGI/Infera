@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Start from corrected v3 historical prefill. Use the original evict-headroom.patch and tested 512K setting. Capture actual eviction count, sync waits, PP stage cadence, queue occupancy and scored windows. Use the deliberately constrained pool native gate to exercise the path and compare the same capped control; normal accuracy suite can avoid eviction entirely.

@@ -1,0 +1,20 @@
+{
+ "entry": "sparse_mla_decode.py",
+ "sources": [
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/triton/attention/pa_decode_sparse.py",
+   "sha256": "596f21f1351bf25792acd1c81f687f6b061ff2c9affe27502a64610673261c1c"
+  },
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py",
+   "sha256": "d7c7e731d5a037389d8b6eae785b323eac3ca02691b8a8afb3687cb5829dec4a"
+  },
+  {
+   "owner": "sglang",
+   "rel": "sglang/kernels/ops/attention/sparse_decode_reduce_hip.py",
+   "sha256": "eabada0e6c45b6af14b64602210be0df65cebadc9decd58f3e77982e978deeb1"
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "allocator-empty-cache",
+  "cause": {
+    "id": "allocator-reserved-memory-pressure",
+    "title": "Allocator reserve or scratch consumes usable device headroom",
+    "description": "Reserved allocations or runtime scratch reduce the memory available for KV or trigger resource failures.",
+    "signals": [
+      "Free memory after capture small",
+      "Reserved versus allocated bytes diverge",
+      "Resource aborts or run-to-run memory state differs"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reclaim allocator reserve using a scoped all-rank empty_cache policy",
+    "action": "Compare the exact all-rank reclaim threshold and interval under the documented DCP layout and memory budget.",
+    "parameters": {
+      "qualified_settings": [
+        "All-rank `torch.cuda.empty_cache()` when free < 6 GiB (every 8 decode iterations; patch) + DCP decode mem 0.88."
+      ]
+    },
+    "mechanism": "Releasing unused allocator reserve may increase effective device headroom and prevent resource failure, with possible synchronization cost.",
+    "verification": "Record actual device and KV budgets, repeated clean launch state and runtime errors. Compare retention or reclaim policy in the same context.",
+    "pitfalls": [
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Release on TP0 only caused other ranks to abort. Memory fraction 0.92 with the patch was stable but slower; keep the qualified all-rank configuration at 0.88."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Post-graph per-rank memory, allocation and reservation",
+        "KV usable tokens and resource errors"
+      ],
+      "discriminate": "Distinguish physical shortage from allocator reserve or scratch."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Effective runtime environment and device isolation"
+      ],
+      "discriminate": "Exclude hardware or configuration inconsistency."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:dcp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "memory-budget-04",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "allocator-empty-cache-memory-budget-04",
+      "score": 1,
+      "description": "The all-rank cache reclaim policy enabled a stable completed DCP4 configuration at memory fraction 0.88. Scope: measured runtime stability and allocator reserve.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Caching-allocator reserve grows (reserved +15.7 GiB vs allocated +0.8 GiB). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "memory-budget-04",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "allocator-empty-cache"
+    }
+  ]
+}

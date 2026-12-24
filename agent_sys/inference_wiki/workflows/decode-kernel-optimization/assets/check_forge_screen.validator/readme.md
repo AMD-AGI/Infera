@@ -1,0 +1,3 @@
+# Forge screen
+
+The reintegration input phase uses both the issued workset parity receipt and the selected Forge campaign. The candidate's bins and caps must be within the paired evidence. Independent operator remeasurement and Tool 3 bundle evidence must include correctness, measured timing and a reference. The historical C320 target was 2× per operator. Live A/B requires at least 1.5× for each selected operator in sealed remeasurement and at least 10% full-step reduction for the Tool 3 bundle. Only an explicit, recorded user exception can relax those timing thresholds. An open campaign cannot launch serving work.

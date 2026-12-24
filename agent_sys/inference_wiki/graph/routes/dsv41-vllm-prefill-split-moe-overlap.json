@@ -1,0 +1,98 @@
+{
+  "id": "dsv41-vllm-prefill-split-moe-overlap",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "An upstream-equivalent optimization behaves differently from the historical overlay.",
+    "signals": [
+      "Exposed AG/RS collective spans dominate eligible large prefill MoE steps."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Split prefill AG/RS communication and MoE computation",
+    "action": "Enable the independently checked #72394 prefill-only split expert path with the recorded chunk and shared-expert settings.",
+    "parameters": {
+      "qualified_settings": [
+        "#72394 on #70331",
+        "split chunks=3",
+        "minimum tokens=4096",
+        "shared experts overlap on"
+      ]
+    },
+    "mechanism": "Each split row slice overlaps expert computation with the next all-gather and preceding reduce-scatter rather than serializing the entire routed MoE step.",
+    "verification": "Check actual queue separation and active chunked path, pair the same prefill workload and retain both actual correctness and variance.",
+    "pitfalls": [
+      "Mixed decode-heavy workloads and dynamically remapped HIP queues can invalidate the benefit. Static queues are a microbenchmark control, not a blanket PD recipe."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Exposed AG/RS collective spans dominate eligible large prefill MoE steps."
+      ],
+      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Exposed AG/RS collective spans dominate eligible large prefill MoE steps."
+      ],
+      "discriminate": "Check the active kernel and collective spans using the same measured phase and shapes."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:moe",
+    "method:overlap",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-vllm-l2-prefill-overlap",
+      "score": 2,
+      "handoff": "dsv41-vllm-prefill-split-moe-overlap",
+      "description": "Controlled two-GPU prefill-only tests measured +23.7–24.2% for the PR alone and +9.5–9.6% with production prefill settings. Formal PD cross-node support measured mean 847,824 vs 822,207 tok/s/GPU with native quality gates, but not isolated same-node E2E proof.",
+      "context": "DeepSeek-V4.1 vLLM MI355X DP2 TP1, eligible 16k prefill-only static-queue controlled benchmark, with separate PD context. No mixed decode generalization.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:moe",
+        "method:overlap",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ]
+    }
+  ]
+}

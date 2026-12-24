@@ -1,0 +1,17 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "sglang-dense-fp8-capacity",
+  "title": "SGLang target-layer online FP8 capacity comparison",
+  "model": "glm-5-2",
+  "engine": "sglang",
+  "scope": "di",
+  "observations": "Decode weights reduced 10.9 GB/GPU and KV capacity increased 7.7%. Native correctness .969, full lm-eval .9704/.9727, real acceptance 3.63. Serving score 53,176 versus 53,209 on no-HIP baseline (flat).",
+  "conditions": "GLM-5.2 MXFP4 SGLang, same-node C104 no-HIP. Target nonexpert BF16 linear layers quantized online per-channel FP8; draft model retains its original format. Separate native output gate and simulated throughput comparison.",
+  "limitations": "Validated memory/capacity improvement. On this SGLang workload no measured throughput uplift: at the same C104 load interactivity p90 fell 61.0→55.4 while TTFT p90 fell 9.64→7.36 s, and the source found no benefit in the current form; activation quantization and small-M bandwidth limit the benefit. Do not inherit vLLM paired performance or early HIP-bottleneck comparison.",
+  "source_artifacts": [
+    "content/items/result/source/capacity-native-gate.txt",
+    "content/items/result/source/score-densefp8-nohip-1node.txt",
+    "content/items/code/quark-excluded-online-fp8.diff"
+  ]
+}

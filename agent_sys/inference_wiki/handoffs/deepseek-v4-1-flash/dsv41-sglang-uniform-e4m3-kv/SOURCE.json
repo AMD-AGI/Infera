@@ -1,0 +1,234 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/kvfmt_decode/README.md",
+      "source_sha256": "1ef1d82402453cefd25e6dc1e6c456b0ac797161a061e3ad116f685dd276722f",
+      "source_bytes": 26487,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "source_line_ranges": [
+        [
+          10,
+          26
+        ],
+        [
+          79,
+          96
+        ],
+        [
+          98,
+          114
+        ]
+      ],
+      "public_path": "content/items/result/source-p7.md",
+      "public_sha256": "2b7271e04c7d60d05ea6299ebbf22e4e9a437b69f5d5d9660e860ce7f1a89e7e",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/kvfmt_decode/results/op_test_p7.json",
+      "source_sha256": "be1fcdcd797f6c51e140fb614d28ccdfe14db5f9b4cbbeb3ee572ba2676e9093",
+      "source_bytes": 6636,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/result/op-check.json",
+      "public_sha256": "be1fcdcd797f6c51e140fb614d28ccdfe14db5f9b4cbbeb3ee572ba2676e9093",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/kvfmt_decode/op_test_p7.py",
+      "source_sha256": "816b5143ea76380b2652df6c244f25f70b7521c719b8f3f626d9a66c2ded8875",
+      "source_bytes": 13818,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/code/op-test-p7.py",
+      "public_sha256": "3cc10cfc208fff6952fe5c5ee3c30fc3120c8156e22f2b2eea555285f1da393a",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/kvfmt_decode/verify.md",
+      "source_sha256": "faf1fd4515491245643c90f7ceecbb0ddf738ecb8dfcbff5e4bbb86884be4759",
+      "source_bytes": 11170,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p6_vs_6be_deepseek_v4_memory_pool.diff",
+      "source_sha256": "0cc730ea90aca1d042633fd75b7f94faec4bb09d8c7df59a23632800576ef25e",
+      "source_bytes": 3751,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p6_vs_6be_deepseek_v4_memory_pool.diff",
+      "public_sha256": "0cc730ea90aca1d042633fd75b7f94faec4bb09d8c7df59a23632800576ef25e",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p6_vs_6be_fused_qk_norm_rope_store.diff",
+      "source_sha256": "f30a0e61ec2d73afc0e46b7cdffd1510edad0114514b8facc13886ef9cabae36",
+      "source_bytes": 3666,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p6_vs_6be_fused_qk_norm_rope_store.diff",
+      "public_sha256": "f30a0e61ec2d73afc0e46b7cdffd1510edad0114514b8facc13886ef9cabae36",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p6_vs_6be_pool_configurator.diff",
+      "source_sha256": "67cda63c5d12ab79bf7250a3179439cb75d78c1bb9b2606a562f055d42caadc8",
+      "source_bytes": 1946,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p6_vs_6be_pool_configurator.diff",
+      "public_sha256": "67cda63c5d12ab79bf7250a3179439cb75d78c1bb9b2606a562f055d42caadc8",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p6_vs_p5_backend.diff",
+      "source_sha256": "80760f485e0891f3dac62a72e5d81edde365ec877cbead269393fa006e63a702",
+      "source_bytes": 12273,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p6_vs_p5_backend.diff",
+      "public_sha256": "80760f485e0891f3dac62a72e5d81edde365ec877cbead269393fa006e63a702",
+      "disposition": "Retained source evidence, byte-identical. Change record against the private P5 overlay, not an apply step.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p6_vs_p5_driver.diff",
+      "source_sha256": "9507346dd34c2328aa6fee51f601a263c90571e2d877cf3d3857bce5540223b5",
+      "source_bytes": 4005,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p6_vs_p5_driver.diff",
+      "public_sha256": "9507346dd34c2328aa6fee51f601a263c90571e2d877cf3d3857bce5540223b5",
+      "disposition": "Retained source evidence, byte-identical. Change record against the private P5 overlay, not an apply step.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p6_vs_p5_model.diff",
+      "source_sha256": "98d0c1989bfa29458eaafc559b5b7ae0285d5a10890a3c85fc9499a0be6f487d",
+      "source_bytes": 1423,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p6_vs_p5_model.diff",
+      "public_sha256": "98d0c1989bfa29458eaafc559b5b7ae0285d5a10890a3c85fc9499a0be6f487d",
+      "disposition": "Retained source evidence, byte-identical. Change record against the private P5 overlay, not an apply step.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p7_vs_6be_memory_pool_host.diff",
+      "source_sha256": "fc5ee16714aa28c3682e032170ce6577c30902d59f21b14762b94efc7fcfd3ba",
+      "source_bytes": 2587,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p7_vs_6be_memory_pool_host.diff",
+      "public_sha256": "fc5ee16714aa28c3682e032170ce6577c30902d59f21b14762b94efc7fcfd3ba",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p7_vs_p6_deepseek_v4_backend_hip_radix.diff",
+      "source_sha256": "a7953eff870b73f95fe5d73650341117ebbc13b5d63ae88635c07418d7b6f853",
+      "source_bytes": 3410,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p7_vs_p6_deepseek_v4_backend_hip_radix.diff",
+      "public_sha256": "a7953eff870b73f95fe5d73650341117ebbc13b5d63ae88635c07418d7b6f853",
+      "disposition": "Retained source evidence, byte-identical. Change record of the P7 step, not an apply step.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p7_vs_p6_driver.diff",
+      "source_sha256": "1690eaf3a2b1562074436fa46b72865933d345a0b926ca5eb15b70bc42b26b5a",
+      "source_bytes": 2217,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/patches/p7_vs_p6_driver.diff",
+      "public_sha256": "1690eaf3a2b1562074436fa46b72865933d345a0b926ca5eb15b70bc42b26b5a",
+      "disposition": "Retained source evidence, byte-identical. Change record of the P7 step, not an apply step.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/deepseek_v4_backend_hip_radix.py",
+      "source_sha256": "8c9adf65b228a0b743bd1f4d80a48381e1b4520a18c8f4fea0e1b533383509de",
+      "source_bytes": 179843,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/srt/layers/attention/deepseek_v4_backend_hip_radix.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Measured P7 overlay that replaced the SGLang 6be0d75ae file; it also contains the P3, P4 and P5 prefill changes.",
+      "public_path": "content/items/code/overlay/deepseek_v4_backend_hip_radix.py",
+      "public_sha256": "8c9adf65b228a0b743bd1f4d80a48381e1b4520a18c8f4fea0e1b533383509de",
+      "disposition": "Retained source evidence, byte-identical. Required to rebuild the measured P7 build; the P5 code it contains is not an optimization claim.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/deepseek_v4.py",
+      "source_sha256": "0c86898749aff556ce4c18fa51151c52e89b2e2af06d032a8f495984ef385842",
+      "source_bytes": 248199,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/srt/models/deepseek_v4.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Measured P7 overlay (unchanged from P6) that replaced the SGLang 6be0d75ae file; it also contains the P5 changes.",
+      "public_path": "content/items/code/overlay/deepseek_v4.py",
+      "public_sha256": "0c86898749aff556ce4c18fa51151c52e89b2e2af06d032a8f495984ef385842",
+      "disposition": "Retained source evidence, byte-identical. Required to rebuild the measured P7 build; the P5 code it contains is not an optimization claim.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p7_vllm_kvfmt_decode/p4_vsmla/driver.py",
+      "source_sha256": "90a92fe95efdbeabdc5fff7332ac8c3dcbbfd06005c31ca048adbd614d82647b",
+      "source_bytes": 18403,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/ROCm/aiter",
+      "upstream_license": "MIT",
+      "upstream_revision_scope": "Measured P7 version of the P4 vendored AITER host driver, with the P5, P6 and P7 changes; retain upstream license headers.",
+      "public_path": "content/items/code/overlay/p4_vsmla/driver.py",
+      "public_sha256": "90a92fe95efdbeabdc5fff7332ac8c3dcbbfd06005c31ca048adbd614d82647b",
+      "disposition": "Retained source evidence, byte-identical. Required to rebuild the measured P7 build; the P5 code it contains is not an optimization claim.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "746a8a2f230bfdfd950714536f10424c3b88625d49e37f54313e652b115bc5f9",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "394ccf471eed25850b71e427b7801c45c9d2a9658cae98589199289bac71abe3"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "003a59082fbce0e1950832adcc4c10f4bc471aca134d4db2607bc4147b35f183"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "068c1b40afcc12edd7bace946e8bed2f0bd7012e2f4e9dcf85c88d2d38c9b5fb"
+    }
+  ]
+}

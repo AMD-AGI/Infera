@@ -1,0 +1,19 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "fake-decode-long-c16-reproduction",
+  "title": "GLM-5.2 long-context standalone fake decode benchmark",
+  "model": "glm-5-2",
+  "engine": "sglang",
+  "scope": "di",
+  "observations": "Final r09 synthetic measurement completed 128/128 requests, 989.50 output tok/s on the 8-GPU instance. Recorded three fake-only fixes preserve first rejection proposal, index-K storage/allocation consistency, and physical slot domain. Actual raw benchmark scalar metrics retained.",
+  "conditions": "GLM-5.2 TP8/EP1 standalone fake-prefill decode, fixed ISL 289652/OSL 774, C16, synthetic KV and simulated MTP acceptance. Eight MI355X GPUs.",
+  "limitations": "Fake KV input and synthetic acceptance cannot establish semantic inference, real PD transport correctness, or actual prefill time. Source comparison with variable-length aggregated AgentX differs in workload and GPU topology; no causal speedup claimed. Source code licensing for the separate archive not independently established; use digest-backed original patches/scripts.",
+  "source_artifacts": [
+    "content/items/result/source/fake-decode-result.txt",
+    "content/items/result/source/r09-actual-metrics.json",
+    "content/items/result/source/benchmark-command.txt",
+    "content/items/result/source/fake-only-fixes.txt",
+    "content/items/code/prepare_workspace.py.source.md"
+  ]
+}

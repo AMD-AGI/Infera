@@ -1,0 +1,92 @@
+{
+  "source_scope": "Original Muse worktree, positive scoped projection",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-c56-h1-c56/inferencex_result.json",
+      "source_sha256": "8131e767b008831c83516c3cfadacb2c89225677ca973ca1165525422722635b",
+      "public_path": "content/items/result/raw/run-1.json",
+      "public_sha256": "27b210b8e798c70786834159081a090138484e1f70bc5afdc8c34604543a1945"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/configs/infx1106-tp4-nb-c56-h1.json",
+      "source_sha256": "6074f27c85396fd449728ca29306cd3c9ebb6b733b64e8794d72c0725ef01450",
+      "public_path": "content/items/result/raw/config-1.json",
+      "public_sha256": "94fae23b0f3bf1c1f6994140619f344920d0adde5716111c6b99b8570dffafbd"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-c56-h2-c56/inferencex_result.json",
+      "source_sha256": "028610f42d48af75c59766dda970d99d3328e7da7d6b85bf64e2ea3d8ff8e82a",
+      "public_path": "content/items/result/raw/run-2.json",
+      "public_sha256": "fce533c0ce6ac9b43093ed267171267373813e2479c33ffa847889c8cd6bfb9b"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/configs/infx1106-tp4-nb-c56-h2.json",
+      "source_sha256": "d75738a5ab0802d1a59a25202ee1d2e69a10519cd5e5d249f3474e79f654e7b4",
+      "public_path": "content/items/result/raw/config-2.json",
+      "public_sha256": "1f29390238a0fa620e65856c1a4af0d221e7ae3af80bf4309432dd13af800462"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-ep4perm-c56-c56/inferencex_result.json",
+      "source_sha256": "0d322aede54678c2b5b0d6eeaabd14da4eb7acd678b781f43283ed17a3b3d285",
+      "public_path": "content/items/result/raw/run-3.json",
+      "public_sha256": "fea3ba5563670238114ee1640138a0cf400bc73973cdb2db64f1f0617b3e3475"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/configs/infx1106-tp4-nb-ep4perm-c56.json",
+      "source_sha256": "beb81c5b53d3fb6b43d83b7ebd9c9d4f3d7d76ac5804a8e36cb1cec13534e2fc",
+      "public_path": "content/items/result/raw/config-3.json",
+      "public_sha256": "2f80d2168f89ad30e7241571bd9ee5a38c17242819631c715977d149f673f7fb"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/results/json/infx1106-tp4-nb-ep4perm-c56-r2-c56/inferencex_result.json",
+      "source_sha256": "ebff37e7e57b52d157aeb693fca588034d6879e44e295365966198a9c1b70cfe",
+      "public_path": "content/items/result/raw/run-4.json",
+      "public_sha256": "f23305e791515cd734a861a2233129047445f7225cb6fd22ece25d70f9ddf92d"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027.packup_20261116/configs/infx1106-tp4-nb-ep4perm-c56-r2.json",
+      "source_sha256": "ec2377e14ea0d23357f4007a8768d7ff959cfe464986a49826e670785b9e33e4",
+      "public_path": "content/items/result/raw/config-4.json",
+      "public_sha256": "63b05e4dd45b663fe9c6ee713bd04135248a60ae58c8068517372a66e29dcbe8"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/working_process.md",
+      "source_sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b",
+      "locator": "2026-11-14 source lines 2024, 2026, 2030; accepted 2-vs-2 EP4",
+      "disposition": "Source-backed conclusion; unrelated unqualified trials excluded."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/README.md",
+      "source_sha256": "7d14b8a5df531e00b2c664b7146da01b95297e0d927db3cc0606d489048a895f",
+      "locator": "ALL_OK checks",
+      "disposition": "Source-backed conclusion; unrelated unqualified trials excluded."
+    }
+  ],
+  "common_adapter_boundary": "Original scored regime used simulated acceptance and recurring invalid-response adapter events in both control and candidate; independently verified intervention correctness is stated in the record.",
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "f5e4f24b19320a3dbc62c417bfcbc74e7c1b01961b54ee5a2dc177f8bcdbc9c0"
+    },
+    {
+      "public_path": "content/items/code/summary.schema.json",
+      "public_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "3bf228c79b746198aeda83b73e881cd2ee27d808ae76231551d95ca7d288637b"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "f4cd140b60d918c6ea79172132698ff535c52f17f930534cc396cbb274bb926f"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "b49c5d3a15dabf5ddef16745734ce7cf807fcd1d931cfb10cdf81b73ab95756a"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "cea9e0a99d6b8b9753ed12dc13d9718dfcec87e1d89148137c1176dce0e7b52d"
+    }
+  ]
+}

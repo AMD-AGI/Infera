@@ -1,0 +1,46 @@
+Original lines 1–45:
+# Levers after r4 (sgl-up2, 2026-11-05 ~02:40Z)
+
+Sources:
+- r4hck-105 c44 TP0 log, 5-min buckets (`<analysis-script>`);
+- r4hck-105 `/metrics` at ~02:35Z;
+- r4 startup sizing lines;
+- image source 1ced9a9eb0.
+
+Labels: [meas] measured, [code] read in source, [est] estimate.
+
+## What binds r4 at c44 (window start, 02:15–02:25Z) [meas]
+
+| | value |
+|---|---|
+| running / queue | 28.5–30 / 12.8 |
+| `full token usage` (excludes evictable) | 0.95–0.96 → **GPU KV binds concurrency** |
+| mamba active usage | 0.36–0.37 (~118 of 320 slots) |
+| prefix hit (prefill lines) | 0.96; `cache_hit_rate` 0.978 |
+| DSpark accept len (real, K7) | 2.4–2.6 (golden synthetic K7 3.84, K4 3.36) |
+| gen throughput (node) | 450–500 tok/s |
+| input tokens/s/GPU incl. cached | 8.6–10k (warm-up, max_tokens=1: 19k) |
+| prefill share of wall time | ≈0.31 at ~9k new tok/s [est] |
+
+Host tier at ~02:35Z:
+- host KV 21.9M / 23.4M tokens used (94%);
+- **host mamba 1,950 / 1,950 states used (100%)**;
+- `hicache_dropped_tokens` 0.
+
+Startup sizing per GPU:
+
+| item | size |
+|---|---|
+| target KV | 6.52 GB for 5,471,144 logical tokens |
+| draft KV | 8.80 GB (1,608 B per logical token; **57% of KV bytes**) |
+| mamba pool | 17.7 GB for 320 slots (55 MB per slot) |
+| target-verify graphs | 13.44 GB (bs ≤ 64) |
+| draft-verify graphs | 4.21 GB |
+| free after graphs | **21.05 GB** |
+| total KV + draft per logical token | ≈2,800 B |
+
+Reading [est]:
+- Warm-up (prefill only) reached 19k tok/s/GPU. With decode in the loop it drops to ~9–10k: the closed-loop
+  request rate follows decode output speed.
+- Decode is limited by AL (2.5 real) and by concurrency (KV-bound at ~30 of 44). With prefill at ≈31% of wall time,
+  the decode step is ≈105 ms.

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Kernel profiling decision guide as commands (GLM-5.2 work, placeholders).
+# What it shows: the order of operations for profiling a new model's decode at kernel level:
+#   0) cheap reads of the live deployment (operating point, batch distribution, step model),
+#   1) graph-visibility checks (model-free probe, per-hipGraphLaunch counts, CLR max_streams log),
+#   2) offline time ranking in graph ON + eager twin for identity/shapes, then the join,
+#   3) a collection-only live window (optionally with graph packet capture off).
+# What to change for a new model: the bench flags (copy the deployment decode flags verbatim), the
+# phase names (non-MTP models have one graph per step), the kernel-category regexes, the gate value.
+# Full per-instance commands live in the child handoffs (profile-*, tool-*); this is the skeleton.
+# It is not meant to run end to end as-is.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${WORK:?}"
+DECODE_URL="${DECODE_URL:-http://<decode-node>:30000}"
+BENCH_DIR="${BENCH_DIR:-${WORK}/decode-bench}"     # in-process step bench checkout (handoff:tool-inprocess-step-bench)
+TOOLS="${TOOLS:-${WORK}/tools}"                    # analysis scripts from the child handoffs' items/code
+STEP="${1:-help}"
+
+case "${STEP}" in
+  pin)
+    # 0a. Operating point of the live deployment: layout, spec config, KV dtype/page, backends, captured graph bs.
+    curl -s -m 10 "${DECODE_URL}/get_server_info" > "${WORK}/server_info.json"
+    # 0b. Live per-DP-rank batch distribution at the target concurrency (decode scheduler lines).
+    docker logs "${DECODE_CTR:?}" 2>&1 | grep "Decode batch" > "${WORK}/decode_batch_lines.txt"
+    # Fit step = fixed + slope x busiest-rank running from these lines before paying for a trace.
+    ;;
+  probe)
+    # 1a. Model-free hipGraph visibility probe (1 GPU, seconds): does torch.profiler see kernels in a replayed graph?
+    python3 "${BENCH_DIR}/scripts/graph_visibility_probe.py" --mode graph
+    python3 "${BENCH_DIR}/scripts/graph_visibility_probe.py" --mode eager
+    # 1b. Is CLR packet capture in force for a graph? (CPU-side log line, no profiler). Source-documented, but on
+    #     the GLM-5.2 probe it printed nothing at queues 4 and 1: confirm the line appears before trusting absence.
+    AMD_LOG_LEVEL=4 AMD_LOG_MASK=0x4000 python3 "${BENCH_DIR}/scripts/graph_visibility_probe.py" --mode graph 2>&1 \
+      | grep "GraphExec::Run max_streams" | sort | uniq -c
+    # 1c. Does this HIP build know the packet-capture flag?
+    strings /opt/rocm/lib/libamdhip64.so | grep GRAPH_PACKET_CAPTURE || true
+    ;;
+  offline)
+    # 2a. Time ranking, graph ON, window at the run's mean context, rank 0 (bench owns topology + graph flags).
+    cd "${WORK}"
+    MAX_STEPS=0 PROFILE_START="${PROFILE_START:-1384}" PROFILE_NUM=10 GRAPH=on \
+      bash "${BENCH_DIR}/scripts/run_profile.sh" p_graphon
+    # 2b. Eager twin at the same (batch, context) in the same container, back to back: identity + shapes.
+    MAX_STEPS=0 PROFILE_START="${PROFILE_START:-1384}" PROFILE_NUM=2 GRAPH=off \
+      bash "${BENCH_DIR}/scripts/run_profile.sh" p_graphoff
+    # Optional identity of generic kernel names: 2 iterations with Python stacks (large trace).
+    MAX_STEPS=0 PROFILE_START="${PROFILE_START:-1384}" PROFILE_NUM=2 GRAPH=off WITH_STACK=1 \
+      bash "${BENCH_DIR}/scripts/run_profile.sh" p_graphoff_stack
+    # 2c. Gates: accept length / iterations bit-equal, graph replay counters == steps, flags read back.
+    python3 "${BENCH_DIR}/scripts/verify_point.py" "iterations/p_graphon"
+    # 2d. Rank device-kernel rows only, then join graph-ON time with graph-OFF op + Input Dims on (phase, kernel).
+    python3 "${TOOLS}/kernel_shapes.py" iterations/p_graphoff/profile/*.trace.json.gz --iterations 2 \
+      --out "${WORK}/off_shapes.md"
+    # SHAPES_JSONL = shape-recorder output of an eager run with --shape-capture-step N (fork in
+    # handoff:profile-decode-side-prefill-shapes); it covers Triton/TileLang launches that have no Input Dims.
+    python3 "${TOOLS}/join_hot_shapes.py" iterations/p_graphon/profile/*.trace.json.gz \
+      iterations/p_graphoff/profile/*.trace.json.gz "${SHAPES_JSONL:?}" --on-iters 10 --off-iters 2
+    ;;
+  live)
+    # 3. Collection-only live window (never scored). Optional: start the decode with packet capture off.
+    #    DECODE_ENV_EXTRA="DEBUG_CLR_GRAPH_PACKET_CAPTURE=0"   # set before process start, collection-only
+    curl -s -m 30 -X POST "${DECODE_URL}/start_profile" -H 'Content-Type: application/json' \
+      -d '{"output_dir":"/tmp/prof/decode","num_steps":40,"activities":["CPU","GPU"],"profile_prefix":"decode"}'
+    sleep 120
+    docker cp "${DECODE_CTR:?}:/tmp/prof/decode" "${WORK}/prof_decode"
+    # First check: kernels per hipGraphLaunch for draft / verify / draft_extend; any 0 means shares are incomplete.
+    # dtrace.py = the teammate's per-launch counter (TRACE [TOPN]); assumes 3 graph launches per step (MTP).
+    for t in "${WORK}"/prof_decode/*.trace.json.gz; do python3 "${TOOLS}/dtrace.py" "$t" 25; done
+    # Then per-step categories via launch correlation (validate the parser on a known trace first).
+    for t in "${WORK}"/prof_decode/*.trace.json.gz; do python3 "${TOOLS}/trace_step_breakdown.py" "$t" --top 15; done
+    ;;
+  *)
+    echo "usage: $0 pin|probe|offline|live" >&2
+    ;;
+esac

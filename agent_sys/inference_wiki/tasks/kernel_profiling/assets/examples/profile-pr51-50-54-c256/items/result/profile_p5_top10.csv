@@ -1,0 +1,11 @@
+rank,kernel,calls,ms_10iters,pct_device_kernel,us_per_call,category,p4_triton_ms,p4_triton_calls
+1,main_kernel (TileLang sparse MLA partial+combine),1580,222.432,25.18,140.8,attention,222.154,1580
+2,aiter::cross_device_reduce_2stage<bf16;8>,1600,146.945,16.64,91.8,communication,147.710,1600
+3,mfma_moe1_silu_mul_afp4_wfp4_fp4_t64x128x256_pm1_fp4q_sort_async_xcd4_v2out_v33,750,72.208,8.17,96.3,moe,70.894,750
+4,gemm2_a4w4_port_hmax8192_imax256_bm64_nt_reduce_tk9_persist_cu256,750,62.057,7.03,82.7,moe,61.996,750
+5,_gluon_deepgemm_fp8_paged_mqa_logits_preshuffle,220,57.867,6.55,263.0,dsa_indexer,57.869,220
+6,hgemm_bf16_128x192x64x3_SPK4_W2x4x1,790,52.440,5.94,66.4,dense_gemm,52.315,790
+7,_fused_fp8_bmm_rope_cat_and_cache_mla_kernel_BLOCK_SIZE_M_64,780,37.721,4.27,48.4,mla_rope_kv,37.567,780
+8,moe_reduction_kernel_0,750,20.847,2.36,27.8,moe,20.780,750
+9,aiter::allgather_vec<bf16;8>,20,20.546,2.33,1027.3,communication,20.603,20
+10,hgemm_bf16_128x128x64x5_SPK1_W2x4x1,790,20.502,2.32,26.0,dense_gemm,20.972,790

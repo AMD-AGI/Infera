@@ -1,0 +1,8 @@
+{
+  "working_scratch_config_p_mem_fraction": 0.85,
+  "working_scratch_config_d_mem_fraction": 0.84,
+  "gtt_candidate_process_count": 4,
+  "candidate_evicted_ms": 0,
+  "source_reported_no_stall": true,
+  "isolated_performance_comparison": false
+}

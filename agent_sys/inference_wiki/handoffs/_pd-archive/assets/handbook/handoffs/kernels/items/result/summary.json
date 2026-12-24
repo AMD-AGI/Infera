@@ -1,0 +1,34 @@
+{
+  "node_id": "kernels",
+  "title": "Kernels and kernel configs",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "kernels",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kernels/items/result/summary.json",
+    "source_sha256": "02e50e76179bd61cff13eba65e93cc32ec7f41eda777cf06f980aad153fa0338"
+  },
+  "runs": [
+    {
+      "label": "absorb-bmm hand config at M=256 (triton-config-pitfalls)",
+      "value": "pass with config=None",
+      "reference": "LLVM abort rc 134",
+      "delta_pct": null,
+      "date": "2026-10-09",
+      "status": "fixed",
+      "note": "v0.5.21, Triton 3.7.0; upstream issue #46829",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "mla-absorbed-bmm-table-kernels-15",
+      "relationship": "mla-absorbed-bmm-table",
+      "source_locator": "line:386 (kernels-15)",
+      "observed_result": "Fixes a Triton LLVM abort at M=256",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. v0.5.21. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "Triton compilation and execution at M=256"
+}

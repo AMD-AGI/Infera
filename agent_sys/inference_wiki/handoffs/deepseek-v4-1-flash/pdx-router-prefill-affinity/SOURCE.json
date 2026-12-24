@@ -1,0 +1,59 @@
+{
+  "source_scope": "Historical public evidence projection. Original source locators and measurement boundaries are retained in the entry evidence and source-coverage ledger.",
+  "source_files": [
+    {
+      "source_path": "release/handoffs/pdx-router-prefill-affinity/content/README.md",
+      "source_sha256": "234aea039cd187727d668cb5f5341fb2b50460fb5c435c97d224217e25bb4b32",
+      "source_bytes": 10314,
+      "source_revision": "99277dd10cfa84482dad83c10da597bb0ac30b76",
+      "source_line_ranges": [
+        [
+          30,
+          43
+        ]
+      ],
+      "public_path": "content/items/result/router-affinity-diagnostic-source.md",
+      "public_sha256": "e20931119aa03b4e4242b7e01b8461c797a5cbb650dd6bb8ef0517de852c87db",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera Knowledge repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/README.md",
+      "public_sha256": "ce09ba079fb73c87fb64ffdfe7b9f467ed7c16a5123324548a1c7c8082ddac6f"
+    },
+    {
+      "public_path": "content/items/code/reuse_dist.py",
+      "public_sha256": "32bd6bb76e772322a0fadcfe361eb7701d1e1ddf6734ab65cacdd5eaff9d92f9"
+    },
+    {
+      "public_path": "content/items/code/state.py",
+      "public_sha256": "8b5873ce484a8af3c1c229219cf2fc5a8e39f2a89f8b576cfd06da73b427b130"
+    },
+    {
+      "public_path": "content/items/code/ts.py",
+      "public_sha256": "e7a1868e152a83b2541c20c59081d886bbdd9ad05cf69ab2fa97ec3e1eb664ec"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "3be50c6c55f4301df11bfd32a48841e5773dbf314e0b3e2f93afef208f473a26"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "a0845bf9b17d358efdb49a7d948c26854c00e49fc1595cad0d3f8c0d916ec4ba"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "b921253a61fc3cc45e0853db71d1edd1bbadac1e461f09dc232e465f10547ce0"
+    },
+    {
+      "public_path": "content/items/watchout",
+      "public_sha256": "e119924604bfe822d3104b8defe844dc40ee4fd7dc14195ba25b4f536e98bb98"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "6634552dbdf4dab8b1b6f8c13393c4f720cad72843cd2513eb92513bf114a8a9"
+    }
+  ]
+}

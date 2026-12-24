@@ -1,0 +1,117 @@
+{
+  "id": "moe-dp-ep-shared-expert-localization",
+  "cause": {
+    "id": "expert-rank-mark-mismatch",
+    "title": "Gathered shared-expert indices use the original rank's row numbering",
+    "description": "Gathered shared-expert indices use the original rank's row numbering.",
+    "signals": [
+      "GSM8K 1/200 with EP",
+      "GSM8K 0/200 on main"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Translate gathered shared-expert row marks to local ownership before fused expert dispatch.",
+    "action": "Translate gathered shared-expert row marks to local ownership before fused expert dispatch.",
+    "parameters": {
+      "controlled_change": "Translate gathered shared-expert row marks to local ownership before fused expert dispatch."
+    },
+    "mechanism": "Correct local row identity prevents shared expert outputs from being assigned to incorrect routed tokens across DP+EP.",
+    "verification": "Exercise actual concurrent DP+EP across ranks with fused shared experts; check an independently decoded reference and confirm gate dispatch.",
+    "pitfalls": [
+      "A packed-gather early return can bypass the localization step.",
+      "A non-EP serving control does not establish EP path correctness.",
+      "Upstream packed-gather early return skipped shared-expert localization; source reports the integration issue fixed.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "GSM8K 1/200 with EP",
+        "GSM8K 0/200 on main"
+      ],
+      "discriminate": "Exercise actual concurrent DP+EP across ranks with fused shared experts; check an independently decoded reference and confirm gate dispatch."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "GSM8K 1/200 with EP",
+        "GSM8K 0/200 on main"
+      ],
+      "discriminate": "Exercise actual concurrent DP+EP across ranks with fused shared experts; check an independently decoded reference and confirm gate dispatch."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:deepseek-v3",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC77",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP48",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC77",
+      "score": 3,
+      "description": "Test: localize shared-expert columns after dispatch. Observed result: main 0/200 -> 196/200 (J8). Source verdict: confirmed (EP only; P4D4 has no EP).",
+      "context": "Aggregated GLM-5.2 on vLLM main, MI355X. J8 ran two separate four-GPU DP4 servers with expert parallelism and fused shared experts, one on main and one on main with the fix, and compared their smoke and GSM8K gates. The result qualifies output correctness, not serving throughput.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC77",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated"
+      ]
+    },
+    {
+      "id": "pr23-UP48",
+      "score": 3,
+      "description": "Test: J8 gate; later DeepSeek-V3-0324 cross-check. Observed result: GLM-5.2 main 0/200 vs 196/200; DSV3 smoke 0/5 -> 5/5, GSM8K 0.0023 -> 0.9386. Source verdict: confirmed.",
+      "context": "Aggregated vLLM on MI355X. GLM-5.2 J8 ran two separate four-GPU DP4 servers with expert parallelism and fused shared experts, on main and on main with the fix. The DeepSeek-V3-0324 check used DP8 with expert parallelism and fused shared experts, following vLLM's DeepSeek-R1 MI355X recipe, on a nightly build with and without the fix. Both are output-correctness gates, not serving throughput measurements.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP48",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:deepseek-v3",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated"
+      ]
+    }
+  ]
+}

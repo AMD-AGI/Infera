@@ -1,0 +1,2 @@
+1. Record both DSA backend flags and verify which kernel actually ran. A silent fallback invalidates a backend comparison.
+2. Read the actual image and SGLang revision from the runtime. Compare unprofiled runs for latency and use device-only rows for kernel attribution.

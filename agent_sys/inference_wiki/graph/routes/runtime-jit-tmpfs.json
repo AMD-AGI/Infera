@@ -1,0 +1,91 @@
+{
+  "id": "runtime-jit-tmpfs",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use a compatible fast local JIT temporary directory",
+    "action": "Use a supported task-owned temporary directory on fast storage for HIP code-object unbundling and compare with the faulting network-backed case.",
+    "parameters": {
+      "qualified_settings": [
+        "tmpfs `TMPDIR` (not network storage)."
+      ]
+    },
+    "mechanism": "A storage-dependent unbundling failure can prevent kernel startup. Verify actual storage path and owned workspace quota.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-13",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "runtime-jit-tmpfs-context-enablers-13",
+      "score": 2,
+      "description": "The compatible local JIT temporary-directory configuration resolved the reproduced HIP code-object unbundling failure. Scope: verified startup stability.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-13",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "jit-cache-warmup"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+Original lines 135–149:
+- The commit is a Triton exact-fold kernel `kda_replayssm_exact_fold_kernel`
+  (`kernels/ops/attention/linear/kda_replayssm_spec_decode.py`, called from `speculative/spec_utils.py` KDA branch).
+  The kernel claims to be a bitwise clone of the `fused_recurrent` IS_KDA step.
+- I found no CUDA-only kernel or HIP guard on this path, and it started on HIP (d4).
+- What could break on HIP:
+  - the fold assumes the verify output kernel is numerically identical to `fused_recurrent`. On HIP the KDA path
+    has gfx950-specific kernels, but the gfx950 fused decode is skipped when ReplaySSM is set
+    (`kda_backend.py:797`), and verify uses Triton per the r1 log;
+  - a ring or cursor bug would show up as falling real acceptance and wrong answers.
+- The cookbook comment "CUDA-only" [2nd] is not backed by any guard I found. **Correctness is untested — gate it.**
+
+## 4. Rust vs Python TreeCore
+
+- **Mechanism** [code + meas]:
+  - `mem_cache/unified_cache/tree_core_registry.py:46-114` falls back to Python if `cargo --version --verbose`
+
+Original lines 169–177:
+     concurrent requests (`smoke_req.py`).
+   - (b) Same at block 4.
+   - (c) Optional: + HiCache 145 GB, check that the JIT transfer kernel builds.
+2. Real restart from `<historical-path>` with the chosen set. Gates:
+   - GSM8K ≥ 0.90;
+   - `accept_probe.py` real AL within noise of r1 at block 7 (if block 4, record it as the new baseline);
+   - `longctx_probe.py` needle;
+   - all 8 ranks on `RustUnifiedTreeCore`.
+3. For synthetic perf: same server restarted with `SGLANG_SIMULATE_ACC_LEN=3.36` (block 4) or 3.84 (block 7),

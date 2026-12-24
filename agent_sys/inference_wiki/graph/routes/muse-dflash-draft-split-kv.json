@@ -1,0 +1,98 @@
+{
+  "id": "muse-dflash-draft-split-kv",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "DFlash draft attention split-KV at larger batches",
+    "action": "Use the validated draft split-KV kernel on its supported larger-batch path.",
+    "parameters": {
+      "qualified_settings": [
+        "Validated draft split-KV overlay larger than bs 8."
+      ]
+    },
+    "mechanism": "Parallel split reduces KV attention critical time while retaining the source's numerical acceptance against FP32 reference.",
+    "verification": "Check exact window/index masks, reference SNR and switch-off bitwise gate; measure larger-batch operator times.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Representative trace assigns exposed device time to the op",
+        "The profile carries relevant shape and dispatch",
+        "Matched step remains compute-bound"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual kernel dispatch and representative input shape",
+        "Reference operator output"
+      ],
+      "discriminate": "Match measured operator inputs and reference accuracy before timing."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:draft-attention",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-dflash-draft-split-kv/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-dflash-draft-split-kv-qualified-original",
+      "score": 2,
+      "handoff": "muse-dflash-draft-split-kv",
+      "description": "Batch 111 draft attention measured 417–419→32–34 µs per call over three graph-replay runs. Candidate SNR improved by 2.2–2.6 dB against FP32 reference; switch-off bitwise. Operator scope only.",
+      "context": "Muse eight-token DFlash block, sliding window 2048, SGLang 1020, BF16 P.V qualified numeric scope. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-dflash-draft-split-kv/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:draft-attention",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

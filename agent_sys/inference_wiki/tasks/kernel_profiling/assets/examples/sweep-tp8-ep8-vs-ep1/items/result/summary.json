@@ -1,0 +1,116 @@
+{
+  "node_id": "sweep-tp8-ep8-vs-ep1",
+  "title": "TP8 DP-attention decode sweep: EP8 vs EP1 at C=48..320, and its link to the C=256 kernel profiles",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "original_node_id": "sweep-tp8-ep8-vs-ep1",
+    "source_description": "Infera Knowledge handoff `sweep-tp8-ep8-vs-ep1` from the original `kernel_profiling` task package (draft, historical).",
+    "source_path": "yihou/draft/handoffs/kbk-sweep-tp8-ep8-vs-ep1/content/items/result/summary.json",
+    "source_sha256": "2ddaebb6a72de800d0ff0d88d2c99afa18b5117eb0046104f779a2f422a428c3",
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+  },
+  "runs": [
+    {
+      "label": "C48",
+      "value": 10.558470914000646,
+      "reference": 12.083191042300314,
+      "delta_pct": -12.62,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C64",
+      "value": 11.97458934430033,
+      "reference": 13.142841791105457,
+      "delta_pct": -8.89,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C96",
+      "value": 14.912221134098946,
+      "reference": 16.237883286201395,
+      "delta_pct": -8.16,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C128",
+      "value": 17.323120285704498,
+      "reference": 17.847756853699686,
+      "delta_pct": -2.94,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C160",
+      "value": 19.727783564303536,
+      "reference": 20.842523304204224,
+      "delta_pct": -5.35,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C192",
+      "value": 21.995037140295608,
+      "reference": 22.725100385496624,
+      "delta_pct": -3.21,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C224",
+      "value": 24.26225534059922,
+      "reference": 24.21575831020018,
+      "delta_pct": 0.19,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run; only sign flip, open",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C256",
+      "value": 25.674006026703864,
+      "reference": 26.251939422101714,
+      "delta_pct": -2.2,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run; profiled point",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C288",
+      "value": 28.373165712103948,
+      "reference": 28.91812167810276,
+      "delta_pct": -1.88,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C320",
+      "value": 30.410779193398774,
+      "reference": 30.771934552298625,
+      "delta_pct": -1.17,
+      "date": "2026-09-14",
+      "status": "pass",
+      "note": "single run; 92.9 % of EP8 KV pool reserved",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "decode TPOT ms (EP1 vs EP8)"
+}

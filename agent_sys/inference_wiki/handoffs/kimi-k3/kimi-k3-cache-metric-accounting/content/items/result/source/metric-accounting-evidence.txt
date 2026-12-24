@@ -1,0 +1,21 @@
+Original lines 9–10:
+| run | server | accept | conc | tok/s/GPU | out tok/s/GPU | qps | ISL mean / p50 / p90 | OSL mean / p50 | TTFT p50 / p90 / mean (s) | ITL p50 / p90 (ms) | p90 intvty | GPU / CPU hit (theor.) | failed |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+Original lines 16–31:
+| `sgl-r2-real-c44` (historical-node, 16:57-17:57Z) | sglang r2 = r1 + ReplaySSM + 320 slots + mrr 64 + Rust TreeCore + cache-report; fresh server (gate traffic only) | **real** | 44 | **1,610.8** | 8.3 | 0.121 | 106,040 / 75,385 / 189,567 | 551 / 271 | 182.4 / 296.3 / 142.3 | 194.2 / 605.9 | 1.65 | 0.297* / - (0.956); API 0.297 | 0 / 436 (47 cancelled at window end) |
+| `sgl-r1-real-c44` (historical-node, 14:14-15:14Z) | sglang r1 via Infera router, TP8/DCP8, DSpark block 7, no KV offload; same instance right after a c2 smoke | **real** | 44 | **1,542.0** | 10.6 | 0.109 | 111,413 / 78,351 / 193,771 | 769 / 283 | 108.1 / 665.3 / 307.8 | 68.8 / 209.6 | 4.77 | 0.262* / - (0.958) | 0 / 397 (49 cancelled at window end) |
+
+\* sglang GPU hit = worker-only `/metrics` counter deltas over the window (`server_scrape.tsv`). InferenceX's
+`infx_agg.json` reports half of it (r1 0.131, r2 0.149) because both runs scraped the router too: the Infera router
+re-exports `sglang:prompt_tokens_total` (window delta identical to the worker's: r1 44.2 M, r2 46.2 M) but not
+`sglang:cached_tokens_total`, and infx sums every series -> denominator doubled. For r2 the worker-counter hit (0.297)
+equals the API-level hit from `cached_tokens` (0.2973, 436/436 records). InferenceX itself scrapes worker endpoints only
+(`replay.py:metrics_urls` from `SRT_*_ENDPOINTS`); from now on pass the router only via `SCRAPE_URLS`.
+KV capacity in infx (r1 18.46 M = 8 x 2,307,568; r2 43.77 M = 8 x 5,471,144) is not affected (router does not
+re-export `max_total_num_tokens`).
+
+\*\* r3hc-m080 hit = worker `/metrics` window deltas (`server_scrape.tsv`, 22:12:02-23:12:31Z): prompt 36.37 M,
+cached device 0.94 M (0.026), host 16.92 M (0.465), sum 0.491 vs API `cached_tokens` 0.495 (338/338 records). This run
+scraped the worker only for infx (METRICS_URLS = :30000), yet `infx_agg.json` reports GPU 0.0131 / CPU 0.2344 / overall
+0.2475, about half of the counter ratios; cause not checked.

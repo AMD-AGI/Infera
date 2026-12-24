@@ -1,0 +1,2 @@
+1. In the recorded speculative runner, the default request cap resets to 48. Pass --max-running-requests explicitly above C48 and read back the resolved value.
+2. Check pool headroom per local batch and verify the effective sparse-MLA kernel. The scheduler-free simulated-KV test measures decode work only.

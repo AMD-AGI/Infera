@@ -1,0 +1,110 @@
+# Task reintegrate_decode_kernels: validators, kinds, then the task.
+- module: validator
+  name: check_kernel_reintegration_result
+  version: '1'
+  brief: kernel_reintegration_result is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - kernel_reintegration_result
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - status
+      - candidate_scope
+      - inproc_ab
+      - serving_ab
+- module: validator
+  name: validate_reintegration_evidence
+  version: '1'
+  brief: Recompute reintegration evidence from attached source extracts and compare the downstream record.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - kernel_reintegration_result
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    phase: reintegration
+    bars:
+      max_routing_l1: 0.3
+      tpot_tol_ms: 0.011
+      accept_tol: 0.02
+      table: items/result/e2e_ab.csv
+- module: handoff
+  name: kernel_reintegration_result
+  version: '1'
+  description: Evaluate active D-only kernels with in-process and same-node serving A/B.
+  content_type: structured_text
+  scope: fixed.required
+  items_schema:
+    properties:
+      text.json: {type: string}
+      result: {type: string}
+      code: {type: string}
+    additionalProperties: false
+  validators:
+  - check_kernel_reintegration_result
+  - validate_reintegration_evidence
+- module: validator
+  name: check_forge_screen
+  version: '1'
+  brief: Confirm candidate scope and Forge screen before dispatching reintegration.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - workset_parity
+  - kernel_campaign_summary
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    operator_speedup: 1.5
+    step_gain_pct: 10.0
+- module: task
+  name: reintegrate_decode_kernels
+  description: Evaluate active D-only kernels with in-process and same-node serving A/B.
+  agent: reintegrate_decode_kernels_agent
+  handoffs:
+  - inproc_tool_kit
+  - agentx_e2e_baseline
+  - workset_parity
+  - kernel_campaign_summary
+  - kernel_reintegration_result
+  validators:
+  - check_forge_screen
+  task:
+    goal: Evaluate active D-only kernels with in-process and same-node serving A/B.
+    version: '1'
+    inputs:
+    - inproc_tool_kit
+    - agentx_e2e_baseline
+    - workset_parity
+    - kernel_campaign_summary
+    outputs:
+    - kernel_reintegration_result
+    permissions:
+      grants:
+      - path: handoffs/inproc_tool_kit
+        access: read
+        kind: inproc_tool_kit
+      - path: handoffs/agentx_e2e_baseline
+        access: read
+        kind: agentx_e2e_baseline
+      - path: handoffs/workset_parity
+        access: read
+        kind: workset_parity
+      - path: handoffs/kernel_campaign_summary
+        access: read
+        kind: kernel_campaign_summary
+      - path: handoffs/kernel_reintegration_result
+        access: write
+        kind: kernel_reintegration_result
+    resources:
+      gpu: 8

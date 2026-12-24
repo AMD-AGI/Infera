@@ -1,0 +1,76 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-pvtopk-r1/base.diff",
+      "source_sha256": "a67a06ff18db58ce03bad71a83a593d318ca8ed60f47b33d5c1cfd867fc037ae",
+      "source_bytes": 8959,
+      "public_path": "content/items/code/source/base.diff",
+      "public_sha256": "a67a06ff18db58ce03bad71a83a593d318ca8ed60f47b33d5c1cfd867fc037ae"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-pvtopk-r1/dflash_utils.py",
+      "source_sha256": "f3ee6bd8081db3e57c036f349ac45ed9aa4a769a7d4f7692f1f047b719c822a3",
+      "source_bytes": 55110,
+      "public_path": "content/items/code/source/dflash_utils.py",
+      "public_sha256": "ecc612c8d4d9a8fc223f706534045caa0da9c76abc1238d4e75617eb612e2fc2",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/srt/speculative/dflash_utils.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Exact historical upstream revision was not recorded; source_sha256 identifies the original experimental snapshot.",
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection)."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-pvtopk-r1/kernel_ab.csv",
+      "source_sha256": "4733fc7ccf28afce8e9f8b264d880ee05abb508bed00ce66278c42f48f63f5bd",
+      "source_bytes": 1283,
+      "public_path": "content/items/result/selected-ab.csv",
+      "public_sha256": "f2ea29e23058e85133fd18ae0f979c0f7567b6d1c57dff527e46ea0e3595de98",
+      "source_rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "transformation": "Selected rows retained; CSV line endings normalized to LF."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-pvtopk-r1/README.md",
+      "source_sha256": "e065fb9b524aabe6c406cdceca019d73492b2720fea9631086b01ba65daeb5d7",
+      "source_bytes": 4849,
+      "locator": "Result and exactness section; first-hand serving-image eager-event comparison.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "e34c06430293781b5744754d930e60c0591d0e305a4a3572b6f49cd055240cd2"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "bbda7569637cdc5c881b4496f8499e574af514233d8808629bd00301eb157432"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "12b437e6577675911dfe79da4dfbef757b738435f7387b917e0edec4fc73e05c"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "6afb9125f400b058a8aa98702355cce69b601bd87788634257e6ba80a878f4ed"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "3fef9f8959d24486f0a55a0353d7485587399ef1623294cf914583e85d2ab4bc"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "dcp-pack-fix",
+  "cause": {
+    "id": "kv-metadata-pack-cost",
+    "title": "KV metadata preparation and packing occupy the transfer critical path",
+    "description": "DCP or fragmented layouts require expensive GPU gathers or host/device metadata preparation before posting KV transfer.",
+    "signals": [
+      "D waiting for KV despite quiet wire",
+      "Long sender pack stage",
+      "Cross-rank layouts require fragmented pages",
+      "DCP C56 looked transfer-bound"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Cache device metadata and schedule DCP KV gather",
+    "action": "Reproduce the cached device metadata, pinned index staging and priority −1 gather stream. Test removal of the default-stream wait only after proving producer readiness on every send path.",
+    "parameters": {
+      "qualified_settings": [
+        "DCP pack fix: cached device metadata + priority -1 gather stream + no default-stream wait (replacement `dcp_pack.py`)."
+      ]
+    },
+    "mechanism": "The historical DCP sender spent most transfer-labelled time packing. Caching metadata and isolating gather scheduling reduces exposed packing.",
+    "verification": "Measure packing and posting separately on the same workload. Require a producer-ordering proof, including early cached-prefix sends, and a native-acceptance correctness check on the deployed prefill layout before promotion.",
+    "pitfalls": [
+      "PP prefill with overlap off can issue an early cached-prefix send without a wait event. The independent real-acceptance check was second-hand on a different node pair.",
+      "SGLang PR #46819 caches metadata per buffer, stages pinned indices on the gather stream and uses a high-priority stream. It retains the producer wait and completion sync. The historical pack and transfer gains belong to the no-wait bundle. The upstream measurement isolated about 22 μs of metadata savings per call and did not measure those gains.",
+      "Check the exact context-parallel layout and time the send stages. Aggregate NIC bandwidth alone cannot localize the bottleneck."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Enqueue, pack, send, complete and P-forward spans",
+        "DCP C56 looked transfer-bound"
+      ],
+      "discriminate": "Attribute transfer-labelled delay to sender pack versus production and wire.\nAdditional reviewed discriminator: Trace pack and send boundaries, queue allocation, transfer duration and both role service times with a matched comparison."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Pack/gather kernels and stream waits"
+      ],
+      "discriminate": "Identify repeated device preparation."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Actual rail throughput",
+        "DCP C56 looked transfer-bound"
+      ],
+      "discriminate": "Verify lack of physical link saturation.\nAdditional reviewed discriminator: Trace pack and send boundaries, queue allocation, transfer duration and both role service times with a matched comparison."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kv-transfer",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:dcp",
+    "layout:pd-disaggregated",
+    "method:dcp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kv-transfer-17",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-pack-fix-kv-transfer-17",
+      "score": 2,
+      "description": "The historical no-wait bundle reduced KV-pack time from 77.6 to 0.6 ms/pack and KV-transfer p50 from 12.29 to 0.93 s with simulated MTP acceptance 3.61. Kernel-only stock versus cached metadata outputs were byte-equal at 1/777/8192 rows. Separate second-hand PP4+DCP4 use of the pack/shard files passed 6/6 smoke, GSM8K 0.9712/0.9697 and real acceptance median 4.53. Scope: verified packing mechanism; no claim of end-to-end correctness on the measured original stack.",
+      "context": "engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. DCP decode; GPU pack was 91 % of send time (pageable H2D + default-stream wait). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kv-transfer-17",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:dcp",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-pack-fix"
+    }
+  ]
+}

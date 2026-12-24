@@ -1,0 +1,17 @@
+--- a/python/sglang/srt/distributed/device_communicators/custom_all_reduce.py
++++ b/python/sglang/srt/distributed/device_communicators/custom_all_reduce.py
+@@ -397,9 +397,13 @@
+ 
+             logger.info("[AR] Using AiterCustomAllreduce (AMD default)")
+             tms_cudagraph = envs.SGLANG_MEMORY_SAVER_CUDA_GRAPH.get()
++            # _infera_ar_capture_copy_in: SGLANG_AITER_CAPTURE_COPY_IN stages the captured all-reduce
++            # through the pre-registered IPC pool too, as it does all-gather and
++            # reduce-scatter; the registered path reads stale peer data on replay.
++            copy_in = get_bool_env_var("SGLANG_AITER_CAPTURE_COPY_IN", default="false")
+             return partial(
+                 AiterCustomAllreduce,
+-                enable_register_for_capturing=not tms_cudagraph,
++                enable_register_for_capturing=not (tms_cudagraph or copy_in),
+             )
+         except ImportError as e:
+             logger.warning(

@@ -1,0 +1,90 @@
+--- p5_vllm_smla_fused/p4_vsmla/driver.py	2026-11-30 07:28:41.377391800 +0000
++++ p6_vllm_kvfmt/p4_vsmla/driver.py	2026-11-30 09:00:06.837621200 +0000
+@@ -10,6 +10,11 @@
+ # fp8_scalar + fp8-dots + no-invalid branch of aiter 0.1.29's sparse_mla_fwd, without its generic fallback.
+ # The SGLang image's aiter (0.1.26.dev144+g285579b62) does not have _sparse_mla_fp8.
+ # yihou P5 (2026-11-30): sparse_mla_fp8_fwd() also forwards out_mxfp8 (vendored code unchanged).
++# yihou P6 (2026-11-30): span_alloc=True lets two caches in DIFFERENT allocations (SGLang's per-layer SWA and
++# compressed pool buffers) be read as one list in one loop, like vLLM's one-allocation SWA + compressed cache:
++# a uint8 view spanning both (from the lower base) is made over the raw device range (__cuda_array_interface__,
++# no copy, no access by torch; the kernel only reads rows the index lists name). Falls back to the two-loop
++# kernel when the bases are not whole rows apart or the span exceeds int32 rows.
+ 
+ import math
+ 
+@@ -93,6 +98,37 @@
+         assert out_data.device == q.device and out_scale.device == q.device
+ 
+ 
++class _RawSpan:
++    """yihou P6: a [nbytes] uint8 device range for torch.as_tensor (no copy)."""
++
++    def __init__(self, ptr, nbytes):
++        self.__cuda_array_interface__ = {
++            "shape": (int(nbytes),),
++            "typestr": "|u1",
++            "data": (int(ptr), False),
++            "version": 3,
++        }
++
++
++_SPAN_CACHE = {}
++
++
++def _span_view(main_u8, x_u8, row):
++    """yihou P6: uint8 tensor covering [min base, max end) of two caches, or None."""
++    lo = min(main_u8.data_ptr(), x_u8.data_ptr())
++    end = max(t.data_ptr() + max_addressable_bytes(t) for t in (main_u8, x_u8))
++    if (main_u8.data_ptr() - lo) % row or (x_u8.data_ptr() - lo) % row or (end - lo) // row >= 2**31 - 1:
++        return None
++    key = (lo, end, main_u8.device)
++    t = _SPAN_CACHE.get(key)
++    if t is None:
++        if len(_SPAN_CACHE) > 256:
++            _SPAN_CACHE.clear()
++        t = _SPAN_CACHE[key] = torch.as_tensor(_RawSpan(lo, end - lo), device=main_u8.device)
++        assert t.data_ptr() == lo and t.dtype == torch.uint8
++    return t
++
++
+ def _fp8_paged_map(cache, base_ptr, row):
+     """(row offset, block stride in rows, log2 block size) of a [nb, block, row]
+     fp8 cache read from base_ptr, slot s being row offset + (s // block) * stride
+@@ -148,6 +184,7 @@
+     inv_rope_positions,
+     inv_rope_cos_sin_cache,
+     out_mxfp8,
++    span_alloc=False,
+ ):
+     """gfx950's kernel for a per-tensor fp8 cache with fp8 dots
+     (_gluon_kernels/gfx950/attention/sparse_mla_fp8.py) and, when split, the
+@@ -173,7 +210,14 @@
+         )
+         one_scale = extra_kv_scale.data_ptr() == kv_scale.data_ptr()
+         # mapping tricks so both indices can read from the same kv pool, if it is shared
+-        if one_alloc and one_scale:
++        span = None
++        if span_alloc and one_scale and not one_alloc:
++            span = _span_view(main_u8, x_u8, row)
++        if span is not None:
++            kv = span
++            main = _fp8_paged_map(main_u8, kv.data_ptr(), row)
++            extra = _fp8_paged_map(x_u8, kv.data_ptr(), row)
++        elif one_alloc and one_scale:
+             # one u8 view over both caches, from the lower one: the base of both
+             lo = min(main_u8, x_u8, key=torch.Tensor.data_ptr)
+             end = max(t.data_ptr() + max_addressable_bytes(t) for t in (main_u8, x_u8))
+@@ -350,6 +394,7 @@
+     inv_rope_positions=None,
+     inv_rope_cos_sin_cache=None,
+     out_mxfp8=None,
++    span_alloc=False,
+ ):
+     """yihou (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
+     512-wide rows (kv_lora_rank 512, qk_rope_head_dim 0), fp8 dots, no -1 in the index lists. q is [C, H, 512]
+@@ -404,4 +449,5 @@
+         inv_rope_positions=inv_rope_positions,
+         inv_rope_cos_sin_cache=inv_rope_cos_sin_cache,
+         out_mxfp8=out_mxfp8,
++        span_alloc=span_alloc,
+     )

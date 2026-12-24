@@ -1,0 +1,67 @@
+"""Micro-benchmark: one prefix-heavy extend batch (N sessions x PREFIX cached + NEW new tokens each),
+first with the prefixes in the GPU pool (device hit), then after pushing them to the HiCache host
+tier with fillers (host hit). Prints wall time of each concurrent follow-up wave and per-request
+cached_tokens / e2e latency. Server must be fresh (cache is flushed at start).
+usage: python3 -I mb_extend.py WORKER_URL N PREFIX NEW FILLER_TOTAL [filler_len]
+  FILLER_TOTAL=0 skips the host phase."""
+import json, random, sys, threading, time, urllib.request
+
+url = sys.argv[1].rstrip("/")
+n, plen, new, ftotal = (int(x) for x in sys.argv[2:6])
+flen = int(sys.argv[6]) if len(sys.argv) > 6 else 60000
+
+
+def toks(seed, k):
+    r = random.Random(seed)
+    return [r.randrange(1000, 150000) for _ in range(k)]
+
+
+def gen(ids, max_new=8):
+    body = {"input_ids": ids, "sampling_params": {"max_new_tokens": max_new, "temperature": 0}}
+    req = urllib.request.Request(url + "/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    t = time.time()
+    with urllib.request.urlopen(req, timeout=7200) as r:
+        out = json.load(r)
+    m = out["meta_info"]
+    return m.get("cached_tokens"), m.get("cached_tokens_details"), time.time() - t
+
+
+def wave(tag, seqs):
+    res = [None] * len(seqs)
+
+    def run(i):
+        try:
+            res[i] = gen(seqs[i])
+        except Exception as e:  # noqa: BLE001
+            res[i] = (f"ERR {e}", None, -1)
+
+    th = [threading.Thread(target=run, args=(i,)) for i in range(len(seqs))]
+    t = time.time()
+    [x.start() for x in th]
+    [x.join() for x in th]
+    wall = time.time() - t
+    cached = [r[0] for r in res]
+    lat = [round(r[2], 1) for r in res]
+    print(f"{time.strftime('%H:%M:%S', time.gmtime())}Z {tag}: wall {wall:.1f}s sum_cached={sum(c for c in cached if isinstance(c, int))} "
+          f"cached={cached} lat={lat}", flush=True)
+    for r in res[:2]:
+        print(f"   details={r[1]}", flush=True)
+    return wall
+
+
+urllib.request.urlopen(urllib.request.Request(url + "/flush_cache", b"", method="POST"), timeout=120).read()
+sess = [toks(s, plen) for s in range(n)]
+t = time.time()
+for s in sess:
+    gen(s, 1)
+print(f"{time.strftime('%H:%M:%S', time.gmtime())}Z warmed {n} x {plen} in {time.time() - t:.0f}s", flush=True)
+wave(f"device-hit wave ({n} x {plen} + {new})", [s + toks(1000 + i, new) for i, s in enumerate(sess)])
+if ftotal > 0:
+    t = time.time()
+    k = 0
+    while k * flen < ftotal:
+        gen(toks(5000 + k, flen), 1)
+        k += 1
+    print(f"{time.strftime('%H:%M:%S', time.gmtime())}Z fillers {k} x {flen} in {time.time() - t:.0f}s", flush=True)
+    # New suffixes (different seeds) so the device-hit wave's extension does not match.
+    wave(f"host-hit wave ({n} x {plen} + {new})", [s + toks(2000 + i, new) for i, s in enumerate(sess)])

@@ -1,0 +1,115 @@
+--- model.py.1106	2026-11-12 08:55:08.167902800 +0000
++++ model.py	2026-11-12 08:55:08.264099200 +0000
+@@ -114,6 +114,49 @@
+ 
+ logger = logging.getLogger(__name__)
+ 
++# KF2 (archive experiment, 2026-11-12; kf2-epperm-r0 rebased to 1106 / EP4): static per-layer expert permutation for EP load
++# balance, default off. SGLANG_YIHOU_KF2_EP_PERM=<perm.json>: {"<model layer>": [physical id of logical expert e]},
++# physical = ep_rank * (experts per rank) + local slot; absent layers keep identity.
++_KF2_EP_PERM_PATH = os.environ.get("SGLANG_YIHOU_KF2_EP_PERM", "")
++
++
++@functools.lru_cache(maxsize=1)
++def _kf2_ep_perm_table() -> dict:
++    if not _KF2_EP_PERM_PATH:
++        return {}
++    import json
++
++    with open(_KF2_EP_PERM_PATH) as f:
++        raw = json.load(f)
++    table = {}
++    for layer, perm in raw.items():
++        perm = [int(p) for p in perm]
++        if sorted(perm) != list(range(len(perm))):
++            raise ValueError(f"KF2 EP perm for layer {layer} is not a permutation")
++        table[int(layer)] = perm
++    logger.warning("[kf2-ep-perm] loaded %s: %d permuted layers", _KF2_EP_PERM_PATH, len(table))
++    return table
++
++
++def _kf2_layer_of(name: str):
++    m = re.search(r"layers\.(\d+)\.", name)
++    return int(m.group(1)) if m else None
++
++
++def _kf2_physical(name: str, expert_id: int) -> int:
++    perm = _kf2_ep_perm_table().get(_kf2_layer_of(name))
++    return expert_id if perm is None else perm[expert_id]
++
++
++def _kf2_logical_of_local(name: str, start: int, count: int):
++    perm = _kf2_ep_perm_table().get(_kf2_layer_of(name))
++    if perm is None:
++        return None
++    inv = [0] * len(perm)
++    for logical, physical in enumerate(perm):
++        inv[physical] = logical
++    return [inv[start + j] for j in range(count)]
++
+ 
+ class MuseSpark1xLogitsProcessor(OSSLogitsProcessor):
+     """Public logits pipeline with the checkpoint-requested accumulator dtype."""
+@@ -959,6 +1002,17 @@
+         self.num_experts = config.num_local_experts
+         self.num_local_experts = self.num_experts // self.ep_size
+         self.local_expert_start = self.ep_rank * self.num_local_experts
++        _kf2_perm = _kf2_ep_perm_table().get(layer_idx)
++        self.register_buffer(
++            "_kf2_perm_ids",
++            None if _kf2_perm is None else torch.tensor(_kf2_perm, dtype=torch.int32),
++            persistent=False,
++        )
++        if _kf2_perm is not None and layer_idx == min(_kf2_ep_perm_table()):
++            logger.warning(
++                "[kf2-ep-perm] -> KF2 ep_rank=%d first permuted layer=%d experts/rank=%d",
++                self.ep_rank, layer_idx, self.num_local_experts,
++            )  # fmt: skip
+         self.top_k = config.num_experts_per_tok
+         self.route_scale = config.routed_scaling_factor
+         self.route_eps = 1e-15
+@@ -1088,6 +1142,11 @@
+         topk_scores, topk_ids, expert_input, quantized = self.route(
+             hidden_states, quantize_a4=quantize_a4, x_fp8=x_fp8, prefill_fp8=prefill_fp8
+         )
++        if self._kf2_perm_ids is not None:
++            # KF2: logical -> physical expert ids (static EP placement); slot order and scores unchanged.
++            topk_ids = torch.index_select(
++                self._kf2_perm_ids, 0, topk_ids.reshape(-1)
++            ).view(topk_ids.shape).to(topk_ids.dtype)
+         rows = topk_ids.shape[0] if sp is None else sp.padded
+         use_a4w4 = self.uses_a4w4(rows, target_verify)
+         if sp is not None:
+@@ -2032,7 +2091,13 @@
+         if loaded_weight.shape[0] == self.config.num_local_experts:
+             local = loaded_weight.shape[0] // parallel.moe_ep_size
+             start = parallel.moe_ep_rank * local
+-            loaded_weight = loaded_weight.narrow(0, start, local)
++            logical = _kf2_logical_of_local(name, start, local)
++            if logical is None:
++                loaded_weight = loaded_weight.narrow(0, start, local)
++            else:
++                loaded_weight = loaded_weight.index_select(
++                    0, torch.tensor(logical, dtype=torch.long, device=loaded_weight.device)
++                )
+         if param.shape != loaded_weight.shape:
+             raise RuntimeError(
+                 f"Expert weight shape mismatch for {name}: "
+@@ -2056,7 +2121,7 @@
+         prefix, expert_raw, projection, suffix = match.groups()
+         if suffix == "input_scale":
+             return True
+-        expert_id = int(expert_raw)
++        expert_id = _kf2_physical(name, int(expert_raw))
+         parallel = get_parallel()
+         local_count = self.config.num_local_experts // parallel.moe_ep_size
+         start = parallel.moe_ep_rank * local_count
+@@ -2110,6 +2175,8 @@
+         skipped = 0
+         for raw_name, loaded_weight in weights:
+             name = raw_name
++            if self.requant_nvfp4_experts and _kf2_ep_perm_table():
++                raise NotImplementedError("KF2 EP perm: NVFP4-source requantization path not covered")
+             if self.requant_nvfp4_experts and self._stash_nvfp4_expert_tensor(
+                 params, name, loaded_weight
+             ):

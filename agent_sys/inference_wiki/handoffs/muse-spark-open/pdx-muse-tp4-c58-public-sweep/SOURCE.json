@@ -1,0 +1,73 @@
+{
+  "source_scope": "External public InferenceX accepted benchmark workflow artifacts. Selected only the two declared operating points.",
+  "source_files": [
+    {
+      "source_path": "muse_upstream_pr_20261119/dl_run42879019953/agg_bmk.json",
+      "source_sha256": "878fa3daa51b83ad18575e780b05fd3d03740e7437cc0ddefb1ac571f3a4cb22",
+      "source_locator": "array[2]; conc=40; num_gpus=4",
+      "public_path": "content/items/result/raw/public-c40.json",
+      "public_sha256": "68357542999167f6ee26534964b6e6173ed4e5ef9e200d089f208ee73f261955"
+    },
+    {
+      "source_path": "muse_upstream_pr_20261119/dl_run45324251770/agg_bmk.json",
+      "source_sha256": "607a263c93ce70e4ee1a19d06c255e687559c3c5bb5834f8d5221638a9f5080b",
+      "source_locator": "array[0]; conc=58; num_gpus=4",
+      "public_path": "content/items/result/raw/public-c58.json",
+      "public_sha256": "18722ff148f660534c8b6533c032a79d793f7c65c69f9468f3e6e90a95d73747"
+    }
+  ],
+  "public_pr": {
+    "mergeCommit": {
+      "oid": "90afb0275685b413980787a49ef31e1a6ca497e6"
+    },
+    "mergedAt": "2026-11-26T06:55:24Z",
+    "state": "MERGED",
+    "url": "https://github.com/SemiAnalysisAI/InferenceX/pull/5193"
+  },
+  "published_files": [
+    {
+      "public_path": "content/items/code/agentic-c40.yaml",
+      "public_sha256": "1b714d450aab62954baa8f5d5fa8c0a27f139f5426104f36b04de58ba0090134"
+    },
+    {
+      "public_path": "content/items/code/agentic.yaml",
+      "public_sha256": "ec64e4457ff41ed4223200600e49775bed56bfe2f1588a83f27d5729e2b1cef3"
+    },
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "a6c95b0737898d954c1e8c79b6a8e713e9fedc2a3108e9a68240588c3aaf9496"
+    },
+    {
+      "public_path": "content/items/code/summary.schema.json",
+      "public_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "3bf228c79b746198aeda83b73e881cd2ee27d808ae76231551d95ca7d288637b"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "edf1c9bccaf030bb62ff9483d7c502a5efcffdc4e2e0d33e14850629177f56c6"
+    },
+    {
+      "public_path": "content/items/result/c40-agg_bmk.json",
+      "public_sha256": "878fa3daa51b83ad18575e780b05fd3d03740e7437cc0ddefb1ac571f3a4cb22"
+    },
+    {
+      "public_path": "content/items/result/c58-agg_bmk.json",
+      "public_sha256": "607a263c93ce70e4ee1a19d06c255e687559c3c5bb5834f8d5221638a9f5080b"
+    },
+    {
+      "public_path": "content/items/result/public-qualification.json",
+      "public_sha256": "5a9ec9663450fde6ee188c71da4283e987eccb65d999c4c0a3280c9736465e2f"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "08f1b07971b18840c39bb2335e0370f6430a5ad7e1f1ecdcf51f4d78ac2932eb"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "57584d19825a8af68d435d6d23c8c70d3d507c1f01086142f9df498f604e967e"
+    }
+  ]
+}

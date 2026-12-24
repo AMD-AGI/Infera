@@ -1,0 +1,86 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/gqa_verify_splitkv_2kv.py",
+      "source_sha256": "6b8f50608212a773fec8138cddac43f491703ad3069fbdbb079e58facc736ea6",
+      "source_bytes": 33651,
+      "public_path": "content/items/code/source/gqa_verify_splitkv_2kv.py",
+      "public_sha256": "90939ec0e94f81f37626af9fb4b77c7d7ce2007f1630221191dff5e330372d4b",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/kernels/ops/attention/gqa_verify_splitkv_2kv.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Exact historical upstream revision was not recorded; source_sha256 identifies the original experimental snapshot.",
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection)."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/base.diff",
+      "source_sha256": "41168c1f3095d700e02d0bcf66a3d3b2a485fc95cdecd50c2b8d207084685d0f",
+      "source_bytes": 23002,
+      "public_path": "content/items/code/source/base.diff",
+      "public_sha256": "41168c1f3095d700e02d0bcf66a3d3b2a485fc95cdecd50c2b8d207084685d0f"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/launch.json",
+      "source_sha256": "4a61c6b6bbe8158f2badce9909534f80e919d8b250351f999f34ad01426c1a19",
+      "source_bytes": 803,
+      "public_path": "content/items/code/source/launch.json",
+      "public_sha256": "b13c6ddddd207771e3f7df15deeeac7cfd81200fe3fb833db2e1e5d9b370dd7f",
+      "disposition": "Pin the attributed module as published and retain the original experiment pin."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/kernel_ab.csv",
+      "source_sha256": "dcd27a751ecfbd5852eb6a9569364bdd213320d68f41827ae007231a0f75a556",
+      "source_bytes": 3114,
+      "public_path": "content/items/result/selected-ab.csv",
+      "public_sha256": "b42077ce9935463d10c8250db6f9b924c9c5784dc3e2c3504a67fb08997b9e80",
+      "source_rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        18
+      ],
+      "transformation": "Selected rows retained; CSV line endings normalized to LF."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-v2wl-r2/VALIDATION.md",
+      "source_sha256": "628f42674f1b88f1170a6d5e613254c3e660843c7f2a051940683fc50eaac553",
+      "source_bytes": 6640,
+      "locator": "Graph-replay timing and numeric validation on 18 cases, including poisoned scratch.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "e34c06430293781b5744754d930e60c0591d0e305a4a3572b6f49cd055240cd2"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "bbda7569637cdc5c881b4496f8499e574af514233d8808629bd00301eb157432"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "de473cb9015477f6d3d621ea9e27940ca45582961bed66076584805b72e5065c"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "d9df400e531c45e96ee4e088c3b55b9c46d8aebae308865e6d747effcdf8c975"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "c41ddcd10e95fea060a3b0cf9721824b1668b7c58c53d9a872780f087dfa4209"
+    }
+  ]
+}

@@ -1,0 +1,310 @@
+{
+ "status": "open",
+ "node_id": "dsv41-inproc-tools-vllm",
+ "title": "vLLM in-process tool3 (DSpark whole step) and tool2 (per-op) for DeepSeek-V4.1-Flash on MI355X; tool3 step -0.03 % (different KV fills) / +3.7 % (same fill) vs vllm serve at one shape",
+ "kind": "inproc_tool_kit",
+ "dates_utc": {
+  "gpu_validation": "2026-11-25",
+  "kit_commit": "2026-12-01",
+  "packed": "2026-12-14"
+ },
+ "evidence": "experiment: tool3 5 unprofiled points + 1 profiled, tool2 7 points on GPU 2026-11-25 with real weights at DP2 TP1 DSpark K=5 synthetic 3.51; parity vs vllm serve + DecodeBenchConnector at ONE shape (224 per DP rank, ISL 173000); tool3 point JSONs shipped and re-gated 2026-12-14 on CPU; tool2 numbers transcribed in PARITY_tool2_vllm.md (point dirs not shipped)",
+ "transferability": [
+  "specific: vLLM 0.34.0rc1.dev897+g9c1d45c21, DeepSeek-V4.1-Flash",
+  "arch:MTP/DSpark",
+  "arch:DSA",
+  "arch:SWA-hybrid-KV",
+  "agnostic: drive the engine's own construction, gate on graph replay counters + deterministic accept, compare per-iteration step times"
+ ],
+ "engine": "vllm",
+ "vllm": "0.34.0rc1.dev897+g9c1d45c21",
+ "image": "infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2 (local build, image id sha256:51ceb17daa7d00c40a9978fd7c98337ffc3cb538719422fcdd9c085c1329db37)",
+ "kit": "infera 02a3ff5f880bb4be0e228e682e2f9b6a4557637a yihou/inproc_bench_20261125 (GPU validation at fd11618b9)",
+ "headline": {
+  "tool3_step_ms_p50": 104.3,
+  "server_step_ms_median": 104.27,
+  "delta_pct": -0.03,
+  "tool2_full_step_ms": 103.38,
+  "tool2_rollup_ratio": 0.935,
+  "batch_per_dp_rank": 224,
+  "isl": 173000,
+  "delta_pct_kv_fill_note": "server connector fill vs tool3 random fill (different fills)",
+  "tool3_step_ms_p50_same_fill": 108.14,
+  "delta_pct_same_fill": 3.71
+ },
+ "runs": [
+  {
+   "tool": "tool3",
+   "point": "v3_g1_graph_c448_8k",
+   "shape": "DP2 TP1 EP1 DSpark K=5, ISL 8192, OSL 256, kv_init random",
+   "batch_global": 448,
+   "batch_per_dp_rank": 224,
+   "metric": "step_seconds_p50 (rank-0 host wall per step, unprofiled)",
+   "value_ms": 100.53,
+   "tpot_ms": 30.27,
+   "tok_s_per_gpu": 7400.7,
+   "realized_accept": 3.507363172541744,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "ModelCudaGraphManager",
+    "draft": "DSparkSpeculator",
+    "cudagraph_mode": "FULL_DECODE_ONLY"
+   },
+   "gate": {
+    "graph_target": 77,
+    "graph_draft": 77,
+    "verify_iterations": 77,
+    "verify_point": "pass"
+   },
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/result_yihou.json",
+   "note": "graph point at ISL 8192"
+  },
+  {
+   "tool": "tool3",
+   "point": "v3_A_u173k_c448",
+   "shape": "DP2 TP1 EP1 DSpark K=5, ISL 173000, OSL 1024, kv_init random",
+   "batch_global": 448,
+   "batch_per_dp_rank": 224,
+   "metric": "step_seconds_p50 (rank-0 host wall per step, unprofiled)",
+   "value_ms": 104.3,
+   "tpot_ms": 30.46,
+   "tok_s_per_gpu": 7353.8,
+   "realized_accept": 3.514781414237936,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "ModelCudaGraphManager",
+    "draft": "DSparkSpeculator",
+    "cudagraph_mode": "FULL_DECODE_ONLY"
+   },
+   "gate": {
+    "graph_target": 299,
+    "graph_draft": 299,
+    "verify_iterations": 299,
+    "verify_point": "pass"
+   },
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/result_yihou.json",
+   "note": "shape A uniform; the parity point"
+  },
+  {
+   "tool": "tool3",
+   "point": "v3_A_u173k_dbfill",
+   "shape": "DP2 TP1 EP1 DSpark K=5, ISL 173000, OSL 1024, kv_init decode-bench",
+   "batch_global": 448,
+   "batch_per_dp_rank": 224,
+   "metric": "step_seconds_p50 (rank-0 host wall per step, unprofiled)",
+   "value_ms": 108.14,
+   "tpot_ms": 31.6,
+   "tok_s_per_gpu": 7087.5,
+   "realized_accept": 3.514781414237936,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "ModelCudaGraphManager",
+    "draft": "DSparkSpeculator",
+    "cudagraph_mode": "FULL_DECODE_ONLY"
+   },
+   "gate": {
+    "graph_target": 299,
+    "graph_draft": 299,
+    "verify_iterations": 299,
+    "verify_point": "pass"
+   },
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/result_yihou.json",
+   "note": "KV filled like vLLM DecodeBenchConnector (+3.7 % step vs random fill)"
+  },
+  {
+   "tool": "tool3",
+   "point": "v3_A_list_c448",
+   "shape": "DP2 TP1 EP1 DSpark K=5, ISL list presets/isl_shapeA_per_dp_rank.txt, OSL 1024, kv_init random",
+   "batch_global": 448,
+   "batch_per_dp_rank": 224,
+   "metric": "step_seconds_p50 (rank-0 host wall per step, unprofiled)",
+   "value_ms": 104.8,
+   "tpot_ms": 50.96,
+   "tok_s_per_gpu": 4395.2,
+   "realized_accept": 3.508011664261664,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "ModelCudaGraphManager",
+    "draft": "DSparkSpeculator",
+    "cudagraph_mode": "FULL_DECODE_ONLY"
+   },
+   "gate": {
+    "graph_target": 297,
+    "graph_draft": 297,
+    "verify_iterations": 297,
+    "verify_point": "pass"
+   },
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/result_yihou.json",
+   "note": "per-request ISL list; one 20.8 s stall at iteration 128 inflates TPOT"
+  },
+  {
+   "tool": "tool3",
+   "point": "v3_A_list_c448_r2",
+   "shape": "DP2 TP1 EP1 DSpark K=5, ISL list presets/isl_shapeA_per_dp_rank.txt, OSL 1024, kv_init random",
+   "batch_global": 448,
+   "batch_per_dp_rank": 224,
+   "metric": "step_seconds_p50 (rank-0 host wall per step, unprofiled)",
+   "value_ms": 104.51,
+   "tpot_ms": 31.33,
+   "tok_s_per_gpu": 7150.7,
+   "realized_accept": 3.508011664261664,
+   "simulated_accept": 3.51,
+   "backend": {
+    "target": "ModelCudaGraphManager",
+    "draft": "DSparkSpeculator",
+    "cudagraph_mode": "FULL_DECODE_ONLY"
+   },
+   "gate": {
+    "graph_target": 297,
+    "graph_draft": 297,
+    "verify_iterations": 297,
+    "verify_point": "pass"
+   },
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/result_yihou.json",
+   "note": "repeat of the list point; accept bit-identical to run 1"
+  },
+  {
+   "tool": "tool3",
+   "point": "p_v3_A_u173k_graphon",
+   "metric": "profiled run (not a performance number); stage timer ms/step",
+   "value_ms": null,
+   "stage_ms_per_step": {
+    "target_forward": 94.9,
+    "target_sample": 1.75,
+    "draft_propose": 6.9
+   },
+   "top_kernels_ms_per_step_rank0": {
+    "nccl_generic": 25.898,
+    "mfma_moe1_afp8_wfp4": 20.595,
+    "_engram_lookup": 12.33,
+    "gemm2_a4w4": 11.864,
+    "_sparse_mla_fp8": 4.497
+   },
+   "gate": {
+    "verify_point": "fail (profiled, as intended)"
+   },
+   "source": "PARITY_tool3_vllm.md GPU validation; results_20261125/shapeA_top_kernels.md"
+  },
+  {
+   "tool": "tool2",
+   "point": "shapeA_u173k_c446_r2",
+   "shape": "DP2 TP1, decode, ISL 173000, CONC 446 (223 x 6 tok per DP rank), DSpark, AKLR_EXPORT=1",
+   "metric": "per-op forwards ms (target+logits+draft)",
+   "value_ms": 96.564,
+   "rollup_ms": 90.328,
+   "ratio": 0.935,
+   "gate": {
+    "rows_skipped": 0,
+    "gates_balanced": "40/40 target + 3/3 draft"
+   },
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  },
+  {
+   "tool": "tool2",
+   "point": "shapeA_list_c448_r2",
+   "shape": "same, per-request contexts list (224/rank)",
+   "metric": "per-op forwards ms",
+   "value_ms": 97.363,
+   "rollup_ms": 91.675,
+   "ratio": 0.942,
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  },
+  {
+   "tool": "tool2",
+   "point": "shapeA_u173k_c446_fs5",
+   "shape": "--full-step 5, uniform",
+   "metric": "best synced step ms",
+   "value_ms": 103.38,
+   "gate": {
+    "full_graph_replays": "8/8"
+   },
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  },
+  {
+   "tool": "tool2",
+   "point": "shapeA_list_c448_fs5",
+   "shape": "--full-step 5, list",
+   "metric": "best synced step ms",
+   "value_ms": 104.7,
+   "gate": {
+    "full_graph_replays": "8/8"
+   },
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  },
+  {
+   "tool": "tool2",
+   "point": "smoke_d3",
+   "shape": "decode ISL 8192, CONC 8, DSpark",
+   "metric": "per-op forwards ms",
+   "value_ms": 16.643,
+   "ratio": 0.999,
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  },
+  {
+   "tool": "tool2",
+   "point": "prefill_isl64k_hit50",
+   "shape": "prefill ISL 65536, 50 % prefix hit",
+   "metric": "TTFT ms",
+   "value_ms": 752.3,
+   "ratio": 1.008,
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  },
+  {
+   "tool": "tool2",
+   "point": "prefill_isl64k",
+   "shape": "prefill ISL 65536, no hit",
+   "metric": "failed",
+   "value_ms": null,
+   "gate": {
+    "result": "fail: wvSplitKrc capture workspace (8 streams)"
+   },
+   "source": "vllm_inproc/tool2_perop/PARITY_tool2_vllm.md 'GPU evidence' (transcribed from node point dirs not shipped)"
+  }
+ ],
+ "parity": [
+  {
+   "measure": "step ms, decode-only iterations at 224 running per engine (server connector fill vs tool3 random fill)",
+   "server": 104.27,
+   "tool3": 104.3,
+   "delta_pct_server_vs_tool": -0.03
+  },
+  {
+   "measure": "step ms, same as above with the SAME fill (tool3 v3_A_u173k_dbfill, decode-bench fill)",
+   "server": 104.27,
+   "tool3": 108.14,
+   "delta_pct_server_vs_tool": -3.58,
+   "delta_pct_tool_vs_server": 3.71
+  },
+  {
+   "measure": "steady TPOT ms from 10 s stat logger (median of 23 intervals)",
+   "server": 29.7,
+   "tool3": 30.46,
+   "delta_pct_server_vs_tool": -2.51
+  },
+  {
+   "measure": "client TPOT ms mean (different metric)",
+   "server": 24.81,
+   "tool3": 30.46,
+   "delta_pct_server_vs_tool": -18.55
+  }
+ ],
+ "parity_source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_vs_internal_A_u173k.json",
+ "criteria": {
+  "tools_run_at_served_topology": "pass at 1 batch size (+ an 8k point); >= 3 batch sizes not met",
+  "parity_live_server": "-0.03 % step at 1 batch size with different KV fills (server connector, tool3 random); +3.7 % with the same fill (108.14 vs 104.27 ms); >= 3 batch sizes not met; noise floor: list-point repeat only",
+  "ops_and_shapes_cross_checked": "tool2 --full-step within 1 % of tool3; shape export via AKLR_EXPORT=1",
+  "executed_backend_recorded": "engine_resolved_yihou.json + profile top kernels",
+  "pinned_reproducible": "image id asserted; kit at a commit; items/command replay verified 2026-12-14"
+ },
+ "gaps": [
+  "Parity at one batch size (224 per DP rank, high concurrency); no point at the medium-concurrency bins (< 40 per rank); no unprofiled uniform repeat pair.",
+  "Headline -0.03 % compares different KV fills (server CanonicalDecodeBenchConnector fill vs tool3 --kv-init random); the same-fill pair is 108.14 vs 104.27 ms (+3.7 %); which fill matches a real prefill is not measured (PARITY_tool3_vllm.md confounds).",
+  "Server log of v3_srv3_A_u173k_o16k and per-point runtime logs not shipped (validation node local disk, not retrievable); the server step median and steady TPOT are read from the stored comparison JSON.",
+  "tool2 point dirs not shipped; tool2 numbers are the PARITY_tool2_vllm.md transcription.",
+  "items/command gpu mode assembled from the 2026-11-25 steps, never run as one script.",
+  "Kit commit 02a3ff5f8 is newer than the GPU validation (fd11618b9): common/lib.sh, tool3 kernel_groups.py and tool2 profile_prefill.py changed later and were not re-run on GPU.",
+  "Kit copied verbatim, not desensitized (grep -rEo 2026-12-14 over items/codes): a teammate's handle x42 (incl. the preset file name used by items/command), host-name matches x16, owner-path matches x23, scheduler job ids x0.",
+  "Image is a local build without a registry digest; the 11-26 build of the same tag has a different image id (config sha256:57ab3dc0..., manifest sha256:d84e65c8...; containerd store reports the manifest digest as .Id)."
+ ],
+ "full_kit": "infera commit 02a3ff5f8, yihou/inproc_bench_20261125/ (incl. research/ and results_20261126_* not shipped here); 9 uncommitted working-tree files (scripts/crusoe/, tool2 dsv41_dp2_prefill.args) left out"
+}

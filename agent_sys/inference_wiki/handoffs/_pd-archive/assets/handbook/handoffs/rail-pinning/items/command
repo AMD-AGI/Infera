@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Same-rail NIC pinning for PD KV transfer on a rail-isolated RDMA fabric (Mooncake backend, SGLang PD).
+#
+# What it shows (faithful to what ran on GLM-5.2, written with placeholders; not meant to run as-is):
+#   1. map the fabric (GPU/NIC NUMA, NIC state, GID -> rail id) on both nodes
+#   2. probe reachability with both ends pinned to one NIC (byte-verified GPU-memory WRITE, all GPUs, both directions)
+#   3. launch both legs with a per-GPU JSON --disaggregation-ib-device map + explicit MC_TE_FILTERS + MC_GID_INDEX
+#      + router DP-rank affinity
+#   4. verify from the engine logs before benchmarking, and count rail faults around every benchmark point
+#
+# What to change for a new model / cluster:
+#   - NIC names, which GPUs you use, the GID index (check the GID type first), the map keys (container-local index!)
+#   - if the layout is asymmetric (PP prefill with one DP rank, DCP decode, P8D4 ...) DP-rank affinity must be OFF:
+#     do not pin single NICs then; use a shared NIC list + the Mooncake cross-rank fix (see node cross-rank-fix).
+set -euo pipefail
+
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+IMAGE="${IMAGE:?set IMAGE}"
+MODEL_DIR="${MODEL_DIR:?set MODEL_DIR}"
+WORK="${WORK:?set WORK}"
+HOST_RDMA_LIB="${HOST_RDMA_LIB:-/lib/x86_64-linux-gnu/libionic.so}"   # host RDMA provider, bind-mounted
+GID_IDX="${GID_IDX:-1}"                                                # index 0 was link-local on GLM-5.2's fabric
+NICS=(ionic_0 ionic_1 ionic_2 ionic_3)                                 # NICs NUMA-local to the GPUs you use
+GPUS="0,1,2,3"                                                         # physical GPUs on BOTH legs
+
+# ---------------------------------------------------------------- 1. fabric map (run on each node)
+fabric_map() {
+    local node="$1"
+    ssh -n "$node" 'for d in /sys/class/infiniband/*; do
+        n=$(basename "$d")
+        gid=$(cat "$d/ports/1/gids/'"$GID_IDX"'" 2>/dev/null || echo none)
+        st=$(cat "$d/ports/1/state" 2>/dev/null)
+        numa=$(cat "$d/device/numa_node" 2>/dev/null)
+        net=$(ls "$d/device/net" 2>/dev/null | head -1)
+        # rail id on GLM-5.2 fabric = 2nd hextet of the routable GID; an all-zero GID or no netdev = dead NIC
+        echo "$n numa=$numa state=$st netdev=${net:-NONE} gid=$gid rail=$(echo "$gid" | cut -d: -f2)"
+    done; rocm-smi --showbus 2>/dev/null | head -20'
+}
+fabric_map "$PREFILL_NODE"
+fabric_map "$DECODE_NODE"
+
+# ---------------------------------------------------------------- 2. reachability probe (pinned-NIC preflight)
+# Same container as the engine's preflight, plus INFERA_PREFLIGHT_RDMA_DEVICE so BOTH ends use the same NIC.
+# Run rank 0 on the prefill node and rank 1 on the decode node at the same time; repeat for every NIC you plan to use,
+# and once WITHOUT the pin to see what auto-discovery does. Want: every GPU verified in both directions.
+pin_probe_rank() {
+    local node="$1" rank="$2" dev="$3" out="$WORK/preflight/pin-$dev"
+    ssh -n "$node" mkdir -p "$out"
+    ssh -n "$node" timeout 900 docker run --rm --network host --ipc host \
+        --device /dev/kfd --device /dev/dri --device /dev/infiniband \
+        --group-add video --group-add render --cap-add IPC_LOCK --ulimit memlock=-1:-1 \
+        --security-opt seccomp=unconfined \
+        -v "$HOST_RDMA_LIB:/host-libionic/libionic.so:ro" -v "$out:$out" \
+        -e "SLURM_PROCID=$rank" -e SLURM_NNODES=2 -e "PREFLIGHT_HOST=$node" \
+        -e INFERA_PREFLIGHT_MOONCAKE_OPCODE=write \
+        -e "INFERA_PREFLIGHT_RDMA_DEVICE=$dev" -e "MC_GID_INDEX=$GID_IDX" \
+        "$IMAGE" python3 -m infera.tools.preflight --dump-path "$out" --mooncake
+}
+for dev in "${NICS[@]}"; do
+    pin_probe_rank "$PREFILL_NODE" 0 "$dev" &
+    pin_probe_rank "$DECODE_NODE" 1 "$dev" &
+    wait
+done
+# Read sections.mooncake of each JSON: rdma-gpu<k> entries must all be "verified": true, both directions.
+# Note: this loop gives the same gpu id to both ends (diagonal pairs only). For cross-rank layouts also probe the
+# off-diagonal GPU pairs (see node rdma-preflight-tools).
+
+# ---------------------------------------------------------------- 3. engine settings (both legs)
+# Per-GPU JSON map. Keys = container-local visible index: under HIP_VISIBLE_DEVICES=4,5,6,7 key "0" is GPU 4 -> ionic_4.
+# Assign with an explicit test: a bare "}" inside ${VAR:=...} truncates the JSON.
+if [[ -z "${RDMA_DEVICE:-}" ]]; then
+    RDMA_DEVICE='{"0":"ionic_0","1":"ionic_1","2":"ionic_2","3":"ionic_3"}'
+fi
+# Do NOT default MC_TE_FILTERS to $RDMA_DEVICE (would be a JSON blob). Plain list; it is ANDed with the device list.
+MC_TE_FILTERS="$(IFS=,; echo "${NICS[*]}")"
+PD_DP_RANK_AFFINITY=1     # router: prefill DP rank i -> decode DP rank i (503 instead of crossing ranks)
+
+engine_env=(
+    -e "HIP_VISIBLE_DEVICES=$GPUS"
+    -e "MC_TE_FILTERS=$MC_TE_FILTERS"
+    -e "MC_GID_INDEX=$GID_IDX"
+    -e "MC_ENABLE_DEST_DEVICE_AFFINITY=1"   # presence-tested: =0 still enables it; omit the -e to disable
+    -v "$HOST_RDMA_LIB:/host-libionic/libionic.so:ro"
+)
+engine_args=(
+    --model-path "$MODEL_DIR"
+    --disaggregation-transfer-backend mooncake
+    --disaggregation-ib-device "$RDMA_DEVICE"
+    --tp-size 4 --dp-size 4 --enable-dp-attention
+)
+echo "prefill: docker run ${engine_env[*]} $IMAGE python3 -m sglang.launch_server --disaggregation-mode prefill ${engine_args[*]}"
+echo "decode : docker run ${engine_env[*]} $IMAGE python3 -m sglang.launch_server --disaggregation-mode decode  ${engine_args[*]}"
+# Router container must actually receive the switch (one bench branch passed no -e flags to it):
+echo "router : docker run -e INFERA_PD_DP_RANK_AFFINITY=$([[ $PD_DP_RANK_AFFINITY == 1 ]] && echo true || echo false) ..."
+
+# ---------------------------------------------------------------- 4. verify before benchmarking
+RUN_DIR="${RUN_DIR:-$WORK/run}"
+for leg in prefill decode; do
+    log="$RUN_DIR/server-logs/$leg-0.log"
+    echo "== $leg"
+    grep "RDMA device:" "$log" || true                 # one distinct NIC per rank; rail ids must match the other leg
+    grep -c "Found 1 HCAs" "$log" || true              # want one per DP rank with a per-rank map (correct, not a fault)
+    grep -c "Found 0 HCAs" "$log" || true              # want 0: provider not mounted or MC_TE_FILTERS matches nothing
+done
+docker logs "${ROUTER_CTR:-router}" 2>&1 | grep -i -m3 "affinity" || true   # confirm the switch is on in the startup config
+docker inspect "${PREFILL_CTR:-prefill-0}" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^MC_' || true
+
+# ---------------------------------------------------------------- 5. rail faults around each benchmark point
+rail_faults() { grep -cE "transport retry counter exceeded|wqe is not posted" "$RUN_DIR"/server-logs/*.log 2>/dev/null | awk -F: '{s+=$2} END {print s+0}'; }
+before=$(rail_faults)
+# ... run the benchmark point here ...
+after=$(rail_faults)
+echo "rail faults this point: $((after - before))  (non-zero: check the peer rank's abort log / rocm-smi first)"
+docker logs "${ROUTER_CTR:-router}" 2>&1 | grep -c "PD DP-rank affinity" || true   # affinity 503s, want 0

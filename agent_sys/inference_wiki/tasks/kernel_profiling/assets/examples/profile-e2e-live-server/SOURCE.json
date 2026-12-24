@@ -1,0 +1,46 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/code.md",
+      "public_sha256": "214a613f6a900bacc0be00499dda37452037db022f829ba3f98a09cf92dcfeb5"
+    },
+    {
+      "public_path": "items/code/dtrace_cat.py",
+      "public_sha256": "bebcb03877c0390b59157b69d4a1922a09961a3ba4f42caeaf7343cd2514c93f"
+    },
+    {
+      "public_path": "items/code/dtrace_graph_launch.py",
+      "public_sha256": "e0b462249f316f25f8eb93e3e0ab7cc248ab4457bc7537cc988318441674b1be"
+    },
+    {
+      "public_path": "items/code/kineto_gaps.py",
+      "public_sha256": "6a8597e16c34490e46519d8e2d764dd72a1452b65baf3fedb63c64d3ceb98eea"
+    },
+    {
+      "public_path": "items/code/node_probe1s.sh",
+      "public_sha256": "c472d710af2bbb1e9248d3e14f37759138bb96328140d87bd6c4b4515735d79e"
+    },
+    {
+      "public_path": "items/code/trace_step_breakdown.py",
+      "public_sha256": "7daf1603d530ef2881e7363ecfa8a6e6c5059efed1573a210b8c74bf77b92851"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "c796bc505557263b8cac411f513990432fa4027d7997ce5d06344df61c01f9f5"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "4a53f203ad67702f2b9863dfebfe0fd0db4054a6fa2e71a05728481b47c23d1b"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "5502d590366fd90895829a01e9d4b03641261732b521aedddc3811b7fc9e2ce8"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "0af5a47c4447398fadca99d30d0a56043b8546cf5be92c7ff6fd41daaeed5172"
+    }
+  ]
+}

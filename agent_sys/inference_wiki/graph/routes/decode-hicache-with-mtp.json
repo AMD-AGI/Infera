@@ -1,0 +1,103 @@
+{
+  "id": "decode-hicache-with-mtp",
+  "cause": {
+    "id": "decode-host-cache-disabled-by-speculation",
+    "title": "Decode host-tier reuse blocked under speculative decoding",
+    "description": "Forced radix shutdown prevents host-tier restoration of target, draft and indexer cache blocks.",
+    "signals": [
+      "Decode host pool + MTP startup mutual-exclusion error",
+      "Device KV insufficient to retain reused prefixes"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable tested decode host-cache restoration with MTP",
+    "action": "Use the qualified decode radix/MTP compatibility patches and verified target/draft/DSA layer restore configuration.",
+    "parameters": {
+      "qualified_settings": [
+        "79 total target+draft layers",
+        "kernel/page_first write-through"
+      ]
+    },
+    "mechanism": "Correct host-tier restore extends accessible reused prefix state beyond device capacity.",
+    "verification": "Force actual device eviction, verify host writes, load-back counts and semantic answers; compare matched serving windows before choosing for throughput.",
+    "pitfalls": [
+      "Retained as functional host-tier enablement; historical C40 host-cache run was 4.5% slower than radix-only.",
+      "Extra host I/O can offset improved reuse; select only when the capacity/restore need is demonstrated.",
+      "The source closed the C40 throughput line on 10-06 with decode radix only; it expected decode HiCache to help only when decode device KV is the bottleneck, and its C56 check of that case was not completed."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Device KV evictions and useful repeated prefixes",
+        "Host write/loadback and decode transfer time"
+      ],
+      "discriminate": "Identify actual evicted reuse and distinguish host transfer cost."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Host-backed long-prefix restore and native GSM8K"
+      ],
+      "discriminate": "Verify requested restore and quality on target/draft/DSA paths."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/decode-hicache-mtp-restore/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA16",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-hicache-mtp-restore-qualified-original",
+      "score": 2,
+      "description": "Deliberately capped device pool recovered 162,304/162,607 prompt tokens (99.8%) from host. 96/96 semantic probes, all five restore checks pass, native full GSM8K 0.9727. Functional host-tier restoration only; C40 throughput was lower than radix-only.",
+      "context": "Same GLM-5.2 radix-enabled historical deployment. Native gate with deliberately constrained decode device KV 200,000 tokens/rank and host KV 60 GB (1,318,592 tokens). Host pool handles target layers 78, one draft layer and DSA indexer, 79 total layers. HiCache write-through, kernel io, page_first.",
+      "source": {
+        "path": "handoffs/glm-5-2/decode-hicache-mtp-restore/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "decode-hicache-mtp-restore",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv"
+      ]
+    }
+  ]
+}

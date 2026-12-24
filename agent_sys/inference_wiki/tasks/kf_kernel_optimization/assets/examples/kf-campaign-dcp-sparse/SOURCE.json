@@ -1,0 +1,54 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/README.md",
+      "public_sha256": "bf78e9f1ee443d3ef61d93e59bb4159fc1b4218920a95433f2f31104acbe0d44"
+    },
+    {
+      "public_path": "items/code/dcp_sparse.kf-iter5-6af13db6.integrated.patch",
+      "public_sha256": "20f3a1ead84868d9730cefde9463bd6e53e10781511b1d77c535910d083de51f"
+    },
+    {
+      "public_path": "items/code/dcp_sparse.kf-iter5-to-iter8-cabd158e.delta.patch",
+      "public_sha256": "c53bc69e6ce46b88b36abee11fc51286af1fe6fa577d86b690353f757904cdd6"
+    },
+    {
+      "public_path": "items/code/overlay_dcp_sparse_excerpt.py",
+      "public_sha256": "99120878fec26922cb29c4820a0663110e6f25393225012d84444ba38dc5bb4b"
+    },
+    {
+      "public_path": "items/code/task/campaign.env",
+      "public_sha256": "93129cae971089faf758d6389e0efb1d93d2528781bafc29f74299fe30aa78a3"
+    },
+    {
+      "public_path": "items/code/task/driver.py",
+      "public_sha256": "2930575fa3f425c8f01b342e91b7d5d3cb73eaa2196c1ec90ebfbf503a6f272a"
+    },
+    {
+      "public_path": "items/code/task/program.md",
+      "public_sha256": "9e6ccb2d9817a10e397e1f713d253c906f275150187a4ee43b5de1365e6488a6"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "4aaea8707e3b1f7a5826cb4550f6aa439134ad01ad8e0538428a859fe742ff8c"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "b30224ea28fda2fbfffac1896a5b4ba7257c9d464b83ee752be613bebe95cceb"
+    },
+    {
+      "public_path": "items/result/kernel_ab.csv",
+      "public_sha256": "de6504416f7901e42cc16aac285e876885ecb9698f43806cc4729b3dbc8f9884"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "cd32efbb7508d60bd347771da99f4d19d7d3d5e3491753dd9ddf25c4ad5a0652"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "09f02fb0040a4e2ebb89f55715de528d314207dca0cf0f6bd3a07bf2bf1088ea"
+    }
+  ]
+}

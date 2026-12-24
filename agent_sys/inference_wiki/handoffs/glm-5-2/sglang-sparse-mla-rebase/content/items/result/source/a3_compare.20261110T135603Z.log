@@ -1,0 +1,33 @@
+[aiter] import [module_aiter_core] under <historical-path>
+== raw KV: merged vs pre-rebase head (bitwise), SNR vs fp32 (merged / main)
+rows=   6 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=39.6 main=38.3 us merged=36.4 old=36.5 main=17.9
+rows=  24 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=38.3 main=37.0 us merged=23.9 old=23.8 main=40.9
+rows=  48 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.8 main=36.5 us merged=33.5 old=32.4 main=86.2
+rows=  60 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.7 main=36.5 us merged=35.8 old=35.1 main=86.2
+rows=  72 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.4 main=36.5 us merged=41.5 old=41.4 main=174.7
+rows=  84 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.5 main=36.6 us merged=42.9 old=42.5 main=174.8
+rows=  96 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.1 main=36.7 us merged=49.6 old=49.6 main=175.0
+rows= 104 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.0 main=36.5 us merged=51.2 old=50.8 main=175.3
+rows= 128 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:False snr merged=37.2 main=36.6 us merged=55.2 old=53.3 main=176.1
+rows= 144 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:True snr merged=36.5 main=36.5 us merged=175.9 old=176.0 main=175.8
+rows= 256 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:True snr merged=36.5 main=36.5 us merged=187.1 old=186.2 main=186.1
+rows= 512 H=64 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:True snr merged=36.8 main=36.8 us merged=368.7 old=368.3 main=368.2
+rows=  48 H=64 kv=float8_e4m3fn  tail_inv=1 merged==old:True merged==main:False snr merged=36.7 main=35.9
+rows=  96 H=64 kv=float8_e4m3fn  tail_inv=1 merged==old:True merged==main:False snr merged=36.0 main=36.0
+rows=   6 H=16 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:True snr merged=38.8 main=38.8
+rows=  48 H=16 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:True snr merged=37.7 main=37.7
+rows=  96 H=16 kv=float8_e4m3fn  tail_inv=0 merged==old:True merged==main:True snr merged=38.5 main=38.5
+rows=   6 H=16 kv=bfloat16       tail_inv=0 merged==old:True merged==main:True snr merged=53.4 main=53.4
+rows=  48 H=16 kv=bfloat16       tail_inv=0 merged==old:True merged==main:True snr merged=52.9 main=52.9
+rows=  48 H=64 kv=bfloat16       tail_inv=0 merged==old:True merged==main:True snr merged=54.4 main=54.4
+== scaled-FP8 KV (fp8_ds_mla, 656 B): merged vs main (bitwise), SNR vs fp32
+scaled rows=   6 H=64 merged==main:True snr merged=50.7 main=50.7
+scaled rows=  48 H=64 merged==main:True snr merged=51.7 main=51.7
+scaled rows=  96 H=64 merged==main:True snr merged=51.7 main=51.7
+scaled rows=   6 H=16 merged==main:True snr merged=50.9 main=50.9
+scaled rows=  48 H=16 merged==main:True snr merged=50.6 main=50.6
+scaled rows= 384 H=16 merged==main:True snr merged=51.7 main=51.7
+scaled rows=1024 H=16 merged==main:True snr merged=51.7 main=51.7
+== topk_length path (H=16 fp8, max_topk_length<=512): merged vs old vs main
+topk_length rows=6 merged==old:True merged==main:True
+topk_length rows=48 merged==old:True merged==main:True

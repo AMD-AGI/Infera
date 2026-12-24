@@ -1,0 +1,85 @@
+{
+  "node_id": "capacity-probe-truncation",
+  "title": "Causal capacity probe: synthetic expert truncation on one leg + capped control",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "capacity-probe-truncation",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/capacity-probe-truncation/items/result/summary.json",
+    "source_sha256": "9037a716d1966bd7ec974d96a5c0b48af5cb233ea7ab5dd3d4c32a503d73372b"
+  },
+  "runs": [
+    {
+      "label": "q1 (A3)",
+      "value": 22306,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "reference",
+      "note": "real 256 experts both legs; prefill KV 2,433,088, decode KV 2,762,176; TTFT 11.97 s; prefill GPU hit 0.839; node-A",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "x8d2",
+      "value": 23591,
+      "reference": "q1 22306",
+      "delta_pct": 5.8,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "decode 8 experts (target + MTP draft), decode KV 3,670,016 (+32.9 %); +4.9 % vs x8pc same node; A1 22,511; TTFT 10.43 s; no decode control arm; node-B",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "x128p",
+      "value": 25297,
+      "reference": "q1 22306",
+      "delta_pct": 13.4,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "prefill 128 experts, no cap, prefill KV 3,318,400 (+36.4 %); A1 24,316; TTFT 6.23 s; 180 InvalidInferenceResultError per bench, not investigated; node-C",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "x8p",
+      "value": 25905,
+      "reference": "q1 22306",
+      "delta_pct": 16.1,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "prefill 8 experts, cap 3,670,016 (+50.8 %); A1 25,347; TTFT 5.45 s; GPU hit 0.950; node-D",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "x8d2 (A3, C52)",
+      "value": 21713,
+      "reference": "x8d2 C48 23591",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "C52 below its C48, as for q1 (C52 21,418 < C48 22,306)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "expert8 origin kit",
+      "value": 7120.09,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "cross-node 8 experts both legs, MTP/HiCache off, 4096/1024 C32 total tok/s (output 1,424.02); KV 3,990,400 / 4,097,408 tokens/rank P/D; not comparable",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "remembered 26k",
+      "value": 26462,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-24",
+      "status": "info",
+      "note": "v0.5.19, 8 experts on BOTH legs incl. draft, C56, --max-total-tokens 3670016 both legs; not comparable to v0.5.21 one-leg numbers",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "AgentX tok/s/chip, A2 warm (simulated acceptance 3.61; truncated leg non-faithful)"
+}

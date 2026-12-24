@@ -87,8 +87,9 @@ executes commands found in a catalog. Return values are detached snapshots.
 The skill has an optional integration workflow for an explicitly requested e2e
 run. It uses the existing serving and benchmark tools, records baseline and
 candidate observations, and checks actual replacement execution and request
-completion. A portable experiment packup can be found by logical name in the
-user's configured knowledge repository. The skill does not install a dispatcher.
+completion. A portable experiment packup can be found in the public
+[Inference Wiki](../../inference_wiki/README.md), supplemented by the user's
+configured private Knowledge repository when permitted. The skill does not install a dispatcher.
 
 Before publication, remove private deployment locators from artifacts and names.
 When source bytes change during redaction, recompute their descriptors and keep

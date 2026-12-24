@@ -1,0 +1,87 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/draft/handoffs/dsv41-decode-kf-reintegration/content/items/result/mxqk/phase0_SUMMARY.md",
+      "source_sha256": "ad314aee7affb72b3d676c4a3db308a2357be868c15293fe4141743c79ae48ec",
+      "source_bytes": 5999,
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "source_line_ranges": [
+        [
+          53,
+          72
+        ],
+        [
+          76,
+          95
+        ]
+      ],
+      "public_path": "content/items/result/phase0-qualified.md",
+      "public_sha256": "320d2dbbd0d546da4816082d98940f972123f1b9de26c80a6690d1bd54452385",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera Knowledge repository"
+    },
+    {
+      "source_path": "yihou/draft/handoffs/dsv41-decode-kf-reintegration/content/items/result/mxqk/timing_summary_part22.md",
+      "source_sha256": "6823aa93def8547920c41fd9e5b38ff0fb68556a35cb090fb059440e69baac46",
+      "source_bytes": 1510,
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera Knowledge repository"
+    },
+    {
+      "source_path": "yihou/draft/handoffs/dsv41-decode-kf-reintegration/content/items/code/overlay_idx_patches/c02_exact64.diff",
+      "source_sha256": "fcf3f1c4e727abf3b7a2f5d85f31cec5c68af4c59bddd6ca057769b75f173144",
+      "source_bytes": 1212,
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "upstream_repository": "https://github.com/ROCm/aiter",
+      "upstream_license": "MIT",
+      "upstream_revision_scope": "Source patch identifies the exact experimental candidate and base; retain upstream license headers.",
+      "public_path": "content/items/code/c02-exact64.diff",
+      "public_sha256": "fcf3f1c4e727abf3b7a2f5d85f31cec5c68af4c59bddd6ca057769b75f173144",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera Knowledge repository"
+    },
+    {
+      "source_path": "yihou/draft/handoffs/dsv41-decode-kf-reintegration/content/items/code/mxqk_check/mxqk_check.py",
+      "source_sha256": "5d4b4be3fec0327f00c52cd2c28b43bc7bb818ac29f65b18a48000e49b44414b",
+      "source_bytes": 18319,
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "public_path": "content/items/code/mxqk-check.py",
+      "public_sha256": "5d4b4be3fec0327f00c52cd2c28b43bc7bb818ac29f65b18a48000e49b44414b",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera Knowledge repository"
+    },
+    {
+      "source_path": "yihou/draft/handoffs/dsv41-decode-kf-reintegration/content/items/result/summary.json",
+      "source_sha256": "80ccfd7f442bae973516404c7520cdf9e55570c911f368d3a57fe828cda01e89",
+      "source_bytes": 9318,
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera Knowledge repository"
+    },
+    {
+      "source_path": "yihou/draft/handoffs/dsv41-decode-kf-reintegration/content/README.md",
+      "source_sha256": "564416af59de96294db5d9c9ccff2f05462ee221f34d5a66cec4529d9fe46be4",
+      "source_bytes": 20495,
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "locator": "Lines 177-186: rid 18 routing guard, recorder on; pooled L1 to the AKLR-on reference 0.0773 for the fixed overlay and 0.0491 for the MX-off control, with 83.1 and 86.7 effective experts per layer in round 1 (reference 87.3). Line 192: fixed vs MX-off end to end within noise. Lines 222-224 and 241: simulated acceptance 3.51 and garbled output text in every arm; the routing guard is the only e2e accuracy signal, does not replace a real-accept eval and was measured with the recorder on.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera Knowledge repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "be78b6e0837e88bbaa9ec1abec416430a740ad840abcc2becb19134f97d42f2a"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "f96867aaeeb37b996e6ab4f15c11fb24098f992d5ab70dd8b273e1ad540e2e7d"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "34dd1ed88193b8fd4ef6b9085b9840ddebcf885a2383c748a75f1317bdd80ff0"
+    }
+  ]
+}

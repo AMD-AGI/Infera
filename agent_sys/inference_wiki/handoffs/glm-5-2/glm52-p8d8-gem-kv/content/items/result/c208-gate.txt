@@ -1,0 +1,4 @@
+10:58:46 arm-C-1p1d-pp8-gemkv-1116T1052 smoke: 6/6 checks passed
+11:00:12 arm-C-1p1d-pp8-gemkv-1116T1052 probe: n=200 errors=0 correct=195/200 (0.975) bad_start=0 garbled=0 hit_cap=3 empty=0
+11:00:57 arm-C-1p1d-pp8-gemkv-1116T1052 longctx 16000:64: needle: n=32 correct=32 garbled=0 runaway=0 errors=0 prompt_tokens p50=13898 gsm8k: n=32 correct=31 garbled=0 runaway=1 errors=0 prompt_tokens p50=13897
+11:03:15 p8d8-gemfix-c208-gate accept arm-C-1p1d-pp8-gemkv-1116T1052: mean 3.62 over 608 decode log lines

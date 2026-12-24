@@ -1,0 +1,98 @@
+{
+  "id": "muse-compact-a4-weight-sweep",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Group compact-A4 MoE rows by expert weight sweep",
+    "action": "Use grouped 16-row expert blocks at validated large M.",
+    "parameters": {
+      "qualified_settings": [
+        "Grouped A4 G-block source overlay and measured M range."
+      ]
+    },
+    "mechanism": "Reduce repeated expert-weight reads for several token blocks of the same expert.",
+    "verification": "Benchmark real routing histograms and check bitwise local expert slots and nonfinite outputs.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Representative trace assigns exposed device time to the op",
+        "The profile carries relevant shape and dispatch",
+        "Matched step remains compute-bound"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual kernel dispatch and representative input shape",
+        "Reference operator output"
+      ],
+      "discriminate": "Match measured operator inputs and reference accuracy before timing."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:routed-moe",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-compact-a4-weight-sweep/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-compact-a4-weight-sweep-qualified-original",
+      "score": 2,
+      "handoff": "muse-compact-a4-weight-sweep",
+      "description": "Measured operator at M896 busiest rank 244→201 µs; positive selected rows have bitwise local slot outputs and zero nonfinite outputs.",
+      "context": "Muse compact-A4 MXFP4 routed MoE on MI355X, graph replay with served routing histograms, M≥320. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-compact-a4-weight-sweep/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:routed-moe",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

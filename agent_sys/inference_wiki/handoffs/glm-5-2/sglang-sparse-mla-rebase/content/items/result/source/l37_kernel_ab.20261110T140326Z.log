@@ -1,0 +1,19 @@
+[aiter] [pid=1 pname=MainProcess] start build [module_aiter_core] under <historical-path>
+[aiter] Current hipcc not support: -mllvm -amdgpu-coerce-illegal-types=1, skip it.
+[aiter] [pid=1 pname=MainProcess] [32mfinish build [module_aiter_core], cost 9.3s [0m
+[aiter] import [module_aiter_core] under <historical-path>
+rows=   4 snr_db image=39.2 kf=33.0 pr47278=39.8 | us image=13.9 kf=14.6 pr47278=17.0
+rows=   8 snr_db image=38.3 kf=33.0 pr47278=39.5 | us image=17.0 kf=15.1 pr47278=18.6
+rows=  16 snr_db image=37.6 kf=32.8 pr47278=39.0 | us image=26.2 kf=15.5 pr47278=17.7
+rows=  24 snr_db image=36.9 kf=32.5 pr47278=38.3 | us image=43.6 kf=19.7 pr47278=21.4
+rows=  32 snr_db image=37.0 kf=32.5 pr47278=38.4 | us image=46.8 kf=20.5 pr47278=23.0
+rows=  48 snr_db image=25.2 kf=32.2 pr47278=37.8 | us image=89.6 kf=28.3 pr47278=30.5
+rows=  64 snr_db image=27.1 kf=32.0 pr47278=37.6 | us image=90.2 kf=29.6 pr47278=31.5
+rows=  80 snr_db image=36.5 kf=31.7 pr47278=37.4 | us image=120.3 kf=38.4 pr47278=41.1
+rows=  96 snr_db image=36.5 kf=31.3 pr47278=37.0 | us image=120.3 kf=45.6 pr47278=46.6
+rows= 104 snr_db image=36.7 kf=31.3 pr47278=37.2 | us image=120.6 kf=49.3 pr47278=51.5
+rows= 112 snr_db image=36.8 kf=31.3 pr47278=37.3 | us image=121.0 kf=48.2 pr47278=49.1
+rows= 128 snr_db image=36.6 kf=31.3 pr47278=37.2 | us image=121.0 kf=52.1 pr47278=55.3
+rows= 160 snr_db image=36.4 kf=36.4 pr47278=36.4 | us image=122.3 kf=122.2 pr47278=119.4
+rows= 192 snr_db image=36.8 kf=36.8 pr47278=36.8 | us image=123.4 kf=124.4 pr47278=119.6
+rows= 256 snr_db image=36.5 kf=36.5 pr47278=36.5 | us image=125.5 kf=125.0 pr47278=122.0

@@ -1,0 +1,57 @@
+{
+  "id": "muse-radix-offset-insert",
+  "scope": "Muse served Python UnifiedTreeCore, SGLang 1020; CPU host-side deep-conversation cache insert walk.",
+  "correctness": "The source compared 1500 seeded operations per tested page-size config, with identical insert results, cache actions, canonical tree snapshots and allocator availability.",
+  "results": "At 474,480 prefix tokens and depth 199, insert time fell 18.08→2.32 ms; whole checkpoint 19.15→6.22 ms. Six selected positive turn measurements preserve scaling.",
+  "measurements": [
+    {
+      "shape": "turn 13, prefix 103904, depth 40",
+      "metric": "ms per insert",
+      "control": 0.77,
+      "candidate": 0.55,
+      "direction": "lower",
+      "correctness": "lockstep tree states and cache actions equal for page1/page16 FULL+SWA tested scope"
+    },
+    {
+      "shape": "turn 25, prefix 187808, depth 76",
+      "metric": "ms per insert",
+      "control": 2.59,
+      "candidate": 0.98,
+      "direction": "lower",
+      "correctness": "lockstep tree states and cache actions equal for page1/page16 FULL+SWA tested scope"
+    },
+    {
+      "shape": "turn 37, prefix 271712, depth 112",
+      "metric": "ms per insert",
+      "control": 6.18,
+      "candidate": 1.32,
+      "direction": "lower",
+      "correctness": "lockstep tree states and cache actions equal for page1/page16 FULL+SWA tested scope"
+    },
+    {
+      "shape": "turn 49, prefix 355616, depth 148",
+      "metric": "ms per insert",
+      "control": 10.31,
+      "candidate": 1.68,
+      "direction": "lower",
+      "correctness": "lockstep tree states and cache actions equal for page1/page16 FULL+SWA tested scope"
+    },
+    {
+      "shape": "turn 61, prefix 439520, depth 184",
+      "metric": "ms per insert",
+      "control": 15.58,
+      "candidate": 3.1,
+      "direction": "lower",
+      "correctness": "lockstep tree states and cache actions equal for page1/page16 FULL+SWA tested scope"
+    },
+    {
+      "shape": "turn 66, prefix 474480, depth 199",
+      "metric": "ms per insert",
+      "control": 18.08,
+      "candidate": 2.32,
+      "direction": "lower",
+      "correctness": "lockstep tree states and cache actions equal for page1/page16 FULL+SWA tested scope"
+    }
+  ],
+  "limitations": "Page 1 and page 16 FULL+SWA scope. Bigram path is outside the exercised correctness scope. CPU-stage effects only."
+}
