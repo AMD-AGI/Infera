@@ -252,8 +252,8 @@ def _project_settings() -> tuple[Path, ...]:
                 raise ValueError(f"linked worktree {root}: cannot run git: {exc}") from exc
             if local is None:
                 raise ValueError(
-                    f"linked worktree {root}: git cannot locate the main checkout: "
-                    + _git_failure(root)
+                    f"linked worktree {root}: git cannot locate the main checkout"
+                    f"{_gitdir_hint(marker)}: " + _git_failure(root)
                 )
             paths.append(local)
     return tuple(dict.fromkeys(paths))
@@ -464,6 +464,16 @@ def _git_path(cwd: Path, *args: str) -> Path | None:
         ["git", "-C", str(cwd), "rev-parse", *args], capture_output=True, text=True, check=False
     )
     return Path(res.stdout.strip()) if res.returncode == 0 and res.stdout.strip() else None
+
+
+def _gitdir_hint(marker: Path) -> str:
+    """The gitdir a linked worktree's .git file names, for a diagnostic. Git's own
+    message names it in some versions and only the .git file in others."""
+    try:
+        line = marker.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return f" ({line})" if line.startswith("gitdir:") else ""
 
 
 def _git_failure(cwd: Path) -> str:
