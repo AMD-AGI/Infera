@@ -6,7 +6,7 @@
     {
       "name": "agent-sys-skills",
       "source": "./tools/skill",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "agent_sys skills: tasks from history, handoff packup, task runner, KernelForge, experiment packup, o11y writer",
       "skills": [
         "./agent-sys-handoff-packup",
@@ -15,47 +15,36 @@
         "./agent-sys-task-from-history",
         "./agent-sys-task-runner",
         "./experiment-result-packup"
-      ],
-      "userConfig": {
-        "hint_hook": {
-          "type": "boolean",
-          "title": "Keyword hint",
-          "description": "On a prompt in the agent_sys domain, remind Claude of the infera-agent-sys skill (UserPromptSubmit hook)",
-          "default": false
-        }
-      },
-      "hooks": {
-        "UserPromptSubmit": [
-          {
-            "hooks": [
-              {
-                "type": "command",
-                "command": "[ \"$CLAUDE_PLUGIN_OPTION_HINT_HOOK\" = true ] || exit 0; f=\"${CLAUDE_PLUGIN_ROOT}/hooks/prompt_hint.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\" || exit 0",
-                "timeout": 5
-              }
-            ]
-          }
-        ]
-      }
+      ]
     },
     {
       "name": "agent-sys-entry",
       "source": "./tools/skill",
-      "version": "0.1.0",
-      "description": "agent_sys entry skills, auto mode: engage on LLM serving / performance / kernel requests",
+      "version": "0.2.0",
+      "description": "Explicit agent_sys performance requests only (legacy plugin name)",
+      "hooks": {
+        "UserPromptSubmit": [
+          {"hooks": [{"type": "command", "command": "exec python3 -B \"${CLAUDE_PLUGIN_ROOT}/hooks/activate.py\"", "timeout": 5}]}
+        ]
+      },
       "skills": ["./infera-agent-sys", "./agent-sys-prior-work"]
     },
     {
       "name": "agent-sys-entry-explicit",
       "source": "./tools/skill",
-      "version": "0.1.0",
-      "description": "agent_sys entry skills, explicit mode: engage only when agent_sys is named (install instead of agent-sys-entry)",
+      "version": "0.2.0",
+      "description": "Explicit agent_sys performance requests only",
+      "hooks": {
+        "UserPromptSubmit": [
+          {"hooks": [{"type": "command", "command": "exec python3 -B \"${CLAUDE_PLUGIN_ROOT}/hooks/activate.py\"", "timeout": 5}]}
+        ]
+      },
       "skills": ["./modes/explicit/infera-agent-sys", "./modes/explicit/agent-sys-prior-work"]
     },
     {
       "name": "agent-sys-kernel-registry",
       "source": "./kernel_registry",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "kernel-artifacts skill: a Git-backed registry of optimized GPU kernels and their test history"
     },
     {

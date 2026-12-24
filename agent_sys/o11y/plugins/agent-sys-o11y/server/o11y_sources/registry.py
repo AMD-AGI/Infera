@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import glob
 import os
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime
 
 _TRANSCRIPTS: dict[str, str] = {}
@@ -30,6 +31,7 @@ class Session:
     tmux: str = ""
     messaging_socket: str | None = None  # Claude Code's messagingSocketPath (pool attribution)
     launch_dir: str = ""
+    check_access: Callable[[], None] = field(default=lambda: None, repr=False, compare=False)
 
     @property
     def status_since_epoch(self) -> float | None:
@@ -79,7 +81,9 @@ def fleet_sessions(rows: list[dict], default_config_dir: str) -> list[Session]:
                     r["session_id"],
                     r.get("config_dir") or default_config_dir,
                     r.get("transcript_path"),
-                ),
+                )
+                if r.get("alive")
+                else "",
                 status=r.get("status") or "unknown",
                 waiting_for=r.get("waiting_for"),
                 status_since=r.get("status_since"),

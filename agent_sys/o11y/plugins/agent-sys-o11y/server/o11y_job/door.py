@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sys
 
-from o11y_door import api  # noqa: F401  (re-exported for the jobs)
+from o11y_door import api, claude_sessions  # noqa: F401  (re-exported for the jobs)
 from o11y_protocol import fleet, schemas, store  # noqa: F401
 
 ANALYZER_SID = "o11y-analyzer"  # writer.session_id for facts not tied to one observed session

@@ -295,7 +295,7 @@ def task_book(job, cfg: dict, sessions: list) -> None:
 
 def handle(job) -> None:
     cfg, _, _ = config.load(job.root, job.state_dir)
-    sessions, _ = config.fleet(job.root, cfg)
+    sessions, _ = job.fleet(cfg)
     task_book(job, cfg, sessions)
     store = CursorStore(job.state_dir)
     xc = cfg["extract"]

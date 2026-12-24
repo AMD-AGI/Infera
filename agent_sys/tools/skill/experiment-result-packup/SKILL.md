@@ -1,9 +1,16 @@
 ---
 name: experiment-result-packup
-description: Use when an experiment, benchmark, or debugging effort has reached a milestone and the user asks to package / tidy / archive / write up the results, produce a deliverable, make the work reproducible, or "整理实验成果 / 打包成果 / 交付". Gathers the spec, working-process log, environment (hardware + software), exact reproduction commands, patches/fixes, dependency paths, and required secrets into one clean, self-contained folder next to the experiment so anyone can reproduce it cold. Trigger even when the user only says "整理一下" / "pack this up" in an experiment context.
+description: Package reproducible results within an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Experiment result pack-up
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 ## Purpose
 
@@ -17,13 +24,6 @@ numbers.
 The deliverable is not a summary. It is a reproduction kit. The test is simple:
 **hand the folder to a stranger with cluster access and they should be able to
 reproduce the result without asking you a single question.**
-
-## When this triggers
-
-The user has done real work (benchmark / perf sweep / debug session / ablation)
-and signals a milestone: "整理成果", "pack this up", "write this up", "make it
-reproducible", "archive the results", "produce a deliverable". Even a terse
-"整理一下" in an experiment context counts — err toward triggering.
 
 ## Two hard rules (read before touching anything)
 

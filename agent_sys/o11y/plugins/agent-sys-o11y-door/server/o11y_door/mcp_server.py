@@ -3,9 +3,7 @@
 Rules from the experiments (live runs with Claude Code 2.1.325):
 - No top-level allOf/oneOf/anyOf in a tool schema (Claude Code drops such a tool); inputs are re-validated here
   against the full protocol schema, because Claude Code does not enforce inputSchema.
-- Tools are listed only to fleet members (spec §10.4): `AGENT_SYS_O11Y` ∈ {true, child} at start, or the fleet
-  registry lists the parent session `active`, and not declared not_in_fleet (checked again on every list and
-  call). When membership appears or is revoked later, the change reaches the client
+- Check the live explicit grant and any revocation on every list and call. When membership appears or is revoked later, the change reaches the client
   only through a `subscriptions/listen` stream on the 2026-07-28 wire (and `listChanged` is advertised only if
   that method is served), so the server serves it and publishes ToolsListChanged; the 2025-era unsolicited
   notification is sent too.
@@ -24,7 +22,7 @@ from mcp.server.stdio import stdio_server
 from mcp.server.subscriptions import InMemorySubscriptionBus, ListenHandler, ToolsListChanged
 from o11y_protocol import fleet
 
-from . import __version__, api, claude_sessions
+from . import __version__, api, claude_sessions, membership
 from .tools import (  # noqa: F401  (LEDGER_DOC, TOOL_SCHEMAS: tests)
     LEDGER_DOC,
     SPECS,
@@ -47,31 +45,22 @@ TOOLS = [
 
 
 def current_session() -> str | None:
-    return claude_sessions.session_of_pid(os.getppid(), fleet.claude_config_dir())
+    sid = claude_sessions.session_of_pid(os.getppid(), fleet.claude_config_dir())
+    if not sid and os.environ.get("CLAUDE_CODE_ENTRYPOINT", "cli") != "cli":
+        # A non-interactive process cannot /clear and may have no sessions record.
+        return os.environ.get("CLAUDE_CODE_SESSION_ID")
+    return sid
 
 
-def context(root: Path | None) -> api.Context:
-    return api.Context(root=root, session_id=current_session())
+def context(root: Path | None) -> api.Context | None:
+    return membership.authorized_context(current_session(), os.getppid(), root)
 
 
 def is_member(root: Path | None = None) -> bool:
-    """Launched as main or child, or listed in the fleet registry as the active main or an alive child (an
-    adopted child has no launch variables; the trigger lists it and pins it to the fleet). A session the main
-    declared not_in_fleet is never a member, whatever its launch flag or pin says."""
-    sid = current_session()
-    base = Path(root) if root else fleet.fleet_dir(session_id=sid)
-    if sid and sid in api.not_in_fleet(base):
+    """A launch flag, stale registry entry or pin alone never exposes tools."""
+    if fleet.disabled(os.getppid()):
         return False
-    if os.environ.get(fleet.ACTIVATION_ENV_VAR) in ("true", "child"):
-        return True
-    if not sid:
-        return False
-    sessions, _ = api.read_registry(base)
-    return any(
-        s.get("session_id") == sid
-        and (s.get("active") or (s.get("role") == "child" and s.get("alive")))
-        for s in sessions
-    )
+    return context(root) is not None
 
 
 def _result(obj: dict) -> types.CallToolResult:
@@ -92,12 +81,13 @@ def run(root: Path | None = None) -> None:
 
     async def on_call_tool(_ctx, params):
         # Membership is checked on every call: the main can revoke it (not_in_fleet) while this server runs.
-        if not is_member(root):
+        ctx = context(root)
+        if ctx is None:
             return _result(
                 {"ok": False, "problems": ["this session is not part of an agent_sys o11y fleet"]}
             )
         try:  # identity and root are re-resolved per call: they follow /clear
-            return _result(call(context(root), params.name, dict(params.arguments or {})))
+            return _result(call(ctx, params.name, dict(params.arguments or {})))
         except Exception as exc:  # never kill the server on one bad call
             return _result(
                 {"ok": False, "problems": [f"internal error: {exc.__class__.__name__}: {exc}"]}

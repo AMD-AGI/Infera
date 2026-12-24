@@ -81,6 +81,81 @@ export async function readEnv($: any): Promise<Env> {
   }
 }
 
+// UserPromptSubmit writes one grant for the Claude process and session, without prompt text.
+// Old pins and registry entries only locate a fleet. Neither can grant consent.
+const veto = (value: unknown) => !['', '0', 'false', 'no', 'off'].includes(String(value ?? '').trim().toLowerCase())
+
+// /proc preserves the launch environment even if Claude applied a project override.
+export async function launchDisabled($: any, pid: number | 'self'): Promise<boolean> {
+  const raw: string | null = await $.fs.read(`/proc/${pid}/environ`).catch(() => null)
+  const key = 'AGENT_SYS_DISABLED='
+  return raw === null || raw.split('\0').some(item => item.startsWith(key) && veto(item.slice(key.length)))
+}
+
+export async function disabled($: any): Promise<boolean> {
+  return veto(await $.env.get('AGENT_SYS_DISABLED')) || await launchDisabled($, 'self')
+}
+
+async function settingsVeto($: any, path: string): Promise<boolean> {
+  const r = await readDoc($, path)
+  return !!r.problem || veto(r.value?.env?.AGENT_SYS_DISABLED)
+}
+
+// A child may run in another project. Its merged environment is invisible to
+// the writer, so read the project and local scopes independently (veto.py).
+export async function projectDisabled($: any, cwd: string | null): Promise<boolean> {
+  if (!cwd?.startsWith('/')) return true
+  for (let dir = trim(cwd); ; dir = dir.slice(0, dir.lastIndexOf('/'))) {
+    const base = dir === '/' ? '' : dir
+    if (await settingsVeto($, base + '/.claude/settings.json')
+        || await settingsVeto($, base + '/.claude/settings.local.json')) return true
+    const git = base + '/.git'
+    if (await $.fs.exists(git)) {
+      // The mods runtime's stat result need not expose a directory kind.
+      // A normal Git directory has HEAD. Only a gitfile points elsewhere.
+      if (await $.fs.exists(git + '/HEAD')) return false
+      const link = (await $.fs.read(git).catch(() => '')).trim()
+      if (!link.startsWith('gitdir: ')) return true
+      const target = link.slice(8)
+      const gitdir = target.startsWith('/') ? target : base + '/' + target
+      if (!(await $.fs.exists(gitdir + '/commondir'))) return false
+      const common = (await $.fs.read(gitdir + '/commondir').catch(() => '')).trim()
+      if (!common) return true
+      const shared = common.startsWith('/') ? common : gitdir + '/' + common
+      return settingsVeto($, shared + '/../.claude/settings.local.json')
+    }
+    if (!base) return false
+  }
+}
+
+export async function mainAllowed($: any): Promise<boolean> {
+  if (await disabled($)) return false
+  const flag = await $.env.get('AGENT_SYS_O11Y')
+  return flag === undefined || flag === 'true'
+}
+
+export async function authorizedProc($: any, env: Env, sid: string, pid?: number): Promise<string | null> {
+  if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null
+  const grant = (await readDoc($, `${prefixOf(env)}/state/activation/${sid}.json`)).value
+  if (grant?.v !== 1 || grant.session_id !== sid) return null
+  const stat = await $.fs.read(`/proc/${pid ?? 'self'}/stat`).catch(() => '')
+  const id = stat.split(' ')[0]
+  const start = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]
+  if (!id || !start || (pid !== undefined && id !== String(pid))) return null
+  const proc = `${id}:${start}`
+  return grant.proc === proc ? proc : null
+}
+
+// Recheck the live process and pin at each boundary, including delayed work.
+// An adopted child can have a grant left from its time as a main.
+export async function currentMain($: any, env: Env, sid: string): Promise<string | null> {
+  if (sid !== await $.session.id() || !(await mainAllowed($))) return null
+  const proc = await authorizedProc($, env, sid)
+  if (!proc || await projectDisabled($, await $.session.root())) return null
+  const pin = await readDoc($, pinPath(env, sid), 'session_pin')
+  return pin.problem || pin.value?.role === 'child' ? null : proc
+}
+
 // The fleet root of a session: its pin first (design §4), then the derivation.
 export async function fleetDirOf($: any, env: Env, sid: string): Promise<{ fleet: string; pinned: any | null }> {
   const pin = (await readDoc($, pinPath(env, sid), 'session_pin')).value

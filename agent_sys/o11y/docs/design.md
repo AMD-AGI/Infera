@@ -33,7 +33,7 @@ agent_sys/o11y/
     agent-sys-o11y-door/              # LEDGER DOOR — every fleet session (main and children)
       .claude-plugin/plugin.json      # mcpServers.o11y; hooks/hooks.json (PostToolUse backstop)
       server/o11y_door/               # api, mcp_server, serve (MCP entry), claude_sessions, __main__ (CLI)
-      hooks/backstop.sh               # sh precheck: AGENT_SYS_O11Y or a pin, else exit 0
+      hooks/backstop.sh               # sh precheck for veto, authorization file or child pin
       hooks/ledger_backstop.py
       bin/py                          # runs the prefix venv's python
       protocol -> ../../protocol
@@ -100,7 +100,7 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
 
 ```
  tmux ─────────────────────────────────────────────────────────────────────────────────────────
- ┌ MAIN claude (AGENT_SYS_O11Y=true) ───────────────────────────────┐  ┌ CHILD claude ────────────┐
+ ┌ MAIN claude (explicitly opted in) ───────────────────────────────┐  ┌ CHILD claude ────────────┐
  │ trigger mod ─ registry tick 30 s · schedule · counters · spawn    │  │ AGENT_SYS_O11Y=child      │
  │   │ $.prompt.submit("[o11y automated kick] …")                    │  │ door plugin only:         │
  │   ├─► registry/sessions.json · triggers/ · requests/analysis.json │  │   MCP ledger_* · register │
@@ -123,20 +123,36 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `AGENT_SYS_O11Y` | `true` = main; `child` = child; any other set value = never activate; unset = activate on first agent_sys skill use | unset |
+| `AGENT_SYS_DISABLED` | `1` vetoes agent_sys and observability even for an authorized session | unset |
+| `AGENT_SYS_O11Y` | Unset or `true` permits explicit activation. `child` is for registered children. Other values veto observability | unset |
 | `AGENT_SYS_O11Y_FLEET_DIR` | the fleet's data root | `$AGENT_SYS_HOME/state/o11y/fleets/<slug(launch dir)>` |
 | `AGENT_SYS_O11Y_PARENT_SESSION_ID` | the main session that launched this child | — |
 | `AGENT_SYS_O11Y_OTEL_DIR` | collector working directory on local disk (the container runtime cannot mount NFS homes) | `/var/tmp/$USER.infera_agent_sys/o11y/otel` (a top-level directory of our own under the sticky `/var/tmp`, so every component can be checked) |
 | `AGENT_SYS_HOME` | env_mgr's prefix | `$HOME/.infera_agent_sys` |
 
-- **Root pin** (`session_pin.v1`: `fleet_dir`, `role`, `launch_dir` for a main). At activation T writes
-  `$AGENT_SYS_HOME/state/o11y/sessions/<sid>.json` from the launch directory (`$.session.root()` at that
-  moment) and carries it over on `/clear`; each tick it also writes a pin with role `child` for every child
-  registered through `session_register` (adopted ones too), so the door and the backstop see children. A child
-  pin vetoes activation unless `AGENT_SYS_O11Y=true`. T, D and the door (via ppid → sid) read the pin first,
-  then `AGENT_SYS_O11Y_FLEET_DIR`, then derive; the backstop reads `AGENT_SYS_O11Y_FLEET_DIR` first (no import
-  on the children's path), then the pin. `$.session.root()` alone is not used later because it follows
-  directory changes.
+- **Authorization**. The entry plugin checks the original user submission in `UserPromptSubmit`.
+  For an explicit request to optimize performance with agent_sys, it atomically writes
+  `$AGENT_SYS_HOME/state/activation/<sid>.json` with mode 0600. The file contains version 1,
+  the session id and the Claude pid with its Linux process start time. No prompt is stored.
+  The trigger rechecks the grant before submitting prompts and starting jobs, including
+  deferred launches. The display rechecks on each poll and before applying user actions.
+  A missing, unreadable or mismatched grant stops both.
+  Claude can override an inherited environment value when applying project settings.
+  The entry hook and observers check the launch environment in Linux `/proc` and the
+  project and local files independently. A veto in any one takes precedence. A process
+  with an unreadable launch environment cannot opt in. Tools read `CLAUDE_PID` only while
+  it names a live ancestor: a process that outlived its Claude keeps a stale value.
+- **Root pin**. At activation T writes `$AGENT_SYS_HOME/state/o11y/sessions/<sid>.json`
+  with the launch directory and fleet root. It writes child pins for registered children.
+  Pins locate data across directory changes and confer no authorization. A child pin
+  vetoes main activation. T, D and the door resolve a pin first, then the fleet environment
+  variable, then the launch directory. A registered child depends on the active, authorized
+  main named by its `parent_session_id`, even if the child has a grant of its own. The CLI
+  in Claude and the MCP server use the same checked fleet, session id and writer role.
+  An adoption with a session id matches only that id. Name and tmux matching apply
+  only to pre-launch registrations without an id and require the child, parent and
+  fleet environment returned by `session_register`. The writer checks the child's own
+  project and launch vetoes before looking up its transcript or writing a pin.
 - **Slug**: every non-alphanumeric character → `-`; longer than 200 characters → the first 200 + `-` +
   sha256[:12]. Used only for the fleet directory name.
 - **History location**: from the session record / hook input, else `<config dir>/projects/*/<sid>.jsonl`,
@@ -199,33 +215,36 @@ agent_sys/tools/skill/agent-sys-o11y-writer/SKILL.md
 - **Entry** `o11y_door.serve`: in `-p`, a session that is not a member at start gets an SDK-free JSON-RPC
   server with no tools (the SDK import costs about 2 s per run); the server never exits early, because Claude
   Code then records it in `<config dir>/mcp-needs-auth-cache.json` and skips it in later sessions.
-- **Selective listing**: tools listed only for fleet members — `AGENT_SYS_O11Y ∈ {true, child}` at start, or
-  `registry/sessions.json` lists the parent session as the active main or as an alive child (an adopted child
-  has no launch variables; T pins it and lists it). Claude Code 2.1.325 speaks the
+- **Selective listing**. The server lists tools only for a live grant or a registered child of
+  an active, authorized main. It checks the current session and revocations on each call.
+  Claude Code 2.1.325 speaks the
   2026-07-28 MCP wire, where an unsolicited `notifications/tools/list_changed` is ignored unless the server
   serves `subscriptions/listen`; the server serves it (SDK `ListenHandler`) and keeps the legacy
   notification for older clients. Checked on every list and call and every 30 s, both ways: a session the main
   declares `not_in_fleet` loses the tools on its open connection.
 - **CLI** `bin/py -m o11y_door …` (`--fleet-dir`) over the same api.
-- **Backstop** PostToolUse `Write|Edit|Bash` (no `if`: an indirect writer has no path on the command line):
-  (1) `backstop.sh`: no env marker and no pin → exit 0 without Python; (2) one stat against
-  `state/backstop/cursor`, unchanged → exit 0; otherwise validate new bytes (or the whole file after an in-place edit) → exit 2 with the problems and a
-  pointer to `ledger_append`. A valid appended record is accepted.
+- **Backstop**. After `Write|Edit|Bash`, `backstop.sh` exits before Python on a veto or when
+  both grant and pin are missing. An unchanged ledger also exits early. For a change, the hook checks
+  membership and revocation before reading the ledger. It validates new bytes or the whole file after
+  an in-place edit. Invalid records produce exit 2 with the problems and a pointer to `ledger_append`.
 
 ## 7. Trigger — plugin `agent-sys-o11y` (mod)
 
 Modules: `registry` (normaliser, the only judge of alive / crashed / status / lineage), `schedule` (kick,
 packup, question, update), `counters`, `spawn`, `otel_health`, `index` (event wiring). They pass plain values.
-- **Activation**: env `true` at `session.start`; or unset + first `tool.call` (`tool=='Skill'`, no `agentId`,
-  skill `^(infera-agent-sys|agent-sys-[\w-]+)$`) or `command.run` with such a command; any other value vetoes.
-  On activation: write the root pin and rewrite `registry/sessions.json` at once. Re-armed from the pin on
-  reload; carried to the new sid on `/clear`.
+- **Activation**. T checks the process and session grant on `turn.start` after the entry hook
+  and on `session.start` for plugin reloads. An authorized main writes its pin and starts
+  the registry timer. Tool calls and command names never authorize a session. On `/clear`
+  or session end, stop the timer and require a new user request for the new session.
+  On reauthorization in the same fleet and process (pid and start time), T restores
+  the previous ids in `lineage` so unfinished runs still belong to the session.
 - **One writer per fleet** (spec §3.2): the shared files T writes (`triggers/`, `requests/analysis.json`,
   `registry/sessions.json`, `state/trigger.json`, child pins) are read-modify-write or numbered from memory, so
   two mains writing them lose updates. A mod has no file lock, so instead of locking every update one main
   holds a lease, `state/trigger.writer.json` (`proc` = pid:process start, renewed each tick); the others stay
-  passive (no prompts, no requests, no shared writes; listed as `role: main`, `active: false` via their main
-  pin). The lease passes on a clean `session.end` (released), when its holder's process is gone, or after 3
+  passive (no prompts, requests or shared writes). Each live passive main needs its own
+  matching process grant and fleet pin. Analysis checks these again before locating its
+  transcript. The lease passes on a clean `session.end` (released), when its holder's process is gone, or after 3
   unrenewed ticks; a claimant writes it, re-reads it on a tick 2 s later and acts only if it still holds,
   continuing `seq` from `state/trigger.json` and re-reading `requests/analysis.json`. Requests counted while a
   claim is pending are made when it holds.
@@ -258,11 +277,20 @@ packup, question, update), `counters`, `spawn`, `otel_health`, `index` (event wi
   launch when it ends.
 - **otel_health** (only when the session was launched through `o11y-launch`): sample the collector each
   tick, write outage edges to `otel/health.json`, run `o11y-launch --sweep` each tick and, detached, on
-  `session.end` other than `clear`/`resume`.
+  `session.end` other than `clear`/`resume`, also after consent ended (cleanup reads no history).
 
 ## 8. Analysis — `o11y-run`, `o11y_job`, `o11y_sources`, `o11y_extract`, `o11y_log`, `o11y_facts`
 
 ### 8.1 Launch contract and job mechanics
+The trigger passes `AGENT_SYS_O11Y_WRITER` containing the session id, pid and process
+start time to each detached job. The job checks the writer's grant and current Claude
+session before every pass and handoff. It rechecks the contributing sessions before
+reading history and before every model call, including retries. Losing authorization
+discards the pending prompt. The job cannot recall a request already sent to a model.
+Dead sessions retain status metadata for crash reporting without further history reads.
+When the registry cannot be read, the job verifies the named writer directly and reports
+the problem without reading history.
+
 `o11y-run --kind extract|log|facts` maps the kind to its job module. `o11y_job.run_consumer(kind, handler,
 budget)`: non-blocking fcntl lock per kind (busy → exit 0) → target = `requests/analysis.json[kind].seq` →
 handler → record `served` in `state/<kind>/` → loop while `seq > served`, within `budget_s` → release the lock
@@ -272,7 +300,7 @@ failure → non-zero exit and a log line. Exits early when the main session is g
 job's to report). `o11y_job.llm`: `claude -p --bare --json-schema <bundled schema> --model <cfg>
 --no-session-persistence --tools "" --output-format json --permission-mode dontAsk [--effort <cfg>]` (timeout
 240 s; job budget 300 s) with thinking off, a stripped environment (gateway variables, PATH,
-HOME, the user's normal telemetry), a neutral cwd and `AGENT_SYS_O11Y=off`; `is_error` checked.
+HOME, the user's normal telemetry), a neutral cwd, `AGENT_SYS_DISABLED=1` and `AGENT_SYS_O11Y=off`; `is_error` checked.
 
 ### 8.2 Sources (read-only)
 Adapters with required-field checks returning values and problems: registry file, histories
@@ -292,7 +320,7 @@ by inode). Pure function `usage(messages)` → new and cache-read totals, dedupl
 |---|---|---|---|
 | `o11y_extract` (frequent) | new slices of main and child histories (lookback on first sight; reset → jump to end) + ledger tail | ledger records, source=extracted, deduplicated against the ledger (task, run_start with machines, run_end, plan, campaign, kernel, hotops) | `extract.model` (default sonnet, effort medium: user ruling 2026-11-24), lookback 800 KB |
 | `o11y_log` | registry snapshots, history slices, pool, KernelForge, `otel/health.json`, `facts/general.json` `spend`, ledger | events (§8.4) | log model pass for task-level meaning only |
-| `o11y_facts` | ledger (minus records of `not_in_fleet` sessions), registry, sources, task book | `facts/{general,detail,kernelforge}.json` incl. usage totals (`spend`: new, cache_read, per session); `task`, `best` and `detail.next` are the main's latest (written beats extracted), `detail.child_next` each child's own latest plan; `general.machines` / `detail.machines` one per node (held `machine` record, else an open run's machine, else a running campaign's, else a pool grant) with `task` and `session`; `detail.now` per session (open run, else registry status); a campaign whose root is unreadable here listed from its record's `progress` (`source: reported`) | none |
+| `o11y_facts` | ledger (minus records of `not_in_fleet` sessions), registry, sources, task book | `facts/{general,detail,kernelforge}.json` incl. usage totals (`spend`: new, cache_read, per session; an ended session keeps its last counted usage); `task`, `best` and `detail.next` are the main's latest (written beats extracted), `detail.child_next` each child's own latest plan; `general.machines` / `detail.machines` one per node (held `machine` record, else an open run's machine, else a running campaign's, else a pool grant) with `task` and `session`; `detail.now` per session (open run, else registry status); a campaign whose root is unreadable here listed from its record's `progress` (`source: reported`) | none |
 Detectors are code in `o11y_log`; session events are diffs of registry snapshots; tokens.crossed diffs
 `spend.new` against the last reported step; a kept `run_end` never overrides a recorded `best`.
 
@@ -326,8 +354,8 @@ Every event carries `attributes.o11y.dedup_key`.
 
 ## 9. Display — plugin `agent-sys-o11y-dash` (mod)
 
-- Resolves the fleet root like T (pin first); dormant on its own env veto; active when the registry lists this
-  session as an alive, active main.
+- Requires the same grant as T before starting its poller. Resolves the fleet root like T and displays
+  only when the registry lists this session as an alive, active main.
 - Reads only `facts/*`, `logs/events.jsonl`, `triggers/*`, `registry/sessions.json`, `config/*`; polls mtimes
   (`poll_ms`, default 1000); writes only `config/*.json` via forms.
 - Frame + one renderer per tab (all / general / detail / kernelforge / log; `all`, the default, composes
@@ -341,6 +369,7 @@ Every event carries `attributes.o11y.dedup_key`.
 
 ## 10. Optional OTel copy — `o11y-launch`
 
+- Requires `--otel` and an authorized parent session. A disable setting in the project also vetoes the copy.
 - Reads the effective OTel settings (managed > user > shell); mirrors per-signal endpoints, headers,
   protocol and compression; falls back to plain `claude` (reason on stderr) when it cannot mirror (managed
   pinning, headers helper, mTLS, beta tracing, caller's own `--settings`), when docker is missing, when
@@ -391,7 +420,7 @@ invocation; Live = calls the model.
 | 2 | mods/trigger.criteria "criterion 2" (incl. reload); mods/protocol "schedule: … one pending across a reload" | Off |
 | 3 | mods/trigger.criteria "criterion 3" (every-N with a question; interval first) | Off |
 | 4 | mods/trigger.criteria "criterion 4"; mods/display.criteria "criterion 4 (display side)" | Off |
-| 5 | mods/trigger.criteria "criterion 5" (model and user skill, /clear) | Off |
+| 5 | mods/trigger.criteria "criterion 5" (explicit grant, stale pins, /clear) | Off |
 | 6 | analysis test_c06_requests_registry_changes_and_facts_cause_no_model_request | Off |
 | 7 | analysis test_c07_every_request_served_and_no_window_given_twice; mods/trigger.criteria "requests: refresh every-N …" | Off |
 | 8 | analysis test_c08_c31_extract_dedup_stripped_child_no_tools, test_c06_… | Off |
