@@ -1,0 +1,23 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: Optimize one operator with Hyperloom Kernel Forge from its workset, then integrate the kernel into the
+  serving engine (overlay) and validate it end to end.
+handoffs:
+- kernel_campaign_result
+validators: []
+task:
+  goal: Optimize with Hyperloom Forge, integrate the operator, and validate end to end.
+  version: '1'
+  inputs: []
+  outputs:
+  - kernel_campaign_result
+  permissions:
+    grants:
+    - path: handoffs/kernel_campaign_result
+      access: write
+      kind: kernel_campaign_result
+  subgraph:
+  - closure: kf_kernel_optimization
+    froms: []
+    is_end: true

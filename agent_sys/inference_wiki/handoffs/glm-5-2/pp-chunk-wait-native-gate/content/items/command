@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Apply the original v3 pp-chunk-wait patch: producer forward-stream event is installed before nonfinal chunk RDMA reads, including PP path and early cached-prefix sends. Verify code engagement, then test one-chunk and multichunk prompts under async and overlap separately, followed by full configuration native smoke, GSM8K and long-prefix needle/math probes. Preserve actual historical configuration and compare scored run independently.

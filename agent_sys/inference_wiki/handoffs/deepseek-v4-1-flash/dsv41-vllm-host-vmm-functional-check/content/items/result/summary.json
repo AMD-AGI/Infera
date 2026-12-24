@@ -1,0 +1,11 @@
+{
+  "hip_vmm_specific_tests_passed": 3,
+  "engram_dp_shard_tests_passed": 37,
+  "combined_latest_tests": {
+    "passed": 72,
+    "skipped": 4,
+    "failed": 1,
+    "known_base_failure": true
+  },
+  "isolated_throughput_or_eviction_effect": false
+}

@@ -1,0 +1,49 @@
+{
+  "id": "muse-swa-verify-equal-split",
+  "scope": "Muse SWA VERIFY path, 16 Q / 2 KV heads, served 2048 window, SGLang 1020 on MI355X.",
+  "correctness": "All 36 source numerical cases passed the FP32-reference SNR gate; candidate minus incumbent ranged from -0.109 to +0.219 dB. Thirty repeats for each size were deterministic.",
+  "results": "At bs 112 the kernel time was 67.2 to 45.3 µs including reduce. The source activates the faster candidate only for bs ≥64.",
+  "measurements": [
+    {
+      "shape": "bs 64",
+      "metric": "us",
+      "control": 45.56,
+      "candidate": 38.7,
+      "direction": "lower",
+      "correctness": "SNR within 0.5 dB source gate passed; deterministic ×30; disabled and full-window paths bitwise"
+    },
+    {
+      "shape": "bs 80",
+      "metric": "us",
+      "control": 51.53,
+      "candidate": 41.07,
+      "direction": "lower",
+      "correctness": "SNR within 0.5 dB source gate passed; deterministic ×30; disabled and full-window paths bitwise"
+    },
+    {
+      "shape": "bs 96",
+      "metric": "us",
+      "control": 58.46,
+      "candidate": 43.85,
+      "direction": "lower",
+      "correctness": "SNR within 0.5 dB source gate passed; deterministic ×30; disabled and full-window paths bitwise"
+    },
+    {
+      "shape": "bs 112",
+      "metric": "us",
+      "control": 67.17,
+      "candidate": 45.29,
+      "direction": "lower",
+      "correctness": "SNR within 0.5 dB source gate passed; deterministic ×30; disabled and full-window paths bitwise"
+    },
+    {
+      "shape": "bs 128",
+      "metric": "us",
+      "control": 73.29,
+      "candidate": 48.54,
+      "direction": "lower",
+      "correctness": "SNR within 0.5 dB source gate passed; deterministic ×30; disabled and full-window paths bitwise"
+    }
+  ],
+  "limitations": "The host gate retains the incumbent for smaller batches and other paths. These are operator timings."
+}

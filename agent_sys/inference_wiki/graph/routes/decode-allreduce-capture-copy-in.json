@@ -1,0 +1,101 @@
+{
+  "id": "decode-allreduce-capture-copy-in",
+  "cause": {
+    "id": "incorrect-output-path",
+    "title": "Serving feature composition violates output correctness",
+    "description": "A changed feature, kernel or ordering path corrupts actual output despite an apparent timing benefit.",
+    "signals": [
+      "Native acceptance responses incorrect or garbled",
+      "Needle or exact scope gate fails",
+      "Failure differs between reference and candidate",
+      "Diff against the validated config and review author's 09-18 root cause",
+      "AG/RS off with AR on still 50 garbled; disable-CAR 0"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Qualify custom all-reduce capture copy-in",
+    "action": "Check the documented capture copy-in patch and verify correct native graph execution on independent prompts.",
+    "parameters": {
+      "qualified_settings": [
+        "All-reduce capture copy-in (`SGLANG_AITER_CAPTURE_COPY_IN=1` + patch)."
+      ]
+    },
+    "mechanism": "Copy-in changes captured-buffer handling. Verify real output before retaining an apparent collective speedup.",
+    "verification": "Bisect the implicated controls and apply actual native-acceptance and workload quality gates at milestone/final qualification. Keep failed timing claims separate.\nAdditional reviewed comparison: Test concurrent short/long batches under native acceptance, confirm the collective dispatcher and compare correctness against a reference.",
+    "pitfalls": [
+      "Validate applicability and effective configuration against the original source boundary.",
+      "Safe behavior on a single regime does not establish all replay paths.",
+      "Disabling the faster path can have a performance cost.",
+      "Same-node controls had zero bad starts; degradation 3/387→0/599 was inconclusive, with cross-node script not launched.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Short completion and fresh needle",
+        "Diff against the validated config and review author's 09-18 root cause",
+        "AG/RS off with AR on still 50 garbled; disable-CAR 0"
+      ],
+      "discriminate": "Detect immediate output regression.\nAdditional reviewed discriminator: Test concurrent short/long batches under native acceptance, confirm the collective dispatcher and compare correctness against a reference."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Actual feature path, stream ordering and output provenance",
+        "Diff against the validated config and review author's 09-18 root cause",
+        "AG/RS off with AR on still 50 garbled; disable-CAR 0"
+      ],
+      "discriminate": "Locate the changed path and candidate interaction.\nAdditional reviewed discriminator: Test concurrent short/long batches under native acceptance, confirm the collective dispatcher and compare correctness against a reference."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "decode-collectives-02",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "decode-allreduce-capture-copy-in-decode-collectives-02",
+      "score": 1,
+      "description": "Second-hand aggregated DPA validation: the minimal capture copy-in patch recorded GSM8K 0.975 and 0/200 garbled responses; MTP-on GSM8K 0.980 and 0/200. The separate disable-custom-all-reduce control reached 0.985, not the copy-in patch.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:aggregated · stage:d · workload:agentic. Custom AR under CUDA graphs. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-collectives-02",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "custom-ar-garble"
+    }
+  ]
+}

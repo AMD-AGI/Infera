@@ -1,0 +1,21 @@
+diff --color -ruN -x __pycache__ inproc_bench_20261125/common/lib.sh dsv41_decode_kf_20261202/measure/common/lib.sh
+--- inproc_bench_20261125/common/lib.sh	2026-12-01 06:32:51.141134100 +0000
++++ dsv41_decode_kf_20261202/measure/common/lib.sh	2026-12-02 13:15:58.256351400 +0000
+@@ -13,7 +13,7 @@
+ kit_create_container() {
+   local name=$1 image=$2; shift 2
+   kit_need MODEL_DIR WORK_DIR CACHE_DIR
+-  case "$name" in yihou-inproc-*) ;; *) kit_die "container name must start with yihou-inproc-";; esac
++  case "$name" in yihou-inproc-*|yihou-dsv41-*) ;; *) kit_die "container name must start with yihou-inproc-";; esac
+   kit_yihou_path "$WORK_DIR" WORK_DIR; kit_yihou_path "$CACHE_DIR" CACHE_DIR
+   [ -d "$MODEL_DIR" ] || kit_die "MODEL_DIR=$MODEL_DIR not found"
+   if docker inspect "$name" >/dev/null 2>&1; then echo "container $name exists; reuse it"; return 0; fi
+@@ -27,7 +27,7 @@
+     --ulimit nofile=1048576:1048576 --ulimit memlock=-1
+     -v "$MODEL_DIR:/models/$mname:ro" -v "$kit_root:/kit:ro" -v "$WORK_DIR:/out" -v "$CACHE_DIR:/cache"
+     -e HOME=/cache/home -e TMPDIR=/cache/tmp -e XDG_CACHE_HOME=/cache/xdg -e HF_HOME=/cache/hf
+-    -e TRITON_CACHE_DIR=/cache/triton -e AITER_JIT_DIR=/cache/aiter_jit -e TORCHINDUCTOR_CACHE_DIR=/cache/inductor
++    -e TRITON_CACHE_DIR=/cache/triton -e TORCHINDUCTOR_CACHE_DIR=/cache/inductor
+     -e VLLM_CACHE_ROOT=/cache/vllm -e PYTHONUNBUFFERED=1 -e PYTHONNOUSERSITE=1)
+   [ "${PIDHOST:-1}" = 1 ] && args+=(--pid host)   # 2nd RCCL container on a node needs it (ROCm/rccl#2188)
+   [ -n "${GPUS:-}" ] && args+=(-e "ROCR_VISIBLE_DEVICES=$GPUS")

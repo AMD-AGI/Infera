@@ -1,0 +1,22 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: Review one closed-loop serving experiment series and publish a source-backed finding.
+handoffs:
+- agentx_experiment_evidence
+validators: []
+task:
+  goal: Review one AgentX experiment series and publish checked comparisons and feedback.
+  version: '1'
+  inputs: []
+  outputs:
+  - agentx_experiment_evidence
+  permissions:
+    grants:
+    - path: handoffs/agentx_experiment_evidence
+      access: write
+      kind: agentx_experiment_evidence
+  subgraph:
+  - closure: review_experiment
+    froms: []
+    is_end: true

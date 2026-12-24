@@ -1,0 +1,92 @@
+{
+  "id": "mtp-index-share-idle-backend",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Initialize attention backend on idle speculative batches",
+    "action": "Check the documented idle-batch initialization fix before enabling MTP index sharing.",
+    "parameters": {
+      "qualified_settings": [
+        "Idle-batch attention-backend init (sglang PR #45483; upstream #45156)."
+      ]
+    },
+    "mechanism": "Initialize the backend state required by an idle speculative iteration so index-share does not access invalid memory.",
+    "verification": "Use a healthy reference, reproduce the failure signature, and validate a successful complete run at the same stack with recorded flags.",
+    "pitfalls": [
+      "An historical three-node no-fault check supports the tested runtime scope. Native output qualification remains relevant.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Node and device identity",
+        "Effective runtime flags and engine revision"
+      ],
+      "discriminate": "Check actual compatibility and environment."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Complete-window flags and failures",
+        "Healthy same-stack comparator"
+      ],
+      "discriminate": "Isolate the failing condition before scoring throughput."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:mtp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "context-enablers-04",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mtp-index-share-idle-backend-context-enablers-04",
+      "score": 2,
+      "description": "With index_share_for_mtp_iteration=true, reinitializing the active backend on IDLE ranks eliminated decode memory access faults through A1 and A2 on all three nodes (idxf1a, idxf1b, idxf1c). Scope: stability only.",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [arch:DSA+MTP]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "context-enablers-04",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di"
+      ],
+      "handoff": "index-share-maf"
+    }
+  ]
+}

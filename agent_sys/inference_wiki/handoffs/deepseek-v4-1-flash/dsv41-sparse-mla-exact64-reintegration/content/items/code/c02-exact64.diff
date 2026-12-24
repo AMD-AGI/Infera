@@ -1,0 +1,22 @@
+--- c00_orig/sparse_mla.py	2026-12-09 10:17:11.081862600 +0000
++++ c02_exact64/sparse_mla.py	2026-12-09 12:05:15.174104400 +0000
+@@ -760,7 +760,9 @@
+         EXACT = (
+             KIND == "fp8_dsv4_mla"
+             and DEQ == "upcast"
+-            and USE_BUFFER_LOAD
++            # MX_QK stages its raw K bytes and scales only on this path, so its programs take it on > 2 GB caches too
++            # (the gather promotes cs0 to int64 without buffer loads); others keep buffer-load-only
++            and (USE_BUFFER_LOAD or cfg.MX_QK.value)
+             and TW1 == 16  # the dsv4 walk
+             and not cfg.FP8_MFMA.value
+             and NOPE_DIM == 448
+@@ -2112,7 +2114,7 @@
+     """A _dsv4_gather tile's exponents as u8 in gather_l: [BLOCK_K, NG] dwords or
+     bytes are unpacked and widened; the buffer-load gather is already wide."""
+     fmt = seg.fmt
+-    if fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD:
++    if fmt.NARROW_SCALE and not fmt.USE_BUFFER_LOAD and not fmt.EXACT:  # EXACT gathers per-piece scales already
+         if cfg.SCL_DWORD:
+             cols = gl.arange(0, fmt.NG, layout=gl.SliceLayout(0, fmt.scl_l))
+             sc = ((sc >> ((cols & 3) * 8)[None, :]) & 0xFF).to(gl.uint8)

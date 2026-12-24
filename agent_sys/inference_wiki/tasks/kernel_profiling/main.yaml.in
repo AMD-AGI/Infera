@@ -1,0 +1,28 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: Profile decode (and prefill) of a model at the kernel/operator level with the decode bench
+  tools and on the live PD server; attribute time to ops and shapes per phase; run ISL/batch sweeps.
+handoffs:
+- kernel_profile
+- decode_bench_sweep
+validators: []
+task:
+  goal: Profile a model at kernel/op level (bench tools + live server) and rank ops by share per phase.
+  version: '1'
+  inputs: []
+  outputs:
+  - kernel_profile
+  - decode_bench_sweep
+  permissions:
+    grants:
+    - path: handoffs/kernel_profile
+      access: write
+      kind: kernel_profile
+    - path: handoffs/decode_bench_sweep
+      access: write
+      kind: decode_bench_sweep
+  subgraph:
+  - closure: kernel_profiling
+    froms: []
+    is_end: true

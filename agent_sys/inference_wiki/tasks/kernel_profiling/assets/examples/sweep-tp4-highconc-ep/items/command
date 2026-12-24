@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# TP4 / DP-attention high-concurrency decode sweep, EP off (ep1) vs EP on (ep4), with the in-process
+# scheduler-free decode bench (bench/profile_decode.py). Faithful to the 2026-09-14 GLM-5.2 run;
+# paths/hosts are placeholders. For a new model change: MODEL_DIR, ISL/OSL, accept length, TP/EP sizes,
+# the C:MEM_FRACTION points (recompute with the arithmetic in step 0), and the gate constants
+# (verify_iterations / realized_accept_length are deterministic per parameter set: read them from
+# your first passing point, then require them bit-exact).
+#
+# Usage (sub-commands):
+#   bash command probe                 # CPU-only: how SGLang resolves max_running_requests
+#   bash command fit                   # arithmetic: does C fit per rank
+#   EP_SIZE=1|4 bash command arm C:MF [C:MF ...]   # one arm on this node
+#   bash command both                  # ep1 then ep4 on the SAME node
+#   bash command xs C:MF ...           # allocator-variant control (tagged _xs)
+#   bash command collect <iters_dir> [<iters_dir2> ...]
+set -euo pipefail
+
+: "${MODEL_DIR:=/models/GLM-5.2-MXFP4}"      # placeholder
+: "${IMAGE:=rocm-sglang-bench@sha256:<digest>}"  # pin by digest, not tag
+: "${WORK:=/work/decode-sweeps}"           # placeholder
+: "${HARNESS_DIR:=${WORK}/decode-bench}"   # repo with bench/profile_decode.py and scripts/run_decode.sh
+: "${CONTAINER:=decode-bench-hc}"
+: "${OUTPUT_ROOT:=${WORK}/sweeps/tp4_highconc/iterations_node-A}"
+
+ISL=70000
+OSL=10000
+ACCEPT=3.61
+TP=4
+
+# ---------------------------------------------------------------------------------------------
+# step 0a: CPU-only probe of the request cap (seconds, no GPU). Prints 48 with spec decoding on
+# unless --max-running-requests is given. Per-rank pool = max_running_requests // attn_dp_size.
+probe() {
+  docker exec "$CONTAINER" python3 - "$MODEL_DIR" <<'PY'
+import argparse, sys
+from sglang.srt.server_args import ServerArgs
+CLI = ["--model-path", sys.argv[1], "--tp-size", "4", "--ep-size", "1", "--dp-size", "4",
+       "--moe-a2a-backend", "none", "--enable-dp-attention",
+       "--speculative-algorithm", "EAGLE", "--speculative-num-steps", "5",
+       "--speculative-num-draft-tokens", "6", "--speculative-eagle-topk", "1",
+       "--kv-cache-dtype", "fp8_e4m3",
+       "--dsa-decode-backend", "flydsl", "--dsa-prefill-backend", "flydsl", "--dsa-topk-backend", "aiter",
+       "--cuda-graph-bs-decode", "40", "--cuda-graph-max-bs-decode", "40",
+       "--random-seed", "1234", "--disable-radix-cache", "--skip-tokenizer-init",
+       "--disable-overlap-schedule", "--trust-remote-code", "--mem-fraction-static", "0.98"]
+p = argparse.ArgumentParser(); ServerArgs.add_cli_args(p)
+sa = ServerArgs.from_cli_args(p.parse_args(CLI))
+print("max_running_requests  =", sa.max_running_requests)
+print("attn dp size (dp_size)=", sa.dp_size)
+print("per-rank request slots=", sa.max_running_requests // sa.dp_size)
+PY
+}
+
+# step 0b: per-rank memory arithmetic (GLM-5.2 numbers; replace with the new model's).
+fit() {
+  python3 -B - <<'PY'
+device, target, draft = 287.98, 119.84, 6.92          # GiB per rank
+kv_kib_per_tok, tok_per_req, dp = 46.58, 80064, 4     # tok_per_req = reserved tokens per request
+free = device - target - draft   # 161.22; the GLM-5.2 pack-up states 151.66 free (difference not itemized)
+stated_free = 151.66
+per_req = kv_kib_per_tok * tok_per_req / 2**20
+for c in (64, 96, 128, 160, 192, 224, 256, 288):
+    need = c // dp * per_req
+    print(f"C={c:4d} local={c//dp:3d} KV={need:6.1f} GiB free={free:.2f} (stated {stated_free}) -> {'fits KV' if need < stated_free else 'over'}")
+print("note: 'fits KV' is necessary, not sufficient: graph capture (~1 GiB contiguous indexer workspace) + NCCL need more")
+PY
+}
+
+# ---------------------------------------------------------------------------------------------
+# node preflight: foreign GPU users and versions from the container itself
+preflight() {
+  docker ps --format '{{.Names}} | {{.Image}} | {{.Status}}'
+  echo "kfd procs: $(ls /sys/class/kfd/kfd/proc 2>/dev/null | wc -l)"   # 0 = no GPU users
+  docker exec "$CONTAINER" bash -lc 'git -C /sglang rev-parse HEAD; git -C /aiter rev-parse HEAD'  # not $AITER_COMMIT
+}
+
+# one point = one iteration dir, through the provenance launcher (refuses an existing dir,
+# re-asserts image digest, snapshots git HEAD/diff/sha256 of bench code, writes launch_status.json)
+run_point() {
+  local tag=$1; shift
+  bash "$HARNESS_DIR/scripts/run_decode.sh" "$tag" "$@"
+}
+
+# one arm: EP_SIZE fixed, points C:MEM_FRACTION (mem-fraction is explicit per point on purpose)
+arm() {
+  : "${EP_SIZE:?Set EP_SIZE to 1 (EP off) or 4 (EP on)}"
+  [[ "$EP_SIZE" == 1 || "$EP_SIZE" == 4 ]] || { echo "EP_SIZE must be 1 or 4" >&2; return 2; }
+  local point concurrency memfrac tag
+  for point in "$@"; do
+    [[ "$point" =~ ^([0-9]+):(0\.[0-9]+)$ ]] || { echo "Malformed point: $point" >&2; return 2; }
+    concurrency=${BASH_REMATCH[1]}; memfrac=${BASH_REMATCH[2]}
+    (( concurrency % TP == 0 )) || { echo "C must divide by $TP (dp_size)" >&2; return 2; }
+    tag="hc_ep${EP_SIZE}_c${concurrency}_mf${memfrac//./p}_mrr${TAG_SUFFIX:-}"
+    # --batch-size and --max-running-requests are GLOBAL; SGLang divides by attn_dp_size.
+    # Without --max-running-requests, spec decoding resets it to 48 -> 12 slots/rank -> C<=48.
+    args=(--tp-size "$TP" --ep-size "$EP_SIZE" --enable-dp-attention --batch-size "$concurrency"
+          --input-len "$ISL" --output-len "$OSL" --accept-length "$ACCEPT"
+          --warmup-steps 10 --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope
+          --mem-fraction-static "$memfrac" --max-running-requests "$concurrency")
+    echo "=== $tag START $(date -u +%FT%TZ) ==="
+    # a point that cannot fit is a documented outcome: record it and continue the arm
+    if run_point "$tag" "${args[@]}"; then echo "=== $tag OK ==="; else echo "=== $tag FAILED (see launch_status.json) ==="; fi
+  done
+}
+
+# both arms back to back on the SAME node (the single variable is --ep-size)
+both() {
+  EP_SIZE=1 arm 64:0.85 96:0.85 128:0.88
+  EP_SIZE=4 arm 64:0.85 96:0.85 128:0.88
+}
+
+# allocator-variant control: tag it, run C=128 both ways per node, never mix silently.
+# The original used a separate copy of run_decode.sh that injects DOCKER_ENV entries as
+# `docker exec -e NAME=VALUE` (each validated against ^[A-Za-z_][A-Za-z0-9_]*=[A-Za-z0-9_,:.=-]+$
+# and recorded per run), so the audited launcher was never edited mid-sweep.
+xs() {
+  DOCKER_ENV="PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True" TAG_SUFFIX=_xs arm "$@"
+}
+
+# optional: the documented C=160 infeasibility (all expected to fail)
+c160() {
+  EP_SIZE=1 arm 160:0.97 160:0.974 160:0.978 160:0.98
+  EP_SIZE=4 arm 160:0.97 160:0.9772 160:0.978 160:0.98
+  EP_SIZE=1 xs 160:0.98
+}
+
+# gate, not a formatter: exit 1 if any row is not pass
+collect() {
+  python3 -B - "$@" <<'PY'
+import csv, json, re, sys
+from pathlib import Path
+NAME = re.compile(r"^hc_ep(?P<ep>\d+)_c(?P<c>\d+)_mf(?P<mf>0p\d+)(?P<mrr>_mrr)?(?P<xs>_xs)?$")
+ISL, OSL, TP = 70000, 10000, 4
+VERIFY_ITERS, ACCEPT_REAL = 2768, 3.6134393063583814   # deterministic for this parameter set
+rows = []
+for root in map(Path, sys.argv[1:]):
+    for run in sorted(root.iterdir()):
+        m = NAME.match(run.name)
+        if not (run.is_dir() and m):
+            continue
+        ep, c = int(m["ep"]), int(m["c"])
+        row = {"node": root.name.rsplit("_", 1)[-1], "ep": ep, "C": c, "iteration": run.name}
+        res, st = run / "result.json", run / "launch_status.json"   # per-point result file written by the bench
+        if not res.exists():
+            row["status"] = ("process_failed_no_result"
+                             if st.exists() and json.loads(st.read_text())["exit_code"] else "missing")
+        else:
+            r = json.loads(res.read_text())
+            if not r["complete"] or r["useful_output_tokens"] != c * OSL:
+                row["status"] = "incomplete"
+            elif (r["batch_size"], r["input_len"], r["output_len"]) != (c, ISL, OSL):
+                row["status"] = "configuration_mismatch"
+            elif (r.get("ep_size"), r.get("tp_size"), r.get("dp_size"), r.get("enable_dp_attention")) != (ep, TP, TP, True):
+                row["status"] = "topology_mismatch"
+            elif r["verify_iterations"] != VERIFY_ITERS or r["realized_accept_length"] != ACCEPT_REAL:
+                row["status"] = "different_run"
+            elif not st.exists():
+                row["status"] = "process_unconfirmed"
+            else:
+                row["status"] = "pass" if json.loads(st.read_text())["exit_code"] == 0 else "process_failed"
+            row.update(tpot_ms=r["effective_token_latency_ms_per_user"],
+                       kv_reserved_tokens=r["memory"]["reserved_tokens"], local_batch=r["local_batch_size"])
+        rows.append(row)
+w = csv.DictWriter(sys.stdout, fieldnames=sorted({k for r in rows for k in r}))
+w.writeheader(); w.writerows(rows)
+sys.exit(0 if rows and all(r["status"] == "pass" for r in rows) else 1)
+PY
+}
+
+# monitoring: never `tail` runtime.log (multi-MB single-line tqdm bars); count instead.
+watch_point() { grep -c . "$1/runtime.log" || true; wc -c "$1/runtime.log"; }
+
+cmd=${1:-}; shift || true
+case "$cmd" in
+  probe) probe ;;
+  fit) fit ;;
+  preflight) preflight ;;
+  arm) arm "$@" ;;
+  both) both ;;
+  xs) xs "$@" ;;
+  c160) c160 ;;
+  collect) collect "$@" ;;
+  watch) watch_point "$@" ;;
+  *) sed -n '2,20p' "$0" ;;
+esac

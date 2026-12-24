@@ -1,0 +1,106 @@
+{
+  "id": "sparse-mla-large-pool-split",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Sparse MLA global-load path slows at large production KV pool",
+      "Compact pool timings are faster at matched shape"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use tested split-view addressing for large KV pools",
+    "action": "Replay two sub-2GiB views with complementary masks and bitwise OR merging, preserving exact addressing.",
+    "parameters": {
+      "qualified_settings": [
+        "gfx950",
+        "Large KV pool 4.09M tested",
+        "60/72/88/96 rows"
+      ]
+    },
+    "mechanism": "Smaller addressing views permit faster masked buffer loads while preserving original data semantics.",
+    "verification": "Measure production pool shapes and chosen dispatch; require bitwise equality with incumbent and compare operator timing.",
+    "pitfalls": [
+      "Partial 6–7% gain only, most compact-pool gap remains.",
+      "No deployment or serving gain established."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual pool size, addresses, masks and active rows"
+      ],
+      "discriminate": "Preserve production addressing and reference outputs."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Same-shape large/compact pool operator timing"
+      ],
+      "discriminate": "Separate address slow path from other sparse MLA costs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/sparse-mla-large-pool-split/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC46",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "sparse-mla-large-pool-split-qualified-original",
+      "score": 1,
+      "description": "Production-shaped large pool microbench 60.6–61.0→56.8–57.3 µs (−6–7%), bitwise equal. Later 4.09M pool case timings improved at all four measured row counts with bitwise equality. Partial operator gain, never deployed end-to-end.",
+      "context": "GLM-5.2 gfx950 sparse MLA production-shaped large KV pool. Compare incumbent global-load path and complementary masked buffer-loads over two sub-2GiB views, merged with bitwise OR.",
+      "source": {
+        "path": "handoffs/glm-5-2/sparse-mla-large-pool-split/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "sparse-mla-large-pool-split",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:sparse-mla",
+        "method:cache",
+        "model:glm-5-2",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "operator_ms": {
+    "OPUS": 3.38,
+    "P3_fp8": 2.26,
+    "P3_bf16_dots": 2.82
+  },
+  "relative_l2": {
+    "fp8": 0.038,
+    "bf16": 0.0028
+  },
+  "gsm8k_pairs": [
+    [
+      0.91,
+      0.88
+    ],
+    [
+      0.88,
+      0.875
+    ]
+  ],
+  "prefill_step_reduction_ms": [
+    21.5,
+    22.7
+  ],
+  "serving_performance_claim": false
+}

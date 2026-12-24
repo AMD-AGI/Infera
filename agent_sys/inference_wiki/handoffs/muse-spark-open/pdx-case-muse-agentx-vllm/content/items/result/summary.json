@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "node_id": "case-muse-agentx-vllm",
+  "title": "Muse vLLM CPU host tier at C58",
+  "children": [],
+  "edges": [],
+  "transferability": "Remeasure under the actual workload and validated output scope.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores. Independent base probe rc_probe6 passed on both GPU halves; long and short contexts bit-exact 3/3 each against the chunk-grid-matched reference, with branch counters verified. Both source serving sessions report accepted validation under the same benchmark.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "muse",
+    "agentx",
+    "vllm"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "run-1",
+      "label": "hd2-nohost-g47-1122t0900-c58-off",
+      "value": 8583.86,
+      "source": "source-1",
+      "node": "session-a",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    },
+    {
+      "id": "run-2",
+      "label": "hd3-nohost-g47-1122t1141-a-c58-off",
+      "value": 8869.28,
+      "source": "source-2",
+      "node": "session-b",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    },
+    {
+      "id": "run-3",
+      "label": "hd2-r28-g03-1122t0900-c58-off",
+      "value": 50847.86,
+      "source": "source-3",
+      "node": "session-a",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    },
+    {
+      "id": "run-4",
+      "label": "hd3-r28-base-g03-1122t1141-c58-off",
+      "value": 49496.07,
+      "source": "source-4",
+      "node": "session-b",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "cpu-tier-two-sessions",
+      "control": [
+        "run-1",
+        "run-2"
+      ],
+      "candidate": [
+        "run-3",
+        "run-4"
+      ],
+      "delta_pct": 474.93,
+      "class": "directional",
+      "note": "Two independent same-session pairs, host tier on one half and no host tier on the other. Control and candidate use r28-regime configuration apart from host tier; source diagnostic timings collected alongside scores."
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-1.json",
+      "locator": "hd2-nohost-g47-1122t0900-c58-off",
+      "sha256": "a9ba1e5380d4e5a6a1c2a99bd9274aca1ee08e09ca900636ee567ef230ea22c6"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-2.json",
+      "locator": "hd3-nohost-g47-1122t1141-a-c58-off",
+      "sha256": "7846ab5433dd63e654f2e4bee83e25d690354acb13190bfc64d418559ca4ea30"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-3.json",
+      "locator": "hd2-r28-g03-1122t0900-c58-off",
+      "sha256": "e2517c4602f7a68a6570c4dd91cfb439e3d9fe383b16a47184bd15fd1d609e3f"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261123/result-4.json",
+      "locator": "hd3-r28-base-g03-1122t1141-c58-off",
+      "sha256": "2ebe97da06e7a44fbc80e383aef90b2e2bbf4421e6c11d2a0ce25684a215fdac"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "cpu-tier-two-sessions",
+    "value": 50171.965,
+    "shape": "vLLM preview on MI355X TP4 C58, 1 TiB host tier vs no CPU tier, official 3600 s, simulated acceptance AL4.05"
+  },
+  "period_utc": {
+    "start": "2026-11-22",
+    "end": "2026-11-22"
+  },
+  "parent": "muse-spark-open"
+}

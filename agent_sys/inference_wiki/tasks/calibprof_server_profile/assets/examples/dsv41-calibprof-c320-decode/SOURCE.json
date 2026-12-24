@@ -1,0 +1,336 @@
+{
+  "source_scope": "Historical package projection; original source and published bytes are independently identified. Local identifiers and standalone preparation commands were adapted for this Wiki.",
+  "source_files": [
+    {
+      "public_path": "items/command",
+      "public_sha256": "575055752b8ddc284bab4192d9c66b0a760b2803503a57639233328a130dc91c",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/command",
+      "source_sha256": "9fe433765a7144115f2d742511d9a1d26896f91ed92328da7b2ebe1e4cfb9419",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/env/BUILD_OK",
+      "public_sha256": "090141404f2ad7a600f8ce234c11b94c8257573b0182c6741eef596eb677fc48",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/env/BUILD_OK",
+      "source_sha256": "f06de2c780078a6d9a18257ef47bbe8759b0793381103718f3d0bf10860bbdbe"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "4ef23abf55b94ef43bf72cf16b5cbe825fd16fb351f27fecb5f69fa173dd498b",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/env/environment.md",
+      "source_sha256": "4a29470695759935a34c04bd87f7da9d4a1b8136049cc1fb3763f6ed64d61c9d",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Defines RUN_DIR of cmd_d0.txt and the variables that items/command does not define."
+    },
+    {
+      "public_path": "items/kit/RUNPLAN.md",
+      "public_sha256": "40269554e4877813d20bff948f08cb180c6f14bca448ae415ad216bacb74a3cd",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/RUNPLAN.md",
+      "source_sha256": "cdf68238bce83b27dffe8a45bd38168638f38a67cc2f15d427109892cad35fd4",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/kit/STUDY.md",
+      "public_sha256": "96dfa0a4005dd46297e251098bef27854968bbe644f250a19c8142b02d1cd051",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/STUDY.md",
+      "source_sha256": "188a1e49164fe0ae97427f5e96777af1e77788a63228e1de0249a16b8c68209c"
+    },
+    {
+      "public_path": "items/kit/analysis/calib_summary.py",
+      "public_sha256": "7fa61b9cc7fbad13f09a308e9652325b4f5cb4657b882961c89d06aa061b4945",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/analysis/calib_summary.py",
+      "source_sha256": "7fa61b9cc7fbad13f09a308e9652325b4f5cb4657b882961c89d06aa061b4945"
+    },
+    {
+      "public_path": "items/kit/analysis/calib_table.py",
+      "public_sha256": "0a1c9c09786ec4f60f45e907cb1db2874347e79956fffc54c1545b0e44b24e7f",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/analysis/calib_table.py",
+      "source_sha256": "0a1c9c09786ec4f60f45e907cb1db2874347e79956fffc54c1545b0e44b24e7f"
+    },
+    {
+      "public_path": "items/kit/analysis/calib_trace.py",
+      "public_sha256": "e373f92efc3574a4a09ca36c887743bfb816e3b55706116eb2e89da32e912675",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/analysis/calib_trace.py",
+      "source_sha256": "e373f92efc3574a4a09ca36c887743bfb816e3b55706116eb2e89da32e912675"
+    },
+    {
+      "public_path": "items/kit/analysis/capture_attrib.py",
+      "public_sha256": "18c70babd4365175beafae55e3c8a6b6d76cd75dce3cc13103b7a9c8ee645bdf",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/analysis/capture_attrib.py",
+      "source_sha256": "18c70babd4365175beafae55e3c8a6b6d76cd75dce3cc13103b7a9c8ee645bdf"
+    },
+    {
+      "public_path": "items/kit/analysis/selftest.py",
+      "public_sha256": "db43e152d2430f35fc937fce101fedbc3c1c6fc2e7da4e68dd09c03beb2803de",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/analysis/selftest.py",
+      "source_sha256": "0d48c748b52314bbcccd7b1806b4e31c00053740861251484f98179cbe8fe3aa"
+    },
+    {
+      "public_path": "items/kit/config/calibprof-dsv41-d-c320.json",
+      "public_sha256": "f224e991a87d69a2a51dacc433d3543b8e9d259503addf26cd5459a750dd09eb",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/config/calibprof-dsv41-d-c320.json",
+      "source_sha256": "f224e991a87d69a2a51dacc433d3543b8e9d259503addf26cd5459a750dd09eb"
+    },
+    {
+      "public_path": "items/kit/config/calibprof-tp4-c40-v180p1.json",
+      "public_sha256": "5185a2702d00cf9f537e86db052a55bfe96534b878af5e03b6528a5c9780bd5f",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/config/calibprof-tp4-c40-v180p1.json",
+      "source_sha256": "7a28d04e0f6173776e6972eb246f287a0ced6c8c961b2beabf26b71f46d3a0c2"
+    },
+    {
+      "public_path": "items/kit/config/calibprof-tp4-c40-v180p3.json",
+      "public_sha256": "bac9fad478d2d5d83d73c073d0f43a3536af8facb8c5a25643d25cb532de2126",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/config/calibprof-tp4-c40-v180p3.json",
+      "source_sha256": "a08e9cb30dc17f630c7a7a1be7a2687ed849828841592086c6d0cab924ac9174"
+    },
+    {
+      "public_path": "items/kit/family_remap/calib_families_regen.py",
+      "public_sha256": "02bb40a03c750509f5db646aebd64d9e50946ba929592fa984dd2a2026889c74",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/family_remap/calib_families_regen.py",
+      "source_sha256": "02bb40a03c750509f5db646aebd64d9e50946ba929592fa984dd2a2026889c74"
+    },
+    {
+      "public_path": "items/kit/family_remap/kernel_table.py",
+      "public_sha256": "9c68ec3678b80dd20fd753b8248af4f33fb7e0ff3260ab3a4e4c08bbe48cf5e2",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/family_remap/kernel_table.py",
+      "source_sha256": "9c68ec3678b80dd20fd753b8248af4f33fb7e0ff3260ab3a4e4c08bbe48cf5e2"
+    },
+    {
+      "public_path": "items/kit/family_remap/top5_per_bin.py",
+      "public_sha256": "1417f2ea0e412a007adae31dc910d0ecb197aa21facedaf153e1189ae26bb1f9",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/family_remap/top5_per_bin.py",
+      "source_sha256": "1417f2ea0e412a007adae31dc910d0ecb197aa21facedaf153e1189ae26bb1f9"
+    },
+    {
+      "public_path": "items/kit/hook/sitecustomize.py",
+      "public_sha256": "768092193f68c377de7e0755504b6741fcaa3f966c5fc1ac476338bdb5548592",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/hook/sitecustomize.py",
+      "source_sha256": "768092193f68c377de7e0755504b6741fcaa3f966c5fc1ac476338bdb5548592"
+    },
+    {
+      "public_path": "items/kit/hook_pth/calib_boot.py",
+      "public_sha256": "cfa6b54a6eb58c7f257ae84dff921cd1990c76a4807d054365c9a5915f6c607a",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/hook_pth/calib_boot.py",
+      "source_sha256": "cfa6b54a6eb58c7f257ae84dff921cd1990c76a4807d054365c9a5915f6c607a"
+    },
+    {
+      "public_path": "items/kit/hook_pth/calib_env.json",
+      "public_sha256": "a40f91b1b3232bea68f7e80e887babc88433a17c8eb69eaaab0ea6e641246bb3",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/hook_pth/calib_env.json",
+      "source_sha256": "a40f91b1b3232bea68f7e80e887babc88433a17c8eb69eaaab0ea6e641246bb3"
+    },
+    {
+      "public_path": "items/kit/hook_pth/calib_site.py",
+      "public_sha256": "60d59dca99b81176ee07ffca9e6105e28ab90ad308211c7567fb08bfa11c02ae",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/hook_pth/calib_site.py",
+      "source_sha256": "60d59dca99b81176ee07ffca9e6105e28ab90ad308211c7567fb08bfa11c02ae"
+    },
+    {
+      "public_path": "items/kit/hook_pth/zz_calib_boot.pth",
+      "public_sha256": "af90f2649b29aa061a3866b8b3650c7219d4b435edd62372bcb9f142df9cd286",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/hook_pth/zz_calib_boot.pth",
+      "source_sha256": "af90f2649b29aa061a3866b8b3650c7219d4b435edd62372bcb9f142df9cd286"
+    },
+    {
+      "public_path": "items/kit/node/env.sh",
+      "public_sha256": "c553e6d943439ce728d6944dc93dcbc02743f8e94730ee26e5b25b6d790f4a1b",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/env.sh",
+      "source_sha256": "74333bc4cabe22507faaf4d86e039064d645a9ee2d31178c893891cfa68d2f7a",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/kit/node/go_cru_nightly_calib.sh",
+      "public_sha256": "dca1c5bf88dedac2e59f0b0ecf23426cee25016af9faa6b9492b9d28baf5c7ad",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/go_cru_nightly_calib.sh",
+      "source_sha256": "664fb6e51587f5aa6d6de1e984f64d75c03e6320e126021370ae8fd039955042",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Comment added: ALLOCATION_ID is a publication rename read only by the renamed reference chain."
+    },
+    {
+      "public_path": "items/kit/node/in_container_build.sh",
+      "public_sha256": "1ae4edc86da573be9ec1b946fba54502d5d3a2b090a474da072923eaeb972d42",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/in_container_build.sh",
+      "source_sha256": "b65610e2519d28211f5b13721d9e0835c8304363f547e290db922ce61ae512dd",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated."
+    },
+    {
+      "public_path": "items/kit/node/in_container_smoke.sh",
+      "public_sha256": "405ee02ab33ca7fd12ec22b9696f499d61995e0b02b6248765fa80a549fa1422",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/in_container_smoke.sh",
+      "source_sha256": "405ee02ab33ca7fd12ec22b9696f499d61995e0b02b6248765fa80a549fa1422"
+    },
+    {
+      "public_path": "items/kit/node/step0_build.sh",
+      "public_sha256": "5d6e4360e132f3a6515defefdfec4ebbc18e8c623c6f7e5bfc604d6080e7ff51",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/step0_build.sh",
+      "source_sha256": "5d6e4360e132f3a6515defefdfec4ebbc18e8c623c6f7e5bfc604d6080e7ff51"
+    },
+    {
+      "public_path": "items/kit/node/step1_smoke.sh",
+      "public_sha256": "c58f598d98868513bd0d51588a643361bfd01ff45532888006288ac4dabd1dd2",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/step1_smoke.sh",
+      "source_sha256": "c58f598d98868513bd0d51588a643361bfd01ff45532888006288ac4dabd1dd2"
+    },
+    {
+      "public_path": "items/kit/node/step2_profile.sh",
+      "public_sha256": "0b9751a4ff03916bc1a29c652bd32001e1191a4e028177fc42a28478f803ade0",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/step2_profile.sh",
+      "source_sha256": "0b9751a4ff03916bc1a29c652bd32001e1191a4e028177fc42a28478f803ade0"
+    },
+    {
+      "public_path": "items/kit/node/step2_profile_pd.sh",
+      "public_sha256": "3dc7d09b006f22ce3fa92a3f0f7a68acc1328411437058ba39514c5bf2d245a4",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/node/step2_profile_pd.sh",
+      "source_sha256": "3dc7d09b006f22ce3fa92a3f0f7a68acc1328411437058ba39514c5bf2d245a4"
+    },
+    {
+      "public_path": "items/kit/pd_chain_v200c2/router_cmd.txt",
+      "public_sha256": "0e98cfafff47cf29a9da78358ecbbebfc170697502494adb485b07bf3c28d503",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/pd_chain_v200c2/router_cmd.txt",
+      "source_sha256": "0e98cfafff47cf29a9da78358ecbbebfc170697502494adb485b07bf3c28d503"
+    },
+    {
+      "public_path": "items/kit/pd_chain_v200c2/s3_pd_2p1d4_8.sh",
+      "public_sha256": "df70b1fd29e7d05b429bbe2871f40beb71a417f0d67d979f204c08abe44f8da9",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/pd_chain_v200c2/s3_pd_2p1d4_8.sh",
+      "source_sha256": "df70b1fd29e7d05b429bbe2871f40beb71a417f0d67d979f204c08abe44f8da9"
+    },
+    {
+      "public_path": "items/kit/pd_chain_v200c2/s3_pd_lib8.sh",
+      "public_sha256": "b92be52e483d7c845ddc6f29e00a14f25d59a8ad20c13953a4f531a5262024bf",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/pd_chain_v200c2/s3_pd_lib8.sh",
+      "source_sha256": "b04699e4b1eef098039ca6026f48f80c17e6df8a4c85a2891e46ac7018cafec1",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated. Comment added on the publication rename of the allocation variable and label key."
+    },
+    {
+      "public_path": "items/kit/prep_source.sh",
+      "public_sha256": "0cf2e8b9b9d2fb21f5b09fb09b171ab3ca2f94748792c5ea60e5fd68fe6ff945",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/prep_source.sh",
+      "source_sha256": "d423a56c1bdbd1db1784f4d6b8a3e727719bff53765a389ab725bf127ddcc79c"
+    },
+    {
+      "public_path": "items/kit/smoke/probe_torch_graph.py",
+      "public_sha256": "da3cc8f9334efd7618e852c2f98efd3f02e480090fe4014632b03b3301273791",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/smoke/probe_torch_graph.py",
+      "source_sha256": "da3cc8f9334efd7618e852c2f98efd3f02e480090fe4014632b03b3301273791"
+    },
+    {
+      "public_path": "items/kit/smoke/validate_probe.py",
+      "public_sha256": "1f3ee903bf203bd39bfd05191070a2c77715bdb05f353c9445f5128c1707aab5",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/smoke/validate_probe.py",
+      "source_sha256": "1f3ee903bf203bd39bfd05191070a2c77715bdb05f353c9445f5128c1707aab5"
+    },
+    {
+      "public_path": "items/kit/stage/SHA256",
+      "public_sha256": "2f4de493ca354214c0faba1cd4dd5b34ee138b8d2ee1b6e4c7c41eac68bf2642",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/stage/SHA256",
+      "source_sha256": "2f4de493ca354214c0faba1cd4dd5b34ee138b8d2ee1b6e4c7c41eac68bf2642"
+    },
+    {
+      "public_path": "items/kit/stage.HEAD.kb_ae7c95f4.txt",
+      "public_sha256": "bd50721a933e04f97c055ed341925cb38bf36cad4ed617a23de0e7dace2078b3",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/stage.HEAD.kb_ae7c95f4.txt",
+      "source_sha256": "bd50721a933e04f97c055ed341925cb38bf36cad4ed617a23de0e7dace2078b3"
+    },
+    {
+      "public_path": "items/kit/stage.HEAD.txt",
+      "public_sha256": "bd50721a933e04f97c055ed341925cb38bf36cad4ed617a23de0e7dace2078b3",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/kit/stage.HEAD.txt",
+      "source_sha256": "bd50721a933e04f97c055ed341925cb38bf36cad4ed617a23de0e7dace2078b3"
+    },
+    {
+      "public_path": "items/result/aiter_shapes_summary.md",
+      "public_sha256": "aa6f4d3134e6d42e4aff668bbdf8fc03b5af4925f9879042b372471f86a46316",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/aiter_shapes_summary.md",
+      "source_sha256": "aa6f4d3134e6d42e4aff668bbdf8fc03b5af4925f9879042b372471f86a46316"
+    },
+    {
+      "public_path": "items/result/calib_families.md",
+      "public_sha256": "557d0679e2ce88cd40a49ee37fe8473f01e40db90061414e0a07ac039cdfdac3",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/calib_families.md",
+      "source_sha256": "557d0679e2ce88cd40a49ee37fe8473f01e40db90061414e0a07ac039cdfdac3"
+    },
+    {
+      "public_path": "items/result/calib_top_kernels.md",
+      "public_sha256": "fe26220d9ba5de1e0527226615b49b3f4762fb5fa5d6e984e47b4a8113ebdab0",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/calib_top_kernels.md",
+      "source_sha256": "fe26220d9ba5de1e0527226615b49b3f4762fb5fa5d6e984e47b4a8113ebdab0"
+    },
+    {
+      "public_path": "items/result/driver.log",
+      "public_sha256": "98b9d7288feac9a996cfe3c3a9766329b4d6a9e4c09ad79e7db1d27dd7ed2c36",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/driver.log",
+      "source_sha256": "1d1211496da2a4293bdb1d4aee6908f84ad73e9530e8ef99a7bdafafa18781ca"
+    },
+    {
+      "public_path": "items/result/smoke/validate-capture.json",
+      "public_sha256": "a43f50adb381616bf339c41b94a238c2a3ed7fef867223b711f331f87824efc2",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/smoke/validate-capture.json",
+      "source_sha256": "10328fba3a0298720a8b102ec7b90b7960658c71d64d773e4b2eca1e90023dbb"
+    },
+    {
+      "public_path": "items/result/smoke/validate-window.json",
+      "public_sha256": "00e1106af1dddcf1d058d35efac1e7a63ea142046a70ebe1d8a4b21277cf8764",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/smoke/validate-window.json",
+      "source_sha256": "8e3ef7e478f5e639ffb44964a49ad9c6d08c56ea1b2d83c496a2639acd7cb690"
+    },
+    {
+      "public_path": "items/result/steps/steps-31326.json",
+      "public_sha256": "ea10dc5d441a570798a0bf3ed2050b348195908426eeb971ecc45f9b7db0a203",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/steps/steps-31326.json",
+      "source_sha256": "ea10dc5d441a570798a0bf3ed2050b348195908426eeb971ecc45f9b7db0a203"
+    },
+    {
+      "public_path": "items/result/steps/steps-31327.json",
+      "public_sha256": "ad83e271856ccaf4c8c7fd79c97a3d5babae82205727bb264b6dd7bf1a09b60c",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/steps/steps-31327.json",
+      "source_sha256": "ad83e271856ccaf4c8c7fd79c97a3d5babae82205727bb264b6dd7bf1a09b60c"
+    },
+    {
+      "public_path": "items/result/steps/steps-31328.json",
+      "public_sha256": "82e66565a7c68c805fa3259144c9c8a307203a027f3c87afb85e2770933b3e42",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/steps/steps-31328.json",
+      "source_sha256": "82e66565a7c68c805fa3259144c9c8a307203a027f3c87afb85e2770933b3e42"
+    },
+    {
+      "public_path": "items/result/steps/steps-31329.json",
+      "public_sha256": "177145da29d95d73825af8f7d269d1c4cb4f144545558a9c1dc4372d41c3d230",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/steps/steps-31329.json",
+      "source_sha256": "177145da29d95d73825af8f7d269d1c4cb4f144545558a9c1dc4372d41c3d230"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "1fa7aab4e63c7e849c1b930e95e3b35cfb2df20963529fb3238f9f6a7501675a",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/summary.json",
+      "source_sha256": "932f630bc236132a0d5e119f26ce302c18c1d49648632b0734a42661c934fb47"
+    },
+    {
+      "public_path": "items/result/table.json",
+      "public_sha256": "62644c196ca936eaabbecec6dc287cdec918eb3e8fa4b77329ace4d28f49334e",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/table.json",
+      "source_sha256": "62644c196ca936eaabbecec6dc287cdec918eb3e8fa4b77329ace4d28f49334e"
+    },
+    {
+      "public_path": "items/result/table.md",
+      "public_sha256": "ead7d5218f21bbd67a402a18f18a41b8d1c22351f159b88fb02be511e73ca771",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/table.md",
+      "source_sha256": "ead7d5218f21bbd67a402a18f18a41b8d1c22351f159b88fb02be511e73ca771"
+    },
+    {
+      "public_path": "items/result/traces.sha256",
+      "public_sha256": "d138d509a38ddde5bb13c5b479e70f78cc6d74580ec724b85477d6694822219e",
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/traces.sha256",
+      "source_sha256": "d138d509a38ddde5bb13c5b479e70f78cc6d74580ec724b85477d6694822219e"
+    },
+    {
+      "source_path": "yihou/staging/handoffs/dsv41-calibprof-c320-decode/content/items/result/cmd_d0.txt",
+      "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+      "source_sha256": "19b36eac55fb9e003075a479ee207cf0f4c9c814a46cd7722c043e9a0c8f88cd",
+      "public_path": "items/result/cmd_d0.txt",
+      "public_sha256": "916e5c6f1427dbabeb0a36c30e74493ea4aee1fec18017e3b9750d90f4452189",
+      "disposition": "Recorded launch command with the container log directory parameterized."
+    }
+  ],
+  "published_files": [],
+  "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+  "knowledge_pr": 22,
+  "original_handoff_id": "dsv41-calibprof-c320-decode"
+}

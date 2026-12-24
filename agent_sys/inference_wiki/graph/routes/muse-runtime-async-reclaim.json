@@ -1,0 +1,97 @@
+{
+  "id": "muse-runtime-async-reclaim",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Disable async scratch reclaim on affected runtime",
+    "action": "Set HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0 for the affected validated runtime.",
+    "parameters": {
+      "qualified_settings": [
+        "HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0."
+      ]
+    },
+    "mechanism": "Observed runtime setting removes repeated scratch allocation interruption in a complete measured window.",
+    "verification": "Verify stable full-window runtime and no recurrence of scratch errors; track reserved and free memory.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Repeatable abort, hang or two performance modes",
+        "Runtime flags differ between healthy and failed controls",
+        "Measured window is incomplete"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "T4-01",
+      "description": "Admitted source provenance for the explicitly qualified positive experience."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-runtime-async-reclaim-t4-01",
+      "score": 1,
+      "handoff": "muse-tp4-scratch-crash",
+      "description": "After setting reclaim=0, source recorded a completed full C40 window with 4,550 requests, 3,625 QPS samples and zero observed crash lines, TP1 free VRAM stable 185–199MB for over one hour; second node completed. This demonstrates operational scope.",
+      "context": "Muse SGLang 1106 TP4/EP4 C40, affected runtime; observed successful runtime recovery, no output claim. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:runtime",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

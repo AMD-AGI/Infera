@@ -1,0 +1,112 @@
+# Agents. Order inside a file matters (define before use); across files it does not.
+- module: agent
+  name: runner
+  kind: program
+  version: '1'
+  description: Runs a program task's entry.sh. No model call.
+- module: agent
+  name: worker
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: &id001
+  - key: claude_code_sdk
+    backend_entry: agent.backends.claude_sdk:ClaudeSdkBackend
+    err: the claude backend needs `pip install -e "agent_sys[claude]"`
+- module: agent
+  name: prepare_inproc_tools_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: run_agentx_baseline_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: derive_decode_load_shapes_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: profile_served_decode_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: build_operator_workset_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: forge_decode_kernels_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: reintegrate_decode_kernels_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+- module: agent
+  name: qualify_aklr_contribution_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    WIKI_ROOT: ${wiki_root}
+    MODEL_DIR: ${model_dir}
+    SERVING_IMAGE: ${image}
+    CONCURRENCY: '320'
+    WORKSPACE: ${workspace}
+    AKLR_IMAGE: ${aklr_image}

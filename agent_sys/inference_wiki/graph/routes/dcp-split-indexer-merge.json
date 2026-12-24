@@ -1,0 +1,114 @@
+{
+  "id": "dcp-split-indexer-merge",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Compare split DCP indexer merge implementations",
+    "action": "Use the qualified DCP split indexer with Triton radix-select merge on the documented working context/row distribution.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1",
+        "SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1",
+        "Validated 200K context at N16/24/32"
+      ]
+    },
+    "mechanism": "Local indexer work and candidate merge across ranks can change critical step cost. Reference equivalence and actual batch shapes matter.",
+    "verification": "Use representative production-shaped independent worksets and correct timed regions. Verify actual dispatch and compare unprofiled end-to-end runs before claiming serving gains.",
+    "pitfalls": [
+      "Retain the verified exact radix-select merge and use the checked long-context workload shapes. Revalidate any changed candidate contract.",
+      "The same merge cost 0.5–1.5 ms extra at 34K. The 40-concurrent native PD graph test was pending. Verify this layout and context distribution before deployment."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "arch:dsa",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:dsa-indexer",
+    "method:dcp",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "decode-layout-07",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dcp-split-indexer-merge-decode-layout-07",
+      "score": 2,
+      "description": "At 200K context, T16 reduced measured steps from 50.1/62.65/72.45 ms to 45.7/56.0/63.3 ms at N16/24/32. T15 recorded the separate 40/40 simulation-off decodebench gate for this radix merge.",
+      "context": "arch:dsa · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Long decode context (PD AgentX ~180-216K per request). Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "decode-layout-07",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "arch:dsa",
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "workload:agentic"
+      ],
+      "handoff": "dcp-step-levers"
+    }
+  ]
+}

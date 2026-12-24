@@ -1,0 +1,92 @@
+#!/bin/bash
+# Reproduce items/result (calibrated rocprofiler window v200c2 of the DSv4.1-Flash SGLang 1.0 PD D engine at AgentX c320)
+# from scratch. Steps follow the full kit's parts/1_measure/REPRODUCE.md s5 (infera commit 626535bab,
+# path ${OWNER_DIR}/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204). KIT = items/kit of this handoff.
+# See Required inputs and Prerequisites below. Deletes nothing; stops only its own containers by exact name.
+#
+# Required inputs (export before running; each step says where it runs):
+#   KIT          absolute path of items/kit of this handoff (host with GitHub access)
+#   OUT          working copy of the kit and local directory for traces, smoke verdicts and tables (CPU only)
+#   JOB          scheduler job id holding one MI355X x8 node of the cluster (the 12-02 run used one held job on node A)
+#   NT           fresh node tag, <= 6 chars; v200c2 used "v200c2" (step2 refuses an existing run dir)
+#   NFS_ROOT     your own dir on the cluster shared NFS
+#   NODE_SCRATCH your own dir on the node's local disk (docker runtime dirs must not be on NFS); must contain OWNER_TAG
+#   NODE_EXEC    scheduler execution command on the remote host, accepting JOB -- command
+#   REMOTE       command that runs its single string argument on the cluster login node, e.g. an ssh wrapper
+#   FORK_URL     git URL of the team-calibrated rocm-systems fork (ask the profiler owner; branch/commit below)
+#   OWNER_TAG    your own name tag (container prefix, scratch-dir guard); default below
+# Prerequisites not made by this script (README "How to run"): the PD launch chain on NFS
+#   ${NFS_ROOT}/dsv41_vllm_pd_20261119/runs/chain (go_cru_nightly.sh family, run_point.sh, s3_pd_2p1d4_8.sh, s3_pd_lib8.sh;
+#   reference copies of the last two in KIT/pd_chain_v200c2/), the AgentX client venv, the model staged to node disk,
+#   the image pulled on the node. Access needed (names only): cluster login + job exec, GitHub read access to the fork.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+KIT_SOURCE=${KIT:-$HERE/kit}
+: "${OUT:?local output dir}"
+MODE=${MODE:-gpu}
+case "$MODE" in prepare|gpu) ;; *) echo "MODE must be prepare or gpu" >&2; exit 2;; esac
+KIT=$OUT/kit
+[ ! -e "$KIT" ] || { echo "refusing existing $KIT" >&2; exit 2; }
+mkdir -p "$OUT"
+cp -a "$KIT_SOURCE" "$KIT"
+test -f "$KIT/prep_source.sh"
+test -f "$KIT/node/step2_profile_pd.sh"
+if [ "$MODE" = prepare ]; then
+  echo "Prepared calibrated profiler source kit at $KIT"
+  exit 0
+fi
+: "${JOB:?scheduler job id}" "${NT:?node tag <= 6 chars}"
+FORK_URL=${FORK_URL:-https://github.com/jiejingzhangamd/rocm-systems.git}
+: "${NFS_ROOT:?your NFS dir}" "${NODE_SCRATCH:?your node-local dir}" "${REMOTE:?login-node runner}" "${FORK_URL:?fork git URL}"
+OWNER_TAG=${OWNER_TAG:-wiki-artifact}
+case "$NODE_SCRATCH" in *"$OWNER_TAG"*) ;; *) echo "NODE_SCRATCH must contain OWNER_TAG" >&2; exit 2 ;; esac
+NFSKIT=$NFS_ROOT/dsv41_decode_kf/calib_profiler          # = node/env.sh CP
+LCP=$NODE_SCRATCH/dsv41_decode_kf/calib_profiler          # = node/env.sh LCP
+NENV="env OWNER_TAG=$OWNER_TAG NFS_ROOT=$NFS_ROOT NODE_SCRATCH=$NODE_SCRATCH"   # node scripts read these (node/env.sh)
+: "${NODE_EXEC:?set the remote scheduler execution command}"
+on_node() { "$REMOTE" "${NODE_EXEC} $JOB -- $NENV bash -c '$1'"; }
+
+# 1. Host with GitHub: clone the fork and pack its rocprofiler-sdk source (+ cmake/ninja wheels).
+#    Expect stage.HEAD.txt = ae7c95f4aa81330c1c5e05a5ee3ebc7977d8496b (branch diag/rocm72-capture-node-map-v35)
+#    and stage/SHA256 cf0f8e17ae99a8c841acf6166c91bc3989092e2e1605e49c7b78c99e793baf61.
+git clone --filter=blob:none --no-checkout "$FORK_URL" "$KIT/repo"
+REVISION=ae7c95f4aa81330c1c5e05a5ee3ebc7977d8496b R="$KIT" bash "$KIT/prep_source.sh"
+[ "$(cat "$KIT/stage.HEAD.txt")" = ae7c95f4aa81330c1c5e05a5ee3ebc7977d8496b ]
+
+# 2. Stage the kit without repo/ to the cluster NFS (new path only; never overwrite a script that is running).
+( cd "$KIT/.." && tar --exclude=kit/repo -cf - kit ) | "$REMOTE" "mkdir -p $NFS_ROOT/dsv41_decode_kf && tar -xf - -C $NFS_ROOT/dsv41_decode_kf && mv -n $NFS_ROOT/dsv41_decode_kf/kit $NFSKIT"
+
+# 3. Node: build the fork in a GPU-less container (returns at once; wait for build/BUILD_OK).
+on_node "bash $NFSKIT/node/step0_build.sh 32"
+on_node "until [ -f $LCP/build/BUILD_OK ]; do sleep 60; done; cat $LCP/build/BUILD_OK"
+
+# 4. Node: one-GPU smoke on an idle GPU (window probe must PASS; v200c2 used GPU 7 before the stack), then copy the
+#    newest smoke dir (smoke.log, validate-window.json, validate-capture.json, ...) to $OUT/smoke for step 6.
+on_node "bash $NFSKIT/node/step1_smoke.sh 7"
+mkdir -p "$OUT/traces" "$OUT/smoke"
+on_node "cd $LCP/out && d=\$(ls -d smoke-* | tail -1) && tar -cf - -C \$d ." | tar -xf - -C "$OUT/smoke"
+grep -q '"verdict": "PASS"' "$OUT/smoke/validate-window.json"
+
+# 5. Node: PD stack with the profiler in the D engine only; one window of 20 VERIFY forwards per D rank, opened at
+#    AgentX scored minute >= 3 and min D running >= 20 for 3 x 10 s. Arguments 320 20 3 are the script defaults and
+#    match driver.log (THR 20, minute >= 3); the 12-02 command line itself was not logged.
+on_node "mkdir -p $LCP/logs && setsid nohup bash $NFSKIT/node/step2_profile_pd.sh $JOB $NT 320 20 3 > $LCP/logs/driver_$NT.log 2>&1 < /dev/null &"
+# Pre-client gate (mandatory since v200cp): every D rank must have calib-<pid>.log before the client load matters.
+T=$NODE_SCRATCH/dsv41_sgl/s16-$NT-2p1d4-stickyp2-mr1024-m085d084/d0/tmp/calib
+on_node "until [ \$(ls $T/calib-*.log 2>/dev/null | wc -l) -ge 4 ]; do sleep 30; done; ls -la $T"
+# Wait for the driver to finish ("<TAG> done" in driver_$NT.log), then copy traces/steps/calib logs off the node.
+on_node "until grep -q \" done\$\" $LCP/logs/driver_$NT.log; do sleep 30; done"
+on_node "cd $T && tar -cf - trace-*.json steps-*.json calib-*.log" | tar -xf - -C "$OUT/traces"
+( cd "$OUT/traces" && sha256sum trace-*.json > "$OUT/traces.sha256" )
+
+# 6. Tables and gates (CPU). The config is the rank-count / CALIB_STEPS reference (README Watch out 3).
+python3 -I "$KIT/analysis/calib_table.py" "$OUT/traces" --out "$OUT/table"            # -> table.md / table.json
+python3 -I "$KIT/analysis/calib_summary.py" "$OUT/table.json" "$OUT/smoke/validate-window.json" \
+  --config "$KIT/config/calibprof-dsv41-d-c320.json" --out "$OUT/summary.json"        # gates
+mkdir -p "$OUT/selftest_scratch/$OWNER_TAG"
+OWNER_TAG=$OWNER_TAG python3 -B "$KIT/analysis/selftest.py" "$OUT/selftest_scratch/$OWNER_TAG/run" | tee "$OUT/selftest.log"
+
+# 7. Family roll-up and per-kernel tops from table.json (calib_families.md, calib_top_kernels.md). This regen script was
+#    written on 2026-12-04 and reproduces the saved 12-02 files byte-for-byte from the saved table.json (README Watch out).
+python3 -I "$KIT/family_remap/calib_families_regen.py" "$OUT/table.json" \
+  --families "$OUT/calib_families.md" --top-kernels "$OUT/calib_top_kernels.md" --tag "$NT"

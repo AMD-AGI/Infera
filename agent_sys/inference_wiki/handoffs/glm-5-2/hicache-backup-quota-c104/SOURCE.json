@@ -1,0 +1,115 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-c104.txt",
+      "source_sha256": "c4d71471af8ddaa9b4c41cbe175c17868a6935e9353d4e8684621bcedb2de03e",
+      "source_bytes": 2800,
+      "public_path": "content/items/result/source/run-llr37-v3-evict512k-c104.txt",
+      "public_sha256": "514f0ebbd991a3a8c800994c61e7b245312a106f412f824ec7c697de9848cf63",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-r2-c104.txt",
+      "source_sha256": "f79ab930562bc3c4a24bd27a254e9a9343e7a3b3d0b9958bbd42ebaf4c8b5e34",
+      "source_bytes": 2805,
+      "public_path": "content/items/result/source/run-llr37-v3-evict512k-r2-c104.txt",
+      "public_sha256": "6a5910710642d86574e8671ba0764d458b9819fb7b9853231a80970ac7eae7ca",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-bq16-c104.txt",
+      "source_sha256": "2d6e2cd4d228ed0f098a0c215fca5c24fb54f99f0e7d3e5c115ebf602e33048c",
+      "source_bytes": 2818,
+      "public_path": "content/items/result/source/run-llr37-v3-evict512k-bq16-c104.txt",
+      "public_sha256": "5479c35c80532230acd13e5c40e0faafa8caa82690606af999f0ddcd1a22a9cc",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/README.zh-CN.md",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "public_path": "content/items/result/source/E10-gate-and-comparison.txt",
+      "public_sha256": "ecc94dc5baa9d839b2c90dcd4187758ab7a85ce4885673623a6ed32c6a428f5a",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/config/hicache-backup-quota.patch",
+      "source_sha256": "b08468615b329d9f84f6dfe274c4c78753b763e79a71b00a1ca95c8d17d47d08",
+      "source_bytes": 1865,
+      "public_path": "content/items/code/hicache-backup-quota.patch",
+      "public_sha256": "b08468615b329d9f84f6dfe274c4c78753b763e79a71b00a1ca95c8d17d47d08",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/scripts/gate_pass2.py",
+      "source_sha256": "ce1bbafa31f0baf8bcbdf2d12f6da8fd98438b610e54d3f52edafd279d47c277",
+      "source_bytes": 2069,
+      "public_path": "content/items/code/gate_pass2.py",
+      "public_sha256": "ce1bbafa31f0baf8bcbdf2d12f6da8fd98438b610e54d3f52edafd279d47c277",
+      "disposition": "Original attributed code."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "92739fa8bc5ecf513331e5784a4dd3896c4140fe75f02bd5a70aacb4db3bc2ed",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "f3fb35cd18d9b42b314e65fbae3bbf9324c58f938a10cee3499e5eb9a156f3c1",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "fbc200eefd5221cd55c8430efc51980cf3a4e8611157a4ee77d0522b8873f7ad",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "18244b623067c3eea8538c265e9a547a13d015b21aad940777f4d111e4cc1f37",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "63b971f0de0892054740925a4812d1415ce432b371f0139de7f446c26cfe4a10",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/native-records/README.md",
+      "public_sha256": "0d0caf75ded58eb02f0300f38e0df69fca4f2ab2e2e14a7f033026da95beee37",
+      "description": "Derived native-format record, tied to the reported source observation."
+    },
+    {
+      "public_path": "content/items/native-records/serving_baseline/README.md",
+      "public_sha256": "6250fa3c97f4a8f15b327770f1e33229d6a93103fddafc4537f6f8f02072ec75",
+      "description": "Derived native-format record, tied to the reported source observation."
+    },
+    {
+      "public_path": "content/items/native-records/serving_baseline/items/text.json",
+      "public_sha256": "0d8f5281843e664526ee333b4dcdf41f9f4f8abef86cb4915ea39cdd21f69ec1",
+      "description": "Derived native-format record, tied to the reported source observation."
+    },
+    {
+      "public_path": "content/items/native-records/serving_experiment_record/README.md",
+      "public_sha256": "a6e255f36b6d34c1f3b71ea14e48a7923956f8a65b0776094defa12eb3c887d4",
+      "description": "Derived native-format record, tied to the reported source observation."
+    },
+    {
+      "public_path": "content/items/native-records/serving_experiment_record/items/text.json",
+      "public_sha256": "5fcd288bb9df6f73a930fe8fb5c785af67dadfec0f10d008d0ae1287935fee67",
+      "description": "Derived native-format record, tied to the reported source observation."
+    },
+    {
+      "public_path": "content/items/native-records/serving_tuning_evidence/README.md",
+      "public_sha256": "8a64e77d8471006df501a06689e65da9e01433d5d5ce1481101e6d5265fb0fc2",
+      "description": "Derived native-format record, tied to the reported source observation."
+    },
+    {
+      "public_path": "content/items/native-records/serving_tuning_evidence/items/text.json",
+      "public_sha256": "90c622d1f90974d3d00188bcbf68b281aaba9309b4840ef7ca0dedc8f2279af1",
+      "description": "Derived native-format record, tied to the reported source observation."
+    }
+  ]
+}

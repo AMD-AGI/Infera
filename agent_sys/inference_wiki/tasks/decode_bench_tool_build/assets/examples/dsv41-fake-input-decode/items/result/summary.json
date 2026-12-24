@@ -1,0 +1,117 @@
+{
+  "scope": "native decode-only tool request-length validation with real weights and synthetic KV",
+  "records": [
+    {
+      "engine": "vllm",
+      "source_sha256": "152db61c211d088bae52247da7514bb3a7f2a23e9eba01d2b9651e7c74ea324d",
+      "source_artifact": "vllm native GPU run log",
+      "summaries": [
+        {
+          "event": "summary",
+          "concurrency": 16,
+          "valid": true,
+          "preemptions_delta": 0.0,
+          "elapsed_s": 22.659239494707435,
+          "requests_succeeded": 128,
+          "requests_failed": 0,
+          "generated_tokens": 64000,
+          "output_tokens_per_s": 2824.4548990688154,
+          "output_tokens_per_s_per_gpu": 1412.2274495344077,
+          "ttft_ms": {
+            "p50": 74.87662089988589,
+            "p95": 111.04363203048706
+          },
+          "tpot_ms": {
+            "p50": 5.490170399805826,
+            "p95": 5.652765138727988
+          },
+          "latency_ms": {
+            "p50": 2814.9424795992672,
+            "p95": 2891.2667711265385
+          }
+        },
+        {
+          "event": "summary",
+          "concurrency": 32,
+          "valid": true,
+          "preemptions_delta": 0.0,
+          "elapsed_s": 14.12327635427937,
+          "requests_succeeded": 128,
+          "requests_failed": 0,
+          "generated_tokens": 64000,
+          "output_tokens_per_s": 4531.526424504745,
+          "output_tokens_per_s_per_gpu": 2265.7632122523723,
+          "ttft_ms": {
+            "p50": 107.42336814291775,
+            "p95": 162.13837079703808
+          },
+          "tpot_ms": {
+            "p50": 6.794224329897481,
+            "p95": 7.0326954904637615
+          },
+          "latency_ms": {
+            "p50": 3501.1825810652226,
+            "p95": 3609.7095953300595
+          }
+        }
+      ],
+      "request_records": 287
+    },
+    {
+      "engine": "sglang",
+      "source_sha256": "379a9a217a4d00c02e233191a91876defd33ffceac00bf0b29d2656e817df293",
+      "source_artifact": "SGLang native GPU run log",
+      "summaries": [
+        {
+          "event": "summary",
+          "concurrency": 16,
+          "valid": true,
+          "preemptions_delta": null,
+          "elapsed_s": 38.91114666312933,
+          "requests_succeeded": 128,
+          "requests_failed": 0,
+          "generated_tokens": 64000,
+          "output_tokens_per_s": 1644.7729118361829,
+          "output_tokens_per_s_per_gpu": 411.1932279590457,
+          "ttft_ms": {
+            "p50": 20.382222020998597,
+            "p95": 26.73760475590825
+          },
+          "tpot_ms": {
+            "p50": 9.681367379742001,
+            "p95": 9.868472581262699
+          },
+          "latency_ms": {
+            "p50": 4848.723743576556,
+            "p95": 4949.107558000833
+          }
+        },
+        {
+          "event": "summary",
+          "concurrency": 32,
+          "valid": true,
+          "preemptions_delta": null,
+          "elapsed_s": 23.323819970712066,
+          "requests_succeeded": 128,
+          "requests_failed": 0,
+          "generated_tokens": 64000,
+          "output_tokens_per_s": 2743.975904477285,
+          "output_tokens_per_s_per_gpu": 685.9939761193212,
+          "ttft_ms": {
+            "p50": 27.362010907381773,
+            "p95": 36.782641895115376
+          },
+          "tpot_ms": {
+            "p50": 11.596332628462829,
+            "p95": 11.673416452433816
+          },
+          "latency_ms": {
+            "p50": 5815.37731573917,
+            "p95": 5853.345476090908
+          }
+        }
+      ],
+      "request_records": 287
+    }
+  ]
+}

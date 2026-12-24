@@ -1,0 +1,23 @@
+- DESIGN TRAP (most important): router metadata and engine KV are evicted independently. With the old gateway's
+  cache_aware default tree (2^26 chars) the router forgot conversations whose KV was still cached on GPU or in the
+  HiCache host tier; the host tier was filled (190-196M tokens backed up per P engine, pool full) but read back only
+  71-74 times (1.0% of prompt tokens) - the cache existed and was not used. Size the router's affinity memory to the
+  engine's cache, or use session affinity / KV-event-fed routing.
+- Single runs. E1/E1b ran on a different cluster from r57; the native cross-cluster spread measured once was 0.8%,
+  far below the +63-68% effect.
+- Throughput vs latency: TTFT p50 unchanged (~1.6 s) but ITL p50 rises 10.7 -> 17.6-18.0 ms and interactivity p50
+  drops ~94 -> ~56, because decode runs ~100 instead of ~39 requests per rank. If an interactivity floor matters, cap
+  decode concurrency separately.
+- Why the default tree is too small here: per rank the live set is ~79.8M characters at c768 (lanes x mean ISL x 3.8
+  bytes/token / 4 ranks) vs the 67.1M-character cap; the router's tree is a text approximation in the router process,
+  independent of (and much smaller than) the engine's radix cache, which is bounded by KV capacity. Measure
+  request-bytes/token (client `http_req_data_sent` / ISL) for your workload before choosing a size.
+- `consistent_hashing` has no load term; with 2 P engines x 2 DP ranks and ~2-3k conversations the load stayed balanced
+  (5-min P queue samples), but check per-P queue on fewer, larger conversations.
+- The newer Rust sgl-router: `cache_aware` (KV-event based) and `sticky` with `power_of_two` fallback collapsed all
+  traffic onto one P in our runs (first warmup burst ~10:1); `sticky` + `round_robin` fallback stayed balanced. Cause
+  of the collapse not established.
+- Any A/B (kernels, configs) measured on the default old router while P is saturated by misrouted recompute will look
+  different once routing is fixed (e.g. a P-kernel speed-up gave +9.6% at P-bound, +2.4% after the fix).
+- Evidence boundary: no per-request P-rank or cached-token log was captured (enable `--enable-cache-report` and a router
+  rank log for per-request attribution).

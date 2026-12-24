@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# PD prefill-router affinity lever (DeepSeek-V4.1-Flash 2P1D on 8x MI355X, AgentX c768), placeholder form.
+# Shows the only line that changes between the reference (r57) and the two fixes (E1, E1b), plus the client.
+# Engines (identical in all runs) are started by your PD launcher: P0 GPUs 0,1 TP2 DPA2 (http :6100, bootstrap 28998),
+# P1 GPUs 2,3 TP2 DPA2 (:6300, 28996), D GPUs 4-7 TP4 DPA4 (:6200); flags in items/env/environment.md.
+# Not meant to run as-is; faithful to the flags used.
+set -euo pipefail
+IMAGE_OLD=${IMAGE_OLD:-lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111}   # SGLang 6be0d75ae, sgl-model-gateway 0.3.2
+VARIANT=${1:-e1b}   # r57 | e1 | e1b
+
+COMMON="--pd-disaggregation --prefill http://127.0.0.1:6100 28998 --prefill http://127.0.0.1:6300 28996 \
+ --decode http://127.0.0.1:6200 --host 0.0.0.0 --port 8000 --prometheus-port 29000 --prometheus-host 0.0.0.0 \
+ --decode-policy power_of_two --request-id-headers x-correlation-id --dp-aware --connect-timeout-secs 900 \
+ --request-timeout-secs 14400 --disable-health-check --disable-retries --disable-circuit-breaker"
+
+case "$VARIANT" in
+  r57) PFX="--prefill-policy cache_aware" ;;                               # reference: default --max-tree-size 67108864
+  e1)  PFX="--prefill-policy consistent_hashing" ;;                        # session affinity on X-SMG-Routing-Key
+  e1b) PFX="--prefill-policy cache_aware --max-tree-size 1073741824" ;;    # bigger router tree (2^30 chars)
+  *) echo "usage: $0 r57|e1|e1b" >&2; exit 2 ;;
+esac
+
+# Router (inside the image, host network):
+docker run -d --name router-$VARIANT --network host "$IMAGE_OLD" \
+  env SGLANG_ROUTER_P2C_LOAD_METRIC=least_requests python3 -m sglang_router.launch_router $COMMON $PFX
+# Check the flag exists in your image first:
+#   docker run --rm "$IMAGE_OLD" python3 -m sglang_router.launch_router --help | grep -A2 -E 'max-tree-size|prefill-policy'
+
+# Newer images (SGLang 1.0, Rust sgl-router) - equivalent affinity setting that stayed balanced in our runs:
+#   sgl-router --host 0.0.0.0 --port 8000 --model-id <model> --tokenizer-path <model_dir>/tokenizer.json --dp-aware \
+#     --policy sticky --routing-key-header x-smg-routing-key --sticky-fallback-policy round_robin --sticky-idle-secs 3600 \
+#     --decode-policy power_of_two --request-timeout-secs 14400 --stream-idle-timeout-secs 14400 \
+#     --stale-request-timeout-secs 14400 --worker-urls http://127.0.0.1:6100 http://127.0.0.1:6300 http://127.0.0.1:6200
+
+# Client (AgentX via AIPerf; sends X-SMG-Routing-Key per conversation):
+# agentx profile --url http://127.0.0.1:8000 --model deepseek-ai/DeepSeek-V4.1-Flash --tokenizer <model_dir> \
+#   --concurrency 768 --benchmark-duration 1200 --warmup-requests-per-lane 1 --warmup-grace-period 3600 \
+#   --tokenizer-trust-remote-code --public-dataset semianalysis_cc_traces_weka_062126 \
+#   --server-metrics http://127.0.0.1:6100/metrics http://127.0.0.1:6300/metrics http://127.0.0.1:6200/metrics \
+#   --output-artifact-dir <out>/aiperf_artifacts
+
+# Read the effect (steady window): python3 items/code/state.py  (parse P/D server logs: #cached-token, #queue-req,
+# #running-req, #transfer-req)

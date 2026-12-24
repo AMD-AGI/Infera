@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Regenerate the headline numbers of dsv41-inproc-tools-vllm.
+#
+# MODE=replay (default): CPU only, no GPU, no docker. Copies the kit to $WORK/kit, runs the kit's three CPU test
+#   suites (14 + 64 + 19 tests; each directory in its own pytest process, they share module names), gates the shipped
+#   tool3 points with verify_point.py (5 pass, the profiled point must fail), prints each point's headline fields
+#   (step p50, TPOT, tok/s/GPU, realized accept, graph replays), and reruns server_tpot.py on the shipped server point
+#   vs v3_A_u173k_c448 (client-side TPOT deltas). The server's per-iteration step median (104.27 ms) and steady TPOT need
+#   the server log, which is not shipped: they are printed from the stored comparison JSON. Verified 2026-12-14.
+#   Needs: WORK (an empty dir you own), python3 with pytest.
+#
+# MODE=gpu: drives hardware. Reruns tool3 shape A uniform (DP2 TP1, C448 = 224 per DP rank, ISL 173000, OSL 1024,
+#   DSpark K=5, synthetic acceptance 3.51) and its live-server reference (vllm serve + CanonicalDecodeBenchConnector,
+#   448 requests, OSL 16384), then compares them. ASSEMBLED from the steps that ran on 2026-11-25
+#   (tool3 README Quick start, server_reference.sh header, server point's client/server commands); never run as one
+#   script. Needs: MODEL_DIR, IMAGE (= infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2, image id pinned by
+#   create_container.sh; override PINNED_DIGEST for a rebuild), WORK (must contain the string "wiki-artifact": the kit's path
+#   guard), 4 idle MI355X GPUs (GPUS_BENCH default 0,1; GPUS_SERVER default 2,3), docker. Cold build + 448 x 173k
+#   admission take > 1 h: run detached (setsid nohup bash command > log 2>&1 &).
+#   Expected (2026-11-25): tool3 step p50 ~104.30 ms, realized accept 3.514781414237936, replays 299/299;
+#   server decode-only iteration median ~104.27 ms. Same-node noise floor not measured.
+#   The two sides use DIFFERENT KV fills (bench --kv-init random, server connector fill); the same-fill bench twin
+#   (--kv-init decode-bench, point v3_A_u173k_dbfill) measured 108.14 ms (+3.7 %). Quote both deltas.
+#
+# Deletes nothing. Stops only the server container it started (server_reference.sh does that itself).
+set -euo pipefail
+MODE=${MODE:-replay}
+: "${WORK:?set WORK to an empty dir you own}"
+HERE=$(cd "$(dirname "$0")" && pwd)
+SRC=$HERE/codes/dsv41_inproc_tools_vllm.packup_20261214/kit
+KIT=$WORK/kit
+[ ! -e "$KIT" ] || { echo "refusing existing $KIT" >&2; exit 2; }
+mkdir -p "$WORK"
+cp -a "$SRC" "$KIT"
+T3=$KIT/vllm_inproc/tool3_spec_step
+PTS=$T3/results_20261125/points
+
+headline() {
+  python3 -I -B - "$@" <<'PY'
+import json, sys
+for d in sys.argv[1:]:
+    r = json.load(open(d + "/result_yihou.json"))
+    g = r["graph_execution_counts"]
+    print(f"{d.rsplit('/', 1)[-1]}: C={r['batch_size']} local={r['local_batch_size']} ISL={r['input_len']} OSL={r['output_len']} "
+          f"step_p50_ms={r['step_seconds_p50'] * 1000:.2f} tpot_ms={r['effective_token_latency_ms_per_user']:.2f} "
+          f"tok_s_gpu={r['output_tokens_per_second_per_gpu']:.0f} accept={r['realized_accept_length']} "
+          f"replays target/draft/iters={g['target']}/{g['draft']}/{r['verify_iterations']}")
+PY
+}
+
+if [ "$MODE" = replay ]; then
+  export KIT_DIR=$KIT WORK_DIR=$WORK/work
+  cd "$KIT"
+  for d in tests vllm_inproc/tool3_spec_step/tests vllm_inproc/tool2_perop/tests; do
+    echo "== CPU tests: $d"
+    PYTHONDONTWRITEBYTECODE=1 python3 -B -m pytest -q -p no:cacheprovider "$d"
+  done
+  echo "== tool3 gates (verify_point.py, exit 0 = pass)"
+  python3 -B "$T3/scripts/verify_point.py" "$PTS/v3_A_u173k_c448" "$PTS/v3_A_u173k_dbfill" > "$WORK/vp_shapeA_uniform.json"
+  python3 -B "$T3/scripts/verify_point.py" --expect-heterogeneous "$PTS/v3_A_list_c448" "$PTS/v3_A_list_c448_r2" > "$WORK/vp_shapeA_list.json"
+  python3 -B "$T3/scripts/verify_point.py" --expect-input-len 8192 --expect-output-len 256 "$PTS/v3_g1_graph_c448_8k" > "$WORK/vp_8k.json"
+  echo "PASS: 5 unprofiled points"
+  if python3 -B "$T3/scripts/verify_point.py" "$PTS/p_v3_A_u173k_graphon" > "$WORK/vp_profiled.json"; then
+    echo "UNEXPECTED: profiled point passed the gate" >&2; exit 1
+  else
+    echo "profiled point refused by the gate, as intended"
+  fi
+  echo "== tool3 headline fields"
+  headline "$PTS/v3_g1_graph_c448_8k" "$PTS/v3_A_u173k_c448" "$PTS/v3_A_u173k_dbfill" "$PTS/v3_A_list_c448" "$PTS/v3_A_list_c448_r2"
+  echo "== server vs tool3 (client side regenerated; server log not shipped)"
+  python3 -B "$T3/scripts/server_tpot.py" "$PTS/v3_srv3_A_u173k_o16k" --internal "$PTS/v3_A_u173k_c448" --local-batch 224 \
+    > "$WORK/server_vs_internal_regen.json"
+  python3 -I -B - "$WORK/server_vs_internal_regen.json" "$PTS/v3_srv3_A_u173k_o16k/server_vs_internal_A_u173k.json" <<'PY'
+import json, sys
+regen, stored = (json.load(open(p)) for p in sys.argv[1:])
+print("client mean TPOT delta % (regenerated):", round(regen["delta_mean_tpot_ms_server_vs_internal_pct"], 2))
+print("client median TPOT delta % (regenerated):", round(regen["delta_median_tpot_ms_server_vs_internal_pct"], 2))
+st = stored["server_steady_iterations"]
+print("server decode-only iteration median ms (stored):", st["step_ms_median"], "n =", st["full_batch_iterations"])
+print("tool3 step p50 ms:", round(stored["internal"]["step_seconds_p50"] * 1000, 2))
+print("step delta % (stored):", round(stored["delta_step_ms_median_server_vs_internal_pct"], 2))
+print("steady TPOT median delta % (stored):", round(stored["delta_steady_tpot_ms_median_server_vs_internal_pct"], 2))
+PY
+  exit 0
+fi
+
+[ "$MODE" = gpu ] || { echo "MODE must be replay or gpu" >&2; exit 2; }
+: "${MODEL_DIR:?}" "${IMAGE:?}"
+case "$WORK" in *wiki-artifact*) ;; *) echo "WORK must contain 'wiki-artifact' (kit path guard in common/lib.sh)" >&2; exit 2;; esac
+export KIT_DIR=$KIT MODEL_DIR IMAGE WORK_DIR=$WORK/work CACHE_DIR=$WORK/cache
+mkdir -p "$WORK_DIR" "$CACHE_DIR"
+S=$T3/scripts
+# 1) bench container (DP2 TP1 on two GPUs); asserts the image id == PINNED_DIGEST
+GPUS=${GPUS_BENCH:-0,1} bash "$S/create_container.sh"
+# 2) tool3 shape A uniform (the 2026-11-25 command.txt of v3_A_u173k_c448), then the gate
+ARGS_FILES=presets/dsv41_llying_decode.args bash "$S/run_decode.sh" v3r_A_u173k_c448 \
+  --tp-size 1 --dp-size 2 --batch-size 448 --input-len 173000 --output-len 1024 --warmup-steps 10
+python3 -B "$S/verify_point.py" "$WORK_DIR/iterations/v3r_A_u173k_c448"
+headline "$WORK_DIR/iterations/v3r_A_u173k_c448"
+# 3) live-server reference at the same shape on two other idle GPUs (vllm serve + CanonicalDecodeBenchConnector,
+#    --enable-logging-iteration-details; client random ISL 173000, OSL 16384, 448 prompts at concurrency 448)
+CONC=448 ISL=173000 OSL=16384 NUM=448 GPUS=${GPUS_SERVER:-2,3} bash "$S/server_reference.sh" v3r_srv_A_u173k_o16k
+# 4) compare: per-iteration step median (decode-only, 224 running per engine) and steady TPOT vs the bench point
+python3 -B "$S/server_tpot.py" "$WORK_DIR/iterations/v3r_srv_A_u173k_o16k" --internal "$WORK_DIR/iterations/v3r_A_u173k_c448" \
+  --local-batch 224 | tee "$WORK_DIR/iterations/v3r_srv_A_u173k_o16k/server_vs_internal.json"
+echo "done; stop the bench container yourself when finished: docker stop wiki-artifact-inproc-v3"

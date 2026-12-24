@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the recorded target-layer allowlist, quark change and online-scale dtype handling. Confirm intended dense FP8 dispatch and exclude draft layers. Compare pre/post weight and KV sizes, native GSM8K and real acceptance; separately measure target serving throughput.

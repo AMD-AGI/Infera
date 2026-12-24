@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Read worker and router counter names and labels before summing. Compare counter deltas in the same window with API cached_tokens per request. Pass worker endpoints alone to the InferenceX metrics scraper; retain separate router metrics only as diagnostic context.

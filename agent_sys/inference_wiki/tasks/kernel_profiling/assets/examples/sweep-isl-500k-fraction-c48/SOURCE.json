@@ -1,0 +1,18 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/command",
+      "public_sha256": "3e55041ac739b722b3ad41a8ae7065206809e030066493763b08a6cd06b2a475"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "5c9074c4528d78e78fa8af2fea39790721df5a36fb77b428c017c56c729c72f5"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "b27c643e09fd60db165356edadddd34b878eae8b0207a8e4a225e5f3d9f428da"
+    }
+  ]
+}

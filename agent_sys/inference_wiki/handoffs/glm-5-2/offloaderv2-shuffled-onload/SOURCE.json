@@ -1,0 +1,80 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/reviews/S06-validation.md",
+      "source_sha256": "317d9497be145ef069f13a7d768794adc6cc55badf771000c9fae5ddf910585d",
+      "source_bytes": 4491,
+      "public_path": "content/items/result/source/cpu-regression.txt",
+      "public_sha256": "91b0ed047a0c05474cf2ad5cab9807a47b16624bf40771f06a908856e82f7ad2",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/reviews/S06-gpu-comment.md",
+      "source_sha256": "c5a24bcadf324980ceb0efccb5ab66816468d1693f401d2aa493a8df22d89a55",
+      "source_bytes": 943,
+      "public_path": "content/items/result/source/S06-gpu-comment.md",
+      "public_sha256": "c5a24bcadf324980ceb0efccb5ab66816468d1693f401d2aa493a8df22d89a55",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/runtime/s06-torch214-test.log",
+      "source_sha256": "4974b06b1b836a3758adab9bc3cdf8dbc5f46c8c0160219e428ad953fe12f7a0",
+      "source_bytes": 127,
+      "public_path": "content/items/result/source/s06-torch214-test.log",
+      "public_sha256": "4974b06b1b836a3758adab9bc3cdf8dbc5f46c8c0160219e428ad953fe12f7a0",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/runtime/s06-torch214-baseline.log",
+      "source_sha256": "10518e6e7bde583236d706f1539c082808910b7b24404d5c1e1dfd9696a2aed6",
+      "source_bytes": 2176,
+      "public_path": "content/items/result/source/s06-torch214-baseline.log",
+      "public_sha256": "10518e6e7bde583236d706f1539c082808910b7b24404d5c1e1dfd9696a2aed6",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/runtime/s06-gpu-tests.log",
+      "source_sha256": "f13eff9caeb245d57d996c0a476434a6a4810b001a7deaa1ba24f3ef92dbebf1",
+      "source_bytes": 578,
+      "public_path": "content/items/result/source/s06-gpu-tests.log",
+      "public_sha256": "f13eff9caeb245d57d996c0a476434a6a4810b001a7deaa1ba24f3ef92dbebf1",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/patches/S06-offloader-keep-is_shuffled.pr45484.patch",
+      "source_sha256": "5f2cab6ba58008c498bc34f225bfc78d1339a093885861f67b08dab652b224e6",
+      "source_bytes": 4238,
+      "public_path": "content/items/code/S06-offloader-keep-is_shuffled.pr45484.patch",
+      "public_sha256": "5f2cab6ba58008c498bc34f225bfc78d1339a093885861f67b08dab652b224e6",
+      "disposition": "Original attributed patch."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "a975cd2148757cf82711534993b86d47433a92f31f8276f510a902c03c9e90cc",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "c681d2f258a414f428b35a527ae3febf2503bf5641c551fdfe49fe228d7ffbf7",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "845286e3d29c2c0b8ea618f4a0a25186a21085c047650815dcecead99d498a16",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "766e7349260fc61db83fd144f6154ed88750163384460f3441c83b77d04f182f",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

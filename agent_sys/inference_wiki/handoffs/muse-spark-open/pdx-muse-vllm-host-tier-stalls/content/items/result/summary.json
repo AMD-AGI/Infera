@@ -1,0 +1,41 @@
+{
+  "id": "pdx-muse-vllm-host-tier-stalls",
+  "scope": "CPU host KV LRU policy for the vLLM Muse cache tier, original and exact-order replacement on source chunk streams.",
+  "correctness": "Source random differential tests passed (400×4000 operations, then 100×2000 against upstream main); 500k stream had identical evictions, store outcomes and full state.",
+  "results": "2M/7000 CPU stream: 71.4→51.8 s total, complete_load max 2.010→0.003 s. 500k/2000 CPU stream: 10.6→7.8 s total. The served diagnostic observed a compaction mechanism on the scheduler thread.",
+  "measurements": [
+    {
+      "shape": "2 million chunks, 7000 requests, GC off",
+      "metric": "total CPU seconds",
+      "control": 71.4,
+      "candidate": 51.8,
+      "direction": "lower",
+      "correctness": "source random and stream eviction/state exact tests"
+    },
+    {
+      "shape": "500k chunks, 2000 requests, GC off",
+      "metric": "total CPU seconds",
+      "control": 10.6,
+      "candidate": 7.8,
+      "direction": "lower",
+      "correctness": "source full-state equality throughout stream"
+    },
+    {
+      "shape": "2 million chunks",
+      "metric": "max on_request_finished seconds",
+      "control": 1.968,
+      "candidate": 0.281,
+      "direction": "lower",
+      "correctness": "same exact eviction stream"
+    },
+    {
+      "shape": "2 million chunks",
+      "metric": "max complete_load seconds",
+      "control": 2.01,
+      "candidate": 0.003,
+      "direction": "lower",
+      "correctness": "same exact eviction stream"
+    }
+  ],
+  "limitations": "CPU/stall target proven. Whole-serving throughput contribution requires a separately accepted full test."
+}

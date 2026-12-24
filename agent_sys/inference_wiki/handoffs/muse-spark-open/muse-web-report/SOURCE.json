@@ -1,0 +1,58 @@
+{
+  "producer": "di_web_report/render_report",
+  "source_revision": "918dc7e095e3ee2d0e24fac561d628e2477f21e8",
+  "produced_at": "2026-12-18T09:54:52Z",
+  "image_id": "sha256:f324566bedcdf507c5dfddcdd51ea3331ac953b6a9beb3b62cb1fc62a840965c",
+  "handoff_digest": "03661a012b6b42eee11a74fe7149d2d3a6c6f8d76bef8df5786c6b907e9af2e9",
+  "digest_algorithm": "agent_sys.handoff.tree.v1",
+  "validation": [
+    {
+      "validator": "check_web_report",
+      "dimension": "trustworthiness",
+      "strength": "strong",
+      "result": "pass"
+    }
+  ],
+  "audit": "clean",
+  "runtime": "CPU-only native ASTK program leaf, network disabled",
+  "image_scope": "Locally built Agent System CPU image. Portable reproduction uses Python 3.10 or newer and the retained script.",
+  "published_files": [
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "ec93eccee5fbfa218ebc158aeea86f7f43062a149ac73ae3aedf197a5c281041"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e23407c473f3b60ac074f53d7293740e3d812bb014cc68d8f82e98493b086b16"
+    },
+    {
+      "public_path": "content/items/result/evidence.json",
+      "public_sha256": "3ef1f5f18fc401396a0daee5d29cd706667551af7d6f93fa1f6bc103ca9a32d0"
+    },
+    {
+      "public_path": "content/items/result/report.html",
+      "public_sha256": "3a3c4b1ef6fc41d0d0e565577ce3767abe4cfc4015a38491e79cd1ba3396e88d"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "c63431b199a1e3356a80943a6c516db73cfe4c8e7d84dc638ed478319303cc68"
+    },
+    {
+      "public_path": "content/items/result/sweep.csv",
+      "public_sha256": "521d77025acf842361e398f76bc81594f59fd499e046355088d87e68331579f5"
+    },
+    {
+      "public_path": "content/items/script/render.py",
+      "public_sha256": "15465a8d3185ba47f733f780dcbdc8bf54e40fc4256db7109630528578fa14ec"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "6b58bad0d49e7da1f1b5070a16d5eff46a9ec1dde8806cbaf2042a86288ba571"
+    }
+  ],
+  "producer_script": {
+    "path": "content/items/script/render.py",
+    "sha256": "15465a8d3185ba47f733f780dcbdc8bf54e40fc4256db7109630528578fa14ec"
+  },
+  "producer_history_note": "The original run revision is historical metadata. The retained script and its digest provide the reproducible implementation."
+}

@@ -1,0 +1,38 @@
+{
+  "status": "kept",
+  "evidence": "Archived hardware reproduction plus one cross-node end-to-end run",
+  "source_revision": "9391808a66d98615eb6dfcfdb93a6b9e183a08a1",
+  "model": "GLM-5.2-MXFP4",
+  "engine": "SGLang 0.5.22 + Infera Mooncake",
+  "hardware": "2 x 8 MI355X, amdgpu-dkms 6.16.13",
+  "shape": {
+    "prefill": "TP1 x PP8",
+    "decode": "TP8 / DP8 attention",
+    "physical_gpus": 16
+  },
+  "gate": {
+    "smoke": "6/6",
+    "probe_correct": "195/200",
+    "garbled": 0,
+    "bad_start": 0,
+    "needle": "32/32",
+    "long_context_gsm8k": "31/32",
+    "real_acceptance": 3.62
+  },
+  "observed_score": {
+    "concurrency": 208,
+    "scoring_seconds": 3600,
+    "reported_total_tok_s_per_gpu": 54468,
+    "reported_output_tok_s_per_gpu": 410.0,
+    "physical_gpu_denominator_verified": false,
+    "possible_harness_gpu_denominator": 12,
+    "completed": 17594,
+    "dropped": 52,
+    "ttft_p50_s": 8.1,
+    "ttft_p90_s": 16.37,
+    "itl_p50_ms": 11.3,
+    "itl_p90_ms": 13.6
+  },
+  "active_rdma_rails": 8,
+  "new_gpu_runs_during_packup": 0
+}

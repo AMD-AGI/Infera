@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# samenode-pid-collision: diagnose and fix PID-namespace collisions between two engine containers on ONE node.
+# Shows, in the order they were used on GLM-5.2 (MI355X, ROCm 7.2.0, SGLang + Mooncake HIP transport):
+#   (1) the log signatures, (2) the per-leg PID / @hsa<pid> census, (3) the two no-model micro-tests with
+#   their predicted arms, (4) the fix: --pid host (if allowed) or a PID offset on the second leg,
+#   (5) the bring-up assertion.
+# For a new model: nothing model-specific here. Change the container names, the GPU split, and K
+# (must exceed the other leg's highest rank PID and stay below pid_max). Not runnable as-is; placeholders:
+# ${IMAGE} ${MODEL_DIR} ${WORK} ${HANDOFF_DIR} ${RUN_DIR}; node = <tuning-node> (both legs on it).
+set -uo pipefail
+
+PFX=${PFX:-pd}                         # containers: ${PFX}-prefill-0 and ${PFX}-decode-0
+CODE=${HANDOFF_DIR:?set to this Handoff directory}/items/code   # this handoff's items/code
+K=${K:-30000}
+
+# ---- 1. signatures ------------------------------------------------------------------------------------------
+# export side (default dma-buf IPC), at RCCL init of the second-starting leg:
+grep -aE 'p2p.cc:256 NCCL WARN hipIpcGetMemHandle failed|unhandled cuda error' "${RUN_DIR}"/server-logs/*.log
+# import side (any IPC mode), at the first KV transfer:
+grep -aE 'hipIpcOpenMemHandle failed \(Error code: 201|Failed to send kv chunk|Failed to get kvcache' \
+  "${RUN_DIR}"/server-logs/*.log
+# RCCL preamble to diff against a passing node (diagnosis only):
+#   -e NCCL_DEBUG=INFO -e NCCL_DEBUG_SUBSYS=INIT,GRAPH,ENV
+
+# ---- 2. census: which rank PIDs does each leg have, and which @hsa<pid> sockets exist ---------------------------
+# Abstract unix sockets live in the (shared) host network namespace:
+grep -ao '@hsa[0-9]*' /proc/net/unix | sort | uniq -c
+# Rank PIDs inside each container (namespace PIDs). Without docker exec, the aiter log lines carry them:
+grep -ahoE '\[aiter\] \[pid=[0-9]+ pname=Process-1:[0-9]+\]' "${RUN_DIR}"/server-logs/prefill-0*.log | sort -u
+grep -ahoE '\[aiter\] \[pid=[0-9]+ pname=Process-1:[0-9]+\]' "${RUN_DIR}"/server-logs/decode-0*.log | sort -u
+# Full census + collision verdict (read-only; prints 'rank-PID overlap prefill/decode: none' when clean):
+bash "${CODE}/pidcensus.sh" "${PFX}"
+
+# ---- 3. micro-tests with predicted arms (no model, one GPU per container) ---------------------------------------
+BASE=(--device /dev/kfd --device /dev/dri --group-add video --ipc host --cap-add SYS_PTRACE --cap-add IPC_LOCK
+      --security-opt seccomp=unconfined -v "${CODE}:${CODE}:ro")
+# 3a export side. Predict: control rc=0; prebind rc=1 "invalid argument"; prebind + legacy rc=0.
+for arm in "control 0" "prebind 0" "prebind 1"; do
+  set -- $arm
+  docker run --rm --network none "${BASE[@]}" -e HIP_VISIBLE_DEVICES=7 -e HSA_ENABLE_IPC_MODE_LEGACY="$2" \
+    --entrypoint python3 "${IMAGE}" "${CODE}/ipc_sockname.py" "$1"
+done
+# 3b import side (CLR same-PID guard). Both test processes are PID 1 in private PID namespaces.
+# Predict: private -> 201 in both IPC modes; --pid host (or exporter PID offset) -> rc=0, data OK both ways.
+pair() {  # pair <dir> <extra docker args for both containers...>
+  local d=$1; shift; mkdir -p "$d"; chmod 777 "$d"
+  docker run -d --rm --name pidguard-exp --network host "${BASE[@]}" "$@" -v "$d:$d" -e HIP_VISIBLE_DEVICES=4 \
+    --entrypoint python3 "${IMAGE}" "${CODE}/ipc_xcontainer.py.txt" exp "$d"
+  for _ in $(seq 900); do [ -f "$d/handle.bin" ] && break; sleep 0.2; done
+  timeout 120 docker run --rm --name pidguard-imp --network host "${BASE[@]}" "$@" -v "$d:$d" -e HIP_VISIBLE_DEVICES=0 \
+    --entrypoint python3 "${IMAGE}" "${CODE}/ipc_xcontainer.py.txt" imp "$d"
+  docker logs pidguard-exp 2>&1 | tail -3
+}
+pair "${WORK}/pidguard/default-private"
+pair "${WORK}/pidguard/legacy-private" -e HSA_ENABLE_IPC_MODE_LEGACY=1
+pair "${WORK}/pidguard/default-pidhost" --pid host        # only where the cluster allows --pid host
+# PID-offset arm (exporter advances its PID counter by K before running the test as a child):
+#   docker run ... --entrypoint bash ${IMAGE} -c 'i=0; while [ $i -lt '"$K"' ]; do ( : ); i=$((i+1)); done; \
+#       python3 '"${CODE}"'/ipc_xcontainer.py.txt exp <dir> & wait'      -> predict rc=0 (was: loop 7.9 s, PID 30010)
+
+# ---- 4. the fix in the launcher ---------------------------------------------------------------------------------
+# Option A (clean): --pid host on BOTH engine containers; default IPC; never legacy on one leg only.
+#   docker run -d --init --network host --ipc host --pid host ... ${IMAGE} python3 -m sglang.launch_server ...
+# Option B (kept; cluster denied --pid=host): offset the second-starting leg. exec keeps the wrapper PID;
+# the forked rank schedulers get PIDs > K.
+engine_args=(python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --disaggregation-mode decode --tp 4)
+engine_args=(bash -c 'i=0; while [ $i -lt '"$K"' ]; do ( : ); i=$((i+1)); done; exec "$@"' _ "${engine_args[@]}")
+echo docker run -d --init --name "${PFX}-decode-0" --network host --ipc host -e HIP_VISIBLE_DEVICES=4,5,6,7 \
+  "${IMAGE}" "${engine_args[@]}"
+
+# ---- 5. bring-up assertion (before the first smoke request) ------------------------------------------------------
+census=${RUN_DIR}/census.txt
+bash "${CODE}/pidcensus.sh" "${PFX}" > "$census" 2>&1
+if ! grep -q 'rank-PID overlap prefill/decode: none' "$census"; then
+  echo "STOP: scheduler rank PIDs overlap between legs (or not found): $(grep -a 'rank-PID' "$census")"; exit 1
+fi
+# Keep the fix when: decode comes up first try with the other leg up, and over a full benchmark
+# grep -c '201 - invalid device context' and 'Failed to get kvcache' are 0 on both legs.

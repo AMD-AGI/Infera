@@ -1,0 +1,2 @@
+1. Verify import paths, aliasing and the dispatch counter during warm-up. Python hooks do not run again during graph replay.
+2. Check the forward-mode and shape gate before capture. Distinguish the committed overlay from the Forge best head and qualify native correctness separately from simulated acceptance.

@@ -1,0 +1,129 @@
+Condensed, desensitized excerpt of the overlay dispatcher (sitecustomize.py + <owner>_kf/__init__.py). It keeps the
+parts that ARE the integration lever: the import hook, the forward-mode wrapper, the guard, and the exact gates of
+the sparse-MLA and indexer top-k patches as run in llr5-llr37. Logging details, the MoE / logits / DCP patches and
+the CHECK bodies are abbreviated ("..."). Not a drop-in file; the candidate kernels are not included.
+--- /dev/null
++++ b/sitecustomize.py
+@@ -0,0 +1,13 @@
++# Put this directory first on PYTHONPATH to load the kernel overlay in every python process.
++# This file shadows the distribution's sitecustomize, so that one is executed first.
++import os, sys
++_sys_sc = "/usr/lib/python3.10/sitecustomize.py"
++if os.path.isfile(_sys_sc):
++    try:
++        exec(compile(open(_sys_sc).read(), _sys_sc, "exec"), {"__name__": "_dist_sitecustomize"})
++    except Exception as e:
++        print(f"[<owner>-kf] distribution sitecustomize failed: {e}", file=sys.stderr)
++
++if any(os.environ.get(f"<OWNER>_KF_{k}") == "1" for k in ("SPARSE", "INDEXER", "MOE", "DCP_SPARSE", "DCP_INDEXER", "FUSED_INDEXER")):
++    import <owner>_kf
++    <owner>_kf.install()
+--- /dev/null
++++ b/<owner>_kf/__init__.py
+@@ -0,0 +1,96 @@
++import importlib.abc, importlib.util, os, sys, threading
++
++_ON = {k: os.environ.get(f"<OWNER>_KF_{k}", "0") == "1" for k in ("SPARSE", "INDEXER", "MOE", "DCP_SPARSE", "DCP_INDEXER", "FUSED_INDEXER")}
++_CHECK = os.environ.get("<OWNER>_KF_CHECK", "1") == "1"
++_disabled = set()       # kernels whose KF path raised once: original from then on
++
++def _guard(kind, fn, fallback):
++    try:
++        return fn()
++    except Exception as e:
++        _disabled.add(kind)
++        log(f"KF {kind} RAISED {type(e).__name__}: {e} -> disabled, using the original from now on")
++        return fallback()
++
++# Forward mode: candidates were validated only on TARGET_VERIFY rows. The entry points do not see the mode, so the
++# callers one level up record it. _get_topk_paged is also reached by DECODE and DRAFT_EXTEND_V2 -- a non-verify
++# rows=82 call into the KF top-k faulted the GPU (2026-10-23).
++_mode = threading.local()
++def _verify(kind):
++    return getattr(_mode, kind, False)
++def _wrap_mode(cls, name, kind):
++    orig = getattr(cls, name)
++    def wrapper(self, *args, **kwargs):
++        fb = kwargs.get("forward_batch") or next((a for a in args if hasattr(a, "forward_mode")), None)
++        prev = getattr(_mode, kind, False)
++        setattr(_mode, kind, bool(fb is not None and fb.forward_mode.is_target_verify()))
++        try:
++            return orig(self, *args, **kwargs)
++        finally:
++            setattr(_mode, kind, prev)
++    setattr(cls, name, wrapper)
++
++SPARSE_MAX_ROWS = int(os.environ.get("<OWNER>_KF_SPARSE_MAX_ROWS", "512"))
++def _patch_sparse(mod):
++    orig = mod.triton_sparse_mla_fwd
++    cand = _load("kf_sparse_mla").triton_sparse_mla_fwd
++    def triton_sparse_mla_fwd(q_nope, q_rope, kv, indices, sm_scale, d_v=512, topk_length=None, max_topk_length=None):
++        rows, heads = q_nope.shape[0], q_nope.shape[1]
++        ok = ("sparse" not in _disabled and _verify("sparse") and rows <= SPARSE_MAX_ROWS and heads == 64
++              and d_v == 512 and topk_length is None)
++        # log once per (ok, rows): "sparse_mla rows=N ... -> KF|orig"; first eligible eager call: CHECK snr vs orig
++        if not ok:
++            return orig(q_nope, q_rope, kv, indices, sm_scale, d_v, topk_length, max_topk_length)
++        return _guard("sparse", lambda: cand(q_nope, q_rope, kv, indices, sm_scale, d_v, topk_length, max_topk_length),
++                      lambda: orig(q_nope, q_rope, kv, indices, sm_scale, d_v, topk_length, max_topk_length))
++    mod.triton_sparse_mla_fwd = triton_sparse_mla_fwd
++
++INDEXER_MAX_ROWS = 128
++def _patch_indexer_topk(mod):
++    cls, orig, envs, PAGED = mod.DSATopKBackend, mod.DSATopKBackend.topk_transform, mod.envs, mod.TopkTransformMethod.PAGED
++    def topk_transform(self, logits, lengths, topk, topk_transform_method, attn_metadata, cu_seqlens_q_topk=None,
++                       topk_indices_offset=None, row_starts=None, batch_idx_list=None, force_unfused_topk=False):
++        rows = logits.shape[0]
++        ok = ("topk" not in _disabled and envs.SGLANG_DSA_FUSE_TOPK.get() and not force_unfused_topk
++              and self.is_sgl_kernel() and not self.should_use_topk_v2()      # <- SGLANG_OPT_USE_TOPK_V2 must be false
++              and topk_transform_method == PAGED and row_starts is None and batch_idx_list is None and topk == 2048
++              and rows <= INDEXER_MAX_ROWS and lengths.shape[0] == rows
++              and logits.dtype.is_floating_point and logits.stride(1) == 1
++              and getattr(attn_metadata, "page_table_1", None) is not None
++              and attn_metadata.page_table_1.shape[0] == rows and _verify("indexer"))
++        # log once per (ok, rows): "indexer_topk rows=N method=... v2=... -> KF|orig"; CHECK: identical index sets per row
++        ...
++    cls.topk_transform = topk_transform
++
++# MoE gate (abbreviated): MOE_M_LO <= M <= MOE_M_HI (97..455), hidden 6144, bf16 input, per-1x32 quant, no expert mask,
++# no activation scales, silu, 257 experts, top-k 9, no extra fused_moe kwargs, and the v0.5.22-only fields
++# runner_input.output is None and not quant_info.fp8_activations.
++
++_TARGETS = {}
++if _ON["SPARSE"]:
++    _TARGETS["sglang.kernels.ops.attention.dsa.triton_sparse_mla"] = [_patch_sparse]
++    _TARGETS["sglang.srt.layers.attention.dsa_backend"] = [_patch_sparse_mode]       # wraps forward_{extend,decode}
++if _ON["INDEXER"]:
++    _TARGETS["sglang.srt.layers.attention.dsa.dsa_indexer"] = [_patch_indexer_logits, _patch_indexer_mode]
++    _TARGETS["sglang.srt.layers.attention.dsa.dsa_topk_backend"] = [_patch_indexer_topk]
++if _ON["MOE"]:
++    _TARGETS["sglang.srt.layers.moe.moe_runner.aiter"] = [_patch_moe]
++
++class _Loader(importlib.abc.Loader):
++    def __init__(self, inner, fns): self.inner, self.fns = inner, fns
++    def create_module(self, spec): return self.inner.create_module(spec)
++    def exec_module(self, module):
++        self.inner.exec_module(module)
++        for fn in self.fns:
++            try:
++                fn(module)
++            except Exception as e:   # never take the server down; the original stays in place
++                log(f"PATCH FAILED {module.__name__}.{fn.__name__}: {type(e).__name__}: {e}")
++
++class _Finder(importlib.abc.MetaPathFinder):
++    def find_spec(self, name, path, target=None):
++        fns = _TARGETS.get(name)
++        if not fns:
++            return None              # <- a target name that is never imported = silent no-op (llr22)
++        for f in sys.meta_path:
++            if f is self: continue
++            spec = getattr(f, "find_spec", lambda *a: None)(name, path, target)
++            if spec is not None:
++                spec.loader = _Loader(spec.loader, fns)
++                return spec
++        return None
++
++def install():
++    if _TARGETS and not any(isinstance(f, _Finder) for f in sys.meta_path):
++        sys.meta_path.insert(0, _Finder())
++        log(f"installed: {sorted(k for k, v in _ON.items() if v)}")

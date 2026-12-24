@@ -1,0 +1,104 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72388-after-1217.md",
+      "source_sha256": "b788e02a2bd9c26af53a5eba06390a51f8f36d5373694575548353fd6564d0a0",
+      "source_bytes": 12872,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_line_ranges": [
+        [
+          64,
+          94
+        ]
+      ],
+      "public_path": "content/items/result/source-pr72388.md",
+      "public_sha256": "25e3218e23ebe4bc3355178709fc1e06d54480130bacea872a1beaefaf200d53",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72389-after-1215.md",
+      "source_sha256": "882133a623ae3ce7ae476a001a420171ec99b0527f64cb118638ad813dd7f13c",
+      "source_bytes": 7310,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "locator": "Line 7: the shipped a4w4 flag also covers the DSpark draft MoE, which ships a8w4. Lines 58-67: #72389 A/B/A, draft MoE a4w4 (image as shipped) versus a8w4, with no measurable throughput, acceptance or accuracy effect.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "source_sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "source_bytes": 205080,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "locator": "Line 317: the shipped image ran target and draft MoE on a4w4 kernels. Lines 1342-1343: #72388 A/B/A controls ran the image as shipped; the 1P1D quality run used the switch on.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72389-after-1215.md",
+      "source_sha256": "882133a623ae3ce7ae476a001a420171ec99b0527f64cb118638ad813dd7f13c",
+      "source_bytes": 7310,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_line_ranges": [
+        [
+          23,
+          23
+        ],
+        [
+          33,
+          44
+        ],
+        [
+          46,
+          54
+        ]
+      ],
+      "public_path": "content/items/result/source-target-guard.md",
+      "public_sha256": "526a9f98e2723d4e28d40af97a74f7d3791b8e0ca93be51b50d40d877f185e76",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72388-after-1217.md",
+      "source_sha256": "b788e02a2bd9c26af53a5eba06390a51f8f36d5373694575548353fd6564d0a0",
+      "source_bytes": 12872,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "locator": "Lines 23, 104 and 108: the DeepSeek-V4.1 a4w4 window covers the target E384 top-6 and DSpark draft E128 top-3 shapes; the dispatch follows the experts' precision and does not depend on #72389.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/RECIPE-PR-TABLE-1217.zh-CN.md",
+      "source_sha256": "9983cbfc77972bccb891c6ed9a7f403dea85cc4c4927363851d2ac7dddaea083",
+      "source_bytes": 20848,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "locator": "Rows 10 and 14 (lines 34 and 38): the 1P1D recipe runs #72388 and #72389 on P and D; no P/D switch comparison for #72388, GSM8K 200 questions 0.975 and needles passed with it on; #72389 has no measurable throughput effect.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/STATUS.zh-CN.md",
+      "source_sha256": "a901faca1e448af6fc18738db29deaa32dc91bc557cfa471df1588326ad5fa30",
+      "source_bytes": 9257,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "locator": "Line 42: draft-precision rule; the a4w4 flag quantizes the DSpark draft MoE activations to FP4, flagged high-risk.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original vLLM study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "579a7c76b3c67e7c8de2da4614044fb6fcde54f75c25568b6f18646d76cc219f"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "044adeee3676c384d3bca7e8abce34fc4d68d9ee43b96fef364d6b5b609b5da2"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "7407d6879831a401ba43729b072d517808a290201f07cff46619aabfa9537baa"
+    }
+  ]
+}

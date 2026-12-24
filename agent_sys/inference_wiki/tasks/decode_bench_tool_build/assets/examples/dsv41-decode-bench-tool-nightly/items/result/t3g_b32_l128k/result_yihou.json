@@ -1,0 +1,32 @@
+{
+  "realized_accept_length": 3.5694444444444446,
+  "target_graph_iterations": 72,
+  "graph_execution_counts": {
+    "target": 72,
+    "draft": 72,
+    "draft_extend": 0
+  },
+  "graph_execution_counts_scope": "rank_0",
+  "graph_execution_counts_by_rank": {
+    "0": {
+      "target": 72,
+      "draft": 72,
+      "draft_extend": 0
+    },
+    "1": {
+      "target": 72,
+      "draft": 72,
+      "draft_extend": 0
+    },
+    "2": {
+      "target": 72,
+      "draft": 72,
+      "draft_extend": 0
+    },
+    "3": {
+      "target": 72,
+      "draft": 72,
+      "draft_extend": 0
+    }
+  }
+}

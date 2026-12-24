@@ -1,0 +1,63 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72396-after-1217.md",
+      "source_sha256": "f7129bbdc66dc5180b2e2d8cd42fd29f0f82569acf8a0e7d1a5814d35e854a7c",
+      "source_bytes": 10213,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_line_ranges": [
+        [
+          73,
+          86
+        ]
+      ],
+      "public_path": "content/items/result/source-pr72396.md",
+      "public_sha256": "b693cff4e9a3d84d92ea16b4a8f34060f80feb1dfdcb9bc72e1a035cdff0797f",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72397-after-1217.md",
+      "source_sha256": "7258e5aa47f011579a41d6843df10a3458cde1210dff80cdf5d7fcf1d57253dd",
+      "source_bytes": 10541,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_line_ranges": [
+        [
+          54,
+          65
+        ],
+        [
+          73,
+          83
+        ]
+      ],
+      "public_path": "content/items/result/source-pr72397.md",
+      "public_sha256": "3656817e0ba5f65ec7af5230ac09f09e32e2a554a6ca511bd2a396d50b0f7a9f",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original vLLM study repository"
+    },
+    {
+      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "source_sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "source_bytes": 205080,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original vLLM study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "cc085cac3451efd27c1675f5634f6f4bd4cc028419427c1d5f38314600beba3d"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "24d32d1bd78841352db1f8365d563d18e6b31f3cb061f8af83bfaeba5d994c8e"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "3212c17154297fa36963e892a0877dc4eb0afcf7ab60d04575d6c4acb24a23a6"
+    }
+  ]
+}

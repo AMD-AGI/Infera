@@ -1,0 +1,19 @@
+{
+  "metric": "step p50 ms",
+  "control": [
+    103.757,
+    103.692,
+    103.93,
+    103.9
+  ],
+  "candidate": [
+    102.728,
+    102.849,
+    102.668,
+    102.208
+  ],
+  "target_draft_replays_per_rank": 299,
+  "realized_acceptance": 3.514781414237936,
+  "acceptance_mode": "synthetic",
+  "gate": "All eight source points passed verify_point; independent sparse MLA output identical."
+}

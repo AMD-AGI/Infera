@@ -1,0 +1,95 @@
+{
+  "node_id": "sweep-tp4-noep-dpa",
+  "title": "TP4 / EP1 (no expert parallel) / DP-attention decode sweep, C=4..48, with a same-node EP4 control (GLM-5.2, in-process bench)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "sweep-tp4-noep-dpa",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sweep-tp4-noep-dpa/items/result/summary.json",
+    "source_sha256": "578cf01027e422d4bbd7ffb41580bcf9be0acfb6c7b7e098179b34c95b867027"
+  },
+  "runs": [
+    {
+      "label": "ep1_c4",
+      "value": 6.245638818759471,
+      "reference": 7.205778215173632,
+      "delta_pct": -13.32,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "cold first point, launch wall 958 s",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c8",
+      "value": 7.814737337362021,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "no same-node EP4 partner",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c16",
+      "value": 9.821627188567073,
+      "reference": 10.968558615352958,
+      "delta_pct": -10.46,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c20",
+      "value": 10.714399154949934,
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "no same-node EP4 partner",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c24",
+      "value": 11.361972574423998,
+      "reference": 12.321297877002507,
+      "delta_pct": -7.79,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "clean rerun; orphan run 11.3441 ms (0.157 %)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c32",
+      "value": 12.757144562341272,
+      "reference": 13.397673799656332,
+      "delta_pct": -4.78,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c40",
+      "value": 14.3613898829557,
+      "reference": 15.2487355905585,
+      "delta_pct": -5.82,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "ep1_c48",
+      "value": 15.429530137684196,
+      "reference": 16.43082824163139,
+      "delta_pct": -6.09,
+      "date": "2026-09-11",
+      "status": "pass",
+      "note": "C=48 bounded by the hidden 48-request speculative cap, not memory",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "decode TPOT ms (EP1 vs same-node EP4)"
+}

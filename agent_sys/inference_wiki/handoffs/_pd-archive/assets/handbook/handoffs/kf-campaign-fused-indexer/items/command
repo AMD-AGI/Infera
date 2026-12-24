@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# KF campaign for a JIT-built multi-kernel HIP operator (GLM-5.2 gfx950 fused decode indexer), end to end:
+#   0. cheap analysis (time share, served shapes, call path)   1. task dir   2. pristine == production check
+#   3. KF forge-loop (fresh / resume)   4. kernel A/B in the serving image   5. overlay e2e A/B + engagement proof.
+# Faithful to what ran on GLM-5.2 (2026-10-24 .. 10-27); paths, nodes and the switch prefix are placeholders.
+# For a new model change: the call path (step 0), the cases in driver.py (rows per request = draft tokens!),
+# TARGET_FUNCTIONS, the gate, and the overlay import targets (both module layouts of your engine version).
+set -euo pipefail
+
+: "${WORK:?set WORK to a writable workspace}"         # campaign repos + logs (shared storage so any node can resume)
+: "${IMAGE:?serving image}"                            # SGLang ROCm image the decode leg runs
+: "${MODEL_DIR:=/models/GLM-5.2-MXFP4}"
+TASK=${TASK:-fused_indexer}
+TASK_DIR=${WORK}/tasks/${TASK}
+CAMP=${WORK}/campaigns/${TASK}
+GPU=${GPU:-0}
+HOURS=${HOURS:-8}
+DEADLINE_UNIX=${DEADLINE_UNIX:-$(( $(date +%s) + HOURS * 3600 ))}
+KF_MODEL=${KF_MODEL:?agent model id accepted by your gateway}
+
+step0_cheap_analysis() {
+  # (a) Time share, not step share: per-call time x calls per decode iteration / iteration time.
+  #     GLM-5.2: ~0.027 ms saved per call x 21 indexer layers = ~0.57 ms of a ~40 ms iteration (~1.4 %),
+  #     below the ~3 % run/node spread -> the e2e A/B could not resolve it even if the kernel was perfect.
+  python3 - <<'EOF'
+saved_ms_per_call = 0.103551 - 0.076192   # pristine vs KF iter4, P-weighted, serving image
+calls_per_iter = 21                        # indexer layers per TARGET_VERIFY (index_share_for_mtp on)
+iter_ms = 40.0
+print(f"expected gain {saved_ms_per_call*calls_per_iter:.3f} ms/iter = {100*saved_ms_per_call*calls_per_iter/iter_ms:.2f} %")
+EOF
+  # (b) Which code path serves which rows (read with LSP/serena before writing the task):
+  #     Indexer.forward_cuda -> Gfx950FusedIndexer.run for DECODE/TARGET_VERIFY with 1 <= rows <= 48 (MAX_ROWS),
+  #     else _get_topk_paged. Find the module in YOUR image (it moved upstream):
+  docker run --rm "${IMAGE}" python3 -c \
+    "import importlib.util as u; [print(m, bool(u.find_spec(m))) for m in ('sglang.srt.layers.attention.dsa.gfx950_fused_indexer','sglang.kernels.ops.attention.dsa.hip_gfx950.fused_decode')]"
+  # (c) Served shapes: rows = draft_tokens x per-rank batch. Read --speculative-num-draft-tokens of the target stack
+  #     and the per-rank decode batch histogram of a live run (handoff:profile-e2e-live-server). GLM-5.2: the task
+  #     assumed 6 rows/request; the stack it was finally tried on ran EAGLE 3/1/4 = 4 rows/request.
+  # (d) Upstream: gh pr list -R sgl-project/sglang --search "gfx950 fused indexer" ; gh pr view 47276 ; gh pr view 45307
+}
+
+step1_task_dir() {
+  # Kernel file = the production op extracted into ONE python file (the 4 HIP .cuh sources as string constants,
+  # JIT-built with sglang's load_jit and production flags); keep the public signature; keep a .pristine.py copy.
+  mkdir -p "${TASK_DIR}"
+  ls "${TASK_DIR}"/{program.md,campaign.env,driver.py,graph_harness.py,fused_indexer_kernel.py,fused_indexer_kernel.pristine.py}
+}
+
+step2_pristine_equals_production() {
+  # The driver compares the task kernel with the image's own production kernels: identical top-2048 slot sets
+  # per row AND identical K-write bytes -> case_snr 100. Run it on the PRISTINE copy first; all 8 cases must be 100.
+  docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video --ipc=host \
+    -e HIP_VISIBLE_DEVICES="${GPU}" -e KF_JIT_CACHE_DIR=/tmp/kf-sgl-jit \
+    -v "${TASK_DIR}:/task" -w /task "${IMAGE}" \
+    bash -c 'python3 driver.py && python3 driver.py --bench-mode | grep -E "case_ms|median_ms"'
+}
+
+step3_kf_campaign() {
+  # shellcheck disable=SC1090
+  source "${TASK_DIR}/campaign.env"     # KERNEL_FILE FELLOW SNR TARGET_FUNCTIONS
+  if [[ ! -d "${CAMP}/.git" ]]; then
+    mkdir -p "${CAMP}" && cp "${TASK_DIR}"/* "${CAMP}/"
+    git -C "${CAMP}" init -q && git -C "${CAMP}" add -A && git -C "${CAMP}" commit -qm pristine
+    FRESH=(--kernel "${KERNEL_FILE}" --driver driver.py --program-md-file program.md --fellow "${FELLOW}"
+           --snr-threshold "${SNR}" --git-branch forge-optimize --target-functions "${TARGET_FUNCTIONS}")
+  else
+    # Resume after preemption. Finished = the newest run's own exit code, NOT the presence of forge_result.json
+    # (rewritten after every KEEP). KF exits 0 after 3 consecutive orchestration infrastructure errors -> resume.
+    FRESH=(--resume)
+  fi
+  kernel-agents forge-loop --workspace "${CAMP}" --max-hours "${HOURS}" --deadline-unix "${DEADLINE_UNIX}" \
+    --model "${KF_MODEL}" --gpu-target gfx950 --gpu-type mi355x \
+    --result-json "${CAMP}/forge_experiments/forge_result.json" "${FRESH[@]}" \
+    > "${CAMP}/forge.$(date +%Y%m%dT%H%M%S).log" 2>&1
+  # Read: forge_experiments/experience.jsonl (per-iteration KEEP/REVERT + lesson), best/iter_NNN/publication.json
+  # (mean_case_speedup, snr_db, commit_hash), validation.txt.
+  jq -r '"\(.iteration) \(.mean_case_speedup) \(.commit_hash)"' "${CAMP}"/forge_experiments/best/iter_*/publication.json
+}
+
+step4_kernel_ab_serving_image() {
+  # Re-measure pristine vs candidate in the SERVING image with the same driver (graph timing = production mode).
+  # GLM-5.2 iter4: T12/T24/T36/T48 1.17/1.23/1.47/1.47x, P-weighted 0.103551 -> 0.076192 ms, all exact.
+  local cand=${1:?commit of the candidate}
+  mkdir -p "${WORK}/kab"
+  git -C "${CAMP}" show "${cand}:fused_indexer_kernel.py" > "${WORK}/kab/fused_indexer_kernel.py"
+  cp "${TASK_DIR}"/{driver.py,graph_harness.py} "${WORK}/kab/"
+  docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video --ipc=host -e HIP_VISIBLE_DEVICES="${GPU}" \
+    -e KF_JIT_CACHE_DIR=/tmp/kf-sgl-jit -v "${WORK}/kab:/task" -w /task "${IMAGE}" \
+    bash -c 'python3 driver.py && python3 driver.py --bench-mode | grep -E "case_ms|median_ms"'
+  # Missing in the GLM-5.2 run and recommended: also time the row counts the target stack serves
+  # (e.g. 4 rows/request: rows 4..48 step 4) before any e2e round.
+}
+
+step5_overlay_e2e() {
+  # One variable: overlay mount + PYTHONPATH + switch on the DECODE leg only; dryrun token diff must show exactly that.
+  local arm=${1:?off|on}
+  local extra=()
+  if [[ ${arm} == on ]]; then
+    extra=(-v "${WORK}/overlay:/opt/kf_overlay:ro" -e PYTHONPATH=/opt/kf_overlay -e INFERA_KERNEL_FUSED_INDEXER=1)
+  fi
+  echo "decode docker run extra args: ${extra[*]:-none}"
+  # ... launch the PD stack with these extra args on the decode leg, run the AgentX bench (3600 s) ...
+  # Engagement proof (the switch is not evidence): expect, per decode rank,
+  #   "patched Gfx950FusedIndexer.run", "fused_indexer rows=<r> ... -> KF" for the served row counts,
+  #   "CHECK fused_indexer rows=<r>: identical slot sets in <r>/<r> rows".
+  grep -h "kf-overlay" "${WORK}/runs/${RUN:?}/decode"*.log | grep -E "patched|-> (KF|orig)|CHECK" | sort | uniq -c
+  # Zero "fused_indexer rows=" lines with the switch on = the patch target module never imported (GLM-5.2 llr22).
+}
+
+"${@:-step0_cheap_analysis}"

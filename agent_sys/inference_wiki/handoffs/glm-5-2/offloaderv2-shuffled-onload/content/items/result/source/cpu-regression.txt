@@ -1,0 +1,26 @@
+Original lines 18–32:
+Host: `historical-node`. CPU-only PyTorch `2.12.1+cpu`, Python `3.13.13`. This differs from main's full dependency pin and is targeted CPU validation, not the full CI environment. No server, model download, or GPU workload was launched.
+
+From the checkout:
+
+```bash
+source ../../runtime/env.sh
+export PYTHONPATH="$PWD/python"
+../../runtime/cpu-venv/bin/python -m pytest -q \
+  test/registered/unit/utils/test_offloader.py \
+  -o cache_dir="$XDG_CACHE_HOME/pytest"
+pre-commit run --files \
+  python/sglang/srt/utils/offloader.py \
+  test/registered/unit/utils/test_offloader.py
+```
+
+
+Original lines 42–50:
+
+Pushed with an exact lease on old head `8ddcf6b1d1a7f0a78402100813a10cc155dc7045`. Updated the PR body with explicit run IDs, CPU commands, and measurement limits. Requested maintainer CI/review in https://github.com/sgl-project/sglang/pull/45484#issuecomment-6436087321.
+
+The new-head AMD gate job https://github.com/sgl-project/sglang/actions/runs/40466314882/job/122062458072 again reports missing `run-ci`; this is not an executed test failure. See `PR_STATUS.md` for the latest lint/review state.
+
+No throughput gain is attributed to this patch. Historical offload rounds all carried it, so there is no unpatched end-to-end comparison. Historical simulated-acceptance throughput does not establish generated-text correctness.
+
+## Approval-readiness follow-up (2026-10-27 08:06 UTC)

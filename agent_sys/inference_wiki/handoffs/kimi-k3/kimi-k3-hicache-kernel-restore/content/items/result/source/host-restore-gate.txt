@@ -1,0 +1,10 @@
+Original lines 171–179:
+  r3hc-m080 c44: 1,254.3 (KV cut 10x by mem 0.80). nsr0/hc200 c44 runs stalled -> invalid.
+  **Stall root cause = HiCache io-backend `direct`, not the MHA path (sgl-up2, 2026-11-05, historical-node)**. Live
+  r3hc-nsr0 stall: 8/8 ranks in `transfer_kv_per_layer_direct_pf_lf` on the scheduler thread [meas py-spy]; ROCm
+  direct = one `copy_` per radix page per layer, DCP page = 1 token/rank, HIP batch copy compiled out [code
+  transfer.hip]. Dummy micro-bench (`sgl/mb_extend.py`, one wave of 11 x 400k cached + 1.5k new) [meas]:
+  device hit 5.7-6.4 s (so (1) above is ~5 s per 4.4M cached, not the stall); host hit **direct 103.1 s vs
+  `--hicache-io-backend kernel --hicache-mem-layout page_first` 5.8 s**; 6M-token cold fill 489 s vs 362 s.
+  **r4 = r3hc-nsr0 + kernel/page_first** (real, historical-node, log `yihou-sgl-k3.r4hck-105.log`): GSM8K 0.9636/0.9629,
+  host-reload needle 3/3 OK. Bench c44 started on it ~01:47Z (server not fresh).

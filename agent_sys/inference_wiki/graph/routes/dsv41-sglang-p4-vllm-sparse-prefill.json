@@ -1,0 +1,98 @@
+{
+  "id": "dsv41-sglang-p4-vllm-sparse-prefill",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Generic FP8 sparse MLA remains hot in prefill after P3 activation."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use the gfx950 specialized FP8 prefill sparse-MLA port",
+    "action": "Replace the generic P3 FP8 sparse MLA implementation with the qualified specialized P4 AITER kernel and driver.",
+    "parameters": {
+      "qualified_settings": [
+        "P4 based on P3",
+        "vendored AITER 0.1.29 gfx950 FP8 scalar sparse MLA"
+      ]
+    },
+    "mechanism": "The gfx950 FP8 scalar branch and paged-map driver reduce the measured sparse-attention forward cost.",
+    "verification": "Check actual specialized dispatch, reference error and matched Tool2 prefill step under the tested layout.",
+    "pitfalls": [
+      "Fallback and unsupported layout conditions must be checked; the source compared one original Tool2 timing point per arm."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Generic FP8 sparse MLA remains hot in prefill after P3 activation."
+      ],
+      "discriminate": "Use a matched served shape and active operator profile; verify the intended operator is in the critical path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Generic FP8 sparse MLA remains hot in prefill after P3 activation."
+      ],
+      "discriminate": "Compare independent reference output and the exact live dimensions, including any capacity or graph constraints."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-p4-vllm-smla-port",
+      "score": 1,
+      "handoff": "dsv41-sglang-p4-vllm-sparse-prefill",
+      "description": "Matched Tool2 prefill TTFT 371.5→350.1 ms, sparse attention 46.8→23.4 ms/forward; independent two-segment op rerun 2246→1158 μs with relative Frobenius 0.0413→0.0422 and no NaNs. Later active P4 GSM8K-200 was 0.90.",
+      "context": "SGLang 6be0d75ae, real weights MI355X, ISL 16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:sparse-mla",
+        "method:kernel-forge",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:p"
+      ]
+    }
+  ]
+}

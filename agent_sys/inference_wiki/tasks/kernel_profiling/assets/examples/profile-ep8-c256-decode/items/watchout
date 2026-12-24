@@ -1,0 +1,2 @@
+1. Count device kernels once. Separate overlapping record_function spans and split generic kernel names by launch site and shape.
+2. Check graph-on counts against eager attribution. If a live graph has zero kernels, compare a separate window with DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 and validate coverage before ranking.

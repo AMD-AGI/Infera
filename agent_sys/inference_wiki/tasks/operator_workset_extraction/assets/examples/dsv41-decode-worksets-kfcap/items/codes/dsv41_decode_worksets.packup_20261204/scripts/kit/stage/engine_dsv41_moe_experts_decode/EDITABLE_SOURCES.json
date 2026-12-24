@@ -1,0 +1,25 @@
+{
+ "entry": "moe_decode.py",
+ "sources": [
+  {
+   "owner": "aiter",
+   "rel": "aiter/fused_moe.py",
+   "sha256": "c47e9b1b92bce1361aa7c1687a6302a4931fa7b98dc468f4c3a961bb6bda502f"
+  },
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage_common.py",
+   "sha256": "c317226daa89dddcfe070777e78d2bb31ef0012b91e159ff72afd643ecb1697d"
+  },
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/flydsl/kernels/mixed_moe_gemm_2stage.py",
+   "sha256": "2e4c6d2b1781171013d445f60ab8981b5c2d54f3cabd5cd77667990beb81f226"
+  },
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/flydsl/kernels/mxfp4_gemm2.py",
+   "sha256": "006ae4be0ba6519854813887e6202fc5428877fa1c578139b5f35ba2d185fe03"
+  }
+ ]
+}

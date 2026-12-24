@@ -1,0 +1,233 @@
+[
+ {
+  "case_id": "mhc_M6",
+  "B": 1,
+  "M": 6,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M12",
+  "B": 2,
+  "M": 12,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M18",
+  "B": 3,
+  "M": 18,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M24",
+  "B": 4,
+  "M": 24,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M30",
+  "B": 5,
+  "M": 30,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M36",
+  "B": 6,
+  "M": 36,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M42",
+  "B": 7,
+  "M": 42,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M48",
+  "B": 8,
+  "M": 48,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M60",
+  "B": 10,
+  "M": 60,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M72",
+  "B": 12,
+  "M": 72,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M84",
+  "B": 14,
+  "M": 84,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M96",
+  "B": 16,
+  "M": 96,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M108",
+  "B": 18,
+  "M": 108,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M120",
+  "B": 20,
+  "M": 120,
+  "bin": "S",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M132",
+  "B": 22,
+  "M": 132,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M144",
+  "B": 24,
+  "M": 144,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M156",
+  "B": 26,
+  "M": 156,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M168",
+  "B": 28,
+  "M": 168,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M180",
+  "B": 30,
+  "M": 180,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M192",
+  "B": 32,
+  "M": 192,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "mhc_M240",
+  "B": 40,
+  "M": 240,
+  "bin": "M",
+  "weight": 79,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ }
+]

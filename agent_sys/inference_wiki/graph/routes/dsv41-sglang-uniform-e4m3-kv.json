@@ -1,0 +1,98 @@
+{
+  "id": "dsv41-sglang-uniform-e4m3-kv",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Decode attention layout, replicated cache/context state, graph scratch or buffers consumes KV headroom.",
+    "signals": [
+      "Fixed decode KV allocations constrain token headroom; actual sparse kernel reads and KV layout use the measured padded or wider storage."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use the validated uniform E4M3 decode KV layout",
+    "action": "Apply the tested P7 compact uniform KV format and in-place decode/verify/draft graph path on the matching layout.",
+    "parameters": {
+      "qualified_settings": [
+        "P7 uniform 512-byte E4M3 KV",
+        "SGLANG_DSV4_VLLM_KV_LAYOUT=1",
+        "SGLang 6be0d75ae TP2 DPA2 EP2"
+      ]
+    },
+    "mechanism": "Smaller fixed-width rows reserve less memory for the same KV population and avoid conversion on the eligible native graph path.",
+    "verification": "Measure the actual token capacity, exact KV format signature and independent output/graph-replay checks; compare fixed-step timing across occupied buckets.",
+    "pitfalls": [
+      "CSR preparation can offset the gain at low occupancy. P/D transfer requires matching layout signatures; verify transfer and numerical behavior before a serving claim.",
+      "Rebuild from the Handoff's retained P7 files, not from the P6/P7 diffs alone: the measured build also contains the P5 fused prefill epilogue, and both measured arms set the P3, P4 and P5 prefill gates."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Fixed decode KV allocations constrain token headroom; actual sparse kernel reads and KV layout use the measured padded or wider storage."
+      ],
+      "discriminate": "Confirm decode KV/capacity pressure and actual rank occupancy."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Fixed decode KV allocations constrain token headroom; actual sparse kernel reads and KV layout use the measured padded or wider storage."
+      ],
+      "discriminate": "Validate actual KV formats, shape and independent output for the selected path."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:reduce-tpot",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-p7-uniform-kv",
+      "score": 1,
+      "handoff": "dsv41-sglang-uniform-e4m3-kv",
+      "description": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL 6900) and 32.35→30.03 ms (C64 ISL 27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
+      "context": "Original SGLang 6be0d75ae TP2 DPA2 EP2 MI355X, exact uniform layout graph and sampled operator/real prompt scope. No saturation stress, transfer or E2E qualification. DSpark step timings ran under simulated acceptance 3.51, not native acceptance.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:reduce-tpot",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:sparse-mla",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+Original lines 5–28:
+
+## 1. 结果
+
+| 阶段 | 配置 | 节点 | tok/s/GPU | 交互 p50 / p90 | ITL p50 / p90（ms） | GSM8K（C152） | AL / golden 3.33 |
+|---|---|---|---|---|---|---|---|
+| 参考 | historical cluster a49（v0.34 + 覆盖层） | historical cluster historical-node | 71,061 | 72.2 / 61.5 | 13.9 / 16.2 | — | — |
+| B | a49 原样复现（`replay/`） | historical-node | 69,682（−1.9%） | 71.5 / 59.4 | 14.0 / 16.8 | 0.9689 | — |
+| C | **C1**：nightly de7cf7f8 + 12 个上游 / fork PR，4 次（3 个节点） | historical-node / historical-node / historical-node / historical-node | 70,672 / 70,209 / 70,647 / 70,122，**均值 70,412** | ~70.1 / 59.9 | ~14.3 / 16.7 | 0.9682 / 0.9719 | 3.254（pass） |
+| D | C1 + THP-off + decode GEMM 调优表 | historical-node | 69,744 | 69.5 / 59.6 | 14.4 / 16.8 | 0.9727 | 3.277（pass） |
+| E | D 去掉 GEMM 调优表 | historical-node | 70,455 | 69.3 / 59.6 | 14.4 / 16.8 | （同 C1） | |
+| F | C1，decode rank 由 Infera 路由选，W=125,000（2 次）/ 250,000 | historical-node / historical-node / historical-node | 70,989 / 68,577 / 70,211 | ~70.2 / 60.1 | ~14.2 / 16.6 | （同 C1） | |
+| — | C1 在 C168 | historical-node | 62,839（越过拐点） | 74.2 / 63.5 | 13.5 / 15.8 | | |
+
+## 2. 结论
+
+1. **复现对齐**：a49 在 aus 上比 historical cluster 低 1.9%，在 3% 的标准内。
+2. **只用上游 / fork PR 的 nightly（C1）达到 historical cluster 最好配置的水平**，GSM8K 与 AL 门禁通过（MTP 草稿层保持 FP8）。
+   12 个补丁都是对应 PR 的原样 diff：他人的上游 PR 3 个（vllm-project/vllm #61985、#69540、#68845）、我们已开的上游 PR 1 个（#69616）、fork PR 8 个（llying-001/vllm #7、#11–#17），详见 `patches/PATCHES.md`。
+   C1 四次最大差 0.8%，其中 historical-node 不用 GEM：节点差异与 GEM / 非 GEM 的差别都在 1% 以内。
+3. **不能上游的项没有收益**：GEMM 调优表、THP-off 在 nightly 上测不出作用，去掉不损失（E 70,455、C1 均值 70,412、D 69,744）。
+4. **decode rank 改由 Infera 路由选不损失性能**：加请求数权重（W=125,000，约一个平均输入长度）后与引擎选打平（两次均值 −0.9%，W=250,000 −0.3%，都在波动内）；
+   只按输入 token（W=0）低约 0.7%，原因是各 rank 生成量不均（最多 / 平均 1.039 对 1.015）；计入输出增长（B1）补不回来，不需要。
+5. **C152 已是吞吐最高点**：decode KV 打满 72–78% 的时间、TTFT 均值 8 s 多；C168 吞吐 −11%，瓶颈转到 prefill。
+6. **集群**：amdgpu 6.19（historical-node / historical-node）上 dma-buf 与 peer memory 注册都会把显存记两次账，用 GEM；6.16（historical-node / historical-node）上 peer memory 正常，不用 GEM；与用户的规则一致。单节点 PD 走 RDMA 回环。

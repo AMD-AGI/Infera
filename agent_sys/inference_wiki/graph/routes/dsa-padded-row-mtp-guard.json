@@ -1,0 +1,94 @@
+{
+  "id": "dsa-padded-row-mtp-guard",
+  "cause": {
+    "id": "dsa-padded-valid-row-mismatch",
+    "title": "Padded DP speculative decode rows violate DSA valid-row contract",
+    "description": "Indexing follows tensor padded extent instead of real row count during DP graph and MTP draft extension.",
+    "signals": [
+      "Padded DECODE or DRAFT_EXTEND_V2 shape mismatch",
+      "Unpadded controls pass"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Preserve the validated DSA padded-row contract",
+    "action": "Apply the qualified #33059 valid-row correction and verify actual graph padding and native EAGLE path.",
+    "parameters": {
+      "qualified_settings": [
+        "DeepSeek-V3.2 SGLang ab4407a57c",
+        "8×MI355X DP MTP 3/1/4",
+        "MRR 512, graph max bs 16"
+      ]
+    },
+    "mechanism": "Guard indexing and draft extension against padded rows while preserving valid model outputs.",
+    "verification": "Run registered CPU contract suite and reproduce padded GPU decode plus draft extend; check native accuracy.",
+    "pitfalls": [
+      "Reference scope is the tested SGLang production indexer and DP/MTP layout. No separate performance result."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Real padded DECODE and DRAFT_EXTEND_V2 output gate"
+      ],
+      "discriminate": "Separate valid-row bug from unsupported unrelated model/layout changes."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Real valid rows and padded graph extent"
+      ],
+      "discriminate": "Capture the actual row contract for isolated repro."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:dsa-indexer",
+    "model:deepseek-v3-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v3-2/dsa-padded-row-mtp-gate/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsa-padded-row-mtp-gate-qualified-original",
+      "score": 3,
+      "description": "Patched head reaches padded DECODE and DRAFT_EXTEND_V2 and passes native GSM8K 0.951 (threshold 0.935), AL 3.07. CPU tests 12 pass; unpatched 10 expected failures and two unpadded controls pass. Validated functional repair.",
+      "context": "DeepSeek-V3.2 on 8×MI355X, SGLang PR 33059 head ab4407a57c against main base 23c6442cde, ROCm image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101, DP/MTP EAGLE 3/1/4, max-running 512, graph-max-bs 16.",
+      "source": {
+        "path": "handoffs/deepseek-v3-2/dsa-padded-row-mtp-gate/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "dsa-padded-row-mtp-gate",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:correctness",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:dsa-indexer",
+        "model:deepseek-v3-2",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

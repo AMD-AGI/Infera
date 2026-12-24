@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# allocator-empty-cache: diagnose caching-allocator reserve growth on a PD decode leg and apply the all-rank
+# conditional torch.cuda.empty_cache() patch so a higher --mem-fraction-static survives load.
+# Shows: (1) building the patched overlay, (2) the decode flags/env per run as they ran on GLM-5.2,
+# (3) the log greps that separate "reserve creep" from "live tensors" and "outside torch", (4) the decision metrics.
+# For a new model: keep the procedure; change the model/parallel flags, the base mem fraction (find your highest
+# stable value first), the 6 GiB threshold (start from your steady-state free memory after graph capture), and
+# put the memlog on EVERY rank (ours printed on TP0 only).
+# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${HANDOFF_DIR} ${RUN_DIR}. Not runnable as-is.
+set -euo pipefail
+
+SGL_SRC=${WORK}/src/sglang                      # git checkout of the sglang tree your image runs
+PATCHES=${HANDOFF_DIR:?set to this Handoff directory}/items/code
+OVERLAY=${WORK}/overlay/sglang-memlog-ec2       # read-only overlay mounted over /sgl-workspace/sglang/python/sglang
+
+# ---- 1. build the overlay (01 memlog -> 02 TP0-only release (historical, measured builds had it) -> 03 all-rank) ----
+git -C "${SGL_SRC}" checkout ab7a898b77          # base used on GLM-5.2; on e9b22a0818 03 applies at lines 3049/3096
+git -C "${SGL_SRC}" apply --check "${PATCHES}/01-memlog.metrics_reporter.patch"
+git -C "${SGL_SRC}" apply "${PATCHES}/01-memlog.metrics_reporter.patch"
+git -C "${SGL_SRC}" apply "${PATCHES}/02-ec-tp0only.metrics_reporter.patch"   # optional for a new model
+git -C "${SGL_SRC}" apply "${PATCHES}/03-ec2-allrank.decode.patch"
+mkdir -p "${OVERLAY}"
+git -C "${SGL_SRC}" diff --stat
+(cd "${SGL_SRC}/python" && tar cf - sglang) | (cd "${OVERLAY}" && tar xf -)
+grep -c "gmu: release" "${OVERLAY}/sglang/srt/disaggregation/decode.py"   # expect 2 (both event loops)
+
+# ---- 2. decode leg (only the decode changes between runs; prefill unchanged) ----
+# Run ladder on GLM-5.2 (C80, 1800 s, one run each):
+#   S2   : 0.85, stock                         -> completed 25,941 tok/s/chip
+#   S2e  : 0.88, memlog                        -> abort (rsv +15.7 GiB, alloc +0.8 GiB)
+#   S2h  : S2e + PYTORCH_HIP_ALLOC_CONF=expandable_segments:True        -> abort
+#   S2i  : S2e + PYTORCH_HIP_ALLOC_CONF=garbage_collection_threshold:0.9 -> abort
+#   S2k  : S2e + release at the TP0-only log point (patch 02)           -> abort on ranks 1-2
+#   S2n  : 0.88 + all-rank release (patch 03)  -> completed 27,685
+DECODE_MEM=${DECODE_MEM:-0.88}
+DECODE_ENV=(
+  -e SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 -e SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1
+  -e SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1 -e SGLANG_LOG_DECODE_SEQ_LENS=1
+  -e SGLANG_SIMULATE_ACC_LEN=3.61                 # perf only: simulated acceptance, NOT correctness
+  # -e PYTORCH_HIP_ALLOC_CONF=expandable_segments:True   # tried (S2h): no effect
+)
+ssh -n "${DECODE_NODE}" docker run -d --name decode-ec --network host --ipc host \
+  --device /dev/kfd --device /dev/dri --group-add video \
+  -e HIP_VISIBLE_DEVICES=4,5,6,7 "${DECODE_ENV[@]}" \
+  -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+  -v "${OVERLAY}/sglang:/sgl-workspace/sglang/python/sglang:ro" \
+  "${IMAGE}" \
+  python3 -m sglang.launch_server --model-path "${MODEL_DIR}" \
+    --disaggregation-mode decode --tp-size 4 --ep-size 4 --dcp-size 4 \
+    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 \
+    --kv-cache-dtype fp8_e4m3 --cuda-graph-max-bs-decode 96 --max-running-requests 96 \
+    --mem-fraction-static "${DECODE_MEM}"
+
+# VRAM sampler on all decode GPUs (rocm-smi every 15 s) - the memlog prints TP0 only
+ssh -n "${DECODE_NODE}" "nohup bash -c 'while :; do date -u +%FT%TZ; rocm-smi --showmeminfo vram; sleep 15; done' \
+  > ${RUN_DIR}/vram.decode.txt 2>&1 &"
+
+# ---- 3. diagnosis greps on the decode log ----
+DLOG=${RUN_DIR}/logs-live/decode.log
+# abort form: HIP runtime, not torch OOM
+grep -n "HSA_STATUS_ERROR_OUT_OF_RESOURCES\|Fatal Python error: Aborted" "${DLOG}" | head || true
+grep -c -i "out of memory" "${DLOG}" || true
+# allocator trace: reserved - allocated gap and device free over time (TP0 Decode batch lines)
+grep "TP0.*mem: dev_free" "${DLOG}" | awk '{
+  for (i = 1; i <= NF; i++) { if ($i == "dev_free") f = $(i+1); if ($i == "alloc") a = $(i+1); if ($i == "rsv") r = $(i+1) }
+  print $1, $2, "dev_free", f, "alloc", a, "rsv", r, "gap", r - a }' > "${RUN_DIR}/memlog.gap.txt"
+head -1 "${RUN_DIR}/memlog.gap.txt"; tail -3 "${RUN_DIR}/memlog.gap.txt"
+# reading: gap grows many GiB while alloc is flat -> reserve creep (this patch helps)
+#          alloc grows -> live tensors (resize buffers/graphs/KV instead)
+#          dev_free falls with alloc and rsv flat -> allocation outside torch (see hsa-oor-headroom)
+# start-up budget: KV tokens and post-capture headroom
+grep -n "max_total_num_tokens\|available_gpu_mem\|Memory pool end" "${DLOG}" | head || true
+
+# ---- 4. decision metrics (compare with the lower-fraction reference on the same node class) ----
+# tok/s/chip = total / (prefill GPUs + decode GPUs); TTFT mean; decode running / transfer-in / admission queue means;
+# 0 aborts over the full duration. Not done on GLM-5.2 but required before keeping a higher fraction:
+# replicate both fractions, and count empty_cache firings + duration per rank (add a log line inside the if-branch).
