@@ -52,16 +52,16 @@ Original lines 1002–1035:
 Original lines 1072–1087:
 ## 10-27 晚：llr37 + v3 复测、prefill trace、kernel 分析
 
-**复测第一次被外部清理打断**：16:20:28 decode 的 `scheduler_1` 收到 SIGTERM（guard 停了 AgentX），16:22:46–16:24:57 140 上**所有**容器
+**复测第一次被外部清理打断**：16:20:28 decode 的 `scheduler_1` 收到 SIGTERM（guard 停了 AgentX），16:22:46–16:24:57 node B 上**所有**容器
 （我们的 decode、<other-workload>、<other-workload>、<other-workload>、我们 10-20 留下的已退出容器）每约 15 s 一个被 kill 9 / destroy
-（`docker events`）。节点层面的清理（140 跑着 <node-agent>），不是配置或补丁的问题；prefill 侧 16:20:43 起的 KV 传输失败是连带。
-16:35 重排：`scripts/night_1027.sh`（138 `$L/night-*.out`）= 复测 → prefill trace（C104，预热后 420 s，每级 30 步，带输入形状）→ HiCache 500 GB
-（`config/site-llr35-v3-hc500.env`）。decode 日志另在 140 `<historical-path>` 实时保存；`scripts/watch_night.sh` 每 5 分钟巡查。
+（`docker events`）。节点层面的清理（node B 跑着 <node-agent>），不是配置或补丁的问题；prefill 侧 16:20:43 起的 KV 传输失败是连带。
+16:35 重排：`scripts/night_1027.sh`（node A `$L/night-*.out`）= 复测 → prefill trace（C104，预热后 420 s，每级 30 步，带输入形状）→ HiCache 500 GB
+（`config/site-llr35-v3-hc500.env`）。decode 日志另在 node B `<historical-path>` 实时保存；`scripts/watch_night.sh` 每 5 分钟巡查。
 
-**第 1 步结果：llr37 + v3 在 138 / 140 上 C104 = 48,360 tok/s/GPU，与 yihou 在 135 / 136 的两次均值 48,408（48,713 / 48,103）持平（−0.1%）**
-→ 补丁 v3 修好长上下文正确性、不损失性能，换节点也复现。运行 `c104-1027T1635`（138 `<historical-path>`），
+**第 1 步结果：llr37 + v3 在 node A / node B 上 C104 = 48,360 tok/s/GPU，与 yihou 在 node C / node D 的两次均值 48,408（48,713 / 48,103）持平（−0.1%）**
+→ 补丁 v3 修好长上下文正确性、不损失性能，换节点也复现。运行 `c104-1027T1635`（node A `<historical-path>`），
 16:59–17:59 计分，11,624 个请求 0 错误（AIPerf 丢弃 5）。
 
 | C104 | tok/s/GPU | 输出 tok/s/GPU | 每秒请求 | 完成 / 丢弃 | intvty p50 / p90 | ITL p50 / p90 (ms) | TTFT p50 / p90 / 均值 (s) | E2E p90 (s) | API 命中（理论） |
 |---|---|---|---|---|---|---|---|---|---|
-| llr37 + v3（138 → 140） | **48,360** | 401.2 | 3.206 | 11,624 / 5 | 66.2 / 57.4 | 15.1 / 17.4 | 6.23 / 14.74 / 8.97 | 45.3 | 96.10%（96.64%） |
+| llr37 + v3（node A → node B） | **48,360** | 401.2 | 3.206 | 11,624 / 5 | 66.2 / 57.4 | 15.1 / 17.4 | 6.23 / 14.74 / 8.97 | 45.3 | 96.10%（96.64%） |

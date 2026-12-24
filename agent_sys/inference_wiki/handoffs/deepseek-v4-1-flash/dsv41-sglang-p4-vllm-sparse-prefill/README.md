@@ -18,7 +18,7 @@ Use the gfx950 AITER specialized per-tensor FP8 sparse prefill implementation in
 
 ## Results
 
-Tool2 prefill ISL16384/rank, TP2 DPA2, EP1, no fused shared experts, A4W4: P3→P4 TTFT 371.5→350.1 ms (−5.8%); sparse attention 46.8→23.4 ms/forward, compared with 21.1 ms in the reference vLLM path. Independent rerun of the random two-segment case measured P3 2246 μs, P4 1158 μs; relative Frobenius 0.0413/0.0422 against FP32, no NaNs. Later real model GSM8K-200 measured 0.90 with the P4 path active and no fallback.
+Tool2 prefill ISL 16384/rank, TP2 DPA2, EP1, no fused shared experts, A4W4: P3→P4 TTFT 371.5→350.1 ms (−5.8%); sparse attention 46.8→23.4 ms/forward, compared with 21.1 ms in the reference vLLM path. Independent rerun of the random two-segment case measured P3 2246 μs, P4 1158 μs; relative Frobenius 0.0413/0.0422 against FP32, no NaNs. Later real model GSM8K-200 measured 0.90 with the P4 path active and no fallback.
 
 [Selected measured data](content/items/result/summary.json).
 

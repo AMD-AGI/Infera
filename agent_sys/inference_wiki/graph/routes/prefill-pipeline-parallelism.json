@@ -31,7 +31,7 @@
       "Result JSON mislabels the topology",
       "P and D GPU denominators must both be counted.",
       "Pipeline splits and capacity differ across model/engine, and some splits need unsupported relays.",
-      "One versus two P instances shifted hits GPU→host (96.6% vs96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small.",
+      "One versus two P instances shifted hits GPU→host (96.6% vs 96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small.",
       "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
     ]
   },

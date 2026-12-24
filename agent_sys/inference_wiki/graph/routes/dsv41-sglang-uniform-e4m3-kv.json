@@ -70,7 +70,7 @@
       "id": "original-dsv41-p7-uniform-kv",
       "score": 1,
       "handoff": "dsv41-sglang-uniform-e4m3-kv",
-      "description": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL6900) and 32.35→30.03 ms (C64 ISL27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
+      "description": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL 6900) and 32.35→30.03 ms (C64 ISL 27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
       "context": "Original SGLang 6be0d75ae TP2 DPA2 EP2 MI355X, exact uniform layout graph and sampled operator/real prompt scope. No saturation stress, transfer or E2E qualification. DSpark step timings ran under simulated acceptance 3.51, not native acceptance.",
       "source": {
         "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/README.md",

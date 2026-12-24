@@ -14,7 +14,7 @@ GLM-5.2-MXFP4 on two 4-GPU serving legs (MI355X): PP4 prefill and TP4/DP4 DPA de
 
 ## Reproduce
 
-Start from the corrected historical llr37 configuration with the PP chunk-wait v3 and E1 headroom. Apply the exact two-file HiCache backup quota patch in the matching host-pool source. Set SGLANG_HICACHE_BACKUP_BLOCK_QUOTA=16 (incumbent 2). Validate bytes and untouched sentinels on the actual write-back call, then force the eviction path with the documented capped-pool gate. Use the archived gate_pass2.py against the original format of the quick_correct output; deploy matched independent scored windows on the target allocated nodes. See the original source excerpts and strictly retain C104/3600s and paired topology when comparing.
+Start from the corrected historical llr37 configuration with the PP chunk-wait v3 and E1 headroom. Apply the exact two-file HiCache backup quota patch in the matching host-pool source. Set SGLANG_HICACHE_BACKUP_BLOCK_QUOTA=16 (incumbent 2). Validate bytes and untouched sentinels on the actual write-back call, then force the eviction path with the documented capped-pool gate. Use the archived gate_pass2.py against the original format of the quick_correct output; deploy matched independent scored windows on the target allocated nodes. See the original source excerpts and strictly retain C104/3600 s and paired topology when comparing.
 
 ## Limitations
 

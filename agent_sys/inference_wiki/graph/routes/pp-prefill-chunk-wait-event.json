@@ -17,7 +17,7 @@
       "qualified_settings": [
         "SGLang v0.5.22-derived stack",
         "PP4→DPA4",
-        "chunk8192",
+        "chunk 8192",
         "v3 producer wait patch"
       ]
     },
@@ -80,7 +80,7 @@
       "id": "pp-chunk-wait-native-gate-qualified-original",
       "score": 3,
       "description": "v3 repaired multichunk garbling; native probe .980/0 garbles and 13.9k 16/16 needles, 26k 8/8 needles/math. Full corrected llr35 native GSM8K .972, 16k 64/64 needles and 100k 16/16 needles/math; 0 garbles/0 bad starts in that 10-27 run, but 4 garbles/5 bad starts in a 10-28 rerun of the same uncapped suite. Rating covers the multichunk correctness repair only.",
-      "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score.",
+      "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk 8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score.",
       "source": {
         "path": "handoffs/glm-5-2/pp-chunk-wait-native-gate/README.md",
         "locator": "Results",

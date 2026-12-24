@@ -18,7 +18,7 @@ Use the tested uniform FP8 layout for real decode, target verify and DSpark draf
 
 ## Results
 
-At the same memory fraction, the uniform 512-byte E4M3 KV layout increased usable D token capacity by 16.8% (non-speculative) and 17.6% (DSpark target). Graph Tool2 DSpark fixed batches measured 62.67→58.47 ms at ISL6900 C256 (two runs/arm) and 32.35→30.03 ms at ISL27000 C64 (one run/arm). Replay after in-place metadata rewrite matched the eager output bitwise; zero-length rows produced exact zeros. Independent sampled FP32-reference checks showed an additional relative Frobenius error of 0.007–0.009 over the V4 path and no NaNs; real generate/needle answers matched in four prompts, real acceptance 3.90 vs 3.98. Input saturation was not exercised.
+At the same memory fraction, the uniform 512-byte E4M3 KV layout increased usable D token capacity by 16.8% (non-speculative) and 17.6% (DSpark target). Graph Tool2 DSpark fixed batches measured 62.67→58.47 ms at ISL 6900 C256 (two runs/arm) and 32.35→30.03 ms at ISL 27000 C64 (one run/arm). Replay after in-place metadata rewrite matched the eager output bitwise; zero-length rows produced exact zeros. Independent sampled FP32-reference checks showed an additional relative Frobenius error of 0.007–0.009 over the V4 path and no NaNs; real generate/needle answers matched in four prompts, real acceptance 3.90 vs 3.98. Input saturation was not exercised.
 
 [Selected measured data](content/items/result/summary.json).
 

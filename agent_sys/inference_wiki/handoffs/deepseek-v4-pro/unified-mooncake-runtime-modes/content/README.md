@@ -4,7 +4,7 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-All three C128 stress scenarios complete254/256 (two warmup-boundary drops), zero KV-transfer failures: cross-node DMA-BUF off total2127 tok/s, same-node loopback off1801 tok/s, cross-node DMA-BUF on capped pool2277 tok/s. Compiled DMA-BUF path registers without crash at capped KV pool3.6GB/card.
+All three C128 stress scenarios complete 254/256 (two warmup-boundary drops), zero KV-transfer failures: cross-node DMA-BUF off total 2127 tok/s, same-node loopback off 1801 tok/s, cross-node DMA-BUF on capped pool 2277 tok/s. Compiled DMA-BUF path registers without crash at capped KV pool 3.6 GB/card.
 
 [Structured result](items/result/summary.json)
 

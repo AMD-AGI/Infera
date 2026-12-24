@@ -120,7 +120,7 @@
       "id": "original-dsv41-vllm-l3-spf-lookahead",
       "score": 1,
       "handoff": "dsv41-vllm-spf-ordering-connector-lookahead",
-      "description": "Joint PR72396/72397 Ordering and prefetch T4R measured 856,943 vs 826,862 tok/s/GPU and TTFT p50/p90 3.12/7.79 vs 7.11/17.83 s, GSM8K 0.975 both. Source paired different nodes and the off arm had KFD evictions; throughput magnitude is approximate.",
+      "description": "Joint PR 72396/72397 Ordering and prefetch T4R measured 856,943 vs 826,862 tok/s/GPU and TTFT p50/p90 3.12/7.79 vs 7.11/17.83 s, GSM8K 0.975 both. Source paired different nodes and the off arm had KFD evictions; throughput magnitude is approximate.",
       "context": "vLLM 899943466-compatible scheduler, actual 1P1D DP2 per leg MI355X C1152, UMBP tier; source synthetic scored acceptance and independent native quality. Joint latency result, no individual attribution.",
       "source": {
         "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md",

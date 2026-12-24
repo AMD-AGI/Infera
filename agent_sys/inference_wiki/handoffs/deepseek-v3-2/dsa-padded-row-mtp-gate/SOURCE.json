@@ -6,8 +6,8 @@
       "source_sha256": "d8c82f691c22815f5ad984ba64d7f90fccbf755831910f128a3e8ee049042dda",
       "source_bytes": 1517,
       "public_path": "content/items/result/source/gpu-validation.txt",
-      "public_sha256": "f6464e7b429c84c0a470e6239f0e5a65c238d45a8ef6b84e18b052f555cffc0d",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "8b95c18b3152e86cc8418266a7265bde01cb39a6edd0d50d27cfa765e25977ad",
+      "disposition": "Selected original report lines; site details removed and the numeric node alias replaced by historical-node. Original language and measured values preserved."
     },
     {
       "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/reviews/PR33059-validation.md",

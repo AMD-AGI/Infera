@@ -6,8 +6,8 @@
       "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
       "source_bytes": 155044,
       "public_path": "content/items/result/source/E1-gate-scope.txt",
-      "public_sha256": "9edae6790de729bb66e8af3b325681e544cb1830b444b016f29f50ed7b54d78f",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "11ff79e1487f259d8f8a93e4c7f27cf093d3041ec8064e0137081ebf6993b0f7",
+      "disposition": "Selected original report lines; site details removed and the numeric node alias replaced by node A. Original language and measured values preserved."
     },
     {
       "source_path": "infera.glm52.pd/llying/prefill-opt-20261027/results/run-llr37-v3-evict512k-c104.txt",
@@ -37,7 +37,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "3b7aac1e9a66665d1d95811e63ab61521a2b36874022fa137b8e6b82ae230254",
+      "public_sha256": "43b76e1f021c71a0ab4725abd9b6421dae9600d6e3e82523dbb6c0abef1e637f",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -52,12 +52,12 @@
     },
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "ebdca6edf0d3f11e3815153aa299b34d9df380dd7e8088fdae8d451675e91fc0",
+      "public_sha256": "622b0e4efffd8bfc18cc6b53ffcbf07172c4aa89aa4e09d21c737ab1a6365c7a",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "2bfd10f72b9472891179332f0df32fe60fea0cd9c8ad4758ba4d63e529fb822b",
+      "public_sha256": "3c8076a4dbdc8434b314dc7b386a72419c93e6fd92aa7ccf8740f88d0b1a7549",
       "description": "Authored evidence projection or portability notes."
     }
   ]

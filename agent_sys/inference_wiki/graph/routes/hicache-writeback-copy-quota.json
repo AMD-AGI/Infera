@@ -103,7 +103,7 @@
     {
       "id": "hicache-backup-quota-c104-qualified-original",
       "score": 1,
-      "description": "Historical C104 E10 51,374 versus repeated E1 reference mean49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
+      "description": "Historical C104 E10 51,374 versus repeated E1 reference mean 49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
       "context": "GLM-5.2-MXFP4 on two 4-GPU serving legs (MI355X): PP4 prefill and TP4/DP4 DPA decode, C104, 3600-second AgentX scored windows. SGLang image v0522-fdbafb60, paired-node image digest recorded only as prefix 509b8427. K3 MTP, synthetic AL 2.99 during scoring; native gates used real output.",
       "source": {
         "path": "handoffs/glm-5-2/hicache-backup-quota-c104/README.md",

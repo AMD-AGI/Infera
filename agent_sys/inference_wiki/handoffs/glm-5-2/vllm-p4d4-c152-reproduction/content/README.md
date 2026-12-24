@@ -4,13 +4,13 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-C1 four 3600s scores: 70,672, 70,209, 70,647, 70,122 total tok/s/GPU (mean70,412 over three nodes). Accuracy GSM8K .9682/.9719 and native AL3.254 (source gate PASS). First arm17/18,105 invalid inference records; replay reference69,682 with11 errors. Earlier best71,061. C1 reproduced the level of the older stack.
+C1 four 3600 s scores: 70,672, 70,209, 70,647, 70,122 total tok/s/GPU (mean 70,412 over three nodes). Accuracy GSM8K .9682/.9719 and native AL 3.254 (source gate PASS). First arm 17/18,105 invalid inference records; replay reference 69,682 with 11 errors. Earlier best 71,061. C1 reproduced the level of the older stack.
 
 [Structured result](items/result/summary.json)
 
 ## Environment
 
-One 8-GPU MI355X node, GLM-5.2-MXFP4, prefill TP1×PP4 and decode DP4, vLLM nightly de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3 plus the archived 12 upstream/fork diffs, Infera build reference 0fcce3334ed4767d772bc518b542cdbf9dcff70c, InferenceX client/eval d490919c. C152, draft4, synthetic scored AL3.33.
+One 8-GPU MI355X node, GLM-5.2-MXFP4, prefill TP1×PP4 and decode DP4, vLLM nightly de7cf7f8cb5dc47d2e65207e0fabbe2c8f0d73b3 plus the archived 12 upstream/fork diffs, Infera build reference 0fcce3334ed4767d772bc518b542cdbf9dcff70c, InferenceX client/eval d490919c. C152, draft 4, synthetic scored AL 3.33.
 
 ## Reproduce
 

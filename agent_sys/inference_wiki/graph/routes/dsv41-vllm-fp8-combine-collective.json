@@ -72,7 +72,7 @@
       "score": 2,
       "handoff": "dsv41-vllm-fp8-combine-collective",
       "description": "Native corrected graph collective BF16→FP8 time 119.1→78.5, 336.2→189.5, 843.4→452.6, 3379.6→1756.9 μs at 512/1536/4096/16384 rows per rank. Eight distributed tests passed exact-reference bounds and new-input graph replay; two timing repeats within 2.4%.",
-      "context": "vLLM corrected #72385 938ddf9691, MI355X 2-rank hidden5120 native communicator graph timing. Independent collective correctness scope; no isolated E2E speed claim.",
+      "context": "vLLM corrected #72385 938ddf9691, MI355X 2-rank hidden 5120 native communicator graph timing. Independent collective correctness scope; no isolated E2E speed claim.",
       "source": {
         "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md",
         "locator": "Results",

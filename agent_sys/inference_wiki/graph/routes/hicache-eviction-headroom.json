@@ -83,7 +83,7 @@
       "id": "prefill-evict-headroom-c104-qualified-original",
       "score": 1,
       "description": "C104 E1 scores 49,807 and 49,631, mean 49,719 versus corrected v3 48,360 (+2.8%); eviction frequency 1.16→0.11/step and prefill cadence p50 380→328 ms. Historical native capped gate shared four garbles with no-E1 control; strict gate failed, source assessed no added error. Scoped historical benefit.",
-      "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600s synthetic K3 AL2.99 score. Native capped-device-pool gate designed to trigger actual eviction.",
+      "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600 s synthetic K3 AL 2.99 score. Native capped-device-pool gate designed to trigger actual eviction.",
       "source": {
         "path": "handoffs/glm-5-2/prefill-evict-headroom-c104/README.md",
         "locator": "Results",

@@ -4,13 +4,13 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-Stock decode radix+MTP rejected; patched startup enabled radix and KV events, and the router subscribed to all four decode DP ranks. Two real-output GSM8K (1319 prompts, concurrency64) strict 0.9682 random few-shot and 0.9757 fixed few-shot; 95.1% of fixed few-shot requests reused a decode prefix. Router cache probe hit 169/170 blocks on second request and zero after decode-only flush; all semantic probe answers correct.
+Stock decode radix+MTP rejected; patched startup enabled radix and KV events, and the router subscribed to all four decode DP ranks. Two real-output GSM8K (1319 prompts, concurrency 64) strict 0.9682 random few-shot and 0.9757 fixed few-shot; 95.1% of fixed few-shot requests reused a decode prefix. Router cache probe hit 169/170 blocks on second request and zero after decode-only flush; all semantic probe answers correct.
 
 [Structured result](items/result/summary.json)
 
 ## Environment
 
-GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance.
+GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page 64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance.
 
 ## Reproduce
 

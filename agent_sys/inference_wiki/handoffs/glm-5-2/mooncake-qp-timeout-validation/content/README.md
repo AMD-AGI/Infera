@@ -10,7 +10,7 @@ PR #4541: both data and notification QP timeout values 14→18 after the fix; re
 
 ## Environment
 
-MI355X RDMA/Mooncake PR4540/4541 review on historical-cluster-a, where each GPU has its own NIC; tested actual QP timeout readback on two pairs, HIP transfer test matrix, #4540 destination-local rail selection for one cross-node GPU 0 → GPU 3 flow with `MC_ENABLE_DEST_DEVICE_AFFINITY=1` on both ends, and CPU-only tests of the #4540 review fixes.
+MI355X RDMA/Mooncake PR 4540/4541 review on historical-cluster-a, where each GPU has its own NIC; tested actual QP timeout readback on two pairs, HIP transfer test matrix, #4540 destination-local rail selection for one cross-node GPU 0 → GPU 3 flow with `MC_ENABLE_DEST_DEVICE_AFFINITY=1` on both ends, and CPU-only tests of the #4540 review fixes.
 
 ## Reproduce
 

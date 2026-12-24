@@ -19,7 +19,7 @@
         "EAGLE 5/1/6",
         "topk=1",
         "TP4/DP4 DPA",
-        "FP8 KV page64"
+        "FP8 KV page 64"
       ]
     },
     "mechanism": "Retain reusable decode radix blocks and support cache-aware router selection, reducing transfer work.",
@@ -28,8 +28,8 @@
       "Do not generalize to other EAGLE top-k or tree layouts.",
       "Reuse output tokens differed across DP ranks even in no-reuse control; original semantic answers and both full native gates passed.",
       "Retained as functional compatibility enablement. The curated Knowledge summary says decode radix did not raise GLM-5.2 throughput (single runs).",
-      "A 1-hour C80 decode-radix-only run (simulated AL3.61, decode KV events not used for routing, versus a historical baseline) had output tok/s/GPU −1.04% (total +0.23%) and decode allocation wait +8.56 ms; the author declined a throughput claim.",
-      "Small batches pay a per-step cost: at running 1–2 per rank, decode steps were 2–7 ms slower than ChunkCache (simulated AL3.61), flat at running ≥3."
+      "A 1-hour C80 decode-radix-only run (simulated AL 3.61, decode KV events not used for routing, versus a historical baseline) had output tok/s/GPU −1.04% (total +0.23%) and decode allocation wait +8.56 ms; the author declined a throughput claim.",
+      "Small batches pay a per-step cost: at running 1–2 per rank, decode steps were 2–7 ms slower than ChunkCache (simulated AL 3.61), flat at running ≥3."
     ]
   },
   "diagnostics": [
@@ -82,7 +82,7 @@
       "id": "decode-radix-mtp-gate-qualified-original",
       "score": 1,
       "description": "Stock SGLang rejected decode radix with MTP; the patched decode started with radix and KV events, and the router subscribed to all four decode DP ranks. Native-acceptance GSM8K 0.9682/0.9757 (random/fixed few-shot; 95.1% of fixed few-shot requests reused a decode prefix); 169/170 reused blocks and zero after decode-only flush. Compatibility gates only; no throughput gain established.",
-      "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance.",
+      "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page 64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance.",
       "source": {
         "path": "handoffs/glm-5-2/decode-radix-mtp-gate/README.md",
         "locator": "Results",

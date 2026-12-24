@@ -12,11 +12,11 @@ GLM-5.2 long-context standalone fake decode benchmark.
 
 ## Run and environment
 
-GLM-5.2 TP8/EP1 standalone fake-prefill decode, fixed ISL289652/OSL774, C16, synthetic KV and simulated MTP acceptance. Eight MI355X GPUs.
+GLM-5.2 TP8/EP1 standalone fake-prefill decode, fixed ISL 289652/OSL 774, C16, synthetic KV and simulated MTP acceptance. Eight MI355X GPUs.
 
 ## Results
 
-Final r09 synthetic measurement completed128/128 requests, 989.50 output tok/s on the 8-GPU instance. Recorded three fake-only fixes preserve first rejection proposal, index-K storage/allocation consistency, and physical slot domain. Actual raw benchmark scalar metrics retained.
+Final r09 synthetic measurement completed 128/128 requests, 989.50 output tok/s on the 8-GPU instance. Recorded three fake-only fixes preserve first rejection proposal, index-K storage/allocation consistency, and physical slot domain. Actual raw benchmark scalar metrics retained.
 
 [Structured evidence](content/items/result/summary.json).
 

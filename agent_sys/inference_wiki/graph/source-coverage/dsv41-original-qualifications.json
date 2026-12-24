@@ -20,7 +20,7 @@
         {
           "experience": "original-dsv41-nov-vllm-ab3",
           "result": "The verified four-pair B3 in-process step mean decreased 103.820→102.613 ms (−1.16%); every candidate was faster and ranges did not overlap. All eight graph gates passed and independent sparse MLA output matched stock.",
-          "context": "vLLM DSv4.1 MI355X, DP2 TP1, 224 requests/rank, ISL173000, OSL1024, DSpark5 synthetic acceptance 3.51. Timing and applicable isolated operator checks, no native serving claim."
+          "context": "vLLM DSv4.1 MI355X, DP2 TP1, 224 requests/rank, ISL 173000, OSL 1024, DSpark 5 synthetic acceptance 3.51. Timing and applicable isolated operator checks, no native serving claim."
         }
       ],
       "provenance": {
@@ -76,13 +76,13 @@
         {
           "experience": "original-dsv41-p4-vllm-smla-port",
           "result": "Matched Tool2 prefill TTFT 371.5→350.1 ms, sparse attention 46.8→23.4 ms/forward; independent two-segment op rerun 2246→1158 μs with relative Frobenius 0.0413→0.0422 and no NaNs. Later active P4 GSM8K-200 was 0.90.",
-          "context": "SGLang 6be0d75ae, real weights MI355X, ISL16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate."
+          "context": "SGLang 6be0d75ae, real weights MI355X, ISL 16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-sglang-p4-vllm-sparse-prefill",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/SOURCE.json",
-        "public_file_sha256": "cdc62c5178b36ab0d9c6dac2708f448aa099514349429ee7932a11d3ed360d53"
+        "public_file_sha256": "e1fc3f8dad61e4e09a61c1ffe80d31dcfe2a87928ff1825fc95f7fe6c7eab06b"
       }
     },
     {
@@ -103,14 +103,14 @@
       "accepted_observations": [
         {
           "experience": "original-dsv41-p7-uniform-kv",
-          "result": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL6900) and 32.35→30.03 ms (C64 ISL27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
+          "result": "Usable D KV token capacity increased 16.8% non-spec and 17.6% DSpark target; source fixed-batch DSpark graph step 62.67→58.47 ms (C256 ISL 6900) and 32.35→30.03 ms (C64 ISL 27000). Metadata replay matched eager bitwise and real prompt/needle answers matched; source measured extra relative Frobenius error 0.007–0.009.",
           "context": "Original SGLang 6be0d75ae TP2 DPA2 EP2 MI355X, exact uniform layout graph and sampled operator/real prompt scope. No saturation stress, transfer or E2E qualification. DSpark step timings ran under simulated acceptance 3.51, not native acceptance."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-sglang-uniform-e4m3-kv",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/SOURCE.json",
-        "public_file_sha256": "a82547ab4c1d040414221ea817f7ec343c08f1067d30384abecc46b9a05233a0"
+        "public_file_sha256": "d98eeddb2ccd6f8132061fe1d6d76087d0293f2a125a4b1730c02b888a9873a3"
       }
     },
     {
@@ -206,7 +206,7 @@
       "accepted_observations": [
         {
           "experience": "original-dsv41-vllm-l3-spf-lookahead",
-          "result": "Joint PR72396/72397 Ordering and prefetch T4R measured 856,943 vs 826,862 tok/s/GPU and TTFT p50/p90 3.12/7.79 vs 7.11/17.83 s, GSM8K 0.975 both. Source paired different nodes and the off arm had KFD evictions; throughput magnitude is approximate.",
+          "result": "Joint PR 72396/72397 Ordering and prefetch T4R measured 856,943 vs 826,862 tok/s/GPU and TTFT p50/p90 3.12/7.79 vs 7.11/17.83 s, GSM8K 0.975 both. Source paired different nodes and the off arm had KFD evictions; throughput magnitude is approximate.",
           "context": "vLLM 899943466-compatible scheduler, actual 1P1D DP2 per leg MI355X C1152, UMBP tier; source synthetic scored acceptance and independent native quality. Joint latency result, no individual attribution."
         }
       ],
@@ -235,7 +235,7 @@
         {
           "experience": "original-dsv41-vllm-l4-decode-mxfp4",
           "result": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate A/B/A C512 decode 24,836 / 26,064 / 25,043 total tok/s (+4.5%); actual GSM8K .961/.964/.964 and real acceptance 2.554/2.547/2.560. All requests completed and GPU test suites passed.",
-          "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate, DSpark2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit."
+          "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate, DSpark 2, FP8 KV, FULL_DECODE_ONLY, high decode occupancy. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit."
         }
       ],
       "provenance": {
@@ -291,13 +291,13 @@
         {
           "experience": "original-dsv41-vllm-l5-fp8-combine",
           "result": "Native corrected graph collective BF16→FP8 time 119.1→78.5, 336.2→189.5, 843.4→452.6, 3379.6→1756.9 μs at 512/1536/4096/16384 rows per rank. Eight distributed tests passed exact-reference bounds and new-input graph replay; two timing repeats within 2.4%.",
-          "context": "vLLM corrected #72385 938ddf9691, MI355X 2-rank hidden5120 native communicator graph timing. Independent collective correctness scope; no isolated E2E speed claim."
+          "context": "vLLM corrected #72385 938ddf9691, MI355X 2-rank hidden 5120 native communicator graph timing. Independent collective correctness scope; no isolated E2E speed claim."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-vllm-fp8-combine-collective",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/SOURCE.json",
-        "public_file_sha256": "65d13e083dec3accc72942dcd976d64068c559b7635bfe8fa55330384674e76c"
+        "public_file_sha256": "36989202f5170f34c38ca10d3c131d1c91b4e5a18f805b29592b4929799e6c14"
       }
     },
     {
@@ -319,13 +319,13 @@
         {
           "experience": "original-dsv41-exact64-production-pool",
           "result": "Corrected exact64 passed production-pool 25 dB gates (36.03–36.69 dB, 3/3 per case); corrected inverse-RoPE/plain operator comparisons measured 1.039–1.047× over MX-off. Corrected routing guard L1 0.0773 vs the AKLR-on reference; the same-pass MX-off control measured 0.0491.",
-          "context": "MI355X, SGLang 0.5.23, production >2 GiB pool, rows180/192/240 and page-size variants, bounded numerical operator check. No E2E speed claim. The routing guard ran with the expert recorder on under simulated acceptance 3.51, with garbled output text in every arm; the source does not treat it as a real-acceptance evaluation."
+          "context": "MI355X, SGLang 0.5.23, production >2 GiB pool, rows 180/192/240 and page-size variants, bounded numerical operator check. No E2E speed claim. The routing guard ran with the expert recorder on under simulated acceptance 3.51, with garbled output text in every arm; the source does not treat it as a real-acceptance evaluation."
         }
       ],
       "provenance": {
         "original_handoff_id": "dsv41-sparse-mla-exact64-reintegration",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/SOURCE.json",
-        "public_file_sha256": "3fcf7ac5253af83713194d0ec64c0046a8ad37f93dacd573cb48fee6caf01bbd"
+        "public_file_sha256": "d36430ce0dbfbaf00d1c11f3264fc0a97276dbd2f7d2bf951d695863f8e48658"
       }
     },
     {

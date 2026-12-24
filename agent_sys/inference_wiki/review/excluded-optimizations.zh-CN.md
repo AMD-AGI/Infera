@@ -1211,7 +1211,7 @@
 | G1189 | source:pr23-KV10 / Cond. B: several NICs fanning into one decode GPU exceed its PCIe link and drop even same-socket | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1190 | source:pr23-KV11 / v3 dest-pinned HCA (GPU j &lt;-&gt; `ionic_j` on both ends) eliminates A and B | 与已有资料重复（同一修复已由 kv-transfer-02 收录），未形成独立已验收的新增优化证据。原行结论限于 historical-cluster-b；historical-cluster-a 单流测试中开启 `MC_ENABLE_DEST_LOCAL_RAIL` 使带宽从 38.59 降至 28.25 GB/s（约 -27%），该适用范围已作为坑点保留在 mooncake-destination-affinity 与 mooncake-qp-timeout-validation。 |
 | G1191 | source:pr23-KV12 / Residual v3 ACK timeouts are stalls slightly over 1.07 s (`MC_IB_TIMEOUT=20`, 4.3 s, removes them) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1192 | source:pr23-KV13 / Residual ACK timeouts are a timer misfire, or specific to node 136's NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1192 | source:pr23-KV13 / Residual ACK timeouts are a timer misfire, or specific to node D's NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1193 | source:pr23-KV14 / NIC bandwidth / rail hotspot limits P8D8 C144 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1194 | source:pr23-KV15 / C112 drop is a feedback loop: slower P -&gt; D holds pre-allocated full-input KV while waiting -&gt; D admission blocks -&gt; P bootstrap waits | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1195 | source:pr23-KV16 / RDMA transfer is the C80/C112 bottleneck | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1280,7 +1280,7 @@
 | G1260 | source:pr23-ME21 / decode MoE dominates the a6b decode step (35-36%) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1261 | source:pr23-ME22 / gap to B300 is mostly prefill interruption; pure decode is already near B300 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1262 | source:pr23-ME23 / the 1.33x gap to B300 is cache/token mix | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1263 | source:pr23-ME24 / node 140 is ~3.7% faster than 138 (so b1's +6.6% = 3.7% node + 2.7% patch) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1263 | source:pr23-ME24 / node B is ~3.7% faster than node A (so b1's +6.6% = 3.7% node + 2.7% patch) | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1264 | source:pr23-ME25 / warm-b1 13.6% below t5b is shorter inputs, not the engine | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1265 | source:pr23-ME26 / 1800 s windows understate 3600 s tok/s/GPU | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1266 | source:pr23-ME27 / historical-cluster-b 2P1D TTFT at half of historical-cluster-a is real, not a measurement artifact | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1521,7 +1521,7 @@
 | G1501 | source:pr23-ST11 / Disable the specific incompatible grouped top-k setting after validating the actual affected path on the target image. | 存在已知数值、输出或实际质量门槛问题，当前记录不足以证明正确有效。 |
 | G1502 | source:pr23-ST12 / Remaining r2 long-doc errors (41k 65/80, 123k 7/16) are a model/DSA top-2048 limit, not a v0.5.21 bug | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1503 | source:pr23-ST13 / t8 `hicache_check` failure (5/16 first-token flips, max logprob delta 3.28) means write_back/prefill_complete corrupts KV | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1504 | source:pr23-ST14 / 3P1D prefill-2 hangs are hardware on 137 card4-7, a ROCr IPC socket collision, a full KV pool, or first-time aiter GEMM compile | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1504 | source:pr23-ST14 / 3P1D prefill-2 hangs are hardware on node E card4-7, a ROCr IPC socket collision, a full KV pool, or first-time aiter GEMM compile | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1505 | source:pr23-ST15 / Prefill hangs are a ROCr scratch-reclaim retry (`HSA_NO_SCRATCH_RECLAIM=0`) deadlocking with collectives under tight HBM | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1507 | source:pr23-ST18 / Prefill hangs come from DP ranks choosing different all-reduce backends by local tensor size (QuickReduce vs RCCL); this also explains the 3P1D hangs | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1508 | source:pr23-ST19 / Prefill memory fault at `0xfffffffff000` comes from custom AR/QuickReduce or top-k v2 | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
@@ -1587,7 +1587,7 @@
 | G1568 | source:pr23-ST77 / a33 B's stopped long session (500-660k-token context) is an MXFP4-path failure | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1569 | source:pr23-ST78 / Triton top-k needs a runtime fallback to aiter on abnormal nodes | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1570 | source:pr23-ST79 / Decode TP4 C32 GPU Hang (~30 min) is the TP all-reduce path (AITER CAR + FULL graph), or a sporadic hardware hang | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
-| G1571 | source:pr23-ST8 / Residual ACK timeouts after the dest-pinned-rail fix are specific to node 136's NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
+| G1571 | source:pr23-ST8 / Residual ACK timeouts after the dest-pinned-rail fix are specific to node D's NIC | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1572 | source:pr23-ST80 / Pack compatible gathered expert inputs into one communication call after measuring the actual gather implementation. / Translate gathered shared-expert row marks to local ownership before fused expert dispatch. | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1573 | source:pr23-ST81 / fork#17's Triton top-k guard is rank-consistent under ShardQ decode-row sharding | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |
 | G1574 | source:pr23-ST82 / Rust TreeCore garbles prefix-cache hits in our PD config | 该独立来源行未对应本轮已接受的正确有效实战；保留私有原始资料供后续审核。 |

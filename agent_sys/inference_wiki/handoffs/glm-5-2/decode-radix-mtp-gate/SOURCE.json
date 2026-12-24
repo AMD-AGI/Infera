@@ -61,7 +61,7 @@
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "621a9446486fabf8e999128eaee3c97dac570f25df0a94cc3f316a2abcc6edf3",
+      "public_sha256": "3603d055a04c343fdd229df69843b13e4122d48435e7c8eb06f5fe895f84ffa6",
       "description": "Authored evidence projection or portability notes."
     },
     {
@@ -76,12 +76,12 @@
     },
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "b4aecdab940ce0163fb6ea954a31d42be55cd40d17dd9b99038aefcd536f3cf8",
+      "public_sha256": "a30bed0edf28c63d5b558ec0a0d7845eb5563b8fe8425d5935ec427ef550e562",
       "description": "Authored evidence projection or portability notes."
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "590610981e58f8d1f86840eb58e516d01397a28b67083c33c443bec70741cf84",
+      "public_sha256": "40d61c80c158f6a50ec9bf1d5eb627033bf5e40f3de07f8671397397f6954080",
       "description": "Authored evidence projection or portability notes."
     }
   ]

@@ -12,11 +12,11 @@ Verified fixed-length workload with controlled actual cache hits.
 
 ## Run and environment
 
-Optimus-AgenticBench fixed-length cache exercise, GLM-5.2-MXFP4 TP8 colocated, actual cache-hit target0.89, two fixed-length arms ISL74000/OSL320 and ISL155000/OSL3300, concurrency1,8,16,24.
+Optimus-AgenticBench fixed-length cache exercise, GLM-5.2-MXFP4 TP8 colocated, actual cache-hit target 0.89, two fixed-length arms ISL 74000/OSL 320 and ISL 155000/OSL 3300, concurrency 1,8,16,24.
 
 ## Results
 
-All four p50 arms measured cache-hit0.8898 and all four p90 arms0.8897. Every point retained fixed input/output length behavior; seven arms completed without error and last 239/240. Actual observed cache-hit measured from server usage rather than assumed by prompt design.
+All four p50 arms measured cache-hit 0.8898 and all four p90 arms 0.8897. Every point retained fixed input/output length behavior; seven arms completed without error and last 239/240. Actual observed cache-hit measured from server usage rather than assumed by prompt design.
 
 [Structured evidence](content/items/result/summary.json).
 

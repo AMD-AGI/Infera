@@ -6,8 +6,8 @@
   "model": "glm-5-2",
   "engine": "sglang",
   "scope": "di",
-  "observations": "33 functional tests passed. Merged implementation bitwise equals old head/main where expected. H64 FP8 96 rows: 174.6→49.6 us; 104 rows175.0→52.0 us. On old serving image 96-row incumbent120.3→46.6 us with SNR36.5→37.0. Scaled-FP8 paths pass bitwise against main.",
-  "conditions": "GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch2.11 ROCm10 and Triton3.8.",
+  "observations": "33 functional tests passed. Merged implementation bitwise equals old head/main where expected. H64 FP8 96 rows: 174.6→49.6 us; 104 rows 175.0→52.0 us. On old serving image 96-row incumbent 120.3→46.6 us with SNR 36.5→37.0. Scaled-FP8 paths pass bitwise against main.",
+  "conditions": "GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch 2.11 ROCm 10 and Triton 3.8.",
   "limitations": "Operator correctness and timing only. Historical pack goal of 48k cross-node was explicitly not reached. No general server speedup or cross-node qualification. Separate top-k hybrid composition regressed and is not recommended. Before the 16-split cap the rebase was 1.05–2.5x slower than main at 1–14 rows, so use the pinned head; the pre-cap comparison is retained only as evidence of that regression.",
   "source_artifacts": [
     "content/items/result/source/qualified-rebase-summary.txt",

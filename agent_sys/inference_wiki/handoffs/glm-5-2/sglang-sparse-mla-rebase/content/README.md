@@ -4,13 +4,13 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-33 functional tests passed. Merged implementation bitwise equals old head/main where expected. H64 FP8 96 rows: 174.6→49.6 us; 104 rows175.0→52.0 us. On old serving image 96-row incumbent120.3→46.6 us with SNR36.5→37.0. Scaled-FP8 paths pass bitwise against main.
+33 functional tests passed. Merged implementation bitwise equals old head/main where expected. H64 FP8 96 rows: 174.6→49.6 us; 104 rows 175.0→52.0 us. On old serving image 96-row incumbent 120.3→46.6 us with SNR 36.5→37.0. Scaled-FP8 paths pass bitwise against main.
 
 [Structured result](items/result/summary.json)
 
 ## Environment
 
-GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch2.11 ROCm10 and Triton3.8.
+GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch 2.11 ROCm 10 and Triton 3.8.
 
 ## Reproduce
 

@@ -873,7 +873,7 @@
         },
         {
           "experience": "hicache-backup-quota-c104-qualified-original",
-          "result": "Historical C104 E10 51,374 versus repeated E1 reference mean49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
+          "result": "Historical C104 E10 51,374 versus repeated E1 reference mean 49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
           "context": "GLM-5.2-MXFP4 on two 4-GPU serving legs (MI355X): PP4 prefill and TP4/DP4 DPA decode, C104, 3600-second AgentX scored windows. SGLang image v0522-fdbafb60, paired-node image digest recorded only as prefix 509b8427. K3 MTP, synthetic AL 2.99 during scoring; native gates used real output."
         }
       ]
@@ -2153,7 +2153,7 @@
         {
           "experience": "decode-radix-mtp-gate-qualified-original",
           "result": "Stock SGLang rejected decode radix with MTP; the patched decode started with radix and KV events, and the router subscribed to all four decode DP ranks. Native-acceptance GSM8K 0.9682/0.9757 (random/fixed few-shot; 95.1% of fixed few-shot requests reused a decode prefix); 169/170 reused blocks and zero after decode-only flush. Compatibility gates only; no throughput gain established.",
-          "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance."
+          "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page 64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance."
         }
       ]
     },
@@ -2215,7 +2215,7 @@
         {
           "experience": "pp-chunk-wait-native-gate-qualified-original",
           "result": "v3 repaired multichunk garbling; native probe .980/0 garbles and 13.9k 16/16 needles, 26k 8/8 needles/math. Full corrected llr35 native GSM8K .972, 16k 64/64 needles and 100k 16/16 needles/math; 0 garbles/0 bad starts in that 10-27 run, but 4 garbles/5 bad starts in a 10-28 rerun of the same uncapped suite. Rating covers the multichunk correctness repair only.",
-          "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score."
+          "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk 8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score."
         }
       ]
     },
@@ -2246,7 +2246,7 @@
         {
           "experience": "prefill-evict-headroom-c104-qualified-original",
           "result": "C104 E1 scores 49,807 and 49,631, mean 49,719 versus corrected v3 48,360 (+2.8%); eviction frequency 1.16→0.11/step and prefill cadence p50 380→328 ms. Historical native capped gate shared four garbles with no-E1 control; strict gate failed, source assessed no added error. Scoped historical benefit.",
-          "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600s synthetic K3 AL2.99 score. Native capped-device-pool gate designed to trigger actual eviction."
+          "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600 s synthetic K3 AL 2.99 score. Native capped-device-pool gate designed to trigger actual eviction."
         }
       ]
     },
@@ -2276,7 +2276,7 @@
       "accepted_observations": [
         {
           "experience": "sglang-dense-fp8-capacity-qualified-original",
-          "result": "SGLang nonexpert online FP8 reduces decode weights by 10.9 GB/GPU, KV capacity +7.7%; native .969/full lm-eval .9704/.9727 and acceptance3.63. Same-node C104 throughput 53,176 versus 53,209 (flat). Capacity only.",
+          "result": "SGLang nonexpert online FP8 reduces decode weights by 10.9 GB/GPU, KV capacity +7.7%; native .969/full lm-eval .9704/.9727 and acceptance 3.63. Same-node C104 throughput 53,176 versus 53,209 (flat). Capacity only.",
           "context": "GLM-5.2 MXFP4 SGLang, same-node C104 no-HIP. Target nonexpert BF16 linear layers quantized online per-channel FP8; draft model retains its original format. Separate native output gate and simulated throughput comparison."
         }
       ]
@@ -2329,7 +2329,7 @@
         "row_id": "UP56",
         "source_line": 66
       },
-      "description": "Native-checked C1 patch-only serving deployment reproduces historical score level over four archived 3600s runs. Deployment example, no distinct optimization uplift.",
+      "description": "Native-checked C1 patch-only serving deployment reproduces historical score level over four archived 3600 s runs. Deployment example, no distinct optimization uplift.",
       "experiences": [],
       "accepted_observations": []
     },

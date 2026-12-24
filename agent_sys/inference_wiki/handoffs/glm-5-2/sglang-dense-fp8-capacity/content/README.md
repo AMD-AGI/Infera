@@ -4,7 +4,7 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-Decode weights reduced 10.9 GB/GPU and KV capacity increased 7.7%. Native correctness .969, full lm-eval .9704/.9727, real acceptance3.63. Serving score53,176 versus53,209 on no-HIP baseline (flat).
+Decode weights reduced 10.9 GB/GPU and KV capacity increased 7.7%. Native correctness .969, full lm-eval .9704/.9727, real acceptance 3.63. Serving score 53,176 versus 53,209 on no-HIP baseline (flat).
 
 [Structured result](items/result/summary.json)
 

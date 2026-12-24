@@ -4,13 +4,13 @@ Recorded historical evidence; no additional experiments were run during publicat
 
 ## Result
 
-Final r09 synthetic measurement completed128/128 requests, 989.50 output tok/s on the 8-GPU instance. Recorded three fake-only fixes preserve first rejection proposal, index-K storage/allocation consistency, and physical slot domain. Actual raw benchmark scalar metrics retained.
+Final r09 synthetic measurement completed 128/128 requests, 989.50 output tok/s on the 8-GPU instance. Recorded three fake-only fixes preserve first rejection proposal, index-K storage/allocation consistency, and physical slot domain. Actual raw benchmark scalar metrics retained.
 
 [Structured result](items/result/summary.json)
 
 ## Environment
 
-GLM-5.2 TP8/EP1 standalone fake-prefill decode, fixed ISL289652/OSL774, C16, synthetic KV and simulated MTP acceptance. Eight MI355X GPUs.
+GLM-5.2 TP8/EP1 standalone fake-prefill decode, fixed ISL 289652/OSL 774, C16, synthetic KV and simulated MTP acceptance. Eight MI355X GPUs.
 
 ## Reproduce
 

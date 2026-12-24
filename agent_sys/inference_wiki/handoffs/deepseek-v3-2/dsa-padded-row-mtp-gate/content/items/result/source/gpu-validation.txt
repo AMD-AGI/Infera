@@ -6,7 +6,7 @@ installed `pip install --no-deps -e` from the tree; CI env (SGLANG_IS_IN_CI=1, S
 SGLANG_USE_AITER=1, SGLANG_ENABLE_ASYNC_ASSERT=0, GPU_ARCHS=gfx950, PYTHONPATH=/opt/tilelang). Weights: local copy of
 deepseek-ai/DeepSeek-V3.2 (163 shards, sizes match the shared copy) via an offline HF cache.
 Trees: head = ab4407a57c (PR), base = 23c6442cde (its main base). *-instr = + local trace (scratch/instr.yihou.py).
-Logs on 135: <historical-path><tag>.log
+Logs on historical-node: <historical-path><tag>.log
 
 | tag | tree | test | result |
 |---|---|---|---|

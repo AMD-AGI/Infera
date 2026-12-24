@@ -135,7 +135,7 @@
     {
       "id": "sglang-dense-fp8-capacity-qualified-original",
       "score": 2,
-      "description": "SGLang nonexpert online FP8 reduces decode weights by 10.9 GB/GPU, KV capacity +7.7%; native .969/full lm-eval .9704/.9727 and acceptance3.63. Same-node C104 throughput 53,176 versus 53,209 (flat). Capacity only.",
+      "description": "SGLang nonexpert online FP8 reduces decode weights by 10.9 GB/GPU, KV capacity +7.7%; native .969/full lm-eval .9704/.9727 and acceptance 3.63. Same-node C104 throughput 53,176 versus 53,209 (flat). Capacity only.",
       "context": "GLM-5.2 MXFP4 SGLang, same-node C104 no-HIP. Target nonexpert BF16 linear layers quantized online per-channel FP8; draft model retains its original format. Separate native output gate and simulated throughput comparison.",
       "source": {
         "path": "handoffs/glm-5-2/sglang-dense-fp8-capacity/README.md",

@@ -73,7 +73,7 @@
   "published_files": [
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "2cb35c0e8cea119a031a52d95da861dcd3a3d85e386dcab119672711a172ddfc"
+      "public_sha256": "be78b6e0837e88bbaa9ec1abec416430a740ad840abcc2becb19134f97d42f2a"
     },
     {
       "public_path": "content/items/result/summary.json",
@@ -81,7 +81,7 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "c0201984e4aae54c248ceeb59c845e9d7939b8bb8d505e6618a9c2d9583fe673"
+      "public_sha256": "34dd1ed88193b8fd4ef6b9085b9840ddebcf885a2383c748a75f1317bdd80ff0"
     }
   ]
 }

@@ -70,7 +70,7 @@
       "score": 1,
       "handoff": "dsv41-sglang-p4-vllm-sparse-prefill",
       "description": "Matched Tool2 prefill TTFT 371.5→350.1 ms, sparse attention 46.8→23.4 ms/forward; independent two-segment op rerun 2246→1158 μs with relative Frobenius 0.0413→0.0422 and no NaNs. Later active P4 GSM8K-200 was 0.90.",
-      "context": "SGLang 6be0d75ae, real weights MI355X, ISL16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate.",
+      "context": "SGLang 6be0d75ae, real weights MI355X, ISL 16384/rank TP2 DPA2 EP1 A4W4 no shared-expert fusion; independently checked operator and one in-process prefill point, not E2E. The later GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate.",
       "source": {
         "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p4-vllm-sparse-prefill/README.md",
         "locator": "Results",

@@ -76,13 +76,13 @@
         {
           "experience": "decode-radix-mtp-gate-qualified-original",
           "result": "Stock SGLang rejected decode radix with MTP; the patched decode started with radix and KV events, and the router subscribed to all four decode DP ranks. Native-acceptance GSM8K 0.9682/0.9757 (random/fixed few-shot; 95.1% of fixed few-shot requests reused a decode prefix); 169/170 reused blocks and zero after decode-only flush. Compatibility gates only; no throughput gain established.",
-          "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance."
+          "context": "GLM-5.2, two MI355X nodes with TP4/DP4 DPA on each leg, EAGLE 5/1/6, CAR disabled, prefill HiCache, chunk 8192/rank, fp8 KV page 64, SGLang v0.5.19-derived image nextnfix-hicache-decrad. Actual output gates use native acceptance."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/decode-radix-mtp-gate/SOURCE.json",
         "original_handoff_id": "decode-radix-mtp-gate",
-        "public_file_sha256": "bdce6efb61c9fed169580a48700200990086cf43093c44008b17b7c3975dbbb7"
+        "public_file_sha256": "0d5feefdb969d66cd91902ef713ae9b2bcfdaaa59e51b1d0da5e79ffc61647a9"
       }
     },
     {
@@ -132,13 +132,13 @@
         {
           "experience": "pp-chunk-wait-native-gate-qualified-original",
           "result": "v3 repaired multichunk garbling; native probe .980/0 garbles and 13.9k 16/16 needles, 26k 8/8 needles/math. Full corrected llr35 native GSM8K .972, 16k 64/64 needles and 100k 16/16 needles/math; 0 garbles/0 bad starts in that 10-27 run, but 4 garbles/5 bad starts in a 10-28 rerun of the same uncapped suite. Rating covers the multichunk correctness repair only.",
-          "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score."
+          "context": "GLM-5.2-MXFP4 SGLang v0.5.22-derived llr35/llr37 PP4 prefill → DPA4 decode, chunk 8192, native gates include PP async and communication overlap. Historical paired C104 scored run uses native-correctness evidence separately from simulated MTP score."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/pp-chunk-wait-native-gate/SOURCE.json",
         "original_handoff_id": "pp-chunk-wait-native-gate",
-        "public_file_sha256": "5e03a60d9c1a5815cf5e5e547ded2a324f0b34470734e1bfef97d4b254383570"
+        "public_file_sha256": "8d9c628dcea757bccc3dc0ec10a161ea13b314995d761dae10c750c286064e67"
       }
     },
     {
@@ -160,13 +160,13 @@
         {
           "experience": "prefill-evict-headroom-c104-qualified-original",
           "result": "C104 E1 scores 49,807 and 49,631, mean 49,719 versus corrected v3 48,360 (+2.8%); eviction frequency 1.16→0.11/step and prefill cadence p50 380→328 ms. Historical native capped gate shared four garbles with no-E1 control; strict gate failed, source assessed no added error. Scoped historical benefit.",
-          "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600s synthetic K3 AL2.99 score. Native capped-device-pool gate designed to trigger actual eviction."
+          "context": "GLM-5.2 SGLang v0522-fdbafb60, corrected PP4 prefill + DPA4 cross-node C104 setup on MI355X; 3600 s synthetic K3 AL 2.99 score. Native capped-device-pool gate designed to trigger actual eviction."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/prefill-evict-headroom-c104/SOURCE.json",
         "original_handoff_id": "prefill-evict-headroom-c104",
-        "public_file_sha256": "673d4584e2c9c1d1d33cf18b673871b30ef87109b2ebacf1da0f6df79c5c414b"
+        "public_file_sha256": "bba957d05a4381bddc1abdf11ff0e1afb1cb7fdbb313c2d1445eaadad7b1e6ac"
       }
     },
     {
@@ -187,14 +187,14 @@
       "accepted_observations": [
         {
           "experience": "hicache-backup-quota-c104-qualified-original",
-          "result": "Historical C104 E10 51,374 versus repeated E1 reference mean49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
+          "result": "Historical C104 E10 51,374 versus repeated E1 reference mean 49,719 (+3.3%); eviction stage means 456/308/355/331→358/195/259/225 ms. E10 source native capped gate PASS .985, zero garbles, two 64/64 needles and four bad starts shared with reference. One candidate, two controls, synthetic score.",
           "context": "GLM-5.2-MXFP4 on two 4-GPU serving legs (MI355X): PP4 prefill and TP4/DP4 DPA decode, C104, 3600-second AgentX scored windows. SGLang image v0522-fdbafb60, paired-node image digest recorded only as prefix 509b8427. K3 MTP, synthetic AL 2.99 during scoring; native gates used real output."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/hicache-backup-quota-c104/SOURCE.json",
         "original_handoff_id": "hicache-backup-quota-c104",
-        "public_file_sha256": "0e4cb6340f748b826ebd896415e8c99d433f071527861eb38ed27102dddd6064"
+        "public_file_sha256": "cc549c51a1e43ddade94c20fd906fc63e9e32c77e8b40d5a26f09a5df7c618a6"
       }
     },
     {
@@ -215,14 +215,14 @@
       "accepted_observations": [
         {
           "experience": "sglang-dense-fp8-capacity-qualified-original",
-          "result": "SGLang nonexpert online FP8 reduces decode weights by 10.9 GB/GPU, KV capacity +7.7%; native .969/full lm-eval .9704/.9727 and acceptance3.63. Same-node C104 throughput 53,176 versus 53,209 (flat). Capacity only.",
+          "result": "SGLang nonexpert online FP8 reduces decode weights by 10.9 GB/GPU, KV capacity +7.7%; native .969/full lm-eval .9704/.9727 and acceptance 3.63. Same-node C104 throughput 53,176 versus 53,209 (flat). Capacity only.",
           "context": "GLM-5.2 MXFP4 SGLang, same-node C104 no-HIP. Target nonexpert BF16 linear layers quantized online per-channel FP8; draft model retains its original format. Separate native output gate and simulated throughput comparison."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/sglang-dense-fp8-capacity/SOURCE.json",
         "original_handoff_id": "sglang-dense-fp8-capacity",
-        "public_file_sha256": "2b0e6d58865ef2cc486021d29308c35ef0d35d6709a64ef6301821bb6155633c"
+        "public_file_sha256": "020643af08718b0f0b86fefdf647994733dead78ce3895e728a5598c0106d9f7"
       }
     },
     {
@@ -243,14 +243,14 @@
       "accepted_observations": [
         {
           "experience": "sglang-sparse-mla-rebase-qualified-original",
-          "result": "33 functional tests passed on rebase; bitwise compatibility where required. H64 FP8 96 rows 174.6→49.6 µs, 104 rows175.0→52.0 µs. Old serving image 96 rows120.3→46.6 µs with SNR36.5→37.0. Operator proof only.",
-          "context": "GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch2.11 ROCm10 and Triton3.8."
+          "result": "33 functional tests passed on rebase; bitwise compatibility where required. H64 FP8 96 rows 174.6→49.6 µs, 104 rows 175.0→52.0 µs. Old serving image 96 rows 120.3→46.6 µs with SNR 36.5→37.0. Operator proof only.",
+          "context": "GLM-5.2 sparse MLA operator on MI355X, SGLang #47278 during Nov 10 rebase with main scaled-FP8 KV path and split cap. Pinned updated head f5fc9afe5e. Test image PyTorch 2.11 ROCm 10 and Triton 3.8."
         }
       ],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/sglang-sparse-mla-rebase/SOURCE.json",
         "original_handoff_id": "sglang-sparse-mla-rebase",
-        "public_file_sha256": "17fb0790e60ee498071f567d1e0690dac2522d56c2469017927a0730d98ff7b1"
+        "public_file_sha256": "65a0ca805461ea6ff8d9a508e007d8e4eaef76daf07aad5497b7f7a5b3cb79d5"
       }
     },
     {
@@ -278,7 +278,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/sparse-mla-large-pool-split/SOURCE.json",
         "original_handoff_id": "sparse-mla-large-pool-split",
-        "public_file_sha256": "0a689fbae8cf221996c830a4231fd8d0faba9b975d032e9f8a819b174c81dac2"
+        "public_file_sha256": "2f63631e85eb283c45d941efa2f0658c43e7ab6ac424f165cc40ea2d28b34132"
       }
     },
     {
@@ -290,13 +290,13 @@
         "locator": "Results",
         "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
       },
-      "description": "Native-checked C1 patch-only serving deployment reproduces historical score level over four archived 3600s runs. Deployment example, no distinct optimization uplift.",
+      "description": "Native-checked C1 patch-only serving deployment reproduces historical score level over four archived 3600 s runs. Deployment example, no distinct optimization uplift.",
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/vllm-p4d4-c152-reproduction/SOURCE.json",
         "original_handoff_id": "vllm-p4d4-c152-reproduction",
-        "public_file_sha256": "d5ce93e590245d1e0bc613b22545482fdb384607b5fa29ded3e88e6e74d9479c"
+        "public_file_sha256": "27af2c1906d84e506b81df97c60c3fe0996a85a4a312bd4919202dbda2feeb5a"
       }
     },
     {
@@ -474,7 +474,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/mooncake-qp-timeout-validation/SOURCE.json",
         "original_handoff_id": "mooncake-qp-timeout-validation",
-        "public_file_sha256": "2ecfd2a7ea732f1af4bec7864cbcc053488f178fa2fcc8096687d0374e7f6465"
+        "public_file_sha256": "07e55f47df152f3dd74d08cf5bc1027aecabf1618975ed5a2e5b970b6ed0614e"
       }
     },
     {
@@ -492,7 +492,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/fixlen-cache-workload-control/SOURCE.json",
         "original_handoff_id": "fixlen-cache-workload-control",
-        "public_file_sha256": "5bc6b8a3a588c427de7cfcd56a22a074e2f0a6d3be40b5b08bea04f6461c72ef"
+        "public_file_sha256": "c24bc42e4ddada57e3780e9dde2a0fef7ff6276d4b5e76f59d4ed4e001b8700e"
       }
     },
     {
@@ -510,7 +510,7 @@
       "provenance": {
         "source_manifest": "handoffs/deepseek-v4-pro/unified-mooncake-runtime-modes/SOURCE.json",
         "original_handoff_id": "unified-mooncake-runtime-modes",
-        "public_file_sha256": "589f1c82e068a90d98c0a75a2f72fdde43a4d821ad934e6f82f548e808e2be0d"
+        "public_file_sha256": "e7fee2bcb316b04bdbe0999af7410eec05286e4598312f17f8b11ea3ccbfc032"
       }
     },
     {
@@ -528,7 +528,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/fake-decode-long-c16-reproduction/SOURCE.json",
         "original_handoff_id": "fake-decode-long-c16-reproduction",
-        "public_file_sha256": "04f8d2f87a3f4c00f3698eb5c76db6da40900ae8df07bf9a3c56e64c3f0c3d0c"
+        "public_file_sha256": "f71fdbf5bcef401fc7ca7eca1fd0748962f257659537116ee7b026c4061d9a64"
       }
     }
   ],
