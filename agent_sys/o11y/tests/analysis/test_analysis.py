@@ -288,6 +288,20 @@ def test_cursor_incremental_partial_and_reset(tmp_path):
     assert cur_mod.read_new(cur_mod.Cursor(path=str(tmp_path / "nope"))).missing
 
 
+def test_history_access_is_checked_once_per_session(tmp_path):
+    from o11y_sources.registry import Session
+
+    main = tmp_path / "s.jsonl"
+    shutil.copy(FIX / "transcript_small.jsonl", main)
+    (tmp_path / "s" / "subagents").mkdir(parents=True)
+    for name in ("agent-a", "agent-b"):
+        shutil.copy(FIX / "transcript_small.jsonl", tmp_path / "s" / "subagents" / f"{name}.jsonl")
+    checks = []
+    s = Session(session_id="s", transcript_path=str(main), check_access=lambda: checks.append(1))
+    per, _, _, _ = tr.scan_sessions(CursorStore(tmp_path / "state"), [s], Problems(), "usage")
+    assert per["s"]["subagent_files"] == 2 and len(checks) == 1
+
+
 def test_cursor_store_roundtrip_private(tmp_path):
     s = CursorStore(tmp_path)
     c = cur_mod.Cursor(
