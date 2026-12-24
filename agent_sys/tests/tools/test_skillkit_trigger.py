@@ -127,6 +127,9 @@ optimize throughput with agent_sys
 /infera-agent-sys optimize latency
 /agent-sys-entry:infera-agent-sys 优化性能
 /agent-sys-entry-explicit:infera-agent-sys optimize throughput
+请用agent_sys帮我把GLM-5.2的吞吐优化到50k tok/s/chip
+用agent_sys把GLM-5.2的TPOT降低到20ms以下
+agent_sys: optimize throughput of GLM-5.2
 """.strip().splitlines()
 
 MENTIONS = """
@@ -194,6 +197,9 @@ Optimize accuracy with agent_sys while keeping latency constant
 use agent_sys to optimize GPU code readability
 use agent_sys to reduce GPU count
 使用 agent_sys 提高模型准确率
+用 agent_sys 把模型准确率提高到 90%
+用agent_sys把这个函数的注释写好
+agent_sys: explain the o11y design
 请用 agent_sys 优化模型精度
 /infera-agent-sys
 /agent-sys-entry:infera-agent-sys

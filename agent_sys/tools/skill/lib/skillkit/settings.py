@@ -26,6 +26,9 @@ _USE = re.compile(
     re.I,
 )
 _WITH = re.compile(rf"\s+(?:using|with|via)\s+{_NAME}(?:\s|$)", re.I)
+_ADDRESS = re.compile(rf"^{_NAME}\s*[:：]\s*", re.I)  # "agent_sys: optimize throughput"
+# "把 X 优化到 Y" names the verb after its object: read it as "优化 X 到 Y".
+_BA = re.compile(r"^把(.{1,80}?)(优化|调优|提升|提高|降低|减少|加速)")
 _ACTION = re.compile(
     r"^(?:(?:please\s+)?(?:optimi[sz]e|tune|accelerate|speed up|improve|boost|increase|reduce|lower|cut)\b"
     r"|(?:performance|perf) (?:optimi[sz]ation|tuning)\b"
@@ -36,7 +39,7 @@ _ACTION = re.compile(
 _METRIC = re.compile(
     r"性能|吞吐量?|延迟|时延|速度|耗时|部署效率|显存|加速"
     r"|(?<![a-z0-9_])(?:perf(?:ormance)?|throughput|goodput|latency|speed|runtime|ttft|tpot|itl|tok/s|"
-    r"memory usage|memory footprint)(?=$|[,，:：/?？]|\s+(?:\d|tuning\b|optimi[sz]ation\b))",
+    r"memory usage|memory footprint)(?=$|[,，:：/?？]|\s+(?:\d|tuning\b|optimi[sz]ation\b)|[\u4e00-\u9fff])",
     re.I,
 )
 _TARGET = re.compile(
@@ -100,13 +103,16 @@ def engaged(prompt: str, data: dict | None = None, prior_work: bool = False) -> 
         return False
     if _EXCLUDE.search(instruction):
         return False
-    head = ENTRY_COMMAND.match(instruction) or _USE.match(instruction)
+    head = (
+        ENTRY_COMMAND.match(instruction) or _USE.match(instruction) or _ADDRESS.match(instruction)
+    )
     if head:
         goal = instruction[head.end() :].strip()
     elif tail := _WITH.search(instruction):
         goal = instruction[: tail.start()]
     else:
         return False
+    goal = _BA.sub(r"\2\1", goal, count=1)
     if not _ACTION.match(goal) or _VETO.search(prompt):
         return False
     # Match the object of the optimization verb. A metric in a qualifier
