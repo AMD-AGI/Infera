@@ -985,6 +985,24 @@ def test_scheduled_job_binds_to_original_writer_across_clear_and_pid_reuse(env, 
     assert env.run("facts")["skipped"] == "authorization lost"
 
 
+def test_ended_session_keeps_its_usage_in_the_spend(env):
+    kid = "sess-child-0009"
+    history = env.claude / "projects" / "-work-proj" / f"{kid}.jsonl"
+    shutil.copy(env.transcript, history)
+    env.set_session(kid, 0, role="child", name="kid", alive=True, transcript_path=str(history))
+    assert env.run("facts")["passes"] == 1
+    alive = store.read_json(env.root / "facts" / "general.json")["spend"]
+    env.set_session(kid, 4_000_009, role="child", name="kid", alive=False)
+    env.rows.pop(kid)  # its row also leaves the registry later
+    env.set_session(MAIN_SID, os.getpid(), role="main", status="busy")
+    assert env.run("facts")["passes"] == 1
+    ended = store.read_json(env.root / "facts" / "general.json")["spend"]
+    assert ended["tokens_new"] == alive["tokens_new"] > 0
+    assert {"session_id": kid, "name": "kid", "role": "child"}.items() <= next(
+        s for s in ended["sessions"] if s["session_id"] == kid
+    ).items()
+
+
 def test_unreadable_registry_is_reported_to_the_verified_writer(env, monkeypatch):
     grant = store.read_json(env.prefix / f"state/activation/{MAIN_SID}.json")
     store.write_json(env.claude / f"sessions/{os.getpid()}.json", {"sessionId": MAIN_SID})

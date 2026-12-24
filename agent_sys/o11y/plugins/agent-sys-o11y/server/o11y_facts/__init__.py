@@ -25,6 +25,10 @@ def handle(job) -> None:
     grants = pool_src.read_grants(pdir, problems) if pool_src.trusted_dir(pdir, problems) else []
     rows, _ = door.api.read_registry(job.root)
     gone = door.api.not_in_fleet(job.root)  # sessions the main declared not part of the fleet
+    # An ended session's history is no longer read; its last counted usage stays in the spend.
+    usage_path = job.state_dir / "usage.json"
+    known = {**door.store.read_json(usage_path, {}), **per}
+    usage = {sid: u for sid, u in known.items() if sid not in gone}
 
     def ours(recs):
         return [r for r in recs if (r.get("writer") or {}).get("session_id") not in gone]
@@ -75,7 +79,7 @@ def handle(job) -> None:
         if r["campaign_root"] == root
     ]
     detail = facts.detail(by_kind, grants, sessions, kf["campaigns"], rows)
-    general = facts.general(by_kind, per, sessions, int(cfg["token_step"]), now)
+    general = facts.general(by_kind, usage, sessions, int(cfg["token_step"]), now)
     general["machines"] = [
         {k: m.get(k) for k in ("node", "cluster", "task", "session", "source")}
         for m in detail["machines"]
@@ -101,3 +105,4 @@ def handle(job) -> None:
         job.report.setdefault("invalid", []).extend(invalid)
     for key, cur in commit:
         store.put(key, cur)
+    door.store.write_json(usage_path, usage)
