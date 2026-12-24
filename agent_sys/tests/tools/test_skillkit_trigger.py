@@ -117,6 +117,7 @@ Use agent_sys to reduce end to end latency
 Use agent_sys to improve end-to-end latency by 10%
 Use agent_sys to optimize inference for throughput
 Use agent_sys to optimize throughput, but do not change the model
+Use agent_sys to optimize throughput, but don't run the full sweep
 请用 agent_sys 优化吞吐，不要更换模型
 请用 agent_sys 降低首字延迟，保持精度不变
 /infera-agent-sys reduce latency without changing accuracy
@@ -173,6 +174,12 @@ Use agent_sys to optimize inference for safety
 Use agent_sys to optimize throughput, but do not actually run agent_sys
 Use agent_sys to optimize throughput. Do not use agent_sys.
 Use agent_sys to optimize throughput. Wait for my confirmation before running anything.
+Use agent_sys to optimize throughput, but wait until I confirm
+Use agent_sys to optimize throughput. Wait for me to confirm before running anything.
+Use agent_sys to optimize throughput; do not start until I say go
+Use agent_sys to optimize throughput. Just plan, don't execute.
+请用 agent_sys 优化吞吐，先出方案，我确认后再执行
+请用 agent_sys 优化吞吐。先给方案，我同意了再动手
 请用 agent_sys 优化模型可靠性，保持吞吐不变
 Use agent_sys to reduce cost at the same throughput
 Use agent_sys to optimize throughput, but do not use agent_sys
