@@ -307,11 +307,10 @@ The builder regenerates `graph/index.json`, `graph/coverage.md` and
 authored pages and Graph records at query time. Update the authored Task
 and Workflow catalogs, model navigation pages, source disposition ledgers
 and each Workflow's `task-links.json` when their underlying entries change.
-During PR review, assess the exclusion table. If temporary inventory or
-diagram views are supplied in `review/`, refresh them with
-`python3 review/render.py` and verify them with `python3 review/render.py --check`.
-Use `graph/coverage.md` for the canonical counts. Remove the temporary views
-and their renderer together before publication.
+During PR review, assess the exclusion table. Refresh the overview diagrams
+with `python3 overview/render.py` and verify them with
+`python3 overview/render.py --check`. Use `graph/coverage.md` for the
+canonical counts. Remove the temporary exclusion table before publication.
 
 The required lint job runs `check_wiki.py` whenever it runs: for code,
 Agent System files including documentation, and `examples/`. A change

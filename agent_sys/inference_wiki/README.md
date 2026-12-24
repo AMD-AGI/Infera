@@ -264,12 +264,11 @@ executions.
 | [Graph coverage](graph/coverage.md) and [source ledgers](graph/source-coverage/README.md) | Current published entry counts, retained evidence and traceable source identities. |
 
 Material awaiting classification belongs in the [unclassified review queue](unclassified/README.md).
-Temporary PR review views, when supplied in `review/`, provide an inventory,
-relationship diagram and exclusion ledger for auditing the proposed release.
-From the checkout root, refresh the supplied views with
-`python3 agent_sys/inference_wiki/review/render.py` and verify them with
-`python3 agent_sys/inference_wiki/review/render.py --check`. The temporary
-views and their renderer are removed together before publication.
+The [overview diagram](overview/relationships.svg) ([zh-CN](overview/relationships.zh-CN.svg))
+draws the actual Workflow, Task and Handoff references and every Graph
+relationship. From the checkout root, refresh both files with
+`python3 agent_sys/inference_wiki/overview/render.py` and verify them with
+`python3 agent_sys/inference_wiki/overview/render.py --check`.
 
 ### Contribute and validate
 
