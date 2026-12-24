@@ -2065,7 +2065,7 @@ async function excluded($, pid, cwd, alive) {
 }
 async function launchedBy($, c, pid) {
   const fields = (await read($, `/proc/${pid}/environ`))?.split("\0");
-  return fields?.includes("AGENT_SYS_O11Y=child") && fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${c.sessionId}`) && fields.includes(`AGENT_SYS_O11Y_FLEET_DIR=${c.fleet}`);
+  return fields?.includes("AGENT_SYS_O11Y=child") && [c.sessionId, ...c.lineage].some((id) => fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${id}`)) && fields.includes(`AGENT_SYS_O11Y_FLEET_DIR=${c.fleet}`);
 }
 async function authorizedPeer($, c, sid, pid) {
   const pin = (await readDoc($, pinPath(c.env, sid), "session_pin")).value;
@@ -2080,6 +2080,7 @@ async function normalise($, c, deadSince, now) {
   const prevMains = new Set(prev.filter((s) => s.role === "main").map((s) => s.session_id));
   const pid = Number((await read($, "/proc/self/stat"))?.split(" ")[0]) || null;
   const isMe = (r) => r.pid === pid;
+  const ourChild = (parent) => parent === c.sessionId || c.lineage.includes(parent);
   const observed = /* @__PURE__ */ new Set();
   const dead = {};
   const retained = (sid) => now - (dead[sid] = deadSince[sid] ?? now) <= DEAD_RETENTION_MS;
@@ -2104,8 +2105,9 @@ async function normalise($, c, deadSince, now) {
       if (old.pid === pid && old.session_id !== c.sessionId) continue;
       if (old.pid !== pid && await excluded($, old.pid, old.cwd, old.alive)) continue;
       if (old.role === "main" && (!await aliveOf($, old.pid, old.proc_start) || !await authorizedPeer($, c, old.session_id, old.pid))) continue;
-      if (old.role === "child" && old.parent_session_id !== c.sessionId) continue;
-      sessions.push({ ...old, active: old.pid === pid && old.role === "main", record_stale: true });
+      if (old.role === "child" && !ourChild(old.parent_session_id)) continue;
+      const parent = old.role === "child" ? { parent_session_id: c.sessionId } : {};
+      sessions.push({ ...old, ...parent, active: old.pid === pid && old.role === "main", record_stale: true });
       continue;
     }
     const alive = await aliveOf($, r.pid, r.procStart);
@@ -2115,10 +2117,10 @@ async function normalise($, c, deadSince, now) {
     if (!mine && r.sessionId === c.sessionId) continue;
     let role = mine ? "main" : "other";
     if (!mine && join?.decision === "child") {
-      if (join.parent_session_id !== c.sessionId || await excluded($, r.pid, r.cwd, alive)) continue;
+      if (!ourChild(join.parent_session_id) || await excluded($, r.pid, r.cwd, alive)) continue;
       if (!alive) {
         const old = prevByPid.get(r.pid);
-        if (old?.role !== "child" || old.session_id !== r.sessionId || old.parent_session_id !== c.sessionId) continue;
+        if (old?.role !== "child" || old.session_id !== r.sessionId || !ourChild(old.parent_session_id)) continue;
       } else if (!join.session_id && !await launchedBy($, c, r.pid)) continue;
       role = "child";
     } else if (!mine && !join && (prevMains.has(r.sessionId) || await $.fs.exists(pinPath(c.env, r.sessionId)))) {
@@ -2149,7 +2151,7 @@ async function normalise($, c, deadSince, now) {
       waiting_for: r.waitingFor ?? null,
       ...r.statusUpdatedAt ? { status_since: nowIso(r.statusUpdatedAt) } : {},
       role,
-      parent_session_id: role === "child" ? join.parent_session_id : null,
+      parent_session_id: role === "child" ? c.sessionId : null,
       lineage,
       ...r.startedAt ? { started_at: nowIso(r.startedAt) } : {},
       ...r.updatedAt ? { updated_at: nowIso(r.updatedAt) } : {},

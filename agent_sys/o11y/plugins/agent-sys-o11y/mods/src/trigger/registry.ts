@@ -56,7 +56,7 @@ async function excluded($: any, pid: number, cwd: string, alive: boolean) {
 async function launchedBy($: any, c: RegCtx, pid: number) {
   const fields = (await read($, `/proc/${pid}/environ`))?.split('\0')
   return fields?.includes('AGENT_SYS_O11Y=child')
-    && fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${c.sessionId}`)
+    && [c.sessionId, ...c.lineage].some((id) => fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${id}`))
     && fields.includes(`AGENT_SYS_O11Y_FLEET_DIR=${c.fleet}`)
 }
 
@@ -76,6 +76,8 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
   const prevMains = new Set(prev.filter((s) => s.role === 'main').map((s) => s.session_id))
   const pid = Number((await read($, '/proc/self/stat'))?.split(' ')[0]) || null // this claude process
   const isMe = (r: any) => r.pid === pid
+  // A child registered before this process's /clear keeps its parent: the current id.
+  const ourChild = (parent: unknown) => parent === c.sessionId || c.lineage.includes(parent as string)
   // A rejected live session must never reappear through dead-session retention.
   const observed = new Set<string>()
   const dead: Record<string, number> = {}
@@ -101,8 +103,9 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
       if (old.pid !== pid && await excluded($, old.pid, old.cwd, old.alive)) continue
       if (old.role === 'main' && (!(await aliveOf($, old.pid, old.proc_start))
           || !(await authorizedPeer($, c, old.session_id, old.pid)))) continue
-      if (old.role === 'child' && old.parent_session_id !== c.sessionId) continue
-      sessions.push({ ...old, active: old.pid === pid && old.role === 'main', record_stale: true })
+      if (old.role === 'child' && !ourChild(old.parent_session_id)) continue
+      const parent = old.role === 'child' ? { parent_session_id: c.sessionId } : {}
+      sessions.push({ ...old, ...parent, active: old.pid === pid && old.role === 'main', record_stale: true })
       continue
     }
     const alive = await aliveOf($, r.pid, r.procStart)
@@ -117,10 +120,10 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
     if (!mine && r.sessionId === c.sessionId) continue
     let role = mine ? 'main' : 'other'
     if (!mine && join?.decision === 'child') {
-      if (join.parent_session_id !== c.sessionId || await excluded($, r.pid, r.cwd, alive)) continue
+      if (!ourChild(join.parent_session_id) || await excluded($, r.pid, r.cwd, alive)) continue
       if (!alive) {
         const old = prevByPid.get(r.pid)
-        if (old?.role !== 'child' || old.session_id !== r.sessionId || old.parent_session_id !== c.sessionId) continue
+        if (old?.role !== 'child' || old.session_id !== r.sessionId || !ourChild(old.parent_session_id)) continue
       } else if (!join.session_id && !(await launchedBy($, c, r.pid))) continue
       role = 'child'
     } else if (!mine && !join && (prevMains.has(r.sessionId) || (await $.fs.exists(pinPath(c.env, r.sessionId))))) {
@@ -142,7 +145,7 @@ export async function normalise($: any, c: RegCtx, deadSince: Record<string, num
       messaging_socket: typeof r.messagingSocketPath === 'string' ? r.messagingSocketPath : null,
       transcript_path: alive ? await transcriptOf($, c.configDir, sid) : null,
       status: statusOf(r.status), waiting_for: r.waitingFor ?? null, ...(r.statusUpdatedAt ? { status_since: nowIso(r.statusUpdatedAt) } : {}),
-      role, parent_session_id: role === 'child' ? join.parent_session_id : null, lineage,
+      role, parent_session_id: role === 'child' ? c.sessionId : null, lineage,
       ...(r.startedAt ? { started_at: nowIso(r.startedAt) } : {}), ...(r.updatedAt ? { updated_at: nowIso(r.updatedAt) } : {}),
       version: r.version ?? null, kind: r.kind ?? null, purpose: role === 'child' ? (join.purpose ?? null) : null,
       active: mine, fleet_dir: c.fleet, config_dir: c.configDir, launch_dir: mine ? c.launchDir : null,

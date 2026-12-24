@@ -548,6 +548,32 @@ test('reauthorization after clear restores lineage only for the same process', a
   }
 })
 
+test('children registered before the main /clear stay in the fleet after a fresh grant, under the current id', async () => {
+  const f = world()
+  const { emit } = await load()
+  f.put(`/proc/900/stat`, procStat(900, '9'))
+  f.put('/proc/900/environ', CHILD_ENV) // launched by name with the env session_register returned
+  f.put(`/proc/901/stat`, procStat(901, '8'))
+  f.put('/proc/901/environ', '')
+  f.put(`${FLEET}/registry/launches.jsonl`, [
+    { v: 1, decision: 'child', parent_session_id: 'sid-main', name: 'kf', purpose: 'kf campaign' },
+    { v: 1, decision: 'child', parent_session_id: 'sid-main', session_id: 'sid-ad', purpose: 'adopted' },
+  ].map((r) => JSON.stringify(r)).join('\n') + '\n')
+  f.put(`${CFG}/sessions/900.json`, { pid: 900, sessionId: 'sid-kf', cwd: LAUNCH, procStart: '9', startedAt: 3000, status: 'idle', name: 'kf' })
+  f.put(`${CFG}/sessions/901.json`, { pid: 901, sessionId: 'sid-ad', cwd: LAUNCH, procStart: '8', startedAt: 3100, status: 'idle' })
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  await emit(f.$, 'session.end', { reason: 'clear' })
+  f.session.id = 'second'
+  f.put(CFG + '/sessions/4242.json', { pid: 4242, sessionId: 'second', cwd: LAUNCH, procStart: '100', status: 'idle' })
+  await emit(f.$, 'session.start')
+  f.put(PREFIX + '/state/activation/second.json', { v: 1, session_id: 'second', proc: '4242:100' })
+  await emit(f.$, 'turn.start')
+  await f.flushAfter()
+  const children = f.get(FLEET + '/registry/sessions.json').sessions.filter((r: any) => r.role === 'child')
+  assert.deepEqual(children.map((r: any) => [r.session_id, r.parent_session_id]).sort(), [['sid-ad', 'second'], ['sid-kf', 'second']])
+})
+
 test('a plugin reload recovers lineage only from a matching process start time', async () => {
   for (const start of ['100', '101']) {
     const f = world()
