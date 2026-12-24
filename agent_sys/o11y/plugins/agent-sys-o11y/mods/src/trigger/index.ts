@@ -206,8 +206,11 @@ async function activate($: any) {
   env = await readEnv($)
   const proc = await currentMain($, env, sessionId)
   if (!proc) return
-  const { fleet, pinned } = await fleetDirOf($, env, sessionId)
+  const { fleet: located, pinned } = await fleetDirOf($, env, sessionId)
   if (pinned?.role === 'child') return
+  // After /clear the new id has no pin yet: this process stays in its fleet, even if the root moved.
+  const kept = !pinned && reg && myProc === proc ? reg : null
+  const fleet = kept?.fleet ?? located
   // /clear changes the session id. Only after checking the new grant may we
   // reconnect the prior ids, and only for this exact process in this fleet.
   const lineage = new Set<string>(pinned?.lineage ?? [])
@@ -219,7 +222,7 @@ async function activate($: any) {
     if (row) for (const id of [...(row.lineage ?? []), row.session_id]) lineage.add(id)
   }
   lineage.delete(sessionId)
-  const launchDir = pinned?.launch_dir ?? String(await $.session.root())
+  const launchDir = pinned?.launch_dir ?? kept?.launchDir ?? String(await $.session.root())
   const configDir = configDirOf(env)
   reg = { fleet, launchDir, configDir, sessionId, lineage: [...lineage], env }
   myProc = proc

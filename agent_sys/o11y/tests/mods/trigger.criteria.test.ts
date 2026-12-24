@@ -574,6 +574,24 @@ test('children registered before the main /clear stay in the fleet after a fresh
   assert.deepEqual(children.map((r: any) => [r.session_id, r.parent_session_id]).sort(), [['sid-ad', 'second'], ['sid-kf', 'second']])
 })
 
+test('a /clear keeps the fleet of this process after its project root moved', async () => {
+  const f = world()
+  const { emit } = await load()
+  await emit(f.$, 'session.start')
+  await f.flushAfter()
+  f.put('/work/other/.git/HEAD', 'ref: refs/heads/main\n')
+  f.session.root = '/work/other' // /cd or a worktree move
+  await emit(f.$, 'session.end', { reason: 'clear' })
+  f.session.id = 'second'
+  f.put(CFG + '/sessions/4242.json', { pid: 4242, sessionId: 'second', cwd: '/work/other', procStart: '100', status: 'idle' })
+  await emit(f.$, 'session.start')
+  f.put(PREFIX + '/state/activation/second.json', { v: 1, session_id: 'second', proc: '4242:100' })
+  await emit(f.$, 'turn.start')
+  await f.flushAfter()
+  const pin = f.get(PREFIX + '/state/o11y/sessions/second.json')
+  assert.deepEqual([pin.fleet_dir, pin.launch_dir, pin.lineage], [FLEET, LAUNCH, ['sid-main']])
+})
+
 test('a plugin reload recovers lineage only from a matching process start time', async () => {
   for (const start of ['100', '101']) {
     const f = world()

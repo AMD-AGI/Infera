@@ -2473,8 +2473,10 @@ async function activate($) {
   env = await readEnv($);
   const proc = await currentMain($, env, sessionId);
   if (!proc) return;
-  const { fleet, pinned } = await fleetDirOf($, env, sessionId);
+  const { fleet: located, pinned } = await fleetDirOf($, env, sessionId);
   if (pinned?.role === "child") return;
+  const kept = !pinned && reg && myProc === proc ? reg : null;
+  const fleet = kept?.fleet ?? located;
   const lineage = new Set(pinned?.lineage ?? []);
   if (reg?.fleet === fleet && myProc === proc) {
     for (const id of [...reg.lineage, reg.sessionId]) lineage.add(id);
@@ -2484,7 +2486,7 @@ async function activate($) {
     if (row) for (const id of [...row.lineage ?? [], row.session_id]) lineage.add(id);
   }
   lineage.delete(sessionId);
-  const launchDir = pinned?.launch_dir ?? String(await $.session.root());
+  const launchDir = pinned?.launch_dir ?? kept?.launchDir ?? String(await $.session.root());
   const configDir = configDirOf(env);
   reg = { fleet, launchDir, configDir, sessionId, lineage: [...lineage], env };
   myProc = proc;
