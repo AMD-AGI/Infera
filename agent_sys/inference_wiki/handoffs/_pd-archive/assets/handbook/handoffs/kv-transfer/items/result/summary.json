@@ -17,7 +17,7 @@
       "delta_pct": null,
       "date": "2026-10-20",
       "status": "fixed",
-      "note": "Second-hand registration test with standalone reproducer. Check provider limits on the target deployment.",
+      "note": "teammate RCA with standalone repro",
       "role": "validated-repair"
     }
   ],

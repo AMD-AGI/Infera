@@ -12,12 +12,12 @@
   "runs": [
     {
       "label": "DP-rank affinity + per-GPU NIC pinning, ours 1P1D P4D4 C32/C40",
-      "value": "0 affinity 503s and 0 cross-rail failures",
+      "value": null,
       "reference": null,
       "delta_pct": null,
       "date": "2026-09-18",
       "status": "fixed",
-      "note": "Pinned NIC plus rank affinity, simulated acceptance 3.61. No isolated throughput claim.",
+      "note": "experiment; 0 affinity 503s, 0 cross-rail failures; later superseded by the Mooncake cross-rank fix",
       "role": "validated-repair"
     }
   ],

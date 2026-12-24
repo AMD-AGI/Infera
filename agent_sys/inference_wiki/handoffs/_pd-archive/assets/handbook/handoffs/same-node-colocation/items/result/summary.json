@@ -16,8 +16,8 @@
       "reference": null,
       "delta_pct": null,
       "date": "2026-09-28",
-      "status": "info",
-      "note": "Second-hand. Allocator exclusion 25000–32767 plus registration readiness passed layout and readiness checks. Full B6 rerun preempted.",
+      "status": "fixed",
+      "note": "second-hand; allocator exclusion 25000-32767 + registration readiness; layout and readiness checks passed, full B6 rerun with the fix not run (preempted)",
       "role": "diagnostic-observation"
     },
     {
@@ -32,8 +32,8 @@
     },
     {
       "label": "C2 round 6 port block, stride 1 (29001/29002)",
-      "value": "Nine of ten derived ports overlapped at stride 1. Round 7 had no ZMQ collision at stride 256.",
-      "reference": "Round 6, ports 29001 and 29002",
+      "value": "prefill died: zmq.error.ZMQError Address already in use (tcp://127.0.0.1:29236); 9 of 10 derived ports overlapped",
+      "reference": null,
       "delta_pct": null,
       "date": "2026-09-22",
       "status": "fixed",
@@ -42,12 +42,12 @@
     },
     {
       "label": "C2 teammate 2P1D v0.5.22 prefills 27201/27202",
-      "value": "Port 27436 unavailable before applying the stride",
+      "value": "port_base at 27436 is not available",
       "reference": null,
       "delta_pct": null,
       "date": "2026-10-20",
       "status": "fixed",
-      "note": "Second-hand 2P1D configuration using PREFILL_PORT + 256*i. No separate serving claim.",
+      "note": "second-hand; PREFILL_PORT + 256*i",
       "role": "validated-repair"
     },
     {
@@ -56,13 +56,13 @@
       "reference": "base + index",
       "delta_pct": null,
       "date": "2026-09-22",
-      "status": "info",
+      "status": "fixed",
       "note": "code-read",
       "role": "diagnostic-observation"
     },
     {
       "label": "C4 R015 fixed ports inside ephemeral range",
-      "value": "Port 39595 collided with an ephemeral allocation. Final configuration used fixed ports below 30000 and a 33-port preflight.",
+      "value": "decode a1/a2: scheduler_input_port at 39595 is not available; 39595 held by prefill scheduler_DP0_TP0 (ephemeral)",
       "reference": null,
       "delta_pct": null,
       "date": "2026-10-10",
@@ -77,7 +77,7 @@
       "delta_pct": null,
       "date": "2026-10-10",
       "status": "kept",
-      "note": "Child record e1c / e2b4 / e2c. Also see the matched R022 pair in samenode-pid-collision.",
+      "note": "--pid host validated where allowed (1/1)",
       "role": "validated-repair"
     }
   ],

@@ -16,7 +16,7 @@ Original recorded handoff: `dcp-pack-fix`. The selected records are in [summary.
 
 ## Selected measured result
 
-| Recorded label | Observation | Recorded reference |
+| Recorded label | Observation | Comparison |
 | --- | --- | --- |
 | dcpx8c | 77.6 ms/pack; KV transfer p50 12.29 s | Matched pack baseline |
 | dcpx10 | 0.6 ms/pack; KV transfer p50 0.93 s | dcpx8c 77.6 ms/pack; 12.29 s |

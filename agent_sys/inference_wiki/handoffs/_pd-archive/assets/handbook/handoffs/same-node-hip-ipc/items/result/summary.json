@@ -12,7 +12,7 @@
   "runs": [
     {
       "label": "Mooncake #4340 pair test",
-      "value": "Correct interior-region copy on the pair test",
+      "value": null,
       "reference": "faae8dd4 misplaced interior region",
       "delta_pct": null,
       "date": "2026-10-10",

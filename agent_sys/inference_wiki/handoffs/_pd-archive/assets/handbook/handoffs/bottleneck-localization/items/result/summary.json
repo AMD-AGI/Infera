@@ -53,7 +53,7 @@
     {
       "label": "prealloc-wait gauge across the measured K3 stack",
       "value": "C96 0.35 / C104 0.58 / C108 0.73 / C112 0.90",
-      "reference": "Measured preallocation-wait fraction for the observed concurrency sweep; no qualified throughput claim.",
+      "reference": "",
       "delta_pct": null,
       "date": "2026-10-27",
       "status": "info",

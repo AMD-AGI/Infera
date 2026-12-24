@@ -63,7 +63,7 @@
     {
       "label": "R020 runtime-lib hashes",
       "value": "libamdhip64 / libhsa-runtime64 byte-identical across 3 images",
-      "reference": "",
+      "reference": "suspected ROCr/HIP regression",
       "delta_pct": null,
       "date": "2026-10-10",
       "status": "info",
@@ -112,12 +112,12 @@
     },
     {
       "label": "partial cache warm-up hang",
-      "value": "Cache state and stale lock diagnostic observation.",
+      "value": "4 .so vs 16 + stale lock; warm-up failed after 30 min",
       "reference": "re-seeded cache: warm-up 61 s",
       "delta_pct": null,
       "date": "2026-10-15",
       "status": "fixed",
-      "note": "The retained startup checks inspect compiled shared-object coverage, stale lock files and active KFD processes.",
+      "note": "repeat run blocked on the stale lock (py-spy); cause of the first 30 min not verified; launch checks: .so 16 prefill / 14 decode, lock_* 0, KFD pids 0",
       "role": "diagnostic-observation"
     },
     {

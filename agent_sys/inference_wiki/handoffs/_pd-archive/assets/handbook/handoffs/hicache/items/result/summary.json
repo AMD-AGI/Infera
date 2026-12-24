@@ -12,7 +12,7 @@
   "runs": [
     {
       "label": "CHUNK_GB=512 at 450 GB/rank (e2b4/e2c)",
-      "value": "450 GB per rank reached near-full occupancy with zero memory access faults.",
+      "value": null,
       "reference": "c44d default chunk 256: prefill MAF",
       "delta_pct": null,
       "date": "2026-10-10",

@@ -20,9 +20,9 @@ Original recorded handoff: `same-node-colocation`. The selected records are in [
 
 | Recorded label | Observation | Recorded reference |
 | --- | --- | --- |
-| C2 | No round-7 ZMQ collision with stride 256 | 9/10 ports overlapped at stride 1 |
-| C4 | Moved fixed ports below 30000, preflighted 33 ports | R015 ephemeral collision at 39595 |
-| PID offset 30000 | Decode first try 3/3 with no 201 or KV failures | [Matched pair and controls](../samenode-pid-collision/README.md) |
+| C2 | 9/10 ports overlapped at stride 1; no round-7 ZMQ collision with stride 256 |  |
+| C4 | R015 ephemeral collision at 39595; moved fixed ports below 30000, preflighted 33 ports |  |
+| PID offset 30000 | Decode first try 3/3 with no 201 or KV failures ([matched pair and controls](../samenode-pid-collision/README.md)) | default IPC + private PID: decode 0/4 |
 | C5 teammate extra prefill worker | internal DP event ports 25539-25546 vs KV publisher 25541: Address already in use after HTTP health |  |
 
 ## Procedure

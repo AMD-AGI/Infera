@@ -67,7 +67,7 @@
       "delta_pct": null,
       "date": "2026-10-09",
       "status": "fixed",
-      "note": "Chunked host registration above 256 GiB. The 512 GiB setting is checked in the hicache e2b4/e2c record.",
+      "note": "H1 chunked host registration >256 GiB; SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512",
       "role": "validated-repair"
     }
   ],

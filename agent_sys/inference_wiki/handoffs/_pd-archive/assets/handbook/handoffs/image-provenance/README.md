@@ -26,7 +26,7 @@ Original recorded handoff: `image-provenance`. The selected records are in [summ
 | import check inside docker build | No HIP GPUs are available | post-build GPU-attached docker run |
 | overlay2 vs containerd store | IDs fd7220a5 vs 291f148a; DiffID list sha 82048ee5...870887cd on both (72 layers) | content identity |
 | tar load on a fresh node | ID 291f148a; 72 DiffIDs match | deployment fd7220a5 |
-| R020 runtime-lib hashes | libamdhip64 / libhsa-runtime64 byte-identical across 3 images |  |
+| R020 runtime-lib hashes | libamdhip64 / libhsa-runtime64 byte-identical across 3 images | suspected ROCr/HIP regression |
 | EXPECTED_IMAGE_ID per node | 9d755dd6 on the build node + loaded nodes (8 total), e8e2838f on 1 (re-ID), 9872bbda own build | launcher refuses mismatch |
 | 'v0.5.21' image base | main 11b1fb21de, ahead 540 / behind 2 vs tag | v0.5.21 tag |
 | actual tree in that image | HEAD 9f5d8712 + 353-line local diff | recorded 11b1fb21de |

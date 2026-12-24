@@ -16,8 +16,8 @@
       "reference": "5 faults ON (incl. parallel-session TP8 at 1 h 26 min)",
       "delta_pct": null,
       "date": "2026-09-19",
-      "status": "reference",
-      "note": "Workaround with index sharing disabled. Separate from the active-backend fix with sharing enabled.",
+      "status": "kept",
+      "note": "workaround index_share=false; correlational; TP8 rows = parallel session of ours (P8D8 TP8/DP8, same image and cluster)",
       "role": "required-control"
     },
     {
@@ -56,8 +56,8 @@
       "reference": "dbge5a",
       "delta_pct": null,
       "date": "2026-10-20",
-      "status": "info",
-      "note": "Guard plus fix, debug agent enabled. No timing comparison.",
+      "status": "fixed",
+      "note": "guards count + fix; debug agent on, score not comparable",
       "role": "diagnostic-observation"
     },
     {
@@ -67,7 +67,7 @@
       "delta_pct": null,
       "date": "2026-10-20",
       "status": "fixed",
-      "note": "C56 with index sharing enabled and the IDLE backend fix. Only change against the affected control.",
+      "note": "fix as the only change",
       "role": "validated-repair"
     },
     {
@@ -77,7 +77,7 @@
       "delta_pct": null,
       "date": "2026-10-21",
       "status": "fixed",
-      "note": "C56 with index sharing enabled and the IDLE backend fix. Independent node replicate.",
+      "note": "replicate on a third node",
       "role": "validated-repair"
     },
     {
@@ -87,7 +87,7 @@
       "delta_pct": null,
       "date": "2026-10-21",
       "status": "fixed",
-      "note": "C56 with index sharing enabled and the IDLE backend fix. Independent node replicate.",
+      "note": "replicate on a fourth node",
       "role": "validated-repair"
     }
   ],

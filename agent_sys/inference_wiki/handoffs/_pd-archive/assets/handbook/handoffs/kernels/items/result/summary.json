@@ -17,7 +17,7 @@
       "delta_pct": null,
       "date": "2026-10-09",
       "status": "fixed",
-      "note": "v0.5.21, Triton 3.7.0. Upstream issue #46829.",
+      "note": "v0.5.21, Triton 3.7.0; upstream issue #46829",
       "role": "validated-repair"
     }
   ],

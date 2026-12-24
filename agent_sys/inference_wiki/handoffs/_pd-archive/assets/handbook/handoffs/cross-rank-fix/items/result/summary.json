@@ -16,8 +16,8 @@
       "reference": "-",
       "delta_pct": null,
       "date": "2026-10-06",
-      "status": "reference",
-      "note": "Second-hand P8D8 C80 1200 s. 49/1359 cross-NUMA, 2/1342 same-NUMA.",
+      "status": "info",
+      "note": "49/1359 cross-NUMA, 2/1342 same-NUMA (P0->D3, condition B)",
       "role": "required-control"
     },
     {
@@ -27,7 +27,7 @@
       "delta_pct": null,
       "date": "2026-10-06",
       "status": "kept",
-      "note": "Second-hand P8D8 C80 1200 s. 21/22 gates. Only transfer reliability is qualified.",
+      "note": "21/22 gates",
       "role": "validated-repair"
     }
   ],

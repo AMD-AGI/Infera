@@ -22,7 +22,7 @@ Original recorded handoff: `index-share-maf`. The selected records are in [summa
 
 | Recorded label | Observation | Recorded reference |
 | --- | --- | --- |
-| idxf1a, idxf1b, idxf1c | Zero faults through A1+A2 on three nodes with index sharing enabled and the IDLE fix | g4n1 with the original backend |
+| idxf1a, idxf1b, idxf1c | Zero faults through A1+A2 on three nodes with index sharing enabled and the IDLE fix | idxf1a: g4n1 (MAF ~43 min into A2); idxf1b, idxf1c: idxf1a |
 | v0519-off-total | 0 faults in ~11.5 accumulated h (later 13 h 33 min clean in the P8D8 sweep) | 5 faults ON (incl. parallel-session TP8 at 1 h 26 min) |
 
 ## Procedure

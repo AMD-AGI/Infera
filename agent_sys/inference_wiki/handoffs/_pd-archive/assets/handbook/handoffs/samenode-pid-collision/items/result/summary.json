@@ -37,7 +37,7 @@
       "delta_pct": null,
       "date": "2026-10-21",
       "status": "fixed",
-      "note": "Equal-PID probe on a separate DCP4 kit. No independent PID census for this probe.",
+      "note": "mechanism not re-confirmed by census in those probes",
       "role": "validated-repair"
     },
     {
@@ -46,7 +46,7 @@
       "reference": null,
       "delta_pct": null,
       "date": "2026-10-10",
-      "status": "reference",
+      "status": "info",
       "note": "all rank0; plain RCCL/torch/pynccl/Mooncake probes PASS",
       "role": "required-control"
     },
@@ -66,7 +66,7 @@
       "reference": "prefill up 0/4",
       "delta_pct": null,
       "date": "2026-10-10",
-      "status": "reference",
+      "status": "info",
       "note": "predicted in advance",
       "role": "required-control"
     },
@@ -107,7 +107,7 @@
       "delta_pct": null,
       "date": "2026-10-10",
       "status": "kept",
-      "note": "Disjoint scheduler PID ranges, first-try launch reliability only.",
+      "note": "e1c ranks prefill 968-1413 / decode 30968-31407; e1c C40 21,049 tok/s per GPU is context, not an effect of the fix",
       "role": "validated-repair"
     },
     {
@@ -116,8 +116,8 @@
       "reference": null,
       "delta_pct": null,
       "date": "2026-10-15",
-      "status": "info",
-      "note": "Second-hand 3P1D layout, scheduler PID census only.",
+      "status": "fixed",
+      "note": "second-hand",
       "role": "diagnostic-observation"
     }
   ],

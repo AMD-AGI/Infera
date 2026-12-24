@@ -17,7 +17,7 @@
       "delta_pct": -3,
       "date": "2026-10-21",
       "status": "kept",
-      "note": "T10, two pairs at 34K. N8/16/24/32, q-rep active on 78 layers. Weight cost +0.34 GB/GPU, KV −0.28%. Scope limited to step timing.",
+      "note": "34K; q-rep active on 78 layers; weights +0.34 GB/GPU, KV -0.28 %",
       "role": "qualified-source-measurement"
     },
     {
@@ -26,8 +26,8 @@
       "reference": "replicated indexer",
       "delta_pct": null,
       "date": "2026-10-22",
-      "status": "info",
-      "note": "Radix merge with replicated-indexer control. Short-context cost at 34K limits applicability. T16 measures the 200K operating point separately.",
+      "status": "kept",
+      "note": "sim-off gate 40/40",
       "role": "diagnostic-observation"
     },
     {

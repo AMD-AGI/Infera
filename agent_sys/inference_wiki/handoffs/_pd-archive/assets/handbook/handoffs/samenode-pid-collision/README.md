@@ -22,9 +22,9 @@ Original recorded handoff: `samenode-pid-collision`. The selected records are in
 
 | Recorded label | Observation | Recorded reference |
 | --- | --- | --- |
-| R011 | Decode launched 0/4 with prefill running and private PIDs | R012 solo control passed 1/1 |
-| R022 pair | Offset 30000, rc 0 and data correct in both directions | Error 201 without offset |
-| e1c, e2b4, e2c | First-try launches 3/3, zero error 201 and zero KV failures | PID offset 30000 |
+| R011 | Decode launched 0/4 with prefill running and private PIDs; the R012 solo control passed 1/1 |  |
+| R022 pair | Error 201 without offset; with offset 30000, rc 0 and data correct in both directions |  |
+| e1c, e2b4, e2c | PID offset 30000: first-try launches 3/3, zero error 201 and zero KV failures |  |
 | R017 --pid host + default IPC (v0.5.19) | 1/1 pass, burst 64/64 16.2 s, 0 ns-PID collisions | 0/4 |
 | teammate 2P1D kit: prefill 1 burns 30,000 PIDs | fixed (their note) |  |
 

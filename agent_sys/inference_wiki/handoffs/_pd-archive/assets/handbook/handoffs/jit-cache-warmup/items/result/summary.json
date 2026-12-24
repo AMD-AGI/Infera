@@ -12,12 +12,12 @@
   "runs": [
     {
       "label": "TMPDIR on NFS",
-      "value": "HIP code-object unbundling failed on NFS. With tmpfs all eight directed GPU RDMA writes passed.",
+      "value": "torch.fill_ SIGSEGV (Failed to unbundle code object)",
       "reference": "tmpfs TMPDIR passes",
       "delta_pct": null,
       "date": "2026-09-23",
       "status": "fixed",
-      "note": "The source did not isolate the filesystem mechanism.",
+      "note": "then 8/8 directed GPU RDMA writes 40.11-42.44 GB/s; mechanism open",
       "role": "validated-repair"
     },
     {
@@ -26,7 +26,7 @@
       "reference": null,
       "delta_pct": null,
       "date": "2026-10-15",
-      "status": "reference",
+      "status": "void",
       "note": "cause of the timeout not measured; JIT builds / the lock are consistent with it (inference)",
       "role": "required-control"
     },

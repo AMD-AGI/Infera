@@ -20,7 +20,7 @@ Original recorded handoff: `custom-ar-garble`. The selected records are in [summ
 
 | Recorded label | Observation | Recorded reference |
 | --- | --- | --- |
-| agg car-arcopy (V1), aggregated DPA | GSM8K 0.975, 0/200 garbled | Second-hand teammate result |
+| agg car-arcopy (V1), aggregated DPA | Second-hand teammate result: GSM8K 0.975, 0/200 garbled | 50 garbled (custom AR on, minimal config) |
 
 ## Procedure
 

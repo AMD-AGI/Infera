@@ -42,21 +42,21 @@
     },
     {
       "label": "S2d",
-      "value": "0.88 without all-rank reclaim did not complete",
-      "reference": "S2n with all-rank reclaim",
+      "value": null,
+      "reference": "S2",
       "delta_pct": null,
       "date": "2026-10-22",
-      "status": "reference",
+      "status": "void",
       "note": "decode mem 0.88: aborted after ~10 min under load",
       "role": "required-control"
     },
     {
       "label": "S2e",
-      "value": "0.88 without all-rank reclaim did not complete",
-      "reference": "S2n with all-rank reclaim",
+      "value": null,
+      "reference": "S2",
       "delta_pct": null,
       "date": "2026-10-22",
-      "status": "reference",
+      "status": "void",
       "note": "0.88 + memlog: alloc +0.8 GiB, rsv +15.7 GiB, dev_free 16.36 -> 0.92 GiB, abort 2 s later",
       "role": "required-control"
     }

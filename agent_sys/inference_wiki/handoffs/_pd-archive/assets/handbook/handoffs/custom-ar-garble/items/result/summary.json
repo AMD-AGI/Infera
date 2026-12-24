@@ -13,7 +13,7 @@
     {
       "label": "agg car-arcopy (V1)",
       "value": "0.975 correct, 0 garbled /200",
-      "reference": "",
+      "reference": "50 garbled (custom AR on, minimal config)",
       "delta_pct": null,
       "date": "2026-10-23",
       "status": "fixed",
@@ -36,7 +36,7 @@
       "reference": "R03",
       "delta_pct": null,
       "date": "2026-09-18",
-      "status": "reference",
+      "status": "fixed",
       "note": "decode --disable-custom-all-reduce only",
       "role": "required-control"
     }

@@ -21,7 +21,7 @@ Original recorded handoff: `bottleneck-localization`. The selected records are i
 | q1 residence C44/C48/C52 | P queue 2.01/3.55/5.15 s; KV send 4.54/6.52/8.23 s; D transfer 7.04/11.02/14.95 s; D running 12.79/12.05/12.69 s | C44 |
 | residence C40 -> C44 warm | KV send 2.95 -> 5.25 s; P queue 0.97 -> 2.26 s; D transfer 4.54 -> 8.19 s | e2g A2 C40 |
 | prealloc-wait gauge, llr21 config | C80 0.11 / C88 0.35 / C96 0.59 | scores 43,716 / 44,233 / 44,432 |
-| prealloc-wait gauge across measured K3 stack | C96 0.35 / C104 0.58 / C108 0.73 / C112 0.90 | Measured wait fraction, not a throughput claim |
+| prealloc-wait gauge across measured K3 stack | C96 0.35 / C104 0.58 / C108 0.73 / C112 0.90 (measured wait fraction, not a throughput claim) |  |
 | matched-load: cross-node vs same-node TPOT | residual +0.15 / +0.08 ms | pooled same-node curve (noise -0.17..+0.13 ms) |
 | decode output rate DCP4 vs DPA4 | ~1.11 tok/ms | DPA4 ~1.25 tok/ms |
 | step p50 attribution (4+4 C96/C104) | 55.3 -> 42.3 ms | llr24 |

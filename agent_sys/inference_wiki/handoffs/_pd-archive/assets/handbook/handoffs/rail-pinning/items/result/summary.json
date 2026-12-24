@@ -37,7 +37,7 @@
       "delta_pct": null,
       "date": "2026-09-18",
       "status": "kept",
-      "note": "Pinned NIC plus rank affinity, simulated acceptance 3.61. No isolated throughput claim.",
+      "note": "single run; custom AR on + simulated acceptance 3.61, not a pinning A/B",
       "role": "validated-repair"
     },
     {
@@ -47,7 +47,7 @@
       "delta_pct": null,
       "date": "2026-09-18",
       "status": "kept",
-      "note": "Pinned NIC plus rank affinity, simulated acceptance 3.61. No isolated throughput claim.",
+      "note": "single run; same caveat",
       "role": "validated-repair"
     },
     {

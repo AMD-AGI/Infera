@@ -18,7 +18,7 @@ Original recorded handoff: `allocator-empty-cache`. The selected records are in 
 
 | Recorded label | Observation | Recorded reference |
 | --- | --- | --- |
-| S2d / S2e | Required controls at 0.88 without reclaim, both aborted. S2e reserved +15.7 GiB and allocated +0.8 GiB. | S2n completed |
+| S2d / S2e | Required controls at 0.88 without reclaim, both aborted; S2n completed with reclaim. S2e reserved +15.7 GiB and allocated +0.8 GiB. | S2 |
 | S2 | 25941 |  |
 | S2r | 25433 | S2 25941 |
 | S2n | 27685 | S2 25941 / S2r 25433 |
