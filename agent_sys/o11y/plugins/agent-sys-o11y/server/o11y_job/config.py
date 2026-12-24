@@ -10,7 +10,7 @@ from pathlib import Path
 from o11y_sources import otel as otel_src
 from o11y_sources import registry
 
-from .door import api
+from .door import api, claude_sessions
 from .door import fleet as fleet_mod
 
 PLUGIN_DIR = Path(__file__).resolve().parent.parent.parent  # plugins/agent-sys-o11y/
@@ -40,9 +40,71 @@ def prompt_text(spec: str | None, default_file: Path) -> str:
     return default_file.read_text(encoding="utf-8")
 
 
-def fleet(root: Path, cfg: dict) -> tuple[list, str | None]:
-    """(fleet sessions from the trigger's registry, registry problem or None)."""
+class ConsentLost(Exception):
+    """The current request must stop without serving or forwarding another sequence."""
+
+
+def _permitted(root: Path, row: dict, revoked: set[str], writer: str | None = None) -> bool:
+    sid, pid = row["session_id"], row["pid"]
+    if sid in revoked:
+        return False
+    for base in {row.get("launch_dir"), row.get("cwd")}:
+        if base and fleet_mod.project_disabled(Path(base)):
+            return False
+    if row["role"] not in ("main", "child"):
+        return False
+    if row["role"] == "child":
+        return not fleet_mod.launch_disabled(pid)
+    if not fleet_mod.granted(sid, pid, writer=writer):
+        return False
+    pin = fleet_mod.pin(sid)
+    if pin is None:
+        return writer is None and bool(row.get("active"))
+    return pin.get("role") == "main" and pin.get("fleet_dir") == str(root)
+
+
+def _named_writer(expected: str) -> dict | None:
+    """The writer the trigger launched this job for (`<sid>:<pid>:<start>`), as a registry row."""
+    sid, _, proc = expected.partition(":")
+    pid = proc.partition(":")[0]
+    if not pid.isdecimal():
+        return None
+    launch_dir = (fleet_mod.pin(sid) or {}).get("launch_dir")
+    return {"session_id": sid, "pid": int(pid), "role": "main", "launch_dir": launch_dir}
+
+
+def authorized_rows(root: Path) -> tuple[list[dict], str | None]:
+    """Use the current grant and parent at every read, independently of registry refreshes."""
     rows, problem = api.read_registry(root)
+    revoked = api.not_in_fleet(root)
+    writer = next((r for r in rows if r["role"] == "main" and r.get("active") and r["alive"]), None)
+    expected = os.environ.get("AGENT_SYS_O11Y_WRITER")
+    if problem and expected and not writer:
+        # An unreadable registry names no writer: verify ours, report the problem without history.
+        writer, rows = _named_writer(expected), []
+    if fleet_mod.disabled() or (expected and not writer):
+        raise ConsentLost
+    if not writer:
+        # Allow the log detector to report a crash or unavailable registry, without history.
+        return [row for row in rows if not row["alive"]], problem
+    sid, pid = writer["session_id"], writer["pid"]
+    if not _permitted(root, writer, revoked, expected):
+        raise ConsentLost
+    if expected and claude_sessions.session_of_pid(pid, fleet_mod.claude_config_dir()) != sid:
+        raise ConsentLost
+    allowed = []
+    for row in rows:
+        if row is writer or not row["alive"]:
+            allowed.append(row)
+        elif row["role"] == "child" and row.get("parent_session_id") != sid:
+            continue
+        elif _permitted(root, row, revoked):
+            allowed.append(row)
+    return allowed, problem
+
+
+def fleet(root: Path, cfg: dict) -> tuple[list, str | None]:
+    rows, problem = authorized_rows(root)
     return registry.fleet_sessions(rows, cfg["sources"]["claude_config_dir"]), problem
 
 

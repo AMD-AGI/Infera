@@ -7,7 +7,7 @@ Knowledge repository.
 
 | skill | use it when | it asks you |
 |---|---|---|
-| `infera-agent-sys` | **entry point** — any LLM deployment / serving / perf / kernel / profiling / bench / PD / agentic request (or agent_sys named). Uses the public Wiki first and permitted private knowledge as supplementary evidence, routes, offers to capture the result | — (respects `astk mode explicit`) |
+| `infera-agent-sys` | **entry point** for a direct user instruction to optimize performance with agent_sys. Uses the public Wiki first and permitted private knowledge as supplementary evidence, routes, offers to capture the result | — |
 | `agent-sys-prior-work` | find Wiki Tasks and Handoffs, supplement with allowed private knowledge, read, judge and report | the private repo URL, once when setup is permitted |
 | `agent-sys-kernel-forge` | prepare, supervise, resume and review a Hyperloom Forge campaign from an Infera workset or native AKLR schema; reference the external AKLR KB | missing model/budget/resources before a costly campaign |
 | `agent-sys-task-from-history` | work done interactively should become a re-runnable task — preferably ONE large decoupled task | the scope; where to store it (3 suggestions); back it up? |
@@ -54,8 +54,7 @@ the installer is [`agent_sys/install.sh`](../../install.sh) (this directory's `i
 
 ```bash
 sh agent_sys/install.sh                       # the plugins (skills, entry skills, kernel registry, o11y) + post-install steps
-sh agent_sys/install.sh --hook                # + keyword hint hook (UserPromptSubmit), --no-hook turns it off
-sh agent_sys/install.sh --mode explicit       # entry skills only when agent_sys is named
+sh agent_sys/install.sh --no-hook             # remove a legacy settings.json keyword hook
 sh agent_sys/install.sh --remote git@github.com:<org>/<repo>.git   # configure the optional private repo when permitted
 sh agent_sys/install.sh --check               # report, change nothing
 sh agent_sys/install.sh --dashboard yes       # also install claude-dashboard without asking
@@ -65,17 +64,29 @@ sh agent_sys/install.sh --uninstall           # uninstall the plugins (their dat
 
 | plugin | skills |
 |---|---|
-| `agent-sys-skills` | every skill in this directory but the two entry skills; also the hint hook (off unless `--hook`) |
-| `agent-sys-entry` / `agent-sys-entry-explicit` | `infera-agent-sys`, `agent-sys-prior-work`; one of the two is enabled, per trigger mode |
+| `agent-sys-skills` | supporting instructions for the entry skill |
+| `agent-sys-entry-explicit` | request check, `infera-agent-sys` and `agent-sys-prior-work`. Legacy `agent-sys-entry` enforces the same check |
 | `agent-sys-kernel-registry` | `kernel-artifacts`, from [`kernel_registry/skills/`](../../kernel_registry/skills/kernel-artifacts/SKILL.md) |
 
 A directory marketplace runs its plugins in place: the skills track this checkout, and running the
-installer from another checkout re-points the marketplace there. Skill names carry the plugin's prefix
-(`/agent-sys-entry:infera-agent-sys`); the bare name works when nothing else owns it. The trigger mode
-(`astk mode auto|explicit`) decides which entry plugin is enabled: `agent-sys-entry-explicit` loads the
-copies in `modes/explicit/`, whose description says "only when agent_sys is named"; `astk render`
-regenerates them after an entry skill is edited (a test checks they are current). The hint hook follows
-the same switch.
+installer from another checkout re-points the marketplace there. Run `astk render` after changing
+either entry skill to update the copies in `modes/explicit/`.
+
+The entry plugin checks the first instruction in the user submission. Start with
+`Use agent_sys to optimize performance`, `Optimize throughput with agent_sys` or
+`/agent-sys-entry-explicit:infera-agent-sys reduce latency`. State the performance goal
+first. `Use agent_sys to reduce latency without changing accuracy` opts in.
+`Use agent_sys to improve accuracy while keeping latency constant` stays inactive.
+An instruction to wait for confirmation or to avoid running agent_sys cancels the
+request, even on a later line. Put background information on the following lines.
+A keyword, mention, prior-work question or model skill call
+cannot grant access. All shipped skills disable model invocation. Only the entry skill
+is a user command. The entry point reads supporting instructions as needed.
+
+Set `AGENT_SYS_DISABLED=1` to veto even a direct request. For project scope see
+[the settings example](../../README.md#4-configure). The request check and
+`astk mode --prompt` share the same predicate. The diagnostic only tests the text,
+and never authorizes o11y. Legacy `auto` settings and `hint_hook` values have no effect.
 
 On a terminal the installer then offers [claude-dashboard](https://github.com/uppinote20/claude-dashboard),
 a **third-party** status line plugin (context, rate limits, cost), installed from upstream. It asks
@@ -95,15 +106,14 @@ runs on its own.
 
 The installer never deletes a file. An older install (skills linked into `~/.claude/skills/`, a
 `settings.json` hint hook, o11y's own marketplace) is reported with the command that removes it;
-`--hook` moves the older hint hook into the plugin once the plugin's option is set, `--migrate`
+`--no-hook` removes the older settings hook. `--migrate`
 installs the o11y plugins from `agent-sys` and only then uninstalls the older ones (their data kept;
 if the new ones fail, the older ones stay). `--repo` installs for the git repository that holds this checkout instead of for
 your user (Claude Code's local scope; in a git worktree Claude Code keeps it in the main checkout's
 `.claude/settings.local.json`, shared by every worktree); it has nothing to do with the knowledge repo,
 which is `--remote`. The project and main session control whether private
-knowledge is used, independently of installation scope. Two things stay per user even with `--repo`: the trigger mode (the entry plugin is
-switched in every scope that has one, other repositories' local installs included; never another
-repository's tracked `.claude/settings.json`) and the `--hook` option, which Claude Code keeps per user.
+knowledge is used, independently of installation scope. The installer migrates the entry plugin
+only in the selected scope.
 Claude Code also keeps one `agent-sys` marketplace registration per user, whatever the scope: every
 install loads from the checkout it points at. So `--repo` refuses to re-point it while other installs
 use it; run `--repo` from the checkout it points at, or the installer without `--repo` to move
@@ -127,9 +137,10 @@ docs/calibration.md       how validators are set: strict on what matters, silent
 docs/knowledge_repo.md    the shared repo's layout and lifecycle
 lib/astk.py               the toolkit's CLI: python3 lib/astk.py <command> -h
 lib/skillkit/             history, pkg, scaffold, hstore, validate, runner, wf, audit, secretscan,
-                          remote (private Knowledge repository), search, settings (trigger mode and knowledge policy)
+                          remote (private Knowledge repository), search, settings (request check and knowledge policy)
 lib/skillkit/templates/handoff_check.py   generic validator copied into generated packages
-hooks/prompt_hint.py      the hint hook (plugin option hint_hook): domain keywords -> hint to use the entry skill
+hooks/activate.py         UserPromptSubmit checks the original request and grants session access
+hooks/prompt_hint.py      silent compatibility stub for older settings files
 modes/explicit/           generated explicit-mode copies of the two entry skills (astk render)
 ```
 
@@ -150,7 +161,7 @@ documented handoff safety checks: the 4 MB / logs question and secret scan.
 | `template`, `check`, `seal`, `audit`, `digest` | build and prove a handoff; publish it into an agent_sys-shaped store |
 | `run-init`, `seed`, `prepare`, `run-program`, `finish`, `status`, `closure`, `workflow`, `export` | execute a package leaf by leaf; the generated Workflow drives the same commands |
 | `remote init / status / sync / list / search / backup / promote / release-pr / install-skill` | permitted private Knowledge operations; `search --local-only` searches this checkout without private access |
-| `mode [auto\|explicit] [--ask-remote yes\|no] [--prompt ...] [--prior-work]` | reports knowledge policy and entry trigger mode; switching enables the mode's entry plugin (standard library only) |
+| `mode [explicit] [--ask-remote yes\|no] [--prompt ...] [--prior-work]` | report settings and the knowledge policy, migrate a legacy entry or test a request (standard library only) |
 | `render` | regenerate `modes/explicit/` after editing an entry skill |
 
 Exit codes are listed by `astk -h`; 4 means astk itself failed and 5 means

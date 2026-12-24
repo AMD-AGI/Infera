@@ -1,17 +1,23 @@
 ---
 name: agent-sys-kernel-forge
-description: Run, inspect, steer, resume or finish a GPU kernel optimization campaign with Hyperloom's embedded KernelForge, using an Infera operator_workset or an AKLR schema. Covers campaign preparation, monitoring, ablation, review and evidence handoff. Use after prior-work lookup for Forge kernel optimization; retain the parent task's integration and serving validation.
+description: Manage a Hyperloom Forge kernel campaign within an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Kernel optimization with Hyperloom Forge
 
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
+
 Use **Hyperloom's embedded Forge** and preserve the input's measurement contract.
 
-This skill is the maintained user entrypoint for Forge work in Infera. For
+Follow these steps when the entry workflow routes an optimization to Forge. For
 serving kernel optimization consult the public
 [Inference Wiki](../../../inference_wiki/README.md), especially the
 [End-to-end decode kernel optimization](../../../inference_wiki/workflows/decode-kernel-optimization/README.md).
-Use the skill directly for a kernel or as the kernel step of a parent task.
 If the project or main session disables the private Infera Knowledge
 repository, skip private lookups and propagate that restriction to campaign
 child agents with `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`.

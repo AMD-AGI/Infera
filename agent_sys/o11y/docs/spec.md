@@ -88,10 +88,10 @@ fleet at a time, as five subsystems:
 
 ## 3. The fleet
 
-3.1 **Membership.** A fleet is one main session and the children it started. A session is the main of
-a fleet when it was launched with o11y enabled, or when it first uses an agent_sys skill and was not
-launched as a child or vetoed. A main stays main across `/clear` and reload of the same process. A session
-launched as a child never becomes a main.
+3.1 **Membership.** A fleet has a main session and registered children. The user must explicitly
+request performance optimization with agent_sys to start a main. Authorization lasts for that
+Claude process and session, including plugin reloads. A new process or `/clear` requires a new request.
+A child never becomes a main and has door access only while its authorized main is active.
 
 3.2 **Identity of a fleet.** A fleet is identified by the directory its main session was launched in, fixed
 at activation; later directory changes of the session do not move it. Two mains launched in the same
@@ -295,8 +295,10 @@ outage is recorded as an error.
 10.1 Installed as Claude Code plugins from a marketplace inside this repository, by the agent_sys
 installer the user runs; a development mode loads the same plugins from the working tree and takes
 precedence over an installed copy.
-10.2 Activation and role are carried by `AGENT_SYS_`-prefixed environment variables; the data location
-follows agent_sys's prefix and may be overridden by an `AGENT_SYS_`-prefixed variable.
+10.2 The entry plugin grants access after checking the user submission. `AGENT_SYS_DISABLED=1`
+vetoes both agent_sys and o11y, including when set in the project's Claude Code environment.
+`AGENT_SYS_O11Y` can restrict the role or disable observability. Data lives under the agent_sys
+prefix unless overridden by an `AGENT_SYS_`-prefixed variable.
 10.3 Every user-side step the package needs (registering the plugins, a permission rule, key bindings) is
 documented; the installer applies the permission rule and the key bindings only with the user's consent,
 backing each file up first, and never replaces a binding the user already has.
@@ -324,10 +326,10 @@ refresh. Everything else is fixed.
    plugin; never two queued.
 3. Every N-th kick (default 3) is a packup, or earlier if the packup interval elapsed first; questions do not
    affect the count.
-4. A session launched as a child, or any session whose activation variable has a value other than enabled,
-   never shows the display and never receives automated prompts, even after using an agent_sys skill.
-5. A session with no activation variable becomes the main on its first agent_sys skill use, whether the
-   model or the user invoked the skill, and remains main after `/clear`.
+4. A child or a session with a veto never shows the display and never receives automated prompts.
+   A veto wins over an existing grant.
+5. Only an explicit user request can start a main. A skill invocation, launch flag or old pin
+   cannot grant access. The next session after `/clear` stays idle until a new explicit request.
 6. Counting, triggering, timing and registering cause no model request.
 7. With N=10, after 200 tool calls including failed calls, parallel batches and an interrupted turn, every
    threshold crossed produces one analysis request, every request is served, and no history window is given

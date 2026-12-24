@@ -1,9 +1,16 @@
 ---
 name: agent-sys-handoff-packup
-description: Use when Claude's work on a task should become an agent_sys handoff — "把结果打包成 handoff / 交付成 agent_sys 能用的 handoff / package this as a handoff / make this result reusable by agent_sys / 整理成 handoff". Packs the work into a complete, reproducible, right-sized handoff in agent_sys's on-disk format and proves it against the task's own validators. Builds on experiment-result-packup (its reproduction-kit rules are carried inline). If no task/handoff definition exists yet, first runs agent-sys-task-from-history. NOT for running a task (agent-sys-task-runner).
+description: Package and validate a handoff for an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Handoff pack-up
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 A handoff is agent_sys's unit of trust: the next task — or the next person —
 starts from it cold. Two properties, in this order:
@@ -39,8 +46,8 @@ private Knowledge policy before any supplementary private lookup.
 $ASTK inspect <package> [--var K=V ...]   # kinds, content types, producers, validators
 ```
 
-- No package, or no kind that fits the work → invoke the
-  `agent-sys-task-from-history` skill first (Skill tool), scoped to this work,
+- No package, or no kind that fits the work → read and follow
+  `$SKILL_ROOT/agent-sys-task-from-history/SKILL.md` first, scoped to this work,
   and come back with its package. If the user wants no task, derive a
   one-kind package with it anyway — a handoff without a validator is not one
   agent_sys can admit.

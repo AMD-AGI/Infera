@@ -12,11 +12,12 @@ import re
 import shutil
 import statistics
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pytest
-from door_paths import DOOR, O11Y
+from door_paths import DOOR, O11Y, authorize
 from o11y_door import api
 from test_acceptance import CLAUDE, TOOL, live
 
@@ -105,6 +106,8 @@ class Setup:
         ]
         argv += ["--verbose"]
         argv += ["--allowedTools", ",".join(tools), *extra, "--", prompt]
+        if member:
+            argv = [sys.executable, str(Path(__file__).with_name("authorized_claude.py")), *argv]
         if strace:
             argv = [
                 "strace",
@@ -387,8 +390,13 @@ def _backstop_ms(s: Setup, n: int) -> dict:
     payload = json.dumps(
         {"tool_name": "Bash", "tool_input": {"command": "true"}, "session_id": "s-c32"}
     )
-    base = {**s.env("B"), "CLAUDE_CODE_SESSION_ID": "s-c32"}
-    member = {**base, "AGENT_SYS_O11Y": "true", "AGENT_SYS_O11Y_FLEET_DIR": str(s.fleet("B"))}
+    base = {**s.env("B"), "CLAUDE_CODE_SESSION_ID": "s-outside"}
+    member = {
+        **base,
+        **authorize(Path(base["AGENT_SYS_HOME"]), "s-c32", os.getpid()),
+        "AGENT_SYS_O11Y": "true",
+        "AGENT_SYS_O11Y_FLEET_DIR": str(s.fleet("B")),
+    }
 
     def call(env):
         t0 = time.perf_counter()

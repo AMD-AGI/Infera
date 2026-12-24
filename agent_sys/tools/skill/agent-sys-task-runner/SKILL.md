@@ -1,9 +1,16 @@
 ---
 name: agent-sys-task-runner
-description: Use when the user wants to run, try, debug or learn an agent_sys task or task package directly in Claude Code without starting agent_sys — "在 claude code 里直接跑这个 task / 不启动 agent_sys 执行 task package / run this agent_sys task here / debug this task / 用 workflow 跑 e2e-flow". Reads the package, explains its graph, executes its leaves as a Workflow mirroring the task graph, and holds every output to the task's own validators so the handoffs it writes are reusable by agent_sys. NOT for writing a task (agent-sys-task-from-history) or packing finished work (agent-sys-handoff-packup).
+description: Run a package and validate its results within an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Task runner — an agent_sys package, executed by Claude Code
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 The package is the contract (readmes = instructions, kinds = outputs,
 validators = the gate); only the runtime is replaced, so a handoff published

@@ -7,7 +7,7 @@
     o11y-launch --sweep          stop the collector when no session launched through it is alive
     o11y-launch --status         print the collector's state as JSON
 
-Without the OTel copy (the default unless `--otel` or `AGENT_SYS_O11Y_OTEL=1`) this just execs `claude`.
+The optional `--otel` copy requires an already authorized parent session. Otherwise just exec `claude`.
 With it, the launcher reads the user's *effective* OTel export settings (managed settings > user settings >
 shell environment, as Claude Code applies them) and, when it can mirror them, (1) starts or reuses one local
 official OpenTelemetry Collector container per user, configured to forward every record to the user's own
@@ -38,6 +38,7 @@ from pathlib import Path
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(PLUGIN_DIR / "server"), str(PLUGIN_DIR / "protocol" / "py")]
 from o11y_protocol import (  # noqa: E402  (stdlib-only: one home for the ownership rules)
+    fleet,
     owned,
     store,
 )
@@ -543,7 +544,7 @@ def launch(args: list[str], otel: bool, dry_run: bool) -> int:
 
 
 def main(argv: list[str]) -> int:
-    otel = os.environ.get("AGENT_SYS_O11Y_OTEL", "") in ("1", "true")
+    otel = False  # OTel copying requires the manual --otel option.
     dry = False
     rest: list[str] = []
     i = 0
@@ -565,6 +566,23 @@ def main(argv: list[str]) -> int:
         else:
             rest.append(a)
         i += 1
+    # A launcher runs before its new session can ask for agent_sys. Only the
+    # already authorized main may request an OTel copy for a follow-up launch.
+    pid = os.environ.get("CLAUDE_PID", "")
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    otel = (
+        otel
+        and not fleet.disabled()
+        and os.environ.get(fleet.ACTIVATION_ENV_VAR) in (None, "true")
+        and pid.isdecimal()
+        and fleet.granted(sid, int(pid))
+        and fleet.pinned_role(sid) != "child"
+    )
+    if otel:
+        eff, _, _ = effective_settings()
+        otel = not fleet.disabled_value(
+            eff.get("AGENT_SYS_DISABLED", "")
+        ) and not fleet.project_disabled(Path.cwd())
     return launch(rest, otel, dry)
 
 

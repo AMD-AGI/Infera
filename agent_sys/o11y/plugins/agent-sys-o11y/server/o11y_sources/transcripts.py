@@ -279,6 +279,7 @@ def scan_sessions(
         messages = 0
         first_ts = last_ts = None
         files = session_files(s.transcript_path)
+        s.check_access()  # once per session, right before its history is read
         for path in files:
             key = f"{prefix}:{path}"
             chunk = read_new(store.get(key, path))

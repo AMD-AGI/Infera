@@ -34,6 +34,21 @@ class Job:
     state_dir: Path
     deadline: float
     report: dict
+    observed: frozenset[tuple[str, int]] = frozenset()
+
+    def fleet(self, cfg: dict) -> tuple[list, str | None]:
+        sessions, problem = config.fleet(self.root, cfg)
+        self.observed = frozenset((s.session_id, s.pid) for s in sessions if s.alive)
+        for session in sessions:
+            session.check_access = self.check
+        return sessions, problem
+
+    def check(self) -> None:
+        # Once history has been read, losing any contributor invalidates the
+        # pending prompt, including a retry of the same model request.
+        rows, _ = config.authorized_rows(self.root)
+        if not self.observed.issubset((r["session_id"], r["pid"]) for r in rows if r["alive"]):
+            raise config.ConsentLost
 
 
 class CursorStore:
@@ -117,8 +132,13 @@ def run_consumer(
     if report.get("budget_reached") and _requested_seq(root, kind) > int(
         store.read_json(served_path, {}).get("seq", 0)
     ):
-        _hand_off(kind, root)
-        report["handed_off"] = True
+        try:
+            config.authorized_rows(root)
+        except config.ConsentLost:
+            report["skipped"] = "authorization lost"
+        else:
+            _hand_off(kind, root)
+            report["handed_off"] = True
     report["duration_s"] = round(time.time() - t0, 2)
     return report
 
@@ -161,7 +181,13 @@ def _serve(
                 report["main_gone"] = True
                 if kind != "log" or report["passes"]:
                     return True
-            handler(Job(root, kind, state_dir, t0 + budget_s, report))
+            job = Job(root, kind, state_dir, t0 + budget_s, report)
+            try:
+                job.check()
+                handler(job)
+            except config.ConsentLost:
+                report["skipped"] = "authorization lost"
+                return True
             report["passes"] += 1
             store.write_json(served_path, {"seq": max(target, served), "ts": time.time()})
             if time.time() - t0 >= budget_s:

@@ -53,7 +53,8 @@ def child_env(environ, disable_thinking: bool = True) -> dict:
     env = {k: v for k, v in environ.items() if k in ENV_KEEP or k.startswith(ENV_KEEP_PREFIXES)}
     if disable_thinking:
         env["CLAUDE_CODE_DISABLE_THINKING"] = "1"
-    env["AGENT_SYS_O11Y"] = "off"  # never start nested o11y machinery
+    env["AGENT_SYS_DISABLED"] = "1"  # analysis prompts cannot authorize a nested workflow
+    env["AGENT_SYS_O11Y"] = "off"
     return env
 
 
@@ -162,6 +163,7 @@ def ask(job, cfg: dict, prompt: str, schema: dict) -> dict | None:
     cwd.mkdir(parents=True, exist_ok=True, mode=0o700)
     prompt += ANSWER_RULE
     for attempt in (1, 2):  # a prose answer instead of StructuredOutput is retried once at once
+        job.check()
         res = run(
             prompt,
             schema,
@@ -171,6 +173,7 @@ def ask(job, cfg: dict, prompt: str, schema: dict) -> dict | None:
             timeout_s=max(30.0, min(float(cfg["timeout_s"]), job.deadline - time.time())),
             cwd=str(cwd),
         )
+        job.check()
         job.report.setdefault("llm", []).append(
             {
                 "ok": res.ok,

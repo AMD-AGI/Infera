@@ -1845,6 +1845,63 @@ async function readEnv($) {
     CLAUDE_CONFIG_DIR: await $.env.get("CLAUDE_CONFIG_DIR")
   };
 }
+var veto = (value) => !["", "0", "false", "no", "off"].includes(String(value ?? "").trim().toLowerCase());
+async function launchDisabled($, pid) {
+  const raw = await $.fs.read(`/proc/${pid}/environ`).catch(() => null);
+  const key = "AGENT_SYS_DISABLED=";
+  return raw === null || raw.split("\0").some((item) => item.startsWith(key) && veto(item.slice(key.length)));
+}
+async function disabled($) {
+  return veto(await $.env.get("AGENT_SYS_DISABLED")) || await launchDisabled($, "self");
+}
+async function settingsVeto($, path) {
+  const r = await readDoc($, path);
+  return !!r.problem || veto(r.value?.env?.AGENT_SYS_DISABLED);
+}
+async function projectDisabled($, cwd) {
+  if (!cwd?.startsWith("/")) return true;
+  for (let dir = trim(cwd); ; dir = dir.slice(0, dir.lastIndexOf("/"))) {
+    const base = dir === "/" ? "" : dir;
+    if (await settingsVeto($, base + "/.claude/settings.json") || await settingsVeto($, base + "/.claude/settings.local.json")) return true;
+    const git = base + "/.git";
+    if (await $.fs.exists(git)) {
+      if (await $.fs.exists(git + "/HEAD")) return false;
+      const link = (await $.fs.read(git).catch(() => "")).trim();
+      if (!link.startsWith("gitdir: ")) return true;
+      const target = link.slice(8);
+      const gitdir = target.startsWith("/") ? target : base + "/" + target;
+      if (!await $.fs.exists(gitdir + "/commondir")) return false;
+      const common = (await $.fs.read(gitdir + "/commondir").catch(() => "")).trim();
+      if (!common) return true;
+      const shared = common.startsWith("/") ? common : gitdir + "/" + common;
+      return settingsVeto($, shared + "/../.claude/settings.local.json");
+    }
+    if (!base) return false;
+  }
+}
+async function mainAllowed($) {
+  if (await disabled($)) return false;
+  const flag = await $.env.get("AGENT_SYS_O11Y");
+  return flag === void 0 || flag === "true";
+}
+async function authorizedProc($, env2, sid, pid) {
+  if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null;
+  const grant = (await readDoc($, `${prefixOf(env2)}/state/activation/${sid}.json`)).value;
+  if (grant?.v !== 1 || grant.session_id !== sid) return null;
+  const stat = await $.fs.read(`/proc/${pid ?? "self"}/stat`).catch(() => "");
+  const id = stat.split(" ")[0];
+  const start2 = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  if (!id || !start2 || pid !== void 0 && id !== String(pid)) return null;
+  const proc = `${id}:${start2}`;
+  return grant.proc === proc ? proc : null;
+}
+async function currentMain($, env2, sid) {
+  if (sid !== await $.session.id() || !await mainAllowed($)) return null;
+  const proc = await authorizedProc($, env2, sid);
+  if (!proc || await projectDisabled($, await $.session.root())) return null;
+  const pin = await readDoc($, pinPath(env2, sid), "session_pin");
+  return pin.problem || pin.value?.role === "child" ? null : proc;
+}
 async function fleetDirOf($, env2, sid) {
   const pin = (await readDoc($, pinPath(env2, sid), "session_pin")).value;
   if (pin) return { fleet: pin.fleet_dir, pinned: pin };
@@ -2003,6 +2060,17 @@ function tmuxMatches(recTmux, target) {
 }
 var statusOf = (s) => ["busy", "idle", "waiting", "shell"].includes(s) ? s : "unknown";
 var under = (dir, root) => typeof dir === "string" && (dir === root || dir.startsWith(root.replace(/\/$/, "") + "/"));
+async function excluded($, pid, cwd, alive) {
+  return alive && await launchDisabled($, pid) || await projectDisabled($, cwd);
+}
+async function launchedBy($, c, pid) {
+  const fields = (await read($, `/proc/${pid}/environ`))?.split("\0");
+  return fields?.includes("AGENT_SYS_O11Y=child") && [c.sessionId, ...c.lineage].some((id) => fields.includes(`AGENT_SYS_O11Y_PARENT_SESSION_ID=${id}`)) && fields.includes(`AGENT_SYS_O11Y_FLEET_DIR=${c.fleet}`);
+}
+async function authorizedPeer($, c, sid, pid) {
+  const pin = (await readDoc($, pinPath(c.env, sid), "session_pin")).value;
+  return pin?.role === "main" && pin.session_id === sid && pin.fleet_dir === c.fleet && !!await authorizedProc($, c.env, sid, pid);
+}
 async function normalise($, c, deadSince, now) {
   const dir = `${c.configDir}/sessions`;
   const names = (await $.fs.list(dir).catch(() => [])).map((x) => x.name).filter((n) => /^\d+\.json$/.test(n));
@@ -2011,7 +2079,9 @@ async function normalise($, c, deadSince, now) {
   const prevByPid = new Map(prev.map((s) => [s.pid, s]));
   const prevMains = new Set(prev.filter((s) => s.role === "main").map((s) => s.session_id));
   const pid = Number((await read($, "/proc/self/stat"))?.split(" ")[0]) || null;
-  const isMe = (r) => r.sessionId === c.sessionId || r.pid === pid;
+  const isMe = (r) => r.pid === pid;
+  const ourChild = (parent) => parent === c.sessionId || c.lineage.includes(parent);
+  const observed = /* @__PURE__ */ new Set();
   const dead = {};
   const retained = (sid) => now - (dead[sid] = deadSince[sid] ?? now) <= DEAD_RETENTION_MS;
   const records = [];
@@ -2030,26 +2100,42 @@ async function normalise($, c, deadSince, now) {
   const candidates = [];
   for (const r of records) {
     if (r.__last) {
-      sessions.push({ ...r.__last, record_stale: true });
+      const old = r.__last;
+      observed.add(old.session_id);
+      if (old.pid === pid && old.session_id !== c.sessionId) continue;
+      if (old.pid !== pid && await excluded($, old.pid, old.cwd, old.alive)) continue;
+      if (old.role === "main" && (!await aliveOf($, old.pid, old.proc_start) || !await authorizedPeer($, c, old.session_id, old.pid))) continue;
+      if (old.role === "child" && !ourChild(old.parent_session_id)) continue;
+      const parent = old.role === "child" ? { parent_session_id: c.sessionId } : {};
+      sessions.push({ ...old, ...parent, active: old.pid === pid && old.role === "main", record_stale: true });
       continue;
     }
     const alive = await aliveOf($, r.pid, r.procStart);
-    const join = launches.findLast((x) => x.session_id === r.sessionId || x.name && x.name === r.name || tmuxMatches(r.tmux ?? null, x.tmux_target));
+    if (alive || prevByPid.get(r.pid)?.session_id !== r.sessionId) observed.add(r.sessionId);
+    const join = launches.findLast((x) => x.session_id === r.sessionId) ?? launches.findLast((x) => x.session_id == null && (x.name && x.name === r.name || tmuxMatches(r.tmux ?? null, x.tmux_target)));
     const mine = isMe(r);
+    if (!mine && r.sessionId === c.sessionId) continue;
     let role = mine ? "main" : "other";
-    if (!mine && prevMains.has(r.sessionId)) {
-      if (!alive && !retained(r.sessionId)) continue;
+    if (!mine && join?.decision === "child") {
+      if (!ourChild(join.parent_session_id) || await excluded($, r.pid, r.cwd, alive)) continue;
+      if (!alive) {
+        const old = prevByPid.get(r.pid);
+        if (old?.role !== "child" || old.session_id !== r.sessionId || !ourChild(old.parent_session_id)) continue;
+      } else if (!join.session_id && !await launchedBy($, c, r.pid)) continue;
+      role = "child";
+    } else if (!mine && !join && (prevMains.has(r.sessionId) || await $.fs.exists(pinPath(c.env, r.sessionId)))) {
+      if (!alive || !await authorizedPeer($, c, r.sessionId, r.pid) || await excluded($, r.pid, r.cwd, alive)) continue;
       role = "main";
-    } else if (!mine && join?.decision === "child") role = "child";
-    else if (!mine && alive && ((p2) => p2?.role === "main" && p2.fleet_dir === c.fleet)((await readDoc($, `${c.pins}/${r.sessionId}.json`, "session_pin")).value)) role = "main";
-    else if (!mine && !join && me && alive && r.tmux && under(r.cwd, c.launchDir) && (r.startedAt ?? 0) > (me.startedAt ?? 0)) {
+    } else if (!mine && !join && me && alive && r.tmux && under(r.cwd, c.launchDir) && (r.startedAt ?? 0) > (me.startedAt ?? 0)) {
+      if (await excluded($, r.pid, r.cwd, true)) continue;
       const server = await tmuxServerOf($, r.pid);
       if (!myServer || !server || server === myServer) candidates.push({ sid: r.sessionId, name: r.name ?? "", tmux: r.tmux, cwd: r.cwd });
     }
     if (role === "other") continue;
-    const p = prevByPid.get(r.pid);
+    const previous = prevByPid.get(r.pid);
+    const p = previous?.proc_start != null && previous.proc_start === r.procStart ? previous : null;
     const sid = mine ? c.sessionId : r.sessionId;
-    const lineage = mine ? [...c.lineage] : p && p.session_id !== sid && p.proc_start === (r.procStart ?? null) ? [...p.lineage ?? [], p.session_id] : [...p?.lineage ?? []];
+    const lineage = mine ? [...c.lineage] : p && p.session_id !== sid ? [...p.lineage ?? [], p.session_id] : [...p?.lineage ?? []];
     sessions.push({
       session_id: sid,
       pid: r.pid,
@@ -2060,12 +2146,12 @@ async function normalise($, c, deadSince, now) {
       cwd: r.cwd ?? null,
       tmux: r.tmux ?? null,
       messaging_socket: typeof r.messagingSocketPath === "string" ? r.messagingSocketPath : null,
-      transcript_path: await transcriptOf($, c.configDir, sid),
+      transcript_path: alive ? await transcriptOf($, c.configDir, sid) : null,
       status: statusOf(r.status),
       waiting_for: r.waitingFor ?? null,
       ...r.statusUpdatedAt ? { status_since: nowIso(r.statusUpdatedAt) } : {},
       role,
-      parent_session_id: role === "child" ? join.parent_session_id ?? c.sessionId : null,
+      parent_session_id: role === "child" ? c.sessionId : null,
       lineage,
       ...r.startedAt ? { started_at: nowIso(r.startedAt) } : {},
       ...r.updatedAt ? { updated_at: nowIso(r.updatedAt) } : {},
@@ -2080,7 +2166,7 @@ async function normalise($, c, deadSince, now) {
   }
   const listed = new Set(sessions.map((s) => s.session_id));
   for (const p of prev) {
-    if (p.role === "main" && !listed.has(p.session_id) && p.pid !== pid && retained(p.session_id)) {
+    if (p.role === "main" && !listed.has(p.session_id) && !observed.has(p.session_id) && p.pid !== pid && !await aliveOf($, p.pid, null) && retained(p.session_id)) {
       sessions.push({ ...p, alive: false, active: false, crashed: p.alive === true || p.crashed === true });
     }
   }
@@ -2153,15 +2239,24 @@ function request($, c, kind, reason) {
   return done;
 }
 async function bump($, c, kind, reason) {
+  if (!await c.authorized()) return null;
   requests ??= (await readDoc($, `${c.fleet}/${P.requests}`, "requests")).value ?? { v: 1 };
   requests = { ...requests, [kind]: { seq: (requests[kind]?.seq ?? 0) + 1, ts: nowIso(), reason } };
   await writeDoc($, `${c.fleet}/${P.requests}`, requests);
   const wait = lastLaunch[kind] + SPAWN_GAP_MS - Date.now();
   if (!(wait > 0)) return start($, c, kind);
-  if (!deferred[kind]) deferred[kind] = true, $.clock.after(wait, () => (deferred[kind] = false, start($, c, kind)));
+  if (deferred[kind] !== c) {
+    deferred[kind] = c;
+    $.clock.after(wait, () => {
+      if (deferred[kind] !== c) return;
+      deferred[kind] = void 0;
+      return start($, c, kind);
+    });
+  }
   return null;
 }
-function start($, c, kind) {
+async function start($, c, kind) {
+  if (!await c.authorized()) return null;
   lastLaunch[kind] = Date.now();
   return launch($, c, [`${c.pluginRoot}/server/o11y-run`, "--kind", kind]);
 }
@@ -2192,12 +2287,10 @@ async function sweep($, c) {
 }
 
 // plugins/agent-sys-o11y/mods/src/trigger/index.ts
-var SKILL_RE = /^(infera-agent-sys|agent-sys-[\w-]+)$/;
 var UPDATE_CMD = "as_update_dashboard";
 var REGISTRY_TICK_MS = 3e4;
 var WRITER = "state/trigger.writer.json";
 var sessionId = "";
-var vetoed = false;
 var active = false;
 var env = {};
 var reg = null;
@@ -2212,16 +2305,13 @@ var writer = false;
 var claiming = false;
 var myProc = "";
 var chain2 = Promise.resolve();
+var sweepCtx = null;
 var childPins = /* @__PURE__ */ new Set();
 var held = [];
 var cfg = () => cfgState.cfg;
 var abs = (rel) => `${reg.fleet}/${rel}`;
 var serial = (fn) => chain2 = chain2.then(fn).catch(() => {
 });
-function skillName(raw) {
-  const bare = typeof raw === "string" ? raw.replace(/^\//, "").split(/\s/)[0].split(":").pop() ?? "" : "";
-  return SKILL_RE.test(bare) ? bare : null;
-}
 function saveState($) {
   if (!writer) return;
   const snap = JSON.parse(JSON.stringify(st));
@@ -2255,13 +2345,17 @@ async function reloadConfig($) {
   if (st && before !== void 0 && cfg().kick.interval_s !== before) st.schedule.next_kick_at = Math.min(st.schedule.next_kick_at, Date.now() + cfg().kick.interval_s * 1e3);
 }
 async function submit($, kind, text, subject, detail) {
+  if (!active || !await stillActive($)) return;
   st.pending = { kind, submitted_at: Date.now(), ...subject ? { subject } : {} };
   pendingLive = true;
   const sent = fire($, kind, "submitted", { text, subject, detail });
+  const current = st;
   $.prompt.submit({ text }).then(
-    (r) => r?.drop ? (st.retry = { kind, text, subject }, fire($, kind, "refused", { detail: String(r.drop), subject })) : void sent.then((rec) => started = rec),
-    (err) => fire($, kind, "failed", { detail: String(err?.message ?? err), subject })
-  ).finally(() => (st.pending = null, saveState($)));
+    (r) => current === st && (r?.drop ? (st.retry = { kind, text, subject }, fire($, kind, "refused", { detail: String(r.drop), subject })) : void sent.then((rec) => started = rec)),
+    (err) => current === st && fire($, kind, "failed", { detail: String(err?.message ?? err), subject })
+  ).finally(() => {
+    if (current === st) return st.pending = null, saveState($);
+  });
   await sent;
 }
 var taskBook = () => cfg().task_book.startsWith("/") ? cfg().task_book : `${reg.launchDir}/${cfg().task_book}`;
@@ -2272,37 +2366,47 @@ async function prompts($, now, sessions, candidates) {
     if (isPending(st.pending, pendingLive, now, cfg())) await fire($, due.kind, "skipped_pending", { detail: `${st.pending.kind} pending since ${nowIso(st.pending.submitted_at)}` });
     else await submit($, due.kind, kickText(due.kind, cfg(), taskBook(), sessions));
   }
+  if (!st) return;
   const c = pickCandidate(candidates, st.asked);
   if (c && !isPending(st.pending, pendingLive, now, cfg())) {
     st.asked.push(c.sid);
     await submit($, "question", questionText(c), c.sid);
   }
 }
-function updateDashboard($) {
-  const say = (text) => ({ text: `/${UPDATE_CMD}: ${text}`, isTextDisplayOnly: true });
-  if (!active || !st) return say("o11y is not active in this session; run it in the fleet's main session (AGENT_SYS_O11Y=true)");
+async function updateDashboard($) {
+  const say = (text2) => ({ text: `/${UPDATE_CMD}: ${text2}`, isTextDisplayOnly: true });
+  if (!st || !await stillActive($)) return say("o11y is not active in this session. Start a main session with an explicit agent_sys performance request.");
   if (!writer) return say("another main session of this fleet holds the writer lease; run it there");
   const sessions = JSON.parse(lastRegistry || "[]");
-  $.clock.after(1, () => submit($, "update", kickText("update", cfg(), taskBook(), sessions)));
+  const current = st;
+  const text = kickText("update", cfg(), taskBook(), sessions);
+  $.clock.after(1, () => current === st && submit($, "update", text));
   requestLater($, ["extract", "log", "facts"], "manual");
   return say("asked this session to update its run ledger; extract, log and facts started, and run again when that turn ends");
 }
 function requestLater($, kinds, reason) {
   if (claiming) held.push(...kinds.map((k) => [k, reason]));
-  if (writer) for (const k of kinds) $.clock.after(1, () => request($, spawnCtx, k, reason).then((p) => p && $.ui.log(`o11y: ${p}`, { to: "debug" })));
+  const ctx = spawnCtx;
+  if (writer && ctx) for (const k of kinds) $.clock.after(1, async () => {
+    if (ctx !== spawnCtx) return;
+    const problem = await request($, ctx, k, reason);
+    if (problem) $.ui.log(`o11y: ${problem}`, { to: "debug" });
+  });
 }
 async function tick($) {
   if (!active || !st) return;
   try {
-    await followClear($);
+    if (!await stillActive($)) return;
     const now = Date.now();
     if (!await holdWriter($, now)) return;
     await reloadConfig($);
     const { sessions, candidates, deadSince } = await normalise($, reg, st.dead_since, now);
+    if (!st || !await stillActive($)) return;
     st.dead_since = deadSince;
     await writeRegistry($, sessions);
     await pinChildren($, sessions);
     await prompts($, now, sessions, candidates);
+    if (!st) return;
     if (now >= st.next_slow_at) {
       while (st.next_slow_at <= now) st.next_slow_at += cfg().log.slow_interval_s * 1e3;
       requestLater($, ["log"], "timer");
@@ -2347,17 +2451,60 @@ async function pinChildren($, sessions) {
 function writePin($) {
   return writeDoc($, pinPath(env, sessionId), { v: 1, session_id: sessionId, fleet_dir: reg.fleet, role: "main", launch_dir: reg.launchDir, pinned_at: nowIso(), lineage: reg.lineage });
 }
-async function activate($, by) {
-  if (active || vetoed) return;
-  const { fleet, pinned } = await fleetDirOf($, env, sessionId);
-  if (pinned?.role === "child" && by !== "env") return void (vetoed = true);
-  active = true;
-  const launchDir = pinned?.launch_dir ?? String(await $.session.root());
+function stop() {
+  ticker?.cancel();
+  ticker = null;
+  active = writer = claiming = pendingLive = false;
+  held.length = 0;
+  childPins.clear();
+  started = spawnCtx = cfgState = st = null;
+  lastRegistry = "";
+}
+async function stillActive($) {
+  const current = reg;
+  if (!active || !current) return false;
+  const proc = await currentMain($, env, sessionId);
+  if (current !== reg) return false;
+  if (proc !== myProc) stop();
+  return active;
+}
+async function activate($) {
+  if (await stillActive($) || !await mainAllowed($)) return;
+  sessionId = await $.session.id();
+  env = await readEnv($);
+  const proc = await currentMain($, env, sessionId);
+  if (!proc) return;
+  const { fleet: located, pinned } = await fleetDirOf($, env, sessionId);
+  if (pinned?.role === "child") return;
+  const kept = !pinned && reg && myProc === proc ? reg : null;
+  const fleet = kept?.fleet ?? located;
+  const lineage = new Set(pinned?.lineage ?? []);
+  if (reg?.fleet === fleet && myProc === proc) {
+    for (const id of [...reg.lineage, reg.sessionId]) lineage.add(id);
+  } else {
+    const previous = (await readDoc($, `${fleet}/${P.sessions}`, "registry.sessions")).value;
+    const row = previous?.sessions.find((r) => r.role === "main" && `${r.pid}:${r.proc_start}` === proc);
+    if (row) for (const id of [...row.lineage ?? [], row.session_id]) lineage.add(id);
+  }
+  lineage.delete(sessionId);
+  const launchDir = pinned?.launch_dir ?? kept?.launchDir ?? String(await $.session.root());
   const configDir = configDirOf(env);
-  reg = { fleet, launchDir, configDir, sessionId, lineage: pinned?.lineage ?? [], pins: pinPath(env, "").slice(0, -6) };
-  const stat = await $.fs.read("/proc/self/stat");
-  myProc = `${stat.split(" ")[0]}:${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
-  spawnCtx = { fleet, pluginRoot: $.plugin.root, env: { AGENT_SYS_O11Y_FLEET_DIR: fleet, CLAUDE_CONFIG_DIR: configDir, AGENT_SYS_HOME: prefixOf(env) }, capBytes: () => cfg().rotate_mb * 1024 * 1024 };
+  reg = { fleet, launchDir, configDir, sessionId, lineage: [...lineage], env };
+  myProc = proc;
+  active = true;
+  const ctx = {
+    fleet,
+    pluginRoot: $.plugin.root,
+    env: {
+      AGENT_SYS_O11Y_FLEET_DIR: fleet,
+      CLAUDE_CONFIG_DIR: configDir,
+      AGENT_SYS_HOME: prefixOf(env),
+      AGENT_SYS_O11Y_WRITER: `${sessionId}:${myProc}`
+    },
+    capBytes: () => cfgState ? cfg().rotate_mb * 1024 * 1024 : ROTATE_BYTES,
+    authorized: async () => ctx === spawnCtx && await stillActive($)
+  };
+  spawnCtx = sweepCtx = ctx;
   await writePin($);
   await reloadConfig($);
   const s = (await readDoc($, abs(P.triggerState))).value;
@@ -2367,61 +2514,38 @@ async function activate($, by) {
   ticker?.cancel();
   ticker = $.clock.every(REGISTRY_TICK_MS, () => tick($));
   await tick($);
-  $.ui.log(`o11y active (${by}); fleet ${fleet}`);
-}
-async function followClear($) {
-  const sid = await $.session.id();
-  if (!sid || sid === sessionId) return;
-  const old = sessionId;
-  sessionId = sid;
-  if (!active || !reg) return;
-  reg = { ...reg, sessionId: sid, lineage: [...reg.lineage, old] };
-  st.session_id = sid;
-  await writePin($);
-}
-function onSkill($, name, by) {
-  const s = skillName(name);
-  if (s && !active && !vetoed) $.clock.after(1, () => activate($, `${by}${s}`));
+  $.ui.log(`o11y active (explicit agent_sys request), fleet ${fleet}`);
 }
 function register(on) {
   on("session.start", async ($, e, next) => {
+    if (await disabled($)) return next(e);
     try {
       await $.command.register({ name: UPDATE_CMD, description: "agent_sys o11y: update the dashboard now (the session updates its run ledger, then the analysis jobs run)", immediate: true });
     } catch (err) {
       $.ui.log(`o11y: /${UPDATE_CMD} not registered: ${err.message}`);
     }
-    sessionId = await $.session.id();
-    const flag = await $.env.get("AGENT_SYS_O11Y");
-    vetoed = flag !== void 0 && flag !== "true";
-    if (!vetoed) {
-      env = await readEnv($);
-      const pin = (await readDoc($, pinPath(env, sessionId), "session_pin")).value;
-      if (flag === "true" || pin) await activate($, flag === "true" ? "env" : "re-armed");
-    }
+    await activate($);
     return next(e);
   });
   on("tool.call", async ($, e, next) => {
     const r = await next(e);
-    if (e.agentId || vetoed) return r;
-    if (!active) onSkill($, e.tool === "Skill" ? e.skill : null, "skill ");
-    else {
+    if (!e.agentId && active && st) {
       const c = count(st.counts, "tool", cfg());
       st.counts = c.counts;
       requestLater($, c.kinds, c.reason);
     }
     return r;
   });
-  on("command.run", async ($, e, next) => {
-    if (e.origin?.kind === "composer") onSkill($, e.command, "skill /");
-    return next(e);
-  });
   on("command.run", { command: UPDATE_CMD }, async ($) => updateDashboard($));
   on("turn.start", async ($, e, next) => {
-    if (active && st?.pending && !pendingLive && !e.agentId) st.pending = null;
+    if (!e.agentId) {
+      await activate($);
+      if (st?.pending && !pendingLive) st.pending = null;
+    }
     return next(e);
   });
   on("turn.complete", async ($, e, next) => {
-    if (!active || !st || e.agentId) return next(e);
+    if (!st || e.agentId || !await stillActive($)) return next(e);
     if (started && writer) void writeFire($, { ...started, completed_at: nowIso(), completion: e.isAborted ? "aborted" : "done" });
     if (started?.kind === "update") requestLater($, ["extract", "log", "facts"], "manual");
     started = null;
@@ -2431,22 +2555,22 @@ function register(on) {
     const r = st.retry;
     if (r && !e.isAborted && writer) {
       st.retry = null;
-      $.clock.after(1, () => submit($, r.kind, r.text, r.subject, "retry after refusal"));
+      const current = st;
+      $.clock.after(1, () => current === st && submit($, r.kind, r.text, r.subject, "retry after refusal"));
     }
     return next(e);
   });
   on("session.end", async ($, e, next) => {
-    if (active && st && e.reason !== "clear" && e.reason !== "resume") {
-      ticker?.cancel();
-      ticker = null;
-      if (!writer) return next(e);
+    if (active && st && writer && await stillActive($)) {
       const ended = JSON.parse(lastRegistry || "[]").map((s) => s.session_id === sessionId ? { ...s, alive: false, active: false, crashed: false } : s);
       lastRegistry = "";
       await writeRegistry($, ended);
       await serial(() => writeDoc($, abs(WRITER), { proc: myProc, session_id: sessionId, renewed_ms: Date.now(), released: true }));
-      if (await $.env.get("AGENT_SYS_O11Y_OTEL_HEALTH_URL")) void sweep($, spawnCtx);
+      await saveState($);
     }
-    if (active && st) void saveState($);
+    const end = e.reason !== "clear" && e.reason !== "resume";
+    if (sweepCtx && end && await $.env.get("AGENT_SYS_O11Y_OTEL_HEALTH_URL")) await sweep($, sweepCtx);
+    stop();
     return next(e);
   });
 }
