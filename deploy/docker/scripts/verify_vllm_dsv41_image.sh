@@ -17,7 +17,9 @@ mc="$site/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
 # Each fix is either the kit's anchor patch (plain nightly) or its upstream PR (vLLM-main base: #63998, #72215, #71195).
 grep -q "RequestStatus.FINISHED_STOPPED," "$mc" || fail "mooncake STOPPED fix missing in $mc"
 grep -qE "VLLM_MOONCAKE_ZMQ_MAX_SOCKETS|_make_async_zmq_ctx\(\)" "$mc" || fail "mooncake zmq MAX_SOCKETS fix missing in $mc"
-grep -qE "storage.nbytes\(\) - tensor_blocks \* block_stride < block_stride|0 <= tail < block_stride" "$mc" \
+# Since vLLM #75166 the connector registers the regions the KV cache reports (KVCacheMemory) and no longer infers the
+# packed layout from the storage size, so the ROCm tail cannot break it.
+grep -qE "storage.nbytes\(\) - tensor_blocks \* block_stride < block_stride|0 <= tail < block_stride|memory\.layer_spans\[" "$mc" \
     || fail "mooncake packed ROCm-tail fix missing in $mc"
 echo "vllm $(python3 -c 'import vllm; print(vllm.__version__)'): all three Mooncake connector fixes present"
 [ -r /opt/vllm/VLLM_BUILD_INFO ] && sed 's/^/  /' /opt/vllm/VLLM_BUILD_INFO
