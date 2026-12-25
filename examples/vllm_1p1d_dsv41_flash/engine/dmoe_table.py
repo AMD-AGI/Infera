@@ -89,7 +89,9 @@ for r in rows:
         and as_int(r.get("inter_dim")) == SHAPE["inter_dim"]
         and "float4" in (r.get("q_dtype_a") or "")
     ):
-        key = tuple(r.get(c) for c in ("cu_num", "gfx", "expert", "topk", "q_dtype_w", "q_type", "_tag"))
+        key = tuple(
+            r.get(c) for c in ("cu_num", "gfx", "expert", "topk", "q_dtype_w", "q_type", "_tag")
+        )
         groups.setdefault(key, []).append(r)
 replaced = 0
 for key, group in sorted(groups.items(), key=str):
@@ -97,9 +99,13 @@ for key, group in sorted(groups.items(), key=str):
     for i, r in enumerate(group):
         if "_unsorted" not in (r.get("kernelName1") or ""):
             continue
-        source = next((s for s in group[i + 1 :] if "_unsorted" not in (s.get("kernelName1") or "")), None)
+        source = next(
+            (s for s in group[i + 1 :] if "_unsorted" not in (s.get("kernelName1") or "")), None
+        )
         if source is None:
-            sys.exit(f"dmoe_table: no larger bucket without an _unsorted kernel for {key} bucket {r['token']}")
+            sys.exit(
+                f"dmoe_table: no larger bucket without an _unsorted kernel for {key} bucket {r['token']}"
+            )
         print(
             f"dmoe_table: experts {key[2]} top-{key[3]} bucket {r['token']}: {r['kernelName1']} "
             f"-> bucket {source['token']}'s {source['kernelName1']} {source['kernelName2']}"
@@ -113,4 +119,6 @@ with open(args.out + ".tmp", "w", newline="") as f:
     writer.writeheader()
     writer.writerows(rows)
 os.replace(args.out + ".tmp", args.out)
-print(f"dmoe_table: {changed} mapped and {replaced} _unsorted rows of {len(rows)} from {src} -> {args.out}")
+print(
+    f"dmoe_table: {changed} mapped and {replaced} _unsorted rows of {len(rows)} from {src} -> {args.out}"
+)
