@@ -2,7 +2,7 @@
 
 Each entry says what breaks without it, how it was found, and when it can be
 dropped. They were written against `main` at `962845a65` (2026-11-18); the
-status column is as of the merge of `main` at `eff92716a` (2026-12-17).
+status column is as of the merge of `main` at `9eed44468` (2026-12-24).
 
 The default image (`VLLM_SOURCE=main`) applies **no vLLM patch**: the vLLM fixes
 below (#6, #7, #9) are upstream PR commits in `vllm-prs.txt` (#63998; #72215 and

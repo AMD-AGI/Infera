@@ -28,7 +28,7 @@ bash cluster/cluster.crusoe.sh down
 | `preflight_rdma.sh` | per node: amdgpu version, peer memory, active NICs and GIDs, RDMA visible in the image → wrapper to use |
 | `common.sh` | container, etcd, UMBP server, router, health polling, leg teardown |
 | `engine/leg.sh` | one leg; **the recipe lives here**, no site values |
-| `engine/dmoe_table.py` | the decode leg's aiter fused-MoE table (see Recipe) |
+| `engine/dmoe_table.py` | both legs' aiter fused-MoE table (see Recipe) |
 | `engine/up.sh` / `down.sh` | bring-up (containers → etcd → UMBP → both legs → router) / teardown |
 | `engine/smoke.sh` | service check plus a signal per feature that goes red when the feature is silently absent |
 | `engine/accuracy.sh`, `engine/probes/` | GSM8K (200) and needle retrieval at 16k / 64k / 128k, with a verdict |
@@ -61,17 +61,19 @@ in host memory, and each GPU uses the NIC on its own PCIe switch.
 ## Image
 
 `bash build_image.sh` (`VLLM_SOURCE=main`, the default) starts from the vLLM
-ROCm nightly `nightly-44d15cc43` and keeps its ROCm, torch, aiter, Mooncake and
-MORI (UMBP). It replaces the nightly's vLLM with a git checkout of
-`vllm-project/vllm` at `44d15cc43` (the same commit), cherry-picks the commits
-in `vllm-prs.txt` (a commit that is not on its PR's head or does not apply
-fails the build), and lists them in `/opt/vllm/VLLM_BUILD_INFO`. The infera
+ROCm nightly `nightly-22b45754a` (2026-12-25) and keeps its ROCm, torch, aiter
+0.1.32, Mooncake and MORI (UMBP). It replaces the nightly's vLLM with a git checkout of
+`vllm-project/vllm` at `22b45754a` (the same commit), cherry-picks the commits
+in `vllm-prs.txt` (a commit that is not on its PR's head or fork branch, or does
+not apply, fails the build), and lists them in `/opt/vllm/VLLM_BUILD_INFO`. Not
+all of the PRs apply to that commit as they are, so the list takes them from one
+fork branch that carries each PR as one commit with its conflicts resolved. The infera
 layer adds the GEM KV allocator, the UMBP pool shim, infera from this tree and
 the Rust router, then runs a self-check — again with GPUs after the build.
 Copy the image to other nodes with `docker save | docker load`.
 
-The vLLM PRs, in `vllm-prs.txt` order. "Measured" is an A/B on two GPUs (one
-engine, same GPUs, image / image + PR / image) unless it says full P/D run.
+The vLLM PRs. "Measured" is an A/B on two GPUs (one engine, same GPUs, image /
+image + PR / image, on vLLM `44d15cc43`) unless it says full P/D run.
 
 | PR | what | switch | measured |
 |---|---|---|---|
@@ -112,11 +114,16 @@ alone; `RECIPE=agentx` (the default) adds:
 | MoE dispatch / combine | MXFP4 all-gather, FP8 combine from 1024 tokens, split AG/RS in 3 slices from 4096 tokens with the shared experts in the windows | MXFP4 all-gather, FP8 combine overlapped with GEMM2 in 2 column blocks | #72388, #72385, #72394, #74895 |
 | experts | a4w4 (`VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1`), draft MoE excluded | same | #72389 |
 | host memory | Engram and UVA buffers in HIP VMM host memory | same | no KFD userptr under the engine |
-| aiter MoE table | aiter's | buckets 4096 / 512 / 8 on the rows of 2048 / 256 / 2 | faster decode steps at those token counts |
+| aiter MoE table | aiter's without its `_unsorted` rows | same, and buckets 4096 / 512 on the rows of 2048 / 256 | the `_unsorted` kernels fault; faster decode steps at those token counts |
+| amd-kernels serving transient | 4 GiB floor (`--kernel-config`) | same | the model declares 20 GiB ([#71249](https://github.com/vllm-project/vllm/pull/71249)); the difference is KV cache |
 
-The decode's MoE table is written at start by `engine/dmoe_table.py` from the
-image's own aiter table (only those three rows of the routed a4w4 shape change;
-`DMOE_MAP=` keeps aiter's table).
+`engine/dmoe_table.py` writes each leg's MoE table at start from the image's own
+aiter table. aiter 0.1.32 tunes the 1-4 token buckets of the a4w4 shapes to
+`_unsorted` kernels ([ROCm/aiter#9360](https://github.com/ROCm/aiter/pull/9360)),
+and the engine then dies with `HSA_STATUS_ERROR_MEMORY_FAULT`: the decode while it
+captures the draft's graphs, the prefill on a prompt whose last chunk is that short.
+Those rows take the next larger bucket's kernels. `DMOE_MAP=` drops only the
+decode's two extra buckets.
 
 What P/D itself changes against the aggregated point:
 
@@ -176,13 +183,17 @@ RESULTS_PENDING
    the start and no block ever hits, with every health signal green. Check
    `cache_hits` on the router's prefill picks for a second turn sent under a new
    session id. The router's DeepSeek-V4.1 encoder defaults to non-thinking (the
-   SGLang default) and its render-parity probe only asks SGLang workers; against
-   vLLM it needs `--kv-default-thinking` (`KV_DEFAULT_THINKING=1`, the kit's
-   default), without which that probe found 0 hits in 16 picks.
+   SGLang default); against vLLM it needs `--kv-default-thinking`
+   (`KV_DEFAULT_THINKING=1`, the kit's default), without which that check found 0
+   hits in 16 picks. Its render probe asks vLLM workers too.
 5. **Do not edit a script a running bring-up is executing.** Bash reads scripts
    as it goes; an edit mid-run corrupts the rest of it.
 6. **The first run on a freshly allocated node is slow** (~5% in our runs).
    Compare rounds after a warm-up, on the same node.
+7. **A node can be slow without showing it.** One node ran the decode's steps
+   14-21% slower than others with the same image, at every batch size, while its
+   RDMA bandwidth and GEMM rates were normal; that was a 20%+ lower result. Compare
+   the decode's step time with a known node before blaming a change.
 
 ## Validation status
 
