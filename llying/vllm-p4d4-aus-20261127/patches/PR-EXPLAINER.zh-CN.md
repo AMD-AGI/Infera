@@ -696,26 +696,36 @@ token id ─> embedding [BF16] ─> hidden [BF16]
 
 recipe 镜像（Infera #256）在 nightly de7cf7f8 上按 `deploy/docker/patches/vllm_glm52/series.txt` 打 11 个补丁，Mooncake 打 3 个。
 
-### 7.1 状态（12-14）
+### 7.1 状态（12-25 查）
 
 | 补丁 | 上游 PR | 状态 |
 |---|---|---|
-| MXFP4 indexer K cache | [#61985](https://github.com/vllm-project/vllm/pull/61985)（whx-sjtu） | open，draft，有冲突（`needs-rebase`），等 ROCm reviewer |
-| 草稿层 indexer 保持 FP8 | [#72480](https://github.com/vllm-project/vllm/pull/72480)（我们） | open，draft，叠在 #61985 上，跟着 #61985 一起冲突 |
-| 去掉 `seq_lens` 的 D2H 同步 | [#58710](https://github.com/vllm-project/vllm/pull/58710)（NickLucche） | open，有冲突，作者自 10-25 后没更新；12-10 有第三方贴 gfx942 数据推动 |
-| CPU KV 层 LRU 去掉堆重建 | [#69540](https://github.com/vllm-project/vllm/pull/69540) | **已合入**（11-30） |
-| CPU 命中区间合并 | [#68845](https://github.com/vllm-project/vllm/pull/68845) | **已合入**（12-03） |
-| 融合共享专家 DP+EP 修复 | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | **已合入**（12-14，shen-shanshan 合入） |
-| AITER AG/RS 在 FULL graph 里生效 | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们） | open，`ready`，等 review |
-| 锁页主机缓冲按精确大小分配 | [#60909](https://github.com/vllm-project/vllm/pull/60909)（lobo235） | open，**有 reviewer 要求修改（CHANGES_REQUESTED）**，有冲突；CPU KV 层那一半已拆给 [#69254](https://github.com/vllm-project/vllm/pull/69254)（open，12-14 有更新） |
-| MoE dispatch 前量化成 MXFP4 | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | open，已 approve；12-14 #69616 合入后**出现冲突** |
-| MoE dispatch 打包 | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | open；同样出现冲突；第二轮 review 的改动在本地，未 push |
+| MXFP4 indexer K cache | [#61985](https://github.com/vllm-project/vllm/pull/61985)（whx-sjtu） | open，**12-21 转为 ready for review**，已 rebase、无冲突，`ready`；CI 全过（#112270）；还没有人 review，差 1 个 approve |
+| 草稿层 indexer 保持 FP8 | [#72480](https://github.com/vllm-project/vllm/pull/72480)（我们） | open，draft，**有冲突**（`needs-rebase`）；叠在 #61985 的旧提交上，#61985 12-21 已重写成一个提交，需要我们 rebase；12-10 之后没有动静 |
+| 去掉 `seq_lens` 的 D2H 同步 | [#58710](https://github.com/vllm-project/vllm/pull/58710)（NickLucche） | open，**12-21 dllehr-amd 解了冲突并 approve**，`ready`；CI 12-21 通过（#112135），但之后又合了 main，当前 head 还没跑 CI（7.4.6） |
+| CPU KV 层 LRU 去掉堆重建 | [#69540](https://github.com/vllm-project/vllm/pull/69540) | **已合入**（11-30），v0.35.0 已包含 |
+| CPU 命中区间合并 | [#68845](https://github.com/vllm-project/vllm/pull/68845) | **已合入**（12-03），v0.35.0 不含 |
+| 融合共享专家 DP+EP 修复 | [#69616](https://github.com/vllm-project/vllm/pull/69616)（我们） | **已合入**（12-14，shen-shanshan 合入），v0.35.0 不含 |
+| AITER AG/RS 在 FULL graph 里生效 | [#71125](https://github.com/vllm-project/vllm/pull/71125)（我们） | open，`ready`，无冲突；没有 approve，12-18 请了 njhill（CUDA graph 部分）和 khluu、Harry-Chen（`.buildkite` 部分），没有回复；CI #111617 只挂 CPU-Qwen4Exp Model Tests（12-18 时 main 上也挂） |
+| 锁页主机缓冲按精确大小分配 | [#60909](https://github.com/vllm-project/vllm/pull/60909)（lobo235） | open，仍是 **CHANGES_REQUESTED**（Etelis，12-12）；作者 12-14、12-21 两轮都已改完，12-23 解了冲突，等 Etelis 重新 review。CPU KV 层那一半拆给了 [#69254](https://github.com/vllm-project/vllm/pull/69254)（open，**12-25 改了设计，不再覆盖我们的 PP4 配置**，见 7.7） |
+| MoE dispatch 前量化成 MXFP4 | [#71277](https://github.com/vllm-project/vllm/pull/71277)（我们） | open，已 approve（shen-shanshan，12-09），冲突 12-17 已解；12-17 Fangzhou-Ai 开了 auto-merge。还差：`.buildkite` 的 CI owner approve（12-18 请了 khluu、Harry-Chen，没有回复）、当前 head 的 CI（上次 #111777 通过，之后又合了 main）。Copilot 的 3 条测试意见未回复，重写的测试在本地（`0a51b892`），未 push |
+| MoE dispatch 打包 | [#71278](https://github.com/vllm-project/vllm/pull/71278)（我们） | open，`ready`；12-17 已 push 第二轮 review 的改动并解了冲突，CI 全过（#111654）；没有 approve，等 shen-shanshan 再看，也需要 `.buildkite` 的 CI owner approve；叠在 #71277 上，要等它先合 |
 | DSA indexer decode 的 Triton top-k | 不提上游（fork#17） | 只在 AgentX 这类长且长度差异大的上下文上有收益 |
-| Mooncake：写入时优先用目标卡本地的网卡 | [Mooncake#4540](https://github.com/kvcache-ai/Mooncake/pull/4540)（我们） | **已合入**（11-19，在 v0.3.14 之后） |
-| Mooncake：RDMA ACK 超时可配置 | [Mooncake#4541](https://github.com/kvcache-ai/Mooncake/pull/4541)（我们） | **已合入**（11-26） |
+| Mooncake：写入时优先用目标卡本地的网卡 | [Mooncake#4540](https://github.com/kvcache-ai/Mooncake/pull/4540)（我们） | **已合入**（11-19，在 v0.3.14 之后；还没有包含它的通用正式版） |
+| Mooncake：RDMA ACK 超时可配置 | [Mooncake#4541](https://github.com/kvcache-ai/Mooncake/pull/4541)（我们） | **已合入**（11-26；同上） |
 | Mooncake：v0.3.14 上编译 #4540 需要的 include | — | 换到包含 #4540 的 Mooncake 版本后去掉 |
 
-下次重建镜像时，#69540、#68845、#69616 和 3 个 Mooncake 补丁都可以去掉。
+**合入条件**【main 的 ruleset】：至少 1 个 approve；改了 `.buildkite/**` 的还要 CI owner 团队 approve；必过检查是 DCO、pre-commit、pre-run-check 和 `buildkite/ci/pr`，都看当前 head。
+所以 mergify 每次把 main 合进分支后，`buildkite/ci/pr` 都要重新跑一次才能合入（#58710、#71277 现在就缺这一项）。
+
+**下次重建镜像时**【12-25，对 main `4294943e` 用 `git apply --check` 检查】：
+
+- 可以去掉：#69540、#68845、#69616（用 12-14 之后的 nightly；只用 v0.35.0 的话，后两个还要带）；
+- 要换成新版：`61985-mxfp4-indexer-kcache-glm5.diff` 已不能应用，改用 #61985 现在的 diff（能直接应用，fork#12 能直接叠在上面）；
+- 能直接沿用：fork#11（#58710）；
+- 要重新 rebase：fork#14（#60909 带 KV 层的版本），已不能应用（`cpu/gpu_worker.py` 在 main 上已经没有了）；
+- 没有检查：#71125、#71277、#71278 和 fork#17 的补丁；
+- 3 个 Mooncake 补丁：换到包含 #4540、#4541 的 Mooncake 后去掉。最新的通用正式版仍是 v0.3.14（11-03），两个都不含（`npu-v0.3.14.post1` 只含 #4540），现在只能从 main 编译。
 
 ### 7.2 #61985：MXFP4 indexer K cache
 
@@ -733,8 +743,12 @@ indexer K cache（每 token 一个 128 维 key）─┘
 
 **效果。** decode 卡能多存约 2.9% 的 KV，prefill → decode 的传输字节少约 2.8%。打开方式：`--attention-config '{"indexer_kv_dtype":"mxfp4"}'`。
 
-**实现。** `models/deepseek_v32/amd/rocm.py` 按层判断是否用 MXFP4；新增 `v1/attention/backends/mla/rocm_paged_mxfp4_indexer.py`
+**实现。** `models/deepseek_v32/amd/rocm.py` 按层判断是否用 MXFP4；复用并修改 #58671（DeepSeek-V4.1，09-29 合入）已有的 `v1/attention/backends/mla/rocm_paged_mxfp4_indexer.py`
 （K cache 的分页布局、decode 调度）和对应的打分 / top-k 算子；`fused_q` 在 `index_q_mxfp4` 时把 indexer query 量化成 MXFP4。
+
+**状态（12-25）。** 12-21 作者 rebase 到 main `979bef9d`、压成一个提交（`0ba55e4e`），转为 ready for review；同日 shen-shanshan 加 `ready`，作者 `/ci run`，
+12-22 重试 2 个失败的任务后全部通过（head `acdd7d87`）。还没有人 review。PR 写明草稿层单独设精度不在本 PR 里，所以 #72480 仍然需要。
+作者在新 head 上的数据【实测，whx-sjtu，GLM-5.3，MI355X TP4，每点一次】：KV cache token 数 +3.1%；128K/1K、8 并发的平均 TPOT 41.15 → 40.07 ms（−2.6%）；8K/1K 和 GSM8K（0.904 / 0.901）在波动以内。
 
 ### 7.3 #72480（fork#12）：MTP 草稿层的 indexer 保持 FP8
 
@@ -745,6 +759,8 @@ indexer K cache（每 token 一个 128 维 key）─┘
 prefill 和 decode 用同一个规则，所以 Mooncake 握手时比较的每层 KV 格式一致。
 
 **recipe 用法。** `--attention-config '{"indexer_kv_dtype":"mxfp4","draft_indexer_kv_dtype":"fp8"}'`。
+
+**状态（12-25）。** draft，有冲突，head `6c1b42de`（12-07）。分支里带着 #61985 的旧提交，要 rebase 到 #61985 的新 head；#61985 合入后再转 ready。
 
 ### 7.4 #58710（fork#11 是它的 rebase 版）：去掉每步一次的 GPU→CPU 同步
 
@@ -802,7 +818,7 @@ if metadata_key != self._prev_metadata_key:
 ```
 
 也就是说，**这次 D2H 拷贝只是为了算指纹**。`gpu_sync_allowed()` 表示"这是有意的同步"（`VLLM_GPU_SYNC_CHECK` 检查时放行）。
-main 上这两行仍在（`rocm_aiter_mla_sparse.py:1195-1196`，main `956def40`，12-18）。
+main 上这两行仍在（`rocm_aiter_mla_sparse.py:1188-1189`，main `4294943e`，12-25）。
 
 #### 7.4.3 原理：为什么一个上界就够
 
@@ -825,7 +841,7 @@ AgentX 的上下文绝大多数远长于 2,048，所以 decode 几乎总是前�
 
 #### 7.4.4 实现：改了哪些代码
 
-只改 `vllm/v1/attention/backends/mla/rocm_aiter_mla_sparse.py`（加测试共 +129 / −2）【代码：PR diff】：
+只改 `vllm/v1/attention/backends/mla/rocm_aiter_mla_sparse.py`（加测试共 +130 / −3）【代码：PR diff】：
 
 1. `__init__` 里算余量 slack：
 
@@ -887,14 +903,14 @@ AgentX 的上下文绝大多数远长于 2,048，所以 decode 几乎总是前�
 | 8 并发，8K | 33.0 → 32.2 ms（−2.4%） |
 | 8 并发，64K | 36.9 → 35.4 ms（−4.0%；测量窗口短，作者说仅供参考） |
 
-#### 7.4.6 PR 状态（12-18 查）
+#### 7.4.6 PR 状态（12-25 查）
 
 | 项 | 状态 |
 |---|---|
-| 状态 | open，非 draft；label `rocm`、`needs-rebase`；GitHub 显示有冲突 |
-| review | REVIEW_REQUIRED，没有 approve |
-| head | `6331e45c`（10-25） |
-| 最后活动 | 12-10（yuzhouo7 的评论）；作者最后一次发言 / 提交在 10-25 |
+| 状态 | open，非 draft；label `rocm`、`ready`；无冲突 |
+| review | **已 approve**（dllehr-amd，12-21） |
+| CI | #112135 在 `5ad0c96e` 上通过（12-21）；当前 head 还没有 `buildkite/ci/pr` 结果，这是必过检查，要重新 `/ci run` |
+| head | `3c3cba78`（12-24，mergify 合 main） |
 
 经过：
 
@@ -905,20 +921,18 @@ AgentX 的上下文绝大多数远长于 2,048，所以 decode 几乎总是前�
 - 11-09 再次冲突：同一天 #66400 合入，它新加的测试 `test_build_skips_metadata_aiter_ignores` 断言"persistent 元数据构建会读设备上的 `seq_lens`"，和本 PR 正好相反。
 - 12-01 我们留言：附 MI355X 上的正确性结果（GSM8K 0.97，MTP 接受长度门禁通过），说明测试冲突怎么解，请作者 rebase，请 dllehr-amd 再看。没有回复。
 - 12-10 yuzhouo7（#69254 的作者）贴了上面的 gfx942 数据帮助推动，并表示 rebase 后愿意在 MI308X 上跑 PR 分支。没有回复。
-- 12-10 之后没有新的评论、提交或 review。用 `gh` 搜索也没有找到处理同一处同步的其他 PR（#67232 处理的是 main 已经去掉的那处 `synchronize()`）。
-
-冲突范围【代码，12-18 用 `git apply --check` 对 main `956def40` 检查】：PR 现在的 diff，源码部分 3-way 能干净应用，冲突只在测试文件；
-我们 fork#11 的版本（源码 + 测试）能直接应用。
+- 12-21 dllehr-amd 直接在 PR 分支上合了 main，解了测试冲突和新的 pre-commit 规则，然后 approve（"g2g as long as it passes CI"）、加 `ready`、`/ci run`，CI 通过。
+- 12-22 到 12-24 mergify 每天把 main 合进分支一次，之后没有人再触发 CI，也没有合入。
 
 #### 7.4.7 和 recipe 的关系
 
 - recipe 带的 `58710-rebased-seq-lens-sync-skip.diff` = fork#11（llying-001/vllm#11，draft）= 本目录 `patches/vllm/llying-001-11-58710-rebased-de7cf7f8.diff`。
-- **fork#11 相对上游 PR 改了什么**：源码逐行相同，只有行号偏移（de7cf7f8 上这个文件长了约 216 行）。只改了一个测试：#66400 加的 `test_build_skips_metadata_aiter_ignores`
-  原来断言 `bool(host_reads) == uses_persistent`（用 persistent 元数据就会读设备）；本 PR 下精确上界已经能给出指纹，改成 `assert not host_reads`。
+- **fork#11 相对上游 PR 差在哪**【12-25 比对 head `3c3cba78`】：`vllm/` 下的代码相同，只差行号和一处 docstring 的反引号。#66400 加的测试 `test_build_skips_metadata_aiter_ignores`
+  解法不同：它原来断言 `bool(host_reads) == uses_persistent`（用 persistent 元数据就会读设备）；fork#11 改成 `assert not host_reads`，上游 12-21 保留断言，改为在测试里不给上界（`seq_lens_cpu_upper_bound=None`）。
   镜像只应用 `vllm/` 下的文件（`series.txt` 的规则），所以镜像里的代码就是上游 PR 的代码。
 - 生效位置：decode（MTP + 异步调度 + 长上下文）。prefill 端没有分析，也没有测。
-- 换新 nightly 时：**不能去掉**，#58710 没进 main。fork#11 的 diff 截至 12-18 仍能直接应用到 main。
-- 后续：作者长期不动的话，按 REVIEW 的意见，征得作者同意后用 fork#11 另开 PR。
+- 换新 nightly 时：#58710 合入之前**不能去掉**。fork#11 的 diff 截至 12-25 仍能直接应用到 main。
+- 后续：不用再拿 fork#11 另开 PR 了；只差在当前 head 上重跑 CI，然后合入。
 
 ### 7.5 #69540：CPU KV 层的 LRU 淘汰不再整堆重建（已合入）
 
@@ -1177,10 +1191,18 @@ v0.34 阶段的单测里，覆盖层版本和 v0.34.0 原实现在 3,000 组随�
 **问题。** PyTorch 的锁页内存分配器（caching host allocator）会把每块内存向上取整到 2 的幂。1.9 TB 的 CPU KV 层按 2 的幂取整会多占大量主机内存，
 甚至分配不出来。
 
-**改了什么。** 新增 `utils/pinned_memory.py`，按精确大小分配锁页内存。
+**改了什么。** 新增 `empty_pinned()`，按精确大小分配锁页内存。fork#14 里它在 `utils/pinned_memory.py`；PR 现在的版本把它移到了 `utils/host_memory.py`，只用于 CPU offload 的权重。
 
 **分歧。** 作者在最新版本里去掉了 CPU KV 层那一半，交给 #69254 用"共享注册内存"的办法解决，所以 recipe 仍用带 KV 层的旧版本（fork#14）。
 原理、各相关 PR、依赖关系和后续计划（统一分配器）见专门文档 `patches/CPU-KV-HOST-MEMORY.zh-CN.md`；那里也更正了此处原来"注册内存会被 KFD 撤销"的理由。
+
+**状态（12-25）。**
+
+- **#60909**：12-12 Etelis 要求修改；12-14 作者照改，12-20 Etelis 又提 2 条测试意见，12-21 改完；12-23 解了冲突（head `8817cfb6`），现在无冲突，等 Etelis 重新 review。
+  没有 `ready`，作者合入的 PR 也不到 4 个，所以 `pre-run-check` 失败，这个 head 没有跑 CI。
+- **#69254**：12-25 改了设计（head `4244040c`）：只对**各 TP rank 完全相同（replicated）**的 KV，每个 CPU socket 共享一份；其他情况在 ROCm 上和 main 一样，每个 worker 用私有缓冲。无冲突，没有 approve，Etelis 在持续 review。
+- **对 recipe 的影响**【代码推理】：我们的 prefill 是 PP4 × TP1，不满足 replicated 条件（要求 PP = 1），所以 #69254 合入后我们仍走私有缓冲，按 2 的幂取整的问题还在。
+  在 `empty_pinned()` 用到私有 KV 层之前（#60909 合入后的跟进 PR，或 #53042 讨论的统一分配器），**fork#14 不能去掉**。
 
 ### 7.8 fork#17：DSA indexer decode 的精确 Triton top-k（不提上游）
 
