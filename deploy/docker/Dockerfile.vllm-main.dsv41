@@ -12,7 +12,7 @@
 #   - amd-kernels is pinned to the tag docker/Dockerfile.rocm pins at VLLM_COMMIT.
 # build_image.sh (VLLM_SOURCE=main) passes all ARGs; see examples/vllm_1p1d_dsv41_flash/README.md.
 ARG RUST_IMAGE=docker.io/library/rust:1-bookworm
-ARG NIGHTLY_IMAGE=vllm/vllm-openai-rocm:nightly-44d15cc43dd72c1ef9eca8e37ff08704897eb7b8
+ARG NIGHTLY_IMAGE=vllm/vllm-openai-rocm:nightly-22b45754ab824e0c46dd482731087a3fb8adef4f
 
 FROM ${RUST_IMAGE} AS rust-toolchain
 FROM ${NIGHTLY_IMAGE} AS vllm-main
@@ -26,8 +26,8 @@ ARG VLLM_ROCM_ARCH=gfx950
 ARG VLLM_VERSION
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 # 1) vLLM at VLLM_COMMIT: the Rust frontend, then the gfx950 extensions (editable install; the nightly's vLLM
-#    is removed first). Since vLLM moved its ops to the stable-ABI _C_stable_libtorch, the legacy _C is built only
-#    for the ROCm arches that still have ops in it (not gfx950), so the import check takes it only when present.
+#    is removed first). Which extension modules exist changes between vLLM commits, so the import check takes the ones
+#    that were built, and wants at least one.
 RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "${VLLM_VERSION}"; \
     sp="$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
     git init -q /opt/vllm && cd /opt/vllm && git remote add origin "${VLLM_REPO}"; \
@@ -43,9 +43,10 @@ RUN set -eux; test -n "${VLLM_COMMIT}"; test -n "${AMD_KERNELS_TAG}"; test -n "$
     git config --global user.name "vllm-prs" && git config --global user.email "vllm-prs@localhost"; \
     git -C /opt/vllm tag infera-vllm-base; \
     ls -la vllm/*.so; \
-    python3 -c 'import importlib.util, vllm, vllm._rocm_C, vllm._C_stable_libtorch, vllm._moe_C_stable_libtorch; \
-        importlib.util.find_spec("vllm._C") and __import__("vllm._C"); \
-        print("vllm", vllm.__version__, vllm.__file__, vllm._C_stable_libtorch.__file__)'
+    python3 -c 'import glob, importlib, os, torch, vllm; \
+        mods = sorted(os.path.basename(p).split(".")[0] for p in glob.glob(os.path.dirname(vllm.__file__) + "/_*C*.so")); \
+        assert mods; [importlib.import_module("vllm." + m) for m in mods]; \
+        print("vllm", vllm.__version__, vllm.__file__, mods)'
 
 # 2) The upstream PR commits, in manifest order. Lines: "<pr> <commit> [<commit> ...]" (cherry-picked as listed), where
 #    <pr> is a vllm-project/vllm PR number or, before the PR is opened, "<github owner>:<branch>" of its fork branch;

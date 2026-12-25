@@ -15,8 +15,8 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 HERE="$REPO/examples/vllm_1p1d_dsv41_flash"
 VLLM_SOURCE="${VLLM_SOURCE:-main}"
 # The base pins: the nightly the kit layer and the vLLM-main base start from, and the vLLM commit.
-NIGHTLY_IMAGE="${NIGHTLY_IMAGE:-vllm/vllm-openai-rocm:nightly-44d15cc43dd72c1ef9eca8e37ff08704897eb7b8}"
-VLLM_COMMIT="${VLLM_COMMIT:-44d15cc43dd72c1ef9eca8e37ff08704897eb7b8}"
+NIGHTLY_IMAGE="${NIGHTLY_IMAGE:-vllm/vllm-openai-rocm:nightly-22b45754ab824e0c46dd482731087a3fb8adef4f}"
+VLLM_COMMIT="${VLLM_COMMIT:-22b45754ab824e0c46dd482731087a3fb8adef4f}"
 commit="$(git -C "$REPO" rev-parse --short=12 HEAD)"
 git -C "$REPO" diff --quiet HEAD -- infera rust deploy/docker pyproject.toml "$HERE/vllm-prs.txt" || commit="$commit-dirty"
 # setuptools-scm's guess-next-dev from the last release tag: v0.3.3 + 7 commits -> 0.3.4.dev7.

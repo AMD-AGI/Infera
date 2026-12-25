@@ -7,9 +7,12 @@
 #       tokens) in its tuned table. For the routed experts on a DP2 decode (hidden 5120, 1152 per partition, 384
 #       experts, top-6, MXFP4 activations) a few bucket rows are slower in decode steps than a neighbour's. Each
 #       target=source pair gives the target bucket the source bucket's whole row (every column but the token). The
-#       DSpark draft MoE (128 experts, top-3) and every other shape keep their rows.
+#       DSpark draft MoE (128 experts, top-3) and every other shape keep their rows, except:
+#       aiter 0.1.32 (ROCm/aiter#9360) gives the 1-4 token buckets of both MoEs `_unsorted` stage-1 kernels, and the
+#       draft's 4-token bucket then faults in stage 2 (HSA_STATUS_ERROR_MEMORY_FAULT) when vLLM captures its graphs.
+#       Those rows take the row of the next larger bucket without one. aiter's tables before that have none.
 # how : inside the engine image, before the decode leg starts (engine/leg.sh, DMOE_MAP):
-#         python3 dmoe_table.py --map 4096=2048,512=256,8=2 --out $LOG_DIR/dmoe_tuned_fmoe.csv
+#         python3 dmoe_table.py --map 4096=2048,512=256 --out $LOG_DIR/dmoe_tuned_fmoe.csv
 #       It reads the table aiter merges itself (configs/ + model_configs/), so the result matches the image's aiter.
 #       AITER_CONFIG_FMOE naming one file makes that file the whole table.
 import argparse
@@ -21,7 +24,7 @@ SHAPE = {"model_dim": 5120, "inter_dim": 1152, "expert": 384, "topk": 6}
 
 ap = argparse.ArgumentParser()
 ap.add_argument(
-    "--map", required=True, help="target=source token buckets, e.g. 4096=2048,512=256,8=2"
+    "--map", required=True, help="target=source token buckets, e.g. 4096=2048,512=256"
 )
 ap.add_argument("--out", required=True, help="output CSV")
 args = ap.parse_args()
@@ -77,10 +80,36 @@ for table, by_token in sorted(buckets.items()):
                 f"{new.get('block_m')} {new.get('kernelName1')} {new.get('kernelName2')}"
             )
 
+# The `_unsorted` rows of this hidden / inter size with MXFP4 activations (target and draft MoE).
+groups = {}
+for r in rows:
+    if (
+        as_int(r.get("model_dim")) == SHAPE["model_dim"]
+        and as_int(r.get("inter_dim")) == SHAPE["inter_dim"]
+        and "float4" in (r.get("q_dtype_a") or "")
+    ):
+        key = tuple(r.get(c) for c in ("cu_num", "gfx", "expert", "topk", "q_dtype_w", "q_type", "_tag"))
+        groups.setdefault(key, []).append(r)
+replaced = 0
+for key, group in sorted(groups.items(), key=str):
+    group.sort(key=lambda r: as_int(r["token"]))
+    for i, r in enumerate(group):
+        if "_unsorted" not in (r.get("kernelName1") or ""):
+            continue
+        source = next((s for s in group[i + 1 :] if "_unsorted" not in (s.get("kernelName1") or "")), None)
+        if source is None:
+            sys.exit(f"dmoe_table: no larger bucket without an _unsorted kernel for {key} bucket {r['token']}")
+        print(
+            f"dmoe_table: experts {key[2]} top-{key[3]} bucket {r['token']}: {r['kernelName1']} "
+            f"-> bucket {source['token']}'s {source['kernelName1']} {source['kernelName2']}"
+        )
+        r.update({c: v for c, v in source.items() if c != "token"})
+        replaced += 1
+
 os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
 with open(args.out + ".tmp", "w", newline="") as f:
     writer = csv.DictWriter(f, fieldnames=fields)
     writer.writeheader()
     writer.writerows(rows)
 os.replace(args.out + ".tmp", args.out)
-print(f"dmoe_table: {changed} rows of {len(rows)} from {src} -> {args.out}")
+print(f"dmoe_table: {changed} mapped and {replaced} _unsorted rows of {len(rows)} from {src} -> {args.out}")

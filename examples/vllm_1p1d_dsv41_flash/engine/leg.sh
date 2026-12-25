@@ -169,23 +169,27 @@ fi
 #   the next 8 waiting requests ahead of admission (#72397).
 # Decode: FULL_DECODE_ONLY graphs up to 2304 tokens, 512 sequences, 4k batch, a prefill cadence of 2;
 #   the FP8 combine overlapped with GEMM2 in 2 column blocks (#74895); aiter's fused-MoE table with
-#   the routed a4w4 buckets 4096 / 512 / 8 on the rows of 2048 / 256 / 2 (DMOE_MAP, engine/dmoe_table.py;
-#   DMOE_MAP= keeps aiter's table).
+#   the routed a4w4 buckets 4096 / 512 on the rows of 2048 / 256, and none of the model's a4w4 rows on an
+#   `_unsorted` kernel (DMOE_MAP, engine/dmoe_table.py; DMOE_MAP= keeps aiter's table, which faults).
+# Both: 4 GiB as the floor of the memory kept free for amd-kernels' serving transients, not the 20 GiB the model
+#   declares (vllm#71249). vLLM keeps the profiled peak when that is higher (1.3 GiB on decode, 10.6 on prefill);
+#   the rest is KV cache.
 RECIPE_ARGS=() RECIPE_ENV=()
 if [ "$RECIPE" = agentx ]; then
   RECIPE_ENV=(VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1 VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1
               VLLM_MOE_AG_RS_FP8_COMBINE=1 VLLM_MOE_AG_RS_FP8_COMBINE_MIN_TOKENS=1024
               VLLM_ROCM_ENGRAM_HIP_VMM=1 VLLM_ROCM_UVA_HIP_VMM=1 VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536)
+  KERNEL_CFG='{"amd_kernels":{"serving_transient_gib":4}}'
   if [ "$ROLE" = prefill ]; then
-    RECIPE_ARGS=(--compilation-config '{"cudagraph_mode":"NONE"}' --max-num-batched-tokens 32768
+    RECIPE_ARGS=(--kernel-config "$KERNEL_CFG" --compilation-config '{"cudagraph_mode":"NONE"}' --max-num-batched-tokens 32768
                  --long-prefill-token-threshold 8192 --scheduling-policy shortest_prefill_first)
     RECIPE_ENV+=(VLLM_ROCM_MOE_SPLIT_AG_RS=1 VLLM_ROCM_MOE_SPLIT_AG_RS_CHUNKS=3
                  VLLM_ROCM_MOE_SPLIT_AG_RS_MIN_TOKENS=4096 VLLM_ROCM_MOE_SPLIT_AG_RS_SHARED_EXPERTS=1)
   else
-    RECIPE_ARGS=(--compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' --max-num-batched-tokens 4096
+    RECIPE_ARGS=(--kernel-config "$KERNEL_CFG" --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' --max-num-batched-tokens 4096
                  --max-cudagraph-capture-size 2304 --max-num-seqs 512)
     RECIPE_ENV+=(VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2)
-    DMOE_MAP="${DMOE_MAP-4096=2048,512=256,8=2}"
+    DMOE_MAP="${DMOE_MAP-4096=2048,512=256}"
     if [ -n "$DMOE_MAP" ]; then
       docker exec -e HIP_VISIBLE_DEVICES="$GPUS" "$CTR" python3 "$DIR/dmoe_table.py" --map "$DMOE_MAP" \
           --out "$LOG_DIR/dmoe_tuned_fmoe.csv" > "$LOG_DIR/dmoe_table.log" 2>&1 \
