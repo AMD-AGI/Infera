@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# TP4 / EP4 decode sweep, DP attention off vs on, C = 4..24, with the in-process decode bench.
+# Shows: container env, smoke, the 10-point sweep loop, the per-point gate and the kernel-identity grep,
+# exactly as run on GLM-5.2-MXFP4 (2026-09-10). Placeholders: ${IMAGE} ${MODEL_DIR} ${BENCH_DIR}
+# ${WORK} ${CONTAINER}. The original launcher also asserted the allocation, the image id and container
+# owner, refused an existing iteration dir and snapshotted the bench code (git HEAD, diff, sha256, copy)
+# into every iteration dir; that wrapper is reduced to run_point() here.
+# For a new model: change MODEL_DIR, ISL/OSL, speculative depth, the concurrency list (go past your target
+# C), and recompute the expected verify_iterations / realized acceptance for the gate from a first run.
+set -euo pipefail
+
+: "${IMAGE:?}" "${MODEL_DIR:?}" "${BENCH_DIR:?}" "${WORK:?}" "${CONTAINER:?}"
+OUTPUT_ROOT="${WORK}/tp4_ep4_dpa_sweep/iterations"
+mkdir -p "${OUTPUT_ROOT}"
+
+# 1. Container (one per sweep; both arms run in it, back to back).
+docker run -d --name "${CONTAINER}" -w / --network host --ipc=host --shm-size 32g \
+  --device=/dev/kfd --device=/dev/dri --group-add video --group-add render \
+  --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
+  -v "${BENCH_DIR}:${BENCH_DIR}" -v "${WORK}:${WORK}" -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+  -e PYTHONNOUSERSITE=1 -e PYTHONUNBUFFERED=1 -e HIP_VISIBLE_DEVICES=0,1,2,3 \
+  -e AITER_JIT_DIR="${WORK}/aiter-jit-$(docker image inspect -f '{{.Id}}' "${IMAGE}" | cut -c8-19)" \
+  -e HF_HOME="${WORK}/hf-cache" -e HF_HUB_OFFLINE=1 \
+  -e SGLANG_OPT_USE_TOPK_V2=false -e SGLANG_TIMEOUT_KEEP_ALIVE=900 \
+  -e AITER_USE_FLYDSL_MOE_SORTING=1 -e SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1 \
+  "${IMAGE}" sleep infinity
+docker exec "${CONTAINER}" git -C /sglang rev-parse HEAD   # expect 402df1e1... on the GLM-5.2 stack
+docker exec "${CONTAINER}" git -C /aiter rev-parse HEAD    # expect 2c71811b...; ignore AITER_COMMIT env
+docker exec "${CONTAINER}" rocm-smi --showpids             # tenancy: GPUs 0-3 must be idle
+
+# 2. One point = one fresh iteration dir; plain python (no torchrun), the bench spawns the TP ranks.
+run_point() {
+  local it="$1"; shift
+  local out="${OUTPUT_ROOT}/${it}"
+  if [[ -e "${out}" ]]; then echo "iteration dir exists: ${out}" >&2; return 1; fi
+  mkdir -p "${out}"
+  local start; start=$(date +%s)
+  set +e
+  docker exec -w / "${CONTAINER}" bash -lc "set -o pipefail; python3 ${BENCH_DIR}/bench/profile_decode.py \
+    --model-path ${MODEL_DIR} --result-dir ${out} $* 2>&1 | tee ${out}/runtime.log" > "${out}/console.log" 2>&1
+  local rc=$?
+  set -e
+  printf '{"exit_code":%s,"launch_wall_seconds":%s}\n' "${rc}" "$(( $(date +%s) - start ))" > "${out}/launch_status.json"
+  return "${rc}"
+}
+
+# 3. Smoke both arms at a tiny shape (pays the cold JIT: first cold smoke was 891 s; capture is silent).
+SMOKE=(--tp-size 4 --ep-size 4 --batch-size 4 --input-len 1024 --output-len 32
+       --warmup-steps 3 --max-steps 4 --enable-aiter-allreduce-fusion
+       --enable-fused-qk-norm-rope --mem-fraction-static 0.85)
+run_point smoke_off "${SMOKE[@]}"
+run_point smoke_on "${SMOKE[@]}" --enable-dp-attention
+
+# 4. The sweep: DPA off C4..C24, then DPA on C4..C24 (batch-size is GLOBAL; DPA local bs = C/4).
+for mode in off on; do
+  for c in 4 8 16 20 24; do
+    args=(--tp-size 4 --ep-size 4 --batch-size "${c}"
+          --input-len 70000 --output-len 10000 --accept-length 3.61
+          --warmup-steps 10 --enable-aiter-allreduce-fusion
+          --enable-fused-qk-norm-rope --mem-fraction-static 0.85)
+    [[ "${mode}" == off ]] || args+=(--enable-dp-attention)
+    # Above C=48 also pass --max-running-requests "${c}" (spec decoding resets the default to 48).
+    run_point "full_dpa_${mode}_c${c}" "${args[@]}"
+  done
+done
+
+# 5. Gate + table (the original collector did the same and exited non-zero on any miss).
+python3 - "${OUTPUT_ROOT}" <<'PY'
+import json, sys, pathlib
+root = pathlib.Path(sys.argv[1])
+print("dpa,c,local_bs,tpot_ms,tok_s,tok_s_per_gpu,accept,verify_iters,status")
+bad = 0
+for d in sorted(root.glob("full_dpa_*")):
+    # The bench writes one global result file (result_<suffix>.json) plus rank_<n>_<suffix>.json files.
+    r = json.loads(next(d.glob("result*.json")).read_text())
+    ls = json.loads((d / "launch_status.json").read_text())
+    c = r["global_batch_size"]
+    ok = (r["complete"] and r["useful_output_tokens"] == c * 10000 and r["verify_iterations"] == 2768
+          and r["realized_accept_length"] == 3.6134393063583814 and ls["exit_code"] == 0
+          and all(v == {"target": 2768, "draft": 2768, "draft_extend": 2768}
+                  for v in r["graph_execution_counts_by_rank"].values()))
+    bad += not ok
+    print(",".join(map(str, ["on" if r["enable_dp_attention"] else "off", c, r["local_batch_size"],
+          r["effective_token_latency_ms_per_user"], r["output_tokens_per_second"],
+          r["output_tokens_per_second_per_gpu"], r["realized_accept_length"], r["verify_iterations"],
+          "pass" if ok else "FAIL"])))
+sys.exit(1 if bad else 0)
+PY
+
+# 6. Kernel identity per point: which attention kernel actually ran (grep; never tail this log).
+for d in "${OUTPUT_ROOT}"/full_dpa_*; do
+  # 'Loading tilelang libs' is logged in every point (also with no decline): not a fallback marker.
+  printf '%s declines=%s engaged=%s fused_indexer=%s\n' "$(basename "${d}")" \
+    "$(grep -c 'FlyDSL sparse MLA decode declined' "${d}/runtime.log" || true)" \
+    "$(grep -c 'FlyDSL sparse MLA decode engaged' "${d}/runtime.log" || true)" \
+    "$(grep -c 'gfx950 fused DSA indexer enabled' "${d}/runtime.log" || true)"
+done
+grep -h -o 'FlyDSL sparse MLA decode declined: [^[]*' "${OUTPUT_ROOT}"/full_dpa_*/runtime.log | sort | uniq -c
+
+# 7. Stop only our own container after all bench processes exited.
+docker top "${CONTAINER}" -eo pid,etime,comm
+docker stop -t 300 "${CONTAINER}"

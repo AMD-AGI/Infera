@@ -1,0 +1,15 @@
+{
+  "candidate_gsm8k_200": 0.895,
+  "control_gsm8k_200": 0.885,
+  "candidate_gemm1_us": 1275,
+  "reference_vllm_gemm1_us": 1240,
+  "rccl_call_ms_A_B": [
+    1.74,
+    1.57
+  ],
+  "sparse_mla_call_ms_sglang_vllm": [
+    2.52,
+    1.06
+  ],
+  "isolated_performance_comparison": false
+}

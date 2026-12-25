@@ -1,0 +1,129 @@
+{
+  "id": "prefill-long-token-threshold",
+  "cause": {
+    "id": "prefill-long-request-hol",
+    "title": "Long prefill chunks occupy every pipeline stage and delay short requests",
+    "description": "Giant uncached prefills delay smaller requests under the same token budget.",
+    "signals": [
+      "InferenceX DEP8 recipe. Prior estimates conflicted: b300-reanalysis predicted +0.5-2%, glm52-mining advised against it.",
+      "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
+      "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Sweep the engine's long-prefill-token-threshold parameter.",
+    "action": "Apply the tested engine-specific long-prefill-token threshold and verify the actual trajectory mix.",
+    "parameters": {
+      "controlled_change": "Apply the tested engine-specific long-prefill-token threshold and verify the actual trajectory mix.",
+      "qualified_settings": [
+        "DeepSeek-V4.1 vLLM: --long-prefill-token-threshold 8192 (k50)",
+        "GLM-5.2 vLLM: --long-prefill-token-threshold 4096 (a19)"
+      ]
+    },
+    "mechanism": "Separately chunking long requests can reduce long per-stage occupancy and TTFT tails without indiscriminately shrinking every prefill batch.",
+    "verification": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score.",
+    "pitfalls": [
+      "Thresholds depend on model, engine and operating point.",
+      "A short-window throughput improvement requires a formal repeat.",
+      "Proposed per-context chunk cap judged ≤0.2% because >20 s legs had already fallen to 2.1% of prefill time; not done.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "InferenceX DEP8 recipe. Prior estimates conflicted: b300-reanalysis predicted +0.5-2%, glm52-mining advised against it.",
+        "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
+        "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
+      ],
+      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "InferenceX DEP8 recipe. Prior estimates conflicted: b300-reanalysis predicted +0.5-2%, glm52-mining advised against it.",
+        "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
+        "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
+      ],
+      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:dsa",
+    "attention:mla",
+    "attention:swa",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:sweep",
+    "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P33",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-PF53",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P33",
+      "score": 2,
+      "description": "Test: J/030 and J/060 with drift interpolation.. Observed result: +1.2% / +1.7% (mean +1.45%), TTFT p90 -30%.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 2.43 was used for scored AgentX throughput; native correctness evidence is separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P33",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-PF53",
+      "score": 2,
+      "description": "Test: a19 same-node pair (historical-node). Observed result: +1.6%; prefill queue 1.15 -> 0.70 s; TTFT mean -0.54 s, p99 28.8 -> 17.0 s; >=64k reqs prefill 7.9 -> 9.3 s. Source verdict: confirmed.",
+      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope. AgentX scoring used synthetic acceptance (draft k=3, golden AL 2.99). Native quality checks are separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-PF53",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

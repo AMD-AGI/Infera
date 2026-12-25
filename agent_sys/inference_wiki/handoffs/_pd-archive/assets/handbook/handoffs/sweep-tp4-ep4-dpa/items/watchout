@@ -1,0 +1,2 @@
+1. Check the local attention head count and backend dispatch for both DPA states. Identical requested FlyDSL flags can execute different kernels.
+2. Hold EP4 and the global token mix fixed, then record the batch per DP rank. Use the same acceptance regime in both arms.

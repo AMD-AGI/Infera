@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# custom-ar-garble: diagnose whether custom all-reduce corrupts decode (esp. the MTP / EAGLE path), and A/B its cost.
+#
+# What it shows (faithful to the GLM-5.2 runs, written with placeholders; not meant to run as-is):
+#   A. the one-variable config chain used in the September bisect (R03 failing control -> R04 MTP off ->
+#      R05 decode custom AR off -> R06 remove the other fix -> R07 aiter AR fusion off with custom AR on),
+#   B. the 16-request temperature-0 rank test + nonce probe + per-rank acceptance read (real acceptance),
+#   C. checking what the engine actually ran (server args) and the custom-AR log lines,
+#   D. the aggregated-deployment fix: capture copy-in patch + SGLANG_AITER_CAPTURE_COPY_IN=1,
+#   E. the throughput A/B of --disable-custom-all-reduce at two concurrencies.
+# For a new model: change MODEL_DIR / spec-decode flags / TP-DP shape; keep one variable per round, keep real
+# acceptance for every correctness round, and repeat the check on every parallel shape you intend to ship.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+ROUTER="${ROUTER:-http://${PREFILL_NODE}:28000}"
+MODEL_NAME="${MODEL_NAME:-served-model}"
+
+# ---------------------------------------------------------------- A. config chain (each sources its parent)
+write_configs() {
+    mkdir -p "${WORK}/cfg"
+    # R03: failing control. Real acceptance: empty-but-set works only if the base uses ${VAR-default} (single dash).
+    cat >"${WORK}/cfg/r03.sh" <<'EOF'
+DECODE_SIMULATE_ACC_LEN=""          # no SGLANG_SIMULATE_ACC_LEN -> real acceptance
+: "${DECODE_MTP:=1}"                # EAGLE 5/1/6 on the decode
+: "${DECODE_EXTRA_ARGS:=}"          # custom all-reduce ON (SGLang default)
+: "${AITER_ALLREDUCE_FUSION:=1}"    # kit emits --enable-aiter-allreduce-fusion
+source "${WORK}/cfg/base.sh"
+EOF
+    # R04: MTP off only. Clean -> the fault needs the speculative path; garbled -> plain decode / KV hand-off.
+    printf '%s\n' ': "${DECODE_MTP:=0}"' 'source "${WORK}/cfg/r03.sh"' >"${WORK}/cfg/r04.sh"
+    # R05: decode-only --disable-custom-all-reduce. Clean -> custom AR is the discriminator.
+    printf '%s\n' ': "${DECODE_EXTRA_ARGS:=--disable-custom-all-reduce}"' 'source "${WORK}/cfg/r03.sh"' >"${WORK}/cfg/r05.sh"
+    # R06: R05 minus any other fix added on the way (here: back to the image without the NextN fusion fix).
+    printf '%s\n' ': "${IMAGE_NOFIX:?}"' 'IMAGE="${IMAGE_NOFIX}"' 'source "${WORK}/cfg/r05.sh"' >"${WORK}/cfg/r06.sh"
+    # R07: custom AR back ON, aiter AR fusion OFF. Correct -> needs both (narrower fix); garbled -> custom AR alone.
+    printf '%s\n' ': "${AITER_ALLREDUCE_FUSION:=0}"' 'source "${WORK}/cfg/r03.sh"' >"${WORK}/cfg/r07.sh"
+    # Kit hook that makes the fusion flag conditional (SGLang has no --no- form for it):
+    #   [[ "${AITER_ALLREDUCE_FUSION:-1}" == 1 ]] && args+=(--enable-aiter-allreduce-fusion)
+    # Later kits toggled custom AR with DECODE_CUSTOM_AR=1 (strip --disable-custom-all-reduce on the decode role):
+    #   if [[ "$role" == decode && "${DECODE_CUSTOM_AR:-0}" == 1 ]]; then drop --disable-custom-all-reduce; fi
+}
+
+# ---------------------------------------------------------------- B. probes (real acceptance only)
+rank_test() {  # $1 = out dir; 16 identical sequential requests expose per-DP-rank failure modes
+    mkdir -p "$1"
+    for i in $(seq 1 16); do
+        curl -sS --max-time 120 "${ROUTER}/v1/chat/completions" -H 'Content-Type: application/json' \
+            -d '{"model":"'"${MODEL_NAME}"'","messages":[{"role":"user","content":"What is 2+2? Answer with a single digit."}],"temperature":0,"max_tokens":12}' \
+            >"$1/r$i.json"
+    done
+    # Classify by eye: dump every reply; first token right + degenerate tail = decode-side corruption.
+    for f in "$1"/r*.json; do python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["choices"][0]["message"]["content"])' "$f"; done
+}
+nonce_test() {
+    local n; n="$(date +%s%N)"
+    curl -sS "${ROUTER}/v1/chat/completions" -H 'Content-Type: application/json' \
+        -d '{"model":"'"${MODEL_NAME}"'","messages":[{"role":"user","content":"Reply with exactly: BASELINE_OK_'"$n"'"}],"temperature":0,"max_tokens":32}'
+}
+accept_read() {  # $1 = decode log; read only ranks whose counters moved (idle ranks report 0.0)
+    grep -E "accept len" "$1" | tail -n 40
+}
+
+# ---------------------------------------------------------------- C. what did the engine actually run
+engine_flags() {  # $1 = server_info json dumped by the decode engine (or its server_args log line)
+    grep -oE '"?(disable_custom_all_reduce|enable_aiter_allreduce_fusion|speculative_algorithm|json_model_override_args)"?[=:] ?[^,]*' "$1"
+}
+car_lines() {  # $1 = engine log
+    grep -E "Using AiterCustomAllreduce|custom AR disabled|all-reduce capture copy-in" "$1" | sort | uniq -c
+}
+
+# ---------------------------------------------------------------- D. aggregated DPA fix (keep custom AR, copy in)
+apply_copy_in() {  # $1 = writable copy of the image's sglang source root (dir containing python/sglang)
+    (cd "$1" && patch -p1 <"${HANDOFF_DIR:?set to this Handoff directory}/items/code/ar-capture-copy-in.patch")
+    # then launch with: -e SGLANG_AITER_CAPTURE_COPY_IN=1  (and mount the patched custom_all_reduce.py)
+    # gate: GSM8K 200 prompts at concurrency 64 + long-context needle; expect 0 garbled and all ranks
+    # still logging "Using AiterCustomAllreduce".
+}
+
+# ---------------------------------------------------------------- E. throughput cost A/B (simulated acceptance OK here)
+cost_ab() {  # one variable: decode --disable-custom-all-reduce; run at two concurrencies (cost changed sign C40 vs C56)
+    for conc in 40 56; do
+        CONC=$conc DECODE_EXTRA_ARGS=""                             bash "${KIT_DIR}/run.sh" "car_on_c${conc}"
+        CONC=$conc DECODE_EXTRA_ARGS="--disable-custom-all-reduce" bash "${KIT_DIR}/run.sh" "car_off_c${conc}"
+    done
+    # read: score, qps, TPOT / ITL p90, decode step p50 per rank, ISL of the mix; compare with the noise band.
+}
+
+# ---------------------------------------------------------------- driver
+case "${1:-help}" in
+    configs) write_configs ;;
+    round)   # $2 = r03|r04|r05|r06|r07
+        CONFIG="${WORK}/cfg/$2.sh" bash "${KIT_DIR}/launch.sh" OUT_DIR="${RUN_DIR}/$2"
+        rank_test "${RUN_DIR}/$2/rank-test"; nonce_test
+        accept_read "${RUN_DIR}/$2/server-logs/decode-0.log"
+        engine_flags "${RUN_DIR}/$2/server-info/decode-0.json"
+        bash "${KIT_DIR}/stop.sh" CONFIG="${WORK}/cfg/$2.sh" ;;
+    copyin)  apply_copy_in "${2:?sglang source root}" ;;
+    cost)    cost_ab ;;
+    *) echo "usage: $0 configs | round r03..r07 | copyin <src> | cost" ;;
+esac

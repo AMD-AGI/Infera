@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Apply the recorded #47278 rebase diff onto its matching upstream base; run the original sparse MLA test matrix and compare merged, old and main at recorded row/head/KV formats. Check exact equality in the native dispatch paths and FP32 SNR as applicable; measure graph operator timing on the same device.

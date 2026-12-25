@@ -1,0 +1,43 @@
+# Task operator_workset_extraction: validators, kinds, then the task.
+- module: validator
+  name: check_operator_workset
+  version: '1'
+  brief: operator_workset is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - operator_workset
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+- module: handoff
+  name: operator_workset
+  version: '1'
+  description: 'An operator workset: per-op definitions, live-measured shape/batch distribution, reference
+    implementation, tolerance and harness, with the provenance of every shape.'
+  content_type: code
+  scope: fixed.required
+  validators:
+  - check_operator_workset
+- module: task
+  name: operator_workset_extraction
+  description: 'Turn a kernel profile into an operator workset for kernel optimization: per-op shape distribution
+    measured at the live operating point, reference implementation, tolerances, and harness.'
+  agent: operator_workset_extraction_agent
+  handoffs:
+  - operator_workset
+  validators: []
+  task:
+    goal: Turn a kernel profile into an operator workset (shapes, reference impl, tolerances, harness).
+    version: '1'
+    inputs: []
+    outputs:
+    - operator_workset
+    permissions:
+      grants:
+      - path: handoffs/operator_workset
+        access: write
+        kind: operator_workset

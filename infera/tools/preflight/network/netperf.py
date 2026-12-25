@@ -85,8 +85,8 @@ def _mgmt_ip() -> str | None:
     return next((ip for ip in ips if ip.startswith("10.")), ips[0] if ips else None)
 
 
-def _gid_index(dev: str) -> int:
-    """Index of the device's RoCE v2 GID, preferring a routable one.
+def _gid_table(dev: str) -> tuple[dict[int, str], list[int]]:
+    """Routable and link-local RoCE v2 GIDs in preference order.
 
     Routable means a global IPv6 GID or an IPv4-mapped GID (``::ffff:a.b.c.d``,
     i.e. RoCE v2 over an IPv4 NIC -- the index production pins via MC_GID_INDEX).
@@ -95,8 +95,9 @@ def _gid_index(dev: str) -> int:
     only meant to skip the *unset* all-zero slot. A link-local ``fe80::`` GID is a
     last-resort fallback (it can't route cross-node)."""
     base = f"{_IB}/{dev}/ports/1"
-    fallback = None
-    ipv4_mapped = None
+    link_local = []
+    ipv4_mapped = []
+    global_ipv6 = []
     for i in range(16):
         gid = (read_text(f"{base}/gids/{i}") or "").strip()
         typ = (read_text(f"{base}/gid_attrs/types/{i}") or "").strip()
@@ -106,17 +107,26 @@ def _gid_index(dev: str) -> int:
             continue
         low = gid.lower()
         if low.startswith("fe80"):
-            fallback = i if fallback is None else fallback
+            link_local.append(i)
         elif low.startswith("0000:0000:0000:0000:0000:ffff:"):  # IPv4-mapped (prod pins)
             # Match the full ::ffff: prefix, not a bare ":ffff:" substring -- a global
             # IPv6 GID may legitimately contain an ffff hextet mid-address and must
             # still be treated as global (returned immediately) below.
-            ipv4_mapped = i if ipv4_mapped is None else ipv4_mapped
+            ipv4_mapped.append(i)
         else:  # global IPv6 RoCE v2
-            return i
-    if ipv4_mapped is not None:
-        return ipv4_mapped
-    return fallback if fallback is not None else 1
+            global_ipv6.append(i)
+    routable = dict.fromkeys(global_ipv6, "IPv6") | dict.fromkeys(ipv4_mapped, "IPv4")
+    return routable, link_local
+
+
+def _gid_indices(dev: str) -> tuple[list[int], list[int]]:
+    routable, link_local = _gid_table(dev)
+    return list(routable), link_local
+
+
+def _gid_index(dev: str) -> int:
+    routable, link_local = _gid_indices(dev)
+    return (routable + link_local + [1])[0]
 
 
 def _gid_override() -> int | None:
@@ -234,14 +244,16 @@ def _wait_file(path: str, timeout: float) -> bool:
     # created signal file stays invisible; readdir revalidates the directory.
     d, name = os.path.split(path)
     deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
+    while True:
         try:
             if name in os.listdir(d):
                 return True
         except OSError:
             pass
-        time.sleep(0.5)
-    return False
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        time.sleep(min(0.5, remaining))
 
 
 def _listen_ports() -> set[int]:
@@ -321,10 +333,10 @@ def _client_pair(
     return recs
 
 
-def _barrier(bdir: str, rank: int, world: int) -> None:
+def _barrier(bdir: str, rank: int, world: int) -> bool:
     os.makedirs(bdir, exist_ok=True)
     _touch(os.path.join(bdir, str(rank)))
-    _wait_count(bdir, world, _BARRIER_TIMEOUT)
+    return _wait_count(bdir, world, _BARRIER_TIMEOUT)
 
 
 def _agree_min(exch_dir: str, rank: int, world: int, local: int, timeout: float) -> int:

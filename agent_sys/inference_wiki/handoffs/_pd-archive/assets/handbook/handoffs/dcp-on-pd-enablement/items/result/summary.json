@@ -1,0 +1,54 @@
+{
+  "node_id": "dcp-on-pd-enablement",
+  "title": "Porting DCP to a new DSA/MLA model under PD (checklist)",
+  "status": "kept",
+  "publication_scope": "Successful eager and graph enablement correctness gate.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "dcp-on-pd-enablement",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/dcp-on-pd-enablement/items/result/summary.json",
+    "source_sha256": "e4d0c973002f397dd131c5f1a5ccb22e9dd5ce1de6a10e74886593753b9fdcad"
+  },
+  "runs": [
+    {
+      "label": "cpu-unit-tests",
+      "value": "27 passed, 18 subtests",
+      "reference": "T1/T2 fail-first on old code",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "test_dsa_pd_dcp.py, test_dcp_pack.py, test_dsa_dcp_backend_defaults.py",
+      "role": "validated-repair"
+    },
+    {
+      "label": "pdBe-r1",
+      "value": "math 29 x2, passkey 8K/34K/96K PASS; pack buffers 4 x 351.0 MB; decode KV 9,764,096 tokens",
+      "reference": "expected 29, passkey 3/3; predicted 351.0 MB (mode N, chunk 8192)",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "eager decode, sim off, 5 requests, branch ae529c96bf; mode N (prefill no EAGLE): validates target-latent + index-K relayout and guard, NOT the sharded-draft path",
+      "role": "validated-repair"
+    },
+    {
+      "label": "pdBe-r5g",
+      "value": "PASS, accept length 2.85",
+      "reference": "same gate",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "CUDA graph, sim off, 5 requests, branch head 93034eba91; mode N",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "dcp-pd-enablement-decode-layout-02-enablement",
+      "relationship": "dcp-pd-enablement",
+      "source_locator": "line:278 (decode-layout-02)",
+      "observed_result": "The DCP/PD enablement passed the five-request eager and graph check and 27 CPU tests. Scope: the tested enablement gate.",
+      "measurement_context": "arch:dsa · engine:sglang · hardware:mi355x · layout:dcp · model:glm-5-2 · scope:di · stage:d · stage:kv · workload:agentic. Upstream rejects DSA DCP + PD; ROCm main with `--dcp-size>1` crashes or garbles. DCP PD enablement only. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "PD DCP4 decode correctness gate (math + passkey 8K/34K/96K, sim off, 5 requests)"
+}

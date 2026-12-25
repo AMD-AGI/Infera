@@ -1,0 +1,11 @@
+{
+  "tok_s_gpu": 325578.5,
+  "source_successful_requests": 25191,
+  "source_error_records": 6,
+  "session_hits": 22814,
+  "session_new": 4132,
+  "session_expired_invalid_capacity_reached": 0,
+  "encoder_parity": 0,
+  "source_contract_ok": true,
+  "performance_improvement_claim": false
+}

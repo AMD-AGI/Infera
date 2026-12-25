@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Root of the PD-AgentX knowledge base - orientation commands.
+#
+# What it shows:
+#   1. print the handoff tree and each handoff's headline from items/result/summary.json;
+#   2. pick the area handoff for the binding stage of YOUR stack (the decision guide of the root README);
+#   3. the one-row-per-run summary (score with qps, ISL, TTFT, TPOT - never the score alone);
+#   4. the keep / reject decision against a measured noise band;
+#   5. validate a new finding written in the same layout, and back it up to the knowledge repository.
+# What to change for a new model: nothing GLM-5.2 specific is executed here; set ${KB_DIR} to <handbook>/handoffs
+# (the skill directory's handoffs/, or $AGENT_SYS_TASK_PACKAGE/assets/handbook/handoffs in a task run), ${ASTK} to the astk CLI, ${PKG} to the pd_agentx_tuning package, and the run-specific placeholders
+# (${MODEL_DIR}, ${IMAGE}, ${PREFILL_NODE}, ${DECODE_NODE}, ${WORK}, ${RUN_DIR}). The launch / lever commands are in each
+# child handoff's items/command.
+# Not meant to run as-is (agent work); syntactically valid.
+set -euo pipefail
+
+KB_DIR="${KB_DIR:-${AGENT_SYS_TASK_PACKAGE:-.}/assets/handbook/handoffs}"     # <id>/{README.md,items/...}
+ASTK="${ASTK:-python3 ${WORK:-.}/agent_sys/tools/skill/lib/astk.py}"
+PKG="${PKG:-${WORK:-.}/task/pd_agentx_tuning}"
+
+# ---------------------------------------------------------------- 1. tree + headlines
+tree() {
+    python3 - "${KB_DIR}" <<'PY'
+import json, sys
+from pathlib import Path
+kb = Path(sys.argv[1])
+docs = {}
+for s in sorted(kb.glob("*/items/result/summary.json")):
+    d = json.loads(s.read_text())
+    docs[d["node_id"]] = d
+kids = {}
+for i, d in docs.items():
+    p = d.get("parent")
+    kids.setdefault(p if p in docs else None, []).append(i)
+def show(i, depth):
+    d = docs[i]
+    h = d.get("headline") or {}
+    val = h.get("value", "-") if isinstance(h, dict) else "-"
+    dp = h.get("delta_pct", "") if isinstance(h, dict) else ""
+    print(f"{'  ' * depth}{i} [{d.get('status')}] {d.get('transferability', '')[:40]} :: {val} ({dp})")
+    for k in kids.get(i, []):
+        show(k, depth + 1)
+for r in kids.get(None, []):
+    show(r, 0)
+PY
+}
+
+# ---------------------------------------------------------------- 2. stage -> area handoff
+area_for_stage() {   # $1 = binding stage from your bottleneck verdict
+    case "$1" in
+        unknown|score_moves)  echo "workload-concurrency methodology" ;;
+        topology)             echo "deployment-shape" ;;
+        router_imbalance)     echo "router" ;;
+        prefill_queue|prefill_kv_capacity) echo "prefill" ;;
+        kv_transfer)          echo "kv-transfer" ;;
+        decode_step)          echo "decode spec-decoding kernels" ;;
+        decode_kv_capacity)   echo "memory decode" ;;
+        garble|fault|hang)    echo "correctness" ;;
+        bringup|infra)        echo "ops tools" ;;
+        *)                    echo "methodology" ;;
+    esac
+}
+
+lessons() {   # print the lessons of an area and its children
+    local id
+    for id in "$@"; do
+        python3 - "${KB_DIR}/${id}/items/result/summary.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print("==", d["node_id"], "children:", ", ".join(d.get("children", [])))
+for l in d.get("lessons", []):
+    print("  -", l)
+PY
+    done
+}
+
+# ---------------------------------------------------------------- 3. per-run summary row
+summary_row() {   # $1 = AgentX result json
+    python3 - "$1" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+def g(*keys):
+    x = d
+    for k in keys:
+        x = x.get(k, {}) if isinstance(x, dict) else {}
+    return x.get("value", x) if isinstance(x, dict) else x
+print("score", g("request_metrics", "throughput", "per_gpu", "total_tput_tps"),
+      "qps", g("request_metrics", "qps", "mean"),
+      "isl", g("request_metrics", "tokens", "input", "mean"),
+      "ttft_p50", g("request_metrics", "latency", "ttft", "p50"),
+      "ttft_p90", g("request_metrics", "latency", "ttft", "p90"),
+      "tpot", g("request_metrics", "latency", "tpot", "mean"))
+PY
+}
+
+# ---------------------------------------------------------------- 4. keep / reject
+decide() {   # $1 candidate, $2 reference mean, $3 band in %, $4 secondary metrics agree (yes/no)
+    python3 - "$1" "$2" "$3" "${4:-no}" <<'PY'
+import sys
+c, r, s, sec = float(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
+d = (c / r - 1) * 100
+if d > s and sec == "yes":
+    v = "KEEP after a replicate"
+elif d < -s:
+    v = "REJECT"
+else:
+    v = "NEUTRAL / unresolved"
+print(f"delta={d:+.2f}% band=+-{s}% -> {v}")
+PY
+}
+
+# ---------------------------------------------------------------- 5. validate + back up a new finding
+check_finding() {   # $1 = content dir of a new pd_lever_finding
+    ${ASTK} check --package "${PKG}" --kind pd_lever_finding --content "$1" \
+        --var model_dir="${MODEL_DIR}" --var image="${IMAGE}"
+}
+
+backup_finding() {  # $1 = content dir; lands in the user's draft area; promote only after the user's review
+    ${ASTK} remote backup "$1"
+}
+
+# ---------------------------------------------------------------- example session
+main() {
+    tree
+    # GLM-5.2 example: at C96 the 4+4 stack was decode-bound (decode GPU 100 %, prealloc waits 0.57-0.61 of samples)
+    # shellcheck disable=SC2046
+    lessons $(area_for_stage decode_step)
+    if [ -n "${RUN_DIR:-}" ] && [ -f "${RUN_DIR}/agentx_result.json" ]; then
+        summary_row "${RUN_DIR}/agentx_result.json"
+    fi
+}
+
+main "$@"

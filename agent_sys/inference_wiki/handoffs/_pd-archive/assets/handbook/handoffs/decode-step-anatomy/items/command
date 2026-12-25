@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Decode step anatomy + operator cost model: the commands used on GLM-5.2 (placeholder form).
+#
+# What this shows:
+#   1. Live step anatomy: a 40-step torch trace of the running decode server (steady state of the benchmark).
+#   2. Offline fixed-batch decode bench: graph-ON time ranking + eager shape twin at the same (B, C), with the
+#      replay check, then context (2x C) and batch (higher B) variants.
+#   3. Read-outs: phase shares, op-group grouping, per-call cost, graph replay counts, decode-log batch regime.
+# What to change for a new model:
+#   - Copy YOUR decode leg's server args verbatim into DECODE_ARGS (parallelism, spec flags, attention backends,
+#     KV dtype, all-reduce settings). The bench must match the deployment or the ranking is meaningless.
+#   - Pick B from the live running-requests-per-rank distribution and C from the live context per request
+#     (GLM-5.2: ~10-12 running/rank, ~180K context; our offline point was B=4/rank, C=110K - too small a batch).
+#   - Rewrite the op-group regexes in step 3 for your kernel names.
+# Not a turnkey launcher: our offline runs used an in-repo decode bench (drives TpModelWorker + EAGLEWorkerV2) inside
+# the serving container; the live trace used SGLang's /start_profile endpoint.
+set -euo pipefail
+
+: "${IMAGE:?set IMAGE}"; : "${MODEL_DIR:?set MODEL_DIR}"; : "${WORK:?set WORK (a dir you own)}"
+: "${DECODE_NODE:=decode-node}"
+DECODE_URL="${DECODE_URL:-http://${DECODE_NODE}:30000}"
+BENCH="${BENCH:-${KIT_DIR:-/opt/kit}/decode-bench/bench/profile_decode.py}"
+mkdir -p "${WORK}/anatomy"
+
+# ---- 1. Live step anatomy (run ~25 min into the steady phase of the AgentX benchmark) ----------------------------
+curl -s -m 30 -X POST "${DECODE_URL}/start_profile" -H 'Content-Type: application/json' \
+  -d "{\"output_dir\":\"/tmp/prof/decode\",\"num_steps\":40,\"activities\":[\"CPU\",\"GPU\"],\"profile_prefix\":\"anatomy\"}"
+# Per step from the trace (one file per TP rank): step period, draft span, idle draft-end -> verify launch, the verify
+# graph window (graph kernels may be unrecorded: bound it by the next same-stream kernel), draft_extend span,
+# non-graph kernels, between-step idle. Annotations used: scheduler.run_batch, draft, step[VERIFY ...], draft_extend;
+# runtime events hipGraphLaunch and hipMemcpyWithStream (blocking syncs).
+# Batch regime from the decode log (running per rank, token usage, verify rows per step):
+grep -h "Decode batch" "${WORK}/logs/decode-0.log" | tail -200 > "${WORK}/anatomy/decode_batch_lines.txt" || true
+grep -ho "step\[VERIFY bs=[0-9]*" "${WORK}/logs/decode-0.log" | sort | uniq -c | sort -k2 > "${WORK}/anatomy/verify_bs_hist.txt" || true
+
+# ---- 2. Offline fixed-batch decode bench (inside ${IMAGE}, decode GPUs only, nothing else on the node) ------------
+DECODE_ARGS=(--model-path "${MODEL_DIR}"
+  --tp-size 4 --ep-size 1 --enable-dp-attention
+  --max-running-requests 64 --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.85 --chunked-prefill-size 32768
+  --dsa-prefill-backend triton --dsa-decode-backend triton --dsa-topk-backend sgl-kernel
+  --json-model-override-args '{"index_share_for_mtp_iteration":true}'
+  --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion --disable-custom-all-reduce)
+# EAGLE 5/6/1 is the bench default; pass the --speculative-* flags explicitly if your tool does not fix them.
+
+run_point() {  # NAME GLOBAL_BS ISL GRAPH(on|off) [extra args]
+  local name=$1 bs=$2 isl=$3 graph=$4; shift 4
+  local out="${WORK}/anatomy/${name}"
+  mkdir -p "${out}"
+  local args=("${DECODE_ARGS[@]}" --result-dir "${out}"
+    --batch-size "${bs}" --input-len "${isl}" --output-len 1000
+    --accept-length 3.61 --accept-method match-expected --accept-token-mode real-draft-token
+    --warmup-steps 3 --max-steps 30 --log-interval 5)
+  [[ "${graph}" == off ]] && args+=(--disable-cuda-graph)
+  python3 "${BENCH}" "${args[@]}" "$@" > "${out}/runtime.log" 2>&1
+}
+
+# 2a. time ranking: graph ON, profiler on 3-5 iterations of rank 0
+run_point p1g2_bs16_isl110k_on 16 110000 on --profile --profile-start-step 10 --profile-num-steps 5 \
+  --profile-ranks 0 --profile-top-n 40
+# 2b. replay check: every graph must have executed max-steps times (a "graph on" run once replayed 0 times)
+python3 - "${WORK}/anatomy/p1g2_bs16_isl110k_on" <<'PY'
+import json, pathlib, sys
+for f in pathlib.Path(sys.argv[1]).rglob("*.json"):
+    try:
+        d = json.load(open(f))
+    except Exception:
+        continue
+    if isinstance(d, dict) and "graph_execution_counts" in d:
+        print(f.name, d["graph_execution_counts"])
+PY
+# 2c. eager shape twin at the SAME point (shapes only; never take time from it), shape capture at step 12
+run_point p1_bs16_isl110k_off 16 110000 off --shape-capture-step 12 --profile --profile-start-step 8 \
+  --profile-num-steps 2 --profile-ranks 0
+# 2d. context scaling (same B, 2x context) and batch scaling (B=6/rank) - run these serially, not concurrently
+run_point p2_bs16_isl240k_off 16 240000 off --shape-capture-step 12 --profile --profile-start-step 8 \
+  --profile-num-steps 2 --profile-ranks 0
+run_point p4_bs24_isl110k_off 24 110000 off --shape-capture-step 12
+# 2e. the step we never completed on GLM-5.2: graph-ON ranking at the production batch (global = 4 x per-rank)
+for spec in "s10 40 210000" "s12 48 180000" "s14 56 155000"; do
+  set -- ${spec}
+  run_point "${1}_on" "$2" "$3" on --profile --profile-start-step 12 --profile-num-steps 3 --profile-ranks 0
+done
+
+# ---- 3. Op-group cost model from a graph-ON kernel table (kernel name, calls/iter, us/iter per phase) -------------
+# Expected input: a TSV "phase<TAB>kernel<TAB>calls<TAB>us" produced from the profile (kernel -> phase by annotation).
+KT="${WORK}/anatomy/p1g2_kernels.tsv"
+[[ -s "${KT}" ]] && awk -F'\t' '
+  $1 ~ /VERIFY/ {
+    g = "other"
+    if ($2 ~ /gemm1_a4w4|gemm2_a4w4|moe_sort_quant|grouped_topk|append_shared_experts|hgemm_bf16_16x64x128x5/) g = "routed_moe"
+    else if ($2 ~ /sparse_mla|batched_gemm_a8w8|qk_rope_cat_and_cache/) g = "sparse_mla"
+    else if ($2 ~ /nccl|cross_device_reduce|allreduce/) g = "collectives"
+    else if ($2 ~ /paged_mqa_logits|dsa_topk|hadamard|indexer_k_quant|act_quant|fillBufferAligned/) g = "indexer"
+    us[g] += $4; n[g] += $3; tot += $4
+  }
+  END { for (g in us) printf "%-12s %10.1f us/iter %5.1f %%  calls %d\n", g, us[g], 100*us[g]/tot, n[g] }' "${KT}"
+# Predicted verify saving of a kernel change = calls/iter x (old - new us/call); scale by the live verify share
+# of the step (GLM-5.2: <= 42.3 of 50.93 ms). Below ~3 % of the step it will not show in a single AgentX score.

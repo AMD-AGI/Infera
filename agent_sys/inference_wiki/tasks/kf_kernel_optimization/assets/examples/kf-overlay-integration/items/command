@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# What this shows: bringing KernelForge (KF) kernels back into an unmodified SGLang decode server through the
+# sitecustomize overlay, as done for GLM-5.2 (2026-10-23..27): in-image kernel A/B -> one-variable harness hook-in
+# with a dryrun diff -> server start -> engagement audit -> e2e A/B read-out -> optional real-input capture.
+# For a new model: write one patch per target in items/code/overlay/infera_kernels/__init__.py (symbol, gate incl.
+# forward mode, CHECK), replace the switch list, the task drivers used by kbench, and the harness commands.
+# Placeholders: ${WORK} ${IMAGE} ${MODEL_DIR} ${KIT_DIR} ${DECODE_NODE}. Not meant to run unmodified; the harness
+# calls (run_harness / chain) stand for your own launcher and benchmark.
+set -euo pipefail
+
+WORK=${WORK:?set WORK}             # shared storage: tasks, candidates, runs
+KIT_DIR=${KIT_DIR:?set KIT_DIR}    # holds overlay/ (sitecustomize.py + infera_kernels/ + candidate kernel files)
+IMAGE=${IMAGE:?set IMAGE}          # the e2e serving image (not the campaign image)
+OVL=$KIT_DIR/overlay
+SWITCHES="INFERA_KERNEL_SPARSE=1 INFERA_KERNEL_INDEXER=1 INFERA_KERNEL_MOE=1"
+
+# --- 1. kernel A/B inside the serving image, no server (~10 min, 1 GPU) -----------------------------------------
+# Same patched entry point timed under CUDA-graph replay with FORCE_ORIG=True (production) vs False (candidate),
+# workset cases from the KF task drivers, correctness per case. kbench.py: see handoff kf-campaign-indexer items/code.
+docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video --ipc=host \
+  -e HIP_VISIBLE_DEVICES=0 -v "$WORK/kf/tasks:/tasks:ro" -v "$OVL:/overlay:ro" -v "$WORK/kf/e2e:/e2e:ro" \
+  -e INFERA_KERNEL_SPARSE=1 -e INFERA_KERNEL_INDEXER=1 -e INFERA_KERNEL_MOE=1 \
+  -e SGLANG_OPT_USE_TOPK_V2=false -e AITER_USE_FLYDSL_MOE_SORTING=1 \
+  "$IMAGE" python3 /e2e/kbench.py /tasks /overlay sparse,indexer,moe | tee "$WORK/kf/e2e/kbench.$(date +%m%d-%H%M).log"
+# GLM-5.2 v0.5.22: sparse 3.13-3.48x, indexer 2.77-3.65x (identical sets), MoE 1.09-1.13x (46-52 dB vs production)
+
+# --- 2. harness hook-in = ONE variable on the decode leg -----------------------------------------------------------
+# Reference and test differ only by: overlay mount + PYTHONPATH + switches (+ TOPK_V2=false if the reference lacks it).
+export DECODE_MOUNTS_ADD="$OVL:/kernel_overlay:ro"
+export DECODE_EXTRA_ENV="PYTHONPATH=/kernel_overlay $SWITCHES SGLANG_OPT_USE_TOPK_V2=false"
+run_harness() { echo "replace with your launcher: $*"; }   # e.g. bash run.sh {dryrun|up|stop} with a site env
+( unset DECODE_MOUNTS_ADD DECODE_EXTRA_ENV; run_harness dryrun ) > "$WORK/runs/dryrun.ref.txt"
+run_harness dryrun > "$WORK/runs/dryrun.kf.txt"
+diff <(tr ' ' '\n' < "$WORK/runs/dryrun.ref.txt" | sort) <(tr ' ' '\n' < "$WORK/runs/dryrun.kf.txt" | sort) || true
+# expect only: -v <overlay>:/kernel_overlay:ro, PYTHONPATH=..., the switches (GLM-5.2: "overlay mount + 4 env vars")
+
+# --- 3. start, then the engagement audit (per rank; prefill must show zero lines) -------------------------------
+run_harness up
+DEC=${DECODE_CONTAINER:-decode}
+docker logs "$DEC" 2>&1 | grep -c '\[infera-kernels\].*installed' || true            # one per process
+docker logs "$DEC" 2>&1 | grep -E '\[infera-kernels\].*patched' | sort | uniq -c      # one per target per process
+docker logs "$DEC" 2>&1 | grep -aoE '\[infera-kernels\] pid=[0-9]+ [a-z_]+ (rows|M)=[0-9]+[^>]*-> (KF|orig)( \(capture\))?' \
+  | sed -E 's/pid=[0-9]+ //' | sort | uniq -c                                           # per-shape decisions
+docker logs "$DEC" 2>&1 | grep -E '\[infera-kernels\].*(CHECK|RAISED|PATCH FAILED)'     # want CHECK values, zero RAISED
+docker exec "$DEC" env | grep -E 'INFERA_KERNEL_|SGLANG_OPT_USE_TOPK_V2|PYTHONPATH'    # effective values the gates read
+# No "-> KF" line for a target => that round is a replicate, not a test (llr22).
+
+# --- 4. e2e A/B (AgentX C56/C80, 3600 s, A1 fresh + A2 warm; same node or crossed over two nodes) --------------
+# chain <site-env> <conc> ; read: score, qps, TPOT mean/p90, decode step p50, per-rank running reqs, TTFT, ISL mean.
+# Per-rank decode batch distribution in the bench window (maps decision lines to served shares):
+#   grep -a 'Decode batch' decode.log | awk -v t0=HH:MM:SS -v t1=HH:MM:SS '...' | histogram of '#running-req'
+# GLM-5.2: per-rank bs mean 5.38 (off) / 4.60 (on); bs <= 8 in 88 % / 93 % of samples.
+
+# --- 5. optional: capture real inputs of one op for offline replay (eager decode, not a perf round) -------------
+#   DECODE_EXTRA_ENV+=" INFERA_KERNEL_DUMP_DCP_IDX=/dump INFERA_KERNEL_DUMP_SKIP=2000 INFERA_KERNEL_DUMP_EVERY=200 \
+#                       INFERA_KERNEL_DUMP_MAX=24 INFERA_KERNEL_DUMP_LAYER=10"  and add --disable-cuda-graph
+#   GLM-5.2: 24 TARGET_VERIFY calls + one layer's index-K pool (1.6 GB); TPOT ~56 ms in that round.
+
+# --- 6. rollback = unset the switches (or the mount) and restart the decode; confirm zero [infera-kernels] lines --
+run_harness stop

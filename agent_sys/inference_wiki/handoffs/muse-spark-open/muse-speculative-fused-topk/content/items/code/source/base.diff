@@ -1,0 +1,185 @@
+--- tasks/postverify/incumbent/dflash_utils.py	2026-10-27 06:22:45.619998500 +0000
++++ handoff/kf-pvtopk-r1/dflash_utils.py	2026-11-02 14:11:14.427514200 +0000
+@@ -1163,14 +1163,18 @@
+     expanded_temperature = torch.repeat_interleave(
+         sampling_info.temperatures, draft_token_num, dim=0
+     )
+-    scaled_logits = next_token_logits / expanded_temperature
++    if _kf_pvtopk_eligible(next_token_logits, sampling_info, use_sparse_topk, max_top_k):
++        # KF: fused exact top-k of logits / T, no dense scaled copy (same values and order as torch.topk below)
++        scaled_logits = None
++    else:
++        scaled_logits = next_token_logits / expanded_temperature
+     sparse_topk_applied = False
+ 
+     if use_sparse_topk and need_top_k:
+         repeated_top_ks = torch.repeat_interleave(
+             sampling_info.top_ks, draft_token_num, dim=0
+         ).to(dtype=torch.int64)
+-        vocab_size = int(scaled_logits.shape[-1])
++        vocab_size = int(next_token_logits.shape[-1])
+         repeated_top_ks.clamp_(min=1, max=vocab_size)
+         if max_top_k is None:
+             max_top_k = int(repeated_top_ks.max().item())
+@@ -1183,7 +1187,12 @@
+ 
+         # Sparse exact path for top-k/top-p (top-k-first semantics), then scatter to dense.
+         if 0 < max_top_k < vocab_size:
+-            topk_logits, topk_indices = torch.topk(scaled_logits, k=max_top_k, dim=-1)
++            if scaled_logits is None:
++                topk_logits, topk_indices = _kf_scaled_topk(
++                    next_token_logits, sampling_info.temperatures, draft_token_num, max_top_k
++                )
++            else:
++                topk_logits, topk_indices = torch.topk(scaled_logits, k=max_top_k, dim=-1)
+             if uniform_top_k_value is None or int(uniform_top_k_value) != max_top_k:
+                 ranks = torch.arange(max_top_k, device=device, dtype=torch.int64)[
+                     None, :
+@@ -1198,11 +1207,13 @@
+                 )
+                 topk_probs = _dflash_top_p_renorm_prob(topk_probs, repeated_top_ps)
+ 
+-            target_probs = torch.zeros_like(scaled_logits, dtype=topk_probs.dtype)
++            target_probs = torch.zeros_like(next_token_logits, dtype=topk_probs.dtype)
+             target_probs.scatter_(1, topk_indices, topk_probs)
+             sparse_topk_applied = True
+ 
+     if not sparse_topk_applied:
++        if scaled_logits is None:
++            scaled_logits = next_token_logits / expanded_temperature
+         target_probs = F.softmax(scaled_logits, dim=-1)
+         if need_top_k:
+             target_probs = _dflash_top_k_renorm_prob(
+@@ -1302,3 +1313,132 @@
+         D=head_dim,
+         EPS=eps,
+     )
++
++
++# ---------------------------------------------------------------------------------------------------------------
++# KF candidate (SGLANG_YIHOU_KF_PVTOPK=1): exact top-k of logits / temperature for the sparse top-k verify path of
++# build_speculative_verify_target_probs, without the dense scaled copy and without torch.topk's radix passes.
++# Columns go in groups of 64; pass 1 stores each group's maximum of x / T (the same fp32 division as the dense
++# path); pass 2, one program per row, sorts the group maxima by (value descending, group ascending), keeps the first
++# k groups (every top-k element lies in them; among groups whose maximum equals the k-th value the lowest-index ones
++# hold the lowest-index equal elements) and sorts their k x 64 values by (value descending, column ascending).
++# Output = torch.topk's values and indices, in its order (equal values by ascending column, as torch.topk returned
++# on gfx950). Keys are 64-bit: order-preserving uint32 of the fp32 value over a reversed 32-bit column. NaN logits
++# are not supported (torch.topk ranks NaN first); k <= 64.
++# ---------------------------------------------------------------------------------------------------------------
++
++import os as _kf_os
++
++_KF_PVTOPK = _kf_os.environ.get("SGLANG_YIHOU_KF_PVTOPK", "0") == "1"
++_kf_pvtopk_logged: set = set()
++_kf_pvtopk_failed = False
++
++_KF_PV_G = 64
++
++
++@triton.jit
++def _kf_ordered_u32(x):
++    b = x.to(tl.int32, bitcast=True)
++    return tl.where(b < 0, ~b, b | -2147483648).to(tl.uint32, bitcast=True)
++
++
++@triton.jit
++def _kf_group_max_kernel(X, T, GM, n_cols, x_stride, rows_per_t, n_groups_p2, GPP: tl.constexpr, G: tl.constexpr):
++    row = tl.program_id(0)
++    blk = tl.program_id(1)
++    gi = blk * GPP + tl.arange(0, GPP)
++    c = gi[:, None] * G + tl.arange(0, G)[None, :]
++    ok = c < n_cols
++    t = tl.load(T + row // rows_per_t)
++    x = tl.load(X + row.to(tl.int64) * x_stride + c, mask=ok, other=float("-inf"))
++    x = tl.where(ok, x / t, float("-inf"))
++    tl.store(GM + row.to(tl.int64) * n_groups_p2 + gi, tl.max(x, axis=1))
++
++
++@triton.jit
++def _kf_select_kernel(X, T, GM, OV, OI, n_cols, x_stride, rows_per_t, NG_P2: tl.constexpr, K: tl.constexpr,
++                   G: tl.constexpr, KP2: tl.constexpr):
++    row = tl.program_id(0)
++    gi = tl.arange(0, NG_P2)
++    gm = tl.load(GM + row.to(tl.int64) * NG_P2 + gi)
++    key = (_kf_ordered_u32(gm).to(tl.uint64) << 32) | (2147483647 - gi).to(tl.uint64)
++    key = tl.sort(key, descending=True)
++    # first K entries hold the chosen groups (padding groups are -inf and sort last)
++    r = tl.arange(0, NG_P2)
++    chosen = (2147483647 - (key & 0xFFFFFFFF).to(tl.int64)).to(tl.int32)
++    chosen = tl.where(r < K, chosen, -1)
++    # the K chosen groups x G columns as one flat [KP2 * G] tensor (slots >= K stay -1, i.e. -inf)
++    gsel = tl.full((KP2 * G,), -1, tl.int32)
++    gl_idx = tl.arange(0, KP2 * G)
++    slot = gl_idx // G
++    # pick chosen[slot] by a masked reduction over the sorted list (K <= 64 entries)
++    for s in tl.static_range(K):
++        gs = tl.sum(tl.where(r == s, chosen, 0), axis=0)
++        gsel = tl.where(slot == s, gs, gsel)
++    col = gsel * G + gl_idx % G
++    ok = (gsel >= 0) & (col < n_cols)
++    t = tl.load(T + row // rows_per_t)
++    x = tl.load(X + row.to(tl.int64) * x_stride + col, mask=ok, other=float("-inf"))
++    x = tl.where(ok, x / t, float("-inf"))
++    # masked slots (-inf) get column 0 in the key: a negative column would sign-extend over the value bits
++    ck = (_kf_ordered_u32(x).to(tl.uint64) << 32) | (2147483647 - tl.where(ok, col, 0)).to(tl.uint64)
++    ck = tl.sort(ck, descending=True)
++    o = tl.arange(0, KP2 * G)
++    oc = (2147483647 - (ck & 0xFFFFFFFF).to(tl.int64))
++    ou = (ck >> 32).to(tl.uint32).to(tl.int32, bitcast=True)
++    ob = tl.where(ou < 0, ou & 2147483647, ~ou)  # invert _kf_ordered_u32
++    ov = ob.to(tl.float32, bitcast=True)
++    tl.store(OV + row * K + o, ov, mask=o < K)
++    tl.store(OI + row * K + o, oc, mask=o < K)
++
++
++def _kf_pvtopk_eligible(logits, sampling_info, use_sparse_topk, max_top_k) -> bool:
++    if not _KF_PVTOPK or _kf_pvtopk_failed:
++        return False
++    ok = (
++        use_sparse_topk
++        and bool(getattr(sampling_info, "need_top_k_sampling", True))
++        and isinstance(max_top_k, Integral)
++        and 1 <= max_top_k <= 64
++        and logits.dim() == 2
++        and logits.dtype == torch.float32
++        and logits.is_cuda
++        and logits.stride(1) == 1
++        and logits.shape[1] >= 64 * _KF_PV_G
++        and max_top_k < logits.shape[1]
++    )
++    key = (bool(ok), int(logits.shape[0]))
++    if key not in _kf_pvtopk_logged:
++        _kf_pvtopk_logged.add(key)
++        logger.info(
++            "KF pvtopk verify target probs: rows=%d path=%s max_top_k=%s",
++            int(logits.shape[0]), "fused" if ok else "torch", max_top_k,
++        )  # fmt: skip
++    return ok
++
++
++def _kf_scaled_topk(logits, temperatures, rows_per_t, k):
++    """torch.topk(logits / temperatures.repeat_interleave(rows_per_t, 0), k, dim=-1), exactly."""
++    global _kf_pvtopk_failed
++    try:
++        rows, n_cols = logits.shape
++        t = temperatures.reshape(-1).to(torch.float32).contiguous()
++        assert t.numel() * rows_per_t == rows
++        n_groups = triton.cdiv(n_cols, _KF_PV_G)
++        ng_p2 = triton.next_power_of_2(n_groups)
++        gm = torch.empty((rows, ng_p2), dtype=torch.float32, device=logits.device)
++        _kf_group_max_kernel[(rows, triton.cdiv(ng_p2, 64))](
++            logits, t, gm, n_cols, logits.stride(0), rows_per_t, ng_p2, 64, _KF_PV_G, num_warps=4
++        )
++        ov = torch.empty((rows, k), dtype=torch.float32, device=logits.device)
++        oi = torch.empty((rows, k), dtype=torch.int64, device=logits.device)
++        _kf_select_kernel[(rows,)](
++            logits, t, gm, ov, oi, n_cols, logits.stride(0), rows_per_t, ng_p2, k, _KF_PV_G,
++            triton.next_power_of_2(k), num_warps=8
++        )
++        return ov, oi
++    except Exception:
++        _kf_pvtopk_failed = True
++        logger.exception("KF pvtopk RAISED: torch.topk for the rest of the process")
++        scaled = logits / torch.repeat_interleave(temperatures, rows_per_t, dim=0)
++        return torch.topk(scaled, k=k, dim=-1)

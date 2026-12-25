@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# index-share-maf: reproduce, localize and fix the decode "Memory access fault" seen with
+# index_share_for_mtp_iteration=true (GLM-5.2, PD 1P1D, TP4/DP4 DP attention, EAGLE 5/1/6).
+#
+# What it shows (faithful to the GLM-5.2 rounds, written with placeholders; not meant to run as-is):
+#   A. the feature switch on both legs (model default is ON),
+#   B. the one-knob bisect chain (g4n1 -> g4n2 chunk, g4n4 custom AR off, g4n3 index_share off),
+#   C. fault read-out: decode log grep, KFD->HIP mapping, kernel log via a SYSLOG-capable container,
+#   D. ROCm debug agent on the decode only (names kernel + pc),
+#   E. code-object disassembly for the SGPR -> kernel-argument map (commands reconstructed, not recorded),
+#   F. call-site guard read-out and seed/eager counters,
+#   G. the fix (patch, bind mount, no rebuild) and the validation rule,
+#   H. eager-fallback health metric.
+# For a new model: replace the DSA/top-k names with your sparse-attention / spec-decode kernels; keep one knob per
+# round, run each round on a different node where possible, and decide only on full-length (A1+A2) rounds.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+SGLANG_SRC="${SGLANG_SRC:-/sgl-workspace/sglang}"      # sglang tree inside ${IMAGE}
+ROUND="${ROUND:-idxf1a}"
+DECODE_LOG="${RUN_DIR}/${ROUND}/server-logs/decode-0.a1.log"
+
+# ---------------------------------------------------------------- A. the switch (both legs, keep equal)
+IDX_SHARE="${IDX_SHARE:-true}"      # GLM-5.2 config.json default is true: '{}' == ON
+COMMON_ARGS=(
+    --model-path "${MODEL_DIR}" --tp-size 4 --dp-size 4 --enable-dp-attention
+    --json-model-override-args "{\"index_share_for_mtp_iteration\": ${IDX_SHARE}}"
+)
+DECODE_ARGS=(
+    "${COMMON_ARGS[@]}" --disaggregation-mode decode
+    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1
+    --speculative-num-draft-tokens 6 --mem-fraction-static 0.95 --max-running-requests 96
+)
+DECODE_ENV=(SGLANG_SIMULATE_ACC_LEN=3.61)   # throughput rounds only; NOT a correctness setting
+print_launch() {
+    echo "decode: env ${DECODE_ENV[*]} python3 -m sglang.launch_server ${DECODE_ARGS[*]}"
+}
+
+# ---------------------------------------------------------------- B. one-knob bisect (one round per line)
+# round   node      change vs g4n1                      result on GLM-5.2
+# g4n1    node-A    baseline (index_share true)          MAF ~43 min into A2
+# g4n2    node-B    --chunked-prefill-size 65536         MAF ~30 min into A1   -> not chunk
+# g4n2b   node-B    = g4n2                               MAF                   -> reproducible
+# g4n4    node-B    decode --disable-custom-all-reduce   MAF                   -> not custom AR
+# g4n3    node-A    IDX_SHARE=false                      A1+A2 clean (also g4n3b on node-B) -> trigger = index_share
+# Before every launch: dryrun the launcher and diff the command lines; only the intended knob may differ.
+bisect_check() {
+    local ref="$1" new="$2"
+    diff <(tr ' ' '\n' <"${ref}") <(tr ' ' '\n' <"${new}") || true
+}
+
+# ---------------------------------------------------------------- C. fault read-out
+read_fault() {
+    grep -c "Memory access fault" "${DECODE_LOG}" || true
+    grep -n -m3 -B1 -A3 "Memory access fault" "${DECODE_LOG}" || true
+    # minutes into load = fault timestamp - bench start timestamp (from the bench log)
+    # KFD "GPU node-N" != HIP index; on our 8-GPU nodes KFD node = HIP index + 2. Map it:
+    cat /sys/class/kfd/kfd/topology/nodes/*/properties 2>/dev/null | grep -E "^(drm_render_minor|location_id)" || true
+    # kernel log needs CAP_SYSLOG; from a throwaway container (reconstructed command):
+    docker run --rm --cap-add SYSLOG --network none "${IMAGE}" \
+        dmesg -T | grep -iE 'amdgpu.*(fault|UTCL2|PERMISSION)' | tail -20 || true
+    # GLM-5.2: UTCL2 client TCP (shader), PERMISSION fault, 2 MiB-aligned pages.
+}
+
+# ---------------------------------------------------------------- D. ROCm debug agent (decode only)
+DEBUG_AGENT_ENV=(
+    HSA_TOOLS_LIB=/opt/rocm/lib/librocm-debug-agent.so.2
+    HSA_ENABLE_DEBUG=1
+    ROCM_DEBUG_AGENT_OPTIONS=--disable-linux-signals
+)
+read_agent() {
+    # every stopped wave: "wave_N: pc=0x... <kernel> (stopped, reason: MEMORY_VIOLATION)" + SGPR/VGPR dump
+    grep -n "MEMORY_VIOLATION" "${DECODE_LOG}" | head -20 || true
+    grep -n -A40 "MEMORY_VIOLATION" "${DECODE_LOG}" | grep -E "^.*s\[[0-9]+:[0-9]+\]|pc=" | head -60 || true
+    # GLM-5.2: sgl::dsa_topk::coop_topk_kernel<2048,12,4096,1024>(CoopParams<2048>) pc +700 in two runs
+}
+
+# ---------------------------------------------------------------- E. disassembly + SGPR map (reconstructed)
+disasm_kernel() {
+    local so="$1"   # the extension .so that carries the kernel (here: sgl_kernel common_ops)
+    mkdir -p "${WORK}/disasm"
+    /opt/rocm/llvm/bin/clang-offload-bundler --list --type=o --input="${so}" || true
+    # extract the gfx950 code object, then disassemble and find the faulting pc offset
+    /opt/rocm/llvm/bin/llvm-objdump -d --mcpu=gfx950 "${WORK}/disasm/kernel.co" >"${WORK}/disasm/kernel.dis.txt" || true
+    grep -n "coop_topk_kernel" "${WORK}/disasm/kernel.dis.txt" | head || true
+    # Map s[..] to the kernel-argument struct (here CoopParams: input, out, row_starts, lengths, ...),
+    # then: fault_page - input_base = bytes the kernel got past the buffer start.
+    # GLM-5.2: row 0, len 60,314 / 99,462; fault at input + 47,616 B / 45,056 B => narrow (2048-wide) score buffer.
+}
+
+# ---------------------------------------------------------------- F. guard + counter read-out
+read_guards() {
+    grep "SKGUARD-EAGER BAD" "${DECODE_LOG}" | cut -c1-600 | head -20 || true     # site, score shape, max_len, stack
+    grep "SKGUARD-EAGER BAD batch=" "${DECODE_LOG}" | head -5 || true              # ForwardMode.IDLE + stale metadata
+    grep "SEEDGUARD" "${DECODE_LOG}" | tail -4 || true                           # pd_seedless_batches, draft_eager, draft_iters
+}
+GUARD_ENV=(TOPK_GUARD=count)     # count | mask (mask clamps + dumps; run survives). Arm before graph capture.
+
+# ---------------------------------------------------------------- G. the fix + validation rule
+apply_fix() {
+    # Pure Python; bind-mount the patched file or patch the tree in the image (no rebuild).
+    # The bundled patch is the port to upstream main 93088901 (compile-checked, never run). The validated change
+    # ran on the v0.5.21-based image tree (sglang 9f5d8712 + image-local diff); on sglang 9f5d8712 the patch's
+    # import hunk fails (eager_runner.py:46), so add those two imports by hand there (items/code/idlefix-eager-runner.md).
+    patch -d "${SGLANG_SRC}" -p1 <"${HANDOFF_DIR:?set to this Handoff directory}/items/code/idlefix-eager-runner.patch"
+    # or: docker run ... -v ${KIT_DIR}/eager_runner.fixed.py:${SGLANG_SRC}/python/sglang/srt/model_executor/runner/eager_runner.py:ro
+    # Upstream: prefer sgl-project/sglang #45156 (equivalent, earlier) when it is merged.
+}
+validate() {
+    # pass = full A1 + A2 (3600 s each) at the target concurrency, IDX_SHARE=true, fix as the ONLY change vs the
+    # faulting round, 0 decode MAF; then replicate on >= 2 more nodes.
+    local n
+    n=$(grep -c "Memory access fault" "${DECODE_LOG}" || true)
+    echo "round ${ROUND}: decode MAF = ${n}"
+    [[ "${n}" == 0 ]]
+}
+
+# ---------------------------------------------------------------- H. eager-fallback health metric
+eager_health() {
+    # Count eager collectives / eager draft steps after "The server is fired up". GLM-5.2 c44c: ~5,900 eager
+    # collectives per decode rank in 6 min with index_share true vs 0 with false. The exact counting command used
+    # then was not recorded; this NCCL-INFO line count is an approximation (eager collectives log tuning lines).
+    awk '/The server is fired up/{on=1} on' "${DECODE_LOG}" | grep -c "NCCL INFO" || true
+}
+
+case "${1:-print}" in
+    print) print_launch ;;
+    fault) read_fault ;;
+    agent) read_agent ;;
+    disasm) disasm_kernel "${2:?so path}" ;;
+    guards) read_guards ;;
+    fix) apply_fix ;;
+    validate) validate ;;
+    health) eager_health ;;
+    bisect) bisect_check "${2:?ref cmdline}" "${3:?new cmdline}" ;;
+    *) echo "usage: $0 print|fault|agent|disasm <so>|guards|fix|validate|health|bisect <ref> <new>" >&2; exit 2 ;;
+esac

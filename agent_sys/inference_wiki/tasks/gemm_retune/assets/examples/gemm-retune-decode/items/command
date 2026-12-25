@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Decode GEMM retune (aiter BF16 a16w16): harvest fallback shapes from the live decode log -> tune offline in the same
+# image -> pre-mount checks (name, duplicates, lookup simulation) -> mount into model_configs/ of the DECODE container
+# -> verify engagement in the next run -> one-variable e2e A/B.
+#
+# What this shows: the exact commands used on GLM-5.2 (MI355X gfx950, cu_num 256, ${IMAGE} = SGLang v0.5.22-based ROCm
+# image + local patches), with hosts/paths replaced by variables. csv #1 (75 shapes) and csv #2 (49 FP8-draft shapes)
+# were produced this way.
+# What to change for a new model:
+#   - Run the reference benchmark at YOUR operating point first (concurrency, MTP width, draft precision, TP/DP/EP
+#     layout). The harvested M set is per-rank batch sizes x verify tokens plus the captured graph batch sizes; any
+#     change of these re-opens the shape set (re-run this script with --exclude of the previous tuned csvs).
+#   - NAME: the file name must contain 'bf16_tuned_gemm' and must not contain 'untuned'.
+#   - Tune on GPUs of the same model and in the same image you serve with (gfx + cu_num are part of the key; FlyDSL
+#     rows are dropped at run time if the serving image's FlyDSL catalog lacks the kernel name).
+# Faithful sketch, not a turnkey launcher; the harness that launched the PD runs is not part of this handoff.
+set -euo pipefail
+
+: "${IMAGE:?set IMAGE (the serving image, with aiter at /sgl-workspace/aiter)}"
+: "${WORK:?set WORK (a scratch dir you own)}"
+: "${RUN_DIR:?set RUN_DIR (dir with the decode engine log of the reference run)}"
+: "${HANDOFF_DIR:?set HANDOFF_DIR (this handoff content dir: items/code, items/result)}"
+TUNE_GPUS="${TUNE_GPUS:-0,1,2,3}"        # free GPUs on <tuning-node>; never GPUs that serve a benchmark
+NAME="${NAME:-mymodel_decode}"           # -> ${NAME}_bf16_tuned_gemm.csv
+DECODE_LOG="${DECODE_LOG:-${RUN_DIR}/decode.log}"
+PREV_TUNED="${PREV_TUNED:-}"             # space-separated earlier tuned csvs (keep only NEW shapes)
+AITER=/sgl-workspace/aiter               # aiter root inside the image
+T="${WORK}/aiter_retune/${NAME}"
+mkdir -p "${T}"
+
+# ---- 0. cheap pre-check: is there anything to tune? ----------------------------------------------------------------
+echo "fallback lines: $(grep -c 'not found tuned config' "${DECODE_LOG}" || true)"
+grep -m1 "merge tuned file under model_configs/" "${DECODE_LOG}" || echo "no model_configs merge in the reference run"
+
+# ---- 1. harvest (log -> tuner input) --------------------------------------------------------------------------------
+# shellcheck disable=SC2086
+python3 -I "${HANDOFF_DIR}/items/code/harvest_untuned.py" "${DECODE_LOG}" --out "${T}" --prefix decode \
+  ${PREV_TUNED:+--exclude ${PREV_TUNED}}
+# -> ${T}/decode_bf16_untuned_gemm.csv (M,N,K,bias,dtype,outdtype,scaleAB,bpreshuffle) + decode_bf16_untuned_fmoe.csv
+# GLM-5.2: csv #1 input = 65 shapes (K5 C96 run) + 10 new M after the switch to K3; csv #2 input = 49 shapes,
+# all logged as 'using torch solution:0' (196 lines).
+
+# ---- 2. tune offline in the SAME image ------------------------------------------------------------------------------
+n=$(echo "${TUNE_GPUS}" | tr ',' '\n' | wc -l)
+docker run --rm --name "aitune-${NAME}" --device /dev/kfd --device /dev/dri --group-add video \
+  -e HIP_VISIBLE_DEVICES="${TUNE_GPUS}" -v "${T}:/w" -w "${AITER}" --entrypoint bash "${IMAGE}" -c \
+  "python3 csrc/gemm_a16w16/gemm_a16w16_tune.py --input_file /w/decode_bf16_untuned_gemm.csv \
+   --tuned_file /w/${NAME}_bf16_tuned_gemm.csv -o2 /w/prof_gemm_${NAME}.csv --mp ${n} --libtype all --with-hipblaslt" \
+  > "${T}/tune.log" 2>&1 && rc=0 || rc=$?
+echo "TUNE_DONE rc=${rc}" >> "${T}/tune.log"
+# Always pass --tuned_file: its default is the image's own configs/bf16_tuned_gemm.csv (or $GTUNE_TUNED).
+# Shapes already in the --tuned_file are skipped (add --all to re-tune them).
+# GLM-5.2 cost: 65 shapes -> 166,095 candidate rows, ~1 h 20 min on 4 GPUs; 10 shapes ~34 min; 49 shapes 266,696 rows.
+# Fused MoE: aiter's fmoe tuner had no candidates for the BF16 (unquantized) E=257 draft MoE (stage-1 tasks 0).
+
+# ---- 3. pre-mount checks against the image's csvs -------------------------------------------------------------------
+docker run --rm -v "${T}:/w" -v "${HANDOFF_DIR}/items/code:/k:ro" --entrypoint bash "${IMAGE}" -c \
+  "python3 -I /k/check_tuned_csv.py --aiter-configs ${AITER}/aiter/configs --mine /w/${NAME}_bf16_tuned_gemm.csv \
+   --shapes /w/decode_bf16_untuned_gemm.csv --gfx ${GFX:-gfx950} --cu ${CU_NUM:-256}"
+# GFX / CU_NUM: your GPU's arch and CU count (rocminfo); they are part of aiter's lookup key.
+# Want: name_ok True, overlap with image csvs 0, duplicate keys 0, lookup simulation all 'exact' (or gl0/gl1 by design).
+# A duplicate key would make aiter rewrite the source csvs and raise at start-up.
+
+# ---- 4. mount into the decode container only (keep AITER_CONFIG_GEMM_BF16 UNSET) -------------------------------------
+DECODE_CSV_MOUNT="-v ${T}/${NAME}_bf16_tuned_gemm.csv:${AITER}/aiter/configs/model_configs/${NAME}_bf16_tuned_gemm.csv:ro"
+echo "add to the decode docker run: ${DECODE_CSV_MOUNT}"
+# Optional for the first run: -e AITER_LOG_TUNED_CONFIG=1 logs every hit with libtype and kernel name.
+# Start a fresh container: the merged table is cached per process and written to /tmp/aiter_configs/ in the container.
+
+# ---- 5. verify engagement, then A/B ---------------------------------------------------------------------------------
+NEW_LOG="${NEW_LOG:-}"
+if [ -n "${NEW_LOG}" ] && [ -f "${NEW_LOG}" ]; then
+  grep -m1 "merge tuned file under model_configs/" "${NEW_LOG}" | tr ':' '\n' | grep -c "${NAME}_bf16_tuned_gemm" \
+    || echo "MERGE LINE MISSING OR FILE NOT LISTED: csv not used"
+  echo "fallback lines left: $(grep -c 'not found tuned config' "${NEW_LOG}" || true)"
+  python3 -I "${HANDOFF_DIR}/items/code/harvest_untuned.py" "${NEW_LOG}" --out "${T}/after" --prefix left
+  grep -c "not recognized by the current catalog" "${NEW_LOG}" || true   # FlyDSL rows dropped at run time
+fi
+# A/B (one variable vs the parent run): score (tok/s/chip), qps, TPOT, TTFT, and decode step p50/p90 PER RANK from the
+# decode scheduler log. Verify engagement and compare step p50 before attributing a score change.
+# Count a score gain only beyond the replicate spread.

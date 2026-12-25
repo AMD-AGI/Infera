@@ -1,0 +1,60 @@
+{
+  "node_id": "kf-campaign-indexer",
+  "title": "KF campaign: DSA indexer logits + top-2048 (gluon paged-MQA logits + sgl-kernel top-k, MTP verify rows)",
+  "status": "kept",
+  "publication_scope": "Exact top-k serving-image operator replay, SNR gate 60 dB; independent matching top-k sets.",
+  "historical_provenance": {
+    "original_node_id": "kf-campaign-indexer",
+    "source_description": "Infera Knowledge handoff `kf-campaign-indexer` from the original `kf_kernel_optimization` task package (draft, historical).",
+    "source_path": "yihou/draft/handoffs/kbk-kf-campaign-indexer/content/items/result/summary.json",
+    "source_sha256": "b2e50808287262333602852fa320e834e6fe493fa2bfa682883a5f8de0c45a7e",
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+  },
+  "runs": [
+    {
+      "label": "kf-iter15",
+      "value": "3.153284x (0.4665 -> 0.1352 ms)",
+      "reference": "pristine, KF driver, cudagraph",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "kept",
+      "note": "SNR 100 dB (exact top-k scores), gate 60",
+      "role": "validated-operator"
+    },
+    {
+      "label": "kbench-v0522",
+      "value": "2.770-3.654x",
+      "reference": "production kernels in the serving image",
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "identical top-k sets in all rows; T72_bs12 0.4896 -> 0.1340 ms",
+      "role": "validated-operator"
+    },
+    {
+      "label": "upstream-compare-1029",
+      "value": "logits 95-96 us vs aiter main 273-311 us; top-k 47-48 us vs v2 48-96 us",
+      "reference": "aiter main 6fe1bfc logits, sglang top-k v1/v2",
+      "delta_pct": null,
+      "date": "2026-10-29",
+      "status": "info",
+      "note": "KF top-k level with v2 at 48/60 rows, 2x at 72+",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "TPOT mean (DPA decode, KF bundle sparse + indexer + MoE)",
+  "operator": {
+    "production_function": "Indexer._get_topk_paged: aiter_paged_mqa_logits (gluon _gluon_deepgemm_fp8_paged_mqa_logits_preshuffle) + DSATopKBackend.topk_transform (sgl_kernel fast_topk_transform_fused, coop_topk_kernel<2048,12,4096,1024>)",
+    "calls_per_iteration": "21 per TARGET_VERIFY (index_share_for_mtp_iteration) + 1 per DRAFT_EXTEND",
+    "decode_iteration_share": "12.4 % (workset model; the only decode op whose cost grows with context)",
+    "shapes": "q fp8 [rows,32,128], weights fp32 [rows,32], index-K cache uint8 [34787 pages, 64x132] preshuffled, rows = 6 x bs, bs 8/10/12/14 (P 2.0/42.3/48.7/6.9 %), page tables row-expanded to the CUDA-graph width",
+    "scored_cases": [
+      "T60_bs10",
+      "T72_bs12"
+    ],
+    "unscored_cases": [
+      "T48_bs8",
+      "T84_bs14"
+    ]
+  }
+}

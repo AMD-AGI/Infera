@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Inference Wiki cause and solution relationship",
+  "description": "Version 1. Shared structural format for relationships and experience-data records, including private review records and individual scores from -3 to 3. The Wiki release validator in utils/route_records.py additionally requires nonempty positive experiences, rejects unverified_by_experiment tags and nonpositive scores, and checks canonical references. Semantic evidence qualification follows MAINTENANCE.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "cause", "solution", "diagnostics", "tags", "sources", "experiences"],
+  "properties": {
+    "id": {"$ref": "#/$defs/id"},
+    "cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "signals"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "title": {"$ref": "#/$defs/text"},
+        "description": {"$ref": "#/$defs/text"},
+        "signals": {"$ref": "#/$defs/observations"}
+      }
+    },
+    "solution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "title", "action", "parameters", "mechanism", "verification", "pitfalls"],
+      "properties": {
+        "task": {"$ref": "#/$defs/task"},
+        "title": {"$ref": "#/$defs/text"},
+        "action": {"$ref": "#/$defs/text"},
+        "parameters": {"type": "object"},
+        "mechanism": {"$ref": "#/$defs/text"},
+        "verification": {"$ref": "#/$defs/text"},
+        "pitfalls": {"$ref": "#/$defs/texts"}
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["task", "observations", "discriminate"],
+        "properties": {
+          "task": {"$ref": "#/$defs/task"},
+          "observations": {"$ref": "#/$defs/observations"},
+          "discriminate": {"$ref": "#/$defs/text"},
+          "signal_keys": {"$ref": "#/$defs/texts"}
+        }
+      }
+    },
+    "tags": {"$ref": "#/$defs/tags"},
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/source"}
+    },
+    "experiences": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/experience"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"experiences": {"maxItems": 0}}},
+      "then": {"properties": {"tags": {"contains": {"const": "unverified_by_experiment"}}}}
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "task": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "texts": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "observations": {"allOf": [{"$ref": "#/$defs/texts"}, {"minItems": 1}]},
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "anyOf": [
+          {"type": "string", "pattern": "^[a-z][a-z0-9_-]*:[a-z0-9]+(?:-[a-z0-9]+)*$"},
+          {"const": "unverified_by_experiment"}
+        ]
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["locator", "description"],
+      "properties": {
+        "path": {"$ref": "#/$defs/text"},
+        "url": {"type": "string", "pattern": "^https://"},
+        "locator": {"$ref": "#/$defs/text"},
+        "description": {"$ref": "#/$defs/text"}
+      },
+      "oneOf": [{"required": ["path"]}, {"required": ["url"]}]
+    },
+    "experience": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "score", "description", "context", "source"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "score": {"type": "integer", "minimum": -3, "maximum": 3},
+        "handoff": {"$ref": "#/$defs/id"},
+        "description": {"$ref": "#/$defs/text"},
+        "context": {"$ref": "#/$defs/text"},
+        "source": {"$ref": "#/$defs/source"},
+        "tags": {"$ref": "#/$defs/tags"}
+      }
+    }
+  }
+}

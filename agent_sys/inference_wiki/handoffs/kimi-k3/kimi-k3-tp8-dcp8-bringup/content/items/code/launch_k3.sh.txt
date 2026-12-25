@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Kimi-K3 on one MI355X node: sglang behind the Infera engine wrapper
+# (python3 -m infera.engine.sglang), etcd discovery, Infera router in front.
+# Cookbook "MI35x Unified Balanced" cell (docs/src/snippets/configs/moonshotai/kimi-k3.jsx):
+# TP8 + DCP8 (a2a), AITER prefill/decode attention, fp8 KV, A8W4 FlyDSL MoE.
+#
+# Run ON THE NODE (via ${NODE_EXEC}). Usage:
+#   launch_k3.sh etcd|engine|router|up|stop|status
+# Knobs (env): MODEL NAME PORT SPEC(none|dspark) DRAFT EXTRA_ARGS EXTRA_MOUNTS EXTRA_ENV A8W4 DCP ATTN IMAGE TAG
+# Containers: yihou-sgl-etcd, $NAME (default yihou-sgl-k3), yihou-sgl-router; all --rm.
+# Files: logs under <historical-path> only.
+set -euo pipefail
+
+IMAGE="${IMAGE:-lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261102}"
+# Node-local copy (user decision 2026-11-04; r1 itself loaded from <historical-path>).
+MODEL="${MODEL:-<historical-path>"
+NAME="${NAME:-yihou-sgl-k3}"
+PORT="${PORT:-30000}"
+SPEC="${SPEC:-dspark}"
+DRAFT="${DRAFT:-<historical-path>"
+EXTRA_ARGS="${EXTRA_ARGS:-}"
+EXTRA_MOUNTS="${EXTRA_MOUNTS:-}"   # e.g. "-v /src:/src:ro" (symlinked test-model files)
+TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
+SGL=<historical-path>
+INFERA_SRC="$SGL/infera_src"
+LOGDIR="$SGL/logs"
+ETCD_IMAGE=quay.io/coreos/etcd:v3.5.14
+ETCD_PORT=32379
+ETCD_PEER_PORT=32380
+ROUTER_PORT="${ROUTER_PORT:-38000}"
+ETCD_PREFIX="${ETCD_PREFIX:-/infera/yihou-sgl-k3-$(hostname -s)/}"
+NODE_IP="${NODE_IP:-$(ip -o -4 addr show ens3 | awk '{split($4,a,"/"); print a[1]; exit}')}"
+
+env_list=(
+    HSA_ENABLE_SDMA=0
+    SGLANG_USE_AITER=1 SGLANG_AITER_K3_OPT=1 AITER_FLYDSL_FORCE=1 "AITER_SITUV2_A8W4=${A8W4:-1}"
+    ROCM_QUICK_REDUCE_QUANTIZATION=NONE
+    # =1 (copied from the GLM kit) crashed r3hc 3/3 under AgentX c44 (HSA OUT_OF_RESOURCES on a scratch-using
+    # prefill kernel); =0 ran clean (2026-11-04, prefix_hits.md "Stability"). r1/r2 ran with =1.
+    HSA_NO_SCRATCH_RECLAIM=0 PYTHONHASHSEED=0 SAFETENSORS_FAST_GPU=1
+    "SGLANG_HOST_IP=$NODE_IP" "HOST_IP=$NODE_IP"
+    GLOO_SOCKET_IFNAME=ens3 NCCL_SOCKET_IFNAME=ens3
+    SGLANG_TIMEOUT_KEEP_ALIVE=900
+    INFERA_ENGINE_READY_TIMEOUT=14400
+    # Without this, aiter + context_len > 8192 silently scales mem_fraction 0.85 -> 0.7225
+    # (sglang arg_groups/attention_hook.py:274): 7 mamba slots, max_running_requests 1.
+    SGLANG_AITER_HONOR_EXPLICIT_MEM_FRACTION=1
+    "PYTHONPATH=/infera_src"
+)
+read -ra extra_env <<<"${EXTRA_ENV:-}"
+env_list+=("${extra_env[@]}")
+
+engine_args=(
+    --model-path "$MODEL" --served-model-name Kimi-K3 --trust-remote-code
+    --host 0.0.0.0 --port "$PORT" --advertise-host "$NODE_IP"
+    --discovery-backend etcd --etcd-endpoint "$NODE_IP:$ETCD_PORT" --etcd-prefix "$ETCD_PREFIX"
+    --request-transport http --kv-events off --kv-event-transport zmq
+    --tp-size 8
+    --prefill-attention-backend "${ATTN:-aiter}" --decode-attention-backend "${ATTN:-aiter}"
+    --kv-cache-dtype fp8_e4m3 --dtype bfloat16 --mamba-ssm-dtype float32
+    --mem-fraction-static 0.85 --cuda-graph-max-bs-decode 256
+    # r1 sizing: mamba (KDA state) pool binds concurrency -> 46 running, 2.31M KV tokens.
+    # mem 0.90 left 9 GB and died (hipErrorLaunchOutOfResources) on a 132k-token prefill.
+    --mamba-full-memory-ratio 5 --max-running-requests 64
+    --reasoning-parser kimi_k3 --tool-call-parser kimi_k3
+    --language-only
+    --enable-metrics --enable-cache-report --watchdog-timeout 3600
+)
+if [[ "${DCP:-8}" -gt 1 ]]; then
+    engine_args+=(--dcp-size "${DCP:-8}" --dcp-comm-backend a2a)
+fi
+if [[ "$SPEC" == dspark ]]; then
+    # DSPARK + DCP needs static ragged verify (arg_groups/model_overrides/kimi_k3.py).
+    env_list+=(SGLANG_RAGGED_VERIFY_MODE=static)
+    engine_args+=(--speculative-algorithm DSPARK --speculative-draft-model-path "$DRAFT"
+        --speculative-dspark-block-size 7)
+fi
+read -ra extra <<<"$EXTRA_ARGS"
+engine_args+=("${extra[@]}")
+
+cache_vols() {
+    local id; id="$(docker image inspect -f '{{.Id}}' "$IMAGE")"
+    # rustup volume: sglang/rust/rust-toolchain.toml pins 1.92, which the image lacks; without a
+    # persisted install 7 of 8 ranks fail the `cargo --version` probe while one rank installs it and
+    # fall back to the Python radix TreeCore (r1: TP1 Rust, TP0/2-7 Python). Prewarmed 2026-11-04.
+    echo "-v yihou-sgl-cache-${id:7:12}:<historical-path> -v yihou-sgl-aiterjit-${id:7:12}:/sgl-workspace/aiter/aiter/jit -v yihou-sgl-rustup-${id:7:12}:<historical-path>"
+}
+
+start_etcd() {
+    docker ps --format '{{.Names}}' | grep -qx yihou-sgl-etcd && { echo "etcd already up"; return; }
+    docker run -d --rm --ulimit core=0 --name yihou-sgl-etcd --network host --entrypoint /usr/local/bin/etcd "$ETCD_IMAGE" \
+        --advertise-client-urls "http://$NODE_IP:$ETCD_PORT" --listen-client-urls "http://0.0.0.0:$ETCD_PORT" \
+        --listen-peer-urls "http://127.0.0.1:$ETCD_PEER_PORT" \
+        --initial-advertise-peer-urls "http://127.0.0.1:$ETCD_PEER_PORT" \
+        --initial-cluster "default=http://127.0.0.1:$ETCD_PEER_PORT" >/dev/null
+    for _ in $(seq 30); do curl -sf -m 2 "http://$NODE_IP:$ETCD_PORT/version" >/dev/null && { echo "etcd up"; return; }; sleep 1; done
+    echo "etcd failed"; return 1
+}
+
+start_engine() {
+    mkdir -p "$LOGDIR"
+    local log="$LOGDIR/$NAME.$TAG.log" e=()
+    for kv in "${env_list[@]}"; do e+=(-e "$kv"); done
+    # shellcheck disable=SC2046
+    docker run -d --rm --init --name "$NAME" --network host --ipc host --shm-size 32g \
+        --device /dev/kfd --device /dev/dri --device /dev/infiniband \
+        --group-add video --group-add render --cap-add SYS_PTRACE --cap-add IPC_LOCK \
+        --security-opt seccomp=unconfined --ulimit memlock=-1:-1 --ulimit nofile=65536:65536 \
+        --ulimit core=0 \
+        -v "$MODEL:$MODEL:ro" -v "$INFERA_SRC:/infera_src:ro" -v "$SGL:$SGL" \
+        $( [[ "$SPEC" == dspark ]] && echo "-v $DRAFT:$DRAFT:ro" ) $(cache_vols) $EXTRA_MOUNTS \
+        "${e[@]}" "$IMAGE" \
+        bash -c 'exec python3 -m infera.engine.sglang "$@" > >(tee -a "'"$log"'") 2>&1' _ "${engine_args[@]}" >/dev/null
+    echo "started $NAME image=$IMAGE log=$log"
+    printf '%q ' python3 -m infera.engine.sglang "${engine_args[@]}" >"$log.cmd"; echo >>"$log.cmd"
+    printf '%s\n' "${env_list[@]}" >"$log.env"
+}
+
+start_router() {
+    docker ps --format '{{.Names}}' | grep -qx yihou-sgl-router && { echo "router already up"; return; }
+    mkdir -p "$LOGDIR"
+    local log="$LOGDIR/yihou-sgl-router.$TAG.log"
+    docker run -d --rm --init --ulimit core=0 --name yihou-sgl-router --network host -v "$INFERA_SRC:/infera_src:ro" -v "$MODEL:$MODEL:ro" $EXTRA_MOUNTS \
+        -v "$SGL:$SGL" -e PYTHONPATH=/infera_src "$IMAGE" \
+        bash -c 'exec "$@" > >(tee -a "'"$log"'") 2>&1' _ \
+        python3 -m infera.server --host 0.0.0.0 --port "$ROUTER_PORT" --router-backend python \
+        --discovery-backend etcd --etcd-endpoint "$NODE_IP:$ETCD_PORT" --etcd-prefix "$ETCD_PREFIX" \
+        --request-transport http --router-policy round-robin --timeout-keep-alive 900 \
+        --router-tokenizer-path "$MODEL" >/dev/null
+    echo "router on http://$NODE_IP:$ROUTER_PORT"
+}
+
+case "${1:-}" in
+etcd) start_etcd ;;
+engine) start_engine ;;
+router) start_router ;;
+up) start_etcd; start_engine; start_router ;;
+stop) for c in yihou-sgl-router "$NAME" yihou-sgl-etcd; do docker stop -t 30 "$c" 2>/dev/null || true; done ;;
+status) docker ps --filter name=yihou-sgl --format '{{.Names}} {{.Status}}' ;;
+*) echo "usage: $0 etcd|engine|router|up|stop|status" >&2; exit 2 ;;
+esac

@@ -1,0 +1,2 @@
+1. Confirm DP replay in the actual forward mode. Count target, draft and extend launches separately before joining the graph timing and eager shape runs.
+2. Dispatcher shape recording misses direct device launches. Match the graph bucket and live dispatch, then collect shape arguments at the wrapper for uncovered kernels.

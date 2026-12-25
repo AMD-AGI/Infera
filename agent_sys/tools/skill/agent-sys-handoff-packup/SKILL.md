@@ -29,7 +29,11 @@ Read `$DOCS/primer.md` § A handoff and `references/layouts.md` first.
 
 ## 1. Find the definition
 
-You need a task package and the **kind** to produce:
+You need a task package and the **kind** to produce. When locating an
+existing Wiki task or handoff, open
+`$SKILL_ROOT/../../inference_wiki/README.md` and follow its catalog and
+native package export instructions. Observe the project/main-session
+private Knowledge policy before any supplementary private lookup.
 
 ```bash
 $ASTK inspect <package> [--var K=V ...]   # kinds, content types, producers, validators
@@ -170,15 +174,22 @@ too weak or too strong (for `agent-sys-task-from-history` to fix in the plan);
 and how agent_sys consumes it (fixture + publish leaf, or the store path for
 `agent-sys-task-runner`'s `seed`).
 
-## 7. Offer a backup to the knowledge repo
+## 7. Offer an optional private Knowledge backup
+
+Check the main-session instruction and `$ASTK mode` before any private
+operation. If private knowledge is disabled in either scope, complete
+the local deliverable and skip this section, including setup and backup
+offers. Do not query or directly read the private clone. For a
+main-session opt-out, carry `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`
+on every subsequent ASTK call. See `$DOCS/knowledge_repo.md` for the policy.
 
 Ask once (AskUserQuestion) whether to back the handoff up to `<user>/draft/` of
-the shared knowledge repo, where teammates' `agent-sys-prior-work` searches
+the private Knowledge repo, where teammates' permitted `agent-sys-prior-work` searches
 find it (`$DOCS/knowledge_repo.md`: tiers, refusals, promotion — the user's call).
 
 ```bash
-$ASTK remote status   # exit 3 = not configured: offer `$ASTK remote init --url <git url>` only if
-                      # `$ASTK mode` shows `ask_remote: yes`, else skip silently
+$ASTK remote status --offline   # exit 5: skip all remote actions
+                                # exit 3: offer setup only if ask_remote: yes
 $ASTK remote backup <delivered content dir | store version dir> --summary "<what it is, what it achieved, where>" \
     --tag <engine> --tag <model> --tag <hardware> ...
 ```

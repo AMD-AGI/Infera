@@ -1,0 +1,90 @@
+{
+  "id": "host-cache-lru-maintenance",
+  "cause": {
+    "id": "host-kv-scheduler-queue-stall",
+    "title": "CPU-tier LRU maintenance and hit-range processing stall the prefill scheduler",
+    "description": "CPU-tier LRU maintenance and hit-range processing stall the prefill scheduler.",
+    "signals": [
+      "Prefill queue stalls"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply validated LRU maintenance and range coalescing fixes when profiling confirms the host scheduler overhead.",
+    "action": "Apply the validated #69540/#68845 LRU heap-maintenance and contiguous-hit-range coalescing changes on the measured CPU tier.",
+    "parameters": {
+      "controlled_change": "Apply the validated #69540/#68845 LRU heap-maintenance and contiguous-hit-range coalescing changes on the measured CPU tier.",
+      "qualified_settings": [
+        "a41 overlay: CPU-tier LRU maintenance and range coalescing",
+        "Measured 1 TiB host tier"
+      ]
+    },
+    "mechanism": "Reducing heap rebuild and uncoalesced range processing removes host-side stalls that delay prefill admission.",
+    "verification": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs.",
+    "pitfalls": [
+      "Validate exact cache metadata and measure exposed scheduler stalls, queue residence and latency. The admitted effect is latency, rather than independently measured throughput attribution."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Prefill queue stalls"
+      ],
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Prefill queue stalls"
+      ],
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:scheduler",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA70",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA70",
+      "score": 1,
+      "description": "The validated LRU maintenance path removed the 54 observed stalls per hour, reduced queue residence from 0.56–0.70 to 0.34 s and TTFT p90 from 4.07 to 3.73 s. Scope: measured host scheduler latency reduction.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA70",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

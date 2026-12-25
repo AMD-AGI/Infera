@@ -1,0 +1,28 @@
+# Thin layer over the existing engine image, adding ONLY the GLM-5.2 NextN
+# shared-experts-fusion fix (one class attribute). Desensitized copy of the
+# layer used on 2026-09-18; BASE was the v0.5.19 engine image of that phase.
+#
+# WHY A LAYER AND NOT A REBUILD. The base already carries 7 DSA patches.
+# Rebuilding from the SGLang nightly would take 40-60 min and reopen every one
+# of them as a variable; this layer takes seconds and changes exactly one class
+# attribute, so the next run differs from the measured one by that attribute.
+# Built locally on each node from this same Dockerfile and applier, then each
+# node is verified independently by importing the class.
+ARG BASE=${IMAGE}
+FROM ${BASE}
+
+COPY apply_nextn_fusion_fix.sh /tmp/apply_nextn_fusion_fix.sh
+
+# Idempotent; exits non-zero if the marker is absent after applying, so a
+# silent miss fails the build rather than the experiment.
+RUN bash /tmp/apply_nextn_fusion_fix.sh /sgl-workspace/sglang/python/sglang
+
+# DELIBERATELY NOT VERIFIED HERE: importing sglang.srt.models.glm4_moe calls
+# torch.cuda.get_device_properties(0) at module import time, and docker build
+# has no GPU ("RuntimeError: No HIP GPUs are available"). Verify after the
+# build, in a GPU container, which also tests the image the way it will run:
+#
+#   docker run --rm --device /dev/kfd --device /dev/dri --group-add video \
+#       --group-add render --entrypoint python3 ${IMAGE}-nextnfix \
+#       -c "from sglang.srt.models.glm4_moe import GlmMoeDsaForCausalLMNextN as C; \
+#           print(C.fused_shared_experts_architecture)"

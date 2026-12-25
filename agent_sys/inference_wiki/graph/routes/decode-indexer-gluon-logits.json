@@ -1,0 +1,102 @@
+{
+  "id": "decode-indexer-gluon-logits",
+  "cause": {
+    "id": "decode-indexer-score-cost",
+    "title": "Paged indexer logits scoring consumes measurable decode-step time",
+    "description": "Paged indexer logits scoring consumes measurable decode-step time.",
+    "signals": [
+      "Indexer ~4.75 ms per step.",
+      "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
+      "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
+      "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes.",
+    "action": "Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes.",
+    "parameters": {
+      "controlled_change": "Evaluate the compatible Gluon paged-MQA logits implementation on actual sparse-indexer decode shapes."
+    },
+    "mechanism": "A faster scoring implementation may reduce the repeated long-context paged-indexer cost.",
+    "verification": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e.",
+    "pitfalls": [
+      "Some models already operate at near-bandwidth limits or newer K-cache paths make the original kernel unnecessary.",
+      "An inert overlay is invalid evidence.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Indexer ~4.75 ms per step.",
+        "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
+        "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
+        "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+      ],
+      "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Indexer ~4.75 ms per step.",
+        "logits 138-146 us x 22 calls = 3.0-3.2 ms of ~53 ms step",
+        "Measure active paged-MQA logits kernel and per-step cost; previous patch combination included unmerged changes.",
+        "Verify whether FP8 logits still dispatch after target MXFP4 indexer changes."
+      ],
+      "discriminate": "Capture live query rows and variable context lengths, assert dispatch coverage and reference top-k values, then compare graph steps and e2e."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d",
+    "workload:random"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC68",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC68",
+      "score": 2,
+      "description": "The Gluon paged-MQA logits implementation measured 2.24–2.54× across 40K–200K context; at 104 rows 247.9 → 110.8 μs, with maximum difference 7.6e-6. Three aggregated engine comparisons reported step reduction of 1.45–2.0 ms. Scope: tested logits path.",
+      "context": "Aggregated GLM-5.2, vLLM v0.34.0 on MI355X, DP4 TP1 MTP3. The decode window used 104 random-token requests with 65,536 input and 4,096 output tokens. The operator check and three decode-window comparisons do not measure a disaggregated serving gain.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC68",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "workload:random"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "id": "prefill-communication-stream-create",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "description": "A runtime change in communication stream creation exposes long prefill steps.",
+    "signals": [
+      "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare the MoE communication stream creation mechanism against a normal torch stream under identical overlap code.",
+    "action": "Create the MoE communication stream as the validated normal torch stream in the affected #72394 overlap path.",
+    "parameters": {
+      "controlled_change": "Create the MoE communication stream as the validated normal torch stream in the affected #72394 overlap path.",
+      "qualified_settings": [
+        "Normal torch stream creation for the qualified #72394 path",
+        "Warm same-session pr-commtorch"
+      ]
+    },
+    "mechanism": "On the reviewed stack, a CU-mask-created stream interacted with the overlap path and slowed the prefill step despite comparable kernels.",
+    "verification": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call.",
+    "pitfalls": [
+      "Do not attribute the regression to stream priority without separating stream creation and warm-up.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+      ],
+      "discriminate": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+      ],
+      "discriminate": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-U11",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-U11",
+      "score": 3,
+      "description": "The validated normal-stream configuration measured 443/442/444 ms per tested step versus the 538 ms reference. Full gated rounds measured 828,967 for the overlay and 824,140 for the official image versus 820,303 total tok/s/GPU. Scope: the verified stream-creation intervention.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. AgentX scoring used synthetic acceptance (draft k=2, golden AL 2.43). Native quality checks are separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-U11",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

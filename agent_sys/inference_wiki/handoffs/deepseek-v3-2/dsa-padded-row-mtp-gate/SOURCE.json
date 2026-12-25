@@ -1,0 +1,56 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/yihou/pr33059_20261102/results/runs.md",
+      "source_sha256": "d8c82f691c22815f5ad984ba64d7f90fccbf755831910f128a3e8ee049042dda",
+      "source_bytes": 1517,
+      "public_path": "content/items/result/source/gpu-validation.txt",
+      "public_sha256": "8b95c18b3152e86cc8418266a7265bde01cb39a6edd0d50d27cfa765e25977ad",
+      "disposition": "Selected original report lines; site details removed and the numeric node alias replaced by historical-node. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/glm52.patch-inventory_20261027/reviews/PR33059-validation.md",
+      "source_sha256": "4145b713b64984d4c27f0cb12b12c99974116061596af40a94a9245fc14dfe48",
+      "source_bytes": 2045,
+      "public_path": "content/items/result/source/PR33059-validation.md",
+      "public_sha256": "b737b4ea660f154e960817a4e0f51046e2862f6e2b578e1a368655f6a3757845",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/pr33059_20261102/scratch/test_dsv32_dp_mtp_yihou.py",
+      "source_sha256": "90b8f1cd60cb22d3a8c6d2793ab8ebbf36c7a11a9a10c2cbf91d204f4a93ce09",
+      "source_bytes": 3237,
+      "public_path": "content/items/code/test_dsv32_dp_mtp_yihou.py.txt",
+      "public_sha256": "90b8f1cd60cb22d3a8c6d2793ab8ebbf36c7a11a9a10c2cbf91d204f4a93ce09",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "b00a370b0d0c0f883fae640115e5b4f7a16a71f2c3f9646027f10473e5970f22",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "7118fe0f475f15e8c64aba2147216cf57bff49218659de53b84710dfe57d4508",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "3115fddfd7fc5b4b193757c68b93207617f4858585bbb579b2636b3124e881cf",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "880ff4b3d6e03d69b63652001fd9c7e6d126c483e2ae04b6f5023b891c3a1fd0",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

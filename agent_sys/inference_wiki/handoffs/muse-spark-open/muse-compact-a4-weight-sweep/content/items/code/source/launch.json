@@ -1,0 +1,13 @@
+{
+  "compact_a4_override": {
+    "relative_path": "source/candidates/gemm-a4g-r1/mxfp4_compact_a4_moe.py",
+    "sha256": "e67146ef429d96228eddb0eafdc58bcb68c7550d9efde55f939bbf9d71926a5f",
+    "original_source_sha256": "65ed7508bf39b66e74ad688d036c109af4f0540ced1da4b4fc9310fd5e97fcb5"
+  },
+  "env": {
+    "SGLANG_YIHOU_GEMM_A4G": "1"
+  },
+  "server_launch_change_needed": "add 'gemm-a4g-r1' to the compact_a4_override allowed dirs in server_launch.py (today compact-a4-1024 / compact-a4-2048); target path unchanged: /sgl-workspace/sglang/python/sglang/kernels/ops/moe/mxfp4_compact_a4_moe.py",
+  "replaces": "candidates/compact-a4-1024/mxfp4_compact_a4_moe.py (cc78590d...), MAX_ROWS 1024 unchanged",
+  "conflicts": "kf2-a4prep-r1 overlays the same file (not in the current stack); stacking both needs a merged file"
+}

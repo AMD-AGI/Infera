@@ -93,7 +93,14 @@ fallback_version = "0.0.0"
 line-length = 100
 target-version = "py310"
 # Machine-generated protobuf/gRPC stubs (regenerated via grpc_tools.protoc).
-extend-exclude = ["infera/gaie/proto/ext_proc_pb2.py", "infera/gaie/proto/ext_proc_pb2_grpc.py"]
+extend-exclude = [
+    "infera/gaie/proto/ext_proc_pb2.py",
+    "infera/gaie/proto/ext_proc_pb2_grpc.py",
+    # Archived source evidence can contain partial engine patches and is digest-checked.
+    "agent_sys/inference_wiki/tasks/*/assets/examples/**",
+    "agent_sys/inference_wiki/handoffs/_pd-archive/**",
+    "agent_sys/inference_wiki/handoffs/*/*/content/items/**",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

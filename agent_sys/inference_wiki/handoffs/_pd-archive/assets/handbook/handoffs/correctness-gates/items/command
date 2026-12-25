@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# Correctness gates with REAL speculative acceptance for a PD-disaggregated stack (SGLang PD + router).
+#
+# What it shows (faithful to what ran on GLM-5.2, written with placeholders; not meant to run as-is):
+#   0. launch the perf config with the simulated-acceptance envs removed (the only diff vs the perf config)
+#   1. smoke: max_tokens 1/3/8 ladder, nonce echo, live acceptance per active rank
+#   2. 16-identical-request rank test (read every reply by hand)
+#   3. known-answer KV gate across DP ranks (documents span several prefill chunks)
+#   4. reasoning-aware garble probe at 64 in flight, continuous arrival
+#   5. long context: 23-test suite (needle 8k-256k, 5-fact 100k) and 128 x 16k independent prompts
+#   6. cache-path changes: capped prefill pool (+ same-cap control) or the HiCache round-trip check
+#   7. optional transfer validation run with the built-in KV checksum
+#   8. switch ONLY the decode leg to simulated acceptance, smoke, then benchmark
+#   9. triage helpers: finish_reason first, garble signatures, accept length on long tails
+#   10. functional smoke for a scheduler patch: a burst sized so the mechanism must fire
+#
+# What to change for a new model:
+#   - MODEL (served name), the sampling params (use the model's generation_config), the reasoning parser fields
+#   - prompt lengths: longer than the prefill chunk, longer than any sparse-attention threshold, up to max context
+#   - max_tokens: reasoning models need >= 16384 in long-context probes (4096 produced budget-only FAILs)
+#   - the acceptance bar (we used min active-rank accept length >= 2.0 for EAGLE 5/1/6)
+#   - thresholds: calibrate on a known-good deployment before using them as a gate
+set -euo pipefail
+
+ROUTER="${ROUTER:-http://<router-host>:28000}"
+DECODE_METRICS="${DECODE_METRICS:-http://${DECODE_NODE:-<decode-node>}:29002/metrics}"
+PREFILL_METRICS="${PREFILL_METRICS:-http://${PREFILL_NODE:-<prefill-node>}:30000/metrics}"
+MODEL="${MODEL:-glm5.2-mxfp4}"
+WORK="${WORK:?set WORK}"
+KIT_DIR="${KIT_DIR:?set KIT_DIR}"          # launch kit: site env files, engine up/down, probe scripts
+RUN_DIR="${RUN_DIR:-$WORK/run}"            # server logs of the current deployment
+OUT="$WORK/gate-$(date -u +%m%dT%H%M)"
+mkdir -p "$OUT"
+
+# ------------------------------------------------------------------ 0. launch with real acceptance
+launch_real_acceptance() {
+    # Perf config sets SGLANG_SIMULATE_ACC_LEN=3.61 (or 2.99 for K3), SGLANG_SIMULATE_ACC_METHOD=match-expected,
+    # SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token on the decode leg. The gate removes exactly these three.
+    # Keep CUDA graphs ON (an eager-only gate missed a graph-mode garble).
+    (cd "$KIT_DIR" && DECODE_SIMULATE_ACC_LEN= DRY_RUN=1 bash engine/up.sh) >"$OUT/dryrun.txt"
+    # token-diff the rendered argv/env against the perf config: the diff must be the three simulate envs only
+    (cd "$KIT_DIR" && DECODE_SIMULATE_ACC_LEN= RUN_ID="gate" bash engine/up.sh) >"$OUT/up.log" 2>&1
+    # confirm from the live engine, not the launch script
+    curl -sS "$ROUTER/get_server_info" >"$OUT/server_info.json" || true
+    grep -c SIMULATE_ACC "$OUT/server_info.json" || echo "simulate envs absent (expected)"
+}
+
+# ------------------------------------------------------------------ helpers
+ask() {  # ask <outfile> <max_tokens> <temperature> <prompt>
+    python3 - "$ROUTER" "$MODEL" "$1" "$2" "$3" "$4" <<'PY'
+import json, sys, urllib.request
+url, model, out, mt, temp, prompt = sys.argv[1:7]
+body = {"model": model, "messages": [{"role": "user", "content": prompt}],
+        "temperature": float(temp), "max_tokens": int(mt)}
+req = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(),
+                             {"Content-Type": "application/json"})
+r = json.load(urllib.request.urlopen(req, timeout=1200))
+json.dump(r, open(out, "w"))
+c = r["choices"][0]
+m = c["message"]
+print(f"finish={c.get('finish_reason')} content={(m.get('content') or '')[:120]!r} "
+      f"reasoning_tail={(m.get('reasoning_content') or '')[-80:]!r} usage={r.get('usage')}")
+PY
+}
+
+# ------------------------------------------------------------------ 1. smoke + live acceptance
+smoke() {
+    for n in 1 3 8; do   # broken decode signature seen: "1" / "1!!" / "1!!!!!!!" (first token right, rest degenerate)
+        ask "$OUT/ladder-$n.json" "$n" 0 "What is 2+2? Answer with a single digit."
+    done
+    nonce="N$(date -u +%H%M%S)"
+    ask "$OUT/nonce.json" 64 0 "Reply with exactly: BASELINE_OK_$nonce"
+    grep -q "BASELINE_OK_$nonce" "$OUT/nonce.json" && echo "nonce reproduced" || echo "nonce FAIL"
+    curl -sS "$DECODE_METRICS" >"$OUT/metrics-idle.txt"          # expected uninformative: idle ranks read 0.0
+    for i in $(seq 1 8); do
+        ask "$OUT/load-$i.json" 400 0 "Write a detailed paragraph about distributed systems, part $i." >/dev/null &
+    done
+    wait
+    curl -sS "$DECODE_METRICS" >"$OUT/metrics-loaded.txt"        # the measurement
+    # bar: min over ranks with a non-zero gauge >= 2.0 (accept LENGTH, not accept rate)
+    grep -E '^sglang:spec_accept_length' "$OUT/metrics-loaded.txt" \
+        | awk '$2 > 0 {n++; if (min == "" || $2 < min) min = $2} END {print "active ranks", n, "min accept len", min}'
+    # second source: the decode log line emitted every decode_log_interval steps under load
+    grep -oE 'accept len: [0-9.]+, accept rate: [0-9.]+' "$RUN_DIR/decode-0.log" | tail -20 || true
+}
+
+# ------------------------------------------------------------------ 2. rank test (16 identical requests)
+rank_test() {
+    mkdir -p "$OUT/rank-test"
+    for i in $(seq 1 16); do
+        ask "$OUT/rank-test/r$i.json" 12 0 "What is 2+2? Answer with a single digit." >>"$OUT/rank-test-replies.txt"
+    done
+    echo "read $OUT/rank-test-replies.txt by hand: max_tokens 12 truncates correct replies; word-salad fools classifiers"
+}
+
+# ------------------------------------------------------------------ 3. known-answer KV gate (teammate's design)
+kv_gate() {
+    # per-request unique registry documents (~40k and ~115k tokens = several prefill chunks), T=0, one record's code;
+    # router DP-rank affinity OFF so most transfers cross ranks. Wrong answers: other_record / fabricated / missing_prefix.
+    python3 "$KIT_DIR/tools/kv_gate.py" --url "$ROUTER" --model "$MODEL" --out "$OUT/kv_gate.json" \
+        --short 40 --long 8 --parallel 8 --min-correct 0.95 --max-fabricated 0
+    # the 0.95 floor on the long set failed a healthy stack (no baseline): use two tiers, calibrated on a known-good run
+}
+
+# ------------------------------------------------------------------ 4. garble probe (teammate's design)
+garble_probe() {
+    # 200 GSM8K prompts, 64 in flight with continuous arrival (a 64-prompt burst was ~10x less sensitive),
+    # T=0, max_tokens 16384. garbled = literal </think> or </arg_value> in content or reasoning; runaway = finish=length.
+    python3 "$KIT_DIR/tools/gsm8k_probe.py" "$KIT_DIR/data/gsm8k_samples.jsonl" "$ROUTER" "$MODEL" \
+        "$OUT/probe.jsonl" --limit 200 --concurrency 64
+}
+
+# ------------------------------------------------------------------ 5. long context
+long_context() {
+    # 23 tests: smoke x6, needle 8k/32k/64k/128k/256k x depth 10/50/90 (sampled), 5-fact ~100k x2 (items/code)
+    python3 -u "$KIT_DIR/tools/correctness_tests.py" "$ROUTER" "$MODEL" "$OUT/suite" | tee "$OUT/suite.log"
+    # 128 x ~16k independent filler (no shared prefix; all past the 2048-token DSA top-k threshold), 32 in flight
+    python3 "$KIT_DIR/tools/longctx_probe.py" "$KIT_DIR/data/gsm8k_samples.jsonl" "$ROUTER" "$MODEL" \
+        "$OUT/longctx-16000.jsonl" --ctx-tokens 16000 --n 128 --concurrency 32
+    # sensitivity: run the same probe once on the known-bad (unfixed) config; if it stays clean it cannot gate that bug
+}
+
+# ------------------------------------------------------------------ 6. cache-path changes
+capped_pool_gate() {
+    # site env = the change + a capped prefill pool; same-cap control = the cap without the change
+    #   export PREFILL_EXTRA_ARGS="$PREFILL_EXTRA_ARGS --max-total-tokens 300000"   (eviction headroom 64K < pool)
+    # smoke + 200-prompt probe + two identical 16k x 128 passes (the 2nd reloads evicted prefixes from host)
+    PROBE_N=200 LONGCTX_SPECS="16000:128 16000:128" \
+        bash "$KIT_DIR/tools/quick_correct.sh" "$KIT_DIR" "$OUT/capgate" \
+        "$KIT_DIR/config/site-change-cap300k-gate.env" "$KIT_DIR/config/site-control-cap300k-gate.env"
+    # verdict thresholds (teammate): smoke 6/6; probe garbled 0 and correct >= 0.955; needle >= 62/64; GSM8K >= 60/64
+    python3 "$KIT_DIR/tools/gate_pass.py" "$OUT/capgate/driver.out" site-change-cap300k-gate --passes 2
+}
+hicache_round_trip() {
+    # 16 unique-answer probes (~40k tokens, max_tokens 1 so MTP simulation is not involved), fillers = 1.6 x sum of
+    # prefill sglang:max_total_num_tokens, re-ask with the same session ids (prefill session affinity ON).
+    # pass = identical first tokens, top-1 logprob delta <= 0.1, AND host load-back >= half the probe tokens
+    # (exit 0 pass, 1 fail, 2 inconclusive = host path never exercised)
+    PROBES=16 PROBE_TOKENS=40000 FILL_FACTOR=1.6 LOGPROB_TOL=0.1 \
+        python3 "$KIT_DIR/tools/hicache_check.py" "$ROUTER" "$MODEL" "$OUT/hicache_check.json" "$PREFILL_METRICS"
+}
+
+# ------------------------------------------------------------------ 7. transfer validation (not for score runs)
+kv_checksum_run() {
+    # SGLang v0.5.21: Adler-32 over all KV buffers + DSA state per request at the prefill's last chunk, checked on
+    # decode before use; mismatch -> error + abort. Cost: 13.2 s first call (JIT), 2-5 ms/request idle, up to ~200 ms
+    # under long kernels, synchronous on the scheduler thread.
+    export PREFILL_EXTRA_ARGS="${PREFILL_EXTRA_ARGS:-} --disaggregation-enable-kv-checksum"
+    export DECODE_EXTRA_ARGS="${DECODE_EXTRA_ARGS:-} --disaggregation-enable-kv-checksum"
+    (cd "$KIT_DIR" && DECODE_SIMULATE_ACC_LEN= RUN_ID="cksum" bash engine/up.sh)
+    grep -iE 'checksum' "$RUN_DIR"/decode-*.log | grep -iE 'mismatch|error' || echo "no checksum mismatch logged"
+}
+
+# ------------------------------------------------------------------ 8. switch to simulated acceptance for perf
+switch_to_perf() {
+    # restart ONLY the decode leg (prefill and router stay warm), then smoke the transfer path, then benchmark
+    (cd "$KIT_DIR" && DECODE_SIMULATE_ACC_LEN=3.61 bash engine/restart_decode.sh)
+    ask "$OUT/post-switch-smoke.json" 16 0 "What is 2+2? Answer with a single digit."   # text is garbled by design now
+    # a full restart is safer: a decode-only restart under a live prefill/router once produced "no content" errors
+}
+
+# ------------------------------------------------------------------ 9. triage
+triage() {
+    # finish_reason first: length + empty content + reasoning at the budget = budget artifact, not a wrong answer
+    python3 - "$OUT/suite/results.jsonl" <<'PY'
+import json, sys
+for line in open(sys.argv[1]):
+    r = json.loads(line)
+    if not r.get("pass"):
+        u = r.get("usage") or {}
+        kind = "BUDGET" if r.get("finish") == "length" and not r.get("content") else "WRONG/OTHER"
+        print(kind, r["test"], r.get("finish"), u.get("completion_tokens"), (u.get("completion_tokens_details") or {}),
+              repr((r.get("reasoning") or "")[-120:]))
+PY
+    # garble signature in decode logs: MTP accept length collapsing to ~1.0-1.4 on long single-request tails
+    grep -oE 'accept len: [0-9.]+' "$RUN_DIR"/decode-*.log | awk '{print $NF}' | sort -n | head -5
+    # fault census before trusting any gate
+    grep -lE 'Memory access fault|Traceback|transfer failed|retry counter exceeded' "$RUN_DIR"/*.log || echo "census clean"
+}
+
+# ------------------------------------------------------------------ 10. functional smoke for a scheduler patch
+burst_smoke() {
+    # size from the target condition: 64 x ~69.4k-token prompts never pushed decode in-flight KV above 0.25-0.30 of the
+    # pool (cap 0.5 untested); 64 x ~231k tokens (200k random words) reached it. Prove it fired from the patch's own
+    # rate-limited log counter and the decode "pre-allocated usage" gauge.
+    python3 "$KIT_DIR/tools/longprompt_burst.py" "$ROUTER" 64 200000 16 "$MODEL" | tee "$OUT/burst.txt"
+    grep -c 'RUNSHARE' "$RUN_DIR/decode-0.log" || true
+    grep -oE 'pre-allocated usage: [0-9.]+' "$RUN_DIR/decode-0.log" | sort -t: -k2 -n | tail -1
+}
+
+case "${1:-all}" in
+    launch) launch_real_acceptance ;;
+    smoke) smoke ;;
+    rank) rank_test ;;
+    kvgate) kv_gate ;;
+    probe) garble_probe ;;
+    longctx) long_context ;;
+    capgate) capped_pool_gate ;;
+    hicache) hicache_round_trip ;;
+    cksum) kv_checksum_run ;;
+    perf) switch_to_perf ;;
+    triage) triage ;;
+    burst) burst_smoke ;;
+    all) launch_real_acceptance; smoke; rank_test; kv_gate; garble_probe; long_context; triage ;;
+    *) echo "usage: $0 {launch|smoke|rank|kvgate|probe|longctx|capgate|hicache|cksum|perf|triage|burst|all}" >&2; exit 2 ;;
+esac

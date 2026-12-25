@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Measurement discipline for PD AgentX tuning: the per-run gate sequence we used on GLM-5.2.
+#
+# What this shows (each step is a function; call them in order, or `$0 all <site.env> <parent-dryrun>`):
+#   site_template  one experiment = one small site file = parent + ONE change (header names both)
+#   dryrun         render the full per-leg docker/engine argv+env WITHOUT starting anything
+#   tokdiff        per-leg token diff of two rendered launches; only the intended knob may differ
+#   audit_live     after bring-up: live /get_server_info + container env + router startup config vs the config
+#   census         log census of failure signatures and engagement lines (strings | grep -a, logs hold binary bytes)
+#   summarize      one row per run: score, qps, ISL, TTFT p50/p90, TPOT, hits, errors (+ stage histograms)
+#   noise_band     mean / spread of unchanged replicates -> the keep/reject threshold
+#   decide         keep only if the gain exceeds the spread AND a replicate / secondary metrics agree
+# Fresh vs warm protocol (A1 / flush / A2) is in the child handoff warm-stack-protocol (its items/command).
+#
+# What to change for a new model:
+#   - Your launcher's dryrun mode (here: ${KIT_DIR}/run.sh dryrun), container names, ports, GPU counts.
+#   - The audit key list (AUDIT_KEYS) and census patterns: add the server args / env your levers touch, and one
+#     positive "this path is active" log line per lever (e.g. a per-rank "patched ... on N layers" line).
+#   - Re-measure the noise band; GLM-5.2 numbers (+-0.1..+-1 % same nodes, -9.3 % node-to-node) do not transfer.
+# Not a turnkey script: it is syntactically valid and faithful to what ran, with placeholders.
+set -euo pipefail
+
+: "${WORK:?set WORK (a scratch dir you own)}"
+: "${KIT_DIR:=${WORK}/kit}"
+: "${PREFILL_NODE:=prefill-node}"
+: "${DECODE_NODE:=decode-node}"
+: "${PREFILL_URL:=http://${PREFILL_NODE}:30000}"
+: "${DECODE_URL:=http://${DECODE_NODE}:30000}"
+: "${ROUTER_LOG:=${WORK}/logs/router.log}"
+: "${NUM_GPUS:=8}"                                   # PD per-chip denominator = prefill GPUs + decode GPUs
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+mkdir -p "${RUN_DIR}"
+
+# ---- 1. one site file per run: parent + ONE change ----------------------------------------------------------------
+site_template() {   # $1 = new run id, $2 = parent run id, $3 = the one change (text)
+  cat <<EOF
+# $1 = $2 + $3 ONLY.   (keep this header accurate; do not copy boilerplate lines that go stale)
+source "\${WORK}/sites/$2.site.env"
+# Extra args are appended AFTER the kit defaults by the launcher, so the last occurrence wins.
+# Example of the one change (decode mem fraction, as in llr51 = llr37 + decode mem 0.95 -> 0.96):
+export DECODE_EXTRA_ARGS="\${DECODE_EXTRA_ARGS} --mem-fraction-static 0.96"
+EOF
+}
+
+# ---- 2. dryrun: render the exact docker/engine command per leg without launching ----------------------------------
+dryrun() {          # $1 = site.env, $2 = output file
+  # Our launcher printed '## prefill-0' / '## decode-0' sections followed by ' + docker run ...' lines.
+  (set -a; source "$1"; bash "${KIT_DIR}/run.sh" dryrun) > "$2"
+  echo "rendered -> $2"
+}
+
+# ---- 3. per-leg token diff of two rendered launches ---------------------------------------------------------------
+tokdiff() {         # $1 = reference dryrun, $2 = new dryrun
+  leg() { awk -v want="## $2-0" '/^## /{on=index($0,want)==1} on && /^ \+ docker/' "$1" |
+          sed 's/ + /\n/g' | sed -E 's/-r[0-9A-Za-z]+-/-ROUND-/'; }   # round tag in names normalised
+  local r
+  for r in prefill decode; do
+    echo "=== ${r}: < $(basename "$1")   > $(basename "$2")"
+    diff <(leg "$1" "${r}") <(leg "$2" "${r}") | grep '^[<>]' || echo "(no difference)"
+  done
+  # Accept only: the intended knob + node/IP/path lines. Anything else -> fix the site file before launching.
+  # An empty diff on another node is NOT a single-variable experiment: node, image build, cache location, date and
+  # foreign processes are not in the argv. Run the reference there too, or label the result node-confounded.
+}
+
+# ---- 4. live audit after bring-up ----------------------------------------------------------------------------------
+AUDIT_KEYS=(tp_size dp_size attn_dp_size pp_size enable_dp_attention mem_fraction_static kv_cache_dtype
+            speculative_algorithm speculative_num_steps speculative_eagle_topk speculative_num_draft_tokens
+            disable_custom_all_reduce enable_hierarchical_cache hicache_size hicache_write_policy
+            json_model_override_args max_running_requests chunked_prefill_size cuda_graph_max_bs stream_interval)
+audit_live() {      # $1 = prefill container name, $2 = decode container name
+  local leg url ctr k
+  for leg in prefill decode; do
+    if [[ ${leg} == prefill ]]; then url=${PREFILL_URL}; ctr=$1; else url=${DECODE_URL}; ctr=$2; fi
+    echo "== ${leg}: server args (CLI only; env vars are NOT in server_info)"
+    curl -s "${url}/get_server_info" > "${RUN_DIR}/server_info.${leg}.json"
+    for k in "${AUDIT_KEYS[@]}"; do
+      python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); k=sys.argv[2]; print(" ", k, "=", d.get(k, "ABSENT"))' \
+        "${RUN_DIR}/server_info.${leg}.json" "${k}"
+    done
+    # v0.5.21+: '--dp-size 4 --enable-dp-attention' reports dp_size=1, attn_dp_size=4 -> compare attn_dp_size.
+    echo "== ${leg}: container env (the only proof of env knobs; a Cmd-only snapshot cannot prove an env is unset)"
+    docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${ctr}" |
+      grep -E '^(SGLANG_|MC_|MOONCAKE_|AITER_|HSA_|ROC|NCCL_|INFERA_)' | sort | sed 's/^/  /'
+  done
+  echo "== router: the startup Config line is the proof a router feature is on (env names drift between builds)"
+  strings "${ROUTER_LOG}" | grep -a -m1 -E 'Config|decode_input_demand' || echo "  (no config line found: UNVERIFIED)"
+  # Derive every expectation from the same site file that rendered the launch; hard-coded expectations
+  # (e.g. 'decode disable_custom_all_reduce=True') stop the first round that changes that knob on purpose.
+}
+
+# ---- 5. log census: failure signatures + positive engagement lines -------------------------------------------------
+census() {          # $1 = prefill log, $2 = decode log
+  local f
+  for f in "$@"; do
+    echo "== ${f}"
+    printf '  %-34s %s\n' \
+      "Found N HCAs"                 "$(strings "${f}" | grep -a -c 'Found [0-9]* HCAs' || true)" \
+      "transport installed"          "$(strings "${f}" | grep -a -c -E 'transport installed|rdma.*install' || true)" \
+      "Invalid arg / hipIpc failed"  "$(strings "${f}" | grep -a -c -E 'Invalid arg|hipIpc.*failed' || true)" \
+      "OOM / Traceback"              "$(strings "${f}" | grep -a -c -E 'out of memory|Traceback' || true)" \
+      "fused indexer ON lines"       "$(strings "${f}" | grep -a -c -i 'fused.*indexer' || true)"
+    # Eager-fallback counter: NCCL INFO lines after the server fired up should be 0 on a graph-replaying decode.
+    printf '  %-34s %s\n' "NCCL INFO after fired-up" \
+      "$(strings "${f}" | awk '/fired up/{on=1} on && /NCCL INFO/' | wc -l)"
+    strings "${f}" | grep -a -m3 -E 'max_total_num_tokens|host pool' | sed 's/^/  /' || true
+  done
+  # Add one positive line per lever you test (a module-path or env mismatch makes a lever a silent no-op):
+  #   strings decode.log | grep -a -c '<your lever> active on'   -> want = number of ranks
+  # Check that the env name exists in the image at all and how its default resolves:
+  #   docker run --rm ${IMAGE} grep -rn 'MY_ENV_NAME' /sgl-workspace/sglang/python/sglang/srt/environ.py
+  # Presence-only getenv (e.g. Mooncake MC_ENABLE_DEST_DEVICE_AFFINITY): '=0' still enables; unset to disable.
+}
+
+# ---- 6. one summary row per run (client JSON + stage histograms) --------------------------------------------------
+summarize() {       # $1 = AgentX result json (agentx_conc*.json)
+  python3 -I - "$1" "${NUM_GPUS}" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); gpus = int(sys.argv[2])
+r = d["request_metrics"]; lat = r["latency"]; c = d["server_metrics"]["cache"]; tp = r["throughput"]
+total = tp["total"]["tokens_per_second"]
+print("score_json score_recomputed qps isl osl_actual ttft_p50 ttft_p90 tpot_ms gpu_hit cpu_hit theo_hit err")
+print("%.0f %.0f %.3f %.0f %.0f %.2f %.2f %.1f %.3f %.3f %.3f %s" % (
+    tp["per_gpu"]["total_tput_tps"], total / gpus, r["qps"]["mean"], r["tokens"]["input"]["mean"],
+    r["tokens"]["output_actual"]["mean"], lat["ttft"]["p50"], lat["ttft"]["p90"], lat["tpot"]["mean"] * 1e3,
+    c["gpu_cache_hit_rate"], c["cpu_cache_hit_rate"], r["cache"]["theoretical_cache_hit_rate"],
+    d["request_accounting"]["records_error_dropped"]))
+# Metadata (tp, prefill_tp, prefill_pp, decode_dcp_size, is_multinode) can be wrong under PP / DCP:
+print("metadata (do not trust for layout):", {k: d.get(k) for k in ("tp", "prefill_tp", "prefill_pp", "decode_dcp_size", "is_multinode")})
+PY
+  # Stage histograms (p50/p90 over the measured window) come from the aiperf server_metrics_export.csv:
+  #   prefill kv_transfer_latency_ms, per_stage_req_latency_seconds{prefill_transfer_kv_cache},
+  #   prefill queue_time_seconds, decode per_stage_req_latency_seconds{decode_transferred}.
+  # Do not mix in cumulative .prom snapshots (they include warm-up) or differently sampled series.
+}
+
+# ---- 7. noise band from unchanged replicates -----------------------------------------------------------------------
+  python3 -I -c '
+import sys, statistics as s
+v = [float(x) for x in sys.argv[1:]]; m = s.mean(v)
+print("n=%d mean=%.0f spread=%+.1f%%..%+.1f%% pairwise_max=%.1f%%" % (
+    len(v), m, (min(v) / m - 1) * 100, (max(v) / m - 1) * 100, (max(v) / min(v) - 1) * 100))' "$@"
+}
+
+# ---- 8. decision rule ----------------------------------------------------------------------------------------------
+decide() {          # $1 = candidate score, $2 = reference mean, $3 = spread in percent (e.g. 1.0)
+  python3 -I -c '
+import sys
+c, ref, sp = map(float, sys.argv[1:4]); d = (c / ref - 1) * 100
+if abs(d) <= sp:
+    print("%+.1f%% inside +-%.1f%%: NEUTRAL/UNRESOLVED (replicate only if it is a best candidate)" % (d, sp))
+else:
+    print("%+.1f%% outside +-%.1f%%: CANDIDATE -> replicate, and check qps / ISL / TTFT / hit parity / stage histograms" % (d, sp))
+' "$1" "$2" "$3"
+}
+
+case "${1:-help}" in
+  all)
+    site=$2; ref=$3; new="${RUN_DIR}/dryrun.$(basename "${site}" .site.env).txt"
+    dryrun "${site}" "${new}"; tokdiff "${ref}" "${new}"
+    echo "launch with your launcher, then: $0 audit <prefill-ctr> <decode-ctr>; $0 census <logs>; $0 summarize <json>" ;;
+  site)      site_template "$2" "$3" "$4" ;;
+  dryrun)    dryrun "$2" "$3" ;;
+  tokdiff)   tokdiff "$2" "$3" ;;
+  audit)     audit_live "$2" "$3" ;;
+  census)    shift; census "$@" ;;
+  summarize) summarize "$2" ;;
+  noise)     shift; noise_band "$@" ;;
+  decide)    decide "$2" "$3" "$4" ;;
+  *) sed -n '2,20p' "$0" ;;
+esac

@@ -1,0 +1,41 @@
+{
+  "node_id": "same-node-hip-ipc",
+  "title": "Same-node KV over HIP IPC/XGMI and its unexplained slowness",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "same-node-hip-ipc",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/same-node-hip-ipc/items/result/summary.json",
+    "source_sha256": "08ed0afebec216c552cc687305e2a84e9e4bbc89781d40c1de7f8bdad7de3f48"
+  },
+  "runs": [
+    {
+      "label": "Mooncake #4340 pair test",
+      "value": null,
+      "reference": "faae8dd4 misplaced interior region",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "fixed",
+      "note": "interior region correct; production interior registrations = 0 (latent)",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-08",
+      "relationship": "mooncake-samenode-ipc",
+      "source_locator": "line:250 (kv-transfer-08)",
+      "observed_result": "The same-node HIP IPC implementation successfully transferred the local device memory using the supported transport. Scope: verified local transfer functionality.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Same-node P and D. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    },
+    {
+      "id": "mooncake-samenode-ipc-kv-transfer-10",
+      "relationship": "mooncake-samenode-ipc",
+      "source_locator": "line:252 (kv-transfer-10)",
+      "observed_result": "The tested interior-region registration path transferred the requested data byte-correctly. Scope: verified isolated registration and copy path.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Sub-allocated buffers. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "Local memory transfer and interior-region correctness only"
+}

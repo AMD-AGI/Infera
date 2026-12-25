@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+cd "$HERE/codes/fast.script"
+ENGINE=${ENGINE:-vllm}
+case "$ENGINE" in vllm|sglang) ;; *) echo "ENGINE must be vllm or sglang" >&2; exit 2;; esac
+exec bash "$ENGINE/run.sh" "${1:-plan}" "${2:-decode-check}"

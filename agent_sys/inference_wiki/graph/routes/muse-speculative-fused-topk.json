@@ -1,0 +1,98 @@
+{
+  "id": "muse-speculative-fused-topk",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Fuse exact speculative VERIFY top-k",
+    "action": "Replace the supported sparse top-k portion of target-probability construction with validated fused path.",
+    "parameters": {
+      "qualified_settings": [
+        "KF sparse top-k overlay and qualified shape conditions."
+      ]
+    },
+    "mechanism": "Reduce repeated top-k kernel and probability preparation overhead.",
+    "verification": "Verify exact target probabilities and chain sampler outputs under fixed inputs before timing.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Representative trace assigns exposed device time to the op",
+        "The profile carries relevant shape and dispatch",
+        "Matched step remains compute-bound"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual kernel dispatch and representative input shape",
+        "Reference operator output"
+      ],
+      "discriminate": "Match measured operator inputs and reference accuracy before timing."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:top-k",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-speculative-fused-topk/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-speculative-fused-topk-qualified-original",
+      "score": 2,
+      "handoff": "muse-speculative-fused-topk",
+      "description": "At bs112 the source operator measured 1.870→0.550 ms; target probabilities and chain sampler outputs bitwise on 15 settings.",
+      "context": "Muse DFlash VERIFY, FP32 logits, SGLang 1020 serving image, single operator comparison. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-speculative-fused-topk/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:top-k",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

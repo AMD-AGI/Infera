@@ -1,0 +1,19 @@
+"""Needle answered from a host-reloaded (HiCache) prefix: cold ask -> evict with fillers -> ask again.
+usage: python3 -I hicache_needle.py WORKER_URL SRC_DIR FILLER_TOKENS"""
+import json, random, sys, urllib.request
+from pathlib import Path
+url, src, total = sys.argv[1].rstrip("/"), Path(sys.argv[2]), int(sys.argv[3])
+parts = [f"# FILE: {p.relative_to(src)}\n{p.read_text(errors='ignore')}\n" for p in sorted(src.rglob("*.py"))]
+doc = "".join(parts[: len(parts) // 2]) + "# NOTE: The secret deployment codename is VIOLET-OTTER-77.\n" + "".join(parts[len(parts) // 2:])
+doc = doc[:380000]
+def gen(body, timeout=3600):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url + "/generate", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=timeout))
+def ask(q):
+    r = gen({"text": doc + "\n\n" + q + "\nAnswer:", "sampling_params": {"max_new_tokens": 32, "temperature": 0}})
+    return r["meta_info"].get("cached_tokens"), r["meta_info"].get("cached_tokens_details"), r["text"].strip()[:100]
+print("cold:", ask("What is the secret deployment codename in the NOTE comment?"))
+n = i = 0
+while n < total:
+    r = random.Random(5000 + i); gen({"input_ids": [r.randrange(1000, 150000) for _ in range(60000)], "sampling_params": {"max_new_tokens": 1}}); n += 60000; i += 1
+print("after eviction, Q1:", ask("What is the secret deployment codename in the NOTE comment?"))
+print("after eviction, Q2 (different question, same prefix):", ask("Which file defines the class SglangEngine? Reply with the path only."))

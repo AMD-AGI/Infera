@@ -1,0 +1,92 @@
+# Task profile_served_decode: validators, kinds, then the task.
+- module: validator
+  name: check_served_profile_summary
+  version: '1'
+  brief: served_profile_summary is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - served_profile_summary
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - measurements
+      - gemm_shapes
+- module: validator
+  name: validate_profile_evidence
+  version: '1'
+  brief: Recompute profile evidence from attached source extracts and compare the downstream record.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - served_profile_summary
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    phase: profile
+    bars:
+      max_unassigned_frac: 0.05
+- module: handoff
+  name: served_profile_summary
+  version: '1'
+  description: Capture calibrated served phases and the top operator families by bin.
+  content_type: structured_text
+  scope: fixed.required
+  items_schema:
+    properties:
+      text.json: {type: string}
+      captures: {type: string}
+      result: {type: string}
+    additionalProperties: false
+  validators:
+  - check_served_profile_summary
+  - validate_profile_evidence
+- module: validator
+  name: check_load_topology
+  version: '1'
+  brief: Verify load rank identities against the measured baseline placement before profiling.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - agentx_e2e_baseline
+  - decode_load_shapes
+  tags:
+    logic_source: external_static
+    cost: seconds
+- module: task
+  name: profile_served_decode
+  description: Capture calibrated served phases and the top operator families by bin.
+  agent: profile_served_decode_agent
+  handoffs:
+  - agentx_e2e_baseline
+  - decode_load_shapes
+  - served_profile_summary
+  validators:
+  - check_load_topology
+  task:
+    goal: Capture calibrated served phases and the top operator families by bin.
+    version: '1'
+    inputs:
+    - agentx_e2e_baseline
+    - decode_load_shapes
+    outputs:
+    - served_profile_summary
+    permissions:
+      grants:
+      - path: handoffs/agentx_e2e_baseline
+        access: read
+        kind: agentx_e2e_baseline
+      - path: handoffs/decode_load_shapes
+        access: read
+        kind: decode_load_shapes
+      - path: handoffs/served_profile_summary
+        access: write
+        kind: served_profile_summary
+    resources:
+      gpu: 8

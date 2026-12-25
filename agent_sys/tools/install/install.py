@@ -672,7 +672,16 @@ def section_settings_and_repo(ctx: Ctx, deps_ok: bool) -> None:
     print(
         f"  trigger: {d['trigger']}  ask_remote: {'yes' if d['ask_remote'] else 'no'}  ({s.path()})"
     )
+    policy, reason = s.private_knowledge_policy()
+    print(f"  private_knowledge: {policy}" + (f"  ({reason})" if reason else ""))
     print("== knowledge repo")
+    if policy == "disabled":
+        print("  Private Knowledge is disabled for this project or session.")
+        for link in s.private_skill_links():
+            print(f"  unavailable private skill link: {link} (do not invoke in this session)")
+        if a.remote and not a.check:
+            ctx.rc = ctx.rc or 5
+        return
     if not deps_ok:
         print("  (skipped: install the dependencies above first)")
         if a.remote:
@@ -693,7 +702,7 @@ def section_settings_and_repo(ctx: Ctx, deps_ok: bool) -> None:
         for line in (res.stdout + res.stderr).rstrip().splitlines():
             print(f"  {line}")
         if res.returncode:
-            ctx.rc = res.returncode
+            ctx.rc = ctx.rc or res.returncode
         return
     res = subprocess.run(
         [sys.executable, str(ASTK), "remote", "status", "--offline"],
@@ -797,6 +806,8 @@ def main(argv: list[str] | None = None) -> int:
     python = section_python(a, uv)
     # a new mode is saved once its entry plugin is in place (or there is no claude CLI to ask)
     trigger = s.ALIASES.get(a.mode, a.mode) if a.mode else s.load()["trigger"]
+    if hint := s.trigger_alias_hint(a.mode):
+        print(hint)
     entry_ok = None
     print(f"== claude ({ctx.claude or 'NOT FOUND'})")
     if not ctx.claude:

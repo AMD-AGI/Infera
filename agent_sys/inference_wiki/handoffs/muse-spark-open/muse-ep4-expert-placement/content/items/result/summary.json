@@ -1,0 +1,25 @@
+{
+  "id": "muse-ep4-expert-placement",
+  "scope": "1106 SGLang Muse TP4/EP4, static permutation on the 60 MXFP4 layers. Independent four-rank emulation and scoped server profile.",
+  "correctness": "The loader mapping agreed on four ranks; per-token/per-slot results bitwise in eager and graph mode at M112/208. BF16 finalized relative max difference 0.0031–0.0040 due to different summation grouping.",
+  "results": "Bounded server profile measured peer wait 1.39→0.72 ms/step and peer spread 43.9→23.2 µs/layer. These are measured profile targets.",
+  "measurements": [
+    {
+      "shape": "EP4, bounded in-server profile 20 steps, TP4",
+      "metric": "ms per step peer wait",
+      "control": 1.39,
+      "candidate": 0.72,
+      "direction": "lower",
+      "correctness": "EP4 ALL_OK; per-token/slot outputs bitwise equal across 4 emulated ranks, finalized BF16 relative max difference 0.0031–0.0040"
+    },
+    {
+      "shape": "EP4, per-layer spread",
+      "metric": "us",
+      "control": 43.9,
+      "candidate": 23.2,
+      "direction": "lower",
+      "correctness": "EP4 independent source tolerance tests passed"
+    }
+  ],
+  "limitations": "Validated operator/profile scope. Full serving throughput requires its own accepted benchmark and output scope."
+}

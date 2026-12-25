@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Bottleneck localization for a PD-disaggregated deployment: the diagnostics used on GLM-5.2 (SGLang PD + Mooncake).
+#
+# What it shows (placeholders instead of hosts / paths / images; faithful to what was measured):
+#   0. start a 5-s /metrics sampler on both legs before the benchmark;
+#   1. five-state table from the scheduler batch lines (prefill input / outbound, decode admission / transfer-in /
+#      running vs cap) with the verdict rule;
+#   2. Little's-law residence per stage + the closure check against client latency;
+#   3. decode pre-allocation-wait fraction (decode saturation gauge) per DP rank;
+#   4. matched-load decode cost (busiest-rank binning) vs a reference run;
+#   5. stage-histogram difference over the window + per-process CPU + GPU busy (resource evidence);
+#   6. optional request-level tracing flags.
+# For a new model / engine: change the metric names, ports, container names and log paths; keep the order
+# (state table -> residence + closure -> resource evidence -> confirm by moving the bottleneck -> re-run after each win).
+# It need not run as-is; it must stay syntactically valid bash.
+set -euo pipefail
+
+: "${WORK:?work dir}" "${RUN_DIR:?run dir with logs/ and metrics.tsv}"
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+PREFILL_METRICS_PORT="${PREFILL_METRICS_PORT:-30000}"
+DECODE_METRICS_PORT="${DECODE_METRICS_PORT:-30001}"
+CODE="${CODE:-${WORK}/bottleneck-localization/items/code}"
+TOOLKIT="${TOOLKIT:-${WORK}/analysis-toolkit/items/code}"    # bneck.py, extract_pd_stats.py, step_quantiles.py
+DECODE_LOG="${DECODE_LOG:-${RUN_DIR}/logs/decode.log}"
+PREFILL_LOG="${PREFILL_LOG:-${RUN_DIR}/logs/prefill.log}"
+DURATION_S="${DURATION_S:-3900}"                               # 3600 s scored window + warm-up margin
+
+# --- 0. sampler (start before the benchmark; one row per gauge per DP rank per 5 s) --------------------------------
+start_sampler() {
+    python3 -I "${CODE}/metrics_sampler.py" "${RUN_DIR}/metrics.tsv" "${DURATION_S}" 5 \
+        "decode=http://${DECODE_NODE}:${DECODE_METRICS_PORT}" \
+        "prefill=http://${PREFILL_NODE}:${PREFILL_METRICS_PORT}" &
+    echo "sampler pid $!"
+}
+
+# Optional, request-level tracing (teammate kit; overhead never measured with an on/off A/B):
+TRACE_FLAGS=(--enable-request-time-stats-logging --enable-trace --trace-modules request,mooncake)
+# Optional, Mooncake per-thread transfer throughput lines (sum threads per timestamp):
+export MC_TE_METRIC="${MC_TE_METRIC:-0}"
+
+# --- 1. five-state table from batch lines ---------------------------------------------------------------------------
+# SGLang: 'Prefill batch, ... #queue-req, #pending-token, #bootstrap-req, #inflight-req ...' (PP0 for a PP prefill)
+#         'Decode batch, #running-req, ..., token usage, ..., #prealloc-req, #transfer-req, #retracted-req, gen throughput, #queue-req'
+# Verdict: prefill-bound = P #queue-req deep, P #inflight-req shallow, D running well under cap;
+#          transfer-bound = P #inflight-req deep (only then);
+#          decode-bound = D #prealloc-req deep and D running / KV at cap;
+#          mirage = D #transfer-req high while P #inflight-req low (decode waits on prefill).
+five_states() {
+    python3 -I "${TOOLKIT}/extract_pd_stats.py" --prefill "${PREFILL_LOG}" --decode "${DECODE_LOG}" \
+        --label "$(basename "${RUN_DIR}")" --json "${RUN_DIR}/pd_states.json"
+    # steady-state per-rank stats (skip 10 min, drop last 3 min): running, token usage, prealloc mean / frac>0,
+    # transfer-req, step ms = running * accept_len / gen tok/s; prefill queue / pending / bootstrap / inflight
+    python3 -I "${TOOLKIT}/bneck.py" "${RUN_DIR}" 10 3 | tee "${RUN_DIR}/bneck.txt"
+}
+
+# --- 2. Little's-law residence + closure ----------------------------------------------------------------------------
+# Window = the benchmark's "Phase profiling" start / complete (UTC); QPS = profiled ok requests / duration.
+residence() {
+    local day="$1" t0="$2" t1="$3" qps="$4"
+    python3 -I "${CODE}/residence.py" "${RUN_DIR}/metrics.tsv" "${day}" "${t0}" "${t1}" "${qps}" \
+        | tee "${RUN_DIR}/residence.txt"
+    # Closure: 'D running (decode)' residence must match client (e2e - TTFT) within a few tenths of a second
+    # (GLM-5.2: 0.05-0.28 s over 9 windows); 'TTFT - D transfer residence' ~ pre-admission + first token (0.64-0.97 s).
+    # Request accounting: mean_sum of each stage = requests held there; compare their sum with the concurrency.
+}
+
+# --- 3. decode saturation gauge -------------------------------------------------------------------------------------
+# Fraction of decode batch-line samples with #prealloc-req > 0, per DP rank (column 'prealloc-req frac>0' of bneck).
+# GLM-5.2 best stack: C96 0.35, C104 0.58 (peak), C108 0.73, C112 0.90. Stricter view: prealloc > 0 AND usage >= 0.85.
+prealloc_wait() {
+    grep -h 'Decode batch' "${DECODE_LOG}" \
+        | sed -n 's/.*\(DP[0-9]*\).*#prealloc-req: \([0-9]*\).*/\1 \2/p' \
+        | awk '{n[$1]++; if ($2 > 0) w[$1]++} END {for (r in n) printf "%s prealloc-wait frac %.2f (n=%d)\n", r, w[r]/n[r], n[r]}'
+}
+
+# --- 4. matched-load decode cost ------------------------------------------------------------------------------------
+# Compare against a reference run at matched busiest-rank load, never raw TPOT.
+matched_load() {
+    local ref_dir="$1"
+    python3 -I "${CODE}/busiest_rank_binning.py" --ref "${ref_dir}/metrics.decode.tsv" \
+        --cand "${RUN_DIR}/metrics.decode.tsv" --ranks 4
+}
+# Decode output rate for layout comparisons (DPA vs DCP etc.): running x accept_len / step_ms per decode GPU group.
+
+# --- 5. resource evidence -------------------------------------------------------------------------------------------
+# Stage histograms are cumulative (warm-up included): snapshot at window start and end, then difference.
+snapshot_metrics() {
+    local tag="$1"
+    curl -s "http://${PREFILL_NODE}:${PREFILL_METRICS_PORT}/metrics" > "${RUN_DIR}/prefill.${tag}.prom"
+    curl -s "http://${DECODE_NODE}:${DECODE_METRICS_PORT}/metrics" > "${RUN_DIR}/decode.${tag}.prom"
+}
+hist_diff() {
+    # mean per stage over the window = d(_sum) / d(_count), per dp_rank
+    python3 -I - "${RUN_DIR}" <<'PY'
+import re, sys, collections
+run = sys.argv[1]
+pat = re.compile(r'^(sglang:[a-z_]+)_(sum|count)\{([^}]*)\}\s+(\S+)$')
+def load(p):
+    d = collections.defaultdict(dict)
+    for ln in open(p):
+        m = pat.match(ln)
+        if m:
+            d[(m.group(1), m.group(3))][m.group(2)] = float(m.group(4))
+    return d
+for leg in ("prefill", "decode"):
+    a, b = load(f"{run}/{leg}.start.prom"), load(f"{run}/{leg}.end.prom")
+    for k in sorted(b):
+        if not any(s in k[0] for s in ("per_stage_req_latency", "queue_time", "kv_transfer", "time_to_first_token")):
+            continue
+        dc = b[k].get("count", 0) - a.get(k, {}).get("count", 0)
+        ds = b[k].get("sum", 0) - a.get(k, {}).get("sum", 0)
+        if dc > 0:
+            print(f"{leg:7s} {k[0]:55s} {k[1]:60s} n={dc:7.0f} mean={ds / dc:.3f}")
+PY
+}
+process_cpu() {
+    # Per-process CPU on each leg: HTTP/TokenizerManager main process, detokenizer, schedulers.
+    # The DP controller busy-polls at ~100 % even when idle: not a bottleneck signal.
+    for node in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+        ssh -n "${node}" "top -b -n 3 -d 1 -o %CPU | head -40" > "${RUN_DIR}/cpu.${node//[<>]/}.txt" || true
+    done
+}
+gpu_busy() {
+    for node in "${PREFILL_NODE}" "${DECODE_NODE}"; do
+        ssh -n "${node}" "for i in \$(seq 1 180); do rocm-smi --showuse --showmemuse --showpower --csv; sleep 1; done" \
+            > "${RUN_DIR}/gpu.${node//[<>]/}.csv" || true
+    done
+}
+
+# --- usage ----------------------------------------------------------------------------------------------------------
+case "${1:-help}" in
+    sampler)  start_sampler ;;
+    states)   five_states ;;
+    residence) shift; residence "$@" ;;
+    prealloc) prealloc_wait ;;
+    matched)  shift; matched_load "$@" ;;
+    snap)     shift; snapshot_metrics "$@" ;;
+    hist)     hist_diff ;;
+    cpu)      process_cpu ;;
+    gpu)      gpu_busy ;;
+    *) echo "usage: $0 {sampler|states|residence DAY T0 T1 QPS|prealloc|matched REF_DIR|snap start|end|hist|cpu|gpu}" ;;
+esac

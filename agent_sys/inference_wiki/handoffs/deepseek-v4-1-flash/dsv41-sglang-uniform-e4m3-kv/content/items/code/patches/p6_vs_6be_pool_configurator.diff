@@ -1,0 +1,41 @@
+--- p6_vllm_kvfmt/base6be/pool_configurator.py	2026-11-30 08:54:15.857780800 +0000
++++ p6_vllm_kvfmt/pool_configurator.py	2026-11-30 09:01:21.000802700 +0000
+@@ -97,6 +97,14 @@
+     return max(len_per_topk * spec_topk, spec_tokens)
+ 
+ 
++def _p6_vllm_kv_layout() -> bool:
++    """yihou P6 (2026-11-30): see deepseek_v4_memory_pool.dsv4_vllm_kv_layout. Low-ratio page padding
++    (_get_low_ratio_kv_padding_bytes) is left on its V4 estimate (conservative)."""
++    from sglang.srt.mem_cache.deepseek_v4_memory_pool import dsv4_vllm_kv_layout
++
++    return dsv4_vllm_kv_layout()
++
++
+ @dataclass
+ class MemoryPoolConfig:
+     """Resolved memory pool config, shared between target and draft workers."""
+@@ -1231,7 +1239,8 @@
+         if self._unified:
+             # Unified_kv stores the whole latent: one bf16 row, or fp8 nope + bf16 rope.
+             self.kv_bytes = self._unified_row_bytes
+-        elif get_exec().kernel.dsv4_attn_backend == "trtllm":
++        elif get_exec().kernel.dsv4_attn_backend == "trtllm" or _p6_vllm_kv_layout():
++            # yihou P6: SGLANG_DSV4_VLLM_KV_LAYOUT=1 uses the same 512 B/token uniform-FP8 pool on HIP
+             self.kv_bytes = self.attn_head_dim
+         else:
+             # One FlashMLA-layout latent slot, in bytes.
+@@ -1522,7 +1531,12 @@
+     def _get_paged_kv_bytes_per_token(self, compress_ratio: int = 0) -> float:
+         # Unified rings, the NPU pool and the trtllm uniform-FP8 pool do not go
+         # through DeepSeekV4SingleKVPool.create_buffer, so they carry no page pad.
+-        if self._unified or _is_npu or get_exec().kernel.dsv4_attn_backend == "trtllm":
++        if (
++            self._unified
++            or _is_npu
++            or get_exec().kernel.dsv4_attn_backend == "trtllm"
++            or _p6_vllm_kv_layout()
++        ):
+             return self.kv_bytes
+         from sglang.srt.mem_cache.deepseek_v4_memory_pool import (
+             resolve_compressed_kv_layout,

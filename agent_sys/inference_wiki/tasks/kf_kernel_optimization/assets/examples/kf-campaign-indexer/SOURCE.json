@@ -1,0 +1,62 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/indexer.kf-iter15-c2cacf5f.forge.patch",
+      "public_sha256": "42811adfac1d024280b3fae99951bbd8cacbfa0e4558680e399d160323f9e096"
+    },
+    {
+      "public_path": "items/code/integration/kbench.py",
+      "public_sha256": "223753361cff12199bedf9a95779fb2e7aedb1009b0293afcce8e03a7fc9d070"
+    },
+    {
+      "public_path": "items/code/integration/overlay_indexer_gate.py",
+      "public_sha256": "baf2a2bc5fceae4f8c7d39374bf45f8fcc196e6138842506c0ed822243317a16"
+    },
+    {
+      "public_path": "items/code/task/VALIDATION.md",
+      "public_sha256": "fa0fab08d87aed7767c9e9ad3204438258ea01d4455213f278f66286d6235f1a"
+    },
+    {
+      "public_path": "items/code/task/campaign.env",
+      "public_sha256": "d9db8c7b4e85097dc4ba2cb9884587e148b6361d132594adfa12e77d066ca504"
+    },
+    {
+      "public_path": "items/code/task/driver.py",
+      "public_sha256": "8a7458675ca05b815b7721beae4d34a10e6a9c0ae2c42e47900c32f43d2b252b"
+    },
+    {
+      "public_path": "items/code/task/graph_harness.py",
+      "public_sha256": "2f71fe2cbc6a7455922cda3b06bc1c2c1a79312a1a60ee2821bd90c746b8c0f6"
+    },
+    {
+      "public_path": "items/code/task/program.md",
+      "public_sha256": "feaf0bb4cae21c974039bf5247e87b827877ec1f1e7f0678701e5cc1a54f5f2b"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "bc478421c01f9422d1970a9dc66bee61681efdfc6ed983dd58056f39f69f4fc5"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "77f461c7b6ec19f22e9813b1cec66e9df4dd02acdb948542c5bc98d34d52ea08"
+    },
+    {
+      "public_path": "items/result/benchmark.iter15.json",
+      "public_sha256": "007fcaafa47b2dfb2bc2955e702900b6b587aa2735479b0576fbdd3d96fc7b9b"
+    },
+    {
+      "public_path": "items/result/kernel_measurements.md",
+      "public_sha256": "54208cac93f4d4a3358152d704d7507897b0426a7d982166727e6daa351a42b8"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "f086f7047029a0b0c1f6b6e0384f5b4f5bfc559dff6e81913b54eee7bd9b1b34"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "949318cd74b69661522b8dbcc931f08b36f0b35ebfe2d99f94938d4cbb51c778"
+    }
+  ]
+}

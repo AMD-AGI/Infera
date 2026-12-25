@@ -1,0 +1,852 @@
+{
+  "source_scope": "Historical package projection; original source and published bytes are independently identified. Local identifiers and standalone preparation commands were adapted for this Wiki.",
+  "source_files": [
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/README.md",
+      "public_sha256": "693bf2bb2a11ae33adacf07d34800632ec78fe212f348d16a46960976e969fca",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/README.md",
+      "source_sha256": "92aa785c16c551e1a2a7688082add7959a4bcf3728cbc9c5e31a614e1d829766",
+      "disposition": "Kit guard description matches the published wiki-artifact guards; dangling Watch out pointer removed."
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/.gitignore",
+      "public_sha256": "6f4ff2992c4e2558837e2e09c39ed2bba140658755b22d046aab810ea2c90ca0",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/.gitignore",
+      "source_sha256": "6f4ff2992c4e2558837e2e09c39ed2bba140658755b22d046aab810ea2c90ca0"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/PLAN_parity.md",
+      "public_sha256": "05f00cd207d3c4aa83c8e6dfffdb93d8fc04caa06eda2e1b05f293c5af673339",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/PLAN_parity.md",
+      "source_sha256": "e57775c99d8f9b0793125c780a55ece9185401d4c4f6292e46ce0a0e0a36f887"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/README.md",
+      "public_sha256": "83222da8dab33f39f1ad5f164f65fb82679b82f397e49a349bb545002264ee56",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/README.md",
+      "source_sha256": "a44a560f93613483e196e7c286760d0da5970037c417a72ad23acb7564859a86"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/VALIDATION.md",
+      "public_sha256": "49ebc551ac1e3c6d824a854ab2c53f6fddd4d4ea62ed617eebd55fb9d209c442",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/VALIDATION.md",
+      "source_sha256": "d1ae4e0c489ec20b19e1a86380cc5124cf91fce65c763aae362ab19941ad2fda"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/collect.py",
+      "public_sha256": "ebb02243dcdd80adf4770859cca9a5de608ffe7d9b8585e0d117bd319d310b69",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/collect.py",
+      "source_sha256": "ebb02243dcdd80adf4770859cca9a5de608ffe7d9b8585e0d117bd319d310b69"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/lib.sh",
+      "public_sha256": "a48d62faa500f858e34cc5668c8bf60ed578d82361b05c5f1ab4309fa11a986c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/lib.sh",
+      "source_sha256": "266183009ff154fdff95a8ce3f47d4d2600e677edab98a2b1bf1d4be56d90831"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/provenance.py",
+      "public_sha256": "33692b41e8182f2f87488978b45542da44dff0f607ca6ad091a5ab39c013ceac",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/provenance.py",
+      "source_sha256": "33692b41e8182f2f87488978b45542da44dff0f607ca6ad091a5ab39c013ceac"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/redact.py",
+      "public_sha256": "e636752ce6e732d46e008fc8b630b7e6b8b866659d4b813fffa2c153b8502883",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/redact.py",
+      "source_sha256": "e636752ce6e732d46e008fc8b630b7e6b8b866659d4b813fffa2c153b8502883"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/stats.py",
+      "public_sha256": "76823d8bc3a775ffddb1fd338d6aca88c0031b6909c2d1fb1c780c728de0f3e1",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/stats.py",
+      "source_sha256": "76823d8bc3a775ffddb1fd338d6aca88c0031b6909c2d1fb1c780c728de0f3e1"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/verify_point.py",
+      "public_sha256": "66cd0180cdb12702d0374df5e9ad9d3e884cc45ddf36fd6662f137bb27cd0a2e",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/common/verify_point.py",
+      "source_sha256": "66cd0180cdb12702d0374df5e9ad9d3e884cc45ddf36fd6662f137bb27cd0a2e"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/sglang_inproc/bench/infer_engine.py",
+      "public_sha256": "5078d7b8ea34faff696236b08ed83ebb464f20c1ae047a8245c31cc39e9c4263",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/sglang_inproc/bench/infer_engine.py",
+      "source_sha256": "5078d7b8ea34faff696236b08ed83ebb464f20c1ae047a8245c31cc39e9c4263"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/sglang_inproc/bench/step_bench.py",
+      "public_sha256": "24ffc1c90c920ac2b74a510c852262c3e43d8ea57e73089403d116a5defbff91",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/sglang_inproc/bench/step_bench.py",
+      "source_sha256": "24ffc1c90c920ac2b74a510c852262c3e43d8ea57e73089403d116a5defbff91"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/tests/test_kits.py",
+      "public_sha256": "dde0489bbb6bfc2122a8205948f0e187ffbed9883509f0282444116a4b547772",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/tests/test_kits.py",
+      "source_sha256": "dde0489bbb6bfc2122a8205948f0e187ffbed9883509f0282444116a4b547772"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/README.md",
+      "public_sha256": "26bcf3f44b18b98bcffbf425c96a518c7d5abce60c42a54e71755c00758d6ff0",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/README.md",
+      "source_sha256": "26bcf3f44b18b98bcffbf425c96a518c7d5abce60c42a54e71755c00758d6ff0"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/bench/engine_step_bench.py",
+      "public_sha256": "643cf005b086934ddddabb5fc350e81a138cbbcbabc8d7cf235eec3f9c2f444c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/bench/engine_step_bench.py",
+      "source_sha256": "643cf005b086934ddddabb5fc350e81a138cbbcbabc8d7cf235eec3f9c2f444c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/bench/forward_bench.py",
+      "public_sha256": "744dfc2ebf4bc288f95ea502a4c90e67ebaa57160ac007e27051d733f735e0b8",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/bench/forward_bench.py",
+      "source_sha256": "744dfc2ebf4bc288f95ea502a4c90e67ebaa57160ac007e27051d733f735e0b8"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/bench/infer_llm.py",
+      "public_sha256": "984baa8ee7a2d58fc1614b17be2ba7239b9c5298fbb7dae0590be5987a11dd64",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/bench/infer_llm.py",
+      "source_sha256": "984baa8ee7a2d58fc1614b17be2ba7239b9c5298fbb7dae0590be5987a11dd64"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41.env",
+      "public_sha256": "d7bac914638282b2ee0b9d967eaf34a0a2cf34975e2b99da525487abd2d1142f",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41.env",
+      "source_sha256": "d7bac914638282b2ee0b9d967eaf34a0a2cf34975e2b99da525487abd2d1142f"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41_agentx_cases.txt",
+      "public_sha256": "097cea10a669ec7ae65a93676b8090640f97b7353a5f5ca65c576985bad0cb37",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41_agentx_cases.txt",
+      "source_sha256": "097cea10a669ec7ae65a93676b8090640f97b7353a5f5ca65c576985bad0cb37"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41_dspark_synth351.args",
+      "public_sha256": "7ed7fff505c8b6aca3ca4bbadd52cb93a0f53f1e67e0e7f5219b1f932f3770ec",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41_dspark_synth351.args",
+      "source_sha256": "7ed7fff505c8b6aca3ca4bbadd52cb93a0f53f1e67e0e7f5219b1f932f3770ec"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41_tp2.args",
+      "public_sha256": "992f05e2c5d4f84f7390d9aedce83f5f9d844eec9c9af736b1db1433aa2cf587",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/presets/dsv41_tp2.args",
+      "source_sha256": "992f05e2c5d4f84f7390d9aedce83f5f9d844eec9c9af736b1db1433aa2cf587"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/scripts/create_container.sh",
+      "public_sha256": "b401a698805b1dc45283c45f051db85d45af1e289e9ac13c74eb51d7192b6ed2",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/scripts/create_container.sh",
+      "source_sha256": "eedf56088779ca629ad8273123f771cce8c34e4810b0104a491694ecd3fa2e37"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/scripts/run_point.sh",
+      "public_sha256": "59fc35df249d644fbe221307c26c9e3ebb0d09f2d1886c91e33be90d03343e4b",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/scripts/run_point.sh",
+      "source_sha256": "3a5483dcb9c1ff67ec4bcc82199316b06393777ac9701d66e17ddc21699025c7"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/PARITY_tool2_vllm.md",
+      "public_sha256": "0286fc6cbe3bf91fedd6315b47fb8a4607be88e076002b63da6a2e1a54da3ff0",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/PARITY_tool2_vllm.md",
+      "source_sha256": "d437c1bd4b575589bfd30b295320abf1a491673417ffcac0472c9ef63fa00d25"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/README.md",
+      "public_sha256": "aa28d2e8589649da93944a3eb0959c72942c446397be7fb8b9638c791417e5ad",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/README.md",
+      "source_sha256": "414023c9fb10841fd851780bf8328e8e536bead905b9955f6418b1cf58cdd544"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/model_bench.py",
+      "public_sha256": "3102da643d5efad26431aba345877f13fb023f3505fc68c15c0486996d1a4215",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/model_bench.py",
+      "source_sha256": "3102da643d5efad26431aba345877f13fb023f3505fc68c15c0486996d1a4215"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/profile_decode.py",
+      "public_sha256": "38241cbecb65ddca96b2471f72dd66e4378bce1d1c779c9953a3d8f4b73f0af7",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/profile_decode.py",
+      "source_sha256": "38241cbecb65ddca96b2471f72dd66e4378bce1d1c779c9953a3d8f4b73f0af7"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/profile_prefill.py",
+      "public_sha256": "c362e7e7492f3fe366d1beffd555020010c44202655b39d1ef1fe41e85d5733c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/profile_prefill.py",
+      "source_sha256": "c362e7e7492f3fe366d1beffd555020010c44202655b39d1ef1fe41e85d5733c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/spec_dspark.py",
+      "public_sha256": "d50ec72311f7f1ec7ef9701c355ff56e448cda52d0f2e179b344c9355c99d990",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/dsv41/spec_dspark.py",
+      "source_sha256": "d50ec72311f7f1ec7ef9701c355ff56e448cda52d0f2e179b344c9355c99d990"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/kernel_breakdown.py",
+      "public_sha256": "43d6c29d574c8c44fc7a27975f42a28fa8593f734fff1b6555b5486c8c15e79f",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/kernel_breakdown.py",
+      "source_sha256": "43d6c29d574c8c44fc7a27975f42a28fa8593f734fff1b6555b5486c8c15e79f"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/main.py",
+      "public_sha256": "4898bef85dc347c4e356be4222619fa4556edbe6fb82e76f364216603bb92f6a",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/main.py",
+      "source_sha256": "4898bef85dc347c4e356be4222619fa4556edbe6fb82e76f364216603bb92f6a"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/presets/dsv41_dp2.args",
+      "public_sha256": "848bf095663654ffd13a61edd030f4e9790a2377a1f7bc4741842a071fb1c0ab",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/presets/dsv41_dp2.args",
+      "source_sha256": "848bf095663654ffd13a61edd030f4e9790a2377a1f7bc4741842a071fb1c0ab"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/presets/dsv41_dspark.args",
+      "public_sha256": "7ed7fff505c8b6aca3ca4bbadd52cb93a0f53f1e67e0e7f5219b1f932f3770ec",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/presets/dsv41_dspark.args",
+      "source_sha256": "7ed7fff505c8b6aca3ca4bbadd52cb93a0f53f1e67e0e7f5219b1f932f3770ec"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/presets/isl_shapeA_per_dp_rank.txt",
+      "public_sha256": "419ac95f4c3bfce54dc2becfd30610195ebc73921565bb1a2703d2f4085979ca",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/presets/isl_shapeA_per_dp_rank.txt",
+      "source_sha256": "419ac95f4c3bfce54dc2becfd30610195ebc73921565bb1a2703d2f4085979ca"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/scripts/run_t2v.sh",
+      "public_sha256": "026ae7b30886ea96ec9fc09717dd2050734a97fcffbd278f750d19f2c8c392ff",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/scripts/run_t2v.sh",
+      "source_sha256": "7b84096c3b4462a7aec0297d62c0027944d08f57acb6420ecda77208c645d5a9"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/shape_export.py",
+      "public_sha256": "766214fbea15cd3883403f37f11b34ade92bb3437537adf4f2ed6edf80cd8376",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/shape_export.py",
+      "source_sha256": "766214fbea15cd3883403f37f11b34ade92bb3437537adf4f2ed6edf80cd8376"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/tests/test_tool2v_cpu.py",
+      "public_sha256": "1d2b1571569845a1995d2639216ce7fae87bcab395389613729de59353dc4f80",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/tests/test_tool2v_cpu.py",
+      "source_sha256": "1d2b1571569845a1995d2639216ce7fae87bcab395389613729de59353dc4f80"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/vllm_bench.py",
+      "public_sha256": "96ba4face746eceddc3ea7b8e5c1aae308b658297dd613a3db83783119ecfaa5",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool2_perop/vllm_bench.py",
+      "source_sha256": "96ba4face746eceddc3ea7b8e5c1aae308b658297dd613a3db83783119ecfaa5"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/PARITY_tool3_vllm.md",
+      "public_sha256": "6cbb4c179649ba38c2ca3813023710424b19578140f3f84811a4ad4dfefd10f4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/PARITY_tool3_vllm.md",
+      "source_sha256": "4a6757f0af932cc5fbc7b91931c7b8c2b6523ac0b49f3754dce455e09100a285"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/README.md",
+      "public_sha256": "6f69f3ea52262c2ef97062e50c74764067d8d13c39f7b46e2c62b1711861af30",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/README.md",
+      "source_sha256": "5299bb51c6c25493ec88d03ac0b3c689224754e6c0bc76525372a5001c077ba5"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/batch_state.py",
+      "public_sha256": "26af84e374d69572b61b34b0f6481d640135eeb48bf2a8126d04dca54d35bf17",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/batch_state.py",
+      "source_sha256": "26af84e374d69572b61b34b0f6481d640135eeb48bf2a8126d04dca54d35bf17"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/check_compare_paths.py",
+      "public_sha256": "15cd851220eb02e6306ad7465ee863a5b834c85c35891605c23afdb44541c615",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/check_compare_paths.py",
+      "source_sha256": "15cd851220eb02e6306ad7465ee863a5b834c85c35891605c23afdb44541c615"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/compare_server.py",
+      "public_sha256": "7559fdcec3e2c805157e4104c77f56361a8521bf9898641eb3176d07e1556a9c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/compare_server.py",
+      "source_sha256": "7559fdcec3e2c805157e4104c77f56361a8521bf9898641eb3176d07e1556a9c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/isl_spec.py",
+      "public_sha256": "0d87dbb6cc06b0f90c4f1a2f46d42397a9c09874a9beba4dde34bac96f8ee49c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/isl_spec.py",
+      "source_sha256": "0d87dbb6cc06b0f90c4f1a2f46d42397a9c09874a9beba4dde34bac96f8ee49c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/profile_decode.py",
+      "public_sha256": "130692d3df72c4c3f682cc170b6a055abca5d11a678388f9e6976f308df6a454",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/profile_decode.py",
+      "source_sha256": "130692d3df72c4c3f682cc170b6a055abca5d11a678388f9e6976f308df6a454"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/profiling_yihou.py",
+      "public_sha256": "467b1114880f14a73898a8225b845db94967ff2c4a16b1f4d41dc3fb4078dedc",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/profiling_yihou.py",
+      "source_sha256": "467b1114880f14a73898a8225b845db94967ff2c4a16b1f4d41dc3fb4078dedc"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/topology.py",
+      "public_sha256": "6b01d4f9fd5a43449e4514ece98c2b4ec774a7a6ffede251f7fd7848aab87cef",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/bench/topology.py",
+      "source_sha256": "6b01d4f9fd5a43449e4514ece98c2b4ec774a7a6ffede251f7fd7848aab87cef"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/connector/canonical_decode_bench.py",
+      "public_sha256": "77ea36c2472bf26b7f8add533d4c63759b2fdc0d485bed96ba23b604bfbe3678",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/connector/canonical_decode_bench.py",
+      "source_sha256": "77ea36c2472bf26b7f8add533d4c63759b2fdc0d485bed96ba23b604bfbe3678"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/presets/dsv41_decode.env",
+      "public_sha256": "0a8c2d1d13c0fe4ac5f69a97fd0c744d4dc2cb36de8a36567f01382a7a499b2f",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/presets/dsv41_decode.env",
+      "source_sha256": "0a8c2d1d13c0fe4ac5f69a97fd0c744d4dc2cb36de8a36567f01382a7a499b2f"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/presets/dsv41_llying_decode.args",
+      "public_sha256": "b7c8499067825c7bc46a089f7797483a884d9254ce97b0673c8c1c4326645b9c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/presets/dsv41_llying_decode.args",
+      "source_sha256": "b7c8499067825c7bc46a089f7797483a884d9254ce97b0673c8c1c4326645b9c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/presets/isl_shapeA_per_dp_rank.txt",
+      "public_sha256": "c01774dff8512e1909b7a5a2213c33c0d10b1f3880b8f6724dfa1c90d386e3d4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/presets/isl_shapeA_per_dp_rank.txt",
+      "source_sha256": "c01774dff8512e1909b7a5a2213c33c0d10b1f3880b8f6724dfa1c90d386e3d4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/command.txt",
+      "public_sha256": "3cb52817e220be690d17b5ca1deefd3d05b0982134a013624c186d28b80585f4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/command.txt",
+      "source_sha256": "3cb52817e220be690d17b5ca1deefd3d05b0982134a013624c186d28b80585f4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/config_yihou.json",
+      "public_sha256": "5d166da75e75905cba6c1408177224e6d8d6dfc6efb7be4a6994dcda0e9d8912",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/config_yihou.json",
+      "source_sha256": "5d166da75e75905cba6c1408177224e6d8d6dfc6efb7be4a6994dcda0e9d8912"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/engine_resolved_yihou.json",
+      "public_sha256": "5601f3df2efde39c8591ea2d4e9545a9e40ae5b9e6b2a38ec5112178e34fb285",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/engine_resolved_yihou.json",
+      "source_sha256": "5601f3df2efde39c8591ea2d4e9545a9e40ae5b9e6b2a38ec5112178e34fb285"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/launch_status.json",
+      "public_sha256": "c2da2214249fc3b0a44568b5100ba659c3ee8f0b7457c1e0b2b209b4dcc1ac23",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/launch_status.json",
+      "source_sha256": "c2da2214249fc3b0a44568b5100ba659c3ee8f0b7457c1e0b2b209b4dcc1ac23"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/result_yihou.json",
+      "public_sha256": "5b24cbded89ec5e985bfca97b46f578924a91667b957fe4d93af6c8d2f7aa569",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/p_v3_A_u173k_graphon/result_yihou.json",
+      "source_sha256": "5b24cbded89ec5e985bfca97b46f578924a91667b957fe4d93af6c8d2f7aa569"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/command.txt",
+      "public_sha256": "698982de0e6dc437f0d6c820b32db1af989d8085cbfe0fc5a50e04c16ba906ce",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/command.txt",
+      "source_sha256": "698982de0e6dc437f0d6c820b32db1af989d8085cbfe0fc5a50e04c16ba906ce"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/config_yihou.json",
+      "public_sha256": "1783962b772221e725c06806ac4e3b8ad8519f6f294a96ecda4487530b7d106d",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/config_yihou.json",
+      "source_sha256": "1783962b772221e725c06806ac4e3b8ad8519f6f294a96ecda4487530b7d106d"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/engine_resolved_yihou.json",
+      "public_sha256": "99163392e088df8a16b153030a3c7079e3323d91818525bcda3612003940b3c1",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/engine_resolved_yihou.json",
+      "source_sha256": "99163392e088df8a16b153030a3c7079e3323d91818525bcda3612003940b3c1"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/launch_status.json",
+      "public_sha256": "63e5d658a270816792bd6f1db8ce051b57d41d5323db2c3631e09208c01d9fe4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/launch_status.json",
+      "source_sha256": "63e5d658a270816792bd6f1db8ce051b57d41d5323db2c3631e09208c01d9fe4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/result_yihou.json",
+      "public_sha256": "c0c11564a344e24f192f55a943441b0c9a3a70b55232d97772826e135da07291",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/result_yihou.json",
+      "source_sha256": "c0c11564a344e24f192f55a943441b0c9a3a70b55232d97772826e135da07291"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/command.txt",
+      "public_sha256": "05ecf406907f21c03b7ff51a3001bf7bb4faee7b07f55888a9556b060cb123dd",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/command.txt",
+      "source_sha256": "05ecf406907f21c03b7ff51a3001bf7bb4faee7b07f55888a9556b060cb123dd"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/config_yihou.json",
+      "public_sha256": "0a8e1ae0e4b78af1e436391559c7b9f17d55eac0f82da3357c2c0db9d80b547d",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/config_yihou.json",
+      "source_sha256": "0a8e1ae0e4b78af1e436391559c7b9f17d55eac0f82da3357c2c0db9d80b547d"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/engine_resolved_yihou.json",
+      "public_sha256": "f05ce9e774d240db1e5c3db717041ad4fd23b8562ab79d7c7ece1ec4d4d7e10c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/engine_resolved_yihou.json",
+      "source_sha256": "f05ce9e774d240db1e5c3db717041ad4fd23b8562ab79d7c7ece1ec4d4d7e10c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/launch_status.json",
+      "public_sha256": "0ec31e23c1bb5e6d371be9a6f43e5228ebe2e0e7d0b69a00c33075abe001882d",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/launch_status.json",
+      "source_sha256": "0ec31e23c1bb5e6d371be9a6f43e5228ebe2e0e7d0b69a00c33075abe001882d"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/result_yihou.json",
+      "public_sha256": "99df8ca77c41b023f622da53ea114edb49179d6de180c9265aa0d5ab537504b1",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/result_yihou.json",
+      "source_sha256": "99df8ca77c41b023f622da53ea114edb49179d6de180c9265aa0d5ab537504b1"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/command.txt",
+      "public_sha256": "be5283456aa7e91e6f7af3fe1152795bd2b7b3b5caa54da63141b277d71b7a11",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/command.txt",
+      "source_sha256": "be5283456aa7e91e6f7af3fe1152795bd2b7b3b5caa54da63141b277d71b7a11"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/config_yihou.json",
+      "public_sha256": "735a2335328cf39407acd28dc85a01e01c21c1fdcc1ce83c5459822b5e90fe56",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/config_yihou.json",
+      "source_sha256": "735a2335328cf39407acd28dc85a01e01c21c1fdcc1ce83c5459822b5e90fe56"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/engine_resolved_yihou.json",
+      "public_sha256": "9c88c58b53a1588766658332e65e072d2f186eeade12e4e282ac1a02f806dc99",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/engine_resolved_yihou.json",
+      "source_sha256": "9c88c58b53a1588766658332e65e072d2f186eeade12e4e282ac1a02f806dc99"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/launch_status.json",
+      "public_sha256": "bd19bebe445cdc5ff725f5adafc48eb45561f3ed9ff8b7a6444aa34f883368ea",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/launch_status.json",
+      "source_sha256": "bd19bebe445cdc5ff725f5adafc48eb45561f3ed9ff8b7a6444aa34f883368ea"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/result_yihou.json",
+      "public_sha256": "238d2f6e89a4234160c9e70e8aced7e36ad08e25311e21e1d2bf68bc28f2cd5c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/result_yihou.json",
+      "source_sha256": "238d2f6e89a4234160c9e70e8aced7e36ad08e25311e21e1d2bf68bc28f2cd5c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/command.txt",
+      "public_sha256": "2f1bee64225ee8822ae6978557ab26ea66c955f911e6298b695fe78a179a9ca6",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/command.txt",
+      "source_sha256": "2f1bee64225ee8822ae6978557ab26ea66c955f911e6298b695fe78a179a9ca6"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/config_yihou.json",
+      "public_sha256": "d3614fa2bc9a4403e60180dc28e5726b90924c226f9311656d7959f67145dfcd",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/config_yihou.json",
+      "source_sha256": "d3614fa2bc9a4403e60180dc28e5726b90924c226f9311656d7959f67145dfcd"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/engine_resolved_yihou.json",
+      "public_sha256": "4cbc4ea75de3669de44dfb9f0cb7ea6ab527d446618d5a8be252cba6618f1d4a",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/engine_resolved_yihou.json",
+      "source_sha256": "4cbc4ea75de3669de44dfb9f0cb7ea6ab527d446618d5a8be252cba6618f1d4a"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/launch_status.json",
+      "public_sha256": "099323fe74b47666a4242fff2ff8cbc8b1eb38fadb69d001d58cfa5f0265365f",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/launch_status.json",
+      "source_sha256": "099323fe74b47666a4242fff2ff8cbc8b1eb38fadb69d001d58cfa5f0265365f"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/result_yihou.json",
+      "public_sha256": "dc9b5ae37a70c37d8ac83c7a1e83d437d81c4e69b3b29489a6c9d3d3ced25cf6",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/result_yihou.json",
+      "source_sha256": "dc9b5ae37a70c37d8ac83c7a1e83d437d81c4e69b3b29489a6c9d3d3ced25cf6"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/command.txt",
+      "public_sha256": "202b90f567eea0386b82159f27fffb7b23b91de49c3f8052155d803162b99616",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/command.txt",
+      "source_sha256": "202b90f567eea0386b82159f27fffb7b23b91de49c3f8052155d803162b99616"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/compare_yihou.json",
+      "public_sha256": "37d616df2055c83229f238f459567c4ade0358b2b786e29a7589a1c4a2d511d9",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/compare_yihou.json",
+      "source_sha256": "37d616df2055c83229f238f459567c4ade0358b2b786e29a7589a1c4a2d511d9"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/config_yihou.json",
+      "public_sha256": "2906cfed477a45100000089e833d5b42917854e71c5f3f338bf233e65a4cffce",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/config_yihou.json",
+      "source_sha256": "2906cfed477a45100000089e833d5b42917854e71c5f3f338bf233e65a4cffce"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/launch_status.json",
+      "public_sha256": "2487df368d3430b38a35f477fa9d5d54c470b15471e9ddf13de87272792098cc",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_cmp_A_u173k_serverlike/launch_status.json",
+      "source_sha256": "2487df368d3430b38a35f477fa9d5d54c470b15471e9ddf13de87272792098cc"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/command.txt",
+      "public_sha256": "918d2fd54caaa35119036409600e3cc7cfbfe674095d21bcbec474aafc3f7d91",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/command.txt",
+      "source_sha256": "918d2fd54caaa35119036409600e3cc7cfbfe674095d21bcbec474aafc3f7d91"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/config_yihou.json",
+      "public_sha256": "25a72ae33a2085871de6f2035a19e75bf963325fcbdb9b35de63c849789d3732",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/config_yihou.json",
+      "source_sha256": "25a72ae33a2085871de6f2035a19e75bf963325fcbdb9b35de63c849789d3732"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/engine_resolved_yihou.json",
+      "public_sha256": "93dad4212f3296aef3defed3d88459bc721ad5a50cf3e8de078d8d58128597c4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/engine_resolved_yihou.json",
+      "source_sha256": "93dad4212f3296aef3defed3d88459bc721ad5a50cf3e8de078d8d58128597c4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/launch_status.json",
+      "public_sha256": "bb5e922b1ed737c14a992c3009daec98d35499fd065bd4f46b01cb07d8bd0063",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/launch_status.json",
+      "source_sha256": "bb5e922b1ed737c14a992c3009daec98d35499fd065bd4f46b01cb07d8bd0063"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/result_yihou.json",
+      "public_sha256": "b2ec50c52aa4a5c152500a397b72f7a2d8aa544720c400b09beb046627343aff",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/result_yihou.json",
+      "source_sha256": "b2ec50c52aa4a5c152500a397b72f7a2d8aa544720c400b09beb046627343aff"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/command.txt",
+      "public_sha256": "99e7765c277193bc8f74fbedb2a4306cedf30019c72d45f972d6baa6896ea1b7",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/command.txt",
+      "source_sha256": "99e7765c277193bc8f74fbedb2a4306cedf30019c72d45f972d6baa6896ea1b7"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/compare_paths_yihou.json",
+      "public_sha256": "a8501496b93182fef2bf11f013e7a8bb5bf30d85dba59fbef69c6cc0b66ca344",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/compare_paths_yihou.json",
+      "source_sha256": "a8501496b93182fef2bf11f013e7a8bb5bf30d85dba59fbef69c6cc0b66ca344"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/config_yihou.json",
+      "public_sha256": "5ba12353609d3b744b6d8946871545d41018390fd9c657108cdd761434380dff",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/config_yihou.json",
+      "source_sha256": "5ba12353609d3b744b6d8946871545d41018390fd9c657108cdd761434380dff"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/launch_status.json",
+      "public_sha256": "614104a68c8d1233dc41a6fca1ac17a8f32d96f781ce81223e10673d8fd83ded",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_paths_c64_8k/launch_status.json",
+      "source_sha256": "614104a68c8d1233dc41a6fca1ac17a8f32d96f781ce81223e10673d8fd83ded"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/client.json",
+      "public_sha256": "869ef9fa21f3b970b386be7a5cb583208e49b7798ff097fb72082ce4ac4f2579",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/client.json",
+      "source_sha256": "869ef9fa21f3b970b386be7a5cb583208e49b7798ff097fb72082ce4ac4f2579"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/client_command.txt",
+      "public_sha256": "87c78791c55ba94920361c0a05c71d7bde1e81f29b263df2bb64e28fb20b2a4e",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/client_command.txt",
+      "source_sha256": "87c78791c55ba94920361c0a05c71d7bde1e81f29b263df2bb64e28fb20b2a4e"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/launch_status.json",
+      "public_sha256": "d24219f6de94b955cf36d25bd2aca88e2d35eef45b9317b7083f55ec8fe9653c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/launch_status.json",
+      "source_sha256": "d24219f6de94b955cf36d25bd2aca88e2d35eef45b9317b7083f55ec8fe9653c"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_command.txt",
+      "public_sha256": "0689f01f4304b3ca5eabcd3cdb62bf30dd4d5c608448d245dcb96745f06d38cb",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_command.txt",
+      "source_sha256": "0689f01f4304b3ca5eabcd3cdb62bf30dd4d5c608448d245dcb96745f06d38cb"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_reference.json",
+      "public_sha256": "dd5431c3a0663d83fb06c8cf9ebaf3e96bb5bf698390f60fe912a8787058e18b",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_reference.json",
+      "source_sha256": "dd5431c3a0663d83fb06c8cf9ebaf3e96bb5bf698390f60fe912a8787058e18b"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_vs_internal_A_u173k.json",
+      "public_sha256": "e7896521f7724c20379bb30529e3ae1e8bf496499486dc461dd64c2c140e045a",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_srv3_A_u173k_o16k/server_vs_internal_A_u173k.json",
+      "source_sha256": "e7896521f7724c20379bb30529e3ae1e8bf496499486dc461dd64c2c140e045a"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/capture_rank_0_yihou.txt",
+      "public_sha256": "2d05ddfa028f722c470d35c0f19eede23e8b5d9119b5a765a861e74925526906",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/capture_rank_0_yihou.txt",
+      "source_sha256": "2d05ddfa028f722c470d35c0f19eede23e8b5d9119b5a765a861e74925526906"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/capture_rank_1_yihou.txt",
+      "public_sha256": "deda62d638651167dcc210ea92ea0b54904ad5db4474376180de0e3fb80cf630",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/capture_rank_1_yihou.txt",
+      "source_sha256": "deda62d638651167dcc210ea92ea0b54904ad5db4474376180de0e3fb80cf630"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.711649-DP-0-TP-0.topk.json",
+      "public_sha256": "2cedc0311a958a789baaf31084e7446bc94cef94d183f80c60c9894d326e0e81",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.711649-DP-0-TP-0.topk.json",
+      "source_sha256": "2cedc0311a958a789baaf31084e7446bc94cef94d183f80c60c9894d326e0e81"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.711649-DP-0-TP-0.trace.json.gz",
+      "public_sha256": "3fcecab88420fe87d11cb860cd890703b2b1c2585c82d80c10483b648e3ee052",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.711649-DP-0-TP-0.trace.json.gz",
+      "source_sha256": "72fe610f1f0d6f728410e4396340e3658947ce4201d8c842bfe6f5b96fb5e681",
+      "transformation": "Host name replaced with a stable neutral alias and traceName reduced to basename; event payload and timing retained."
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.822282-DP-1-TP-0.topk.json",
+      "public_sha256": "1c1aa8966f95352c21824442272e559381e29cdc850512b7f962c86816c819f4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.822282-DP-1-TP-0.topk.json",
+      "source_sha256": "1c1aa8966f95352c21824442272e559381e29cdc850512b7f962c86816c819f4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.822282-DP-1-TP-0.trace.json.gz",
+      "public_sha256": "a6f5907558180ef51181427cdc1a63ce3f762bf305bba031ffc21c20e9fcb561",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/decode-1795621614.822282-DP-1-TP-0.trace.json.gz",
+      "source_sha256": "053f06d0e4b9a035858617f8327a48e041f1e7fbb6f62906048ba68e2f504cbb",
+      "transformation": "Host name replaced with a stable neutral alias and traceName reduced to basename; event payload and timing retained."
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/device_timer_rank_0_yihou.json",
+      "public_sha256": "5b24cb5cd6b20355669ff149c36e901f51f944ce865ca67f0a3e931933a2a202",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/device_timer_rank_0_yihou.json",
+      "source_sha256": "5b24cb5cd6b20355669ff149c36e901f51f944ce865ca67f0a3e931933a2a202"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/device_timer_rank_1_yihou.json",
+      "public_sha256": "518715272cfcb03529060f4f2027685d3418fab0f7eaccdb32cfcb9d2cc45d16",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/device_timer_rank_1_yihou.json",
+      "source_sha256": "518715272cfcb03529060f4f2027685d3418fab0f7eaccdb32cfcb9d2cc45d16"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/engram_overlap.json",
+      "public_sha256": "534bdaf54361f1217a6406283eb830274db1e3935a7137b6bf291c43020dba82",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/engram_overlap.json",
+      "source_sha256": "534bdaf54361f1217a6406283eb830274db1e3935a7137b6bf291c43020dba82"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/profile_meta_rank_0_yihou.json",
+      "public_sha256": "3478e23e42812a9530d66d33ee28263fdfb3be30a1ea7ee5e8fa5d7997e86db4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/profile_meta_rank_0_yihou.json",
+      "source_sha256": "3478e23e42812a9530d66d33ee28263fdfb3be30a1ea7ee5e8fa5d7997e86db4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/profile_meta_rank_1_yihou.json",
+      "public_sha256": "9219fb4e4cd2ee5694b1d674df7e6e9a0f41d7a79626bc5fa206b37abcff5491",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/profile_meta_rank_1_yihou.json",
+      "source_sha256": "9219fb4e4cd2ee5694b1d674df7e6e9a0f41d7a79626bc5fa206b37abcff5491"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/profile_meta_yihou.json",
+      "public_sha256": "3478e23e42812a9530d66d33ee28263fdfb3be30a1ea7ee5e8fa5d7997e86db4",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/profile_meta_yihou.json",
+      "source_sha256": "3478e23e42812a9530d66d33ee28263fdfb3be30a1ea7ee5e8fa5d7997e86db4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_0_yihou.json",
+      "public_sha256": "b84af241cd355d4ff896f600de7877b21761a8898f81660a8bbdd37421d2ac15",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_0_yihou.json",
+      "source_sha256": "b84af241cd355d4ff896f600de7877b21761a8898f81660a8bbdd37421d2ac15"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_0_yihou.txt",
+      "public_sha256": "9e8ddcf8540232ad8ed52668e6e42d3124df1725615d449b2237cd674aada5df",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_0_yihou.txt",
+      "source_sha256": "9e8ddcf8540232ad8ed52668e6e42d3124df1725615d449b2237cd674aada5df"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_1_yihou.json",
+      "public_sha256": "bb008a0ebc878ca22e90da824d85dc12225779864c4f0e37198623ad74f1bcbe",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_1_yihou.json",
+      "source_sha256": "bb008a0ebc878ca22e90da824d85dc12225779864c4f0e37198623ad74f1bcbe"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_1_yihou.txt",
+      "public_sha256": "8c8f64c5aed89d0dc2814884895be4201edb9ccb73215e3d339c3abf2e55f55b",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/top_ops_rank_1_yihou.txt",
+      "source_sha256": "8c8f64c5aed89d0dc2814884895be4201edb9ccb73215e3d339c3abf2e55f55b"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/topk_from_trace.py",
+      "public_sha256": "029e856a052c9e3ca1e17e7a3a04d4d9987c59e53a8be9ac8d3905086c484317",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/profile_shapeA/topk_from_trace.py",
+      "source_sha256": "029e856a052c9e3ca1e17e7a3a04d4d9987c59e53a8be9ac8d3905086c484317"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/shapeA_top_kernels.md",
+      "public_sha256": "41b38592447e5d3b8dfe1bfe3b0588977c137b3affd10169aecd313cf1c90991",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/shapeA_top_kernels.md",
+      "source_sha256": "4339baf16705d68c9255fb6e20ab6a3191f0b1f96b29b155033a5337a4274a98"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/arg_check.py",
+      "public_sha256": "e83ab89870c3b60da6c4b87f9db4a9b5ba25bc2092b4e59b5e58a82468107470",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/arg_check.py",
+      "source_sha256": "e83ab89870c3b60da6c4b87f9db4a9b5ba25bc2092b4e59b5e58a82468107470"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/collect_sweep.py",
+      "public_sha256": "4bb90c56e083e46b659dae15a9b64667a46f3e02670456254a0de00cd5efbe67",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/collect_sweep.py",
+      "source_sha256": "4bb90c56e083e46b659dae15a9b64667a46f3e02670456254a0de00cd5efbe67"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/create_container.sh",
+      "public_sha256": "e8d0cb805b871d5ed03e16f411145f3c5b9cc6ee0767c169a2cc33c5dacd0c43",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/create_container.sh",
+      "source_sha256": "8a8bd9e771bc51b380923c65972ff7fcffe15e5687bdcc26ed5d61e8cc61d6f7"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/equivalence_smoke.sh",
+      "public_sha256": "2d3c5cd6f07b1f11276dbd67966b2a30f112c6cac79e996c3f1824c69a6fdfbc",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/equivalence_smoke.sh",
+      "source_sha256": "2d3c5cd6f07b1f11276dbd67966b2a30f112c6cac79e996c3f1824c69a6fdfbc"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/graph_visibility_probe.py",
+      "public_sha256": "e16ba0ad4ba78fbbd422a30061bd41951f8a505ea980eb25c61b6357674048ad",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/graph_visibility_probe.py",
+      "source_sha256": "e16ba0ad4ba78fbbd422a30061bd41951f8a505ea980eb25c61b6357674048ad"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/kernel_groups.py",
+      "public_sha256": "2a03d2dcd3a9f1f9d9c3a5f934978b97ccdeb8cd9d3895e0adde5cc52fc53e24",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/kernel_groups.py",
+      "source_sha256": "2a03d2dcd3a9f1f9d9c3a5f934978b97ccdeb8cd9d3895e0adde5cc52fc53e24"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/lib_v3.sh",
+      "public_sha256": "cd72198c1decb06554ca922635e75a8698e05f5c73e0d956a349947b88f08734",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/lib_v3.sh",
+      "source_sha256": "463eea21560563ee455bd4a3585a6f60e4e78d69d4b51aea55a080f4f12334e4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/make_isl_shape.py",
+      "public_sha256": "cd67bb2680a9f45efa83c8ed751e344b7649d6ef8c595a3ad994c1dfc7166fbb",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/make_isl_shape.py",
+      "source_sha256": "cd67bb2680a9f45efa83c8ed751e344b7649d6ef8c595a3ad994c1dfc7166fbb"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/run_decode.sh",
+      "public_sha256": "056a5a530b6f0fa27ec95329276c4a9e24bece952028b227c17720f384be5767",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/run_decode.sh",
+      "source_sha256": "056a5a530b6f0fa27ec95329276c4a9e24bece952028b227c17720f384be5767"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/run_profile.sh",
+      "public_sha256": "ad0ce5c7368414dd81555715cadb7d19b80f9f997abe0299f3f3358845308357",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/run_profile.sh",
+      "source_sha256": "ad0ce5c7368414dd81555715cadb7d19b80f9f997abe0299f3f3358845308357"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/server_reference.sh",
+      "public_sha256": "6893b04c14d82e3b4c268de4ced0cd7b248ec3bc020ea0fade414d12e1a2d39f",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/server_reference.sh",
+      "source_sha256": "a08c38252e9696461d1b4ec81fd8b28c159b103a6559259837f81bffb9c6fcf4"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/server_tpot.py",
+      "public_sha256": "aafac94863962269c5a859bc9e976963ba6f7acfadfbc4f2c872044d92b2108e",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/server_tpot.py",
+      "source_sha256": "aafac94863962269c5a859bc9e976963ba6f7acfadfbc4f2c872044d92b2108e"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/sweeps/run_dp2_tp1.sh",
+      "public_sha256": "a3f548ce8a70f6b86f73578344fb5ace4b521447f4fa318908a3a5361a49acd0",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/sweeps/run_dp2_tp1.sh",
+      "source_sha256": "a3f548ce8a70f6b86f73578344fb5ace4b521447f4fa318908a3a5361a49acd0"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/sweeps/run_dp2_tp1_ep.sh",
+      "public_sha256": "43d16da76c2cd2c7ac278d5486b38428d02a7482c330b8717c7cc9074bcc1355",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/sweeps/run_dp2_tp1_ep.sh",
+      "source_sha256": "43d16da76c2cd2c7ac278d5486b38428d02a7482c330b8717c7cc9074bcc1355"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/sync_kit.sh",
+      "public_sha256": "df070693d75b3f4c2c8e8c5f011aadc2c6beaf573e91487d8a15d58344ac0da3",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/sync_kit.sh",
+      "source_sha256": "305c7a0f3d289d04d44f7ec36d1f1402925e80c41d30287f32b23c9b72b54151"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/verify_point.py",
+      "public_sha256": "09cc6c2a80ff37ccf650586b9cc6307e81eb51f00f6466d0e105723c9878ef24",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/scripts/verify_point.py",
+      "source_sha256": "09cc6c2a80ff37ccf650586b9cc6307e81eb51f00f6466d0e105723c9878ef24"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_batch_state.py",
+      "public_sha256": "efccc5ff0c5d907bcd3c065a0532795e9da37ccf014c133070b0632ea0923a65",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_batch_state.py",
+      "source_sha256": "efccc5ff0c5d907bcd3c065a0532795e9da37ccf014c133070b0632ea0923a65"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_isl_spec.py",
+      "public_sha256": "d3801bb7325788a6249fb102324d7bbd238149a5c58eb34c50ac44044cf83a6e",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_isl_spec.py",
+      "source_sha256": "d3801bb7325788a6249fb102324d7bbd238149a5c58eb34c50ac44044cf83a6e"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_scripts.py",
+      "public_sha256": "cd2ae309141c478223ecd3b4496f4e8127680b464bfa5bf8433b2aea7a0c04e2",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_scripts.py",
+      "source_sha256": "cd2ae309141c478223ecd3b4496f4e8127680b464bfa5bf8433b2aea7a0c04e2"
+    },
+    {
+      "public_path": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_topology.py",
+      "public_sha256": "a28abe8fafe4591252c8b98a62f5297c78464eb3a21bbbd4db1d95b7d9727ddf",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/tests/test_topology.py",
+      "source_sha256": "a28abe8fafe4591252c8b98a62f5297c78464eb3a21bbbd4db1d95b7d9727ddf"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "84958478ac2e150c676089141cd753d471fc2c3dc6199d3087e49964cea7f92d",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/command",
+      "source_sha256": "a92e47dd14d7aafe9e8dfd4dc26a6693c6022bd793ad352e86c0567899e36294"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "60d94439fee39441834c58c7b5c8b82d2a8239a08543755b0a65c4e3cc7cf720",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/env/environment.md",
+      "source_sha256": "2a4d733f79b34a2122365c2fa991bfe1528cbbd0844ef895116cb517dfd9419c"
+    },
+    {
+      "public_path": "items/env/secrets.md",
+      "public_sha256": "839c3ad2d8a2dc576c1137910a97e87bd6a9b563e7db8d3270721392c29ac5df",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/env/secrets.md",
+      "source_sha256": "839c3ad2d8a2dc576c1137910a97e87bd6a9b563e7db8d3270721392c29ac5df"
+    },
+    {
+      "public_path": "items/result/parity.csv",
+      "public_sha256": "e743100142e0621dab0326ae8d3109baffd77ca2f1eacafaa19039e74f62cc33",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/result/parity.csv",
+      "source_sha256": "e743100142e0621dab0326ae8d3109baffd77ca2f1eacafaa19039e74f62cc33"
+    },
+    {
+      "public_path": "items/result/replay_20261214.txt",
+      "public_sha256": "6d74363328caaa694db9b137df9fcac2f4ff51efadf10cbfb97404f5e79ce96c",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/result/replay_20261214.txt",
+      "source_sha256": "6d74363328caaa694db9b137df9fcac2f4ff51efadf10cbfb97404f5e79ce96c"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "a3f4511c071f91a18c0cd41cef150e2409b7a3ee185e423bbb2c8ddc618c8b02",
+      "source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/result/summary.json",
+      "source_sha256": "7351a06fea994281da8e056eba06fa94200dad60e5fca4d30844d2920e8c9d79"
+    }
+  ],
+  "published_files": [],
+  "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+  "knowledge_pr": 22,
+  "original_handoff_id": "dsv41-inproc-tools-vllm"
+}

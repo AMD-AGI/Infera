@@ -1,0 +1,102 @@
+{
+  "id": "mooncake-hip-dmabuf-selection",
+  "cause": {
+    "id": "rdma-registration-startup-failure",
+    "title": "A driver or runtime combination fails in the enabled DMA-BUF registration path",
+    "description": "A driver or runtime combination fails in the enabled DMA-BUF registration path.",
+    "signals": [
+      "E0 HIPStream::stream() startup segfault after inheriting MOONCAKE_DISABLE_HIP_DMABUF=0 from a deployment with a different NIC driver."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Restore the known peer-memory registration mode on a compatible host",
+    "action": "On the affected setup with working peer-memory registration, restore MOONCAKE_DISABLE_HIP_DMABUF=1 and confirm transport selection in the startup log.",
+    "parameters": {
+      "qualified_settings": [
+        "MOONCAKE_DISABLE_HIP_DMABUF=1; startup log: HIP dmabuf disabled"
+      ]
+    },
+    "mechanism": "The switch restored the local registration mode after a configuration was copied across different NIC drivers. The source did not isolate the cause of the segfault.",
+    "verification": "Verify requested/effective registration mode, allocation accounting and actual RDMA data path; run native smoke checks on the affected topology.",
+    "pitfalls": [
+      "On a 6.16.13 host without working peer memory, evaluate gem-kv-registration. The P8D8 deployment kept MOONCAKE_DISABLE_HIP_DMABUF=0. GEM-KV requires it unset or 0.",
+      "DMA-BUF registration double-charged KFD VRAM on both tested 6.16.13 and 6.19 systems. On the 6.19 system peer memory did too, so switching paths did not resolve that crash.",
+      "A single successful bring-up without a switch-back control cannot establish a GPU driver rule. Check the actual NIC driver, image and registration path."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "E0 HIPStream::stream() startup segfault after inheriting MOONCAKE_DISABLE_HIP_DMABUF=0 from a deployment with a different NIC driver."
+      ],
+      "discriminate": "Compare NIC drivers and test whether GPU peer-memory registration succeeds on the selected NICs. Check DMA-BUF registration charges against KFD allocation headroom."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "E0 HIPStream::stream() startup segfault after inheriting MOONCAKE_DISABLE_HIP_DMABUF=0 from a deployment with a different NIC driver."
+      ],
+      "discriminate": "Record the original and inherited transport flags, GPU and NIC drivers, and whether the same GPU can create streams before registration."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "E0 HIPStream::stream() startup segfault after inheriting MOONCAKE_DISABLE_HIP_DMABUF=0 from a deployment with a different NIC driver."
+      ],
+      "discriminate": "Confirm the effective mode in startup logs, then check native generation and actual KV transfer across the selected workers."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:rdma",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV23",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST17",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV23",
+      "score": 1,
+      "description": "Restoring MOONCAKE_DISABLE_HIP_DMABUF=1 on a single bring-up with amdgpu 6.16.13 and a different NIC driver from the source configuration restored startup without observed recurrence. The source did not isolate the driver or failure mechanism.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV23",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

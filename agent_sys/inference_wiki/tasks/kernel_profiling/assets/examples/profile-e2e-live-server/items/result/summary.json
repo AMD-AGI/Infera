@@ -1,0 +1,66 @@
+{
+  "node_id": "profile-e2e-live-server",
+  "title": "E2E profiling on the live PD server: torch/kineto windows, stack sampling, node probes, boundary shims, fault tools, and the verify-graph visibility problem",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "original_node_id": "profile-e2e-live-server",
+    "source_description": "Infera Knowledge handoff `profile-e2e-live-server` from the original `kernel_profiling` task package (draft, historical).",
+    "source_path": "yihou/draft/handoffs/kbk-profile-e2e-live-server/content/items/result/summary.json",
+    "source_sha256": "e6d07319f5ae887b3aa4cfc7cd4342bf297f4aa523bf70356fc3311ac3d59465",
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+  },
+  "runs": [
+    {
+      "label": "teammate E10 packet capture off",
+      "value": "1,937 verify kernels/step, 40/40",
+      "reference": "0 before",
+      "delta_pct": null,
+      "date": "2026-10-30",
+      "status": "info",
+      "note": "Second-hand collection only. Low-load step 30.3 ms without a matched A/B.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DCP4 verify trace",
+      "value": "70.6 ms verify step",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "RCCL 17.8, indexer logits 15.6, MoE 10.3, top-k 9.3; 1 of 20 verify launches had kernels",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dcpx6 py-spy transfer probe",
+      "value": "One active transfer worker per prefill DP in each of 10 dumps, NIC TX ~2.5 GB/s per rail",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "dcpx6 sender activity only. No sharding A/B in this probe.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "send-boundary timers (DCP pack)",
+      "value": "77.6 ms per pack, 91% of send time",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "The isolated kernel took 0.66 ms. The exposed time includes waiting.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "GEMM fallback harvest",
+      "value": "75 rows in the first decode tuning CSV",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "Fallback shapes collected from scheduler logs. A throughput change requires a separate matched A/B.",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "verify-graph kernels recorded per decode step (live server)"
+}

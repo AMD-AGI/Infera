@@ -1,0 +1,134 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/llama70B_bf16_tuned_gemm.csv",
+      "source_sha256": "aa22ee617a8f30c915cc62a6bed6bd278bdaec102c0555e8817a0fb660ef3e29",
+      "source_bytes": 24063,
+      "public_path": "content/items/code/source/llama70B_bf16_tuned_gemm.csv",
+      "public_sha256": "aa22ee617a8f30c915cc62a6bed6bd278bdaec102c0555e8817a0fb660ef3e29"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/muse_spark_bf16_tuned_gemm.csv",
+      "source_sha256": "a9cc5f0121113782eea0b88cc5866349bd17d42903f012255de3fa7e12b52b66",
+      "source_bytes": 33196,
+      "public_path": "content/items/code/source/muse_spark_bf16_tuned_gemm.csv",
+      "public_sha256": "a9cc5f0121113782eea0b88cc5866349bd17d42903f012255de3fa7e12b52b66"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/qwen3_5_397b_bf16_tuned_gemm.csv",
+      "source_sha256": "643a9bf9e201113834013575017f2e457001b4e48c489d7032cef1a646df9a83",
+      "source_bytes": 24773,
+      "public_path": "content/items/code/source/qwen3_5_397b_bf16_tuned_gemm.csv",
+      "public_sha256": "643a9bf9e201113834013575017f2e457001b4e48c489d7032cef1a646df9a83"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/new_rows.csv",
+      "source_sha256": "08c844acdd5ab304e7b7a84cc6954391757fa8dcf188a987f91478a90f094d93",
+      "source_bytes": 28905,
+      "public_path": "content/items/code/source/new_rows.csv",
+      "public_sha256": "08c844acdd5ab304e7b7a84cc6954391757fa8dcf188a987f91478a90f094d93"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/launch.json",
+      "source_sha256": "6fe1d11507969440b4ca1efc945c692fe17f4b4a8506ed98fa7cd3d9b0d613d3",
+      "source_bytes": 1469,
+      "public_path": "content/items/code/source/launch.json",
+      "public_sha256": "6fe1d11507969440b4ca1efc945c692fe17f4b4a8506ed98fa7cd3d9b0d613d3"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/overlay_report.json",
+      "source_sha256": "26787a79e4db1b9ac516b1189ed2bc51f7671078c763555c724e2da5f4dbc49d",
+      "source_bytes": 32388,
+      "public_path": "content/items/code/source/overlay_report.json",
+      "public_sha256": "26787a79e4db1b9ac516b1189ed2bc51f7671078c763555c724e2da5f4dbc49d"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/kernel_ab.csv",
+      "source_sha256": "64af5417a15882f6dac172a0edf8136796d47c34e3eb15ae47c2a485df812171",
+      "source_bytes": 10265,
+      "public_path": "content/items/result/selected-ab.csv",
+      "public_sha256": "68080a260af91fe611b60baf501ffc83d86b54e4c39842f4c51243ca5e46fbea",
+      "source_rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "disposition": "Selected source projection with site node labels redacted.; modified for public release"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-r1/VALIDATION.md",
+      "source_sha256": "fdf0fc7cb4d0e12bbe69d101dfa3c1d3bda771d09905df5f5f081c15e3da5114",
+      "source_bytes": 3966,
+      "locator": "Graph-replayed matched 48 shapes and FP32-referenced correctness against incumbent.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "e34c06430293781b5744754d930e60c0591d0e305a4a3572b6f49cd055240cd2"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "bbda7569637cdc5c881b4496f8499e574af514233d8808629bd00301eb157432"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "d022e4d7ca83fb2b14071a3d25e1ad7b3768f092f96d57dbdf826704d64a3f00"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "90c0341b1d53c59e6f1bfccd9c5349bd65097f88ccb47f71201e24c4c2122c72"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "6e09503810283ba8b771adbb161dc7c27b24e24514eecb9b6e66a110a1615728"
+    }
+  ]
+}

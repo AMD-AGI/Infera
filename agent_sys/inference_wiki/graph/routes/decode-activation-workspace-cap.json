@@ -1,0 +1,91 @@
+{
+  "id": "decode-activation-workspace-cap",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Reserved decode activation or indexer workspace consumes memory otherwise usable by KV.",
+    "signals": [
+      "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
+      "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Tune decode max-num-batched-tokens and max-num-seqs with explicit post-graph workspace accounting.",
+    "action": "Apply the verified DeepSeek-V4.1 vLLM 4096-token decode workspace cap for the measured capacity regime, with post-graph workspace and KV headroom validation.",
+    "parameters": {
+      "controlled_change": "Apply the verified DeepSeek-V4.1 vLLM 4096-token decode workspace cap for the measured capacity regime, with post-graph workspace and KV headroom validation.",
+      "qualified_settings": [
+        "DeepSeek-V4.1 vLLM: decode max-num-batched-tokens 4096 (e06/e06b capacity arm)"
+      ]
+    },
+    "mechanism": "Smaller activation and indexer reserve can increase decode KV capacity when supported by the workload and sampler shapes.",
+    "verification": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run.",
+    "pitfalls": [
+      "Use the tested token cap for the engine and relevant workload, and measure post-graph memory rather than startup reservation alone. Validate the largest active verify, recompute and activation shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
+        "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+      ],
+      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Measure activation/workspace reserve against actual graph input rows and usable KV after warmup.",
+        "8192-tok reserve ~6.7 GiB vs ~100 tok/step"
+      ],
+      "discriminate": "Record allocated and reserved memory after warm-up, activation/workspace row dimensions, actual KV token slots and memory failures throughout the scored run."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-D7",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-D7",
+      "score": 1,
+      "description": "The 4,096-token decode workspace configuration increased measured KV capacity per rank from 42.98M to 63.09M. Scope: verified capacity change; the cross-node serving comparison is outside attribution.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-D7",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

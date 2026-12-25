@@ -1,0 +1,38 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/codes/POINTER.md",
+      "public_sha256": "6cbe9be015e04301471f5a2257b7999afb9cbff72b6916e57791d9b02376450c"
+    },
+    {
+      "public_path": "items/codes/kernel_breakdown.key.py",
+      "public_sha256": "6fbe527549f48cb1263e19bf5534e2ab8aa1d0af2304d87700ad02dc875a8f20"
+    },
+    {
+      "public_path": "items/codes/model_bench_glm52.key.py",
+      "public_sha256": "0d87190c11dedae2db525cec6078436d5621dc180c647594aac3e0572fa595cc"
+    },
+    {
+      "public_path": "items/codes/new_model_bench_skeleton.py",
+      "public_sha256": "71daba0f7e6d0711c00e3fbd280c5afa85e1e03d3190028bc087379578de4614"
+    },
+    {
+      "public_path": "items/codes/sglang_bench.key.py",
+      "public_sha256": "ba24aff9708587051a4d0902827ee096a62772c504e3afe8822e87e6682e4d58"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "0e1afe8b278220536347b973bad7fb4f0e80a8767f37f062d0ad45ae441fcc0c"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "9aafcc0d7454c8e5846d7c80e492a3d0ee5c97f636739ca7eb8ac1ab57509373"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "b08e163853f00cd5ce5cdf54d8c767528a79936658fdf5abb1f8a0a6c2821358"
+    }
+  ]
+}

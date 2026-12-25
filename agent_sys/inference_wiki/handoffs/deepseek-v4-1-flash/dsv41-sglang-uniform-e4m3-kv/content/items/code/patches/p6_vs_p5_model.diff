@@ -1,0 +1,29 @@
+--- p5_vllm_smla_fused/deepseek_v4.py	2026-11-30 07:30:56.958326500 +0000
++++ p6_vllm_kvfmt/deepseek_v4.py	2026-11-30 08:55:42.252840100 +0000
+@@ -2286,6 +2286,8 @@
+                 swa_page_size=swa_page_size,
+                 q_out=q_out,
+                 dtype=x.dtype,
++                # yihou P6: vLLM fp8_e4m3 row into the uniform-FP8 SWA pool
++                uniform_store=token_to_kv_pool.uniform_fp8,
+             )
+         else:
+             q_lora, q_for_wqb = self._normalize_q_lora(q_lora)
+@@ -2494,6 +2496,8 @@
+                 k_nope_out=k_nope_out if fuse_prefill else None,
+                 k_rope_out=k_rope_out if fuse_prefill else None,
+                 q_rope_out=q_rope_out,
++                # yihou P6: vLLM fp8_e4m3 row into the uniform-FP8 SWA pool
++                uniform_store=(not unified) and token_to_kv_pool.uniform_fp8,
+             )
+             # On the verify path the kernel normed + RoPE'd kv in place and wrote
+             # nothing, so hand it back: the caller feeds it to attention as the
+@@ -2832,6 +2836,8 @@
+             and not self.q_head_norm
+             and get_token_to_kv_pool().uniform_fp8
+             and self.n_local_heads in (8, 16, 32, 64, 128)
++            # yihou P6: on HIP the vendored sparse MLA quantizes a bf16 q per head itself
++            and not _is_hip
+         ):
+             kernel_num_heads = self.n_local_heads
+             q_out = torch.empty(

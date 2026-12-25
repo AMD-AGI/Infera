@@ -1,0 +1,84 @@
+--- p6_vllm_kvfmt/base6be/fused_qk_norm_rope_store.py	2026-11-30 08:54:16.298867600 +0000
++++ p6_vllm_kvfmt/fused_qk_norm_rope_store.py	2026-11-30 08:55:31.178897700 +0000
+@@ -115,6 +115,7 @@
+     SWA_PAGE_SIZE: tl.constexpr,
+     BF16_STORE: tl.constexpr,
+     IS_FNUZ: tl.constexpr,
++    UNIFORM_STORE: tl.constexpr = False,
+ ):
+     pid_m = tl.program_id(0).to(tl.int64)
+     pid_h = tl.program_id(1).to(tl.int64)
+@@ -226,7 +227,38 @@
+     VALUE_STRIDE: tl.constexpr = DIM_NOPE + ROPE_DIM * 2
+     SCALE_BYTES: tl.constexpr = NUM_NOPE_TILES + 1
+ 
+-    if HAS_SWA_STORE and BF16_STORE:
++    if HAS_SWA_STORE and UNIFORM_STORE:
++        # yihou P6 (2026-11-30): vLLM fp8_e4m3 KV row = 512 e4m3 values (448 NoPE | 64 RoPE), unit scale, no
++        # in-cache scales, rows packed back to back (page pitch = SWA_PAGE_SIZE * 512 bytes). Values are the
++        # bf16-rounded normed / RoPE'd K (what the V4 arm quantizes too), saturated to +-FP8_MAX.
++        loc = tl.load(swa_loc_ptr + src_id, mask=src_mask, other=0)
++        page_id = loc // SWA_PAGE_SIZE
++        page_off = loc % SWA_PAGE_SIZE
++        row_base = (
++            page_id.to(tl.int64) * swa_cache_stride_page
++            + page_off.to(tl.int64) * HEAD_DIM
++        )
++        nope_v = kv_normed.to(kv_ptr.dtype.element_ty).to(tl.float32)
++        nope_v = tl.clamp(nope_v, FP8_MIN, FP8_MAX)
++        pe_v = kv_pe.to(kv_ptr.dtype.element_ty).to(tl.float32)
++        pe_v = tl.clamp(pe_v, FP8_MIN, FP8_MAX)
++        if IS_FNUZ:
++            nope_b = nope_v.to(tl.float8e4b8).to(tl.uint8, bitcast=True)
++            pe_b = pe_v.to(tl.float8e4b8).to(tl.uint8, bitcast=True)
++        else:
++            nope_b = nope_v.to(tl.float8e4nv).to(tl.uint8, bitcast=True)
++            pe_b = pe_v.to(tl.float8e4nv).to(tl.uint8, bitcast=True)
++        tl.store(
++            swa_cache_ptr + row_base[:, None] + offs_d_full[None, :],
++            nope_b,
++            mask=src_mask[:, None] & nope_d_mask[None, :],
++        )
++        tl.store(
++            swa_cache_ptr + row_base[:, None] + (NOPE_DIM + d_pe_offs[None, :]),
++            pe_b,
++            mask=src_mask[:, None],
++        )
++    elif HAS_SWA_STORE and BF16_STORE:
+         # unified_kv unified_kv: write the whole head_dim as plain bf16 into a
+         # [num_slots, head_dim] bf16 cache at row=loc (no fp8 / no scale).
+         loc = tl.load(swa_loc_ptr + src_id, mask=src_mask, other=0)
+@@ -469,9 +501,13 @@
+     k_nope_out: Optional[torch.Tensor] = None,
+     k_rope_out: Optional[torch.Tensor] = None,
+     q_rope_out: Optional[torch.Tensor] = None,
++    uniform_store: bool = False,
+ ) -> torch.Tensor:
+     """Fused Q norm + KV norm + RoPE + optional SWA store.
+ 
++    yihou P6: uniform_store=True writes vLLM's fp8_e4m3 row (512 unit-scale e4m3 per token) into a
++    [num_pages, swa_page_size * 512] float8_e4m3fn (DeepSeekV4UniformFP8KVPool) buffer.
++
+     Args:
+         q: [M, N] or [splitk, M, N] where N = num_local_heads * head_dim
+         kv: [M, head_dim=512] mutated in-place (norm + RoPE)
+@@ -536,6 +572,11 @@
+         )
+ 
+     HAS_SWA_STORE = swa_cache is not None and swa_loc is not None
++    if uniform_store:
++        assert not bf16_store and head_dim == 512, (bf16_store, head_dim)
++        if HAS_SWA_STORE:
++            assert swa_cache.shape[-1] == swa_page_size * 512, (swa_cache.shape, swa_page_size)
++            swa_cache = swa_cache.view(torch.uint8)
+ 
+     dim_nope = 448
+     dim_rope = 64
+@@ -593,6 +634,7 @@
+         SWA_PAGE_SIZE=swa_page_size,
+         BF16_STORE=bf16_store,
+         IS_FNUZ=_fp8_fnuz,
++        UNIFORM_STORE=bool(uniform_store),
+         num_warps=num_warps,
+     )
+     return q_out

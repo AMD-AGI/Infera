@@ -1,0 +1,35 @@
+{
+  "node_id": "kf-campaign-dcp-sparse",
+  "title": "GLM-5.2 DCP sparse MLA validated synthetic operator benchmark",
+  "status": "kept",
+  "publication_scope": "Integrated iter5 serving-image synthetic operator suite, SNR >=30 dB, LSE error <=0.05. Production-input qualification is a separate requirement.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "kf-campaign-dcp-sparse",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
+    "source_sha256": "04a1c12927e213136441f9af285e2581713aad9c894031ed99f9e9b90d7b97ec"
+  },
+  "runs": [
+    {
+      "label": "KF iter5 (integrated)",
+      "value": 1.639143,
+      "reference": "pristine 1.0",
+      "delta_pct": 63.9,
+      "date": "2026-10-23",
+      "status": "integrated",
+      "note": "KF mean case speedup",
+      "role": "validated-operator"
+    },
+    {
+      "label": "serving-image A/B iter5 weighted",
+      "value": 0.038455,
+      "reference": "0.063548 ms",
+      "delta_pct": -39.5,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "task driver in the v0.5.22 serving image, ms per call",
+      "role": "validated-operator"
+    }
+  ],
+  "source_metric": "decode TPOT mean ms (AgentX C56, sim acceptance 3.61), DCP sparse KF only"
+}

@@ -1,0 +1,95 @@
+{
+  "id": "dsv41-vllm-decode-combine-overlap",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Decode MoE all-gather and redundant quantization consume a large share of step.",
+    "signals": [
+      "Large pure-decode expert GEMM2 and combine occupy the step critical path."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Overlap FP8 combine and expert GEMM2 on large decode steps",
+    "action": "Enable the source #74895 D-only two-column-part overlap with its compatible FP8 combine and target-only expert guard.",
+    "parameters": {
+      "qualified_settings": [
+        "#74895 first commit bb36068041",
+        "VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2 on D",
+        "#72385 and #72389 present in both arms"
+      ]
+    },
+    "mechanism": "Column slices overlap the combine of completed expert output with the remaining GEMM2 work, reducing exposed collective time on busy decode steps.",
+    "verification": "Check active AITER implementation, actual decode population and matched collective/step spans, then rerun native gates and repeated steady runs.",
+    "pitfalls": [
+      "Small-occupancy and mixed decode loads can regress. Distinguish the tested first-commit implementation from later functional reviewer fixes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Large pure-decode expert GEMM2 and combine occupy the step critical path."
+      ],
+      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Large pure-decode expert GEMM2 and combine occupy the step critical path."
+      ],
+      "discriminate": "Check the active kernel and collective spans using the same measured phase and shapes."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:moe",
+    "method:overlap",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-vllm-l1-overlap",
+      "score": 2,
+      "handoff": "dsv41-vllm-decode-combine-overlap",
+      "description": "The non-first same-allocation C1152 source comparison measured 828,498→854,302 tok/s/GPU (+3.1%), D fitted step 68.8→66.9 ms at 360 requests; candidate GSM8K 0.970 and needles 16/64/128k passed. Other same-node controls 830,891 and 825,034.",
+      "context": "vLLM 899943466 first #74895 implementation, 1P1D P2/D2 GPUs MI355X, D-only switch, source synthetic scored acceptance and separate quality gate; one arm each, non-interleaved.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:moe",
+        "method:overlap",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

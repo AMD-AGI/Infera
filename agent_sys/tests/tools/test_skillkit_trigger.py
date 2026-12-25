@@ -335,3 +335,10 @@ def test_mode_switches_the_entry_plugin(isolated, tmp_path):
     # no claude CLI: the mode is saved and the fix is named
     out = _run([sys.executable, str(ASTK), "mode", "auto"], {**isolated, "PATH": "/nonexistent"})
     assert "install.sh --mode auto" in out.stdout and settings.load()["trigger"] == "auto"
+    mode = _run(
+        [sys.executable, str(ASTK), "mode", "disabled"],
+        {**isolated, "PATH": "/nonexistent", settings.PRIVATE_KNOWLEDGE_ENV: "enabled"},
+    )
+    assert mode.returncode == 0 and settings.load()["trigger"] == "explicit"
+    assert "private_knowledge: enabled" in mode.stdout
+    assert f"{settings.PRIVATE_KNOWLEDGE_ENV}=disabled" in mode.stdout

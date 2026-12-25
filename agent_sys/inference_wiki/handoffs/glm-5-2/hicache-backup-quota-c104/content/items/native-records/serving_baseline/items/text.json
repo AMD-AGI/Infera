@@ -1,0 +1,29 @@
+{
+  "baseline": "E1-evict512k-C104",
+  "metric": "AgentX total throughput",
+  "unit": "tok/s/GPU",
+  "workload": "GLM-5.2 AgentX C104; 3600 s scored window after startup/warmup; same two-node PP4 prefill and TP4 attention-DP4 decode; historical K3 simulated acceptance.",
+  "goodput_gate": "Historical source capped-pool gate: completion smoke 6/6, two long-context passes and probe threshold; shared pre-existing bad starts retained as a boundary. The E1 control used that relative acceptance scope; full production correctness requires a new gate.",
+  "noise_band": "Observed control scores 49,807 and 49,631; full spread 176 tok/s/GPU (0.354% of mean). Source used a conservative 1% improvement threshold.",
+  "configuration": "SGLang v0.5.22-derived fdbafb60, llr37 + PP chunk-event v3, E1 512K eviction headroom, PP4 TP1 prefill + TP4/attention-DP4 decode; 8 MI355X GPUs; E1 quota 2.",
+  "initial_bottleneck": "Prefill queue present in 78% of scored bins; correlated PP-stage eviction/writeback stalls. Mean per-stage eviction time 456/308/355/331 ms.",
+  "score": 49719.0,
+  "smoke": {
+    "completion": true,
+    "needle": true,
+    "evidence": "Native capped E1 smoke 6/6; 63/64 needles within the source allowance; 4 garbles shared with no-E1 baseline, relative gate scope only."
+  },
+  "evidence": [
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-c104.txt",
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/run-llr37-v3-evict512k-r2-c104.txt",
+    "handoffs/glm-5-2/hicache-backup-quota-c104/content/items/result/source/E10-gate-and-comparison.txt"
+  ],
+  "acceptance": "simulated",
+  "run_ids": [
+    "c104-1027T2133",
+    "c104-1028T0204"
+  ],
+  "limitations": [
+    "This is the historical relative timing incumbent. The original stricter native gate had shared baseline failures; a new final serving qualification is required."
+  ]
+}

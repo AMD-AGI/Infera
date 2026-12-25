@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Verify that the compiled image contains the original runtime DMA-BUF registration branch, check driver and actual provider registration. Execute three stress scenarios on authorized local/cross-node allocations with the documented capacity cap and effective environment. Confirm transport completion, no transfer errors and smoke. Use original patch/build procedure from its recorded source scope.

@@ -20,12 +20,23 @@ sys.path.insert(0, str(AGENT_SYS / "tools" / "skill" / "lib"))
 
 from skillkit import history, pkg, scaffold, secretscan  # noqa: E402
 
-_spec = importlib.util.spec_from_file_location(
-    "handoff_check_under_test",
-    AGENT_SYS / "tools" / "skill" / "lib" / "skillkit" / "templates" / "handoff_check.py",
+
+@pytest.fixture(
+    scope="module",
+    params=[
+        "tools/skill/lib/skillkit/templates/handoff_check.py",
+        "inference_wiki/utils/handoff_check.py",
+    ],
+    ids=["template", "wiki"],
 )
-handoff_check = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(handoff_check)
+def handoff_check(request):
+    spec = importlib.util.spec_from_file_location(
+        "handoff_check_under_test", AGENT_SYS / request.param
+    )
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    return checker
+
 
 #: Ordinary code / config / log lines: references, identifiers, constants, flags, usage placeholders.
 NOT_SECRETS = """\
@@ -120,7 +131,7 @@ access_token = ya29.a0AfH6SMBx3kq9Lp2Zr7Tq""".splitlines()
 
 
 @pytest.mark.parametrize("line", NOT_SECRETS + SECRETS)
-def test_secret_corpus_and_the_validators_copy_agree(line):
+def test_secret_corpus_and_the_validators_copy_agree(line, handoff_check):
     secret = line in SECRETS
     assert secretscan.looks_secret(line) == secret
     assert (secretscan.redact(line) != line) == secret
@@ -165,7 +176,9 @@ BLOB = bytes(range(256))
         ("b.tar.gz", lambda b: gzip.compress(BLOB + b + b"\x00" + BLOB)),
     ],
 )
-def test_secret_scan_reads_compressed_non_utf8_and_binary_files(tmp_path, name, pack):
+def test_secret_scan_reads_compressed_non_utf8_and_binary_files(
+    tmp_path, name, pack, handoff_check
+):
     problems, _ = handoff_check.check(_content(tmp_path, {f"items/logs/{name}": pack(LEAK)}), {})
     assert any(name in p and "secret" in p for p in problems), problems
     clean = pack(LEAK.replace(b"hf_abcdefghijklmnopqrstuvwxyz12", b"$HF_TOKEN"))
@@ -182,7 +195,7 @@ def test_secret_scan_reads_compressed_non_utf8_and_binary_files(tmp_path, name, 
     ],
 )
 def test_unscannable_files_are_refused_and_big_binaries_noted(
-    tmp_path, monkeypatch, name, body, expect
+    tmp_path, monkeypatch, name, body, expect, handoff_check
 ):
     # Text beyond the scan limit is refused as unscanned; a binary only gets a note.
     monkeypatch.setattr(handoff_check, "SCAN_LIMIT", 256)
@@ -192,7 +205,7 @@ def test_unscannable_files_are_refused_and_big_binaries_noted(
     assert where == "problem" or problems == []
 
 
-def test_numeric_needs_a_finite_number_in_every_matching_file(tmp_path):
+def test_numeric_needs_a_finite_number_in_every_matching_file(tmp_path, handoff_check):
     root = _content(
         tmp_path,
         {

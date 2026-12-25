@@ -1,0 +1,12 @@
+{
+  "prefill_gpus": 16,
+  "decode_gpus": 8,
+  "total_gpus": 24,
+  "concurrency": 1536,
+  "benchmark": "official",
+  "source_contract_ok": true,
+  "score_tok_s_gpu": 223694.9,
+  "source_error_records": 72,
+  "source_records": 173553,
+  "separate_native_output_gate_available": false
+}

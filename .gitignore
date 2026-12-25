@@ -51,8 +51,15 @@ deploy/docker/third_party/
 .review-drafts/
 temp/
 CLAUDE.md
+CLAUDE.md.before-wiki*
 # A task definition handed to an agent session: local input, never a deliverable.
 mission.md
+mission.md.before-wiki*
+# Public Wiki templates and the two retained profiling evidence logs.
+!agent_sys/inference_wiki/prompts/CLAUDE.md
+!agent_sys/inference_wiki/prompts/mission.md
+!agent_sys/inference_wiki/handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p3-capture/content/items/result/driver.log
+!agent_sys/inference_wiki/tasks/calibprof_server_profile/assets/examples/dsv41-calibprof-c320-decode/items/result/driver.log
 # ...except the shared repo conventions, which are meant for review and for
 # everyone's agent sessions. Excluding `.claude/*` rather than `.claude/` is what
 # makes the negation possible — git will not descend into an excluded directory,

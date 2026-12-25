@@ -1,0 +1,25 @@
+"""Check usage.prompt_tokens_details.cached_tokens passes through the router (stream + non-stream).
+usage: python3 -I cache_report_check.py ROUTER_URL WORKER_URL"""
+import json, sys, urllib.request
+router, worker = sys.argv[1].rstrip("/"), sys.argv[2].rstrip("/")
+doc = " ".join(f"line {i}: value {i * 7 % 101}." for i in range(3000))
+def call(base, stream, q):
+    body = {"model": "Kimi-K3", "messages": [{"role": "user", "content": doc + "\n" + q}], "max_tokens": 16,
+            "temperature": 0, "stream": stream}
+    if stream:
+        body["stream_options"] = {"include_usage": True}
+    req = urllib.request.Request(base + "/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=600) as r:
+        if not stream:
+            return json.load(r).get("usage")
+        usage = None
+        for raw in r:
+            line = raw.decode().strip()
+            if line.startswith("data: ") and line != "data: [DONE]":
+                u = json.loads(line[6:]).get("usage")
+                usage = u or usage
+        return usage
+for i, (name, base, stream) in enumerate([("worker nonstream", worker, False), ("router nonstream", router, False),
+                                         ("worker stream", worker, True), ("router stream", router, True)]):
+    u = call(base, stream, f"Q{i}: what is the value on line 5?")
+    print(f"{name:17s} prompt={u and u.get('prompt_tokens')} details={u and u.get('prompt_tokens_details')}")

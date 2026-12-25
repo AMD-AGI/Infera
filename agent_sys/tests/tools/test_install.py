@@ -12,7 +12,9 @@ import os
 import shutil
 import subprocess
 import sys
+from argparse import Namespace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -831,3 +833,94 @@ def test_remote_configures_the_knowledge_repo(env, tmp_path):
     assert (
         bad.returncode != 0 and "== knowledge repo" in bad.stdout
     )  # its exit code is the installer's
+
+
+@pytest.mark.parametrize(
+    ("remote", "check", "expected"),
+    [(None, True, 0), ("unused", True, 0), ("unused", False, 5)],
+)
+def test_installer_disabled_knowledge_never_invokes_remote(
+    tmp_path, monkeypatch, capsys, remote, check, expected
+):
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(json.dumps({"env": {"INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE": "disabled"}}))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    monkeypatch.setenv("INFERA_AGENT_SYS_SETTINGS", str(tmp_path / "user-settings.json"))
+    config = tmp_path / "private-config.json"
+    clone = tmp_path / "private-clone"
+    config.write_text(json.dumps({"clone": str(clone)}))
+    monkeypatch.setenv("INFERA_AGENT_SYS_CONFIG", str(config))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    link = tmp_path / "claude/skills/old-private-skill"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(clone / "release/tasks/example/assets/handbook")
+    monkeypatch.delenv("INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE", raising=False)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("installer must not enter the private Knowledge path")
+
+    monkeypatch.setattr(install.subprocess, "run", forbidden)
+    ctx = SimpleNamespace(a=Namespace(remote=remote, check=check), rc=0)
+    install.section_settings_and_repo(ctx, deps_ok=True)
+    assert ctx.rc == expected
+    output = capsys.readouterr().out
+    assert "private_knowledge: disabled" in output
+    assert str(link) in output
+    assert link.is_symlink()
+
+
+def test_check_reports_project_skill_links_from_the_working_directory(env, tmp_path):
+    """With no session project, `--check` covers the working directory's project
+    and every ancestor up to the Git root."""
+    project = tmp_path.resolve() / "project"
+    working = project / "sub" / "deeper"
+    working.mkdir(parents=True)
+    (project / ".git").mkdir()
+    (project / ".claude").mkdir()
+    (project / ".claude/settings.json").write_text(
+        json.dumps({"env": {settings.PRIVATE_KNOWLEDGE_ENV: "disabled"}})
+    )
+    clone = tmp_path / "private-clone"
+    Path(env["INFERA_AGENT_SYS_CONFIG"]).write_text(json.dumps({"clone": str(clone)}))
+    links = []
+    for directory in (project, project / "sub", working):
+        link = directory / ".claude/skills/private-skill"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to(clone / "release/tasks/example/assets/handbook")
+        links.append(link)
+    unset = ("CLAUDE_PROJECT_DIR", settings.PRIVATE_KNOWLEDGE_ENV)
+    env = {key: value for key, value in env.items() if key not in unset}
+    result = _run(["sh", str(INSTALL), "--check", "--no-post"], env, cwd=working)
+    assert "private_knowledge: disabled" in result.stdout, result.stdout + result.stderr
+    for link in links:
+        assert f"unavailable private skill link: {link} " in result.stdout
+
+
+@pytest.mark.parametrize("mode", ["off", "disable", "disabled"])
+def test_install_explicit_alias_explains_private_knowledge(env, mode):
+    result = _install(env, "--no-post", "--mode", mode)
+    assert result.returncode == 0, result.stdout
+    assert "trigger: explicit" in result.stdout
+    assert "private_knowledge: enabled" in result.stdout
+    assert f"{settings.PRIVATE_KNOWLEDGE_ENV}=disabled" in result.stdout
+
+
+@pytest.mark.parametrize("policy", ["disabled", "enabled"])
+def test_optional_remote_does_not_replace_earlier_failure(env, policy, monkeypatch):
+    for key in (
+        "CLAUDE_PROJECT_DIR",
+        "INFERA_AGENT_SYS_SETTINGS",
+        "INFERA_AGENT_SYS_CONFIG",
+        "CLAUDE_CONFIG_DIR",
+    ):
+        monkeypatch.setenv(key, env[key])
+    monkeypatch.setenv(settings.PRIVATE_KNOWLEDGE_ENV, policy)
+    monkeypatch.setattr(
+        install.subprocess,
+        "run",
+        lambda *a, **kw: subprocess.CompletedProcess(a, 2, "", "remote failed"),
+    )
+    ctx = SimpleNamespace(a=Namespace(remote="unused", check=False, user=None, clone=None), rc=1)
+    install.section_settings_and_repo(ctx, deps_ok=True)
+    assert ctx.rc == 1
