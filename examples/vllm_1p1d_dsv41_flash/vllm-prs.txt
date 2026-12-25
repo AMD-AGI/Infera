@@ -45,3 +45,6 @@ llying-001:llying/exp-dsv41-recipe-22b45754a c855926cec609fd4cf4fcc2ea0204ead54a
 # The auxiliary stream (shared experts beside the routed ones) from torch's high-priority pool on ROCm, so that it does not
 # share the main stream's hardware queue (VLLM_AUX_STREAM_HIGH_PRIORITY, #72381):
 llying-001:llying/exp-dsv41-recipe-22b45754a b11eeda59a84341de9b4f6af95dba6aa46aa183e
+
+# Corrections of the merges above (#72397's UMBP lookahead, #72388's window argument, a test stub of #69230):
+llying-001:llying/exp-dsv41-recipe-22b45754a ef59e3903544e79511d992222f5f08d2bfd7d95b
