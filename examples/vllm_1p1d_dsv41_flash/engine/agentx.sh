@@ -30,7 +30,11 @@ dram_gb="${UMBP_GB:-449}"
 # The golden acceptance length the decode leg runs at (engine/leg.sh): InferenceX's for the draft length.
 spec_k="${SPEC_K:-$([ "${RECIPE:-agentx}" = c384 ] && echo 5 || echo 2)}"
 case "$spec_k" in 2) golden_al=2.43 ;; 3) golden_al=2.90 ;; 4) golden_al=3.26 ;; *) golden_al=3.51 ;; esac
+# InferenceX's client installs unpinned packages at run time. pyarrow 27 cannot read the trace file's large rows
+# ("CAPACITY: This parser can't support a document that big"), so AIPerf fails before the first request; 26 can.
+echo "pyarrow<27" > "$OUT/constraints.txt"
 cat > "$OUT/runtime.env" <<EOF
+UV_CONSTRAINT=$OUT/constraints.txt
 INFMAX_CONTAINER_WORKSPACE=$INFERENCEX_DIR/inferencex-e2e
 MODEL=$MODEL
 TOKENIZER=${TOKENIZER:-$MODEL}
