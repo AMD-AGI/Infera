@@ -162,8 +162,7 @@ fi
 # their opt-ins. Both legs: a4w4 experts (target model only, #72389) with the MoE dispatch as an MXFP4
 # all-gather (#72388) and the combine as an FP8 exchange from 1024 gathered tokens (#72385); Engram
 # tables and UVA buffers in HIP VMM host memory (#72384), so no host buffer of the engine is KFD
-# userptr; shared experts on the aux stream up to 64k tokens, that stream from torch's high-priority
-# pool so that it keeps a hardware queue of its own (#72381).
+# userptr; shared experts on the aux stream up to 64k tokens.
 # Prefill: eager (no graphs) with a 32k batch and long prompts chunked at 8k; the MoE all-gather ->
 #   experts -> reduce-scatter split into 3 overlapped slices from 4096 tokens, the shared experts in
 #   the windows (#72394); shortest-prefill-first admission (#72396) that asks UMBP for prefix hits of
@@ -179,8 +178,7 @@ RECIPE_ARGS=() RECIPE_ENV=()
 if [ "$RECIPE" = agentx ]; then
   RECIPE_ENV=(VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4=1 VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH=1
               VLLM_MOE_AG_RS_FP8_COMBINE=1 VLLM_MOE_AG_RS_FP8_COMBINE_MIN_TOKENS=1024
-              VLLM_ROCM_ENGRAM_HIP_VMM=1 VLLM_ROCM_UVA_HIP_VMM=1 VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536
-              VLLM_AUX_STREAM_HIGH_PRIORITY=1)
+              VLLM_ROCM_ENGRAM_HIP_VMM=1 VLLM_ROCM_UVA_HIP_VMM=1 VLLM_SHARED_EXPERTS_STREAM_TOKEN_THRESHOLD=65536)
   KERNEL_CFG='{"amd_kernels":{"serving_transient_gib":4}}'
   if [ "$ROLE" = prefill ]; then
     RECIPE_ARGS=(--kernel-config "$KERNEL_CFG" --compilation-config '{"cudagraph_mode":"NONE"}' --max-num-batched-tokens 32768
