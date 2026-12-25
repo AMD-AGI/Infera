@@ -7,7 +7,7 @@
 # and VLLM_COMMIT moves past it. VLLM_COMMIT is 22b45754a (main, 12-25).
 #
 # The PRs do not all apply to that main yet: they are merged, with their conflicts resolved, on one fork branch, one
-# commit per PR (the last four are #72397's). Each commit's subject names its PR and the head it was taken from.
+# commit per PR (four for #72397). Each commit's subject names its PR and the head it was taken from.
 
 # Scheduling policies as Ordering classes (#73258) and shortest-prefill-first on them (#72396, as Yiranwu/vllm#6):
 llying-001:llying/exp-dsv41-recipe-22b45754a 9e027ac8f312c5c16ac029dcbcac5e4a10a790c8
@@ -41,3 +41,7 @@ llying-001:llying/exp-dsv41-recipe-22b45754a 29f369ba32979307af41d26cb1e90f24345
 
 # Connector-hit lookahead for shortest-prefill-first, and UMBP's lookup_prefetch_limit (#72397):
 llying-001:llying/exp-dsv41-recipe-22b45754a c855926cec609fd4cf4fcc2ea0204ead54ad4448 e93b46163d502701944a8b057c3d0da8f972b849 441b3c4da945a8d77194a93a83db4bf09a5bb583 169d62310191649edbaee4ed277241a91b8679b9
+
+# The auxiliary stream (shared experts beside the routed ones) from torch's high-priority pool on ROCm, so that it does not
+# share the main stream's hardware queue (VLLM_AUX_STREAM_HIGH_PRIORITY, #72381):
+llying-001:llying/exp-dsv41-recipe-22b45754a b11eeda59a84341de9b4f6af95dba6aa46aa183e
