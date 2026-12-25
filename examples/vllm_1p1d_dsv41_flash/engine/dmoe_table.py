@@ -8,11 +8,12 @@
 #       experts, top-6, MXFP4 activations) a few bucket rows are slower in decode steps than a neighbour's. Each
 #       target=source pair gives the target bucket the source bucket's whole row (every column but the token). The
 #       DSpark draft MoE (128 experts, top-3) and every other shape keep their rows, except:
-#       aiter 0.1.32 (ROCm/aiter#9360) gives the 1-4 token buckets of both MoEs `_unsorted` stage-1 kernels, and the
-#       draft's 4-token bucket then faults in stage 2 (HSA_STATUS_ERROR_MEMORY_FAULT) when vLLM captures its graphs.
+#       aiter 0.1.32 (ROCm/aiter#9360) gives the 1-4 token buckets of both MoEs `_unsorted` stage-1 kernels, after which
+#       stage 2 faults (HSA_STATUS_ERROR_MEMORY_FAULT in gemm2_a4w4_..._bm16_bn256_bk128_...): decode while vLLM captures
+#       the draft's graphs, prefill in a step whose last chunk leaves 1-4 tokens.
 #       Those rows take the row of the next larger bucket without one. aiter's tables before that have none.
-# how : inside the engine image, before the decode leg starts (engine/leg.sh, DMOE_MAP):
-#         python3 dmoe_table.py --map 4096=2048,512=256 --out $LOG_DIR/dmoe_tuned_fmoe.csv
+# how : inside the engine image, before a leg starts (engine/leg.sh; decode with DMOE_MAP, prefill without a map):
+#         python3 dmoe_table.py --map 4096=2048,512=256 --out $LOG_DIR/fmoe-decode.csv
 #       It reads the table aiter merges itself (configs/ + model_configs/), so the result matches the image's aiter.
 #       AITER_CONFIG_FMOE naming one file makes that file the whole table.
 import argparse
@@ -24,13 +25,13 @@ SHAPE = {"model_dim": 5120, "inter_dim": 1152, "expert": 384, "topk": 6}
 
 ap = argparse.ArgumentParser()
 ap.add_argument(
-    "--map", required=True, help="target=source token buckets, e.g. 4096=2048,512=256"
+    "--map",
+    default="",
+    help="target=source token buckets, e.g. 4096=2048,512=256; empty: only drop the _unsorted rows",
 )
 ap.add_argument("--out", required=True, help="output CSV")
 args = ap.parse_args()
 pairs = [tuple(int(x) for x in p.split("=")) for p in args.map.split(",") if p]
-if not pairs:
-    sys.exit("dmoe_table: --map names no bucket pair")
 
 os.environ.pop("AITER_CONFIG_FMOE", None)
 from aiter.jit.core import AITER_CONFIGS  # noqa: E402
@@ -58,7 +59,7 @@ for i, r in enumerate(rows):
         buckets.setdefault((r.get("cu_num"), r.get("gfx")), {}).setdefault(
             as_int(r["token"]), []
         ).append(i)
-if not buckets:
+if pairs and not buckets:
     sys.exit(f"dmoe_table: {src} has no MXFP4-activation rows for {SHAPE}")
 
 changed = 0

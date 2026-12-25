@@ -170,8 +170,8 @@ fi
 #   the next 8 waiting requests ahead of admission (#72397).
 # Decode: FULL_DECODE_ONLY graphs up to 2304 tokens, 512 sequences, 4k batch, a prefill cadence of 2;
 #   the FP8 combine overlapped with GEMM2 in 2 column blocks (#74895); aiter's fused-MoE table with
-#   the routed a4w4 buckets 4096 / 512 on the rows of 2048 / 256, and none of the model's a4w4 rows on an
-#   `_unsorted` kernel (DMOE_MAP, engine/dmoe_table.py; DMOE_MAP= keeps aiter's table, which faults).
+#   the routed a4w4 buckets 4096 / 512 on the rows of 2048 / 256 (DMOE_MAP; DMOE_MAP= keeps aiter's rows).
+# Both: none of the model's a4w4 rows on aiter 0.1.32's `_unsorted` kernels, which fault (engine/dmoe_table.py).
 # Both: 4 GiB as the floor of the memory kept free for amd-kernels' serving transients, not the 20 GiB the model
 #   declares (vllm#71249). vLLM keeps the profiled peak when that is higher (1.3 GiB on decode, 10.6 on prefill);
 #   the rest is KV cache.
@@ -191,14 +191,13 @@ if [ "$RECIPE" = agentx ]; then
     RECIPE_ARGS=(--kernel-config "$KERNEL_CFG" --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY"}' --max-num-batched-tokens 4096
                  --max-cudagraph-capture-size 2304 --max-num-seqs 512)
     RECIPE_ENV+=(VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2)
-    DMOE_MAP="${DMOE_MAP-4096=2048,512=256}"
-    if [ -n "$DMOE_MAP" ]; then
-      docker exec -e HIP_VISIBLE_DEVICES="$GPUS" "$CTR" python3 "$DIR/dmoe_table.py" --map "$DMOE_MAP" \
-          --out "$LOG_DIR/dmoe_tuned_fmoe.csv" > "$LOG_DIR/dmoe_table.log" 2>&1 \
-        || { tail -5 "$LOG_DIR/dmoe_table.log"; die "dmoe_table.py failed (DMOE_MAP=$DMOE_MAP); DMOE_MAP= keeps aiter's table"; }
-      RECIPE_ENV+=(AITER_CONFIG_FMOE="$LOG_DIR/dmoe_tuned_fmoe.csv")
-    fi
   fi
+  # aiter's fused-MoE table without the _unsorted rows, on decode also with DMOE_MAP's buckets.
+  fmoe_map=""; [ "$ROLE" = decode ] && fmoe_map="${DMOE_MAP-4096=2048,512=256}"
+  docker exec -e HIP_VISIBLE_DEVICES="$GPUS" "$CTR" python3 "$DIR/dmoe_table.py" --map "$fmoe_map" \
+      --out "$LOG_DIR/fmoe-$ROLE.csv" > "$LOG_DIR/fmoe-$ROLE.log" 2>&1 \
+    || { tail -5 "$LOG_DIR/fmoe-$ROLE.log"; die "dmoe_table.py failed (map '$fmoe_map')"; }
+  RECIPE_ENV+=(AITER_CONFIG_FMOE="$LOG_DIR/fmoe-$ROLE.csv")
 fi
 ARGS+=("${RECIPE_ARGS[@]}"); ROLE_ENV+=("${RECIPE_ENV[@]}")
 # EXTRA_ENGINE_ARGS: the wrapper's escape hatch for vLLM flags this script does not model.
