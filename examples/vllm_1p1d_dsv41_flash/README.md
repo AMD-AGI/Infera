@@ -191,16 +191,18 @@ RESULTS_PENDING
 6. **The first run on a freshly allocated node is slow** (~5% in our runs).
    Compare rounds after a warm-up, on the same node.
 7. **A node can be slow without showing it.** One node ran the decode's steps
-   14-21% slower than others with the same image, at every batch size, while its
-   RDMA bandwidth and GEMM rates were normal; that was a 20%+ lower result. Compare
-   the decode's step time with a known node before blaming a change.
+   13-17% slower than another with the same two images, both GPU pairs and two starts
+   each, while its RDMA bandwidth and GEMM rates were normal; the first AgentX round
+   of one image scored 19% lower there. Compare the decode's step time with a known
+   node before blaming a change.
 8. **Leave the HIP queue settings alone.** The prefill overlaps the MoE collectives
    and the shared experts with the routed experts on streams of their own, and gains
    only while HIP puts those streams on different hardware queues. With HIP's
-   defaults, 1 of 20 prefill starts landed in a slow state (a full 32k step of fresh
-   16k prompts at 491 ms instead of about 407 ms); restart the leg if its full steps
-   stay that slow. `DEBUG_HIP_DYNAMIC_QUEUES=0` (9 of 9 starts), `GPU_MAX_HW_QUEUES=8`
-   (2 of 2) and a high-priority auxiliary stream (2 of 2) were slow at every start.
+   defaults, 1 of 20 starts of the prefill alone landed in a slow state (a full 32k
+   step of fresh 16k prompts at 491 ms instead of about 407 ms); restart the leg if
+   its full steps stay that slow. `DEBUG_HIP_DYNAMIC_QUEUES=0` (9 of 9 starts),
+   `GPU_MAX_HW_QUEUES=8` (2 of 2) and a high-priority auxiliary stream (2 of 2) were
+   slow at every start.
 
 ## Validation status
 
