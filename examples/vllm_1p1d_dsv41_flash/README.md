@@ -73,7 +73,7 @@ the Rust router, then runs a self-check — again with GPUs after the build.
 Copy the image to other nodes with `docker save | docker load`.
 
 The vLLM PRs. "Measured" is an A/B on two GPUs (one engine, same GPUs, image /
-image + PR / image, on vLLM `44d15cc43`) unless it says full P/D run.
+image + PR / image) unless it says full P/D run.
 
 | PR | what | switch | measured |
 |---|---|---|---|
