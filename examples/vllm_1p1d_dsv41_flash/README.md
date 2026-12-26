@@ -198,10 +198,10 @@ RESULTS_PENDING
 8. **Leave the HIP queue settings alone.** The prefill overlaps the MoE collectives
    and the shared experts with the routed experts on streams of their own, and gains
    only while HIP puts those streams on different hardware queues. With HIP's
-   defaults, 1 of 20 starts of the prefill alone landed in a slow state (a full 32k
+   defaults, 1 of 22 starts of the prefill alone landed in a slow state (a full 32k
    step of fresh 16k prompts at 491 ms instead of about 407 ms); restart the leg if
    its full steps stay that slow. `DEBUG_HIP_DYNAMIC_QUEUES=0` (9 of 9 starts),
-   `GPU_MAX_HW_QUEUES=8` (2 of 2) and a high-priority auxiliary stream (2 of 2) were
+   `GPU_MAX_HW_QUEUES=8` (4 of 4) and a high-priority auxiliary stream (2 of 2) were
    slow at every start.
 
 ## Validation status
