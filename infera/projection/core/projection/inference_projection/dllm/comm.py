@@ -204,8 +204,9 @@ class DLLMCommModel:
         self.collective_config = cc
         self._icm = InferenceCollectiveModel(mc, mp, cc, num_nodes=self.nodes, gpus_per_node=gpn)
         view = SimpleNamespace(model_parallel_config=mp)
-        self._dense_ars = _dense_tp_allreduce_count(view)
-        self._moe_ars = _moe_tp_allreduce_count(view)
+        # The projector returns zero wire time for TP=1. No TP payload is packed either.
+        self._dense_ars = _dense_tp_allreduce_count(view) if par.tp > 1 else 0
+        self._moe_ars = _moe_tp_allreduce_count(view) if par.tp > 1 else 0
         self._act_bytes = dtype_bytes(spec.act_dtype)
 
     # -- placement and precision -------------------------------------------
@@ -236,7 +237,7 @@ class DLLMCommModel:
         and writes the narrow copy and its scales, the unpack the reverse. Each
         is its own kernel.
         """
-        if not payload or rounds <= 0:
+        if not payload or rounds <= 0 or elements <= 0:
             return 0.0
         scale, kernels = PACKS[self.cfg.pack]
         traffic = elements * (self._act_bytes + dtype_bytes(payload)) * 2 * rounds * scale
