@@ -26,40 +26,30 @@
 
 p50 降 55%，**p90 变差 24%**；上一版代码测的是 +3.6%、p50 / p90 各降 56%。吞吐差异在轮间波动之内。
 
-**对外动作都没做：** 三个上游 PR 没更新，example 正式分支没推，Infera PR 没开，评审人没回复。用户的授权是"达标后自动做"，没达标，所以停在这里。
+**已发布（用户 12-27 16:41 UTC 决定接受低 2.0% 的结果）：** 三个上游 PR 已更新，example 正式分支已推，Infera PR 已开（AMD-AGI/Infera#284），已回复 Yiranwu。
 
-## 2. 要先定的事
+## 2. 剩余工作
 
-★ **是否接受低 2.0% 的结果直接发布。** 上一位 agent 的建议是接受：文案已按实测写好，不用再测。
-- 不接受时的选项：加回融合 Q RoPE（prefill 单独测快 1.9–2.3%；aiter#7997 未合入，用户之前决定不放进 example）。要重做镜像并重测，不保证补齐。
-- 用户 12-26 明确说过不要反复加测。以后默认一轮预热加一轮计分，结果异常才补。
-
-## 3. 发布步骤（决定发布后按顺序做）
-
-写权限：第 1 步要能写 `llying-001/vllm`，改正文要 PR 作者或维护者身份；第 2、3 步要能写 `AMD-AGI/Infera`。
-全部是快进推送，不 force-push。12-27 16:40 UTC 检查过：三个 PR 的更新和当天的 vLLM main（15ed2a49b5）无冲突，example 和 Infera main（9eed44468）无冲突。推之前再查一次。
-
-1. **更新三个 vLLM PR**（正文在 `handoff-1227/pr-work/1225/`，`*.before.md` 是现在的正文，`*.after.md` 是新的）：
-
-   | PR | 从 fork 分支 | 推到 fork 分支 | 新正文 |
-   |---|---|---|---|
-   | #72384 | `llying/handoff-1227-72384`（430f72d119） | `llying/rocm-uva-hip-vmm-main` | `72384.after.md` |
-   | #72396 | `llying/handoff-1227-72396`（2ebb6e8684） | `llying/sched-spf-main` | `72396.after.md` |
-   | #72397 | `llying/handoff-1227-72397`（c9c72ae91d） | `llying/sched-spf-umbp-lookahead-main` | `72397.after.md` |
-
-   ```bash
-   git fetch https://github.com/llying-001/vllm.git llying/handoff-1227-72396
-   git push https://github.com/llying-001/vllm.git FETCH_HEAD:refs/heads/llying/sched-spf-main
-   gh pr edit 72396 -R vllm-project/vllm --body-file 72396.after.md
-   ```
-   #72396 用的是 Yiranwu/vllm#6 的 2a79ec971d，叠在 #73258 上；推之前看这两个有没有新提交。其余 PR（#72385、#72388、#72389、#72394、#74895）不用动。
-2. **推 example 分支：** `git push origin origin/llying/ex-dsv41-n1225:refs/heads/llying/example/vllm_1p1d_dsv41_flash`。
-   要用 `llying/ex-dsv41-n1225`，不要用本分支（本分支带 `llying/` 下的内部文档）。
-3. **开 Infera PR：** 从上面的分支到 `main`，形式参照 #256。标题和正文在 `handoff-1227/pr-work/1225/infera-example-1225.md`（第一行是标题，发布时去掉）。
-4. **回复评审：** Yiranwu（#72396，12-24）：用户已同意告诉他换成了他的新版，**推送之后**再发。下面两条用户还没同意，先不发：
+1. **跟进 Infera PR #284：** CI 和评审意见。改动提交到 `llying/example/vllm_1p1d_dsv41_flash`（不要用本分支，本分支带内部文档）。
+2. **跟进 vLLM PR #72384、#72396、#72397：** 评审意见和新冲突。#72396 叠在 #73258 上，#72397 叠在 #72396 上，要等前面的先合。写这三个分支需要 `llying-001/vllm` 的写权限，改正文需要 PR 作者或维护者身份。
+3. **两条评审还没回复，用户还没同意发：**
    - mawong-amd（#72396，12-24）：建议超时请求只保底占半个 step。拟回复：感谢，等 #72396 合入后另开 PR；他自己测的 AgentX 上综合指标低 0.5% 和 3%。
    - hello-peter-tang（#72385，12-23）：在 H20 上测过通信部分，建议路由和数值误差分开测。拟回复：感谢，可采纳。
-5. aiter 的问题单草稿：`handoff-1227/pr-work/1225/aiter-unsorted-issue.draft.md`，用户还没同意发。
+4. **aiter 问题单草稿** `handoff-1227/pr-work/1225/aiter-unsorted-issue.draft.md`：用户还没同意发。
+5. **PR 合入后：** 把 `vllm-prs.txt` 里对应的提交去掉，换新底座重建镜像。
+6. 可选：查第 5 节的 prefill 波动和 p90；追平要加回融合 Q RoPE（prefill 单独测快 1.9–2.3%，aiter#7997 未合入）。用户说过不要反复加测，先给方案再动手。
+
+## 3. 发布记录
+
+| 对象 | 推送 | 正文 |
+|---|---|---|
+| vllm#72384 | 3a56908f7e → 430f72d119 | `handoff-1227/pr-work/1225/72384.after.md` |
+| vllm#72396 | eb67b5ca11 → 2ebb6e8684（Yiranwu/vllm#6 的 2a79ec971d + main） | `72396.after.md` |
+| vllm#72397 | 4857fca825 → c9c72ae91d | `72397.after.md` |
+| Infera `llying/example/vllm_1p1d_dsv41_flash` | 3a04b8423 → 640a29c21 | README |
+| Infera#284 | 从上面的分支到 main | `infera-example-1225.md` |
+
+都是快进推送。发布前的正文保存在 `*.before.md`。其余 PR（#72385、#72388、#72389、#72394、#74895）没有动。
 
 ## 4. 已完成
 
@@ -106,7 +96,7 @@ p50 降 55%，**p90 变差 24%**；上一版代码测的是 +3.6%、p50 / p90 �
 | `handoff-1227/results/` | 各轮 JSON、精度日志、两卡测试结果、`summary.log`（已去掉同节点用户信息） |
 | `handoff-1227/scripts/` | `round_table.py`（结果表）、`round_modes.py`（每轮步时）、`psweep*` / `dsweep*`（两卡 prefill / decode 测试）、`watch_up4.sh`（监视器）、`queue_loop.sh`、`pipeline_n25.sh` |
 | `handoff-1227/arms/n25f.sh`、`n25f-fcfs.sh` | 最终配置；关掉 #72396 / #72397 的对照 |
-| fork `llying-001/vllm` 的 `llying/handoff-1227-*` | 三个 PR 的待推更新，四个 12-14 的组合实验分支（`-mix-*`） |
+| fork `llying-001/vllm` 的 `llying/handoff-1227-*` | 三个 PR 更新的备份（已推到 PR 分支），四个 12-14 的组合实验分支（`-mix-*`） |
 
 **旧文档里已作废的结论：** "example 慢是底座或 kernel 包造成的"、"#72381 的开关是必要的"（它在新底座上让 prefill 变慢）、"两卡 decode 混合长度慢 10%"（测试工具的假象）。`HANDOFF-1210`、`HANDOFF-1214` 已被本文取代。
 本分支 11-29 的两个 router 实验（d17af2e54 会话负载上限、418ffd51d KV 事件介质）没进 example，合并时以 example 的 router 为准，代码在这两个提交里。

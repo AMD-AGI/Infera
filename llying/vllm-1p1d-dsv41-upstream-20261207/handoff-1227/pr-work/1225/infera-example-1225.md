@@ -4,7 +4,7 @@ Title: feat(vllm): DeepSeek-V4.1-Flash vLLM 1P1D example on MI355X (vLLM main + 
 
 Adds a runnable kit for **DeepSeek-V4.1-Flash (MXFP4) served with vLLM, PD-disaggregated as one prefill and one decode engine** (1P1D), each DP2 × TP1 on two MI355X GPUs, KV over Mooncake RDMA, a UMBP host-DRAM KV tier on the prefill, DSpark speculative decoding (2 tokens), fronted by the infera router. The recipe is tuned for InferenceX's AgentX benchmark at concurrency 1152 on the four GPUs.
 
-The engine is **vLLM main plus upstream PRs**: the image rebuilds the nightly's vLLM from `vllm-project/vllm` at a pinned commit and cherry-picks the commits listed in `vllm-prs.txt`, each checked to be on its PR's head. Nothing is patched at run time.
+The engine is **vLLM main plus upstream PRs**: the image rebuilds the nightly's vLLM from `vllm-project/vllm` at a pinned commit and cherry-picks the commits listed in `vllm-prs.txt`, each checked to be on its PR's head or on the fork branch named below. Nothing is patched at run time.
 
 - `examples/vllm_1p1d_dsv41_flash`: the kit (cluster wrappers, `engine/`), smoke / accuracy gate, golden-acceptance switch, InferenceX AgentX client.
 - `deploy/docker/Dockerfile.vllm-main.dsv41` + `Dockerfile.vllm.dsv41`: the image (vLLM from source + PR commits, then the infera layer).
