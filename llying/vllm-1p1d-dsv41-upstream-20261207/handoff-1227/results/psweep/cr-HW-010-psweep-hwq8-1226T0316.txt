@@ -1,0 +1,2 @@
+      16k: p-n25 / p-n25-hwq8 | phase 1: 408 ms (41 s) / 467 ms (47 s) | phase 2: 406 ms (41 s) / 470 ms (47 s) | phase 3: 407 ms (41 s) / 467 ms (47 s) | x1.148, n 594/594, 4.0 requests a step, failed 0
+  100k+4k: p-n25 / p-n25-hwq8 | phase 1: 433 ms (55 s) / 512 ms (64 s) | phase 2: 432 ms (54 s) / 514 ms (64 s) | phase 3: 432 ms (54 s) / 513 ms (64 s) | x1.187, n 371/372, 9.0 requests a step, failed 0

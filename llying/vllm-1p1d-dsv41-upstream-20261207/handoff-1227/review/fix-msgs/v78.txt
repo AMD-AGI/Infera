@@ -1,0 +1,12 @@
+[ROCm][DSv4.1] Document the fused Q RoPE threshold and log whether it is on
+
+Spell out in VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS's comment
+that steps with decode tokens always keep the separate Q pass, that a value
+<= 0 fuses every step without decode tokens, and that a value above
+--max-num-batched-tokens turns the fusion off.
+
+Log once when a per-tensor fp8 DeepSeek V4.1 model enables the fused path,
+with its threshold, or keeps the separate pass because the installed aiter
+sparse MLA takes no q_rope_positions.
+
+Signed-off-by: liyingli <liyingli@amd.com>

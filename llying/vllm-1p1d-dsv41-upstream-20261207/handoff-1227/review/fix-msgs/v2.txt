@@ -1,0 +1,13 @@
+[ROCm][DSv4] Make the raw-q sparse MLA call explicit with q_rope
+
+_plain_fp8_sparse_mla is shared by DeepSeek V4 and V4.1, and took any bf16
+q to be a raw projection that only needs RoPE and the fp8 cast. That holds
+for V4.1, which norms q before wq_b, but not for V4, whose fp8 insert also
+applies the per-head q RMSNorm. V4 never passes a bf16 q today, but nothing
+stopped a future caller from silently skipping the norm.
+
+Take an explicit q_rope flag instead (default False) and assert q's dtype
+against it: fp8 without q_rope, bf16 with it. Only V4.1's _aiter_sparse_mla
+passes q_rope, for the raw q its _fused_qnorm_rope_kv_insert hands over.
+
+Signed-off-by: liyingli <liyingli@amd.com>

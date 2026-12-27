@@ -1,0 +1,14 @@
+  Downloaded thiserror v1.0.69
+  Downloaded thiserror v2.0.18
+  Downloaded thiserror-impl v1.0.69
+  Downloaded thiserror-impl v2.0.18
+  Downloaded serde_path_to_error v0.1.20
+   Compiling thiserror v1.0.69
+   Compiling thiserror v2.0.18
+   Compiling serde_path_to_error v0.1.20
+   Compiling thiserror-impl v1.0.69
+   Compiling thiserror-impl v2.0.18
+PROBE thinking=false ids=None
+PROBE thinking=true ids=None
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+DIAG DONE

@@ -1,0 +1,15 @@
+[ROCm][DSv4.1] Keep steps with decode tokens off the fused Q RoPE path
+
+The fused Q RoPE gate looked only at the step's token count, so a step of
+at least VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS tokens that also
+carried decode tokens handed its decode rows a raw bf16 q, and those rows
+lost the AKR sparse_mla_decode kernel, which takes fp8 q. Also require
+num_decode_tokens == 0. It is a host-side int of the SWA metadata, so the
+check costs no sync and is fixed for a captured CUDA graph; a decode-only
+graph never takes the fused path, whatever its size.
+
+The aiter kernel only rotates GPT-J pairs, so require a GPT-J (non-NeoX)
+rotary embedding instead of relying on DeepSeek V4.1 building one. The
+init-time checks move into _fused_q_rope_min_tokens.
+
+Signed-off-by: liyingli <liyingli@amd.com>

@@ -1,0 +1,2 @@
+      16k: p-n25 / p-n25aux | phase 1: 491 ms (50 s) / 472 ms (48 s) | phase 2: 407 ms (41 s) / 456 ms (46 s) | x1.151, n 396/396, 4.0 requests a step, failed 0
+  100k+4k: p-n25 / p-n25aux | phase 1: 518 ms (65 s) / 496 ms (62 s) | phase 2: 432 ms (54 s) / 495 ms (62 s) | x1.127, n 247/246, 9.0 requests a step, failed 0

@@ -1,0 +1,24 @@
+[ROCm][DSv4.1] Test the fused Q RoPE path in production layouts and its dispatch
+
+test_plain_fp8_fused_q_rope_matches_separate_q_pass covered 64 heads, two
+separately allocated caches and a bf16 output. Parametrize it over 16, 32
+and 64 heads (TP > 1 shards), over a cache pair whose pages interleave in
+one allocation under one scale (how vLLM allocates them, the kernel's
+single loop) next to two allocations (two loops), and over the MXFP8 output
+gfx950 runs in production, bounded by an e4m3 step of the largest output as
+in aiter's own test. For the interleaved pool, the KV-only insert must leave
+the whole pool byte-equal to the fused Q + KV insert's.
+
+Add two CPU tests of the dispatch, with sparse_mla_fuses_q_rope mocked:
+- test_dsv41_fused_q_rope_dispatch: a decode-free step at the threshold
+  does the KV-only insert (with kv_mxfp8) and keeps the bf16 q; a smaller
+  step, a step with decode tokens, and an aiter without the option return
+  the fp8 q of the fused Q + KV insert.
+- test_dsv41_fused_q_rope_needs_plain_fp8_gptj: no threshold without a
+  per-tensor fp8 cache, with PCP, with 24 heads or with NeoX RoPE.
+
+Run both in the MI355 MLA kernels step, and add
+vllm/models/deepseek_v4/amd/rocm.py, home of _plain_fp8_sparse_mla, to its
+source_file_dependencies.
+
+Signed-off-by: liyingli <liyingli@amd.com>

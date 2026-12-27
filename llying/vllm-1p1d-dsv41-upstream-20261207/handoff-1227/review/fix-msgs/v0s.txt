@@ -1,0 +1,16 @@
+[ROCm][Perf][DSv4.1] Rotate and fp8-cast Q inside the aiter sparse MLA on large plain-fp8 steps
+
+With --kv-cache-dtype fp8_e4m3, every DeepSeek V4.1 attention layer runs a
+fused Q-RoPE + fp8-cast + KV-insert launch that reads the bf16 q and writes
+an fp8 copy of it before the aiter sparse MLA reads that copy back. When the
+installed aiter's sparse_mla_fwd takes q_rope_positions (ROCm/aiter#7997),
+steps of at least VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS tokens
+(default 2048) insert the KV row alone (fused_deepseek_v4_kv_rope_insert,
+the same KV half) and hand the raw bf16 q to the kernel, which rotates and
+casts it on its Q load. Smaller steps, PCP, head counts the gfx950 fp8
+kernel does not take, and an aiter without the option keep today's path.
+
+Based on vllm-project/vllm#67800 by Fangzhou Ai.
+
+Co-authored-by: Fangzhou Ai <fangzhou.ai@amd.com>
+Signed-off-by: liyingli <liyingli@amd.com>

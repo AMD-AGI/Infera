@@ -1,0 +1,8 @@
+[ROCm][DSv4.1] Pass kv_mxfp8 to the fused Q RoPE path's KV-only insert
+
+Call fused_deepseek_v4_kv_rope_insert the way the base class's PCP and
+forward_kv inserts do, with self.kv_mxfp8, and assert the int64 positions
+the op requires. kv_mxfp8 only changes the packed uint8 record, so the
+per-tensor fp8 cache this path writes is unchanged.
+
+Signed-off-by: liyingli <liyingli@amd.com>

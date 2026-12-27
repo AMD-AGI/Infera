@@ -1,0 +1,2 @@
+      16k: p-n25 / p-n25-static | phase 1: 407 ms (41 s) / 476 ms (48 s) | phase 2: 408 ms (41 s) / 476 ms (48 s) | phase 3: 406 ms (41 s) / 476 ms (48 s) | phase 4: 409 ms (41 s) / 476 ms (48 s) | x1.167, n 792/792, 4.0 requests a step, failed 0
+  100k+4k: p-n25 / p-n25-static | phase 1: 431 ms (54 s) / 500 ms (63 s) | phase 2: 434 ms (55 s) / 501 ms (63 s) | phase 3: 432 ms (54 s) / 501 ms (63 s) | phase 4: 434 ms (55 s) / 499 ms (63 s) | x1.154, n 494/496, 9.0 requests a step, failed 0

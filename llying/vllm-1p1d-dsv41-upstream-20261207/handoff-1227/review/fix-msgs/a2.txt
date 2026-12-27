@@ -1,0 +1,22 @@
+[Triton/Gluon] sparse_mla_fwd: harden the fused Q RoPE checks, drop the q_norm variant
+
+Three small additions to the fused Q RoPE path:
+- qpos_ptr joins pos_ptr in do_not_specialize_on_alignment. Callers slice
+  positions at any offset (vLLM passes positions[num_decode_tokens:]), so
+  specializing on its alignment only compiles more copies of the same code.
+- q_scale must live on q's device; the kernel loads it.
+- q_rope_positions and the rows of q_rope_cos_sin_cache must be contiguous
+  and on q's device: the kernel steps one element at a time through both.
+
+Remove q_norm_eps and the APPLY_Q_NORM kernel variant (q_raw_norm, rot_fp8).
+Nothing calls it: DeepSeek-V4.1 norms q before wq_b, so vLLM only passes
+q_rope_positions / q_rope_cos_sin_cache, and DeepSeek-V4, the model that
+would need the per-head norm, has no fused-Q caller. The variant was marked
+unoptimised (a second global load for the pair columns and a convert_layout
+through LDS before the ring starts), and its accuracy test against a torch
+reference failed on gfx950 (C=1000, H=64, two lists: max err 0.81 > tol
+0.31) without a root cause yet. It can come back with a caller, an optimised
+implementation and a passing test. The fused RoPE-only path, its wrapper
+checks and test_sparse_mla_fused_q_rope are unchanged.
+
+Signed-off-by: liyingli <liyingli@amd.com>

@@ -1,0 +1,6 @@
+        cell    ctx | phase 1: ex44d-nopr-reg / n1225-reg ms  ratio | all: ratio  steps  non-FULL
+      50x90k    90k |   32.4 /   32.4  x1.000 | x1.000  575/577  0%/0%
+ 150xmix150k   150k |   54.4 /   55.1  x1.013 | x1.013  527/524  0%/0%
+    330x150k   150k |   83.8 /   84.0  x1.002 | x1.002  517/517  0%/0%
+ 330xmix150k   150k |   86.0 /   85.8  x0.997 | x0.997  543/550  0%/0%
+median ratio n1225-reg / ex44d-nopr-reg over 4 cells: x1.001 (min x0.997, max x1.013)

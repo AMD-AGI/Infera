@@ -1,0 +1,7 @@
+p-ex           starts  2  slow  1  16k ms: 492* 407  slow at cr-PS-030/1
+p-n25          starts 22  slow  1  16k ms: 406 407 389 407 407 406 408 406 407 391 407 391 408 391 491* 407 407 406 407 408 406 409  slow at cr-PS-020/1
+p-n25-hwq8     starts  4  slow  4  16k ms: 445* 467* 470* 467*
+p-n25-static   starts  9  slow  9  16k ms: 476* 475* 477* 475* 476* 476* 476* 476* 476*
+p-n25aux       starts  2  slow  2  16k ms: 472* 456*
+p-t4           starts  3  slow  0  16k ms: 410 394 410
+p-t4full       starts  2  slow  0  16k ms: 398 399

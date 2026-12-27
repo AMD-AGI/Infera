@@ -1,0 +1,14 @@
+  Downloaded thiserror v1.0.69
+  Downloaded thiserror-impl v1.0.69
+  Downloaded thiserror-impl v2.0.18
+  Downloaded thiserror v2.0.18
+  Downloaded serde_path_to_error v0.1.20
+   Compiling thiserror v1.0.69
+   Compiling thiserror v2.0.18
+   Compiling serde_path_to_error v0.1.20
+   Compiling thiserror-impl v1.0.69
+   Compiling thiserror-impl v2.0.18
+PROBE thinking=false dsv41=true ids=Some([0, 128799, 3476, 477, 259, 10935, 16, 128803, 20, 13, 20, 33, 128804, 128822])
+PROBE thinking=true dsv41=true ids=Some([0, 128799, 77666, 288, 9504, 482, 28, 223, 2402, 343, 16801, 223, 19, 15, 1457, 14, 270, 4077, 270, 1990, 14, 270, 850, 15146, 270, 22805, 868, 3476, 477, 259, 10935, 16, 128803, 20, 13, 20, 33, 128804, 128821])
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+DIAG DONE

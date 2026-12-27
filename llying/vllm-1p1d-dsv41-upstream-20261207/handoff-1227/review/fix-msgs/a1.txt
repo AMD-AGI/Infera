@@ -1,0 +1,16 @@
+[Triton/Gluon] [Perf] sparse_mla_fwd: optional fused Q RoPE + fp8 cast for the gfx950 fp8 kernel
+
+Add optional q_rope_positions, q_rope_cos_sin_cache and q_norm_eps arguments
+to sparse_mla_fwd. When q_rope_positions is given, gfx950's fp8 Gluon kernel
+takes raw bf16 q, applies the GPT-J RoPE to the last 64 columns, scales,
+saturates and casts to e4m3 in registers, removing the separate Q RoPE + fp8
+cast pass. Only the plain per-tensor fp8 cache with qk_rope_head_dim=0 on
+gfx950 is supported; other combinations raise. Not bit-exact against the
+two-step path (rounding-level differences). Existing callers are unaffected.
+
+Rebased from ROCm/aiter#7997 (b7c8a1ccd) onto current main. The two source
+files merge cleanly; in test_sparse_mla.py both sides appended a test at the
+end of the file, and both are kept.
+
+Signed-off-by: Fangzhou Ai <fangzhou.ai@amd.com>
+Signed-off-by: liyingli <liyingli@amd.com>

@@ -1,0 +1,91 @@
+== 2026-12-18T12:22:37Z crsuse2-m2m-v3-202 job 441099
+== free -g
+               total        used        free      shared  buff/cache   available
+Mem:            2751         309        1540         204        1129        2442
+Swap:              0           0           0
+== /proc/meminfo
+MemTotal:       2885477564 kB
+MemFree:        1615484228 kB
+MemAvailable:   2561200768 kB
+Buffers:          442712 kB
+Cached:         1152383384 kB
+Unevictable:      301600 kB
+Mlocked:          301600 kB
+AnonPages:       1314224 kB
+Mapped:           263148 kB
+Shmem:          214636108 kB
+KReclaimable:   31446700 kB
+SReclaimable:   31446700 kB
+SUnreclaim:     10112476 kB
+PageTables:        21196 kB
+VmallocUsed:     1842472 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+Hugetlb:               0 kB
+== per NUMA node
+Node 0 MemTotal:       1444695260 kB
+Node 0 MemFree:        780326792 kB
+Node 0 Unevictable:       34972 kB
+Node 0 Mlocked:           34972 kB
+Node 0 FilePages:      613241852 kB
+Node 0 AnonPages:        598564 kB
+Node 0 Shmem:          210781832 kB
+Node 0 KReclaimable:    7696284 kB
+Node 0 SUnreclaim:      5312340 kB
+Node 1 MemTotal:       1440782304 kB
+Node 1 MemFree:        835157436 kB
+Node 1 Unevictable:      266628 kB
+Node 1 Mlocked:          266628 kB
+Node 1 FilePages:      539584244 kB
+Node 1 AnonPages:        715660 kB
+Node 1 Shmem:           3854276 kB
+Node 1 KReclaimable:   23750416 kB
+Node 1 SUnreclaim:      4800136 kB
+/sys/devices/system/node/node0/hugepages/hugepages-1048576kB/nr_hugepages:0
+/sys/devices/system/node/node0/hugepages/hugepages-2048kB/nr_hugepages:0
+/sys/devices/system/node/node1/hugepages/hugepages-1048576kB/nr_hugepages:0
+/sys/devices/system/node/node1/hugepages/hugepages-2048kB/nr_hugepages:0
+== ipcs -m (SysV shared memory: owner, bytes, nattch)
+
+------ Shared Memory Segments --------
+key        shmid      owner      perms      bytes      nattch     status      
+
+== ipcs -m -p (creator / last pids)
+
+------ Shared Memory Creator/Last-op PIDs --------
+shmid      owner      cpid       lpid      
+
+== tmpfs mounts
+/dev/dri 1.3T 0
+/dev/shm 1.3T 0
+/dev/shm 1.3T 0
+/run/lock 5M 0
+/run/qemu 1.3T 0
+/run 275.2G 3.2M
+== docker ps -a (all users)
+== GPU GTT / VRAM
+/sys/class/drm/card0/device numa=0 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card16/device numa=0 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card24/device numa=0 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card32/device numa=1 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card40/device numa=1 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card48/device numa=1 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card56/device numa=1 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+/sys/class/drm/card8/device numa=0 gtt_used_GB=0 gtt_total_GB=1375 vram_used_GB=0
+== processes by RSS
+    PID USER       RSS     ELAPSED COMMAND
+     77 liyingli  4768       00:00 ps
+      1 liyingli  3820       00:00 bash
+     78 liyingli  2192       00:00 head
+== processes per user
+      6 liyingli
+== jobs on the node
+440293 cyao1002 gpu:4/node 2:54:48 POOL.crusoe-burst.w368
+441099 liyingli gpu:1/node 0:00 lyl-dsv41-memdiag
+== /dev/shm
+total 0
+drwxrwxrwt  2 root root   40 Dec 18 12:22 .
+drwxr-xr-x 19 root root 5120 Nov 27 11:32 ..
+DIAG DONE

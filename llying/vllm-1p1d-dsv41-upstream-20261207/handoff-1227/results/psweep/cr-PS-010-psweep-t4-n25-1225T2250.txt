@@ -1,0 +1,2 @@
+      16k: p-t4 / p-n25 | phase 1: 394 ms (40 s) / 407 ms (41 s) | phase 2: 410 ms (41 s) / 391 ms (40 s) | x0.994, n 396/396, 4.0 requests a step, failed 0
+  100k+4k: p-t4 / p-n25 | phase 1: 436 ms (56 s) / 433 ms (54 s) | phase 2: 436 ms (59 s) / 431 ms (56 s) | x0.993, n 247/248, 9.0 requests a step, failed 0
