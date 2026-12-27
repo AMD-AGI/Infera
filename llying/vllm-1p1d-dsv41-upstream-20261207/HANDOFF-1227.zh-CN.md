@@ -30,8 +30,8 @@ p50 降 55%，**p90 变差 24%**；上一版代码测的是 +3.6%、p50 / p90 �
 
 ## 2. 剩余工作
 
-1. **跟进 Infera PR #284：** CI 和评审意见。改动提交到 `llying/example/vllm_1p1d_dsv41_flash`（不要用本分支，本分支带内部文档）。
-2. **跟进 vLLM PR #72384、#72396、#72397：** 评审意见和新冲突。#72396 叠在 #73258 上，#72397 叠在 #72396 上，要等前面的先合。写这三个分支需要 `llying-001/vllm` 的写权限，改正文需要 PR 作者或维护者身份。
+1. **跟进 Infera PR #284：** CI 和评审意见。12-27 16:46 UTC 的 CI 状态：通过：changes、dco、docs/readthedocs.com:advanced-micro-devices-infera、e2e_gate、lint、unit-torch-cpu；还在跑：agent_sys、e2e-disag (atom)、e2e-disag (sglang)、e2e-disag (vllm)、e2e-mixed (atom)、e2e-mixed (sglang)、e2e-mixed (vllm)、engine、rust、unit。改动提交到 `llying/example/vllm_1p1d_dsv41_flash`（不要用本分支，本分支带内部文档）。
+2. **跟进 vLLM PR #72384、#72396、#72397：** 评审意见和新冲突。三个 PR 都没有冲突。`pre-run-check` 显示失败是门槛，不是代码问题：PR 要有 `verified` / `ready` 标签，或作者已有 4 个合入的 PR（现在 1 个）；agent 不能去要标签，由人处理。#72396 叠在 #73258 上，#72397 叠在 #72396 上，要等前面的先合。写这三个分支需要 `llying-001/vllm` 的写权限，改正文需要 PR 作者或维护者身份。
 3. **两条评审还没回复，用户还没同意发：**
    - mawong-amd（#72396，12-24）：建议超时请求只保底占半个 step。拟回复：感谢，等 #72396 合入后另开 PR；他自己测的 AgentX 上综合指标低 0.5% 和 3%。
    - hello-peter-tang（#72385，12-23）：在 H20 上测过通信部分，建议路由和数值误差分开测。拟回复：感谢，可采纳。
