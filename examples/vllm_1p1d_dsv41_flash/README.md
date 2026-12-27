@@ -85,7 +85,7 @@ image + PR / image) unless it says full P/D run.
 | [#72385](https://github.com/vllm-project/vllm/pull/72385) | MoE combine as an FP8 exchange (AG/RS backend; lossy) | `VLLM_MOE_AG_RS_FP8_COMBINE=1` | prefill +5.3%, decode at c512 +1.2%; GSM8K unchanged |
 | [#74895](https://github.com/vllm-project/vllm/pull/74895) | decode: FP8 combine overlapped with GEMM2 in column blocks | `VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=2` | decode at the recipe's batch size +2.3%; slower at small batches |
 | [#72394](https://github.com/vllm-project/vllm/pull/72394) (with [#70331](https://github.com/vllm-project/vllm/pull/70331)) | prefill MoE: all-gather → experts → reduce-scatter split into overlapped slices | `VLLM_ROCM_MOE_SPLIT_AG_RS=1` (+ `_CHUNKS`, `_MIN_TOKENS`, `_SHARED_EXPERTS`) | full P/D run without it: −3.0%, TTFT about 2× (different nodes) |
-| [#72397](https://github.com/vllm-project/vllm/pull/72397) (with [#72396](https://github.com/vllm-project/vllm/pull/72396), on [#73258](https://github.com/vllm-project/vllm/pull/73258)) | shortest-prefill-first admission that sees UMBP prefix hits ahead of admission | `--scheduling-policy shortest_prefill_first`, UMBP `lookup_prefetch_limit` | full P/D run: +3.6%, TTFT p50 / p90 7.1 / 17.8 → 3.1 / 7.8 s (different nodes) |
+| [#72397](https://github.com/vllm-project/vllm/pull/72397) (with [#72396](https://github.com/vllm-project/vllm/pull/72396), on [#73258](https://github.com/vllm-project/vllm/pull/73258)) | shortest-prefill-first admission that sees UMBP prefix hits ahead of admission | `--scheduling-policy shortest_prefill_first`, UMBP `lookup_prefetch_limit` | full P/D runs: previous version of the PRs +3.6%, TTFT p50 / p90 7.1 / 17.8 → 3.1 / 7.8 s (different nodes); this version +1.9%, 11.1 / 24.2 → 5.0 / 30.0 s (same node) |
 
 `VLLM_SOURCE=nightly` still builds the older image: the plain nightly
 `nightly-9c1d45c2` with the kit's anchor patches (`PATCHES.md` #6, #7, #9).
@@ -166,7 +166,30 @@ unverified and would score near zero.
 
 ## Results (crusoe MI355X, amdgpu 6.16.13, AgentX c1152)
 
-RESULTS_PENDING
+Three scored rounds of about 105 minutes, each on a node that had already run a discarded
+warm-up round:
+
+| round | node | total tok/s/GPU | output tok/s/GPU | interactivity p50 / p90 (tok/s/user) | TTFT p50 / p90 | steady window (1200-2400 s), tok/s/GPU | GSM8K |
+|---|---|---|---|---|---|---|---|
+| 1 | A | 825,708 | 6,161 | 36.1 / 33.9 | 4.78 / 23.67 s | 890,837 | 0.965 |
+| 2 | A | 862,384 | 6,407 | 35.5 / 33.9 | 3.54 / 12.36 s | 911,645 | 0.980 |
+| 3 | B | 805,664 | 6,010 | 35.4 / 33.0 | 4.99 / 30.02 s | 852,567 | 0.965 |
+
+Mean **831,252 tok/s/GPU**, range 805,664-862,384 (7%). No request failed in the measured
+phases, the needles are 96 / 96 in every round, and the server's prefix-cache hit rate is 0.981.
+The decode's step time is the same in all three (66-67 ms at 1,024-1,151 tokens); the rounds
+rank as the prefill's full steps do (488 / 471 / 500 ms). Why those differ is not known.
+
+Shortest-prefill-first with the UMBP lookahead (#72396 / #72397) against FCFS without it, node B,
+one round each, "on" first:
+
+| | off | on |
+|---|---|---|
+| total tok/s/GPU | 790,587 | 805,664 (+1.9%) |
+| TTFT p50 / p90 | 11.07 / 24.16 s | 4.99 / 30.02 s |
+
+The throughput difference is within the spread between rounds; the median TTFT more than halves
+and the p90 is worse.
 
 ## Notes & gotchas
 
@@ -208,10 +231,10 @@ RESULTS_PENDING
 
 | what | status |
 |---|---|
-| image build + self-check (incl. GPU) | VALIDATION_PENDING |
-| bring-up, smoke, accuracy gate (crusoe: GEM legs, standalone UMBP over GEM IPC, serial dispatch) | VALIDATION_PENDING |
-| AgentX formal c1152 | VALIDATION_PENDING |
-| router DeepSeek-V4.1 encoder (main's, Infera #271) with vLLM workers | VALIDATION_PENDING |
+| image build + self-check (incl. GPU) | validated |
+| bring-up, smoke, accuracy gate (crusoe: GEM legs, standalone UMBP over GEM IPC, serial dispatch) | validated: every bring-up of this image passed (GSM8K 0.960-0.980, needles 96 / 96) |
+| AgentX formal c1152 | three scored rounds, see Results |
+| router DeepSeek-V4.1 encoder (main's, Infera #271) with vLLM workers | validated: the two-turn probe finds the prefix on every second turn (8 of 16 picks) |
 | UMBP embedded mode | not validated on this image |
 | `cluster.gem.sh` (AUS), `cluster.peermem.sh` | not validated on this image |
 | two-node deployment | not validated |
