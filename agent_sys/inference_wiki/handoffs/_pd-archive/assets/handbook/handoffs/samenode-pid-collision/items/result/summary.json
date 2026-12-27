@@ -1,0 +1,133 @@
+{
+  "node_id": "samenode-pid-collision",
+  "title": "Case: the same-node 'RCCL init race' was a PID-namespace collision (ROCr @hsa<pid> socket, CLR same-PID guard)",
+  "status": "kept",
+  "publication_scope": "Successful process namespace and launch correction.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "samenode-pid-collision",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/samenode-pid-collision/items/result/summary.json",
+    "source_sha256": "e20674c8a167a0295fb8e8e3ef3fcf4fc0688be4265cd7627f4e35586cb893c0"
+  },
+  "runs": [
+    {
+      "label": "R017 --pid host + default IPC (v0.5.19)",
+      "value": "1/1 pass, burst 64/64 16.2 s, 0 ns-PID collisions",
+      "reference": "0/4",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "valid where the cluster allows --pid host",
+      "role": "validated-repair"
+    },
+    {
+      "label": "teammate 2P1D kit: prefill 1 burns 30,000 PIDs",
+      "value": "fixed (their note)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "second-hand; their stated mechanism (RCCL shm names by PID) not verified",
+      "role": "validated-repair"
+    },
+    {
+      "label": "DCP4 kit / decode-only probes, two containers per node",
+      "value": "RCCL init invalid argument with equal PIDs; did not recur after PID_OFFSET=30000",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "mechanism not re-confirmed by census in those probes",
+      "role": "validated-repair"
+    },
+    {
+      "label": "R011 default IPC + private PID, prefill up",
+      "value": "decode 0/4",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "all rank0; plain RCCL/torch/pynccl/Mooncake probes PASS",
+      "role": "required-control"
+    },
+    {
+      "label": "R012 census",
+      "value": "@hsa688/833/982/1135 = prefill DP0-3; decode rank0 PID 688 in 4/4 failures",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "also r012 a1 rank0 988 = prefill PID -> fail; a2/r013 no overlap -> pass",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "R012 decode solo, prefill down",
+      "value": "1/1 pass",
+      "reference": "prefill up 0/4",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "predicted in advance",
+      "role": "required-control"
+    },
+    {
+      "label": "R014 socket-squat test",
+      "value": "control rc=0; prebind rc=1; prebind+legacy rc=0",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "export side confirmed",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "R020 PID-guard table",
+      "value": "legacy/private 201; legacy/host 0; default/private 201; default/host 0",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "two containers, both test processes PID 1 in private mode",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "R022 PID-offset pair test",
+      "value": "control 201; offset K=30000 rc=0 (loop 7.9 s)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "data OK both ways",
+      "role": "validated-repair"
+    },
+    {
+      "label": "e1c / e2b4 / e2c with DECODE_PID_OFFSET=30000",
+      "value": "decode first try 3/3; 201 = 0, KV fail = 0 over full AgentX runs",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "e1c ranks prefill 968-1413 / decode 30968-31407; e1c C40 21,049 tok/s per GPU is context, not an effect of the fix",
+      "role": "validated-repair"
+    },
+    {
+      "label": "teammate 3P1D kit: per-instance PID_OFFSET 30000 / 60000",
+      "value": "only schedulers bind @hsa<pid>; instance-1 PID counter 34,141 after 12 h",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "second-hand",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "same-node-pid-isolation-context-enablers-08",
+      "relationship": "same-node-pid-isolation",
+      "source_locator": "line:449 (context-enablers-08)",
+      "observed_result": "The verified ROCr/CLR process identity isolation resolved the same-node startup collision between P and D legs. Scope: tested runtime enablement.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific ROCm]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ]
+}

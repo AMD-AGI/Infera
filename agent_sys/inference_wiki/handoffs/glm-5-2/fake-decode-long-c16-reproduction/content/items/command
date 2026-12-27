@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Reproduce using the original pinned SGLang/image and fake-D working set. Follow the source prepare_workspace and original patch/repro procedure, preserve the exact request lengths, concurrency and MTP mode. Verify benchmark completion and effective shape; compare only matched synthetic decode runs.

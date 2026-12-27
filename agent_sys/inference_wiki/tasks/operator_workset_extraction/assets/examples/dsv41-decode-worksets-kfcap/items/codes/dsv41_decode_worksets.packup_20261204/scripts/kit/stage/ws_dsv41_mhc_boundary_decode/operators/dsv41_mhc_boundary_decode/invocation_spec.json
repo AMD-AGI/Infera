@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "status": "complete",
+  "missing_fields": [],
+  "logical_operator": "dsv41_mhc_boundary_decode",
+  "kernel_id": null,
+  "device_symbol": null,
+  "description": "mHC full sublayer boundary at decode rows: hc_post + collapse + mixing stats (_hc_boundary_partial) and reduce + sinkhorn + RMSNorm + MXFP8 quant (_rmsnorm_sinkhorn), M = 6 x graph bucket; target one launch.",
+  "environment": {
+    "gpu_target": "gfx950",
+    "framework": "sglang"
+  },
+  "implementation": {
+    "source_owner": "aiter+sglang",
+    "image_repo_path": "",
+    "sources": [
+      "mhc_decode.py",
+      "sglang/kernels/ops/layernorm/mhc_boundary_hip.py",
+      "sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py"
+    ],
+    "editable_sources": [
+      "mhc_decode.py",
+      "sglang/kernels/ops/layernorm/mhc_boundary_hip.py",
+      "sglang/kernels/ops/layernorm/rmsnorm_fake_quant_amd_gfx95.py"
+    ],
+    "target_kernel_functions": [
+      "entry"
+    ],
+    "source_resolution_method": null,
+    "kernel_backend": "triton"
+  },
+  "tests": {
+    "cases_file": "tests/cases.json",
+    "driver_contract": {
+      "driver": "scripts/forge_driver.py",
+      "protected": true,
+      "case_selectors": [
+        "mhc_M6",
+        "mhc_M12",
+        "mhc_M18",
+        "mhc_M24",
+        "mhc_M30",
+        "mhc_M36",
+        "mhc_M42",
+        "mhc_M48",
+        "mhc_M60",
+        "mhc_M72",
+        "mhc_M84",
+        "mhc_M96",
+        "mhc_M108",
+        "mhc_M120",
+        "mhc_M132",
+        "mhc_M144",
+        "mhc_M156",
+        "mhc_M168",
+        "mhc_M180",
+        "mhc_M192",
+        "mhc_M240"
+      ],
+      "selector_flag": "--shape CASE_ID=<id>",
+      "correctness_invocation": "python scripts/forge_driver.py",
+      "bench_invocation": "python scripts/forge_driver.py --bench-mode",
+      "stdout_keys": [
+        "SNR",
+        "allclose",
+        "case_snr",
+        "case_allclose",
+        "case_ms",
+        "mean_ms"
+      ]
+    }
+  },
+  "targets": {
+    "snr_db": "scripts/gate.json (sealed after the anchor run)",
+    "correctness_gate": "the worst-case SNR over every case (and every output) must be at or above the sealed gate",
+    "speedup_baseline": "production baseline_entry.py, same driver, rotated cold copies"
+  }
+}

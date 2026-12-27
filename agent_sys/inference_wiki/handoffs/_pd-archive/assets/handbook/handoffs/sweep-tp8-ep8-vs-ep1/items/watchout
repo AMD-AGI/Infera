@@ -1,0 +1,2 @@
+1. The 20 measured points are single runs. Repeat matched controls on the same node before ranking small gaps.
+2. Check EP placement, actual routing load and per-rank batch. Keep TP8 and the replay window fixed across both expert layouts.

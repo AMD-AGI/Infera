@@ -1,0 +1,21 @@
+Original lines 27–46:
+## Result
+
+| # | Scenario | dma-buf | Nodes | conc=128 bench | Verdict |
+|---|----------|---------|-------|----------------|---------|
+| 1 | cross-node TP8+TP8 1P1D | **OFF** (runtime `MOONCAKE_DISABLE_HIP_DMABUF=1` → bare `ibv_reg_mr`) | historical-node→historical-node | 254/256, **0 fail**, 2127 tok/s, TTFT 18.0s | ✅ |
+| 2 | single-node TP4 1P1D | OFF (ionic loopback) | historical-node | 254/256, **0 fail**, 1801 tok/s, TTFT 24.3s | ✅ |
+| 3 | cross-node TP8+TP8 1P1D | **ON** (`ibv_reg_dmabuf_mr`), capped pool | historical-node→historical-node | 254/256, **0 fail**, 2277 tok/s, TTFT 14.7s | ✅ |
+
+- "254/256" = 2 requests dropped at the warmup boundary; **0 transfer failures**
+  in every leg's log (no "not alive" / `KVTransferError` / 500).
+- Scenario 3 pool cap (user constraint: KV < 10 GB/card, VRAM free ≥ 40 GB):
+  `--mem-fraction-static 0.75 --max-total-tokens 262144` → KV pool **3.6 GB/card**
+  (even the ionic 2× dma-buf pin = 7.2 GB < 10), `available_gpu_mem = 140 GB` ≥ 40.
+  **No SIGSEGV / HIP-209 / OOM** at the dma-buf registration step.
+
+**Key finding:** the base image's bundled Mooncake #2682 `rdma_context.cpp`
+**already** carries the full runtime dma-buf switch (`MOONCAKE_DISABLE_HIP_DMABUF`
++ `isKernelDmabufSupported()` + `ibv_reg_dmabuf_mr` branch). "Compile in, decide
+at runtime" needed nothing but fixing #2682's CMake propagation bug that silently
+dropped the branch. See `notes.md` §1.

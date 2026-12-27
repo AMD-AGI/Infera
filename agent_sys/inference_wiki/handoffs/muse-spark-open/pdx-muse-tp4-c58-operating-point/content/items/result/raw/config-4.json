@@ -1,0 +1,37 @@
+{
+  "tag": "infx1106-tp4-nb-ep4perm-c56-r2",
+  "image": "1106",
+  "hicache": true,
+  "simulation": true,
+  "purpose": "C56 + EP4 perm replicate (r1 56,989.7 vs base mean 56,093.6)",
+  "env": {
+    "PYTORCH_HIP_ALLOC_CONF": "expandable_segments:True",
+    "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+    "SGLANG_AITER_HONOR_EXPLICIT_MEM_FRACTION": "1",
+    "SGLANG_WARMUP_TIMEOUT": "1800",
+    "HIP_VISIBLE_DEVICES": "0,1,2,3",
+    "SGLANG_OPT_UNIFIED_CACHE_FREE_OUT_OF_WINDOW_SLOTS": "1",
+    "HSA_ENABLE_SCRATCH_ASYNC_RECLAIM": "0"
+  },
+  "args": {
+    "tensor-parallel-size": 4,
+    "expert-parallel-size": 4,
+    "page-size": 128,
+    "hicache-size": 310,
+    "swa-full-tokens-ratio": 0.2,
+    "schedule-policy": "shortest-prefill-first",
+    "max-running-requests": 80,
+    "cuda-graph-max-bs-decode": 80,
+    "chunked-prefill-size": 16384,
+    "max-prefill-tokens": 16384,
+    "prefill-decode-interval": 24,
+    "stream-interval": 20,
+    "mem-fraction-static": 0.86
+  },
+  "muse_model_override": {
+    "relative_path": "source/candidates/kf2-epperm-ep4-r1/model.py",
+    "sha256": "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4",
+    "perm_relative_path": "source/candidates/kf2-epperm-ep4-r1/perm_ep4.json",
+    "perm_sha256": "0b024c86b6fcaa86be1b8f71257aae05240dc97a9bea8b3c6db5a9a5d67d8b39"
+  }
+}

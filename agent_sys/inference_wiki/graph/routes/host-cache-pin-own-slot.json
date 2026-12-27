@@ -1,0 +1,86 @@
+{
+  "id": "host-cache-pin-own-slot",
+  "cause": {
+    "id": "host-kv-duplicate-registration",
+    "title": "Every PP worker registers a shared host region and can exhaust the driver registration budget",
+    "description": "Every PP worker registers a shared host region and can exhaust the driver registration budget.",
+    "signals": [
+      "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Pin only the worker-owned range of the shared host region.",
+    "action": "Pin only the worker-owned range of the shared host region.",
+    "parameters": {
+      "controlled_change": "Pin only the worker-owned range of the shared host region."
+    },
+    "mechanism": "Per-worker registration avoids repeatedly registering disjoint ranges belonging to other workers.",
+    "verification": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back.",
+    "pitfalls": [
+      "The observed positive result is a microtest; production P4D4 e2e remained untested.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+      ],
+      "discriminate": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back."
+    },
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "b2-r1 `host_register failed` at 549.74 / 755.90 of 1250 GB"
+      ],
+      "discriminate": "Check actual per-worker registration range, elapsed pin time and the global registration budget, then validate read-back."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA62",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA62",
+      "score": 1,
+      "description": "The worker-owned-range pinning rule completed 4/4 workers in 38.5–41.2 s for the tested 1 TB region. Scope: actual shared-region registration and measured pin time.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA62",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

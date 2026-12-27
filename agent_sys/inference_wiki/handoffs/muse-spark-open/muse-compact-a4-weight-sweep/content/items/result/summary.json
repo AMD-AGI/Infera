@@ -1,0 +1,1025 @@
+{
+  "id": "muse-compact-a4-weight-sweep",
+  "scope": "SGLang 1020 Muse VERIFY compact-A4 MXFP4 MoE, MI355X graph replay, served per-layer expert-routing histograms.",
+  "correctness": "The selected rows have bitwise-identical local expert slot outputs and zero nonfinite results.",
+  "results": "Source aggregate busiest-rank results: M320 150→141 µs; M512 192→173; M704 213→184; M896 244→201. The raw selected rows preserve individual layer/rank observations.",
+  "measurements": [
+    {
+      "shape": "M320, crit, layer 5, rank 0",
+      "metric": "us",
+      "control": 161.23,
+      "candidate": 149.84,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, crit, layer 31, rank 3",
+      "metric": "us",
+      "control": 142.93,
+      "candidate": 136.23,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, crit, layer 50, rank 1",
+      "metric": "us",
+      "control": 145.45,
+      "candidate": 133.03,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, med, layer 5, rank 6",
+      "metric": "us",
+      "control": 151.64,
+      "candidate": 141.23,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, med, layer 31, rank 0",
+      "metric": "us",
+      "control": 141.37,
+      "candidate": 134.38,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, med, layer 50, rank 6",
+      "metric": "us",
+      "control": 146.22,
+      "candidate": 139.44,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M384, crit, layer 4, rank 0",
+      "metric": "us",
+      "control": 180.18,
+      "candidate": 163.9,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M384, crit, layer 43, rank 4",
+      "metric": "us",
+      "control": 160.35,
+      "candidate": 146.65,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M384, crit, layer 56, rank 4",
+      "metric": "us",
+      "control": 168.96,
+      "candidate": 149.56,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M384, med, layer 4, rank 4",
+      "metric": "us",
+      "control": 168.83,
+      "candidate": 160.58,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M384, med, layer 43, rank 0",
+      "metric": "us",
+      "control": 138.82,
+      "candidate": 129.27,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M384, med, layer 56, rank 0",
+      "metric": "us",
+      "control": 154.9,
+      "candidate": 145.61,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M416, crit, layer 25, rank 7",
+      "metric": "us",
+      "control": 157.89,
+      "candidate": 141.23,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M416, crit, layer 50, rank 2",
+      "metric": "us",
+      "control": 177.38,
+      "candidate": 167.12,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M416, crit, layer 55, rank 3",
+      "metric": "us",
+      "control": 175.43,
+      "candidate": 159.79,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M416, med, layer 25, rank 3",
+      "metric": "us",
+      "control": 147.44,
+      "candidate": 138.05,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M416, med, layer 50, rank 1",
+      "metric": "us",
+      "control": 168.7,
+      "candidate": 149.86,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M416, med, layer 55, rank 6",
+      "metric": "us",
+      "control": 170.26,
+      "candidate": 152.76,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M448, crit, layer 15, rank 5",
+      "metric": "us",
+      "control": 179.19,
+      "candidate": 169.03,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M448, crit, layer 22, rank 0",
+      "metric": "us",
+      "control": 158.17,
+      "candidate": 139.77,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M448, crit, layer 49, rank 2",
+      "metric": "us",
+      "control": 184.31,
+      "candidate": 174.14,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M448, med, layer 15, rank 2",
+      "metric": "us",
+      "control": 167.32,
+      "candidate": 148.94,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M448, med, layer 22, rank 7",
+      "metric": "us",
+      "control": 152.1,
+      "candidate": 139.56,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M448, med, layer 49, rank 5",
+      "metric": "us",
+      "control": 169.5,
+      "candidate": 151.98,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M480, crit, layer 1, rank 3",
+      "metric": "us",
+      "control": 192.94,
+      "candidate": 177.44,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M480, crit, layer 10, rank 2",
+      "metric": "us",
+      "control": 186.44,
+      "candidate": 176.75,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M480, crit, layer 48, rank 2",
+      "metric": "us",
+      "control": 183.71,
+      "candidate": 169.47,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M480, med, layer 1, rank 4",
+      "metric": "us",
+      "control": 184.37,
+      "candidate": 172.43,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M480, med, layer 10, rank 3",
+      "metric": "us",
+      "control": 175.29,
+      "candidate": 165.39,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M480, med, layer 48, rank 6",
+      "metric": "us",
+      "control": 173.85,
+      "candidate": 163.67,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, crit, layer 8, rank 0",
+      "metric": "us",
+      "control": 187.98,
+      "candidate": 169.04,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, crit, layer 16, rank 0",
+      "metric": "us",
+      "control": 188.49,
+      "candidate": 167.22,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, crit, layer 26, rank 2",
+      "metric": "us",
+      "control": 192.84,
+      "candidate": 177.61,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, med, layer 8, rank 3",
+      "metric": "us",
+      "control": 193.34,
+      "candidate": 171.19,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, med, layer 16, rank 7",
+      "metric": "us",
+      "control": 182.42,
+      "candidate": 168.37,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, med, layer 26, rank 6",
+      "metric": "us",
+      "control": 171.51,
+      "candidate": 149.77,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M576, crit, layer 20, rank 4",
+      "metric": "us",
+      "control": 203.58,
+      "candidate": 181.18,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M576, crit, layer 48, rank 3",
+      "metric": "us",
+      "control": 202.33,
+      "candidate": 176.53,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M576, crit, layer 59, rank 2",
+      "metric": "us",
+      "control": 208.44,
+      "candidate": 181.01,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M576, med, layer 20, rank 5",
+      "metric": "us",
+      "control": 193.84,
+      "candidate": 172.02,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M576, med, layer 48, rank 2",
+      "metric": "us",
+      "control": 195.48,
+      "candidate": 173.51,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M576, med, layer 59, rank 0",
+      "metric": "us",
+      "control": 198.39,
+      "candidate": 172.87,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M600, crit, layer 4, rank 3",
+      "metric": "us",
+      "control": 215.49,
+      "candidate": 187.04,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M600, crit, layer 13, rank 1",
+      "metric": "us",
+      "control": 193.99,
+      "candidate": 170.31,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M600, crit, layer 14, rank 3",
+      "metric": "us",
+      "control": 210.94,
+      "candidate": 181.84,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M600, med, layer 4, rank 4",
+      "metric": "us",
+      "control": 208.94,
+      "candidate": 185.92,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M600, med, layer 13, rank 7",
+      "metric": "us",
+      "control": 193.31,
+      "candidate": 173.88,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M600, med, layer 14, rank 1",
+      "metric": "us",
+      "control": 194.04,
+      "candidate": 172.54,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M640, crit, layer 17, rank 6",
+      "metric": "us",
+      "control": 213.0,
+      "candidate": 187.71,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M640, crit, layer 24, rank 4",
+      "metric": "us",
+      "control": 190.9,
+      "candidate": 162.88,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M640, crit, layer 54, rank 1",
+      "metric": "us",
+      "control": 202.69,
+      "candidate": 165.16,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M640, med, layer 17, rank 3",
+      "metric": "us",
+      "control": 192.98,
+      "candidate": 164.97,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M640, med, layer 24, rank 2",
+      "metric": "us",
+      "control": 178.03,
+      "candidate": 153.58,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M640, med, layer 54, rank 5",
+      "metric": "us",
+      "control": 191.07,
+      "candidate": 165.3,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, crit, layer 28, rank 7",
+      "metric": "us",
+      "control": 216.68,
+      "candidate": 180.39,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, crit, layer 34, rank 0",
+      "metric": "us",
+      "control": 204.94,
+      "candidate": 175.44,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, crit, layer 41, rank 5",
+      "metric": "us",
+      "control": 213.5,
+      "candidate": 181.74,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, med, layer 28, rank 5",
+      "metric": "us",
+      "control": 202.96,
+      "candidate": 171.09,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, med, layer 34, rank 3",
+      "metric": "us",
+      "control": 194.42,
+      "candidate": 168.38,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, med, layer 41, rank 2",
+      "metric": "us",
+      "control": 206.82,
+      "candidate": 178.98,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M744, crit, layer 49, rank 0",
+      "metric": "us",
+      "control": 227.0,
+      "candidate": 185.35,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M744, crit, layer 49, rank 4",
+      "metric": "us",
+      "control": 210.74,
+      "candidate": 174.96,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M744, crit, layer 52, rank 4",
+      "metric": "us",
+      "control": 228.17,
+      "candidate": 207.37,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M744, med, layer 49, rank 0",
+      "metric": "us",
+      "control": 202.87,
+      "candidate": 177.15,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M744, med, layer 49, rank 6",
+      "metric": "us",
+      "control": 208.54,
+      "candidate": 177.59,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M744, med, layer 52, rank 5",
+      "metric": "us",
+      "control": 215.0,
+      "candidate": 185.58,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M768, crit, layer 24, rank 6",
+      "metric": "us",
+      "control": 224.31,
+      "candidate": 178.95,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M768, crit, layer 44, rank 5",
+      "metric": "us",
+      "control": 223.98,
+      "candidate": 201.12,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M768, crit, layer 44, rank 7",
+      "metric": "us",
+      "control": 236.47,
+      "candidate": 198.7,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M768, med, layer 24, rank 1",
+      "metric": "us",
+      "control": 192.78,
+      "candidate": 165.98,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M768, med, layer 44, rank 0",
+      "metric": "us",
+      "control": 213.17,
+      "candidate": 180.02,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M768, med, layer 44, rank 4",
+      "metric": "us",
+      "control": 221.61,
+      "candidate": 186.6,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M832, crit, layer 17, rank 7",
+      "metric": "us",
+      "control": 229.72,
+      "candidate": 179.1,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M832, crit, layer 53, rank 0",
+      "metric": "us",
+      "control": 234.27,
+      "candidate": 202.1,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M832, crit, layer 57, rank 0",
+      "metric": "us",
+      "control": 223.93,
+      "candidate": 203.11,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M832, med, layer 17, rank 6",
+      "metric": "us",
+      "control": 223.01,
+      "candidate": 184.41,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M832, med, layer 53, rank 6",
+      "metric": "us",
+      "control": 222.19,
+      "candidate": 183.04,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M832, med, layer 57, rank 7",
+      "metric": "us",
+      "control": 225.03,
+      "candidate": 208.99,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M888, crit, layer 1, rank 3",
+      "metric": "us",
+      "control": 241.47,
+      "candidate": 212.95,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M888, crit, layer 2, rank 0",
+      "metric": "us",
+      "control": 246.95,
+      "candidate": 209.85,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M888, crit, layer 12, rank 7",
+      "metric": "us",
+      "control": 247.88,
+      "candidate": 209.93,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M888, med, layer 1, rank 5",
+      "metric": "us",
+      "control": 238.15,
+      "candidate": 196.62,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M888, med, layer 2, rank 5",
+      "metric": "us",
+      "control": 244.29,
+      "candidate": 214.29,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M888, med, layer 12, rank 6",
+      "metric": "us",
+      "control": 241.14,
+      "candidate": 204.48,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, crit, layer 16, rank 5",
+      "metric": "us",
+      "control": 254.89,
+      "candidate": 207.7,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, crit, layer 24, rank 1",
+      "metric": "us",
+      "control": 212.42,
+      "candidate": 172.44,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, crit, layer 33, rank 4",
+      "metric": "us",
+      "control": 245.01,
+      "candidate": 205.22,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, med, layer 16, rank 3",
+      "metric": "us",
+      "control": 237.47,
+      "candidate": 199.66,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, med, layer 24, rank 4",
+      "metric": "us",
+      "control": 211.93,
+      "candidate": 167.76,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, med, layer 33, rank 5",
+      "metric": "us",
+      "control": 229.82,
+      "candidate": 184.56,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M960, crit, layer 11, rank 2",
+      "metric": "us",
+      "control": 255.79,
+      "candidate": 208.89,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M960, crit, layer 26, rank 3",
+      "metric": "us",
+      "control": 249.22,
+      "candidate": 203.74,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M960, crit, layer 46, rank 4",
+      "metric": "us",
+      "control": 252.4,
+      "candidate": 203.03,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M960, med, layer 11, rank 0",
+      "metric": "us",
+      "control": 246.77,
+      "candidate": 208.21,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M960, med, layer 26, rank 2",
+      "metric": "us",
+      "control": 246.9,
+      "candidate": 205.4,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M960, med, layer 46, rank 2",
+      "metric": "us",
+      "control": 241.73,
+      "candidate": 198.1,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1000, crit, layer 16, rank 3",
+      "metric": "us",
+      "control": 264.58,
+      "candidate": 217.57,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1000, crit, layer 23, rank 4",
+      "metric": "us",
+      "control": 251.26,
+      "candidate": 186.49,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1000, crit, layer 28, rank 0",
+      "metric": "us",
+      "control": 262.25,
+      "candidate": 203.7,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1000, med, layer 16, rank 7",
+      "metric": "us",
+      "control": 257.02,
+      "candidate": 211.31,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1000, med, layer 23, rank 2",
+      "metric": "us",
+      "control": 233.34,
+      "candidate": 176.46,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1000, med, layer 28, rank 3",
+      "metric": "us",
+      "control": 256.78,
+      "candidate": 207.48,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, crit, layer 11, rank 2",
+      "metric": "us",
+      "control": 278.34,
+      "candidate": 220.85,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, crit, layer 23, rank 4",
+      "metric": "us",
+      "control": 240.83,
+      "candidate": 193.74,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, crit, layer 52, rank 7",
+      "metric": "us",
+      "control": 262.46,
+      "candidate": 212.53,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, med, layer 11, rank 1",
+      "metric": "us",
+      "control": 253.23,
+      "candidate": 208.67,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, med, layer 23, rank 0",
+      "metric": "us",
+      "control": 230.29,
+      "candidate": 176.07,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, med, layer 52, rank 2",
+      "metric": "us",
+      "control": 250.5,
+      "candidate": 209.89,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, crit, layer 42, rank 3",
+      "metric": "us",
+      "control": 152.1,
+      "candidate": 143.15,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, crit, layer 56, rank 1",
+      "metric": "us",
+      "control": 149.29,
+      "candidate": 144.92,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, med, layer 42, rank 1",
+      "metric": "us",
+      "control": 139.88,
+      "candidate": 131.74,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M320, med, layer 56, rank 2",
+      "metric": "us",
+      "control": 139.9,
+      "candidate": 121.52,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, crit, layer 3, rank 6",
+      "metric": "us",
+      "control": 204.87,
+      "candidate": 181.2,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, crit, layer 45, rank 3",
+      "metric": "us",
+      "control": 186.76,
+      "candidate": 170.63,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, med, layer 3, rank 3",
+      "metric": "us",
+      "control": 193.15,
+      "candidate": 179.73,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, med, layer 45, rank 6",
+      "metric": "us",
+      "control": 174.82,
+      "candidate": 163.44,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, crit, layer 30, rank 0",
+      "metric": "us",
+      "control": 203.83,
+      "candidate": 177.01,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, crit, layer 50, rank 5",
+      "metric": "us",
+      "control": 227.55,
+      "candidate": 206.54,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, med, layer 30, rank 4",
+      "metric": "us",
+      "control": 192.7,
+      "candidate": 167.47,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M704, med, layer 50, rank 7",
+      "metric": "us",
+      "control": 202.3,
+      "candidate": 176.74,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, crit, layer 6, rank 1",
+      "metric": "us",
+      "control": 250.82,
+      "candidate": 205.85,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, crit, layer 53, rank 7",
+      "metric": "us",
+      "control": 254.62,
+      "candidate": 215.3,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, med, layer 6, rank 5",
+      "metric": "us",
+      "control": 244.22,
+      "candidate": 205.33,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, med, layer 53, rank 6",
+      "metric": "us",
+      "control": 242.83,
+      "candidate": 201.26,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M512, med, layer 43, rank 4",
+      "metric": "us",
+      "control": 178.24,
+      "candidate": 178.02,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M896, med, layer 28, rank 3",
+      "metric": "us",
+      "control": 242.48,
+      "candidate": 240.32,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    },
+    {
+      "shape": "M1024, med, layer 19, rank 7",
+      "metric": "us",
+      "control": 255.91,
+      "candidate": 255.13,
+      "direction": "lower",
+      "correctness": "bitwise-equal local expert slots; zero nonfinite results"
+    }
+  ],
+  "limitations": "Random activation/weight values in the microbench. Keep the incumbent below the measured gated M range. Kernel-scope performance."
+}

@@ -1,0 +1,64 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/docs/kimi3_readme.md",
+      "source_sha256": "488c6aa1ac6af7b48f4d59994688b7b342da10f9636906c0a7dc7ad0085a0b7b",
+      "source_bytes": 25144,
+      "public_path": "content/items/result/source/host-restore-gate.txt",
+      "public_sha256": "21b9a848db3e0e61ae61c6bb9d214aa39b5ec5a3077835724ebac6025cf7fe85",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/docs/levers_r4.md",
+      "source_sha256": "c7dab9c00397698cf80f220b9f294ec01c4c1cfb3d0e6fd827e31472d2d58d86",
+      "source_bytes": 6749,
+      "public_path": "content/items/result/source/host-transfer-investigation.txt",
+      "public_sha256": "7608000ecba180aa49f6d6d46773a90a69508e7b3879e9f26224e5fb4a6d8e82",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved. Portable source projection removes site-specific labels and encodes unbounded request rate as the string \"infinity\" where present."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/scripts/sgl/mb_extend.py",
+      "source_sha256": "2e7ffef349b957716fb35217d6202f4a5c2c0dd03c87dbb8e37791e36b65c5e4",
+      "source_bytes": 2843,
+      "public_path": "content/items/code/mb_extend.py.txt",
+      "public_sha256": "2e7ffef349b957716fb35217d6202f4a5c2c0dd03c87dbb8e37791e36b65c5e4",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/scripts/sgl/hicache_needle.py",
+      "source_sha256": "e3588b29026605d61ecf4cff846b431c847f9ff087543328c87a4521787372a2",
+      "source_bytes": 1545,
+      "public_path": "content/items/code/hicache_needle.py.txt",
+      "public_sha256": "e3588b29026605d61ecf4cff846b431c847f9ff087543328c87a4521787372a2",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "9827eb7575bf2ceafe08591eadafb71e8edbc323bd64898e307c4dbb86cbb3d7",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "244f13b37ca1b556efa680abab2924595ade5b8e75d921f9c4db2ff5700cb705",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "83cc1fd5e6b4d25cdb76d1210a88eff1c442a782f5a3a003bceccc52985f1729",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "fb2a6877eac228c4d23b0c4aa1ed39e6875335b152c4e50f572eb32063fac793",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "e4d6cdc9563bd1f7e566a9155c6b640461b99022fe111b010e1cae9e24aa9daf",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

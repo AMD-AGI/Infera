@@ -1,0 +1,8 @@
+== running 1 20 (bench window 14:13-14:33)
+all      n= 1269 step_ms p50=  23.63 mean=  23.67 running mean= 11.9 accept mean=3.51 ctx/req mean=  162.8k p50=  160.3k
+== running 21 40 (bench window 14:13-14:33)
+all      n= 2455 step_ms p50=  34.63 mean=  34.55 running mean= 31.8 accept mean=3.52 ctx/req mean=  197.2k p50=  194.9k
+== running 28 36 (bench window 14:13-14:33)
+all      n= 1936 step_ms p50=  34.67 mean=  34.64 running mean= 31.9 accept mean=3.52 ctx/req mean=  194.8k p50=  193.2k
+== running 1 1000 (bench window 14:13-14:33)
+all      n= 3856 step_ms p50=  32.83 mean=  31.23 running mean= 25.6 accept mean=3.52 ctx/req mean=  186.5k p50=  186.8k

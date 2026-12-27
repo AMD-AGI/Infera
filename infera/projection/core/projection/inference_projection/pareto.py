@@ -59,6 +59,11 @@ PRECISIONS: dict[str, dict[str, str]] = {
     # MXFP4 experts behind bf16 attention and dense layers, as gpt-oss ships;
     # its anchors record the checkpoint's format, mxfp4.
     "mxfp4moe": dict(weight="bf16", kv="bf16", moe="mxfp4", linear="bf16", match="mxfp4"),
+    # The same split served with an fp8 KV cache, as Ergo's MXFP4 release is.
+    "mxfp4moekvfp8": dict(weight="bf16", kv="fp8", moe="mxfp4", linear="bf16", match="mxfp4"),
+    # MXFP4 experts behind fp8 attention, linear attention and embeddings, as AMD's Quark
+    # "MXFP4-AttnFP8" checkpoints ship.
+    "mxfp4attnfp8": dict(weight="fp8", kv="fp8", moe="mxfp4", linear="fp8", match="mxfp4"),
 }
 
 # Per-step token budget each engine runs with when the recipe sets none
@@ -74,7 +79,25 @@ METRICS: dict[str, tuple[str, bool]] = {
     "ttft_ms": ("Mean TTFT (ms)", False),
     "ttft_p90_ms": ("P90 TTFT (ms)", False),
     "tpot_ms": ("Mean TPOT (ms)", False),
+    "ttft_p50_ms": ("Median TTFT (ms)", False),
+    "tpot_p50_ms": ("Median TPOT (ms)", False),
+    "tpot_p90_ms": ("P90 TPOT (ms)", False),
+    "itl_p90_ms": ("P90 ITL (ms)", False),
+    "queue_wait_ms": ("Mean request wait before admission (ms)", False),
+    "queue_wait_p90_ms": ("P90 request wait before admission (ms)", False),
+    "e2e_p90_ms": ("P90 end-to-end latency (ms)", False),
     "e2e_ms": ("Mean end-to-end latency (ms)", False),
+    "ttft_p75_ms": ("P75 TTFT (ms)", False),
+    "tpot_p75_ms": ("P75 TPOT (ms)", False),
+    "e2e_p50_ms": ("Median end-to-end latency (ms)", False),
+    "e2e_p75_ms": ("P75 end-to-end latency (ms)", False),
+    "e2e_per_token_p50_ms": ("Median end-to-end latency per output token (ms)", False),
+    "e2e_per_token_p75_ms": ("P75 end-to-end latency per output token (ms)", False),
+    "e2e_per_token_p90_ms": ("P90 end-to-end latency per output token (ms)", False),
+    "e2e_per_token_p90_band_ms": (
+        "End-to-end latency per output token, mean of P85 to P95 (ms)",
+        False,
+    ),
     "cost_per_mtok": ("Cost per million total tokens ($)", False),
     "prefix_hit_rate": ("Prefix-cache block reuse", True),
 }
@@ -521,11 +544,27 @@ KNOBS: dict[str, tuple[str, Any]] = {
         lambda v: ["--kv-cache-memory-fraction", str(float(v))],
     ),
     "maxseqs": ("max running sequences per instance", lambda v: ["--max-num-seqs", str(int(v))]),
+    "stream": (
+        "output tokens per stream flush (--stream-interval)",
+        lambda v: ["--stream-interval", str(int(v))],
+    ),
+    "pdi": (
+        "decode steps between prefill steps (--prefill-decode-interval)",
+        lambda v: ["--prefill-decode-interval", str(int(v))],
+    ),
+    "minfree": (
+        "free slots before admitting a group (--min-free-slots-delay)",
+        lambda v: ["--min-free-slots-delay", str(int(v))],
+    ),
     "think": (
         "client think time between turns, ms",
         lambda v: ["--des-client-think-ms", str(float(v))],
     ),
     "block": ("KV block size in tokens", lambda v: ["--kv-block-size", str(int(v))]),
+    "swaratio": (
+        "windowed-layer KV pool per full-pool token (--swa-full-tokens-ratio)",
+        lambda v: ["--swa-full-tokens-ratio", str(float(v))],
+    ),
 }
 
 
@@ -620,13 +659,35 @@ class ParetoPoint:
     ttft_ms: float = 0.0
     ttft_p90_ms: float = 0.0
     tpot_ms: float = 0.0
+    ttft_p50_ms: float = 0.0
+    tpot_p50_ms: float = 0.0
+    tpot_p90_ms: float = 0.0
+    itl_p90_ms: float = 0.0
+    # Arrival to admission: the time a request waits for a running slot or KV.
+    queue_wait_ms: float = 0.0
+    queue_wait_p90_ms: float = 0.0
+    queue_wait_p99_ms: float = 0.0
+    e2e_p90_ms: float = 0.0
     e2e_ms: float = 0.0
+    ttft_p75_ms: float = 0.0
+    tpot_p75_ms: float = 0.0
+    e2e_p50_ms: float = 0.0
+    e2e_p75_ms: float = 0.0
+    # Per request, end-to-end latency over its output tokens: InferenceX's E2E
+    # normalized interactivity is 1000 / one of these.
+    e2e_per_token_p50_ms: float = 0.0
+    e2e_per_token_p75_ms: float = 0.0
+    e2e_per_token_p90_ms: float = 0.0
+    # The mean of the ranks from P85 to P95: what a small change is sized on,
+    # where the P90 itself is one request's value (des._band).
+    e2e_per_token_p90_band_ms: float = 0.0
     interactivity: float = 0.0
     total_tput_per_gpu: float = 0.0
     output_tput_per_gpu: float = 0.0
     input_tput_per_gpu: float = 0.0
     cost_per_mtok: float = 0.0
     prefix_hit_rate: float = 0.0
+    prefix_cache_tokens: float = 0.0
     memory_per_gpu_gb: float = 0.0
     kv_tiers: str = ""
     spec_tokens_per_step: float = 1.0
@@ -1022,10 +1083,13 @@ def point_argv(
         argv += ["--des-kv-pool-from-memory"]
     if spec is not None:
         argv += spec.argv()
-    # After the defaults above: argparse keeps the last value of a repeated flag.
+    if engine.lower() == "sglang" and par.ep > 1:
+        # SGLang's --ep-size with no --moe-a2a-backend, as its serving recipes run.
+        argv += ["--ep-dispatch", "allreduce"]
+    argv += list(extra)
+    # After the defaults and the passthrough flags: argparse keeps the last value of a repeated flag.
     for name, value in knobs:
         argv += KnobAxis(name, (value,)).argv(value)
-    argv += list(extra)
     argv += [
         f"tensor_model_parallel_size={par.tp}",
         f"expert_model_parallel_size={par.ep}",
@@ -1073,7 +1137,25 @@ def _fill_metrics(pt: ParetoPoint, res: dict[str, Any], gpu_cost_per_hour: float
     pt.ttft_ms = float(des.ttft_arrival.get("mean") or des.ttft.get("mean") or 0.0)
     pt.ttft_p90_ms = float(des.ttft_arrival.get("p90") or des.ttft.get("p90") or 0.0)
     pt.tpot_ms = float(des.tpot.get("mean") or 0.0)
+    pt.ttft_p50_ms = float(des.ttft_arrival.get("p50") or des.ttft.get("p50") or 0.0)
+    pt.tpot_p50_ms = float(des.tpot.get("p50") or 0.0)
+    pt.tpot_p90_ms = float(des.tpot.get("p90") or 0.0)
+    pt.itl_p90_ms = float(des.itl.get("p90") or 0.0)
+    wait = getattr(des, "queue_wait", None) or {}
+    pt.queue_wait_ms = float(wait.get("mean") or 0.0)
+    pt.queue_wait_p90_ms = float(wait.get("p90") or 0.0)
+    pt.queue_wait_p99_ms = float(wait.get("p99") or 0.0)
     pt.e2e_ms = float(des.e2e.get("mean") or 0.0)
+    pt.e2e_p90_ms = float(des.e2e.get("p90") or 0.0)
+    pt.ttft_p75_ms = float(des.ttft_arrival.get("p75") or des.ttft.get("p75") or 0.0)
+    pt.tpot_p75_ms = float(des.tpot.get("p75") or 0.0)
+    pt.e2e_p50_ms = float(des.e2e.get("p50") or 0.0)
+    pt.e2e_p75_ms = float(des.e2e.get("p75") or 0.0)
+    per_token = getattr(des, "e2e_per_token", None) or {}
+    pt.e2e_per_token_p50_ms = float(per_token.get("p50") or 0.0)
+    pt.e2e_per_token_p75_ms = float(per_token.get("p75") or 0.0)
+    pt.e2e_per_token_p90_ms = float(per_token.get("p90") or 0.0)
+    pt.e2e_per_token_p90_band_ms = float(per_token.get("p90_band") or 0.0)
     pt.interactivity = 1000.0 / pt.tpot_ms if pt.tpot_ms > 0 else 0.0
     # Below one client per rank, only ``concurrency`` ranks hold a request.
     ranks = max(1, min(pt.dp_attn, pt.concurrency))
@@ -1086,6 +1168,9 @@ def _fill_metrics(pt: ParetoPoint, res: dict[str, Any], gpu_cost_per_hour: float
         pt.cost_per_mtok = gpu_cost_per_hour / (pt.total_tput_per_gpu * 3600.0) * 1e6
     pfx = getattr(des, "prefix", None) or {}
     pt.prefix_hit_rate = float(pfx.get("block_hit_rate") or 0.0)
+    pt.prefix_cache_tokens = float(pfx.get("cache_blocks") or 0.0) * float(
+        pfx.get("block_size") or 0.0
+    )
     tiers = pfx.get("tiers")
     if isinstance(tiers, dict):
         pt.kv_tiers = json.dumps(tiers, sort_keys=True)
@@ -1137,8 +1222,16 @@ def project_point(task: dict[str, Any]) -> ParetoPoint:
 
         parsed, overrides = build_parser().parse_known_args(task["argv"])
         buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            res = launch_projection_from_cli(parsed, overrides)
+        try:
+            with contextlib.redirect_stdout(buf):
+                res = launch_projection_from_cli(parsed, overrides)
+        finally:
+            log_dir = os.environ.get("INFERASIM_PARETO_POINT_LOGS")
+            if log_dir:
+                os.makedirs(log_dir, exist_ok=True)
+                name = re.sub(r"[^\w.=-]+", "_", f"{pt.parallelism}_c{pt.concurrency}_{pt.knobs}")
+                with open(os.path.join(log_dir, f"{name}.log"), "w") as f:
+                    f.write(buf.getvalue())
         if pt.mode == "benchmark" and not res.get("calibrated"):
             pt.feasible = False
             pt.reason = "anchor did not calibrate the projection"
@@ -1150,6 +1243,52 @@ def project_point(task: dict[str, Any]) -> ParetoPoint:
 
 
 # -- frontier ----------------------------------------------------------------
+
+
+def _rank_load_samples() -> dict | None:
+    """The MoE profiler's table of sampled busiest-rank loads, if it can be had."""
+    try:
+        from ..module_profilers import moe_mlp
+
+        return moe_mlp._RANK_LOAD_SAMPLES
+    except Exception:  # noqa: BLE001 - sharing the table is only ever a saving
+        return None
+
+
+def _project_point_in_worker(task: dict[str, Any]) -> tuple[ParetoPoint, dict]:
+    """``project_point`` for a forked worker: the point, and what it sampled.
+
+    A worker lives for one point, so anything it works out dies with it. The
+    busiest-rank load of an expert-parallel MoE is the expensive case: it is
+    sampled per (experts, top-k, EP, tokens, skew), the same few dozen entries
+    for every point of a model, and sampling them was most of a point's time.
+    The entries are seeded from their own arguments, so they are the same in
+    every process and the parent can hand them to the workers it forks next.
+    """
+    table = _rank_load_samples()
+    known = set(table) if table is not None else set()
+    pt = project_point(task)
+    try:
+        learned = {k: v for k, v in (table or {}).items() if k not in known}
+    except Exception:  # noqa: BLE001
+        learned = {}
+    return pt, learned
+
+
+def _keep_rank_load_samples(learned: Any) -> None:
+    """Parent side of ``_project_point_in_worker``: keep what a worker sampled."""
+    table = _rank_load_samples()
+    if table is None or not isinstance(learned, dict) or not learned:
+        return
+    try:
+        from ..module_profilers import moe_mlp
+
+        if len(table) + len(learned) > moe_mlp._RANK_LOAD_SAMPLES_MAX:
+            return
+        for k, v in learned.items():
+            table.setdefault(k, v)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def pareto_front(points: Sequence[ParetoPoint], x: str, y: str) -> list[ParetoPoint]:
@@ -1417,6 +1556,16 @@ def run(
         # the kernel kills for memory then costs its own point, not the sweep.
         # (A pool's max_tasks_per_child cannot be combined with fork.)
         ctx = mp.get_context("fork")
+        # The cost model's GEMM backend is imported on first use, which so far
+        # was inside each worker: every point paid for loading Origami.
+        # Import it here so the workers inherit it too.
+        # A failure is left for the workers to report per point, as before.
+        try:
+            from ..simulation_backends.origami_backend import _try_import_origami
+
+            _try_import_origami()
+        except Exception:  # noqa: BLE001 - never fail a sweep on a warm-up
+            pass
         queue = list(tasks)
         live: dict[Any, tuple[dict[str, Any], ProcessPoolExecutor]] = {}
         i = 0
@@ -1424,13 +1573,14 @@ def run(
             while queue and len(live) < jobs:
                 t = queue.pop(0)
                 ex = ProcessPoolExecutor(max_workers=1, mp_context=ctx)
-                live[ex.submit(project_point, t)] = (t, ex)
+                live[ex.submit(_project_point_in_worker, t)] = (t, ex)
             finished, _ = wait(list(live), return_when=FIRST_COMPLETED)
             for f in finished:
                 t, ex = live.pop(f)
                 ex.shutdown(wait=False)
                 try:
-                    p = f.result()
+                    p, learned = f.result()
+                    _keep_rank_load_samples(learned)
                 except Exception as exc:  # noqa: BLE001 - a dead worker loses one point
                     p = ParetoPoint(**t["point"], feasible=False)
                     p.reason = f"worker failed: {type(exc).__name__}: {str(exc)[:200]}"

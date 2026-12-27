@@ -1,0 +1,26 @@
+{
+  "capacity_increase_pct": {
+    "non_spec": 16.8,
+    "dspark_target": 17.6
+  },
+  "dspark_min_step_ms": {
+    "ISL6900_C256": [
+      62.67,
+      58.47
+    ],
+    "ISL27000_C64": [
+      32.35,
+      30.03
+    ]
+  },
+  "real_acceptance_four_prompts": [
+    3.9,
+    3.98
+  ],
+  "additional_relative_frobenius_error_range": [
+    0.007,
+    0.009
+  ],
+  "graph_replay_equals_eager": true,
+  "saturation_exercised": false
+}

@@ -1,0 +1,102 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/codes/POINTER.md",
+      "public_sha256": "eacb8d07ca2e3a8e6524ffd275f262fbff57e5b81e32252f351a3c1ab703fdf7"
+    },
+    {
+      "public_path": "items/codes/patches/port_sglang_a9fb1c3238.patch",
+      "public_sha256": "2b8e71147196a322ca1c8f3602b28f89928e02719c3c2c5b725c1eb4c8ea8c44"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/batch_state.py",
+      "public_sha256": "66e46d4a15608f28a708d3b183942e2bbb5ef38c7fd50940d83f4e0a286db51f"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/check_compare_paths.py",
+      "public_sha256": "772df6873517e913c3359a661e4fcc7724699a2aaccd3f35a28c89a77cfa161a"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/compare_server.py",
+      "public_sha256": "012fec12f0fa506e75ef1f4da5d086447607f847c722679d5209f7100dcf989c"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/isl_spec.py",
+      "public_sha256": "0d87dbb6cc06b0f90c4f1a2f46d42397a9c09874a9beba4dde34bac96f8ee49c"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/profile_decode.py",
+      "public_sha256": "345fb36bb16c96f2e85c79e27966dd758916c390c253fbc4f3b07404ef2c6baa"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/profiling_ext.py",
+      "public_sha256": "13487d079d89ec02de68901f05770e74351b2000e84c536d4dc94b822d12a01b"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/bench/topology.py",
+      "public_sha256": "ce98cd1eda5dadc54697d521a909cf4566d95122bbdbb6bc747122966a2c4cf0"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/collect_sweep.py",
+      "public_sha256": "e6407867e687d05d016dd968c989afe5e1329f8f114ca5e4d1118a816b8a55eb"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/create_container.sh",
+      "public_sha256": "35f0780ee6481dec12208e04e76a421edcd357776dc6fe248ec6eabc7099bad1"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/equivalence_smoke.sh",
+      "public_sha256": "04f1e4f507f578b758bedf2d6cace2cdff9d5b2f15096b5f1ecbc095f468db38"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/graph_visibility_probe.py",
+      "public_sha256": "feff6c6b7e7876944d634e3c7da09f7f7a4e5f7f6fc31326c20ab458f44e3934"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/output_workspace.sh",
+      "public_sha256": "cc8e406ef89e5823137dd86210beb92e274e957eae1e39fec971fcaf9878ce28"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/run_decode.sh",
+      "public_sha256": "6c049c10a6c596deaeb09e4e6262311947164941984c425b46278a90f88a6872"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/run_profile.sh",
+      "public_sha256": "244589cd73fc943ae704172a5008b0a93edade03c4cf94bd399c93baa9fca083"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/sweeps/run_tp8_ep1_dpa.sh",
+      "public_sha256": "3bb6689ac5b6152527d04e210a94d9844ad44b901fd843523fca5341faf7141e"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/sweeps/run_tp8_ep8_dpa.sh",
+      "public_sha256": "53424d573a55ece51d0f62edd652e4cfc57cbacd062b0b106aca5030ed2abf2d"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/scripts/verify_point.py",
+      "public_sha256": "114bfd7df11b631483c1fabae0b324a635a47c1afc23b0f936b3ac09b7115366"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/tests/test_batch_state.py",
+      "public_sha256": "f909745029d09d3b0e7f1d52c3affc2b3e14ce7a1652bd8bae33dfe07483d20b"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/tests/test_comparison.py",
+      "public_sha256": "dcc8c5cdc2d7d9dd6f7af6950c837a20af2f1de98f8aab3f064926d120485413"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/tests/test_isl_spec.py",
+      "public_sha256": "1c939d5bb8f23383c5c173f42651b22002aabe315cab7249b4b8a678da9ba5f3"
+    },
+    {
+      "public_path": "items/codes/sglang_decode_internal_bench/tests/test_topology.py",
+      "public_sha256": "3cf807597b659bf33e602affff11d7f6983696e6d2e6b37ecb09fca601ce1684"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "afb990f5d88932d47f3bf4ecd0ef1967c52f20c88823b0a023b5d21f10510072"
+    }
+  ]
+}

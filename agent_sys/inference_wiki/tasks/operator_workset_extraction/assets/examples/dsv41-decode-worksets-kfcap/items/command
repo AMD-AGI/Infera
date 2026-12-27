@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Rebuild the DSv4.1-Flash decode operator worksets from zero (commands from REPRODUCE.part3_forge_r1.md, in order).
+# Placeholders: ${WORK} = your own empty work dir; ${IMAGE} = lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201
+# (digest sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c9086647930971d); ${MODEL_DIR} = DeepSeek-V4.1-Flash.
+# Steps 0-3 are CPU only. Step 4 needs a GPU node in ${IMAGE}. Step 5 (re-capture) needs a 4-GPU node and ~1.5 h.
+set -euo pipefail
+: "${WORK:?set WORK to an empty dir you own}"
+MODE=${MODE:-gpu}
+case "$MODE" in prepare|gpu) ;; *) echo "MODE must be prepare or gpu" >&2; exit 2;; esac
+OWNER_TAG="${OWNER_TAG:-wiki-artifact}"   # owner prefix for anything this script names
+HANDOFF_CODES="$(cd "$(dirname "$0")/codes/dsv41_decode_worksets.packup_20261204" && pwd)"
+
+# 0. Full kit (tests, node scripts) from infera commit 626535bab, path below; or use this handoff's scripts/kit.
+#    Source kit: original run packup, Infera commit 626535bab27ca4731e172acaeef88d2de9610e21.
+[ ! -e "$WORK/forge/kit" ] || { echo "refusing existing kit" >&2; exit 2; }
+mkdir -p "$WORK/forge" "$WORK/prep" "$WORK/research"
+cp -a "$HANDOFF_CODES/scripts/kit" "$WORK/forge/kit"
+
+if [ "$MODE" = prepare ]; then
+  test -f "$WORK/forge/kit/build/make_ws.py"
+  echo "Prepared workset source kit. The routing capture and indexer chains are external."
+  exit 0
+fi
+: "${ROUTING_PT:?set ROUTING_PT to the historical capture file (see routing.pt.REFERENCE.md)}"
+: "${IMG_SGLANG_PY:?set IMG_SGLANG_PY to the image Python source directory}"
+: "${FORGE_SKILL_ASSETS:?set to the installed agent-sys-kernel-forge/assets directory}"
+export FORGE_SKILL_ASSETS
+test -f "$FORGE_SKILL_ASSETS/workset_launcher.sh.in"
+test -f "$FORGE_SKILL_ASSETS/workset_program.md"
+test -f "$ROUTING_PT"
+echo "1c6a1330c91cb3df63eda99698416af7abad11490769604c5518e25ca1c4d47d  $ROUTING_PT" | sha256sum -c -
+# 1. Source trees make_ws.py reads (REPRODUCE sec. 1.0).
+git clone https://github.com/ROCm/aiter.git "$WORK/prep/aiter_src"
+git -C "$WORK/prep/aiter_src" checkout 581579ab51ca26ddd4a08a6aa6aa983a78aaf276
+git clone https://github.com/sgl-project/sglang.git "$WORK/research/sgl5d5_repo"
+git -C "$WORK/research/sgl5d5_repo" checkout 5d521f0d2a
+mkdir -p "$WORK/research/sgl5d5" && cp -a "$WORK/research/sgl5d5_repo/python" "$WORK/research/sgl5d5/python"
+# In-image sources (extraction command was not recorded; in-image paths are an assumption, see REPRODUCE sec. 1.0):
+CID=$(docker create --name "${OWNER_TAG}-dsv41-imgsrc-$$" "${IMAGE:?set IMAGE}")
+mkdir -p "$WORK/forge/img_src/aiter" "$WORK/forge/img_src/sglang"
+docker cp "$CID:/sgl-workspace/aiter/aiter" "$WORK/forge/img_src/aiter/aiter"
+docker cp "$CID:/sgl-workspace/aiter/op_tests" "$WORK/forge/img_src/aiter/op_tests"
+# GAP: make_ws.py also reads img_src/sglang/python; the in-image path of sglang's python/ dir was not recorded.
+# Locate it in the image yourself and pass it as IMG_SGLANG_PY (no default is asserted).
+if [ -n "${IMG_SGLANG_PY:-}" ]; then
+  docker cp "$CID:${IMG_SGLANG_PY}" "$WORK/forge/img_src/sglang/python"
+fi
+docker rm "$CID"   # the container this script just created, by id
+if [ ! -d "$WORK/forge/img_src/sglang/python" ]; then
+  echo "GAP: $WORK/forge/img_src/sglang/python missing; set IMG_SGLANG_PY to the in-image sglang python/ dir" >&2
+  exit 2
+fi
+
+# 2. Build the worksets.
+cd "$WORK/forge/kit"
+python3 build/make_ws.py build "$WORK/ws_build" --img-src "$WORK/forge/img_src"
+
+# 3. Stage capture data and refresh cases.
+mkdir -p "$WORK/ws_build/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/data"
+cp "$ROUTING_PT" "$WORK/ws_build/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/data/routing.pt"
+echo "1c6a1330c91cb3df63eda99698416af7abad11490769604c5518e25ca1c4d47d  $WORK/ws_build/ws_dsv41_moe_experts_decode/operators/dsv41_moe_experts_decode/data/routing.pt" | sha256sum -c -
+python3 build/make_ws.py refresh "$WORK/ws_build/ws_dsv41_moe_experts_decode"
+# Indexer: the 63 chains live on cluster-1 NFS ${NFS_ROOT}/dsv41_decode_kf/kfcap_v3121/idx/ (56.4 GB);
+# stream them (no intermediate copy), check results/kfcap/kfcap_v3121_sha256.txt, then:
+#   python3 build/make_ws.py refresh "$WORK/ws_build/ws_dsv41_indexer_decode"
+# GAP: without the chains the indexer workset has no cases (they are not shipped with this handoff).
+
+# 4. On the GPU node, inside ${IMAGE}, per op: anchor twice, seal, verify after every Forge loop.
+#   bash "$WORK/ws_build/ws_<op>/run_correctness.sh"; bash "$WORK/ws_build/ws_<op>/run_performance.sh"   (x2, compare
+#   with scripts/kit/anchor/inmodel_us.json, tolerance 10% per bin geomean)
+#   python3 build/make_ws.py seal "$WORK/ws_build/ws_<op>" --gate <min(ceiling, incumbent worst SNR - 3)> --anchor <anchor json>
+#   python3 build/make_ws.py verify "$WORK/ws_build/ws_<op>"
+#   Sealed gates used in round 1: GEMM 45, sparse MLA 25, mHC 28.402, MoE 30, indexer 20.
+
+# 5. Optional re-capture instead of kfcap_v3121 (cluster-1 node via the machine-pool skill, after "granted"):
+#   NODE_ROLE=capture MAX_HOURS=8 KB_OPTION=A KFCAP_WAVES=8192:160,131072:96,307200:24 bash launch_all.sh <sched_job>
+#   The bundled historical launcher requires scheduler credentials/adapters, local model/cache and source trees.
+#   Supply the external settings in node/kit.env; preserve the original resource authorization.

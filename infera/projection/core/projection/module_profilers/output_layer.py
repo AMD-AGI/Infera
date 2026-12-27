@@ -49,6 +49,11 @@ class OutputLayerProfiler(BaseModuleProfiler):
         batch_tokens = max(1, batch_size * seq_len // tp_size // cp_size)
         hidden_size = self.config.model_config.hidden_size
         vocab_size = self.config.model_config.padded_vocab_size
+        if getattr(self.config.model_config, "lm_head_vocab_parallel", False):
+            # The head is sharded over the vocabulary, not the rows: a rank
+            # projects every row onto its ``vocab / tp`` slice of the weights.
+            batch_tokens = max(1, batch_size * seq_len // cp_size)
+            vocab_size = max(1, vocab_size // max(1, tp_size))
 
         # Output projection GEMM fwd: [batch_tokens, hidden_size] x [hidden_size, vocab_size]
         fwd_result = self._gemm_backend.simulate_gemm(

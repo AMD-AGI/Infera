@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# 500K-ISL fraction sweep at C=48 (TP8 / EP1 / DPA) with the internal decode bench -- desensitized driver.
+#
+# What it shows: the warm-up + seven-point series exactly as run on GLM-5.2 (2026-09-16), with the guards that
+# ran: stale-JIT-lock check at series start, blocking tenancy wait before every point, rocm-smi --showpids
+# before/after, ARG CHECK + acceptance gate + kernel identity after every point, and the table builder.
+#
+# For a new model change: MODEL args (MODEL_DIR), LONG/SHORT ISL, C and DP so that LOCAL = C/DP gives an exact
+# share grid, the gate constants (EXPECT_ITERS / EXPECT_ACCEPT come from the first clean run at your OSL and
+# accept length; they are deterministic), the kernel-identity grep pattern, and the JIT cache path.
+#
+# Usage:  NODE=<node-B> BENCH_REPO=... WS=... CONT=... IMAGE=... MODEL_DIR=... bash command [--dry-run] [warmup|series|table]
+# Creates only. Deletes nothing.
+set -euo pipefail
+
+DRY_RUN=0
+if [[ "${1:-}" == "--dry-run" ]]; then DRY_RUN=1; shift; fi
+STAGE=${1:-series}
+
+NODE=${NODE:-<node-B>}
+BENCH_REPO=${BENCH_REPO:-/path/to/bench-repo}                # internal decode bench repo, commit >= bce29162
+TOOL=$BENCH_REPO/sglang_decode_internal_bench_and_profiling
+WS=${WS:-${WORK:-/path/to/work}/isl_500k_c48_sweep}           # needs logs/ and iterations/ parents
+CONT=${CONT:-glm52-tp8ep1-c48}
+IMAGE=${IMAGE:-sha256:<digest-verified-equal-to-reference-node>}
+CONTAINER_HOME=${CONTAINER_HOME:-/tmp/bench-home}             # HOME inside the container (JIT caches live here)
+TAG=${TAG:-$USER}                                             # bench writes config_<tag>.json / result_<tag>.json
+
+L=500000
+S=70000
+EXPECT_ITERS=2768
+EXPECT_ACCEPT=3.6134393063583814
+
+# Execution order 50, 0, 83.3, 33.3, 100, 16.7, 66.7 -- deliberately not monotone; do not tidy into ascending
+# order (drift would become collinear with the factor). local batch = 48 / dp 8 = 6, spec is per DP rank.
+SERIES=(
+  "s1_pct50:--input-len-spec list:$L,$L,$L,$S,$S,$S"
+  "s2_pct0:--input-len $S"
+  "s3_pct83:--input-len-spec list:$L,$L,$L,$L,$L,$S"
+  "s4_pct33:--input-len-spec list:$L,$L,$S,$S,$S,$S"
+  "s5_pct100:--input-len $L"
+  "s6_pct16:--input-len-spec list:$L,$S,$S,$S,$S,$S"
+  "s7_pct66:--input-len-spec list:$L,$L,$L,$L,$S,$S"
+)
+
+# MUST STAY ON ONE LINE: it is interpolated into a double-quoted ssh command; a newline there is a remote
+# command separator (four flags silently vanished this way in the earlier C=64 series).
+COMMON="--tp-size 8 --ep-size 1 --enable-dp-attention --batch-size 48 --max-running-requests 48 --output-len 10000 --accept-length 3.61 --warmup-steps 10 --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope --mem-fraction-static 0.85"
+
+remote () { if (( DRY_RUN )); then printf '[dry-run] ssh %s %q\n' "$NODE" "$1"; else ssh -o BatchMode=yes "$NODE" "$1"; fi; }
+
+smi () {  # $1 point, $2 before|after -> logs/ (never into the iteration dir: run_decode.sh refuses an existing one)
+    local cmd='date -u "+%Y-%m-%dT%H:%M:%SZ"; rocm-smi --showpids 2>&1; rocm-smi --showtemp --showpower 2>&1'
+    if (( DRY_RUN )); then printf '[dry-run] smi %s %s\n' "$1" "$2"; return; fi
+    ssh -o BatchMode=yes "$NODE" "$cmd" > "$WS/logs/smi_$1_$2.txt" 2>&1 || true
+}
+
+# Capturing tenancy is not acting on it: wait for clean GPUs, then stop the series rather than measure under
+# contention (a contended point completes and passes the gate, silently incomparable).
+require_clean_gpus () {
+    local tries=0 pids
+    if (( DRY_RUN )); then printf '[dry-run] require clean GPUs before %s\n' "$1"; return 0; fi
+    while (( tries < 20 )); do
+        pids=$(ssh -o BatchMode=yes "$NODE" 'rocm-smi --showpids 2>&1' || true)
+        if printf '%s\n' "$pids" | grep -q 'No KFD PIDs currently running'; then return 0; fi
+        (( tries == 0 )) && printf '  GPUs occupied; holding before %s\n' "$1"
+        tries=$((tries+1)); sleep 60
+    done
+    printf '  GPUs still occupied after 20 min; stopping before %s\n' "$1" >&2
+    return 1
+}
+
+# A run killed mid-JIT-compile leaves a torch FileBaton lock; file_baton waits with no timeout and every later run
+# hangs after "Load weight begin" (flat CPU, frozen VRAM). Prints the exact path; deletes nothing.
+check_stale_jit_locks () {
+    local found
+    if (( DRY_RUN )); then printf '[dry-run] check stale JIT locks\n'; return 0; fi
+    found=$(ssh -o BatchMode=yes "$NODE" \
+        "docker exec $CONT bash -lc 'find $CONTAINER_HOME/.cache/sglang/dsa_gfx950 -name lock 2>/dev/null'" || true)
+    if [[ -n "$found" ]]; then
+        printf 'STALE JIT LOCK(S):\n%s\nRemove each exact path (no glob, no recursive delete), then rerun.\n' "$found" >&2
+        return 1
+    fi
+    echo 'JIT lock check: clean.'
+}
+
+run_point () {  # $1 name, $2 spec args
+    remote "cd '$WS' && CONTAINER=$CONT IMAGE=$IMAGE bash $TOOL/scripts/run_decode.sh $1 $2 $COMMON" \
+        || printf '!! run %s exited non-zero\n' "$1"
+}
+
+check_point () {  # ARG CHECK + gate + kernel identity + ISL mix
+    local d="$WS/iterations/$1"
+    if (( DRY_RUN )); then printf '[dry-run] check %s\n' "$d"; return; fi
+    python3 -B - "$d" "$EXPECT_ITERS" "$EXPECT_ACCEPT" "$TAG" <<'PY'
+import json, sys
+d, iters, acc, tag = sys.argv[1], int(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
+try:
+    c = json.load(open(f"{d}/config_{tag}.json"))
+    b, cli = c["benchmark"], " ".join(c["server_cli"])
+    bad = [k for k, v in (("warmup_steps", 10), ("batch_size", 48), ("output_len", 10000)) if b.get(k) != v]
+    bad += ["missing " + f for f in ("--enable-aiter-allreduce-fusion", "--enable-fused-qk-norm-rope",
+                                     "--mem-fraction-static 0.85", "--max-running-requests 48") if f not in cli]
+    print("  ARG CHECK:", "FAILED -> " + "; ".join(bad) if bad else "ok")
+    r = json.load(open(f"{d}/result_{tag}.json"))
+    ok = r["complete"] and r["verify_iterations"] == iters and r["realized_accept_length"] == acc
+    print("  TPOT=%.4f gate=%s reserved=%s" % (r["effective_token_latency_ms_per_user"],
+          "ok" if ok else "FAIL", r.get("memory", {}).get("reserved_tokens")))
+except Exception as e:
+    print("  no result:", e)
+PY
+    printf '  KERNEL IDENTITY:\n'
+    grep -aiE 'Set DSA backends|declined|Loading tilelang' "$d/runtime.log" 2>/dev/null | sort | uniq -c | head -5 || true
+    printf '  ISL MIX: '
+    tr '\r' '\n' < "$d/runtime.log" | grep -a -m1 'INTERNAL-DECODE TP0\] iteration=1 ' || echo '(none)'
+}
+
+case "$STAGE" in
+  warmup)
+    # Discarded run at the worst case (longest ISL, largest reservation): pays cold AITER JIT, fails capacity early.
+    # Capacity: ceil64(500000+10000+12)=510016 x 6 = 3,060,096 <= KV pool 3,471,936 (88.1 %).
+    require_clean_gpus w3_warm_pct100 || exit 1
+    smi w3_warm_pct100 before
+    run_point w3_warm_pct100 "--input-len $L"
+    smi w3_warm_pct100 after
+    check_point w3_warm_pct100
+    remote "docker exec $CONT bash -lc 'find \$AITER_JIT_DIR -type f | wc -l'"   # GLM-5.2: 1228 when warm
+    ;;
+  series)
+    check_stale_jit_locks || exit 1
+    for i in "${!SERIES[@]}"; do
+        NAME=${SERIES[$i]%%:*}; SPEC=${SERIES[$i]#*:}
+        printf '\n===== [%d/7] %s  %s =====\n' "$((i+1))" "$NAME" "$SPEC"
+        require_clean_gpus "$NAME" || { echo "series stopped before $NAME"; exit 1; }
+        smi "$NAME" before
+        run_point "$NAME" "$SPEC"
+        smi "$NAME" after
+        check_point "$NAME"
+        if (( i < ${#SERIES[@]} - 1 )) && (( ! DRY_RUN )); then sleep 60; fi
+    done
+    ;;
+  table)
+    python3 -B - "$WS/iterations" "$TAG" <<'PY'
+import json, sys
+it, tag = sys.argv[1], sys.argv[2]
+pts = [("0%", "s2_pct0", 2), ("16.7%", "s6_pct16", 6), ("33.3%", "s4_pct33", 4), ("50%", "s1_pct50", 1),
+       ("66.7%", "s7_pct66", 7), ("83.3%", "s3_pct83", 3), ("100%", "s5_pct100", 5)]
+rows = []
+for lab, n, order in pts:
+    r = json.load(open(f"{it}/{n}/result_{tag}.json"))
+    rows.append((lab, order, r["effective_token_latency_ms_per_user"], r["realized_accept_length"], r["verify_iterations"]))
+base = rows[0][2]
+for lab, order, t, acc, n in rows:
+    print(f"{lab:>6} order={order} TPOT={t:8.4f} vs0={100*(t-base)/base:+6.2f}% gate={acc == 3.6134393063583814 and n == 2768}")
+print("monotone:", all(rows[i][2] < rows[i + 1][2] for i in range(len(rows) - 1)))
+PY
+    for f in "$WS"/logs/smi_s*.txt; do
+        grep -q 'No KFD PIDs' "$f" && echo "$(basename "$f"): clean" || echo "$(basename "$f"): OTHER PIDS"
+    done
+    ;;
+  *) echo "stage: warmup | series | table" >&2; exit 2 ;;
+esac

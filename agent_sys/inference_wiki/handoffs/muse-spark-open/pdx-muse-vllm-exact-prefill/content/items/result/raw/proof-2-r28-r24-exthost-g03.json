@@ -1,0 +1,49 @@
+{
+  "tag": "r28-r24-exthost-g03",
+  "gpus": "0,1,2,3",
+  "port": 28300,
+  "image": "vllm/vllm-openai-rocm:nightly",
+  "image_digest": "sha256:f049ae6061c2fbc180f441146daceea2ba1b980149eb8e887998412bd227b04e",
+  "overlay": "nightly 7c3a9302f + ROCm/vllm mawong/muse-spark-rocm-preview-1117 diff bf5567a..2ce439e (patch sha256 161f9e7a...)",
+  "mounts": [
+    "historical-archive/artifact",
+    "historical-archive/artifact"
+  ],
+  "env": {
+    "VLLM_ROCM_USE_AITER": "1",
+    "VLLM_ROCM_MUSE_MOE_REDUCE_DTYPE": "bf16",
+    "VLLM_USE_BREAKABLE_CUDAGRAPH": "1",
+    "VLLM_KV_CACHE_LAYOUT": "LBHNC",
+    "VLLM_ENGINE_READY_TIMEOUT_S": "7200",
+    "VLLM_HTTP_TIMEOUT_KEEP_ALIVE": "900",
+    "PYTHONHASHSEED": "42",
+    "YIHOU_EXT_HOSTFIX": "1"
+  },
+  "args": {
+    "tensor-parallel-size": "4",
+    "enable-expert-parallel": true,
+    "max-num-seqs": "80",
+    "reasoning-parser": "muse",
+    "enable-auto-tool-choice": true,
+    "tool-call-parser": "muse",
+    "dtype": "bfloat16",
+    "language-model-only": true,
+    "compilation-config": "{\"cudagraph_mode\": \"FULL_AND_PIECEWISE\", \"max_cudagraph_capture_size\": 640}",
+    "enable-prefix-caching": true,
+    "enable-chunked-prefill": true,
+    "attention-backend": "ROCM_AITER_FA",
+    "max-model-len": "1048576",
+    "kv-cache-dtype": "fp8",
+    "gpu-memory-utilization": "0.93",
+    "max-num-batched-tokens": "8192",
+    "prefill-schedule-interval": "48",
+    "speculative-config": "{\"method\": \"dspark\", \"model\": \"historical-archive/artifact\", \"num_speculative_tokens\": 7, \"draft_sample_method\": \"probabilistic\", \"enable_adaptive_verification\": false, \"attention_backend\": \"ROCM_AITER_FA\", \"rejection_sample_method\": \"synthetic\", \"synthetic_acceptance_length\": 4.05, \"kv_cache_dtype\": \"auto\"}",
+    "additional-config": "{\"ulysses_prefill\": true}",
+    "disable-uvicorn-access-log": true,
+    "attention-config": "{\"use_prefill_query_quantization\": true}",
+    "quantization-config": "{\"targets\": {\"re:.*\\\\.(qkv_proj|pooler|unpooler)$\": \"fp8_per_channel\"}}",
+    "kv-offloading-size": "1024",
+    "kv-offloading-backend": "native"
+  },
+  "purpose": "r24 (r7 + mnbt 8192) + exthost host-side fix (skip unused SWA chunk metadata, no blocking seq_lens.cpu): C58 official"
+}

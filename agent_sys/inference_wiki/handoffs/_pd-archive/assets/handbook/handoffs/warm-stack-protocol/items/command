@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Fresh vs warm stack protocol for PD AgentX benchmarking: measure the run-order (stack-history) effect, then score
+# with one fixed protocol.
+#
+# What this shows (as run on GLM-5.2, SGLang PD + Mooncake, MI355X, AgentX via InferenceX/aiperf):
+#   1. A1: first AgentX run on a freshly started stack (unscored while the state effect exists).
+#   2. POST /flush_cache on the decode, then the prefill (prefill answers 400 while requests are pending -> retry).
+#   3. Cold check: the next run's first prefill batches must log '#cached-token: 0'.
+#   4. A2: same concurrency on the same stack (the scored run under the warm protocol).
+#   5. Read the score + TPOT/qps/ISL, decode step at matched load, decode steps served before the window.
+#   6. Later protocol: fresh A1-only rounds (restart per run), replicate only the best candidates.
+# What to change for a new model:
+#   - Your bring-up / stop commands (here: placeholders bring_up / stop_stack), ports, GPU counts in the score.
+#   - Keep the client parameters identical across the campaign; label every result with run position, window, conc.
+#   - If the decode runs speculative decoding, first check that the prefill has the decode's speculative flags
+#     (handoff prefill-mtp-seed); that removed a cold/warm drift on a teammate's stack.
+# Not a turnkey launcher: our runs went through an internal harness that wraps these exact client/HTTP calls.
+set -euo pipefail
+
+: "${WORK:?set WORK (a scratch dir you own)}"
+: "${PREFILL_NODE:=prefill-node}"
+: "${DECODE_NODE:=decode-node}"
+: "${PREFILL_PORT:=30000}"          # our same-node harness used distinct ports per leg
+: "${DECODE_PORT:=30001}"
+: "${ROUTER_URL:=http://${PREFILL_NODE}:8000}"
+: "${CONC:=40}"
+: "${DURATION:=3600}"               # never mix 1800 s and 3600 s windows: 1800 s reads ~6 % lower
+: "${NUM_GPUS:=8}"                  # PD score denominator = prefill GPUs + decode GPUs
+: "${PREFILL_LOG:=${WORK}/logs/prefill-0.log}"
+: "${DECODE_LOG:=${WORK}/logs/decode-0.log}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/protocol}"
+mkdir -p "${RUN_DIR}"
+ts() { date -u +%FT%TZ; }
+
+bring_up()   { echo "$(ts) bring up prefill + decode + router with your launcher (unchanged args)"; }
+stop_stack() { echo "$(ts) stop all serving containers/processes of this round"; }
+
+# ---- AgentX client (InferenceX 918524ff, aiperf 0.12.0); parameters fixed for the whole campaign ----------------
+run_agentx() {   # $1 = tag (A1 / A2 / A3 ...)
+  local tag=$1 out="${RUN_DIR}/agentx-c${CONC}-$1"
+  mkdir -p "${out}"
+  echo "$(ts) bench ${tag} C${CONC} ${DURATION}s" | tee -a "${RUN_DIR}/status.log"
+  aiperf profile --scenario inferencex-agentx-mvp \
+    --url "${ROUTER_URL}" \
+    --concurrency "${CONC}" --benchmark-duration "${DURATION}" \
+    --warmup-requests-per-lane 10 --random-seed 42 --use-server-token-count \
+    --artifact-dir "${out}"
+  # the dataset (semianalysisai/cc-traces-weka-062126) comes with the scenario in our InferenceX checkout
+}
+
+# ---- flush: decode first, then prefill; 200 required; 400 = requests still pending -----------------------------
+flush() {        # $1 = url
+  local url=$1 i code
+  for i in $(seq 1 60); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/flush_cache")
+    echo "$(ts) flush ${url} try ${i} -> ${code}"
+    [[ "${code}" == 200 ]] && return 0
+    sleep 10
+  done
+  # A loop of 400s means a bench is still running: check for a live client and its output dir before relaunching.
+  return 1
+}
+
+# ---- cold check: first prefill batches after the flush must show '#cached-token: 0' ------------------------------
+cold_check() {   # $1 = ISO time of the run start, e.g. 2026-10-11T07:16:30
+  strings "${PREFILL_LOG}" | grep -a "Prefill batch" | awk -v t="$1" '$0 > t' | head -5
+}
+
+# ---- score and side metrics from the AgentX JSON ------------------------------------------------------------------
+read_score() {   # $1 = result json
+  python3 - "$1" "${NUM_GPUS}" <<'EOF'
+import json, sys
+j = json.load(open(sys.argv[1])); m = j["request_metrics"]
+print("ok", j["num_requests_successful"], "err_dropped", j["request_accounting"]["records_error_dropped"])
+print("score tok/s/chip", round(m["throughput"]["per_gpu"]["total_tput_tps"]))
+print("TTFT p95 s", round(m["latency"]["ttft"]["p95"], 2), "TPOT mean ms", round(m["latency"]["tpot"]["mean"] * 1000, 1))
+EOF
+}
+
+# ---- decode step at matched load + decode steps served before a window ---------------------------------------------
+# SGLang decode log: one 'Decode batch' line per DP rank every 40 steps (docker timestamps on each line).
+# step_ms = (t_next - t_prev) / 40 for consecutive DP0 lines; bin by the max '#running-req' over DP ranks in the interval.
+decode_steps() { # $1 = window start ISO, $2 = window end ISO
+  python3 - "${DECODE_LOG}" "$1" "$2" <<'EOF'
+import re, sys, statistics, datetime as dt
+log, t0, t1 = sys.argv[1:4]
+pat = re.compile(r'^(\S+)Z \[[^\]]*DP(\d+) [^\]]*\] Decode batch, #running-req: (\d+)')
+def ts(s): return dt.datetime.fromisoformat(s[:26])
+rows = []
+for line in open(log, errors="replace"):
+    m = pat.match(line)
+    if m: rows.append((m.group(1), int(m.group(2)), int(m.group(3))))
+before = sum(1 for t, dp, _ in rows if dp == 0 and t < t0) * 40
+print("decode steps served before the window (DP0 lines x 40):", before)
+win = [r for r in rows if t0 <= r[0] <= t1]
+dp0 = [r for r in win if r[1] == 0]
+bins = {}
+for a, b in zip(dp0, dp0[1:]):
+    step = (ts(b[0]) - ts(a[0])).total_seconds() * 1000 / 40
+    busiest = max([r[2] for r in win if a[0] <= r[0] <= b[0]] or [a[2]])
+    bins.setdefault(busiest, []).append(step)
+for k in sorted(bins):
+    if len(bins[k]) >= 5:
+        print(f"busiest-rank running {k:3d}: median step {statistics.median(bins[k]):6.1f} ms (n={len(bins[k])})")
+EOF
+}
+
+# ---- protocol 1: establish the state effect (do this once per new model / image / shape) ---------------------------
+establish_state_effect() {
+  bring_up
+  run_agentx A1
+  flush "http://${DECODE_NODE}:${DECODE_PORT}"  || { echo "$(ts) STOP: decode flush failed"; exit 1; }
+  flush "http://${PREFILL_NODE}:${PREFILL_PORT}" || { echo "$(ts) STOP: prefill flush failed"; exit 1; }
+  run_agentx A2
+  # optional: more concurrency points on the same stack = A3 / A4 (label them as such; not fresh A2s)
+  stop_stack
+  bring_up                                       # restart -> a second fresh A1 tells whether the state resets
+  run_agentx A1b
+  stop_stack
+  # Compare A1 vs A2 vs A1b with read_score + decode_steps (matched-load step), qps and ISL.
+}
+
+# ---- protocol 2 (used once A1 ~= A2): fresh A1-only rounds, replicate only the best ---------------------------------
+fresh_a1_only() {  # $1 = run label
+  bring_up
+  run_agentx "A1-$1"
+  stop_stack       # stop right after A1; do not let a chain script queue an A2
+}
+
+# ---- external-cause telemetry (record during A1 and A2; 10 s samples) ----------------------------------------------
+telemetry() {
+  while true; do
+    echo "$(ts) $(rocm-smi --showpower --showtemp --showclocks --csv 2>/dev/null | tr '\n' ' ')" >> "${RUN_DIR}/telemetry.log"
+    sleep 10
+  done
+}
+
+case "${1:-}" in
+  establish) establish_state_effect ;;
+  a1only)    fresh_a1_only "${2:?label}" ;;
+  flush)     flush "http://${DECODE_NODE}:${DECODE_PORT}" && flush "http://${PREFILL_NODE}:${PREFILL_PORT}" ;;
+  cold)      cold_check "${2:?run start ISO}" ;;
+  score)     read_score "${2:?agentx json}" ;;
+  steps)     decode_steps "${2:?window start ISO}" "${3:?window end ISO}" ;;
+  telemetry) telemetry ;;
+  *) echo "usage: $0 establish | a1only <label> | flush | cold <ISO> | score <json> | steps <t0> <t1> | telemetry"; exit 2 ;;
+esac

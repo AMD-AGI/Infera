@@ -1,0 +1,38 @@
+Original lines 12–29:
+| item | value |
+|---|---|
+| GSM8K (InferenceX lm-eval b315ef3b, `infx/evals/gsm8k.yaml`, 5-shot chat, greedy, 1319 q, conc 64, via router, DSpark on) | **strict 0.9666 ± 0.0049, flexible 0.9659 ± 0.0050** (gate ≥ 0.90 passed). `<historical-path>` |
+| DSpark real acceptance, GSM8K window | mean of per-40-step decode-log `accept len` = 4.69 (19 log lines, 11:46–11:50Z; unweighted window average, not per-request) |
+| DSpark real acceptance, AgentX-like coding prompts (5 prompts: refactor/tests/bug review/tool-call/explain, code context 0.3k–8k tokens, max 2048 out, sequential) | token-weighted **3.11 @T=0**, **3.02 @T=1** (per-request 2.67–4.30; from `sglext.spec_tokens_details`). `<historical-path>` |
+| Long context | 132,426-token synthetic prompt: coherent reasoning, 9.9 s. 90,764-token real-code prompt: needle `BLUE-HERON-42` found (6.3 s, AL 5.47); second question answered correctly (function absent from the provided files; cited names exist). `<historical-path>` |
+| Tool calling | `kimi_k3` parser returned structured `tool_calls` (bash) with finish_reason `tool_calls` |
+| max running requests | **46** (requested 64; capped by mamba/KDA state pool: 230 slots, 5 slots/request, extra_buffer) |
+| KV pool | **2,307,568 tokens** (fp8, DCP8; draft KV 288,446 local tokens = 1/8) |
+| State pool per GPU | ssm 11.67 GB + intermediate (spec) ssm 19.00 GB + conv 0.41 + 0.67 GB |
+| Memory per GPU | weights 193.79 GB, draft 1.35 GB, graphs 10.87 GB, **28.97 GB free** after capture |
+| Startup | container 10:15:19Z; load_weight 4718 s (96 shards, 48.9 s/shard from NFS); draft load 25 s; pools 1.6 s; graphs 40 s (target verify 34.5 s + draft 5.7 s); ready 11:35:17Z (**~80 min**) |
+| decode throughput seen during GSM8K (not a benchmark) | ~870 tok/s gen at 43–45 running |
+
+## Exact launch
+
+Image `lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261102`
+(`sha256:acf1fee05096c6eb757d4642e3b87c36766bce1334277e49b917afc2f06c7b5a`), sglang `0.5.23.dev20261102+g1ced9a9eb0`
+
+Original lines 64–80:
+Live config (`/get_server_info`, `<historical-path>`): tp 8, dcp 8 a2a,
+`dcp_replicate_q_proj` True, aiter/aiter, fp8_e4m3 KV, mamba_ssm float32, mem 0.85, mamba ratio 5.0,
+`mamba_radix_cache_strategy` extra_buffer, page 1, chunked prefill 16384, DSPARK block 7 / 8 draft tokens,
+`speculative_attention_mode` decode (K3 DCP override), `linear_attn_verify_backend` nv_cutedsl (log: KDA verify
+dispatcher = TritonKDAKernel on HIP), `enable_linear_replayssm_spec` False, radix cache on, language_only True,
+context_length 1,048,576. Radix tree core: log says "Using the Python TreeCore: the Rust TreeCore toolchain is unavailable" (the tiny run t8 did compile the Rust tree; not investigated why r1 did not). DSpark draft attention: aiter not supported -> triton (log).
+
+## Findings on the way (measured; source line given where read)
+1. **Cookbook MI35x cell as-is gives max_running_requests = 1** with DSPARK: aiter + context_len > 8192 scales
+   mem_fraction 0.85 -> 0.7225 (`arg_groups/attention_hook.py:274`) -> 7 mamba slots. `SGLANG_AITER_HONOR_EXPLICIT_MEM_FRACTION=1`
+   keeps 0.85 (dummy probe d2: 25 running).
+2. mem 0.90 (honored): mrr 56 but only 9 GB free; a 132k-token prompt then died with `hipErrorLaunchOutOfResources`
+   (free device mem 0.55 GiB at a lazy Triton kernel load) — dummy probe d5. mem 0.85 with 25–29 GB free survived it.
+3. Spec decode costs 8 fp32 intermediate SSM states per request (~414 MB/GPU) on top of 5 extra_buffer slots
+   (~53.6 MB each): concurrency is bound by the state pool, not KV (KV usage was 2% at 45 running in GSM8K).
+4. `--enable-linear-replayssm-spec` starts on HIP (dummy d4: no intermediate cache, 545 slots, mrr 64 at mem 0.90);
+   **correctness on HIP not tested** (cookbook comment calls it CUDA-only). Left off in r1. Candidate tuning lever.

@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Prefill MTP for PD + speculative decoding: detect mode N, apply the fix, verify the draft state crosses the wire.
+#
+# What this shows (as run on GLM-5.2, SGLang PD + Mooncake, MI355X, EAGLE 5/1/6):
+#   0. Audit: does the prefill run the decode's speculative algorithm? (mode N = decode EAGLE, prefill None)
+#   1. The fix: append the decode's speculative flags to the prefill args (+ explicit --max-running-requests).
+#   2. Log checks that the draft layer is now part of the transfer (pool / pack size, no mismatch lines).
+#   3. Fresh-decode measurement: round 1 after a decode restart vs round 2; decode step at matched load; draft top-k
+#      kernel time from a short profile.
+#   4. Real-acceptance probe (no simulated acceptance), long prompts, temperature 0.
+#   5. DCP decode only: the seed A/B switch SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1 (diagnostic, never in a scored run).
+# What to change for a new model:
+#   - Copy EVERY speculative flag of your decode (algorithm, steps, top-k, draft tokens, draft model path, draft
+#     precision env) to the prefill; keep them identical when you change MTP depth.
+#   - Replace the kernel name in step 3 with your draft path's hot kernels; replace the pool/pack log patterns.
+#   - With a PP prefill, give the last stage fewer layers (it now also hosts the draft layer).
+# This is a faithful sketch, not a turnkey launcher: our runs went through an internal harness / a teammate's kit that
+# pass these SGLang server args; sglang.launch_server is shown as the plain-SGLang equivalent.
+set -euo pipefail
+
+: "${IMAGE:?set IMAGE (SGLang ROCm image)}"
+: "${MODEL_DIR:?set MODEL_DIR}"
+: "${WORK:?set WORK (a scratch dir you own)}"
+: "${PREFILL_NODE:=prefill-node}"
+: "${DECODE_NODE:=decode-node}"
+PREFILL_URL="${PREFILL_URL:-http://${PREFILL_NODE}:30000}"
+DECODE_URL="${DECODE_URL:-http://${DECODE_NODE}:30000}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/pmtp}"
+mkdir -p "${RUN_DIR}"
+
+# Decode speculative flags (GLM-5.2 K5; K3 stacks used 3 / 1 / 4 on BOTH legs).
+SPEC_ARGS=(--speculative-algorithm EAGLE --speculative-num-steps 5
+           --speculative-eagle-topk 1 --speculative-num-draft-tokens 6)
+
+# ---- 0. audit the live servers -----------------------------------------------------------------------------------
+audit() {
+  for url in "${PREFILL_URL}" "${DECODE_URL}"; do
+    curl -s "${url}/get_server_info" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(sys.argv[1], "speculative_algorithm =", d.get("speculative_algorithm"),
+      "steps =", d.get("speculative_num_steps"), "topk =", d.get("speculative_eagle_topk"),
+      "draft_tokens =", d.get("speculative_num_draft_tokens"),
+      "max_running_requests =", d.get("max_running_requests"))' "${url}"
+  done
+  # Mode N if the decode prints EAGLE and the prefill prints None. Steps/topk/draft tokens must match on both legs.
+}
+
+# ---- 1. prefill launch with the decode's speculative flags (the fix) --------------------------------------------
+launch_prefill() {
+  local -a PREFILL_ARGS=(
+    --model-path "${MODEL_DIR}" --trust-remote-code
+    --disaggregation-mode prefill --disaggregation-transfer-backend mooncake
+    --tp-size 4 --dp-size 4 --enable-dp-attention
+    --kv-cache-dtype fp8_e4m3
+    --max-running-requests 64          # set explicitly: with EAGLE the prefill is otherwise capped at 48 (code read)
+    "${SPEC_ARGS[@]}"                  # <-- the lever: identical to the decode
+  )
+  # PP4 x TP1 prefill variant (teammate 4+4 kit): the last stage holds the LM head + NextN layer.
+  #   env SGLANG_PP_LAYER_PARTITION=20,20,20,18 ; args --tp-size 1 --pp-size 4 --disable-overlap-schedule
+  #   Do NOT combine with SGLANG_PP_SKIP_PURE_CHUNKED_OUTPUT_COMM=1 (AssertionError with prefill MTP on our image).
+  docker run -d --name "pmtp-prefill" --network host --ipc host \
+    --device /dev/kfd --device /dev/dri --group-add video \
+    -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${RUN_DIR}:${RUN_DIR}" "${IMAGE}" \
+    bash -c "python3 -m sglang.launch_server ${PREFILL_ARGS[*]} > ${RUN_DIR}/prefill.log 2>&1"
+  # The decode keeps its own args (+ SPEC_ARGS) and, for perf runs only:
+  #   SGLANG_SIMULATE_ACC_LEN=3.61 SGLANG_SIMULATE_ACC_METHOD=match-expected SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+  # Keep decode --max-running-requests <= --cuda-graph-max-bs-decode so the draft never falls into eager by batch size.
+}
+
+# ---- 2. the draft layer is in the transfer --------------------------------------------------------------------
+log_checks() {
+  # One more layer in the prefill KV pool -> fewer tokens (GLM-5.2: about -6.6 % KV per rank).
+  grep -E 'max_total_num_tokens|KV Cache is allocated|Memory pool end' "${RUN_DIR}/prefill.log" | tail -n 8 || true
+  # DCP decode only: pack buffer size includes the draft entry (GLM-5.2 chunk 8192: 4 x 351.0 MB -> 4 x 355.5 MB).
+  grep -E 'PD DCP pack buffers allocated' "${RUN_DIR}/prefill.log" || true
+  # Must be empty on both legs:
+  grep -E 'state component count mismatch|item length mismatch|Rejecting state transfers|geometry differs' \
+    "${RUN_DIR}/prefill.log" "${RUN_DIR}/decode.log" || echo "no transfer-layout mismatch lines"
+}
+
+# ---- 3. fresh-decode measurement ------------------------------------------------------------------------------
+# Restart the decode, run the benchmark twice without restarting; compare round 1 vs round 2 (mode N drifts, mode S
+# does not). Bin the decode step time by the busiest DP rank's running requests (@6, @8, ...) and compare at equal load.
+profile_decode() {
+  # Short profile on the decode while the benchmark runs (SGLang profiler endpoint); 40 steps was enough on GLM-5.2.
+  curl -s -X POST "${DECODE_URL}/start_profile" -H 'Content-Type: application/json' \
+    -d "{\"output_dir\": \"${RUN_DIR}/profile\", \"num_steps\": 40}"
+  # Then read the per-call time of the draft path's top-k kernel. GLM-5.2 / gfx950 name:
+  #   sglang::dsa_gfx950::topk::k_scatter<0,true,16>
+  # mode N cold 887-3,188 us per call; mode N warm 14-183 us; prefill MTP 19-24 us (teammate, second-hand).
+}
+
+# ---- 4. real acceptance (correctness of the draft input; perf runs cannot see it) --------------------------------
+real_acceptance() {
+  # Restart the decode WITHOUT SGLANG_SIMULATE_ACC_*; 4 long prompts x 400 tokens, temperature 0, concurrency 1,
+  # once in mode N and once with prefill MTP, plus one short (< 64 token) prompt as a control.
+  local router="${ROUTER_URL:-http://${PREFILL_NODE}:8000}"
+  for f in "${WORK}"/prompts/long_*.txt "${WORK}"/prompts/short_control.txt; do
+    python3 -I - "$f" "${router}" <<'PY'
+import json, sys, urllib.request
+prompt = open(sys.argv[1]).read()
+req = {"text": prompt, "sampling_params": {"temperature": 0, "max_new_tokens": 400}}
+r = urllib.request.Request(sys.argv[2] + "/generate", data=json.dumps(req).encode(),
+                           headers={"Content-Type": "application/json"})
+out = json.load(urllib.request.urlopen(r, timeout=3600))
+print(sys.argv[1], out.get("meta_info", {}).get("spec_verify_ct"), out.get("meta_info", {}).get("completion_tokens"))
+PY
+  done
+  # accept length = completion_tokens / spec_verify_ct per request, or read the decode log:
+  grep -oE 'accept len: [0-9.]+' "${RUN_DIR}/decode.log" | tail -n 20 || true
+}
+
+# ---- 5. DCP decode only: seed A/B ------------------------------------------------------------------------------
+# Restart the decode with SGLANG_DSA_DCP_PD_DROP_MTP_SEED=1 and repeat step 4. Accept length ~1 without the env and
+# normal with it = the PD seed is mishandled under DCP (it is not remapped to local slots). Never run in our group.
+
+case "${1:-audit}" in
+  audit) audit ;;
+  launch) launch_prefill ;;
+  logs) log_checks ;;
+  profile) profile_decode ;;
+  accept) real_acceptance ;;
+  *) echo "usage: $0 {audit|launch|logs|profile|accept}" >&2; exit 2 ;;
+esac

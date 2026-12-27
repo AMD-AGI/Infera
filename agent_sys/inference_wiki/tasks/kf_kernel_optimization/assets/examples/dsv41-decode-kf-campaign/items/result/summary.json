@@ -1,0 +1,213 @@
+{
+  "status": "open",
+  "node_id": "dsv41-decode-kf-campaign",
+  "kind": "kernel_campaign_result",
+  "publication_scope": "The campaign remains open. Only the listed operator and in-process measurements are qualified. Round 3 sparse MLA on MX_QK rows 180/192/240 reads uninitialized LDS on KV pools larger than 2 GiB. The small-pool reference gate missed this. Exclude the affected bundle and ablations. Validate c02_exact64 against production pools before reintegration.",
+  "operator_context": "SGLang 5d521f0d2a D engine, TP4 DPA4 EP4, DSPARK block 5 (verify rows 6B, draft rows 5B per rank)",
+  "operator_shapes": "bin S = D running/rank 1-20 (verify T 6..120), bin M = 21-40 (T 132..240); ISL/OSL capped at P90, above -> original kernels",
+  "reference_gate": "sealed gate = min(ceiling, worst incumbent SNR - 3 dB); round-2 gates: indexer 20.0, MoE 30.0, smla 25.0, mHC 28.402, GEMM 45.0 dB (part 4 REPRODUCE A1, from STATUS.md / remeasure json gate_db)",
+  "independent_round2": [
+    {
+      "time_utc": "2026-12-03T23:15:49Z",
+      "op": "dsv41_mhc_boundary_decode",
+      "commit": "9c51a1a83b",
+      "bin": "S",
+      "correctness": true,
+      "speedup": 1.7843,
+      "min_case": 1.6401,
+      "noise_floor": 1.0985
+    },
+    {
+      "time_utc": "2026-12-03T23:15:49Z",
+      "op": "dsv41_mhc_boundary_decode",
+      "commit": "9c51a1a83b",
+      "bin": "M",
+      "correctness": true,
+      "speedup": 1.7555,
+      "min_case": 1.6943,
+      "noise_floor": 1.0985
+    },
+    {
+      "time_utc": "2026-12-03T23:15:59Z",
+      "op": "dsv41_sparse_mla_decode",
+      "commit": "7c59eef270",
+      "bin": "S",
+      "correctness": true,
+      "speedup": 1.4483,
+      "min_case": 1.2475,
+      "noise_floor": 1.0982
+    },
+    {
+      "time_utc": "2026-12-03T23:15:59Z",
+      "op": "dsv41_sparse_mla_decode",
+      "commit": "7c59eef270",
+      "bin": "M",
+      "correctness": true,
+      "speedup": 1.5335,
+      "min_case": 1.4776,
+      "noise_floor": 1.0982
+    },
+    {
+      "time_utc": "2026-12-03T23:20:07Z",
+      "op": "dsv41_indexer_decode",
+      "commit": "607d64cd71",
+      "bin": "S",
+      "correctness": true,
+      "speedup": 1.2239,
+      "min_case": 1.0354,
+      "noise_floor": 1.0678
+    },
+    {
+      "time_utc": "2026-12-03T23:20:07Z",
+      "op": "dsv41_indexer_decode",
+      "commit": "607d64cd71",
+      "bin": "M",
+      "correctness": true,
+      "speedup": 1.3162,
+      "min_case": 1.0973,
+      "noise_floor": 1.0678
+    }
+  ],
+  "round3": [
+    {
+      "operator": "mhc 3391e7d",
+      "bins": {
+        "S": 2.0432,
+        "M": 2.0309
+      },
+      "correctness": "sealed reference gate passed (source summary)"
+    },
+    {
+      "operator": "indexer 7a52496",
+      "bins": {
+        "S": 1.3409,
+        "M": 1.4068
+      },
+      "correctness": "sealed reference gate passed (source summary)"
+    }
+  ],
+  "correctness": "Per-op sealed reference gates passed for selected results.",
+  "historical_provenance": {
+    "source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/items/result/summary.json",
+    "source_sha256": "7aa18df7c383952460d5f4e5867d9642046e8282876ef64e6ed4b76474585245",
+    "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046"
+  },
+  "positive_inprocess_bundles": [
+    {
+      "id": "F-16",
+      "candidate": "round1_B_3ops",
+      "paired_step_ms": {
+        "B8": [
+          21.15,
+          20.464,
+          -3.25
+        ],
+        "B32": [
+          33.284,
+          32.221,
+          -3.19
+        ],
+        "B40": [
+          37.223,
+          36.076,
+          -3.08
+        ]
+      },
+      "scope": "Matched graph buckets B8/B32/B40; sealed exact-workset operator reference gates. Timing of the in-process combined forwards."
+    },
+    {
+      "id": "F-17",
+      "candidate": "overlay4_r2",
+      "paired_step_ms": {
+        "B8": [
+          21.143,
+          20.099,
+          -4.94
+        ],
+        "B32": [
+          33.315,
+          31.797,
+          -4.56
+        ],
+        "B40": [
+          37.074,
+          35.329,
+          -4.71
+        ]
+      },
+      "scope": "Round-2 mHC/SMLA/GEMM in-process candidate heads, qualified workset scope."
+    },
+    {
+      "id": "F-19",
+      "candidate": "overlay5_r5_all6",
+      "paired_step_ms": {
+        "B8": [
+          21.245,
+          19.613,
+          -7.68
+        ],
+        "B32": [
+          33.373,
+          31.475,
+          -5.69
+        ],
+        "B40": [
+          37.251,
+          35.318,
+          -5.19
+        ]
+      },
+      "scope": "Round-2 complete six-operation in-process overlay; source incumbent repeat variation 4 runs within 0.122 ms (0.37%) at B32."
+    }
+  ],
+  "positive_loo_ablation": {
+    "round2_F19": {
+      "reference_full_bundle_ms": 31.475,
+      "replicate_variation": "4 runs within 0.122 ms (0.37%)",
+      "scope": "B32, one omission per arm, individual contributions are nonadditive; qualified in-process bundle.",
+      "positive_omission_cost_ms": {
+        "mhc": 0.734,
+        "smla": 0.708,
+        "gemm": 0.561,
+        "indexer": 0.222,
+        "moe": 0.189
+      }
+    },
+    "router_topk_F18": {
+      "reference_us": 316.8,
+      "candidate_us": 203.4,
+      "scope": "Measured in-process router top-k time in matched forward comparison; no serving claim.",
+      "original_locator": "items/result/round2/a_vs_c_families_r2.md"
+    }
+  },
+  "round1_qualified_operator_results": [
+    {
+      "operator": "mHC",
+      "head": "bd6b9b8",
+      "bins": {
+        "S": 1.58,
+        "M": 1.487
+      },
+      "scope": "Source reports sealed reference correctness passed."
+    },
+    {
+      "operator": "sparse MLA",
+      "head": "711a545",
+      "bins": {
+        "S": 1.423,
+        "M": 1.49
+      },
+      "scope": "Source reports sealed reference correctness passed."
+    },
+    {
+      "operator": "DSA indexer",
+      "head": "894edf9",
+      "bins": {
+        "S": 1.146,
+        "M": 1.201
+      },
+      "scope": "Source reports sealed reference correctness passed."
+    }
+  ],
+  "measurement_boundary": "Per-op exact sealed-reference correctness and in-process step/engagement gates for the selected source comparisons. The unchanged-production and matched-bundle controls are preserved with their measured scopes. Full native-serving quality and performance are separate qualification gates."
+}

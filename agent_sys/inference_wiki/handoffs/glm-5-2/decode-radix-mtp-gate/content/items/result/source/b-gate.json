@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "coherence": true,
+    "echo_exact": true,
+    "prefix_reuse_equal": false,
+    "prefix_no_degenerate": true
+  },
+  "pass": false
+}

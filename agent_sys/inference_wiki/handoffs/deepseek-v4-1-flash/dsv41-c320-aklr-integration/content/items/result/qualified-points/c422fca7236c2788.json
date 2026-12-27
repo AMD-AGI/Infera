@@ -1,0 +1,329 @@
+{
+  "source_scope": "Selected accuracy-passed native AKLR Points at or above the source 1.05× workload bar; not a standalone measured registry.",
+  "source_schema_version": 5,
+  "name": "deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24",
+  "contract_id": "deepseek_v4_hc_boundary_norm_mxfp8@1.0",
+  "axes": {
+    "n_tokens": {
+      "type": "var",
+      "description": "Rows in this call."
+    },
+    "hc_mult": {
+      "type": "const",
+      "value": 4,
+      "description": "Residual copies: 4."
+    },
+    "hidden_size": {
+      "type": "const",
+      "value": 5120,
+      "description": "Hidden size."
+    },
+    "n_mix": {
+      "type": "const",
+      "value": 24,
+      "description": "Mixing coefficients per row: (2 + hc_mult) * hc_mult."
+    },
+    "flat_size": {
+      "type": "const",
+      "value": 20480,
+      "description": "Columns of hc_fn: hc_mult * hidden_size."
+    },
+    "n_scales": {
+      "type": "const",
+      "value": 160,
+      "description": "Scales per norm row: one per 32 columns."
+    }
+  },
+  "attrs": {
+    "sinkhorn_iters": 20
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "requires": {
+      "triton": ">=3.8"
+    },
+    "author": "yihou (KernelForge)",
+    "entry_point": "kernel.py::run",
+    "sources": [
+      {
+        "path": "boundary.py",
+        "content": {
+          "stripped": true,
+          "bytes": 168428,
+          "sha256": "0183109061c0c175c75b8290668a4fb9c72ff08b9b6edb7992c9081fbb938396"
+        }
+      },
+      {
+        "path": "kernel.py",
+        "content": {
+          "stripped": true,
+          "bytes": 38531,
+          "sha256": "a2df8dddd676d289f9ea94706078b1fb8b455d34f628248173c8d574583eddb3"
+        }
+      }
+    ]
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_tokens": 6
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.206,
+      "microseconds": 6.74
+    },
+    {
+      "axes": {
+        "n_tokens": 12
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.156,
+      "microseconds": 6.94
+    },
+    {
+      "axes": {
+        "n_tokens": 18
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.176,
+      "microseconds": 6.85
+    },
+    {
+      "axes": {
+        "n_tokens": 24
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.16,
+      "microseconds": 6.96
+    },
+    {
+      "axes": {
+        "n_tokens": 30
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.099,
+      "microseconds": 7.3
+    },
+    {
+      "axes": {
+        "n_tokens": 36
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.045,
+      "microseconds": 7.5
+    },
+    {
+      "axes": {
+        "n_tokens": 42
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.063,
+      "microseconds": 7.51
+    },
+    {
+      "axes": {
+        "n_tokens": 48
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.026,
+      "microseconds": 7.55
+    },
+    {
+      "axes": {
+        "n_tokens": 60
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.118,
+      "microseconds": 7.85
+    },
+    {
+      "axes": {
+        "n_tokens": 72
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.03,
+      "microseconds": 8.3
+    },
+    {
+      "axes": {
+        "n_tokens": 84
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 2.019,
+      "microseconds": 8.44
+    },
+    {
+      "axes": {
+        "n_tokens": 96
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.979,
+      "microseconds": 8.36
+    },
+    {
+      "axes": {
+        "n_tokens": 108
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.943,
+      "microseconds": 9.58
+    },
+    {
+      "axes": {
+        "n_tokens": 120
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.894,
+      "microseconds": 9.92
+    },
+    {
+      "axes": {
+        "n_tokens": 132
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.873,
+      "microseconds": 10.7
+    },
+    {
+      "axes": {
+        "n_tokens": 144
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.879,
+      "microseconds": 10.7
+    },
+    {
+      "axes": {
+        "n_tokens": 156
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.883,
+      "microseconds": 11.1
+    },
+    {
+      "axes": {
+        "n_tokens": 168
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.935,
+      "microseconds": 10.9
+    },
+    {
+      "axes": {
+        "n_tokens": 180
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.902,
+      "microseconds": 11.2
+    },
+    {
+      "axes": {
+        "n_tokens": 192
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.808,
+      "microseconds": 11.6
+    },
+    {
+      "axes": {
+        "n_tokens": 240
+      },
+      "scalars": {
+        "rms_eps": 9.999999682655225e-21,
+        "norm_eps": 9.999999682655225e-21
+      },
+      "accuracy": "passed",
+      "speedup": 1.839,
+      "microseconds": 12.9
+    }
+  ]
+}

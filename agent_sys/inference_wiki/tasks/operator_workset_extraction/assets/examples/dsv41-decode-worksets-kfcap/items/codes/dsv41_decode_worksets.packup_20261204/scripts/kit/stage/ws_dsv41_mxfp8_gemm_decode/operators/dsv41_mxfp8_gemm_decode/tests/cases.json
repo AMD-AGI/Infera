@@ -1,0 +1,1472 @@
+[
+ {
+  "case_id": "wqkv_a_M6",
+  "op": "wqkv_a",
+  "M": 6,
+  "N": 1792,
+  "K": 5120,
+  "B": 1,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M12",
+  "op": "wqkv_a",
+  "M": 12,
+  "N": 1792,
+  "K": 5120,
+  "B": 2,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M18",
+  "op": "wqkv_a",
+  "M": 18,
+  "N": 1792,
+  "K": 5120,
+  "B": 3,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M24",
+  "op": "wqkv_a",
+  "M": 24,
+  "N": 1792,
+  "K": 5120,
+  "B": 4,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M30",
+  "op": "wqkv_a",
+  "M": 30,
+  "N": 1792,
+  "K": 5120,
+  "B": 5,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M36",
+  "op": "wqkv_a",
+  "M": 36,
+  "N": 1792,
+  "K": 5120,
+  "B": 6,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M42",
+  "op": "wqkv_a",
+  "M": 42,
+  "N": 1792,
+  "K": 5120,
+  "B": 7,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M48",
+  "op": "wqkv_a",
+  "M": 48,
+  "N": 1792,
+  "K": 5120,
+  "B": 8,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M60",
+  "op": "wqkv_a",
+  "M": 60,
+  "N": 1792,
+  "K": 5120,
+  "B": 10,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M72",
+  "op": "wqkv_a",
+  "M": 72,
+  "N": 1792,
+  "K": 5120,
+  "B": 12,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M84",
+  "op": "wqkv_a",
+  "M": 84,
+  "N": 1792,
+  "K": 5120,
+  "B": 14,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M96",
+  "op": "wqkv_a",
+  "M": 96,
+  "N": 1792,
+  "K": 5120,
+  "B": 16,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M108",
+  "op": "wqkv_a",
+  "M": 108,
+  "N": 1792,
+  "K": 5120,
+  "B": 18,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M120",
+  "op": "wqkv_a",
+  "M": 120,
+  "N": 1792,
+  "K": 5120,
+  "B": 20,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M132",
+  "op": "wqkv_a",
+  "M": 132,
+  "N": 1792,
+  "K": 5120,
+  "B": 22,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M144",
+  "op": "wqkv_a",
+  "M": 144,
+  "N": 1792,
+  "K": 5120,
+  "B": 24,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M156",
+  "op": "wqkv_a",
+  "M": 156,
+  "N": 1792,
+  "K": 5120,
+  "B": 26,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M168",
+  "op": "wqkv_a",
+  "M": 168,
+  "N": 1792,
+  "K": 5120,
+  "B": 28,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M180",
+  "op": "wqkv_a",
+  "M": 180,
+  "N": 1792,
+  "K": 5120,
+  "B": 30,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M192",
+  "op": "wqkv_a",
+  "M": 192,
+  "N": 1792,
+  "K": 5120,
+  "B": 32,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wqkv_a_M240",
+  "op": "wqkv_a",
+  "M": 240,
+  "N": 1792,
+  "K": 5120,
+  "B": 40,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M6",
+  "op": "wq_b",
+  "M": 6,
+  "N": 32768,
+  "K": 1280,
+  "B": 1,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M12",
+  "op": "wq_b",
+  "M": 12,
+  "N": 32768,
+  "K": 1280,
+  "B": 2,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M18",
+  "op": "wq_b",
+  "M": 18,
+  "N": 32768,
+  "K": 1280,
+  "B": 3,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M24",
+  "op": "wq_b",
+  "M": 24,
+  "N": 32768,
+  "K": 1280,
+  "B": 4,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M30",
+  "op": "wq_b",
+  "M": 30,
+  "N": 32768,
+  "K": 1280,
+  "B": 5,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M36",
+  "op": "wq_b",
+  "M": 36,
+  "N": 32768,
+  "K": 1280,
+  "B": 6,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M42",
+  "op": "wq_b",
+  "M": 42,
+  "N": 32768,
+  "K": 1280,
+  "B": 7,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M48",
+  "op": "wq_b",
+  "M": 48,
+  "N": 32768,
+  "K": 1280,
+  "B": 8,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M60",
+  "op": "wq_b",
+  "M": 60,
+  "N": 32768,
+  "K": 1280,
+  "B": 10,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M72",
+  "op": "wq_b",
+  "M": 72,
+  "N": 32768,
+  "K": 1280,
+  "B": 12,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M84",
+  "op": "wq_b",
+  "M": 84,
+  "N": 32768,
+  "K": 1280,
+  "B": 14,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M96",
+  "op": "wq_b",
+  "M": 96,
+  "N": 32768,
+  "K": 1280,
+  "B": 16,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M108",
+  "op": "wq_b",
+  "M": 108,
+  "N": 32768,
+  "K": 1280,
+  "B": 18,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M120",
+  "op": "wq_b",
+  "M": 120,
+  "N": 32768,
+  "K": 1280,
+  "B": 20,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M132",
+  "op": "wq_b",
+  "M": 132,
+  "N": 32768,
+  "K": 1280,
+  "B": 22,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M144",
+  "op": "wq_b",
+  "M": 144,
+  "N": 32768,
+  "K": 1280,
+  "B": 24,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M156",
+  "op": "wq_b",
+  "M": 156,
+  "N": 32768,
+  "K": 1280,
+  "B": 26,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M168",
+  "op": "wq_b",
+  "M": 168,
+  "N": 32768,
+  "K": 1280,
+  "B": 28,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M180",
+  "op": "wq_b",
+  "M": 180,
+  "N": 32768,
+  "K": 1280,
+  "B": 30,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M192",
+  "op": "wq_b",
+  "M": 192,
+  "N": 32768,
+  "K": 1280,
+  "B": 32,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wq_b_M240",
+  "op": "wq_b",
+  "M": 240,
+  "N": 32768,
+  "K": 1280,
+  "B": 40,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M6",
+  "op": "wo_b",
+  "M": 6,
+  "N": 5120,
+  "K": 8192,
+  "B": 1,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M12",
+  "op": "wo_b",
+  "M": 12,
+  "N": 5120,
+  "K": 8192,
+  "B": 2,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M18",
+  "op": "wo_b",
+  "M": 18,
+  "N": 5120,
+  "K": 8192,
+  "B": 3,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M24",
+  "op": "wo_b",
+  "M": 24,
+  "N": 5120,
+  "K": 8192,
+  "B": 4,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M30",
+  "op": "wo_b",
+  "M": 30,
+  "N": 5120,
+  "K": 8192,
+  "B": 5,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M36",
+  "op": "wo_b",
+  "M": 36,
+  "N": 5120,
+  "K": 8192,
+  "B": 6,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M42",
+  "op": "wo_b",
+  "M": 42,
+  "N": 5120,
+  "K": 8192,
+  "B": 7,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M48",
+  "op": "wo_b",
+  "M": 48,
+  "N": 5120,
+  "K": 8192,
+  "B": 8,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M60",
+  "op": "wo_b",
+  "M": 60,
+  "N": 5120,
+  "K": 8192,
+  "B": 10,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M72",
+  "op": "wo_b",
+  "M": 72,
+  "N": 5120,
+  "K": 8192,
+  "B": 12,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M84",
+  "op": "wo_b",
+  "M": 84,
+  "N": 5120,
+  "K": 8192,
+  "B": 14,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M96",
+  "op": "wo_b",
+  "M": 96,
+  "N": 5120,
+  "K": 8192,
+  "B": 16,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M108",
+  "op": "wo_b",
+  "M": 108,
+  "N": 5120,
+  "K": 8192,
+  "B": 18,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M120",
+  "op": "wo_b",
+  "M": 120,
+  "N": 5120,
+  "K": 8192,
+  "B": 20,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M132",
+  "op": "wo_b",
+  "M": 132,
+  "N": 5120,
+  "K": 8192,
+  "B": 22,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M144",
+  "op": "wo_b",
+  "M": 144,
+  "N": 5120,
+  "K": 8192,
+  "B": 24,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M156",
+  "op": "wo_b",
+  "M": 156,
+  "N": 5120,
+  "K": 8192,
+  "B": 26,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M168",
+  "op": "wo_b",
+  "M": 168,
+  "N": 5120,
+  "K": 8192,
+  "B": 28,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M180",
+  "op": "wo_b",
+  "M": 180,
+  "N": 5120,
+  "K": 8192,
+  "B": 30,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M192",
+  "op": "wo_b",
+  "M": 192,
+  "N": 5120,
+  "K": 8192,
+  "B": 32,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "wo_b_M240",
+  "op": "wo_b",
+  "M": 240,
+  "N": 5120,
+  "K": 8192,
+  "B": 40,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M6",
+  "op": "gate_up",
+  "M": 6,
+  "N": 4608,
+  "K": 5120,
+  "B": 1,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M12",
+  "op": "gate_up",
+  "M": 12,
+  "N": 4608,
+  "K": 5120,
+  "B": 2,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M18",
+  "op": "gate_up",
+  "M": 18,
+  "N": 4608,
+  "K": 5120,
+  "B": 3,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M24",
+  "op": "gate_up",
+  "M": 24,
+  "N": 4608,
+  "K": 5120,
+  "B": 4,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M30",
+  "op": "gate_up",
+  "M": 30,
+  "N": 4608,
+  "K": 5120,
+  "B": 5,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M36",
+  "op": "gate_up",
+  "M": 36,
+  "N": 4608,
+  "K": 5120,
+  "B": 6,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M42",
+  "op": "gate_up",
+  "M": 42,
+  "N": 4608,
+  "K": 5120,
+  "B": 7,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M48",
+  "op": "gate_up",
+  "M": 48,
+  "N": 4608,
+  "K": 5120,
+  "B": 8,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M60",
+  "op": "gate_up",
+  "M": 60,
+  "N": 4608,
+  "K": 5120,
+  "B": 10,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M72",
+  "op": "gate_up",
+  "M": 72,
+  "N": 4608,
+  "K": 5120,
+  "B": 12,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M84",
+  "op": "gate_up",
+  "M": 84,
+  "N": 4608,
+  "K": 5120,
+  "B": 14,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M96",
+  "op": "gate_up",
+  "M": 96,
+  "N": 4608,
+  "K": 5120,
+  "B": 16,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M108",
+  "op": "gate_up",
+  "M": 108,
+  "N": 4608,
+  "K": 5120,
+  "B": 18,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M120",
+  "op": "gate_up",
+  "M": 120,
+  "N": 4608,
+  "K": 5120,
+  "B": 20,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M132",
+  "op": "gate_up",
+  "M": 132,
+  "N": 4608,
+  "K": 5120,
+  "B": 22,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M144",
+  "op": "gate_up",
+  "M": 144,
+  "N": 4608,
+  "K": 5120,
+  "B": 24,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M156",
+  "op": "gate_up",
+  "M": 156,
+  "N": 4608,
+  "K": 5120,
+  "B": 26,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M168",
+  "op": "gate_up",
+  "M": 168,
+  "N": 4608,
+  "K": 5120,
+  "B": 28,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M180",
+  "op": "gate_up",
+  "M": 180,
+  "N": 4608,
+  "K": 5120,
+  "B": 30,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M192",
+  "op": "gate_up",
+  "M": 192,
+  "N": 4608,
+  "K": 5120,
+  "B": 32,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "gate_up_M240",
+  "op": "gate_up",
+  "M": 240,
+  "N": 4608,
+  "K": 5120,
+  "B": 40,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M6",
+  "op": "down",
+  "M": 6,
+  "N": 5120,
+  "K": 2304,
+  "B": 1,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M12",
+  "op": "down",
+  "M": 12,
+  "N": 5120,
+  "K": 2304,
+  "B": 2,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M18",
+  "op": "down",
+  "M": 18,
+  "N": 5120,
+  "K": 2304,
+  "B": 3,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M24",
+  "op": "down",
+  "M": 24,
+  "N": 5120,
+  "K": 2304,
+  "B": 4,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M30",
+  "op": "down",
+  "M": 30,
+  "N": 5120,
+  "K": 2304,
+  "B": 5,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M36",
+  "op": "down",
+  "M": 36,
+  "N": 5120,
+  "K": 2304,
+  "B": 6,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M42",
+  "op": "down",
+  "M": 42,
+  "N": 5120,
+  "K": 2304,
+  "B": 7,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M48",
+  "op": "down",
+  "M": 48,
+  "N": 5120,
+  "K": 2304,
+  "B": 8,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M60",
+  "op": "down",
+  "M": 60,
+  "N": 5120,
+  "K": 2304,
+  "B": 10,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M72",
+  "op": "down",
+  "M": 72,
+  "N": 5120,
+  "K": 2304,
+  "B": 12,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M84",
+  "op": "down",
+  "M": 84,
+  "N": 5120,
+  "K": 2304,
+  "B": 14,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M96",
+  "op": "down",
+  "M": 96,
+  "N": 5120,
+  "K": 2304,
+  "B": 16,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M108",
+  "op": "down",
+  "M": 108,
+  "N": 5120,
+  "K": 2304,
+  "B": 18,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M120",
+  "op": "down",
+  "M": 120,
+  "N": 5120,
+  "K": 2304,
+  "B": 20,
+  "bin": "S",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M132",
+  "op": "down",
+  "M": 132,
+  "N": 5120,
+  "K": 2304,
+  "B": 22,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M144",
+  "op": "down",
+  "M": 144,
+  "N": 5120,
+  "K": 2304,
+  "B": 24,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M156",
+  "op": "down",
+  "M": 156,
+  "N": 5120,
+  "K": 2304,
+  "B": 26,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M168",
+  "op": "down",
+  "M": 168,
+  "N": 5120,
+  "K": 2304,
+  "B": 28,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M180",
+  "op": "down",
+  "M": 180,
+  "N": 5120,
+  "K": 2304,
+  "B": 30,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M192",
+  "op": "down",
+  "M": 192,
+  "N": 5120,
+  "K": 2304,
+  "B": 32,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ },
+ {
+  "case_id": "down_M240",
+  "op": "down",
+  "M": 240,
+  "N": 5120,
+  "K": 2304,
+  "B": 40,
+  "bin": "M",
+  "weight": 40,
+  "sets": [
+   "full",
+   "forge"
+  ]
+ }
+]

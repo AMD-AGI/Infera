@@ -1,0 +1,62 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/POINTER.md",
+      "public_sha256": "00cf18840ab7873fa1d8ec926bbfe665c930060b2611f11a2b18ec66136ab98d"
+    },
+    {
+      "public_path": "items/code/README.md",
+      "public_sha256": "c5e623df1b06b93753de1de6a9a1b33f8bb0dd4b4cd751db9debc411b8204731"
+    },
+    {
+      "public_path": "items/code/fused_indexer.kf-iter4-1748c11c.forge.patch",
+      "public_sha256": "0640062d301295a8937586fd6b7410c66856c664d11d9a002e2b528300fb1bf2"
+    },
+    {
+      "public_path": "items/code/module_path_alias.diff",
+      "public_sha256": "481d1ceacaea2f629a999a4752b060b884cf340524edaa443948d92fc4643423"
+    },
+    {
+      "public_path": "items/code/overlay_fused_indexer_excerpt.py",
+      "public_sha256": "d20bf0984539c59981e8f8d66d02ffa996e9e59a2c1a090d6c45b422c9bed26d"
+    },
+    {
+      "public_path": "items/code/task/campaign.env",
+      "public_sha256": "325e85cb7e3fc500bd7921e4fb5303e900977ad0907f13a9c39613ab6a43e43f"
+    },
+    {
+      "public_path": "items/code/task/driver.py",
+      "public_sha256": "8bea52e5d9806f8d4020579cd0b1511f98098a7b0742a840c1c825a0055c46db"
+    },
+    {
+      "public_path": "items/code/task/graph_harness.py",
+      "public_sha256": "2f71fe2cbc6a7455922cda3b06bc1c2c1a79312a1a60ee2821bd90c746b8c0f6"
+    },
+    {
+      "public_path": "items/code/task/program.md",
+      "public_sha256": "426019b43ae3625627ce8a4ac85c101dc2e5964a9c660b4567cabf91296e3e90"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "9138a7ae451540517277691a98f750f39610023cd35e076c259dc85287192a6c"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "f2b90cbd1ce90e9a633a1105243f84e8fb91a24c9d428ae538345bcbf437ef71"
+    },
+    {
+      "public_path": "items/result/kernel_ab.csv",
+      "public_sha256": "d040577e7ee35b17f277e1d4fff28b48d611e0a14ff658cdf5b5c1f5a576632a"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "f721c47a145327d7b64ace7d0b3e5bff2bcf80d785f0bd8deffab4cde9b0c02f"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "3d58b5c11a6d24c4e3721fba41c7fa33af77a7d4bc5e36b76add2aa062cc3fcd"
+    }
+  ]
+}

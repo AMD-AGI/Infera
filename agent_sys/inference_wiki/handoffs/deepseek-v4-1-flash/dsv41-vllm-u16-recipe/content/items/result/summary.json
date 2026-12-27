@@ -1,0 +1,20 @@
+{
+  "non_first_formal_runs": 6,
+  "nodes": 3,
+  "total_tok_s_gpu_range": [
+    842331,
+    853339
+  ],
+  "total_tok_s_gpu_mean": 847824,
+  "recorded_gsm8k_range": [
+    0.96,
+    0.985
+  ],
+  "same_node_u16_k50old": [
+    842331,
+    835496
+  ],
+  "agentx_acceptance_mode": "synthetic",
+  "native_accuracy_separate": true,
+  "migration_gain_qualified": false
+}

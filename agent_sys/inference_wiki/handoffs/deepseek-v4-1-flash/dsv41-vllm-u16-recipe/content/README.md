@@ -1,0 +1,25 @@
+# DeepSeek-V4.1 vLLM 1P1D u16 repeated deployment recipe
+
+## Purpose
+
+Reproduce the known qualified high-concurrency recipe and keep exact deployment source/measurement boundaries.
+
+## Run and environment
+
+2026-12-14–17 source, MI355X P2/D2 GPUs DP2 TP1, AgentX C1152 ~105 minutes; image `infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1`, vLLM main 899943466 plus PR stack, fused Q RoPE, corrected FP8 combine and decode MoE overlap. Source build reference Infera 3e836a927; exact registry image digest not recorded in selected source. Scored workload uses connector-injected synthetic DSpark golden acceptance (K2, 2.43); separate real-input smoke and accuracy gates.
+
+## Results
+
+Six qualifying non-first formal u16 runs on three nodes measured 842,331–853,339 tok/s/GPU, mean 847,824. Separate source gates passed across recorded runs (GSM8K 0.960–0.985 and needles); a later same-node u16/k50old pair measured 842,331 versus 835,496, +0.8% within historical old-stack range. A source same-node A/B/A sequence discarded the first job round before recording the qualified later pair; later u16 GSM8K 0.985 and all needles passed, with no INVALID. No speedup attribution to migration is established.
+
+[Selected measured data](items/result/summary.json).
+
+## Reproduction
+
+Start from the engine and patch stack identified in the source recipe table; replay compatible 1P1D with DP2 per leg, UMBP and Mooncake, P split AG/RS, D-only FP8 combine overlap, agreed workload and golden acceptance. Reproduce with a task-owned environment and exact upstream versions, check both roles and native gates, discard first allocation warm-up, then repeat official scored runs.
+
+## Limitations
+
+The measured repeated recipe is a baseline with reproducible source context, no isolated migration benefit. The source later scheduler implementation and newer image are separate experiments. The selected source does not establish the image digest or a fully reconstructed run artifact for each scored point.
+
+[Source and publication manifest](../SOURCE.json).

@@ -1,0 +1,229 @@
+{
+  "id": "dsv41-indexer-kernel",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Optimize DeepSeek DSA indexer in the qualified operator workset",
+    "action": "Capture the real routing/indexer worksets and validate the replacement, including shape exposure and actual integration.",
+    "parameters": {
+      "qualified_settings": [
+        "Optimize DSA indexer, sealed round 1.",
+        "Optimize DSA indexer, sealed round 2.",
+        "Optimize DSA indexer, sealed round 3.",
+        "Retain the qualified indexer in the measured bundle",
+        "#514 head 4021d9978, native plain/source/reindex verify contracts"
+      ]
+    },
+    "mechanism": "The tested candidate reduced the measured operator time while passing the applicable sealed reference workset gates. In-process ablations establish only the contribution under their tested bundle and shape.",
+    "verification": "Replay the sealed reference worksets and compare the timed candidate against the production incumbent at matching shapes. Use the successful in-process checks for the measured bundle; qualify the actual serving deployment independently.",
+    "pitfalls": [
+      "Operator validation applies to sealed shapes; confirm live dispatch, coverage and unprofiled serving.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "An ablation using a later whole-step overlay with an incorrect sparse-MLA path cannot establish indexer impact; retain independent sealed-workset and qualified round-2 bundle observations.",
+      "Native AKLR timings use the AKLR contract baseline and only the explicitly qualified workload Points; they do not establish the separate serving route bar."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "goal:reduce-tpot",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-07",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-08",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-09",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-23",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-indexer-kernel-f-07",
+      "score": 1,
+      "description": "S/M measured ratios 1.146/1.201× weighted vs same-node production incumbent; sealed-set correctness passed.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 1; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-07",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-08",
+      "score": 1,
+      "description": "S/M measured ratios 1.224/1.316× weighted vs same-node production incumbent; sealed-set correctness passed.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 2; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-08",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-09",
+      "score": 1,
+      "description": "S/M measured ratios 1.341/1.407× weighted vs same-node production incumbent; sealed-set correctness passed.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Flash SGLang decode; sealed per-op round 3; round 3 changed nodes; ratios are not serving gains.. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-09",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "dsv41-indexer-kernel-f-23",
+      "score": 1,
+      "description": "Ablation measured that retaining the qualified DSA indexer in F-19 saved 0.222 ms at B32.",
+      "context": "engine:sglang · model:deepseek-v4-1-flash · scope:di · stage:d. DeepSeek-V4.1 Forge; In-process decode step. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-23",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    },
+    {
+      "id": "original-dsv41-aklr-pr514",
+      "score": 1,
+      "handoff": "dsv41-c320-aklr-integration",
+      "description": "Native AKLR low-ratio DSA indexer: 63 of 63 measured workload Points passed accuracy and met the 1.05× bar; positive measured speedups 1.225–8.804× over the native AKLR baseline. Exact qualified axes retained.",
+      "context": "MI355X, SGLang 0.5.23 AKLR-supported image; #514 head 4021d9978, native plain/source/reindex verify contracts. Native operator-only accuracy and speedup, per-route E2E unmeasured.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:reduce-tpot",
+        "hardware:mi355x",
+        "main-kernel:dsa-indexer",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

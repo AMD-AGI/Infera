@@ -28,6 +28,7 @@ import argparse
 import argparse as _argparse  # noqa: F401  (used by arg helpers)
 import sys
 
+from infera.projection.agents.projection_agent.cli import add_op_bringup_args
 from infera.projection.core.launcher.parser import add_pretrain_parser
 from infera.projection.core.projection.inference_projection import (
     launch_projection_from_cli,
@@ -463,6 +464,13 @@ def _add_inference_args(parser):
         "through that point; takes precedence over --speculative-acceptance-rate.",
     )
     parser.add_argument(
+        "--speculative-acceptance-depth",
+        type=int,
+        default=None,
+        help="The draft depth --speculative-acceptance-length was measured at, when "
+        "another depth is projected (default: --speculative-num-tokens).",
+    )
+    parser.add_argument(
         "--speculative-acceptance-curve",
         default=None,
         help="Acceptance-length file to read instead of the model's own: a path, "
@@ -647,6 +655,15 @@ def _add_inference_args(parser):
         "this instead of against the memory model's estimate, which is what "
         "you want when validating against a deployment that is already "
         "running. Default: unset, and the pool is predicted.",
+    )
+    parser.add_argument(
+        "--swa-full-tokens-ratio",
+        type=float,
+        default=None,
+        help="SGLang's --swa-full-tokens-ratio for a hybrid sliding-window "
+        "model: the windowed layers' KV pool as a fraction of the full-attention "
+        "pool, which splits the KV memory between them and so sizes how much "
+        "context the prefix cache can hold. Default: SGLang's 0.8.",
     )
     # ---- Feature B: custom collective ops ----
     coll = parser.add_argument_group("inference collectives (feature B)")
@@ -1041,6 +1058,20 @@ def _add_inference_args(parser):
         help="Engine cap on running sequences (vLLM --max-num-seqs, SGLang "
         "--max-running-requests). Clients beyond it queue at the server. "
         "Default: 0 (bounded by client concurrency only).",
+    )
+    serv.add_argument(
+        "--prefill-decode-interval",
+        type=int,
+        default=None,
+        help="DES: while requests decode, allow a prefill step at most once every N "
+        "decode steps (SGLang prefill-decode-interval). Default 0 (no spacing).",
+    )
+    serv.add_argument(
+        "--min-free-slots-delay",
+        type=int,
+        default=None,
+        help="DES: admit new requests only once K running slots are free, so K "
+        "newcomers share one prefill pause (SGLang min-free-slots-delay). Default 0.",
     )
     # ---- Offered load / request rate (open-loop arrivals) ----
     serv.add_argument(
@@ -1441,8 +1472,9 @@ def _add_inference_args(parser):
         help="A serving stack's measured kernel efficiency (inferasim.kernel_calibration "
         "JSON, from one profile of the stack): per-op factors on the estimated kernel "
         "times and the engine's own kernels as shares of each step. Changes the kernel "
-        "reports and tasks, and each step's share under --kernel-speedups; not the DES "
-        "step time.",
+        "reports and tasks, and each step's share under --kernel-speedups. With a "
+        '"steps" block it also prices every DES step from its calibrated kernels and '
+        "the profile's gap per step, in place of the projector's step time.",
     )
     # ---- Kernel backend + fused ops + sparse attention + expert precision ----
     kern = parser.add_argument_group("inference kernel backend & ops")
@@ -1554,6 +1586,100 @@ def _add_inference_args(parser):
         "by what each would save per decode step (low/mid/high bands).",
     )
     kern.add_argument(
+        "--bound",
+        dest="projection_bound",
+        choices=["expected", "ceiling"],
+        default=None,
+        help="expected (default): the stack as it runs today. ceiling: the same "
+        "deployment with each --ceiling-levers lever at its physical best, an upper "
+        "bound no measurement should beat. Simulate mode only.",
+    )
+    kern.add_argument(
+        "--ceiling-levers",
+        type=str,
+        default=None,
+        help="Comma-separated levers the ceiling applies (default all): overlap "
+        "(comm hidden behind compute), fusion (no element-wise HBM round trips), "
+        "launch (no step/kernel overhead or mixed-step penalty), kernel (every "
+        "kernel at its FLOP or HBM floor, collectives at raw link bandwidth), "
+        "cache (the prefix cache keeps every prefix it has seen).",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-efficiency",
+        type=float,
+        default=None,
+        help="The fraction of the datasheet peak (compute, HBM bandwidth, link "
+        "bandwidth) the ceiling's kernel lever prices a kernel at. Default 1.0, "
+        "the physical floor no kernel runs at; 0.85 is what a tuned kernel reaches.",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-occupancy-us",
+        type=float,
+        default=None,
+        help="Device occupancy (us) the ceiling's launch lever leaves on each kernel "
+        "that fusion did not remove, capped at today's. Default 0: one persistent "
+        "kernel per step. Graph replay removes the host dispatch, not the kernels.",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-ops",
+        type=str,
+        default=None,
+        help="Comma-separated kernel ops (names or fnmatch patterns, as the kernel report "
+        "lists them) the ceiling's kernel lever is limited to; the rest run as today. "
+        "Priced by a DES replay, from the step's kernels.",
+    )
+    kern.add_argument(
+        "--ceiling-fused-ops",
+        type=str,
+        default=None,
+        help="Comma-separated kernel ops the ceiling's fusion lever folds into their "
+        "neighbours, instead of its own list. Priced by a DES replay.",
+    )
+    kern.add_argument(
+        "--ceiling-overlap-ops",
+        type=str,
+        default=None,
+        help="Comma-separated kernel ops the ceiling's overlap lever hides behind the step's "
+        "compute, instead of every collective: a named collective, or a named compute kernel "
+        "run on a stream of its own (the longest stays on the main stream; each of the others "
+        "still costs a launch and its floor). Priced by a DES replay.",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-target",
+        choices=["floor", "estimate", "body", "scale", "bytes"],
+        default=None,
+        help="What the ceiling's kernel lever prices a kernel at. floor (default): its "
+        "physical floor. estimate: the simulator's estimate of the kernel as written, "
+        "efficiently implemented, which a --kernel-calibration runs above. body: that "
+        "estimate, a call still costing what launching it costs today. The estimate is "
+        "a kernel model's (Origami, SDPA, collectives), the roofline's where there is none. "
+        "scale: --ceiling-kernel-scale of what the kernel takes today (needs --ceiling-kernel-ops). "
+        "bytes: the named kernels move --ceiling-kernel-scale of their bytes (a narrower dtype).",
+    )
+    kern.add_argument(
+        "--ceiling-kernel-scale",
+        type=float,
+        default=None,
+        help="With --ceiling-kernel-target scale: the fraction of today's time the named "
+        "kernels are left with (never under their floor). A technique's effect measured "
+        "elsewhere, applied to this point's kernels. With target bytes: the fraction of "
+        "their bytes the named kernels still move.",
+    )
+    kern.add_argument(
+        "--headroom",
+        action="store_true",
+        default=False,
+        help="Print expected vs ceiling throughput and what each lever buys, "
+        "alone and stacked biggest first.",
+    )
+    kern.add_argument(
+        "--headroom-measured",
+        type=float,
+        default=None,
+        help="Measured output tok/s per GPU to place against --headroom's bounds; "
+        "a value above the ceiling is flagged as a modelling error.",
+    )
+    kern.add_argument(
         "--speculative-draft-cost-factor",
         type=float,
         default=None,
@@ -1599,6 +1725,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_save_benchmark_arg(inference)
     _add_load_benchmark_arg(inference, include_compute_baseline_alias=False)
     _add_inference_args(inference)
+    add_op_bringup_args(inference, default="off")
     # No profiling_mode override here: the flag's own default ("benchmark")
     # stands. Calibrated latency is the only kind with an established
     # correlation against real serving, so the uncalibrated analytical path is
@@ -1626,6 +1753,12 @@ def build_parser() -> argparse.ArgumentParser:
         "mix",
         help="Deployment mix: one configuration per model and latency tier, picked "
         "from an `inferasim pareto` sweep (`inferasim mix --help` lists its flags).",
+        add_help=False,
+    )
+    sub.add_parser(
+        "dllm",
+        help="Non-autoregressive (diffusion) LMs: refinement-step latency, "
+        "throughput and memory (`inferasim dllm --help` lists its flags).",
         add_help=False,
     )
     sub.add_parser(
@@ -1658,6 +1791,10 @@ def main(argv=None):
         from infera.projection.core.projection.inference_projection import mix_planner
 
         return mix_planner.main(argv[1:])
+    if argv and argv[0] == "dllm":
+        from infera.projection.core.projection.inference_projection.dllm import cli as dllm_cli
+
+        return dllm_cli.main(argv[1:])
     if argv and argv[0] == "aklr":
         from infera.projection.core.projection.inference_projection import aklr_bridge
 

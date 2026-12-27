@@ -1,0 +1,85 @@
+# Task review_experiment: validators, kinds, then the task.
+- module: validator
+  name: check_agentx_experiment_evidence
+  version: '1'
+  brief: agentx_experiment_evidence is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - agentx_experiment_evidence
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    require_items:
+    - result
+    - env
+    - command
+    require_files:
+    - items/result/summary.json
+    - items/env/environment.md
+    - items/code/check.py
+    - items/code/summary.schema.json
+    json_files:
+      items/result/summary.json:
+      - status
+      - headline
+      - runs
+      - comparisons
+      - sources
+    executable:
+    - items/command
+    shell_parses:
+    - items/command
+- module: validator
+  name: check_agentx_evidence_contract
+  version: '1'
+  brief: Validate evidence schema, provenance references, matched-arm identity, replay kit and comparison arithmetic.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - agentx_experiment_evidence
+  tags:
+    logic_source: external_static
+    cost: seconds
+- module: handoff
+  name: agentx_experiment_evidence
+  version: '1'
+  description: A dated experiment with deployment layout, sources, arithmetic, reason and decision feedback.
+  content_type: reproducible
+  readme_sections:
+  - Tree position
+  - Propose reason
+  - Feed back
+  - Sources
+  scope: fixed.required
+  validators:
+  - check_agentx_experiment_evidence
+  - check_agentx_evidence_contract
+  items_schema:
+    type: object
+    properties:
+      env:
+        type: string
+    required:
+    - env
+- module: task
+  name: review_experiment
+  description: Review existing experiment evidence with fixed controls, provenance, and a clear disposition.
+  agent: review_experiment_agent
+  handoffs:
+  - agentx_experiment_evidence
+  validators: []
+  task:
+    goal: Review the evidence and publish the decision with checked comparisons.
+    version: '1'
+    inputs: []
+    outputs:
+    - agentx_experiment_evidence
+    permissions:
+      grants:
+      - path: handoffs/agentx_experiment_evidence
+        access: write
+        kind: agentx_experiment_evidence

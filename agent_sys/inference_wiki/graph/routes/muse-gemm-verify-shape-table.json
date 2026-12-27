@@ -1,0 +1,98 @@
+{
+  "id": "muse-gemm-verify-shape-table",
+  "cause": {
+    "id": "gemm-shape-table-miss",
+    "title": "Live GEMM dispatch uses an inefficient or missing shape configuration",
+    "description": "The current GEMM table lacks a matching fast configuration or selects a poor fallback for frequently exercised shapes.",
+    "signals": [
+      "Observed fallback or missed table entry",
+      "Representative shape family has measurable critical share",
+      "Critical time attributable to actual table dispatch"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Add validated VERIFY BF16 GEMM shape rows",
+    "action": "Load pinned tuned rows for the tested Muse VERIFY dense projection shapes.",
+    "parameters": {
+      "qualified_settings": [
+        "Three source pinned GEMM CSV tables at recorded shape and image."
+      ]
+    },
+    "mechanism": "Replace missing/fallback shape-table choices with faster measured configurations.",
+    "verification": "Check exact lookup engagement and benchmark with FP32 reference errors matching incumbent before reuse.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Observed fallback or missed table entry",
+        "Representative shape family has measurable critical share",
+        "Critical time attributable to actual table dispatch"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Actual kernel dispatch and representative input shape",
+        "Reference operator output"
+      ],
+      "discriminate": "Match measured operator inputs and reference accuracy before timing."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:bf16-gemm",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-gemm-verify-shape-table/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-gemm-verify-shape-table-qualified-original",
+      "score": 2,
+      "handoff": "muse-gemm-verify-shape-table",
+      "description": "Source 48 shape benchmarks report 0.61–0.96x times; selected measured rows satisfy incumbent FP32 reference error and nonfinite gate. No independent full-serving speedup is asserted.",
+      "context": "Muse SGLang 1020, MI355X graph replay, BF16 dense VERIFY shape M416–1024. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-gemm-verify-shape-table/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:bf16-gemm",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "muse-tp4-decode-step-anatomy",
+  "scope": "Muse 1106 SGLang TP4/EP4 C40 VERIFY profiling, actual server batch 26 and prefill-inclusive capture; read wall-time split, device counters and collective microbench results.",
+  "correctness": "The successful profiles recorded scoped timing, phase and shape evidence; no optimization verdict is asserted.",
+  "results": "VERIFY 42.62 ms, DRAFT 2.41 ms at observed bs26. The recorded per-kernel device breakdown and successful diagnostic rows are included.",
+  "measurements": [],
+  "limitations": "Timing evidence is phase and shape bounded; the complete original trace is external."
+}

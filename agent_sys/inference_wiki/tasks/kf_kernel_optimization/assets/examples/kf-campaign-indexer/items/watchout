@@ -1,0 +1,2 @@
+1. Confirm TARGET_VERIFY engagement, row count and TOPK_V2 dispatch. Small served rows may bypass the tuned path.
+2. Check candidate-array capacity and tie handling against the reference. Match context-length distribution and verify logits separately from selected slots.

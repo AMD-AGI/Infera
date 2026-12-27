@@ -1,0 +1,12 @@
+- module: agent
+  name: serving_worker
+  kind: ai
+  version: '1'
+  description: Runs a serving optimization leaf with Claude Code.
+  backends:
+    - key: claude_code_sdk
+      backend_entry: agent.backends.claude_sdk:ClaudeSdkBackend
+      err: Install the Claude backend with pip install -e "agent_sys[claude]".
+  env:
+    INFERA_MISSION_FILE: ${mission_file}
+    INFERA_CHECKOUT: ${infera_checkout}

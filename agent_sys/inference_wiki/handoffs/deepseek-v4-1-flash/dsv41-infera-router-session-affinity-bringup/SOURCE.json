@@ -1,0 +1,95 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
+      "source_sha256": "fb7cdb491e8056be130bc5cfb66fd10093ee87f77920146b39d3395e97c2533b",
+      "source_bytes": 3385,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "source_line_ranges": [
+        [
+          25,
+          35
+        ]
+      ],
+      "public_path": "content/items/result/source-router.md",
+      "public_sha256": "b95beaa032b634c4027d8ec9004cb2c180c1682295b101f03ea23aea9bfeeb10",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/ledger_rows.csv",
+      "source_sha256": "ebe33d158a93d6ce9d9ec2c32e0fdf60d70bd78cedff23a7daef3bf15c622bb9",
+      "source_bytes": 1836,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/environment.md",
+      "source_sha256": "615ff134fb7b54108fd05ee545ab3553f24b195e75f4f78d34900641f04a0faa",
+      "source_bytes": 1816,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/REPRODUCE.md",
+      "source_sha256": "fde4a194dd5ee25b9dac785d710177829674529b0ef9c3b96c398b289f9dd62f",
+      "source_bytes": 3886,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/s3_pd_lib7rt.sh",
+      "source_sha256": "8af57638235ac75f1b2651921105ee7f99f21f76fa152d68cf7a7bfb1b75487c",
+      "source_bytes": 25836,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "locator": "Lines 116-117, 157 and 188: pd_envs sets SGLANG_SIMULATE_ACC_LEN=3.51, SGLANG_SIMULATE_ACC_METHOD=match-expected and SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token; pd_start passes that env list to every engine container.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/go_rt.sh",
+      "source_sha256": "4b911da7d19d48675cf2db338e3ee1628cd053b1bb8ac8606f934e608e778488",
+      "source_bytes": 5542,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "locator": "Lines 7 and 49: both router arms use engine config E1b with SIM acc 3.51 and start s3_pd_2p1d4_7rt.sh.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/s3_pd_2p1d4_7rt.sh",
+      "source_sha256": "13259c086e2dbdd3dcd3e417a7f5b0714aa39b576a3fe787f0af18b0a16da140",
+      "source_bytes": 2311,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "locator": "Line 6: the 2P1D launcher sources s3_pd_lib7rt.sh.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
+      "source_sha256": "fb7cdb491e8056be130bc5cfb66fd10093ee87f77920146b39d3395e97c2533b",
+      "source_bytes": 3385,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "locator": "Lines 3-4: the project goal was about the old-gateway best (E1b 339,481.3 tok/s/GPU) with --router-tokenize on and the #262 token prefix cache; >= ~300k was the bar for a new InferenceX PR. Lines 9-14: inf1b 325,578.5 vs the same-node old gateway 337,706.9 (-3.6%). Lines 26-27: both features are inert.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "f043c26d5cf82072f2d2e6a02fbd891717d5761afcb61aa22f28f132fea27255"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "2560fa0c9778c868d8c31b42c318e381ae665a9884405e001e103d8ab4c1e6d8"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "d629c69deea8f5e069bacfa53e3851ea493da0d75d907cfe410c7395f3183a46"
+    }
+  ]
+}

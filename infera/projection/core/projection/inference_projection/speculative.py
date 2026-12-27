@@ -88,7 +88,9 @@ class Drafter:
     A drafter whose layers are not the target's carries their shape:
     ``ffn_hidden_size`` (nonzero marks an own-shape dense layer), ``heads``,
     ``kv_heads`` and ``head_dim`` (0 takes the target's). ``fused_layers`` is
-    how many target hidden states it fuses into its context each step.
+    how many target hidden states it fuses into its context each step, and
+    ``kernels_per_layer`` how many kernels one of its layers launches (0 takes
+    the target layer's count).
     """
 
     method: str
@@ -103,6 +105,7 @@ class Drafter:
     kv_heads: int = 0
     head_dim: int = 0
     fused_layers: int = 0
+    kernels_per_layer: int = 0
 
 
 # EAGLE3 heads prune the vocabulary they draft over, usually to 32k tokens
@@ -138,7 +141,10 @@ def drafter_for(
     The explicit ``layers`` / ``vocab`` / ``window`` override the method's
     defaults, for a checkpoint whose drafter differs from the published one.
     ``shape`` is the model config's own description of an own-shape drafter
-    (``ffn``, ``heads``, ``kv_heads``, ``head_dim``, ``fused_layers``).
+    (``ffn``, ``heads``, ``kv_heads``, ``head_dim``, ``fused_layers``): DFlash
+    always is one, and a DSpark drafter that states an ``ffn`` is one too
+    (Ergo's, five dense layers behind the Markov head) instead of layers of
+    the target's.
     """
     m = canonical_method(method)
     if m is None:
@@ -147,6 +153,12 @@ def drafter_for(
 
     def frac(v: int | None, default: float) -> float:
         return min(1.0, max(1, int(v)) / tv) if v else default
+
+    own = shape or {}
+
+    def geo(key: str) -> int:
+        v = own.get(key)
+        return int(v) if v not in (None, "") else 0
 
     if m == "mtp":
         d = Drafter(
@@ -167,22 +179,23 @@ def drafter_for(
             vocab_fraction=frac(vocab or EAGLE3_DRAFT_VOCAB, 1.0),
         )
     elif m == "dspark":
+        dense = geo("ffn") > 0
         d = Drafter(
             m,
             layers=int(layers or DSPARK_LAYERS),
-            moe=True,
+            moe=not dense,
             parallel=True,
             window=int(DSPARK_WINDOW if window is None else window),
             vocab_fraction=frac(vocab, 1.0),
             serial_head_rank=DSPARK_MARKOV_RANK,
+            ffn_hidden_size=geo("ffn"),
+            heads=geo("heads") if dense else 0,
+            kv_heads=geo("kv_heads") if dense else 0,
+            head_dim=geo("head_dim") if dense else 0,
+            fused_layers=geo("fused_layers") if dense else 0,
+            kernels_per_layer=geo("kernels_per_layer") if dense else 0,
         )
     elif m == "dflash":
-        own = shape or {}
-
-        def geo(key: str) -> int:
-            v = own.get(key)
-            return int(v) if v not in (None, "") else 0
-
         d = Drafter(
             m,
             layers=int(layers or DFLASH_LAYERS),

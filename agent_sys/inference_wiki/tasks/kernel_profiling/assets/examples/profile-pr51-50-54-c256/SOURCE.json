@@ -1,0 +1,34 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/README.md",
+      "public_sha256": "ab57e5a8e029a08b8046bd37236a59595879686ff4e7b347478d41a2bc597e96"
+    },
+    {
+      "public_path": "items/code/assert_decode_backend.sh",
+      "public_sha256": "7a0ee5a3cf6d9133614ceb72e6606af162c1895d875b9cd03a07ed0951274d4d"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "9bbc9aa6badee38ee447b168c22537a3b379f864ede1bda1201c0efd0c47291f"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "792d5c5c7f2e878fdcaf7bddbfd1ed01134935acf1a719e887de0009093e9298"
+    },
+    {
+      "public_path": "items/result/profile_p5_top10.csv",
+      "public_sha256": "0f690c90a17d6b375f5c5e6aff5c796ca57f90d4529609bb473923006c17970d"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "3905b482d3b08fa281852c7432763277a4275b2184df71cd64a52afec5ca6aa6"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "0735bdf748ebb1d0681848ca7c3a49ba75b0ba28451d0e0d8eeebbf5dae639cc"
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# version-migration: move a working PD recipe to a new engine version by "relax, then step back".
+#
+# What it shows (faithful to the GLM-5.2 SGLang v0.5.19 -> v0.5.21 migration, written with placeholders; it is a
+# procedure template, not meant to run as-is):
+#   0. pin the new base, verify the built image (patch markers, loaded native library hashes), diff the CLI
+#   1. re-audit inherited runtime mounts one by one (obsolete vs still-needed)
+#   2. the E1 relaxed / E2 target config pair (one hypothesis per relaxation) + render-and-diff
+#   3. launch (same-node: PID offset for the decode container, fixed ports < 30000, read-only mounts)
+#   4. always-on census gates (hard stop before the benchmark) + live-config audit
+#   5. hang / fault triage (py-spy of the scheduler, eager-collective counter)
+#   6. no-model micro-repros with predicted control / trigger / fix arms (H1 host-registration example)
+#   7. read-only sglang overlay on a pinned image (v0.5.22 phase)
+# For a new model: replace the hypotheses H1..H8 with your own suspects (one knob each), keep the gates, keep
+# one benchmark per step, and add every new fault signature to the census.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${WORK:?}"
+PREFILL_NODE="${PREFILL_NODE:-<tuning-node>}"
+DECODE_NODE="${DECODE_NODE:-${PREFILL_NODE}}"     # same-node migration: both legs on one host
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs}"
+ROUND="${ROUND:-e1c}"
+mkdir -p "${RUN_DIR}/${ROUND}" "${WORK}/cfg"
+
+# ---------------------------------------------------------------- 0. image: pin, verify, CLI diff
+verify_image() {
+    # Base pinned by digest in the Dockerfile; patches re-cut against the new tree; upstreamed ones dropped.
+    # Assert what was built, inside the image (no network).
+    docker run --rm --network none --entrypoint bash "${IMAGE}" -c '
+        python3 -c "import sglang,sys; print(\"sglang\", sglang.__version__)"
+        so=$(python3 -c "import mooncake,os; print(os.path.dirname(mooncake.__file__))")/engine*.so
+        sha256sum $so                      # compare with the hash recorded at build time (both legs: same build)
+        grep -c "NOBLOCK" /sgl-workspace/sglang/python/sglang/srt/managers/scheduler_components/kv_events_publisher.py || true
+        env | grep -E "^(MC_|MOONCAKE_)" || true   # transport env names changed between bases (MC_USE_HIP_IPC is new)
+    '
+}
+cli_diff() {
+    # Renamed / split flags become ambiguous argparse prefixes (v0.5.22: --cuda-graph-max-bs -> -decode/-prefill).
+    local old_image="${1:?old image}"
+    for img in "${old_image}" "${IMAGE}"; do
+        docker run --rm --network none --entrypoint python3 "${img}" -m sglang.launch_server --help 2>/dev/null \
+            | grep -oE -- '--[a-z0-9-]+' | sort -u >"${WORK}/cli.$(echo "${img}" | tr '/:' '__').txt"
+    done
+    diff "${WORK}"/cli.*.txt || true
+    grep -rn -- '--cuda-graph-max-bs\b' "${KIT_DIR}" || true   # recipes still using a split flag
+}
+
+# ---------------------------------------------------------------- 1. inherited mounts: classify each one
+audit_mounts() {
+    # mounts.tsv: <host file> <target path in image>. For each: diff against the NEW image's file.
+    # A mount that would downgrade new sources is obsolete; a mount that is a fix the new base still lacks stays.
+    while IFS=$'\t' read -r src dst; do
+        [[ -z "${src}" || "${src}" == \#* ]] && continue
+        echo "== ${dst}"
+        docker run --rm --network none -v "${src}:/tmp/mount.py:ro" --entrypoint bash "${IMAGE}" \
+            -c "diff -u '${dst}' /tmp/mount.py | head -40" || true
+    done <"${KIT_DIR}/mounts.tsv"
+}
+
+# ---------------------------------------------------------------- 2. E1 relaxed / E2 target (defaults over one base)
+write_configs() {
+    cat >"${WORK}/cfg/E1-relaxed.sh" <<'EOF'
+# Every suspect on its safe side; one hypothesis per knob. ":=" so KEY=VALUE overrides still win.
+: "${PREFILL_HICACHE_SIZE:=0}"            # H1: no fixed size ...
+: "${PREFILL_HICACHE_RATIO:=1.5}"         # ... ratio 1.5 (~154 GB/rank) -> one host registration
+: "${HICACHE_HOST_REGISTER_CHUNK_GB:=}"
+: "${INDEX_SHARE_FOR_MTP:=false}"         # H2
+: "${DSA_FUSED_INDEXER:=off}"             # H3: --no-enable-dsa-fused-indexer
+: "${AITER_FUSED_FP8_INDEXER_WRITER:=off}" #     + SGLANG_DISABLE_AITER_FUSED_FP8_DSA_INDEXER=1
+: "${DECODE_MEM_FRACTION:=0.85}"          # H8
+: "${CONC:=40}"
+source "${WORK}/cfg/base.sh"
+EOF
+    cat >"${WORK}/cfg/E2-target.sh" <<'EOF'
+: "${PREFILL_HICACHE_SIZE:=450}"          # H1 target pool ...
+: "${PREFILL_HICACHE_RATIO:=1.5}"         # (still emitted; size > 0 wins)
+: "${HICACHE_HOST_REGISTER_CHUNK_GB:=512}" # ... registered in ONE call
+: "${INDEX_SHARE_FOR_MTP:=false}"
+: "${DSA_FUSED_INDEXER:=default}"         # new-version default = ON
+: "${AITER_FUSED_FP8_INDEXER_WRITER:=default}"
+: "${DECODE_MEM_FRACTION:=0.95}"
+: "${CONC:=44}"
+source "${WORK}/cfg/base.sh"
+EOF
+    # Step-back groups actually used: e1c (E1) -> e2b4 (E1 + {450+512, mem 0.95, C44}) -> e2c (E2 = e2b4 + fused ON)
+    cat >"${WORK}/cfg/e2b4.sh" <<'EOF'
+: "${DSA_FUSED_INDEXER:=off}"
+: "${AITER_FUSED_FP8_INDEXER_WRITER:=off}"
+source "${WORK}/cfg/E2-target.sh"
+EOF
+}
+render_and_diff() {
+    # Render both launch commands offline; the diff must be exactly the intended knobs.
+    (source "${WORK}/cfg/E1-relaxed.sh"; bash "${KIT_DIR}/run.sh" dryrun) >"${WORK}/dryrun.E1.txt"
+    (source "${WORK}/cfg/E2-target.sh";  bash "${KIT_DIR}/run.sh" dryrun) >"${WORK}/dryrun.E2.txt"
+    diff "${WORK}/dryrun.E1.txt" "${WORK}/dryrun.E2.txt" || true
+}
+
+# ---------------------------------------------------------------- 3. launch details that mattered on one host
+decode_cmd_wrapper() {
+    # Private PID namespaces + host netns: prefill and decode ranks can get the same PID -> ROCr "@hsa<pid>"
+    # export-socket collision (default IPC) or CLR same-PID import guard (201). --pid host was denied by the
+    # cluster policy, so advance the decode container's PID counter before exec (forked ranks get PIDs > K).
+    local k="${DECODE_PID_OFFSET:-30000}"
+    printf '%s' "bash -c 'i=0; while [ \$i -lt ${k} ]; do ( : ); i=\$((i+1)); done; exec \"\$@\"' _"
+}
+launch_prefill() {
+    docker run -d --name "pd-prefill-${ROUND}" --network host --ipc host --shm-size 32g \
+        --device /dev/kfd --device /dev/dri --security-opt seccomp=unconfined --ulimit memlock=-1:-1 --init \
+        -e HIP_VISIBLE_DEVICES=0,1,2,3 -e SGLANG_SIMULATE_ACC_LEN=3.61 \
+        -e SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB="${HICACHE_HOST_REGISTER_CHUNK_GB:-}" \
+        -v "${KIT_DIR}/mounts/kv_events_publisher.noblock.py:/sgl-workspace/sglang/python/sglang/srt/managers/scheduler_components/kv_events_publisher.py:ro" \
+        -v "${KIT_DIR}/mounts/forward_mla_rocm.noabsorbcfg.py:/sgl-workspace/sglang/python/sglang/srt/models/deepseek_common/attention_forward_methods/forward_mla_rocm.py:ro" \
+        -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}" \
+        python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --disaggregation-mode prefill \
+            --tp-size 4 --dp-size 4 --enable-dp-attention --port 29101 \
+            --hicache-size "${PREFILL_HICACHE_SIZE:-450}" \
+            --json-model-override-args '{"index_share_for_mtp_iteration":false}'   # all fixed ports < 30000
+}
+
+# ---------------------------------------------------------------- 4. census gates (hard stop before benchmark)
+census() {
+    local d="${RUN_DIR}/${ROUND}/server-logs"
+    for l in "${d}"/*.log; do
+        printf '%s MAF=%s kce=%s OOM=%s TB=%s HCAs0=%s HIP=%s fusedON=%s 201=%s\n' "$(basename "${l}")" \
+            "$(strings "${l}" | grep -c 'Memory access fault' || true)" \
+            "$(strings "${l}" | grep -c 'kernel_code_entry' || true)" \
+            "$(strings "${l}" | grep -ci 'out of memory' || true)" \
+            "$(strings "${l}" | grep -v -i 'health' | grep -c 'Traceback' || true)" \
+            "$(strings "${l}" | grep -c 'Found 0 HCAs' || true)" \
+            "$(strings "${l}" | grep -c 'HIP transport installed' || true)" \
+            "$(strings "${l}" | grep -c 'fused DSA indexer enabled' || true)" \
+            "$(strings "${l}" | grep -c 'Error code: 201' || true)"
+        # host pool size lines (E2: 450.00 GB x4; E1: ~153 GB x4)
+        strings "${l}" | grep -a 'hierarchical KV host pool' | head -4 || true
+    done
+    # Decode eager-fallback counter: NCCL INFO lines after "fired up" (want 0; index_share true gave ~17.8k/rank)
+    strings "${d}/decode-0.log" | awk '/The server is fired up/{f=1} f && /NCCL INFO/{n++} END{print "eager NCCL after fired-up:", n+0}'
+    # Rank PIDs must be disjoint across the legs (hard stop otherwise)
+    local p d2
+    p=$(docker exec "pd-prefill-${ROUND}" pgrep -f 'sglang::scheduler' | sort -n | tr '\n' ' ')
+    d2=$(docker exec "pd-decode-${ROUND}" pgrep -f 'sglang::scheduler' | sort -n | tr '\n' ' ')
+    echo "prefill PIDs: ${p} / decode PIDs: ${d2}"
+    comm -12 <(tr ' ' '\n' <<<"${p}" | grep . | sort) <(tr ' ' '\n' <<<"${d2}" | grep . | sort) \
+        | grep -q . && { echo "STOP: rank-PID overlap"; return 1; }
+    return 0
+}
+audit_live_config() {
+    # Compare the live server_args with the config; note v0.5.21 reports attn_dp_size=4, dp_size=1 for DPA.
+    for port in 29101 29357; do
+        curl -s "http://${PREFILL_NODE}:${port}/get_server_info" | python3 -c '
+import json,sys; s=json.load(sys.stdin)
+for k in ("attn_dp_size","dp_size","hicache_size","hicache_ratio","mem_fraction_static","enable_dsa_fused_indexer","json_model_override_args"):
+    print(k, s.get(k))'
+    done
+}
+
+# ---------------------------------------------------------------- 5. triage of a hang or a fault
+triage_hang() {
+    # Hang with idle GPUs and no error: dump the scheduler main thread first (found the blocking ZMQ send).
+    docker exec "pd-prefill-${ROUND}" bash -c 'for p in $(pgrep -f "sglang::scheduler_DP0"); do py-spy dump --pid $p; done'
+}
+triage_fault() {
+    # MAF "Reason: Unknown" is async; the host stack is where the host was, not the faulting kernel.
+    # Lean ROCm debug agent names the kernel (overhead ~1.0x measured on micro-benchmarks):
+    echo "rerun with: -e HSA_TOOLS_LIB=librocm-debug-agent.so.2 -e HSA_ENABLE_DEBUG=1 (agent args: --output, --disable-linux-signals)"
+    strings "${RUN_DIR}/${ROUND}/server-logs/"*.log | grep -a -B2 -A8 'Memory access fault' | head -60 || true
+}
+
+# ---------------------------------------------------------------- 6. no-model micro-repro, predicted arms
+repro_h1() {
+    # H1: a pinned host pool registered in chunks; JIT kernels translate only the base pointer.
+    # Predicted: chunked + read past chunk 0 via dev(base)+off -> MAF (trigger); single registration -> OK (fix);
+    # read inside chunk 0 -> OK (control). One child process per case so a GPU fault cannot kill the driver script.
+    # Production size (one prefill rank's 450 GB pool = 420 GiB): chunk 256 (trigger) vs chunk 512 (fix);
+    # touches inside chunk 0 (control) and just past the chunk boundary.
+    local chunk
+    for chunk in 256 512; do
+        docker run --rm --device /dev/kfd --device /dev/dri -e HIP_VISIBLE_DEVICES=7 \
+            -v "${KIT_DIR}/diag:/diag:ro" "${IMAGE}" \
+            python3 /diag/h1_chunked_register.py --child --case e2 --size-gib 420 --chunk-gib "${chunk}" \
+                --offs 0,200,300,bnd-4096,bnd+4096 \
+            >"${WORK}/repro_h1.c${chunk}.log" 2>&1 || echo "chunk ${chunk}: rc=$?"
+    done
+    grep -h -E 'RESULT|VERDICT|Memory access fault' "${WORK}"/repro_h1.*.log || true
+}
+
+# ---------------------------------------------------------------- 7. read-only overlay on a pinned image
+make_overlay() {
+    # Branch = upstream commit + needed PRs + local commits; record the sha with every run.
+    local sha="${1:?branch sha}" src="${2:?sglang clone}"
+    mkdir -p "${WORK}/src/sglang-${sha}"
+    git -C "${src}" archive "${sha}" python | tar -x -C "${WORK}/src/sglang-${sha}"
+    echo "-v ${WORK}/src/sglang-${sha}/python/sglang:/sgl-workspace/sglang/python/sglang:ro   (both legs; cd /tmp before import sglang)"
+}
+
+case "${1:-help}" in
+    verify) verify_image ;;
+    clidiff) cli_diff "${2:?old image}" ;;
+    mounts) audit_mounts ;;
+    configs) write_configs; render_and_diff ;;
+    wrapper) decode_cmd_wrapper; echo ;;
+    prefill) launch_prefill ;;
+    census) census ;;
+    audit) audit_live_config ;;
+    hang) triage_hang ;;
+    fault) triage_fault ;;
+    repro-h1) repro_h1 ;;
+    overlay) make_overlay "${2:?sha}" "${3:?clone}" ;;
+    *) echo "usage: $0 {verify|clidiff OLD_IMAGE|mounts|configs|wrapper|prefill|census|audit|hang|fault|repro-h1|overlay SHA CLONE}" ;;
+esac

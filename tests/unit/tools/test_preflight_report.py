@@ -50,6 +50,16 @@ def test_overview_cell_rdma_ok_when_all_rdma_pass():
     assert 'RDMA: <span class="badge ok">OK</span>' in cell
 
 
+def test_overview_cell_keeps_generic_failure_after_successful_transfers():
+    findings = _mooncake_findings("info") + [
+        Finding("fail", "mooncake probe stopped after a rank dropped out", {})
+    ]
+    cell = _overview_cell("mooncake", findings, "anchor")
+    assert 'RDMA: <span class="badge ok">OK</span>' in cell
+    assert 'TCP: <span class="badge ok">OK</span>' in cell
+    assert 'Other: <span class="badge fail">FAIL</span>' in cell
+
+
 def test_render_html_overview_shows_gpu_failure():
     results = [
         {

@@ -1,0 +1,44 @@
+# Task build_tool: validators, kinds, then the task.
+- module: validator
+  name: check_decode_bench_tool
+  version: '1'
+  brief: decode_bench_tool is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - decode_bench_tool
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+- module: handoff
+  name: decode_bench_tool
+  version: '1'
+  description: 'A decode bench/profiling tool adapted to one model: code (or repo@commit pointer + patches),
+    how to run it, what it measures and does not, and the equivalence evidence against the real server.'
+  content_type: code
+  scope: fixed.required
+  validators:
+  - check_decode_bench_tool
+- module: task
+  name: build_tool
+  description: 'Build or adapt decode benchmarking/profiling tools for a NEW model: fake-input server
+    decode, per-operator micro-bench with op capture, in-process whole-step decode bench; prove each against
+    the real server.'
+  agent: build_tool_agent
+  handoffs:
+  - decode_bench_tool
+  validators: []
+  task:
+    goal: Build decode bench/profiling tools for a new model and prove them against the real server.
+    version: '1'
+    inputs: []
+    outputs:
+    - decode_bench_tool
+    permissions:
+      grants:
+      - path: handoffs/decode_bench_tool
+        access: write
+        kind: decode_bench_tool

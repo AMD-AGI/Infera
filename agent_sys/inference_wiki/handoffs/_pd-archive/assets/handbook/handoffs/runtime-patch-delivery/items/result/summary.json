@@ -1,0 +1,104 @@
+{
+  "node_id": "runtime-patch-delivery",
+  "title": "Delivering engine patches: runtime mounts, overlays, kit hooks",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "runtime-patch-delivery",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/runtime-patch-delivery/items/result/summary.json",
+    "source_sha256": "2f16eac9609cb46cad01d7d69a4c69f59a2dc146c743e633219f50e3101aa000"
+  },
+  "runs": [
+    {
+      "label": "v0.5.21 mount: KV-metrics PUSH non-blocking",
+      "value": null,
+      "reference": "debug round R001 (prefill scheduler wedged on a blocking ZMQ send)",
+      "delta_pct": null,
+      "date": "2026-10-09..10-22",
+      "status": "fixed",
+      "note": "experiment: c44a hang -> c44b came up past it; carried in all v0.5.21 runs; later upstream PR #46820 (open, ready for review 10-27, not merged)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "v0.5.21 mount: Mooncake region diagnostic",
+      "value": "interior=0 in all runs",
+      "reference": "image conn.py",
+      "delta_pct": null,
+      "date": "2026-10-12..10-14",
+      "status": "info",
+      "note": "behaviour-neutral by diff (3 insertion hunks); no throughput A/B",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "additive-diff audit of 3 mounts",
+      "value": "conn.py 3283 -> 3336 lines, hunks 82a83,133 / 382a434 / 507a560; forward_mla_rocm 158a159,162; kv_events_publisher change hunk 90c95,103",
+      "reference": "image file of image ID 9d755dd6",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "code-read; the verify pass caught that one 'additive' mount had a change hunk (harmless to the policy under test)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "base config re-assigns mount TSV",
+      "value": "base line 80 hard-assigns; image-ID overlay sets it after sourcing (lines 33-36)",
+      "reference": "planned overlay",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "code-read; found before launch; base CONC:=44 also had to be overridden to 48",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DCP branch as whole-tree overlay",
+      "value": "overlay tree 93034eba91 over image sha256:5b6565ef...; image sglang eae134d61f is 90 commits behind overlay base fda84f80b7",
+      "reference": "image in-tree sglang",
+      "delta_pct": null,
+      "date": "2026-10-21/22",
+      "status": "info",
+      "note": "experiment (all DCP PD rounds); exact git archive command not captured; 23 GB image tar docker-loaded per node, image ID per node recorded",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "merge plan: no single-file mounts on the overlay",
+      "value": "each mount mapped to a branch commit (36bc86517d, 4d1d6a647e, e11f97495d + 6ee35f3617, 5fb03011d6, c9394c114f; #42553 in base; XFER_SHARD=dest = upstream)",
+      "reference": "v0.5.21 single-file mount stack",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "code-read; a mounted conn.py would drop the DCP relayout",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "positional DSA patch audit (DP-vote slot 8)",
+      "value": "9 packed elements; index 7 = prefill_cuda_graph_max_prefix_len, index 8 = can_run_draft_cuda_graph",
+      "reference": "bytecode-marker verification (cannot catch slot misalignment)",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "code-read; verified correct",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "per-leg reduced model via mounted config.json",
+      "value": null,
+      "reference": "single MODEL path for both legs, router and validator",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "code-read",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "kit hooks I07",
+      "value": "DECODE_CUSTOM_AR / DECODE_ENV_EXTRA / PREFILL_ENV_EXTRA / DECODE_MOUNT_EXTRA",
+      "reference": "teammate's unmodified 2P1D kit",
+      "delta_pct": null,
+      "date": "2026-10-24..10-28",
+      "status": "kept",
+      "note": "The source required the runtime patch in the recorded overlay configuration. Verify actual patch engagement and applicable quality gate.",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "node_id": "hicache",
+  "title": "Prefill HiCache (host KV tier)",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "hicache",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/hicache/items/result/summary.json",
+    "source_sha256": "17a8a60fa5ffba4425acea1cb631456fa6becf256c1a14d878f11169d683d580"
+  },
+  "runs": [
+    {
+      "label": "CHUNK_GB=512 at 450 GB/rank (e2b4/e2c)",
+      "value": null,
+      "reference": "c44d default chunk 256: prefill MAF",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "fixed",
+      "note": "one registration; pool to ~100 % with MAF 0; no-model repro of the boundary fault",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "hicache-host-register-chunks-hierarchical-cache-12",
+      "relationship": "hicache-host-register-chunks",
+      "source_locator": "line:226 (hierarchical-cache-12)",
+      "observed_result": "Fixes a prefill memory access fault (JIT kernels translate only the base pointer of a chunked registration); pool to ~100 % with 0 faults",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Host pool > 256 GiB per rank. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "Prefill memory faults at full host-pool occupancy"
+}

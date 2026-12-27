@@ -1,0 +1,82 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/notes.md",
+      "source_sha256": "ddfb2f12d987f872871e234417775bd47964d85b933d33e9fe5000e762ffa843",
+      "source_bytes": 82809,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "source_line_ranges": [
+        [
+          455,
+          460
+        ],
+        [
+          484,
+          485
+        ]
+      ],
+      "public_path": "content/items/result/source-engagement.md",
+      "public_sha256": "c7ad9ab19a59a43327691244715a64af7026f4c18a8e0aa0a6d573739ef51047",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/q5_moe.md",
+      "source_sha256": "e8eb0ab732aeca3c6faaf4572f582625ce72a779d31177f0bf839fde640783b9",
+      "source_bytes": 9702,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/go_r24.sh",
+      "source_sha256": "ec433147eb05ea7262f8909388e1d7cd78e85e478a8540d56e9af25ab6c4227e",
+      "source_bytes": 1004,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/go_p2d2r.sh",
+      "source_sha256": "d66aa648aa8fd172de68d83bca727116a62f52461714fba34a63301f3d514d94",
+      "source_bytes": 4695,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 31-33: with ACC=1 each slot runs GSM8K-200 (gsm8k_acc.py) against its own router port.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/s3_pd_p2d2r.sh",
+      "source_sha256": "137a42c856fa520a360b008549d675c734d69a4477c238ecf484eb1e145bbfb4",
+      "source_bytes": 2604,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 8: the P2D2 slot launcher sources s3_pd_lib3.sh.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch_r23_r25/s3_pd_lib3.sh",
+      "source_sha256": "cec9007625909a85448ea09b8bb0c243390c580e6a76e6a2e65bb5eb1f4a624b",
+      "source_bytes": 20319,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 104-105, 145 and 175: pd_envs sets SGLANG_SIMULATE_ACC_LEN=3.51, SGLANG_SIMULATE_ACC_METHOD=match-expected and SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token; pd_start passes that env list to every engine container.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "fe2a17feb970059f8bc4364b12d4cb6c79a2ba477f7700b83a23621fa89ee96e"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "a274d0df3552ccb3d07a902e5ffc98210d55e175d859813e4e2fd8fecdf8c088"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "99fc10ce02b4241e2fd1d7529f67e9a83b2f85a4e79f70957be720f324fe15b5"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Tool 2 (teammate's per-operator micro-bench, AKLR repo) — how it is run, from its READMEs.
+# Second-hand: we never ran it. Placeholders: ${AKLR_DIR} (checkout of AMD-AGI/SIKL = AKLR at
+# 33689332 or newer), ${MODEL_DIR}, ${WORK}, ${IMAGE} (upstream SGLang ROCm image; CI used v0.5.22 with
+# its bundled Triton 3.8.0). For a new model: write ${AKLR_DIR}/aklr/benchmarks/models/<new>/model_bench.py
+# (see items/codes/new_model_bench_skeleton.py), copy profile_decode.py / profile_prefill.py, then run the
+# same commands from that directory with the deployment's TP/DP/EP flags.
+set -euo pipefail
+
+: "${AKLR_DIR:?checkout of the AKLR repo}"
+: "${MODEL_DIR:?local model checkout (the default is a hub id and a large fetch)}"
+: "${WORK:?output directory}"
+MODEL="${MODEL:-glm52}"
+
+# Inside ${IMAGE}: aiter and sglang from the image's source trees (require_aiter() fails on an empty namespace pkg).
+export PYTHONPATH=/sgl-workspace/aiter:/sgl-workspace/sglang/python
+cd "${AKLR_DIR}/aklr/benchmarks/models/${MODEL}"   # required: the scripts `import model_bench`
+mkdir -p "${WORK}"
+
+# 1) per-operator decode (real weights; hooks force --disable-cuda-graph; kv auto -> fp8_e4m3)
+python3 profile_decode.py --model "${MODEL_DIR}" --tp-size 8 --enable-dp-attention --dp-size 8 \
+    --ISL 100000 --CONC 64 --reps 20 --out "${WORK}/decode_isl100k_c64.md"
+
+# 2) per-operator prefill, every chunk of one request's TTFT
+python3 profile_prefill.py --model "${MODEL_DIR}" --tp-size 8 --enable-dp-attention --dp-size 8 \
+    --ISL 100000 --reps 20 --prefix-cache-hit 0.97 --out "${WORK}/prefill_isl100k_hit097.md"
+# without DP attention at 100k add --mem-fraction-static 0.6 (indexer score matrix 6.5 GB on GLM-5.2)
+
+# 3) whole steps under SGLang's own graphs (step-level number; CI decode uses 128)
+python3 profile_decode.py --model "${MODEL_DIR}" --tp-size 8 --enable-dp-attention --dp-size 8 \
+    --ISL 100000 --CONC 64 --full-step 128
+
+# 4) one step's kernels + chrome trace (rank 0 writes the trace)
+python3 profile_decode.py --model "${MODEL_DIR}" --tp-size 8 --enable-dp-attention --dp-size 8 \
+    --ISL 100000 --CONC 64 --trace --out "${WORK}/trace.json"
+
+# 5) MTP (GLM-5.2 port only): simulated acceptance, perf only
+SGLANG_SIMULATE_ACC_LEN=3.61 python3 profile_decode.py --model "${MODEL_DIR}" --tp-size 8 \
+    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 \
+    --speculative-num-draft-tokens 6 --ISL 100000 --CONC 8 --reps 20
+
+# 6) EP with mori (the only a2a backend that loads on ROCm there); do NOT add --attention-backend aiter on GLM-5.2
+SGLANG_MORI_NUM_MAX_DISPATCH_TOKENS_PER_RANK=4096 MORI_SHMEM_MODE=ISOLATION \
+python3 profile_decode.py --model "${MODEL_DIR}" --tp-size 8 --ep-size 8 --enable-dp-attention --dp-size 8 \
+    --moe-a2a-backend mori --moe-dense-tp-size 1 --enable-dp-lm-head --ISL 100000 --CONC 64 --reps 20
+
+# 7) shape export for kernel work (AKLR era): record calls, then write definition files to fill
+AKLR_EXPORT=1 AKLR_EXPORT_DIR="${WORK}/aklr_export" \
+python3 profile_decode.py --model "${MODEL_DIR}" --tp-size 8 --enable-dp-attention --dp-size 8 \
+    --ISL 100000 --CONC 64 --reps 20
+( cd "${AKLR_DIR}" && python -m aklr export --from "${WORK}/aklr_export" --to "${WORK}/aklr_defs" --language flydsl )
+( cd "${AKLR_DIR}" && python -m aklr export check )
+
+# 8) e2e stage on real text (performance only): {"tokens_per_s","latency_ms"}
+( cd "${AKLR_DIR}/aklr/benchmarks/models" && python main.py "${MODEL}" decode --model "${MODEL_DIR}" \
+    --tp-size 8 --enable-dp-attention --dp-size 8 --CONC 64 --result-json "${WORK}/e2e_decode.json" )
+
+# 9) external equivalence check: start the real server at the same shape, run bench_serving, and compare
+#    the bench step time with the MEDIAN ITL (not mean ITL / TPOT). GLM-5.2 prior: +5..7 % gap; a gap that grows
+#    with ISL/CONC means the bench mismeasures something.
+echo "compare ${WORK}/decode_isl100k_c64.md step time with bench_serving median ITL at ISL 100000 CONC 64"

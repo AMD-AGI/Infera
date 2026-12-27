@@ -1,0 +1,297 @@
+{
+  "id": "muse-dflash-draft-split-kv",
+  "scope": "DFlash eight-token draft block, Muse SGLang 1020, single-MI355X graph replay. Actual sample shape uses BF16 Q and block K/V, FP8 compact prefix cache and a 2048-token sliding window.",
+  "correctness": "On larger batches the BF16 P.V path improves SNR against the FP32 reference by about 2.2–2.6 dB. Switch-off is bitwise equal.",
+  "results": "At bs 111 the recorded production time was 417–419 µs and the candidate 32–34 µs across three runs. All selected larger-batch rows measured faster.",
+  "measurements": [
+    {
+      "shape": "window ~2048 (rep 1), bs 9",
+      "metric": "us",
+      "control": 104.15,
+      "candidate": 13.18,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 12",
+      "metric": "us",
+      "control": 102.01,
+      "candidate": 14.64,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 16",
+      "metric": "us",
+      "control": 101.44,
+      "candidate": 16.1,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 24",
+      "metric": "us",
+      "control": 101.77,
+      "candidate": 17.99,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 32",
+      "metric": "us",
+      "control": 101.89,
+      "candidate": 19.6,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 48",
+      "metric": "us",
+      "control": 192.25,
+      "candidate": 23.04,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 64",
+      "metric": "us",
+      "control": 202.56,
+      "candidate": 24.13,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 80",
+      "metric": "us",
+      "control": 304.36,
+      "candidate": 27.65,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 96",
+      "metric": "us",
+      "control": 308.21,
+      "candidate": 31.32,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 111",
+      "metric": "us",
+      "control": 419.08,
+      "candidate": 34.3,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 112",
+      "metric": "us",
+      "control": 414.34,
+      "candidate": 33.24,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 1), bs 128",
+      "metric": "us",
+      "control": 424.23,
+      "candidate": 35.16,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 9",
+      "metric": "us",
+      "control": 104.2,
+      "candidate": 13.25,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 12",
+      "metric": "us",
+      "control": 102.11,
+      "candidate": 14.61,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 16",
+      "metric": "us",
+      "control": 101.49,
+      "candidate": 16.02,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 24",
+      "metric": "us",
+      "control": 101.55,
+      "candidate": 18.03,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 32",
+      "metric": "us",
+      "control": 101.74,
+      "candidate": 19.4,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 48",
+      "metric": "us",
+      "control": 191.44,
+      "candidate": 22.99,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 64",
+      "metric": "us",
+      "control": 202.38,
+      "candidate": 24.18,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 80",
+      "metric": "us",
+      "control": 304.32,
+      "candidate": 27.78,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 96",
+      "metric": "us",
+      "control": 307.24,
+      "candidate": 30.93,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 111",
+      "metric": "us",
+      "control": 416.49,
+      "candidate": 33.01,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 112",
+      "metric": "us",
+      "control": 412.9,
+      "candidate": 32.81,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "window ~2048 (rep 2), bs 128",
+      "metric": "us",
+      "control": 422.63,
+      "candidate": 35.02,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 9",
+      "metric": "us",
+      "control": 103.09,
+      "candidate": 12.66,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 12",
+      "metric": "us",
+      "control": 101.2,
+      "candidate": 13.75,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 16",
+      "metric": "us",
+      "control": 101.53,
+      "candidate": 15.63,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 24",
+      "metric": "us",
+      "control": 101.12,
+      "candidate": 17.33,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 32",
+      "metric": "us",
+      "control": 101.38,
+      "candidate": 19.44,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 48",
+      "metric": "us",
+      "control": 191.57,
+      "candidate": 23.58,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 64",
+      "metric": "us",
+      "control": 198.57,
+      "candidate": 23.99,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 80",
+      "metric": "us",
+      "control": 245.01,
+      "candidate": 26.66,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 96",
+      "metric": "us",
+      "control": 304.28,
+      "candidate": 30.3,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 111",
+      "metric": "us",
+      "control": 343.19,
+      "candidate": 31.94,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 112",
+      "metric": "us",
+      "control": 389.74,
+      "candidate": 31.48,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    },
+    {
+      "shape": "30% short prefixes 0-599, bs 128",
+      "metric": "us",
+      "control": 407.18,
+      "candidate": 33.33,
+      "direction": "lower",
+      "correctness": "switch-off bitwise; candidate SNR at least incumbent against FP32 reference"
+    }
+  ],
+  "limitations": "SNR-qualified operator result; outputs are numerically different from the production FP8 P.V path. No end-to-end generation claim follows from this microbench."
+}

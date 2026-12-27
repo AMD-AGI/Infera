@@ -1,0 +1,96 @@
+{
+  "id": "muse-vllm-split-lru",
+  "cause": {
+    "id": "host-kv-eviction-stall",
+    "title": "Host cache eviction or bookkeeping occupies the prefill critical path",
+    "description": "Cache eviction, compaction, metadata work or copy fences stall useful prompt work even when nominal memory is sufficient.",
+    "signals": [
+      "Host cache tasks occupy idle GPU spans",
+      "Large eviction or LRU stalls",
+      "Long recompute episodes despite host capacity"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Replace full-heap compaction with an exact-order LRU index",
+    "action": "Use source ordered index preserving eviction rank semantics and remove whole-heap rebuilds.",
+    "parameters": {
+      "qualified_settings": [
+        "Exact ordered-index LRU split v2 source patch."
+      ]
+    },
+    "mechanism": "Avoid O(E) full-heap compaction on the host cache scheduler critical path.",
+    "verification": "Use randomized differential tests and replay identical eviction/store streams; measure total CPU and worst per-operation latency.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Host cache tasks occupy idle GPU spans",
+        "Large eviction or LRU stalls",
+        "Long recompute episodes despite host capacity"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-vllm-split-lru-qualified-cpu-stream",
+      "score": 2,
+      "handoff": "pdx-muse-vllm-host-tier-stalls",
+      "description": "Exact 2M-chunk 7000-request CPU stream 71.4→51.8 s total, max complete_load 2.010→0.003 s; 500k/2000 stream 10.6→7.8 s. Differential fuzz and full-state equality passed. CPU-stage result, not isolated E2E gain.",
+      "context": "Muse vLLM exact LRU rewrite, original and candidate on identical CPU streams. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:cpu",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

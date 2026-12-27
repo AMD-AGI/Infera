@@ -1,0 +1,93 @@
+{
+  "id": "decode-vllm-sparse-metadata-sync",
+  "cause": {
+    "id": "decode-host-device-synchronization",
+    "title": "Blocking host copies of sequence-length metadata interrupt sparse attention execution",
+    "description": "Blocking host copies of sequence-length metadata interrupt sparse attention execution.",
+    "signals": [
+      "decode GPU busy 83-92%; py-spy 93% on that line"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path.",
+    "action": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path.",
+    "parameters": {
+      "controlled_change": "Remove or defer the blocking sequence-length host transfer on the applicable ROCm sparse-MLA metadata path."
+    },
+    "mechanism": "Avoiding synchronizing D2H metadata requests can remove GPU idle between repeated speculative stages.",
+    "verification": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end.",
+    "pitfalls": [
+      "A simplified decode harness may not execute the production synchronization path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "decode GPU busy 83-92%; py-spy 93% on that line"
+      ],
+      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "decode GPU busy 83-92%; py-spy 93% on that line"
+      ],
+      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "decode GPU busy 83-92%; py-spy 93% on that line"
+      ],
+      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:cpu",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC80",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC80",
+      "score": 3,
+      "description": "The active host-transfer synchronization removal reduced observed GPU idle from 4–8 to 0.15 ms/step and the historical scored combined overlay improved 45,337 → 49,476 (+9.1%). Scope: the actual measured overlay, with separate isolated attribution required. This was a single combined run and included another synchronization removed later on main; no isolated nightly A/B was available.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope. AgentX scoring used synthetic acceptance (draft k=3, golden AL 2.99). Native quality checks are separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC80",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

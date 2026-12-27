@@ -1,0 +1,101 @@
+{
+  "id": "prefill-chunk-size-increase",
+  "cause": {
+    "id": "prefill-fixed-step-overhead",
+    "title": "Prefill fixed per-step cost limits new-token throughput",
+    "description": "Prefill fixed per-step cost limits new-token throughput.",
+    "signals": [
+      "Cold-prefill steplog: about 20 ms fixed + 22 us/token.",
+      "k14 steplog: a 32k full step took 470 ms vs 271 ms at 16k.",
+      "P waiting 29 to 42 and D running down after k38.",
+      "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Apply the qualified k39 prefill headroom bundle",
+    "action": "Use the tested k39 bundle on the corrected DeepSeek-V4.1 vLLM stack: 32k prefill step plus prefill GPU-memory utilization 0.93, then sweep the admitted higher-concurrency points.",
+    "parameters": {
+      "controlled_change": "Use the tested k39 bundle on the corrected DeepSeek-V4.1 vLLM stack: 32k prefill step plus prefill GPU-memory utilization 0.93, then sweep the admitted higher-concurrency points.",
+      "qualified_settings": [
+        "k39: 32k prefill step + prefill GMU 0.93",
+        "E/210 at C960; C1024–C1152 follow-up sweep on the measured stack"
+      ]
+    },
+    "mechanism": "The tested additional prefill headroom and larger step budget together expanded the usable load envelope; source measurements do not isolate their individual contributions.",
+    "verification": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment.",
+    "pitfalls": [
+      "Treat the prefill step and memory-budget adjustment as a combined intervention. Verify usable KV, native quality and load frontier after changing either."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Cold-prefill steplog: about 20 ms fixed + 22 us/token.",
+        "k14 steplog: a 32k full step took 470 ms vs 271 ms at 16k.",
+        "P waiting 29 to 42 and D running down after k38.",
+        "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
+      ],
+      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Cold-prefill steplog: about 20 ms fixed + 22 us/token.",
+        "k14 steplog: a 32k full step took 470 ms vs 271 ms at 16k.",
+        "P waiting 29 to 42 and D running down after k38.",
+        "Measure fixed work per prefill step and chunk-dependent kernel time before changing the actual per-rank chunk size."
+      ],
+      "discriminate": "Compare per-token cost, step duration, queue delay, memory reserve and P service capacity with the same trace and deployment."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:chunk-size",
+    "method:scheduler",
+    "method:sweep",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P12",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P12",
+      "score": 2,
+      "description": "The qualified k39 bundle (32k prefill step plus prefill GMU 0.93) was tested on E/210 at C960 and in the C1024–C1152 sweep. At C1024 the reported gain was +3.1%; the accepted higher-load point at C1152 measured 827,487 total tok/s/GPU. Scope: the combined headroom and load envelope, rather than either individual knob.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 2.43 was used for scored AgentX throughput; native correctness evidence is separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P12",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

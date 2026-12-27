@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the original PR diff and registered tests. From the pinned SGLang checkout run PYTHONPATH=python python3 -m pytest -q -p no:cacheprovider test/registered/model_loading/test_offloader_shuffled_weights.py on allocated MI355X; compare CPU test test/registered/unit/utils/test_offloader.py with patched and incumbent code in isolated checkouts.

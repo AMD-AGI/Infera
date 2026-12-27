@@ -1,0 +1,7 @@
+Original lines 122–123:
+  **Crash fix**: HSA_NO_SCRATCH_RECLAIM=1 (copied from GLM kit) -> r3hc crashed 3/3 at ~45-50 min; =0 clean
+  (sgl-up 1800 s c44 dump run: 3,597.7 tok/s/GPU, hit 0.95 flat). launch_k3 default now =0.
+
+Original lines 130–131:
+  r4 c44 then HUNG at 02:29:25Z (~16 min into window): all ranks spin on a GPU op, VRAM 307.8-309.2/309.2 GB
+  (creeps ~290 -> 309 GB over ~1 h). Partial window (INVALID, real accept, non-fresh): **5,359 tok/s/GPU**,

@@ -1,0 +1,19 @@
+module: task
+name: main
+description: Measure, diagnose, tune and qualify a data-backed serving configuration.
+handoffs: [serving_baseline, serving_tuning_evidence, serving_qualification]
+validators: []
+task:
+  goal: Improve serving within the agreed goodput, quality and resource budget.
+  version: '1'
+  inputs: []
+  outputs: [serving_qualification]
+  permissions:
+    grants:
+      - {path: handoffs/serving_baseline, access: write, kind: serving_baseline}
+      - {path: handoffs/serving_tuning_evidence, access: write, kind: serving_tuning_evidence}
+      - {path: handoffs/serving_qualification, access: write, kind: serving_qualification}
+  subgraph:
+    - {closure: establish_baseline, froms: []}
+    - {closure: optimize_serving, froms: [establish_baseline]}
+    - {closure: qualify_serving, froms: [establish_baseline, optimize_serving], is_end: true}

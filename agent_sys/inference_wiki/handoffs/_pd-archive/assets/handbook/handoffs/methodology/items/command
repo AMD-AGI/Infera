@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Methodology branch - dispatcher: which child handoff's command to run at each step of a PD-AgentX campaign.
+#
+# What it shows: the order of the methodology (intake -> objective + correctness gate -> noise band -> reference
+# reproduction -> concurrency sweep -> bottleneck localization -> ranked one-variable runs with live-config proof ->
+# re-sweep -> pack-up -> final re-qualification), each step mapped to the child handoff command that implements it,
+# plus three small inline helpers that every step uses (noise band, keep/reject decision, multi-metric summary row).
+# What to change for a new model: nothing here is GLM-5.2 specific except the example numbers in comments; set
+# ${KB_DIR} to <handbook>/handoffs (the skill directory's handoffs/, or
+# $AGENT_SYS_TASK_PACKAGE/assets/handbook/handoffs in a task run) and fill the placeholders of each child command
+# (${MODEL_DIR}, ${IMAGE}, ${PREFILL_NODE}, ${DECODE_NODE}, ${WORK}, ${RUN_DIR}).
+# Not meant to run as-is (agent work); syntactically valid and faithful to the children's commands.
+set -euo pipefail
+
+KB_DIR="${KB_DIR:-${AGENT_SYS_TASK_PACKAGE:-.}/assets/handbook/handoffs}"   # <id>/{README.md,items/...}
+child() {   # $1 = child id, rest = arguments of that child's items/command
+    local id="$1"; shift
+    bash "${KB_DIR}/${id}/items/command" "$@"
+}
+
+# ---------------------------------------------------------------- inline helpers (used by every step)
+    python3 - "$@" <<'PY'
+import sys
+v = [float(x) for x in sys.argv[1:]]
+m = sum(v) / len(v)
+print(f"n={len(v)} mean={m:.0f} half_range_pct={(max(v) - min(v)) / 2 / m * 100:.2f}")
+PY
+}
+
+decide() {       # $1 = candidate score, $2 = reference mean, $3 = spread in percent, $4 = secondary agrees (yes/no)
+    python3 - "$1" "$2" "$3" "${4:-no}" <<'PY'
+import sys
+c, r, s, sec = float(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
+d = (c / r - 1) * 100
+if d > s and sec == "yes":
+    verdict = "KEEP (replicate if near the best)"
+elif d < -s:
+    verdict = "REJECT"
+else:
+    verdict = "NEUTRAL / unresolved (replicate or read qps, ISL, TTFT, stage histograms)"
+print(f"delta={d:+.2f}% band=+-{s}% -> {verdict}")
+PY
+}
+
+summary_row() {  # $1 = AgentX result json: one row per run, never the score alone
+    python3 - "$1" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+def g(*keys):
+    x = d
+    for k in keys:
+        x = x.get(k, {}) if isinstance(x, dict) else {}
+    return x.get("value", x) if isinstance(x, dict) else x
+print("score", g("request_metrics", "throughput", "per_gpu", "total_tput_tps"),
+      "qps", g("request_metrics", "qps", "mean"),
+      "isl", g("request_metrics", "tokens", "input", "mean"),
+      "ttft_p50", g("request_metrics", "latency", "ttft", "p50"),
+      "ttft_p90", g("request_metrics", "latency", "ttft", "p90"),
+      "tpot", g("request_metrics", "latency", "tpot", "mean"))
+PY
+}
+
+# ---------------------------------------------------------------- the branch, in order
+step0_intake()      { child model-intake; }                                  # intake card C1-C8
+step1_objective()   { echo "write the phase objective into the brief; correctness gate with SGLANG_SIMULATE_ACC_LEN unset"; \
+                      child tuning-flow; }                                    # see correctness_gate in that script
+step3_reference()   { child tuning-flow; }                                    # write_reference_site: kit verbatim, nodes/NICs only
+step4_sweep()       { child tuning-flow --run; }                              # CONC 64..96 bracket (see concurrency-sweep)
+step5_localize()    { child bottleneck-localization sampler; child bottleneck-localization states; \
+                      child bottleneck-localization residence "$@"; child bottleneck-localization prealloc; \
+                      child bottleneck-localization cpu; child bottleneck-localization gpu; }
+step6_rank()        { child campaign-process ledger-row "$@"; }               # one ledger row per idea
+step7_run_one()     { # $1 = new run, $2 = parent run, $3 = the one change, $4/$5 = parent/new dryrun files
+                      child measurement-discipline site "$1" "$2" "$3"
+                      child measurement-discipline tokdiff "$4" "$5"          # must show only the intended knob
+                      child campaign-process round "$1" "${CONC:-80}"
+                      child measurement-discipline audit "${PREFILL_CTR:-prefill}" "${DECODE_CTR:-decode}"; }
+step8_debug()       { echo "crash / garble / regression: written target, known-good reference, one change per pass (iterative-debug-loop skill)"; }
+step9_packup()      { child campaign-process packup-verify "$@"; }
+step10_requalify()  { echo "re-run the step-1 gate on the final stack; measure the garble-free variant at its own peak"; }
+
+case "${1:-help}" in
+    intake)     step0_intake ;;
+    objective)  step1_objective ;;
+    noise)      shift; step2_noise "$@" ;;
+    reference)  step3_reference ;;
+    sweep)      step4_sweep ;;
+    localize)   shift; step5_localize "$@" ;;
+    rank)       shift; step6_rank "$@" ;;
+    run)        shift; step7_run_one "$@" ;;
+    debug)      step8_debug ;;
+    packup)     shift; step9_packup "$@" ;;
+    requalify)  step10_requalify ;;
+    summary)    shift; summary_row "$@" ;;
+    *) echo "usage: $0 {intake|objective|noise|reference|sweep|localize|rank|run|debug|packup|requalify|decide|summary} ..." ;;
+esac

@@ -43,8 +43,8 @@ It catches the silent misconfigurations that make cross-node KV slow or broken:
 
 Each measurement reports the env it needed. RDMA is run with the GID pinned as a
 correct deployment would (`rdma`, DRAM baseline, and one `rdma-gpu{g}` per GPU,
-VRAM), plus `rdma-default` (nothing set, what an operator who forgets the knob
-gets) and `tcp`. Because Mooncake caches its global config once per process
+VRAM), plus `rdma-default` (same host-memory HCA selection, automatic GID)
+and `tcp`. Because Mooncake caches its global config once per process
 (std::call_once for MC_GID_INDEX), each variant runs in its own subprocess with a
 clean environment.
 
@@ -63,8 +63,10 @@ initiator verifies its local buffer. For a write, the initiator stamps the
 pattern and the target verifies its buffer before publishing the result. Both
 paths use batches of outstanding requests, report average bandwidth, and
 byte-check every segment so an offset/mis-routed-NIC bug cannot be reported
-green. ``INFERA_PREFLIGHT_RUN_ID`` (or a SLURM job ID) isolates rendezvous files
-from earlier runs; callers without one must use a fresh dump path. Runs in-container
+green. Use a fresh ``INFERA_PREFLIGHT_RUN_ID`` for each attempt. A SLURM job
+ID can supply it for the first attempt, and callers without either can use a
+fresh dump path. A shared plan requires all ranks before workers start.
+Runs in-container
 where Mooncake + the injected host libionic live.
 """
 
@@ -81,16 +83,15 @@ from infera.engine.rocm_rdma_env import MC_DEST_AFFINITY, MC_HCA_PEER_AFFINITY
 
 from ..finding import Finding
 from .netperf import (
-    _agree_min,
     _barrier,
     _exit_reason,
     _gid_index,
     _gid_override,
+    _gid_table,
     _mgmt_ip,
     _nics,
     _parse_rdma_errno,
     _touch,
-    _wait_count,
     _wait_file,
 )
 
@@ -121,9 +122,6 @@ _DONE_TIMEOUT = 180.0  # target waits for the initiator to finish
 _STEP_TIMEOUT = 240.0  # hard cap on one endpoint subprocess
 
 
-_GID_CACHE: int | None = None
-
-
 def _run_root(dump_path: str) -> str | None:
     """Shared directory for this invocation, isolated when a run ID is available."""
     run_id = (
@@ -137,46 +135,165 @@ def _run_root(dump_path: str) -> str | None:
     return os.path.join(base, run_id)
 
 
-def _agree_operation(
-    exchange_dir: str, rank: int, world: int, operation: str
-) -> tuple[str | None, list[str]]:
-    """Exchange the requested opcode so every rank takes the same protocol path."""
-    os.makedirs(exchange_dir, exist_ok=True)
-    dst = os.path.join(exchange_dir, str(rank))
-    with open(dst + ".tmp", "w", encoding="utf-8") as stream:
-        stream.write(operation)
-    os.replace(dst + ".tmp", dst)
-    if not _wait_count(exchange_dir, world, _TARGET_TIMEOUT):
-        return None, []
+def _publish_once(path: str, value: dict) -> bool:
+    """Atomically publish one immutable JSON record on the shared filesystem."""
+    # An atomic mkdir claims the record on filesystems without hard links.
+    # The complete record becomes visible only after the rename; files use the
+    # shared directory's normal permissions rather than a private 0600 tempfile.
+    claim = f"{path}.claim"
+    try:
+        os.mkdir(claim)
+    except FileExistsError:
+        return False
+    if _wait_file(path, 0):
+        return False
+    temporary = os.path.join(claim, "record.json")
+    with open(temporary, "x", encoding="utf-8") as stream:
+        json.dump(value, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+    return True
 
-    values = []
-    for peer in range(world):
+
+def _decide_plan(proposals: list[dict], world: int) -> dict:
+    if any(proposal["world"] != world for proposal in proposals):
+        return {"error": "rank count disagrees across participants"}
+    operations = {proposal["operation"] for proposal in proposals}
+    if len(operations) != 1 or not operations <= {"read", "write"}:
+        return {"error": f"ranks must agree on read or write, got {', '.join(sorted(operations))}"}
+    unavailable = [str(rank) for rank, proposal in enumerate(proposals) if not proposal["bindings"]]
+    if unavailable:
+        return {
+            "skip": f"Mooncake Python bindings not importable on ranks {', '.join(unavailable)}"
+        }
+
+    scopes = [proposal["variants"] for proposal in proposals]
+    variants = {}
+    # Every rank sees one schedule, including the same common GPU range.
+    for label in scopes[0]:
+        if all(label in scope for scope in scopes):
+            variants[label] = [
+                f"rank {rank}: {scope[label]}" for rank, scope in enumerate(scopes) if scope[label]
+            ]
+    plan = {"world": world, "operation": operations.pop(), "variants": variants}
+    gpu = [label for label in variants if label.startswith("rdma-gpu") and not variants[label]]
+    if gpu:
+        choices = [proposal.get("gpu_gids", []) for proposal in proposals]
+        # Explicit, verified local pins may differ between ranks. Automatic
+        # selection needs a common slot AND address family on every rail.
+        if not all(options is None for options in choices):
+            common = _common_gids([options or [] for options in choices])
+            if common:
+                plan["gpu_gid"] = common[0][0]
+            else:
+                for label in gpu:
+                    variants[label].append(
+                        f"cross-rank GID index or address family mismatch: {choices}. "
+                        "Select matching rails with MC_TE_FILTERS or verify and set "
+                        "INFERA_PREFLIGHT_GID_INDEX on every rank."
+                    )
+    # The pinned host-memory control is GID-indexed too, so both ends must use
+    # one common slot and family on its HCA. Prefer the agreed GPU slot, so this
+    # rank's baseline and GPU rows use the same GID.
+    if "rdma" in variants and not variants["rdma"]:
+        cpu = [proposal.get("cpu_gids") for proposal in proposals]
+        if not all(options is None for options in cpu):
+            common = _common_gids([options or [] for options in cpu])
+            agreed = [pair for pair in common if pair[0] == plan.get("gpu_gid")] or common
+            if agreed:
+                plan["cpu_gid"] = agreed[0][0]
+            else:
+                variants["rdma"].append(
+                    f"cross-rank GID index or address family mismatch on the host-memory HCA: "
+                    f"{cpu}. Select matching rails with MC_TE_FILTERS or verify and set "
+                    "INFERA_PREFLIGHT_GID_INDEX on every rank."
+                )
+    return plan
+
+
+def _agree_plan(root: str, rank: int, world: int, local: dict) -> dict:
+    """Use a single-use directory and one terminal outcome for all ranks."""
+    if rank == 0:
+        os.makedirs(os.path.dirname(root), exist_ok=True)
         try:
-            with open(os.path.join(exchange_dir, str(peer)), encoding="utf-8") as stream:
-                values.append(stream.read().strip().lower())
-        except OSError:
-            return None, []
-    unique = sorted(set(values))
-    if len(unique) != 1 or unique[0] not in {"read", "write"}:
-        return None, unique
-    return unique[0], unique
+            os.mkdir(root)
+        except FileExistsError:
+            return {"error": "run directory already used; choose a fresh run ID or dump path"}
+    elif not _wait_file(root, _TARGET_TIMEOUT):
+        return {"error": "rank 0 did not create the run directory"}
 
+    if not _publish_once(os.path.join(root, f"rank-{rank}.json"), local):
+        return {"error": f"rank {rank} already joined this run; choose a fresh run ID"}
 
-def _ref_gid() -> int:
-    """The routable RoCE v2 GID index to pin via MC_GID_INDEX.
-
-    An explicit preflight selection wins; otherwise read the first NIC. Cached
-    because it is consulted once per spawn and once per finding.
-    """
-    global _GID_CACHE
-    if _GID_CACHE is None:
-        selected = _gid_override()
-        if selected is not None:
-            _GID_CACHE = selected
+    decision = os.path.join(root, "plan.json")
+    if rank == 0:
+        proposals = []
+        deadline = time.monotonic() + _TARGET_TIMEOUT
+        for peer in range(world):
+            path = os.path.join(root, f"rank-{peer}.json")
+            if not _wait_file(path, max(0, deadline - time.monotonic())):
+                _publish_once(decision, {"error": f"timed out waiting for rank {peer} readiness"})
+                break
+            with open(path, encoding="utf-8") as stream:
+                proposals.append(json.load(stream))
         else:
-            nics = _nics()
-            _GID_CACHE = _gid_index(nics[0] if nics else _RDMA_DEVICE)
-    return _GID_CACHE
+            _publish_once(decision, _decide_plan(proposals, world))
+    elif not _wait_file(decision, 2 * _TARGET_TIMEOUT):
+        # A peer may abort a stalled plan. If the leader already published
+        # success, its plan wins and this rank follows that same plan.
+        _publish_once(decision, {"error": f"rank {rank} timed out waiting for the shared plan"})
+
+    # A competing writer may own the claim while its atomic rename is in
+    # flight. A stranded claim fails safely rather than starting workers.
+    if not _wait_file(decision, _TARGET_TIMEOUT):
+        return {"error": "shared plan was claimed but not published"}
+    with open(decision, encoding="utf-8") as stream:
+        plan = json.load(stream)
+    # A late rank outside the original world may still have an unused rank file
+    # in a completed or concurrent run. Do not let it adopt that smaller plan.
+    if "variants" in plan and plan.get("world") != world:
+        return {"error": "rank count disagrees with the shared plan"}
+    return plan
+
+
+def _effective_nics() -> list[str]:
+    allowed = {dev.strip() for dev in os.environ.get("MC_TE_FILTERS", "").split(",") if dev.strip()}
+    return [dev for dev in _nics() if not allowed or dev in allowed]
+
+
+def _common_gids(choices: list[list[tuple[int, str]]]) -> list[tuple[int, str]]:
+    """Intersect ordered (index, family) pairs, preserving IPv6 preference."""
+    if not choices:
+        return []
+    return [pair for pair in choices[0] if all(pair in other for other in choices[1:])]
+
+
+def _gpu_gids(devices: list[str]) -> list[tuple[int, str]]:
+    return _common_gids([list(_gid_table(nic)[0].items()) for nic in devices])
+
+
+def _ref_gid(dev: str = "") -> int:
+    """Resolve the one MC_GID_INDEX applied to this variant's allowed HCAs."""
+    selected = _gid_override()
+    if selected is not None:
+        return selected
+    nics = [name.strip() for name in dev.split(",") if name.strip()] if dev else _effective_nics()
+    indices = {nic: _gid_index(nic) for nic in nics or [_RDMA_DEVICE]}
+    if len(indices) > 1:
+        # Different preferred indices are compatible if the actual selected
+        # HCAs all expose a routable GID at another common index.
+        common = _gpu_gids(list(indices))
+        if common:
+            return common[0][0]
+        settings = ", ".join(f"{nic}={gid}" for nic, gid in indices.items())
+        raise ValueError(
+            f"HCAs have different detected GID indices or no common routable family ({settings}). "
+            "Set INFERA_PREFLIGHT_RDMA_DEVICE or MC_TE_FILTERS to the production rails, "
+            "or set INFERA_PREFLIGHT_GID_INDEX to an index "
+            "verified on all selected HCAs."
+        )
+    return next(iter(indices.values()))
 
 
 def _kv_gpus() -> int:
@@ -201,23 +318,29 @@ def _kv_gpus() -> int:
     return n
 
 
+def _scoped() -> bool:
+    return any(
+        os.environ.get(name, "").strip()
+        for name in ("INFERA_PREFLIGHT_RDMA_DEVICE", "MC_TE_FILTERS")
+    )
+
+
 def _variants(ngpu: int) -> list[tuple]:
-    """(label, protocol, env_kind, loc, gpu_id, dev). rdma-default deliberately sets
-    no GID; rdma-gpu{g} registers VRAM on GPU g (Mooncake auto-routes to its NIC).
+    """(label, protocol, env_kind, loc, gpu_id, dev). rdma-default uses the
+    same HCA as rdma with automatic GID. rdma-gpu{g} registers VRAM on GPU g.
     `dev` pins the NIC whitelist. GPU variants use auto-routing unless the caller
     explicitly selected a preflight device. ngpu is the cross-rank-agreed GPU
     count (see run) so every rank matches."""
-    nics = _nics()
-    selected = os.environ.get("INFERA_PREFLIGHT_RDMA_DEVICE", "").strip()
-    # Pin the CPU rdma baseline to one fixed NIC (same index on both ends -> same
-    # rail). GPU variants normally auto-route to each GPU's affine NIC, but a
+    nics = _effective_nics()
+    # Pin both CPU controls to the same local NIC. GPU variants normally
+    # auto-route to each GPU's affine NIC, but a
     # selected production device list must be preserved in full so Mooncake can
     # still choose the affine rail within that whitelist.
-    cpu_dev = selected.split(",", 1)[0] if selected else (nics[0] if nics else "")
-    gpu_dev = selected
+    cpu_dev = nics[0] if nics else ""
+    gpu_dev = ",".join(nics) if _scoped() else ""
     variants: list[tuple] = [
         ("rdma", "rdma", "gid", "cpu", -1, cpu_dev),
-        ("rdma-default", "rdma", "none", "cpu", -1, ""),
+        ("rdma-default", "rdma", "none", "cpu", -1, cpu_dev),
         ("tcp", "tcp", "tcp", "cpu", -1, ""),
     ]
     for g in range(ngpu):
@@ -517,6 +640,7 @@ def _spawn(
     loc: str,
     gpu_id: int,
     dev: str = "",
+    gid_index: int | None = None,
 ) -> tuple[int | None, str]:
     """Run one endpoint (target/initiator) in a clean subprocess so Mooncake's
     once-cached global config sees the right env for this variant. Returns
@@ -549,7 +673,7 @@ def _spawn(
         # only, while ib_write_bw and Mori report the fabric healthy.
         env[MC_DEST_AFFINITY] = "1"
     if env_kind == "gid":
-        env["MC_GID_INDEX"] = str(_ref_gid())
+        env["MC_GID_INDEX"] = str(gid_index if gid_index is not None else _ref_gid(dev))
     elif env_kind == "tcp":
         env["MC_FORCE_TCP"] = "1"
     spec = {
@@ -589,10 +713,14 @@ def _spawn(
 def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
     if world < 2:
         return [Finding("info", "mooncake skipped (single node)", {})]
+    if not 0 <= rank < world:
+        return [Finding("fail", "mooncake rank is outside the requested world", {"rank": rank})]
     try:
         import mooncake.engine  # noqa: F401
     except ImportError:
-        return [Finding("warn", "mooncake skipped (python bindings not importable)", {})]
+        bindings = False
+    else:
+        bindings = True
 
     root = _run_root(dump_path)
     if root is None:
@@ -603,33 +731,99 @@ def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
                 {"env": "INFERA_PREFLIGHT_RUN_ID (or SLURM_JOB_ID)"},
             )
         ]
-    requested_operation = os.environ.get("INFERA_PREFLIGHT_MOONCAKE_OPCODE", "read").strip().lower()
-    operation, operations = _agree_operation(
-        os.path.join(root, "operation"), rank, world, requested_operation
-    )
-    if operation is None:
-        return [
-            Finding(
-                "fail",
-                "mooncake ranks did not agree on one valid operation",
-                {"operations": operations},
+    variants = _variants(_kv_gpus()) if bindings else []
+    devices = _effective_nics() if bindings else []
+    override = _gid_override()
+    gpu_gids = _gpu_gids(devices) if devices and override is None else None
+    cpu_dev = next((dev for label, *_, dev in variants if label == "rdma"), "")
+    cpu_gids = list(_gid_table(cpu_dev)[0].items()) if cpu_dev and override is None else None
+    errors = {}
+    for label, protocol, _, loc, _, _ in variants:
+        errors[label] = ""
+        if protocol == "rdma" and not devices:
+            errors[label] = "no visible HCA matches the preflight and Mooncake device allow-lists"
+        elif label == "rdma" and cpu_gids == []:
+            errors[label] = (
+                f"no routable GID index on the host-memory HCA {cpu_dev}. "
+                "Set INFERA_PREFLIGHT_RDMA_DEVICE or MC_TE_FILTERS to the production rails, "
+                "or verify and set INFERA_PREFLIGHT_GID_INDEX on every selected HCA."
             )
-        ]
+        elif loc == "gpu" and gpu_gids == []:
+            errors[label] = (
+                f"no common routable GID index and family on {', '.join(devices)}. "
+                "Set INFERA_PREFLIGHT_RDMA_DEVICE or MC_TE_FILTERS to the production rails, "
+                "or verify and set INFERA_PREFLIGHT_GID_INDEX on every selected HCA."
+            )
+    try:
+        plan = _agree_plan(
+            root,
+            rank,
+            world,
+            {
+                "operation": os.environ.get("INFERA_PREFLIGHT_MOONCAKE_OPCODE", "read")
+                .strip()
+                .lower(),
+                "bindings": bindings,
+                "world": world,
+                "variants": errors,
+                "gpu_gids": gpu_gids,
+                "cpu_gids": cpu_gids,
+            },
+        )
+    except (OSError, ValueError) as exc:
+        return [Finding("fail", "mooncake preflight rendezvous failed", {"reason": str(exc)})]
+    if "error" in plan:
+        return [Finding("fail", "mooncake preflight rendezvous failed", {"reason": plan["error"]})]
+    if "skip" in plan:
+        return [Finding("warn", "mooncake preflight skipped", {"reason": plan["skip"]})]
+    findings = [
+        Finding("fail", f"mooncake unavailable {label}", {"reasons": blocked})
+        for label, blocked in plan["variants"].items()
+        if blocked
+    ]
+    if len(devices) > 1 and not _scoped():
+        findings.append(
+            Finding(
+                "info",
+                f"mooncake unscoped host-memory controls use {devices[0]}",
+                {"dev": devices[0], "hint": "Set MC_TE_FILTERS to the production rails."},
+            )
+        )
+    by_name = {variant[0]: variant for variant in variants}
+    gid_by_label = {
+        label: (
+            plan.get("gpu_gid", override)
+            if loc == "gpu"
+            else plan["cpu_gid"]
+            if "cpu_gid" in plan
+            else _ref_gid(dev)
+        )
+        for label, _, env_kind, loc, _, dev in variants
+        if env_kind == "gid"
+    }
+    active = [by_name[label] for label, blocked in plan["variants"].items() if not blocked]
+    operation = plan["operation"]
     mgmt = _mgmt_ip()
-    # Agree the per-GPU sweep count across ranks (min) so every rank iterates the
-    # SAME variant set -- otherwise the per-pair barriers desync and hang.
-    ngpu = _agree_min(os.path.join(root, "kvgpus"), rank, world, _kv_gpus(), _TARGET_TIMEOUT)
-    variants = _variants(ngpu)
+    state = os.path.join(root, "state")
+    os.makedirs(state, exist_ok=True)
+    abort = os.path.join(state, "aborted")
     recs: list[dict] = []
     idx = 0
     for s in range(world):
         for c in range(world):
             if s == c:
                 continue
-            for label, protocol, env_kind, loc, gpu_id, dev in variants:
+            for label, protocol, env_kind, loc, gpu_id, dev in active:
+                if "aborted" in os.listdir(state):
+                    return (
+                        findings
+                        + [_finding(r, host) for r in recs]
+                        + [Finding("fail", "mooncake probe stopped after a rank dropped out", {})]
+                    )
                 sig = os.path.join(root, f"{s}_{c}_{label}")
                 os.makedirs(sig, exist_ok=True)
                 hostname = f"{mgmt}:{_PORT_BASE + idx}"
+                gid_index = gid_by_label.get(label)
                 if rank == s:
                     _spawn(
                         "target",
@@ -642,6 +836,7 @@ def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
                         loc,
                         gpu_id,
                         dev,
+                        gid_index,
                     )
                 elif rank == c:
                     rc, out = _spawn(
@@ -655,14 +850,27 @@ def run(dump_path: str, rank: int, world: int, host: str) -> list[Finding]:
                         loc,
                         gpu_id,
                         dev,
+                        gid_index,
                     )
-                    recs.append(_load_result(sig, label, operation, loc, gpu_id, s, rc, out, dev))
-                _barrier(os.path.join(root, "bar", f"{s}_{c}_{label}"), rank, world)
+                    rec = _load_result(sig, label, operation, loc, gpu_id, s, rc, out, dev)
+                    rec["gid_index"] = gid_index
+                    recs.append(rec)
+                if not _barrier(os.path.join(root, "bar", f"{s}_{c}_{label}"), rank, world):
+                    _touch(abort)
+                    return (
+                        findings
+                        + [_finding(r, host) for r in recs]
+                        + [
+                            Finding(
+                                "fail", f"mooncake ranks did not finish {label}", {"pair": [s, c]}
+                            )
+                        ]
+                    )
                 idx += 1
 
     if not recs:
-        return [Finding("info", "mooncake: no initiator role for this node", {})]
-    return [_finding(r, host) for r in recs]
+        return findings or [Finding("info", "mooncake: no initiator role for this node", {})]
+    return findings + [_finding(r, host) for r in recs]
 
 
 def _load_result(
@@ -723,11 +931,11 @@ def _finding(r: dict, host: str) -> Finding:
         msg = f"{host} -> {r['target']} {label}"
     else:
         msg = f"{r['target']} -> {host} {label}"
+    if _is_pinned_rdma(label):
+        env = f"MC_GID_INDEX={r['gid_index']}" if r.get("gid_index") is not None else "pinned"
+    else:
+        env = "MC_FORCE_TCP=1" if label == "tcp" else "automatic GID"
     if r["gb_s"] is not None:
-        if _is_pinned_rdma(label):
-            env = f"MC_GID_INDEX={_ref_gid()}"
-        else:
-            env = "MC_FORCE_TCP=1" if label == "tcp" else "none"
         verified = r.get("verified")
         detail = {
             "GB/s": r["gb_s"],
@@ -755,21 +963,19 @@ def _finding(r: dict, host: str) -> Finding:
             detail["reason"] = reason
             return Finding("fail", msg, detail)
         return Finding("info", msg, detail)
-    # rdma-default failing is the expected demonstration (warn, not fail): it shows
-    # the operator must set MC_GID_INDEX; the pinned rdma / rdma-gpu{g} / tcp failing is real.
-    if label == "rdma-default":
-        # No MC_GID_INDEX set (the "forgot the knob" case); Mooncake auto-picks a
-        # link-local GID that can't route cross-node. The fix is shown by the
-        # `rdma` row above (env=MC_GID_INDEX=...), so just state the cause here.
-        return Finding("warn", msg, {"reason": "auto-selected GID is link-local, not routable"})
     fail_detail = {
         "loc": r.get("loc"),
         "gpu": r.get("gpu"),
         "operation": operation,
+        "env": env,
+        "verified": r.get("verified"),
         "reason": r.get("reason") or "unreachable",
     }
     if r.get("dev"):
         fail_detail["dev"] = r["dev"]
+    if label == "rdma-default":
+        # This control changes GID selection only. Compare to rdma before assigning cause.
+        return Finding("warn", msg, fail_detail)
     return Finding("fail", msg, fail_detail)
 
 

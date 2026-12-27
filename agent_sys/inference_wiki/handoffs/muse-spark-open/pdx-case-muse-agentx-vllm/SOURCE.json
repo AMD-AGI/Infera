@@ -1,0 +1,74 @@
+{
+  "source_scope": "Original Muse worktree, positive scoped projection",
+  "source_files": [
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag2_1122t0900/results/hd2-nohost-g47-1122t0900-c58-off/inferencex_result.json",
+      "source_sha256": "a9ba1e5380d4e5a6a1c2a99bd9274aca1ee08e09ca900636ee567ef230ea22c6",
+      "public_path": "content/items/result/raw/run-1.json",
+      "public_sha256": "d50a71a2c8b17328285829c6e36a92a710e89b9fdd0e36e8ac1cffec132e09d3"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag3_1122t1141/results/hd3-nohost-g47-1122t1141-a-c58-off/inferencex_result.json",
+      "source_sha256": "7846ab5433dd63e654f2e4bee83e25d690354acb13190bfc64d418559ca4ea30",
+      "public_path": "content/items/result/raw/run-2.json",
+      "public_sha256": "70d38eb7f70ccd8aeb4fc03205402f2fd126795755ce4af380c807b05548fc0c"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag2_1122t0900/results/hd2-r28-g03-1122t0900-c58-off/inferencex_result.json",
+      "source_sha256": "e2517c4602f7a68a6570c4dd91cfb439e3d9fe383b16a47184bd15fd1d609e3f",
+      "public_path": "content/items/result/raw/run-3.json",
+      "public_sha256": "5452d54949260d1c0302354a10b191cd8fc3a65f00bd72dee8ca479ecc8225d5"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/hostdiag3_1122t1141/results/hd3-r28-base-g03-1122t1141-c58-off/inferencex_result.json",
+      "source_sha256": "2ebe97da06e7a44fbc80e383aef90b2e2bbf4421e6c11d2a0ce25684a215fdac",
+      "public_path": "content/items/result/raw/run-4.json",
+      "public_sha256": "570c5cc3864b44f3e7f3aa4761b6ac652180703bd38ac50cc90d1aab47ded378"
+    },
+    {
+      "source_path": "muse_vllm_20261118/working_process.md",
+      "source_sha256": "e24763b5733453ae0d693f26e33da4c5edb0730d607a07676370f4515e8aa73a",
+      "locator": "2026-11-22 base probes 08:26/08:43 and hd2/hd3 paired measurements",
+      "disposition": "Source-backed conclusion; unrelated unqualified trials excluded."
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/rcprobe6_1122t0818_g03/p6_base.json",
+      "source_sha256": "5ebd5f101393c46ce8ba81447637042991ae184a7beadc7e99ac676cd180a39d",
+      "public_path": "content/items/result/raw/proof-1-p6_base.json",
+      "public_sha256": "011fdd6ce8dc77c8e1b5e9b726bb3098bd4d9d86524fef9f792a80f62d64d8cf"
+    },
+    {
+      "source_path": "muse_vllm_20261118/deliverables_1123/muse_vllm_mi355x.packup_20261123/results/per_run_nfs/rcprobe6_1122t0818_g47/p6_base.json",
+      "source_sha256": "9859d1e1e7b86b93cb2b53dfd4036c52a9564d4eab08ef6a0b64ba70386610a9",
+      "public_path": "content/items/result/raw/proof-2-p6_base.json",
+      "public_sha256": "708263fa6ea887aba328741c1857e6351b57e88f44e655fe642a73395488cc76"
+    }
+  ],
+  "common_adapter_boundary": "Original scored regime used simulated acceptance and recurring invalid-response adapter events in both control and candidate; independently verified intervention correctness is stated in the record.",
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "f5e4f24b19320a3dbc62c417bfcbc74e7c1b01961b54ee5a2dc177f8bcdbc9c0"
+    },
+    {
+      "public_path": "content/items/code/summary.schema.json",
+      "public_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "3bf228c79b746198aeda83b73e881cd2ee27d808ae76231551d95ca7d288637b"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e7e9dbbfa7531ae0fc7c0d9bd6eaebb0c1263ece84d5252b030434d18d389f7a"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "fb7aab681caaf0ffe12fc1309b051e98732630cc80e94b25a8edbd1df249cb47"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "974cd3ccbd84d682829f648850bf8a9cd6648746c9ae48ec37e5b599801d2167"
+    }
+  ]
+}

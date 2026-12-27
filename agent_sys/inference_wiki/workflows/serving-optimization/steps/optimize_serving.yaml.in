@@ -1,0 +1,33 @@
+- module: validator
+  name: check_serving_tuning_evidence
+  version: '1'
+  brief: Check the serving optimization record, status and required evidence references.
+  dimension: trustworthiness
+  strength: weak
+  inputs: [serving_tuning_evidence]
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args: {phase: optimization}
+- module: handoff
+  name: serving_tuning_evidence
+  version: '1'
+  description: Iterate on discriminating experiments and preserve the selected candidate and stop reason.
+  content_type: structured_text
+  scope: fixed.required
+  validators: [check_serving_tuning_evidence]
+- module: task
+  name: optimize_serving
+  description: Iterate on discriminating experiments and preserve the selected candidate and stop reason.
+  agent: serving_worker
+  handoffs: [serving_baseline, serving_tuning_evidence]
+  validators: []
+  task:
+    goal: Iterate on discriminating experiments and preserve the selected candidate and stop reason.
+    version: '1'
+    inputs: [serving_baseline]
+    outputs: [serving_tuning_evidence]
+    permissions:
+      grants:
+      - {path: handoffs/serving_baseline, access: read, kind: serving_baseline}
+      - {path: handoffs/serving_tuning_evidence, access: write, kind: serving_tuning_evidence}

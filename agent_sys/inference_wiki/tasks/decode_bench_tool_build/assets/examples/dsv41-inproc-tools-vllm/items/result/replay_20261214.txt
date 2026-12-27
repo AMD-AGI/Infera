@@ -1,0 +1,25 @@
+== CPU tests: tests
+..............                                                           [100%]
+14 passed in 0.12s
+== CPU tests: vllm_inproc/tool3_spec_step/tests
+................................................................                                         [100%]
+64 passed, 40 subtests passed in 0.58s
+== CPU tests: vllm_inproc/tool2_perop/tests
+...................                                                      [100%]
+19 passed in 2.90s
+== tool3 gates (verify_point.py, exit 0 = pass)
+PASS: 5 unprofiled points
+profiled point refused by the gate, as intended
+== tool3 headline fields
+v3_g1_graph_c448_8k: C=448 local=224 ISL=8192 OSL=256 step_p50_ms=100.53 tpot_ms=30.27 tok_s_gpu=7401 accept=3.507363172541744 replays target/draft/iters=77/77/77
+v3_A_u173k_c448: C=448 local=224 ISL=173000 OSL=1024 step_p50_ms=104.30 tpot_ms=30.46 tok_s_gpu=7354 accept=3.514781414237936 replays target/draft/iters=299/299/299
+v3_A_u173k_dbfill: C=448 local=224 ISL=173000 OSL=1024 step_p50_ms=108.14 tpot_ms=31.60 tok_s_gpu=7088 accept=3.514781414237936 replays target/draft/iters=299/299/299
+v3_A_list_c448: C=448 local=224 ISL=None OSL=1024 step_p50_ms=104.80 tpot_ms=50.96 tok_s_gpu=4395 accept=3.508011664261664 replays target/draft/iters=297/297/297
+v3_A_list_c448_r2: C=448 local=224 ISL=None OSL=1024 step_p50_ms=104.51 tpot_ms=31.33 tok_s_gpu=7151 accept=3.508011664261664 replays target/draft/iters=297/297/297
+== server vs tool3 (client side regenerated; server log not shipped)
+client mean TPOT delta % (regenerated): -18.55
+client median TPOT delta % (regenerated): -16.85
+server decode-only iteration median ms (stored): 104.27 n = 2473
+tool3 step p50 ms: 104.3
+step delta % (stored): -0.03
+steady TPOT median delta % (stored): -2.51

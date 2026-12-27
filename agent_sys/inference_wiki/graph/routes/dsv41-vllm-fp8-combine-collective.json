@@ -1,0 +1,101 @@
+{
+  "id": "dsv41-vllm-fp8-combine-collective",
+  "cause": {
+    "id": "decode-moe-collective-traffic",
+    "title": "Decode MoE all-gather and redundant quantization consume a large share of step",
+    "description": "Decode MoE all-gather and redundant quantization consume a large share of step.",
+    "signals": [
+      "BF16 AG/RS communication dominates qualifying large token collectives."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use corrected native FP8 combine on the qualified AG/RS path",
+    "action": "Enable #72385 corrected FP8 combine with the verified communicator and applicable token threshold.",
+    "parameters": {
+      "qualified_settings": [
+        "#72385 corrected 938ddf9691",
+        "VLLM_MOE_AG_RS_FP8_COMBINE=1",
+        "qualified token cutoff"
+      ]
+    },
+    "mechanism": "Reduced communicated precision and corrected local-row treatment reduce exposed collective cost while retaining bounded summation output.",
+    "verification": "Measure actual path engagement and communicator correctness against FP32 and BF16 reference bounds at eligible token counts.",
+    "pitfalls": [
+      "Small eager shapes may regress. AITER custom reduce-scatter can take precedence under FULL graph capture; verify effective path. No native P/D switch benefit measured."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "BF16 AG/RS communication dominates qualifying large token collectives."
+      ],
+      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "BF16 AG/RS communication dominates qualifying large token collectives."
+      ],
+      "discriminate": "Check the active kernel and collective spans using the same measured phase and shapes."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "goal:reduce-tpot",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:reduce-scatter",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-vllm-l5-fp8-combine",
+      "score": 2,
+      "handoff": "dsv41-vllm-fp8-combine-collective",
+      "description": "Native corrected graph collective BF16→FP8 time 119.1→78.5, 336.2→189.5, 843.4→452.6, 3379.6→1756.9 μs at 512/1536/4096/16384 rows per rank. Eight distributed tests passed exact-reference bounds and new-input graph replay; two timing repeats within 2.4%.",
+      "context": "vLLM corrected #72385 938ddf9691, MI355X 2-rank hidden 5120 native communicator graph timing. Independent collective correctness scope; no isolated E2E speed claim.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:reduce-tpot",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:reduce-scatter",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d",
+        "stage:p"
+      ]
+    }
+  ]
+}

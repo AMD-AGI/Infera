@@ -1,0 +1,93 @@
+{
+  "node_id": "same-node-colocation",
+  "title": "Same-node P and D containers: PID, port and IPC collisions",
+  "status": "kept",
+  "publication_scope": "Successful corrected co-location procedure.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "same-node-colocation",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/same-node-colocation/items/result/summary.json",
+    "source_sha256": "52ab080fc91d81d2cbf8632ec848cb108623750cd2140372f2480e7fca7c8e0d"
+  },
+  "runs": [
+    {
+      "label": "C5 teammate extra prefill worker",
+      "value": "internal DP event ports 25539-25546 vs KV publisher 25541: Address already in use after HTTP health",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-28",
+      "status": "fixed",
+      "note": "second-hand; allocator exclusion 25000-32767 + registration readiness; layout and readiness checks passed, full B6 rerun with the fix not run (preempted)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C1 topology check (relaxed loader)",
+      "value": "repo rc=1 'node and data_ip must be unique'; relaxed rc=0; exact duplicate still rejected",
+      "reference": "repo topology.py",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "harness change, no-op cross-node",
+      "role": "validated-repair"
+    },
+    {
+      "label": "C2 round 6 port block, stride 1 (29001/29002)",
+      "value": "prefill died: zmq.error.ZMQError Address already in use (tcp://127.0.0.1:29236); 9 of 10 derived ports overlapped",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "ENGINE_PORT_STRIDE=256 (29001/29257); round 7 no ZMQ collision",
+      "role": "validated-repair"
+    },
+    {
+      "label": "C2 teammate 2P1D v0.5.22 prefills 27201/27202",
+      "value": "port_base at 27436 is not available",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "fixed",
+      "note": "second-hand; PREFILL_PORT + 256*i",
+      "role": "validated-repair"
+    },
+    {
+      "label": "C3 client URL mirror",
+      "value": "agentx_env.py URL = base + index * ENGINE_PORT_STRIDE",
+      "reference": "base + index",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "fixed",
+      "note": "code-read",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C4 R015 fixed ports inside ephemeral range",
+      "value": "decode a1/a2: scheduler_input_port at 39595 is not available; 39595 held by prefill scheduler_DP0_TP0 (ephemeral)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "fixed",
+      "note": "interim stride 22000; final all fixed ports < 30000 + port_preflight (33 ports)",
+      "role": "validated-repair"
+    },
+    {
+      "label": "child samenode-pid-collision: DECODE_PID_OFFSET=30000",
+      "value": "decode first try 3/3; 201 = 0, KV fail = 0 over full AgentX runs",
+      "reference": "default IPC + private PID: decode 0/4",
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "kept",
+      "note": "--pid host validated where allowed (1/1)",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "same-node-launch-isolation-context-enablers-09",
+      "relationship": "same-node-launch-isolation",
+      "source_locator": "line:450 (context-enablers-09)",
+      "observed_result": "The qualified same-node launch isolation enabled co-location without the reproduced IPC and port identity collisions. Scope: tested deployment enablement.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [specific]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ]
+}

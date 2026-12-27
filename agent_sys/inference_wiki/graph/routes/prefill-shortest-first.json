@@ -1,0 +1,149 @@
+{
+  "id": "prefill-shortest-first",
+  "cause": {
+    "id": "prefill-chunk-scheduling-cost",
+    "title": "Long-prompt scheduling and chunk boundaries impede prefill cadence",
+    "description": "Chunk size or scheduling order increases queue delay, creates inefficient microbatches or starves long requests.",
+    "signals": [
+      "Long ISL tails or P queue p90 increase",
+      "Unfavorable chunk cadence",
+      "Shorter requests dominate completed work",
+      "Check cache-hit information available at enqueue and actual order of shorter jobs, with per-length waiting time.",
+      "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
+      "TTFT max 685 s (C176), 1,182 s (C192)",
+      "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up.",
+      "Long prefill queues contain different uncached token counts; external cache hits are unavailable when FIFO admission chooses the next request."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use cache-aware shortest-prefill-first with the applicable lookup-ahead implementation.",
+    "action": "Enable the qualified cache-aware shortest-prefill-first path with the compatible connector lookahead; select the validated historical k01 or the newer #73258 Ordering plus #72396/#72397 joint implementation.",
+    "parameters": {
+      "qualified_settings": [
+        "k01 with lookahead scheduling",
+        "vLLM #66705 related method; measured B/020 and A/050",
+        "vLLM #73258 + #72396 + #72397",
+        "shortest_prefill_first",
+        "lookup_prefetch_limit=8"
+      ]
+    },
+    "mechanism": "Reordering prefill can reduce blocking by shorter work, but can starve long requests or shift the scored population.",
+    "verification": "Check actual waiting-queue reordering, external prefix lookups, starvation bound, request phases, TTFT and closed-loop decode occupancy under the matched workload and quality contract.",
+    "pitfalls": [
+      "Validate effective cache lookahead at enqueue, workload fairness and long-input goodput. The admitted measurement is latency improvement.",
+      "Do not attribute the measured positive result to either PR alone. Source nodes differed and the FCFS arm had extra KFD evictions."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-request ISL and queue age",
+        "Chunk boundaries and forward service",
+        "Check cache-hit information available at enqueue and actual order of shorter jobs, with per-length waiting time.",
+        "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
+        "TTFT max 685 s (C176), 1,182 s (C192)",
+        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up.",
+        "External connector hits may be unknown before admission; confirm the matching lookahead and actual waiting-queue ordering."
+      ],
+      "discriminate": "Separate scheduling delay from compute time and PP stage waits.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "P queue residence",
+        "Long-request completion counts",
+        "Check cache-hit information available at enqueue and actual order of shorter jobs, with per-length waiting time.",
+        "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
+        "TTFT max 685 s (C176), 1,182 s (C192)",
+        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up."
+      ],
+      "discriminate": "Quantify the affected population, including failures.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:load-balance",
+    "bottleneck:scheduling",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:cache-aware-routing",
+    "method:scheduling",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "parallel:tp4",
+    "scope:di",
+    "stage:p",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-P32",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-P32",
+      "score": 1,
+      "description": "The correctly engaged lookahead SPF implementation measured TTFT p90 reduction of 33–48%. Scope: measured latency improvement.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-P32",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "original-dsv41-vllm-l3-spf-lookahead",
+      "score": 1,
+      "handoff": "dsv41-vllm-spf-ordering-connector-lookahead",
+      "description": "Joint PR 72396/72397 Ordering and prefetch T4R measured 856,943 vs 826,862 tok/s/GPU and TTFT p50/p90 3.12/7.79 vs 7.11/17.83 s, GSM8K 0.975 both. Source paired different nodes and the off arm had KFD evictions; throughput magnitude is approximate.",
+      "context": "vLLM 899943466-compatible scheduler, actual 1P1D DP2 per leg MI355X C1152, UMBP tier; source synthetic scored acceptance and independent native quality. Joint latency result, no individual attribution.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:load-balance",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:cache-aware-routing",
+        "method:scheduling",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "stage:router"
+      ]
+    }
+  ]
+}

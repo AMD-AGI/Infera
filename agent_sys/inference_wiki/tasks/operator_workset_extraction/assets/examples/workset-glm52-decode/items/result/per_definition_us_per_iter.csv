@@ -1,0 +1,20 @@
+definition,exported,bs8_us,bs10_us,bs12_us,bs14_us,weighted_us,share_pct,change_bs8_to_bs14_pct,phase1_bs4_us,phase1_bs4_share_pct
+moe_mxfp4_routed_topk9_e257_h6144_i512,yes,13453,14111,14914,15242,14568,24.6,13,10542,27.4
+communication (RCCL all-gather/reduce-scatter),no,8948,10411,9614,11892,10096,17.1,33,5278,13.7
+dsa_sparse_mla_fp8_h64_ckv512_kpe64_topk2048_ps64,yes,7035,7069,9086,9058,8189,13.8,29,4799,12.5
+dsa_topk_indexer_fp8_h32_d128_topk2048_ps64,yes,5893,7422,7350,7172,7339,12.4,22,1954,5.1
+gemm_bf16_n6144_k16384 (o_proj),yes,3718,4048,3999,4241,4031,6.8,14,3516,9.1
+mla_absorb_bmm_fp8w_h64 (W_UK + W_UV),yes,2175,2519,2479,2589,2497,4.2,19,1071,2.8
+glue: elementwise/cat/copy/argmax/sampling,no,2132,2057,2297,2166,2183,3.7,2,2664,6.9
+gemm_bf16_n16384_k2048 (q_b_proj),yes,1490,1494,2249,2209,1911,3.2,48,1443,3.8
+moe_bf16_routed_topk9_e257_h6144_i512 (draft),yes,1568,1266,2318,1634,1810,3.1,4,1275,3.3
+gemm_bf16_n2624_k6144 (qkv_a),yes,1064,1203,1413,1427,1318,2.2,34,902,2.3
+gemm_bf16_n256_k6144 (router),yes,651,692,988,996,857,1.4,53,552,1.4
+rope/qk-norm/kv-write,no,766,751,881,856,822,1.4,12,900,2.3
+fused_add_rmsnorm_h6144,yes,757,789,779,814,785,1.3,8,874,2.3
+indexer prologue (q/k quant/hadamard/k_norm/rope),no,724,733,716,766,727,1.2,6,,
+moe_routing_sigmoid_bias_topk8_e256_shared1,yes,715,716,733,716,724,1.2,0,775,2.0
+indexer projections (wq_b/wk/weights gemm),no,552,557,567,567,562,1.0,3,,
+gemm_bf16_n38720_k6144 (lm_head shard),yes,371,289,557,323,423,0.7,-13,347,0.9
+dense MLP layers 0-2,no,214,198,216,253,211,0.4,19,,
+draft eh_proj gemm,no,101,72,140,88,107,0.2,-13,,

@@ -1,0 +1,96 @@
+{
+  "id": "muse-radix-offset-insert",
+  "cause": {
+    "id": "host-kv-metadata-cost",
+    "title": "Host cache metadata or prefix-builder work dominates exposed latency",
+    "description": "Host cache bookkeeping or prefix/SWA metadata construction occupies the prefill path.",
+    "signals": [
+      "Host spans correlate with device idle",
+      "Metadata builder costs grow with cached history",
+      "Touched host KV differs despite similar workload"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Walk host radix insert by key offsets",
+    "action": "Use source offset-based insert walk on qualified Python UnifiedTreeCore FULL+SWA page configurations.",
+    "parameters": {
+      "qualified_settings": [
+        "Source offset-walk cache overlay; no untested bigram scope."
+      ]
+    },
+    "mechanism": "Remove successive long-key slices on deep cache paths.",
+    "verification": "Replay identical seeded cache operations and compare insert outcomes/actions/full cache state, then measure insert duration.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Host spans correlate with device idle",
+        "Metadata builder costs grow with cached history",
+        "Touched host KV differs despite similar workload"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/muse-radix-offset-insert/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-radix-offset-insert-qualified-original",
+      "score": 2,
+      "handoff": "muse-radix-offset-insert",
+      "description": "At 474,480 prefix tokens/depth 199, CPU cache insert 18.08→2.32 ms and whole checkpoint 19.15→6.22 ms; lockstep 1500 operations per tested config with identical states.",
+      "context": "Muse SGLang 1020, Python UnifiedTreeCore, FULL+SWA, pages 1 and 16, host CPU microbench. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-radix-offset-insert/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:cpu",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

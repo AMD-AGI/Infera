@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Measure the production large-pool shape and dispatch. Compare the split-view masked buffer-load implementation recorded in the source with an unchanged reference and require bitwise output equality. Preserve physical row/addressing, pool size and mask semantics; reproduce the recorded cases before timing any alternative.

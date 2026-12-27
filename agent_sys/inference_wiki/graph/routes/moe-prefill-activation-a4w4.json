@@ -1,0 +1,138 @@
+{
+  "id": "moe-prefill-activation-a4w4",
+  "cause": {
+    "id": "prefill-moe-activation-cost",
+    "title": "Expert activation processing and weight traffic dominate the prefill MoE path",
+    "description": "Expert activation processing and weight traffic dominate the prefill MoE path.",
+    "signals": [
+      "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate A4W4 / packed FP4 activations on the supported prefill MoE path, validating numerical behavior.",
+    "action": "Apply the qualified prefill A4W4 activation scheme from the R4/R21 comparison, or the separately tested native #72388 MXFP4 dispatch path with the DSpark draft MoE kept at its shipped a8w4 precision (BF16 dispatch) by #72389.",
+    "parameters": {
+      "controlled_change": "Apply the qualified prefill A4W4 activation scheme from the R4/R21 comparison, or the separately tested native #72388 MXFP4 dispatch path with the DSpark draft MoE kept at its shipped a8w4 precision (BF16 dispatch) by #72389.",
+      "qualified_settings": [
+        "R4/R21 controlled activation comparison",
+        "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate DP2 prefill A/B/A"
+      ]
+    },
+    "mechanism": "A packed activation representation can reduce data traffic and improve the expert kernel efficiency.",
+    "verification": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls.",
+    "pitfalls": [
+      "The historical source identified a faulty FP4 dequant reference in earlier runs.",
+      "Verify bit-level and quality checks with a correct reference.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "The native #72388 aggregate A/B/A is an independent exact implementation and measured shape scope. Every arm ran a4w4 on the target and DSpark draft MoE without #72389, and by design #72388's MXFP4 window also covers the draft E128 top-3 shape; the source flags this draft-MoE FP4 configuration as high-risk under the InferenceX draft-precision rule. Separate P/D efficacy was not measured.",
+      "The target-only production stack (#72388 + #72389 on P and D) keeps the DSpark draft MoE at its shipped a8w4 precision (BF16 dispatch). It has 1P1D quality evidence (GSM8K 195/200, needles 32/32 at 16k/64k/128k) but no #72388 on/off A/B; the measured gains transfer to it only by inference from #72389's own A/B/A, which found no measurable throughput, acceptance or accuracy change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+      ],
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+      ],
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+      ],
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "layout:pd-disaggregated",
+    "main-kernel:moe",
+    "main-kernel:routed-moe",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:aggregated",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M14",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M14",
+      "score": 2,
+      "description": "Test: R4 component, R5 cross-node, R21 same-node removal.. Observed result: P step -10%. Removing it costs -4.8% (504,569 vs 480,579 total tok/s/GPU).. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 3.51 was used for scored AgentX throughput; native correctness evidence is separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M14",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "original-dsv41-vllm-l4-prefill-mxfp4",
+      "score": 2,
+      "handoff": "dsv41-vllm-mxfp4-target-dispatch",
+      "description": "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate prefill A/B/A 77,162 / 90,017 / 76,851 total tok/s (+16.9%), TTFT p50 1493/1107/1494 ms. All requests completed; GSM8K .961/.964/.964, actual DSpark acceptance 2.554/2.547/2.560 and GPU unit suites passed.",
+      "context": "vLLM #72388 head 2580a7e8f8 versus the image as shipped, MI355X DP2 TP1 aggregate random prefill 16384/32 C32. The source flags this draft-MoE FP4 configuration as high-risk under the draft-precision rule. The target-only production stack (#72388 + #72389) has 1P1D quality evidence but no #72388 on/off A/B. No isolated PD deployment benefit.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:moe",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:p"
+      ]
+    }
+  ]
+}

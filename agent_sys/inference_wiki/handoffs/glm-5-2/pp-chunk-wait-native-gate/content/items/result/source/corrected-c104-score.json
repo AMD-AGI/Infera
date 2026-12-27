@@ -1,0 +1,148 @@
+{
+  "framework": "sglang",
+  "model": "<historical-path>",
+  "infmax_model_prefix": "glm5.2",
+  "conc": 104,
+  "precision": "fp4",
+  "spec_decoding": "mtp",
+  "disagg": true,
+  "tp": 8,
+  "ep": 1,
+  "dp_attention": "true",
+  "num_requests_total": 12779,
+  "num_requests_successful": 11624,
+  "request_metrics": {
+    "qps": {
+      "window_seconds": 1,
+      "samples": 3625,
+      "mean": 3.20634,
+      "p50": 3,
+      "p75": 4,
+      "p90": 6,
+      "p95": 7,
+      "std": 1.99652
+    },
+    "latency": {
+      "ttft": {
+        "mean": 8.97449,
+        "p50": 6.23432,
+        "p75": 9.75037,
+        "p90": 14.73573,
+        "p95": 20.02318,
+        "std": 19.54931
+      },
+      "e2el": {
+        "mean": 23.82545,
+        "p50": 15.00133,
+        "p75": 25.20539,
+        "p90": 45.30266,
+        "p95": 69.2485,
+        "std": 35.18574
+      },
+      "itl": {
+        "mean": 0.0151,
+        "p50": 0.01511,
+        "p75": 0.01644,
+        "p90": 0.01743,
+        "p95": 0.01814,
+        "std": 0.00235
+      },
+      "tpot": {
+        "mean": 0.0151,
+        "p50": 0.01511,
+        "p75": 0.01644,
+        "p90": 0.01743,
+        "p95": 0.01814,
+        "std": 0.00235
+      },
+      "intvty": {
+        "mean": 66.22615,
+        "p50": 66.17063,
+        "p75": 60.83344,
+        "p90": 57.36499,
+        "p95": 55.11686,
+        "std": 1356.09766
+      },
+      "e2e_norm_intvty": {
+        "mean": 15.6456,
+        "p50": 34.89222,
+        "p75": 20.46038,
+        "p90": 11.31488,
+        "p95": 7.21732,
+        "std": 18.96273
+      },
+      "full_response_itl": {
+        "mean": 0.0151,
+        "p50": 0.01511,
+        "p75": 0.01644,
+        "p90": 0.01743,
+        "p95": 0.01815,
+        "std": 0.00236
+      },
+      "full_response_intvty": {
+        "mean": 66.23653,
+        "p50": 66.17153,
+        "p75": 60.83165,
+        "p90": 57.36137,
+        "p95": 55.10672,
+        "std": 9117.02606
+      }
+    },
+    "tokens": {
+      "input": {
+        "mean": 119712.12199,
+        "p50": 82017.5,
+        "p75": 147550.25,
+        "p90": 257474.3,
+        "p95": 372856,
+        "std": 130370.43334
+      },
+      "output_actual": {
+        "mean": 1001.51583,
+        "p50": 452,
+        "p75": 1071.25,
+        "p90": 2223.1,
+        "p95": 3693.85,
+        "std": 1920.29571
+      },
+      "output_expected": {
+        "mean": 1237.04978,
+        "p50": 466,
+        "p75": 1238.75,
+        "p90": 3239.3,
+        "p95": 5125.4,
+        "std": 2336.96574
+      }
+    },
+    "throughput": {
+      "input": {
+        "tokens_per_second": 383667.49059
+      },
+      "output": {
+        "tokens_per_second": 3209.77574
+      },
+      "total": {
+        "tokens_per_second": 386877.26633
+      },
+      "duration_seconds": 3626.92628,
+      "per_gpu": {
+        "total_tput_tps": 48359.65829,
+        "output_tput_tps": 401.22197,
+        "input_tput_tps": 47958.43632
+      }
+    },
+    "cache": {
+      "theoretical_cache_hit_rate": 0.9664
+    }
+  },
+  "request_accounting": {
+    "records_total": 12779,
+    "records_profiled": 11624,
+    "records_dropped_total": 1155,
+    "records_warmup_dropped": 1155,
+    "records_error_dropped": 5,
+    "error_categories": {
+      "InvalidInferenceResultError": 5
+    }
+  }
+}

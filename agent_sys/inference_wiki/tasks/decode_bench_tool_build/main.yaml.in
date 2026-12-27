@@ -1,0 +1,24 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: 'Build or adapt decode benchmarking/profiling tools for a NEW model: fake-input server decode,
+  per-operator micro-bench with op capture, in-process whole-step decode bench; prove each against the
+  real server.'
+handoffs:
+- decode_bench_tool
+validators: []
+task:
+  goal: Build decode bench/profiling tools for a new model and prove them against the real server.
+  version: '1'
+  inputs: []
+  outputs:
+  - decode_bench_tool
+  permissions:
+    grants:
+    - path: handoffs/decode_bench_tool
+      access: write
+      kind: decode_bench_tool
+  subgraph:
+  - closure: build_tool
+    froms: []
+    is_end: true

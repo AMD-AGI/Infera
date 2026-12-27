@@ -1,0 +1,56 @@
+{
+  "node_id": "profile-ep8-c256-decode",
+  "title": "Kernel profile: GLM-5.2 decode, TP8 / EP8 / DP-attention, C=256, ISL 70k / OSL 10k (in-process bench)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "original_node_id": "profile-ep8-c256-decode",
+    "source_description": "Infera Knowledge handoff `profile-ep8-c256-decode` from the original `kernel_profiling` task package (draft, historical).",
+    "source_path": "yihou/draft/handoffs/kbk-profile-ep8-c256-decode/content/items/result/summary.json",
+    "source_sha256": "3080204c69942eb99d95f03f7eb84157f8e71ffdaedd520a588c4dc30301dc9d",
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+  },
+  "runs": [
+    {
+      "label": "p1b graph ON profiled TPOT",
+      "value": "26.3154 ms",
+      "reference": "non-profiled 26.2519 ms",
+      "delta_pct": 0.24,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "sanity only, not a performance number",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p0b graph OFF profiled TPOT",
+      "value": "37.4528 ms",
+      "reference": "p1b 26.3154 ms",
+      "delta_pct": 42.3,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "wall +42.3 %, kernel self time -2.4 % (86.685 vs 88.779 ms/iter)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "graph-visibility probe",
+      "value": "graph mode 7 per-kernel entries, 15/15 identical",
+      "reference": "eager 9 entries",
+      "delta_pct": null,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "stock ROCm 7.2 settings; QUEUES=1 cells not a result",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "window position short vs mid",
+      "value": "kernel sum 88.47 -> 88.78 ms/iter",
+      "reference": "short window ctx ~70072",
+      "delta_pct": 0.35,
+      "date": "2026-09-14",
+      "status": "info",
+      "note": "only DSA indexer logits +7.0 %",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "top category share of device-kernel time (graph ON)"
+}

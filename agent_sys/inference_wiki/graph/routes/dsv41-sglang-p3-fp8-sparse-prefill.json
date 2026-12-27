@@ -1,0 +1,99 @@
+{
+  "id": "dsv41-sglang-p3-fp8-sparse-prefill",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "OPUS sparse MLA accounts for a material part of matched P forward time."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Select the FP8 dot path for DeepSeek sparse prefill",
+    "action": "Enable the qualified P3 FP8 sparse-prefill overlay on the measured SGLang prefill runtime.",
+    "parameters": {
+      "qualified_settings": [
+        "P3 overlay",
+        "SGLANG_DSV4_P3_FP8_SPARSE_PREFILL=1",
+        "unit-scale E4M3 dots"
+      ]
+    },
+    "mechanism": "FP8 dot work on gfx950 reduces cost of the original sparse-prefill operation without changing the inverse RoPE stage.",
+    "verification": "Compare exact two-segment/SWA reference outputs, active prefill kernel timings and agreed model quality on the applicable shapes.",
+    "pitfalls": [
+      "Keep historical FP8 error and gate scope explicit. The source obtained a prefill step win but no verified end-to-end gain."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "OPUS sparse MLA accounts for a material part of matched P forward time."
+      ],
+      "discriminate": "Use a matched served shape and active operator profile; verify the intended operator is in the critical path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "OPUS sparse MLA accounts for a material part of matched P forward time."
+      ],
+      "discriminate": "Compare independent reference output and the exact live dimensions, including any capacity or graph constraints."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:p"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-p3-fp8-prefill",
+      "score": 1,
+      "handoff": "dsv41-sglang-p3-fp8-sparse-prefill",
+      "description": "Two-segment sparse MLA 3.38→2.26 ms (FP8 relative L2 3.8% vs OPUS); paired P traces reduced sparse MLA from approximately 70–73 to 48–51 ms per step. The source kept P3 after same-job GSM8K-200 probes 0.91→0.88 and 0.880→0.875, which it judged unchanged; it recorded no numeric GSM8K threshold.",
+      "context": "SGLang 6be0d75ae, MI355X, P4D4 TP4 DPA4. Historical operator and prefill-step result, no E2E gain. GSM8K-200 ran through the router on the source serving stack under simulated acceptance 3.51 (match-expected, real-draft-token); not a native-acceptance gate.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:sparse-mla",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:p"
+      ]
+    }
+  ]
+}

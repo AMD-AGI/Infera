@@ -1,0 +1,98 @@
+{
+  "id": "mtp-draft-online-precision",
+  "cause": {
+    "id": "speculative-work-overhead",
+    "title": "Speculative draft and verification work costs too much per accepted token",
+    "description": "The effective draft depth, draft kernels or KV path produce excessive work compared with realized useful tokens.",
+    "signals": [
+      "High draft/verify/extend time share",
+      "Poor accepted-token rate or draft memory",
+      "Step latency differs at matched useful generation"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Restore the qualified PTPC draft MoE compatibility path",
+    "action": "Apply the validated backport #45800 on the affected draft MoE path and verify actual PTPC dispatch and native acceptance.",
+    "parameters": {
+      "qualified_settings": [
+        "Backport #45800",
+        "PTPC draft MoE path",
+        "Native acceptance 3.60; gate 198/200"
+      ]
+    },
+    "mechanism": "The validated compatibility fix restored the draft path and native acceptance to the qualified target regime.",
+    "verification": "Compare depth/precision at matched real acceptance and score contract. Check correct draft KV on both legs and milestone/final output quality.",
+    "pitfalls": [
+      "Verify actual dispatch and acceptance rather than inferring draft precision from a startup flag."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Draft, verify, extend and fallback phase time"
+      ],
+      "discriminate": "Compare per useful accepted token under a defined acceptance policy."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Real acceptance, proposal length and KV contract"
+      ],
+      "discriminate": "Separate forced acceptance timing from real generation."
+    }
+  ],
+  "tags": [
+    "arch:moe",
+    "arch:mtp",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:precision",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP27",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-UP27",
+      "score": 1,
+      "description": "Backport #45800 restored real acceptance to 3.60 and passed 198/200 native gate probes. Scope: validated PTPC compatibility and correctness recovery.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP27",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/unified_tree_core.py",
+      "source_sha256": "0ac3b1cecc59f3c9063735a0949a6daa4c4daa54c74a52fdde857cc66f3a0621",
+      "source_bytes": 141555,
+      "public_path": "content/items/code/source/unified_tree_core.py",
+      "public_sha256": "f7488c6fc5ed09e574a4f9c754695ea178703c9c7d0d0cc6c8bd4578b2fddaed",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/srt/mem_cache/unified_cache/unified_tree_core.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Exact historical upstream revision was not recorded; source_sha256 identifies the original experimental snapshot.",
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection)."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/base.diff",
+      "source_sha256": "4899d0d50c5e1d4a44e0ac451bb0f72c74fe4ba752ba2fa212ea67e8b2ace0c3",
+      "source_bytes": 3995,
+      "public_path": "content/items/code/source/base.diff",
+      "public_sha256": "4899d0d50c5e1d4a44e0ac451bb0f72c74fe4ba752ba2fa212ea67e8b2ace0c3"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/launch.json",
+      "source_sha256": "523d964d31befff2ec807ea5e02e846d93b412668f6f2fd3f7322da43caa2180",
+      "source_bytes": 544,
+      "public_path": "content/items/code/source/launch.json",
+      "public_sha256": "cdff0922b1c82307990bd2ecc0ff2077a4f5031f036ce9161df2e48d63eafa42",
+      "disposition": "Pin the attributed module as published and retain the original experiment pin."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/ckpt_micro.py",
+      "source_sha256": "fd0df45a887997bf3e1ca561240e26db2456c1c603c2692c8d42702a53f2c3d6",
+      "source_bytes": 7693,
+      "public_path": "content/items/code/source/ckpt_micro.py",
+      "public_sha256": "6ee60099514758f76405cb4e6244595b20aa3c11449424e7aac8e99c92b20f95",
+      "disposition": "public hygiene projection; modified for public release"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/equiv_test.py",
+      "source_sha256": "9f5a711343453e350e0bd00bdd9a68bcb9c512d33dcf3b80ec3f2a9fc348b7a4",
+      "source_bytes": 11047,
+      "public_path": "content/items/code/source/equiv_test.py",
+      "public_sha256": "67a30a19164e4a4a99e06080324804b4141cbae55285e95a5b43519cf131f03e",
+      "disposition": "public hygiene projection; modified for public release"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/results/ckpt-micro-off-20261103T0452Z/ckpt_micro.json",
+      "source_sha256": "ddb01be266088dd78b22a5485f09dcf70115faaea110144e23e6f33b121959ca",
+      "source_bytes": 18770,
+      "public_path": "content/items/result/source/ckpt-micro-off-20261103T0452Z/ckpt_micro.json",
+      "public_sha256": "ddb01be266088dd78b22a5485f09dcf70115faaea110144e23e6f33b121959ca"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/results/ckpt-micro-on-20261103T0452Z/ckpt_micro.json",
+      "source_sha256": "58e673380a3b50f1c41db6c92dc32151e2b7efc4e7d55adc9f1a652cea5e43c5",
+      "source_bytes": 18722,
+      "public_path": "content/items/result/source/ckpt-micro-on-20261103T0452Z/ckpt_micro.json",
+      "public_sha256": "58e673380a3b50f1c41db6c92dc32151e2b7efc4e7d55adc9f1a652cea5e43c5"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/results/radix-equiv4-20261103T0450Z/trace_p16_e0_ov.json",
+      "source_sha256": "fbdc9310f7542e497c907fe861aa48f22ba4996739023437dcf8f365fb654450",
+      "source_bytes": 345134,
+      "public_path": "content/items/result/source/radix-equiv4-20261103T0450Z/trace_p16_e0_ov.json",
+      "public_sha256": "fbdc9310f7542e497c907fe861aa48f22ba4996739023437dcf8f365fb654450"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/results/radix-equiv4-20261103T0450Z/trace_p1_e0_ov.json",
+      "source_sha256": "ea06535e11c79d2be44de18fe2e809aab555b212f1d960f62ec14d087b5c897b",
+      "source_bytes": 342728,
+      "public_path": "content/items/result/source/radix-equiv4-20261103T0450Z/trace_p1_e0_ov.json",
+      "public_sha256": "ea06535e11c79d2be44de18fe2e809aab555b212f1d960f62ec14d087b5c897b"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/VALIDATION.md",
+      "source_sha256": "8022b584a1ca2c20ba31a7c360b848e1843b234aeeee9b38884e1960a718807b",
+      "source_bytes": 1827,
+      "locator": "1500 lockstep operations per config, two measured page sizes, positive insert timing table.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "e34c06430293781b5744754d930e60c0591d0e305a4a3572b6f49cd055240cd2"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "bbda7569637cdc5c881b4496f8499e574af514233d8808629bd00301eb157432"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "58e9353b7bd04cc20de4a5bf00e2ea1776eb7bbf9deca4afa5052b4c005120cf"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "157e71154f74759dd4c0b8c8e479754ac0eeb17bb3f3162958e52edb266b0843"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "c2189060641cc74f18a81b628162c2e2f598790b73582fc179a290ef93f5ebae"
+    }
+  ]
+}

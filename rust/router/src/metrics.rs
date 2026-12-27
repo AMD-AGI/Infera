@@ -44,8 +44,14 @@ struct Metrics {
     active_workers: Gauge,
     /// Planner-facing gauge; matches Python ``infera_active_workers``.
     active_workers_by_mode: GaugeVec,
+    token_cache_requests: CounterVec,
+    token_cache_tokens: CounterVec,
+    token_cache_verifications: CounterVec,
+    token_cache_bytes: IntGauge,
     uptime_seconds: IntGauge,
     started: Instant,
+    tokenize_seconds: HistogramVec,
+    tokenize_forward: CounterVec,
 }
 
 static METRICS: OnceLock<Metrics> = OnceLock::new();
@@ -191,12 +197,52 @@ fn m() -> &'static Metrics {
             &["disagg_mode", "model"]
         )
         .expect("register active_workers_by_mode"),
+        token_cache_requests: register_counter_vec!(
+            "infera_router_token_cache_requests_total",
+            "Prompts that went through the kv-aware token prefix cache, by result (hit, \
+             miss, or bypass: no special token to cut at, or the cache turned itself \
+             off after a mismatch)",
+            &["result"]
+        )
+        .expect("register token_cache_requests"),
+        token_cache_tokens: register_counter_vec!(
+            "infera_router_token_cache_tokens_total",
+            "Prompt tokens the kv-aware hasher took from the token prefix cache (cached) \
+             or had to encode (encoded)",
+            &["source"]
+        )
+        .expect("register token_cache_tokens"),
+        token_cache_verifications: register_counter_vec!(
+            "infera_router_token_cache_verifications_total",
+            "Token prefix cache hits checked against a full encode, by result; one \
+             mismatch turns the cache off",
+            &["result"]
+        )
+        .expect("register token_cache_verifications"),
+        token_cache_bytes: register_int_gauge!(
+            "infera_router_token_cache_bytes",
+            "Bytes held by the kv-aware token prefix cache"
+        )
+        .expect("register token_cache_bytes"),
         uptime_seconds: register_int_gauge!(
             "infera_router_uptime_seconds",
             "Seconds since this router process started"
         )
         .expect("register uptime"),
         started: Instant::now(),
+        tokenize_seconds: register_histogram_vec!(
+            "infera_router_tokenize_seconds",
+            "Router-side tokenization of one request (one render variant), by where it ran: inline on the runtime or on the blocking pool (including the wait for a pool slot)",
+            &["exec"],
+            vec![0.0001, 0.00025, 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0]
+        )
+        .expect("register tokenize_seconds"),
+        tokenize_forward: register_counter_vec!(
+            "infera_router_tokenize_forward_total",
+            "Dispatches by whether router token ids were forwarded to the engine, and why not",
+            &["decision", "reason"]
+        )
+        .expect("register tokenize_forward"),
     })
 }
 
@@ -294,6 +340,54 @@ pub fn record_pick(role: &str, worker_id: &str, cache_hits: usize, request_block
             .with_label_values(&[role])
             .inc_by(request_blocks as f64);
     }
+}
+
+/// One prompt through the token prefix cache: `result` is hit, miss or bypass.
+pub fn record_token_cache(result: &str, cached_tokens: usize, encoded_tokens: usize) {
+    let metrics = m();
+    metrics
+        .token_cache_requests
+        .with_label_values(&[result])
+        .inc();
+    if cached_tokens > 0 {
+        metrics
+            .token_cache_tokens
+            .with_label_values(&["cached"])
+            .inc_by(cached_tokens as f64);
+    }
+    if encoded_tokens > 0 {
+        metrics
+            .token_cache_tokens
+            .with_label_values(&["encoded"])
+            .inc_by(encoded_tokens as f64);
+    }
+}
+
+pub fn record_token_cache_verify(matched: bool) {
+    m().token_cache_verifications
+        .with_label_values(&[if matched { "ok" } else { "mismatch" }])
+        .inc();
+}
+
+pub fn set_token_cache_bytes(bytes: usize) {
+    m().token_cache_bytes.set(bytes as i64);
+}
+
+pub fn record_tokenize_seconds(exec: &str, seconds: f64) {
+    m().tokenize_seconds
+        .with_label_values(&[exec])
+        .observe(seconds);
+}
+
+/// `Ok` forwarded the ids; `Err(reason)` sent the body unchanged.
+pub fn record_tokenize_forward(outcome: Result<(), &str>) {
+    let (decision, reason) = match outcome {
+        Ok(()) => ("forwarded", ""),
+        Err(reason) => ("fallback", reason),
+    };
+    m().tokenize_forward
+        .with_label_values(&[decision, reason])
+        .inc();
 }
 
 static SCRAPE_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();

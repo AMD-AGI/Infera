@@ -1,0 +1,495 @@
+{
+  "description": "Accepted original Muse experiments with direct Handoff provenance and verified scope.",
+  "records": [
+    {
+      "id": "muse-length-aware-verify-worklist-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-length-aware-verify-worklist"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-length-aware-verify-worklist/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-length-aware-verify-worklist-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-length-aware-verify-worklist-qualified-original",
+          "result": "Mass-weighted measured operator time 1.033→0.717 ms at served C96 shapes; source SNR within 0.34 dB of incumbent and poisoned scratch passed. Operator scope.",
+          "context": "Muse TP8 SGLang 1020, single-GPU graph-replay full attention, batch sizes in the measured retained table. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-length-aware-verify-worklist",
+        "public_file_sha256": "a711859369c8ca9878ae8b7419a62df281efb813ba1f4e51505a2805d8ba8f78",
+        "source_manifest": "handoffs/muse-spark-open/muse-length-aware-verify-worklist/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-dflash-draft-split-kv-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-dflash-draft-split-kv"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-dflash-draft-split-kv/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-dflash-draft-split-kv-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-dflash-draft-split-kv-qualified-original",
+          "result": "Batch 111 draft attention measured 417–419→32–34 µs per call over three graph-replay runs. Candidate SNR improved by 2.2–2.6 dB against FP32 reference; switch-off bitwise. Operator scope only.",
+          "context": "Muse eight-token DFlash block, sliding window 2048, SGLang 1020, BF16 P.V qualified numeric scope. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-dflash-draft-split-kv",
+        "public_file_sha256": "c389570ba42d12136694d91a9e2ac13109606b36228d1c26e93f58c59b0c67f6",
+        "source_manifest": "handoffs/muse-spark-open/muse-dflash-draft-split-kv/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-swa-verify-equal-split-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-swa-verify-equal-split"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-swa-verify-equal-split/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-swa-verify-equal-split-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-swa-verify-equal-split-qualified-original",
+          "result": "At bs112, measured including reduce 67.2→45.3 µs; all 36 source numerical cases passed SNR gate, repeat determinism ×30. Retain the incumbent for the smaller-batch path.",
+          "context": "Muse SWA VERIFY 16Q/2KV, graph replay, SGLang 1020, bs≥64 measured. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-swa-verify-equal-split",
+        "public_file_sha256": "fe0d9f192eb589d9ee3433a660c87ca7d3dc586ba07dda6ecb2d788c58ee54fd",
+        "source_manifest": "handoffs/muse-spark-open/muse-swa-verify-equal-split/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-compact-a4-weight-sweep-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-compact-a4-weight-sweep"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-compact-a4-weight-sweep/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-compact-a4-weight-sweep-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-compact-a4-weight-sweep-qualified-original",
+          "result": "Measured operator at M896 busiest rank 244→201 µs; positive selected rows have bitwise local slot outputs and zero nonfinite outputs.",
+          "context": "Muse compact-A4 MXFP4 routed MoE on MI355X, graph replay with served routing histograms, M≥320. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-compact-a4-weight-sweep",
+        "public_file_sha256": "d652dabc29020351183772721c1769f0a484baa1e66f870c19551b21970cd30d",
+        "source_manifest": "handoffs/muse-spark-open/muse-compact-a4-weight-sweep/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-speculative-fused-topk-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-speculative-fused-topk"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-speculative-fused-topk/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-speculative-fused-topk-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-speculative-fused-topk-qualified-original",
+          "result": "At bs112 the source operator measured 1.870→0.550 ms; target probabilities and chain sampler outputs bitwise on 15 settings.",
+          "context": "Muse DFlash VERIFY, FP32 logits, SGLang 1020 serving image, single operator comparison. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-speculative-fused-topk",
+        "public_file_sha256": "f02b5046b40569dd6defb6050adac0b177bef1e8fa71a11f2cc402b0cef57529",
+        "source_manifest": "handoffs/muse-spark-open/muse-speculative-fused-topk/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-radix-offset-insert-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-radix-offset-insert"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-radix-offset-insert/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-radix-offset-insert-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-radix-offset-insert-qualified-original",
+          "result": "At 474,480 prefix tokens/depth 199, CPU cache insert 18.08→2.32 ms and whole checkpoint 19.15→6.22 ms; lockstep 1500 operations per tested config with identical states.",
+          "context": "Muse SGLang 1020, Python UnifiedTreeCore, FULL+SWA, pages 1 and 16, host CPU microbench. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-radix-offset-insert",
+        "public_file_sha256": "6101d4dddde79ebf9cd7dfebd8af074632a8df2234bf0eceac6094b41a6f9573",
+        "source_manifest": "handoffs/muse-spark-open/muse-radix-offset-insert/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-hicache-contiguous-transfer-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-hicache-contiguous-transfer"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-hicache-contiguous-transfer/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-hicache-contiguous-transfer-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-hicache-contiguous-transfer-qualified-original",
+          "result": "Contiguous 405-page backup: 810→14 calls; 16-layer pool 10.35→0.74 ms, 46-layer 11.68→1.66 ms. K/V destination hashes identical.",
+          "context": "Muse SGLang 1020, one MI355X production transfer-entry benchmark, contiguous host/staging page placement. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-hicache-contiguous-transfer",
+        "public_file_sha256": "0faa72d06d1849eb77d7e1b41724543d5af66df5faeedc2a1790262504701917",
+        "source_manifest": "handoffs/muse-spark-open/muse-hicache-contiguous-transfer/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-gemm-verify-shape-table-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-gemm-verify-shape-table"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-gemm-verify-shape-table/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-gemm-verify-shape-table-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-gemm-verify-shape-table-qualified-original",
+          "result": "Source 48 shape benchmarks report 0.61–0.96x times; selected measured rows satisfy incumbent FP32 reference error and nonfinite gate. No independent full-serving speedup is asserted.",
+          "context": "Muse SGLang 1020, MI355X graph replay, BF16 dense VERIFY shape M416–1024. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-gemm-verify-shape-table",
+        "public_file_sha256": "352d89994342e1584ee954eac86d2ab44c9b9df696a92e1e857eb41b98cdae21",
+        "source_manifest": "handoffs/muse-spark-open/muse-gemm-verify-shape-table/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-static-expert-placement-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-static-expert-placement"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-static-expert-placement-t4-04"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-static-expert-placement-t4-04",
+          "result": "Same-node C56 two-vs-two: 56,989.68 / 56,807.55 vs 56,200.09 / 55,987.06 tok/s/GPU (+1.44%); independent overlay ALL_OK, local slots bitwise eager/graph, BF16 finalized relative max error 0.0031–0.0040. Common adapter drops are retained as scoped historical benchmark limitation. Direct profile measured peer wait 1.39→0.72 ms/step.",
+          "context": "Muse SGLang 1106 TP4/EP4 C56 official 3600 s simulated AL4.05, same-node relative benchmark and independent operator proof. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "pdx-muse-tp4-c58-operating-point",
+        "public_file_sha256": "1ef3c5e40cc48dc685dca4f3a4abfba1fc8a6eb54943169b3e1452d993ff8dd0",
+        "source_manifest": "handoffs/muse-spark-open/pdx-muse-tp4-c58-operating-point/SOURCE.json",
+        "previous_review_source_id": "T4-04"
+      }
+    },
+    {
+      "id": "muse-vllm-cpu-kv-tier-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-vllm-cpu-kv-tier"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-vllm-cpu-kv-tier-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-vllm-cpu-kv-tier-qualified-original",
+          "result": "Two same-session directional comparisons (hd2 and hd3) yield mean +474.93% host-enabled relative to no-host controls; exact base cache probes on both halves verify long/short context cases bitwise 3/3 each. Original accepted simulated benchmark has common adapter-invalid drops.",
+          "context": "Muse vLLM TP4 C58, same-session 1TiB CPU tier vs no host tier on opposite GPU halves, r28 regime; relative directional not GPU-half-isolated. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "pdx-case-muse-agentx-vllm",
+        "public_file_sha256": "925908572b84868e21f6f3c750c322a4fc9bc4d55173a677657fff9377468104",
+        "source_manifest": "handoffs/muse-spark-open/pdx-case-muse-agentx-vllm/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-vllm-exact-metadata-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-vllm-exact-metadata"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-vllm-exact-metadata-v-03"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-vllm-exact-metadata-v-03",
+          "result": "Exact r28 vs two r24 controls: 47,469.35→51,516.70 tok/s/GPU (+8.53%) in C58. Source reports bit-exact exthost and accepted native benchmark validation; common adapter drops disclosed.",
+          "context": "Muse vLLM TP4 C58, 1TiB host tier, simulated AL4.05 historical official 3600 s. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "pdx-muse-vllm-exact-prefill",
+        "public_file_sha256": "5393262f76070801d8fbc91d5411d0c45201bc37e67e566f8e2c55ffea9de348",
+        "source_manifest": "handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/SOURCE.json",
+        "previous_admitted_source_id": "V-03"
+      }
+    },
+    {
+      "id": "muse-vllm-exthost-part2-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-vllm-exthost-part2"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-vllm-exthost-part2-prval/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-vllm-exthost-part2-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-vllm-exthost-part2-qualified-original",
+          "result": "Two half-swapped C58 official pairs +3.43% and +5.05% (+4.25% arm mean). Full attention tests 129 passed, targeted tests 4 passed; intended behavior checks distinguish patched and unpatched paths.",
+          "context": "Muse vLLM ROCm nightly exact all-SWA part2 on MI355X with two 512GiB CPU-tier server halves. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-vllm-exthost-part2-prval",
+        "public_file_sha256": "85e92b63f9da936d0371756605bdf83fc3b0e49c08dfcb29d2e9966112024a4e",
+        "source_manifest": "handoffs/muse-spark-open/muse-vllm-exthost-part2-prval/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-vllm-split-lru-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-vllm-split-lru"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-vllm-split-lru-qualified-cpu-stream"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-vllm-split-lru-qualified-cpu-stream",
+          "result": "Exact 2M-chunk 7000-request CPU stream 71.4→51.8 s total, max complete_load 2.010→0.003 s; 500k/2000 stream 10.6→7.8 s. Differential fuzz and full-state equality passed. CPU-stage result, not isolated E2E gain.",
+          "context": "Muse vLLM exact LRU rewrite, original and candidate on identical CPU streams. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "pdx-muse-vllm-host-tier-stalls",
+        "public_file_sha256": "53ddba5e884cbd8dd9de42489f60bb6086f66502cc0008992a0777065e174b2f",
+        "source_manifest": "handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-runtime-async-reclaim-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-runtime-async-reclaim"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-tp4-scratch-crash/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-runtime-async-reclaim-t4-01"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-runtime-async-reclaim-t4-01",
+          "result": "After setting reclaim=0, source recorded a completed full C40 window with 4,550 requests, 3,625 QPS samples and zero observed crash lines, TP1 free VRAM stable 185–199MB for over one hour; second node completed. This demonstrates operational scope.",
+          "context": "Muse SGLang 1106 TP4/EP4 C40, affected runtime; observed successful runtime recovery, no output claim. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "muse-tp4-scratch-crash",
+        "public_file_sha256": "0438a688bd7ed42ce9c3ba3abd6c8cce2bf1b9a5cea9d85f5cf23f5e2d6fba91",
+        "source_manifest": "handoffs/muse-spark-open/muse-tp4-scratch-crash/SOURCE.json",
+        "previous_admitted_source_id": "T4-01"
+      }
+    },
+    {
+      "id": "muse-tp8-sdma-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-tp8-sdma"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-tp8-sdma-qualified-original"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-tp8-sdma-qualified-original",
+          "result": "Same-node bounded profile mean VERIFY 66.4→48.3 ms; 16 observed slow steps among 45 vs zero among 49. Source measured actual runtime behavior with SDMA=1; no full-serving claim.",
+          "context": "Muse SGLang 1020 TP8, two same-node 60-step captures at nearby batch populations, runtime-profile scope. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "pdx-muse-tp8-sdma-baseline",
+        "public_file_sha256": "c9cb0b1865599ba7a9e201d0eb9f66a76cfb63ce7cd35694499aa963c6f16da6",
+        "source_manifest": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/SOURCE.json"
+      }
+    },
+    {
+      "id": "muse-public-c58-bundle-original-proof",
+      "disposition": "route",
+      "routes": [
+        "muse-public-c58-bundle"
+      ],
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "description": "Qualified original Muse result only.",
+      "experiences": [
+        "muse-public-c58-bundle-t4-18"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "muse-public-c58-bundle-t4-18",
+          "result": "Official InferenceX CI sweep accepted C40 48,417.83903 and C58 57,685.76332 (+19.14%), identical image/model/trace and one common invalid adapter response each. Both workflows concluded success; PR #5193 merged. This is a configuration bundle and operating-point result.",
+          "context": "Muse SGLang 1106 TP4/EP4, public InferenceX CI workflow 42879019953 and 45324251770, benchmark accepted by its declared gate. The original experiment scope and applicable correctness checks are recorded in the linked Handoff."
+        }
+      ],
+      "provenance": {
+        "original_handoff_id": "pdx-muse-tp4-c58-public-sweep",
+        "public_file_sha256": "35b889911e9db19b6fc2620cfb970a8fb54c844a78a6ebf437b7fb91343a8798",
+        "source_manifest": "handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/SOURCE.json",
+        "previous_review_source_id": "T4-18"
+      }
+    },
+    {
+      "id": "source-muse-calibprof-tp4-c40-v180p1",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p1/README.md",
+        "locator": "Results",
+        "description": "Accepted diagnostic observation; no optimization claim."
+      },
+      "description": "Actual four-rank serving replay calibration; validated closed-window VERIFY aggregate scope.",
+      "provenance": {
+        "original_handoff_id": "muse-calibprof-tp4-c40-v180p1",
+        "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+        "source_manifest": "handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p1/SOURCE.json",
+        "public_file_sha256": "1a04b82e62da713b3be8ce72089b347b403b415392b1891aa8f219ac07253586"
+      }
+    },
+    {
+      "id": "source-muse-calibprof-tp4-c40-v180p3-capture",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p3-capture/README.md",
+        "locator": "Results",
+        "description": "Accepted diagnostic observation; no optimization claim."
+      },
+      "description": "Actual capture-mode server profile: four ranks, 20 VERIFY steps per process, 21,900 VERIFY and 2,680 DRAFT graph dispatches per process resolved to captured HIP calls with zero unattributed dispatches or causality violations. The retained capture smoke gates passed.",
+      "provenance": {
+        "original_handoff_id": "muse-calibprof-tp4-c40-v180p3-capture",
+        "knowledge_source_revision": "961cb6e629f5218720495052e93ced7fed6fca3d",
+        "source_manifest": "handoffs/muse-spark-open/muse-calibprof-tp4-c40-v180p3-capture/SOURCE.json",
+        "public_file_sha256": "d7267d32ce2c590d8cd4786905cb9aeca64e3a0ca7b66a3572acace23428da35"
+      }
+    }
+  ],
+  "disposition_counts": {
+    "route": 16,
+    "observation": 2
+  }
+}

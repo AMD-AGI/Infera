@@ -1,0 +1,20 @@
+phase,family,kernel,ms_per_step,calls_per_step,us_per_call_or_layer,pct_verify,ceiling_note,source
+VERIFY,moe_mxfp4,_expert_a4,12.38,120,,29.7,"family 12.66 ms; ~48 of 64 experts x 26.7 MB at 6.2 TB/s (read ceiling)",kf2 ANALYSIS 7.1
+VERIFY,moe_mxfp4,_route_quant_a4,0.28,60,,,,kf2 ANALYSIS 7.1
+VERIFY,moe_bf16_layers_0_61,muse_moe_gate_up_mfma_flydsl,1.66,2,,5.9,"family 2.53 ms; ~82 % of 1.05 ms/layer byte floor",kf2 ANALYSIS 7.1; gemm TP4_GEMM_MOE 6
+VERIFY,moe_bf16_layers_0_61,muse_moe_down_flydsl,0.85,2,,,,kf2 ANALYSIS 7.1
+VERIFY,full_attention,muse_verify_fly (full layers),9.48,16,593,22.8,"family 9.72 ms; 48.5 GB -> 7.7 ms at 6.3 TB/s; achieved 5.1 TB/s (81 %)",kf2 ANALYSIS 7.1
+VERIFY,full_attention,_seg_reduce,0.16,,,,,kf2 ANALYSIS 7.1
+VERIFY,full_attention,_plan_kernel,0.09,,,,,kf2 ANALYSIS 7.1
+VERIFY,swa_attention,muse_verify_fly (swa_fly),0.99,46,21.5,3.2,"family 1.36 ms; latency-bound",kf2 ANALYSIS 7.1
+VERIFY,swa_attention,_reduce_norm_gate,0.37,,,,,kf2 ANALYSIS 7.1
+VERIFY,dense,qkv_proj incl. o_gate (hipBLASLt Cijk MT192x224x64 + PostGSU16),2.72,,42.7,20.0,"family 8.51 ms vs ~2.3 ms weight bytes; 75.5 MB/rank BF16, 1.77 TB/s",kf2 ANALYSIS 7.2
+VERIFY,dense,joint FP8 router+pooler (_joint_fp8_partial + _joint_epilogue),2.56,,42.0,,"~34-42 MB, ~0.9 TB/s",kf2 ANALYSIS 7.2
+VERIFY,dense,unpooler / post_expert_proj (Cijk MT128x112x128),1.82,,29.3,,"67.1 MB BF16, 2.3 TB/s",kf2 ANALYSIS 7.2
+VERIFY,dense,o_proj (_gemm_a16_w16 Triton),1.20,,19.4,,"33.5 MB BF16, 1.73 TB/s",kf2 ANALYSIS 7.2
+VERIFY,dense,LM head (Cijk MT256x208x64),0.20,1,202,,"0.83 GB, 4.1 TB/s",kf2 ANALYSIS 7.2
+VERIFY,all_reduce,cross_device_reduce_2stage,3.20,65,,14.3,"family 6.08 ms; ~37 us per 3.4 MB = bare transfer",kf2 ANALYSIS 7.1 / 12.1
+VERIFY,all_reduce,muse_finalize_allreduce (incl. finalize),2.88,60,48,,"micro 22.3 us at 208 rows; excess = EP-imbalance wait 1.39 ms/step",kf2 ANALYSIS 7.1 / 12.3
+VERIFY,norms_elementwise,"_fused_norm_residual 1.06 (124 calls), _muse_qk_rope_cache 0.28, elementwise 0.27, other",1.8,,,4.2,,kf2 ANALYSIS 7.1
+VERIFY,total,,42.62,,,100,"TP1-3 within 0.01 ms; GPU busy 99.3 %",kf2 ANALYSIS 7
+DRAFT,total,"GEMMs 1.33, AR 0.40 (10 calls), draft attention _partials 0.18, conv/norm 0.11",2.41,,,,,kf2 ANALYSIS 7.4

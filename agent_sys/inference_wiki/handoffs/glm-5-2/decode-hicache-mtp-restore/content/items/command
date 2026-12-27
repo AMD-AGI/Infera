@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the retained radix+MTP compatibility patches and enable decode HiCache with the recorded kernel/page_first method; adjust the device pool to deliberately force eviction. Run the original l2_probe.py under native output: seed eight long documents, flood eighty other documents, ask independent questions about all eight seeded documents, and verify actual host backup, eviction and load-back counters plus answers. Run full native GSM8K.

@@ -1,0 +1,23 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: 'Turn a kernel profile into an operator workset for kernel optimization: per-op shape distribution
+  measured at the live operating point, reference implementation, tolerances, and harness.'
+handoffs:
+- operator_workset
+validators: []
+task:
+  goal: Turn a kernel profile into an operator workset (shapes, reference impl, tolerances, harness).
+  version: '1'
+  inputs: []
+  outputs:
+  - operator_workset
+  permissions:
+    grants:
+    - path: handoffs/operator_workset
+      access: write
+      kind: operator_workset
+  subgraph:
+  - closure: operator_workset_extraction
+    froms: []
+    is_end: true

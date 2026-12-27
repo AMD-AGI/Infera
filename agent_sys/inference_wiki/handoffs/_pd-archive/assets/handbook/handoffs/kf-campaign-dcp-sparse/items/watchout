@@ -1,0 +1,2 @@
+1. Verify that the DCP decode path calls the split-K sparse kernel. A DPA-specific hook can stay idle.
+2. Recreate local slot ownership and rows for all running requests. Record the integrated revision separately from later Forge candidates.

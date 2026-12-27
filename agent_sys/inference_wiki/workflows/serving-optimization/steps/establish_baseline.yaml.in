@@ -1,0 +1,32 @@
+- module: validator
+  name: check_serving_baseline
+  version: '1'
+  brief: Check the serving baseline record, status and required evidence references.
+  dimension: trustworthiness
+  strength: weak
+  inputs: [serving_baseline]
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args: {phase: baseline}
+- module: handoff
+  name: serving_baseline
+  version: '1'
+  description: Confirm the mission, deploy in isolation and measure the eligible baseline.
+  content_type: structured_text
+  scope: fixed.required
+  validators: [check_serving_baseline]
+- module: task
+  name: establish_baseline
+  description: Confirm the mission, deploy in isolation and measure the eligible baseline.
+  agent: serving_worker
+  handoffs: [serving_baseline]
+  validators: []
+  task:
+    goal: Confirm the mission, deploy in isolation and measure the eligible baseline.
+    version: '1'
+    inputs: []
+    outputs: [serving_baseline]
+    permissions:
+      grants:
+      - {path: handoffs/serving_baseline, access: write, kind: serving_baseline}

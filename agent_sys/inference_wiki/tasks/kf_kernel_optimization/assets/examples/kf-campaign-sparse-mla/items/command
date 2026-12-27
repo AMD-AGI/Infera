@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# What this shows: the KF campaign for the GLM-5.2 decode sparse-MLA kernel end to end, as it ran
+# (2026-10-20..23): task dir -> forge-loop campaign -> independent checks -> kernel A/B in the serving image
+# -> overlay switch for the e2e A/B -> engagement read-out.
+# For a new model: replace the kernel file / function list, the shapes and cases in driver.py, the gate (measure
+# the pristine SNR first), the image, and the e2e harness command. Placeholders: ${WORK} ${IMAGE} ${MODEL_DIR}
+# ${KIT_DIR} ${DECODE_NODE}. Not meant to run unmodified.
+set -euo pipefail
+
+WORK=${WORK:?set WORK}                 # shared storage for tasks + campaigns
+TASK=$WORK/kf/tasks/sparse_mla          # program.md driver.py graph_harness.py sparse_mla_kernel.py(.pristine.py) data/ campaign.env
+CAMP=$WORK/kf/campaigns/sparse_mla
+GPU=${GPU:-0}
+HOURS=${HOURS:-6.0}
+MODEL=${KF_MODEL:?set the agent model name your gateway serves}
+
+# --- 0. pristine checks before launching (inside the campaign image, from $TASK) ----------------------------
+# correctness of the untouched kernel = the incumbent precision -> sets the gate (here 26.5-27 dB -> SNR=25)
+#   python3 driver.py                 # prints case_snr lines and "SNR: <min> dB"
+#   python3 driver.py --bench-mode    # case_ms per case (T48/T84 'unscored'), compare with in-model per-call time
+#   python3 driver.py --profile-run   # only the target kernel, bs12 case, for rocprof
+
+# --- 1. campaign repo (pristine commit first), then forge-loop -----------------------------------------------
+source "$TASK/campaign.env"   # KERNEL_FILE FELLOW SNR TARGET_FUNCTIONS
+if [[ ! -d $CAMP/.git ]]; then
+  mkdir -p "$CAMP"
+  cp -r "$TASK/$KERNEL_FILE" "$TASK/driver.py" "$TASK/graph_harness.py" "$TASK/program.md" "$TASK/data" "$CAMP/"
+  printf '__pycache__/\n*.pyc\n*.log\nbuild/\nforge_experiments/\nlogs/\n' > "$CAMP/.gitignore"
+  git -C "$CAMP" init -q && git -C "$CAMP" add -A && git -C "$CAMP" commit -q -m "campaign sparse_mla: pristine inputs"
+fi
+ARGS=(--workspace "$CAMP" --max-hours "$HOURS" --model "$MODEL" --gpu-target gfx950 --gpu-type mi355x
+      --result-json "$CAMP/forge_experiments/forge_result.json")
+if [[ -f $CAMP/forge_experiments/campaign_config.json ]]; then
+  # resume after preemption: keep interrupted agent edits, resume on a clean tree
+  if [[ -n "$(git -C "$CAMP" status --porcelain --untracked-files=no)" ]]; then
+    git -C "$CAMP" diff > "$CAMP/interrupted.$(date -u +%Y%m%dT%H%M%SZ).diff"
+    git -C "$CAMP" stash push -q -m "interrupted"
+  fi
+  ARGS+=(--resume)
+else
+  ARGS+=(--kernel "$CAMP/$KERNEL_FILE" --driver "$CAMP/driver.py" --program-md-file "$CAMP/program.md"
+         --fellow "$FELLOW" --snr-threshold "$SNR" --git-branch forge-optimize --target-functions "$TARGET_FUNCTIONS")
+fi
+HIP_VISIBLE_DEVICES=$GPU kernel-agents forge-loop "${ARGS[@]}" > "$CAMP/forge.$(date -u +%Y%m%dT%H%M%SZ).log" 2>&1 || true
+# exit 0 does NOT mean finished (KF exits 0 after 3 orchestration errors); read the terminal reason:
+timeout 10 kernel-agents tail --workspace "$CAMP" --from-start | tail -n 40 || true   # tail streams; bound it
+cat "$CAMP/forge_experiments/best_result.json"            # iteration, commit_hash, speedup, snr_db
+ls "$CAMP"/forge_experiments/best/iter_*/                  # forge.patch benchmark.json publication.json validation.txt
+
+# --- 2. independent re-measurement (copy verify/*.py next to driver.py in $TASK) ------------------------------
+BEST_SRC=$TASK/candidates/sparse_mla.best.py
+git -C "$CAMP" show "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["commit_hash"])' \
+  "$CAMP/forge_experiments/best_result.json"):sparse_mla_kernel.py" > "$BEST_SRC"
+( cd "$TASK" && python3 independent_check.py "$BEST_SRC" --seed 777 )   # fresh random indices, eager CUDA events
+( cd "$TASK" && python3 diff_check.py "$BEST_SRC" )                     # {workset, random} x {cudagraph, eager}
+
+# --- 3. kernel A/B inside the serving image (same process, overlay FORCE_ORIG toggle, graph replay) -----------
+docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video -e HIP_VISIBLE_DEVICES=$GPU \
+  -v "$WORK/kf:/kf" -v "${KIT_DIR}/overlay:/kf_overlay" -e INFERA_KERNEL_SPARSE=1 "${IMAGE}" \
+  python3 /kf/e2e/kbench.py /kf/tasks /kf_overlay sparse
+# kbench: imports the overlay, forces the TARGET_VERIFY mode flag, times the SAME patched entry point under graph
+# replay with FORCE_ORIG=True (production) and False (KF) on the driver's cases; prints prod vs KF ms per case and
+# SNR KF/prod, prod/fp32, KF/fp32

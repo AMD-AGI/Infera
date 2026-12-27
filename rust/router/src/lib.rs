@@ -46,4 +46,6 @@ pub mod render_variant;
 pub mod responses_input;
 pub mod session_affinity;
 pub mod tiktoken;
+pub mod token_cache;
+pub mod token_service;
 pub mod util;

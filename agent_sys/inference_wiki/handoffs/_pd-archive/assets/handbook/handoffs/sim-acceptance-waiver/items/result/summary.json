@@ -1,0 +1,94 @@
+{
+  "node_id": "sim-acceptance-waiver",
+  "title": "Simulated acceptance waives correctness",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "sim-acceptance-waiver",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sim-acceptance-waiver/items/result/summary.json",
+    "source_sha256": "76e5f3e1253fb62e6add76247f4ad25359429ed54e871de4fa20594956a859f0"
+  },
+  "runs": [
+    {
+      "label": "same-node C40 smoke",
+      "value": 3.59,
+      "reference": "forced 3.61",
+      "delta_pct": null,
+      "date": "2026-09-22",
+      "status": "info",
+      "note": "smoke reply 1!Sans!Sans!...; gauge reports the forced value",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "same-node C40 triton idxshare per-rank gauge",
+      "value": 3.5625,
+      "reference": "forced 3.61",
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "per rank 3.575/3.500/3.525/3.650",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "v0.5.21 prefill rounds gauge",
+      "value": null,
+      "reference": "forced 3.61",
+      "delta_pct": null,
+      "date": "2026-10-13",
+      "status": "info",
+      "note": "3.55-3.78 per DP after bench",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "cx90 (pf90 config, sim OFF)",
+      "value": null,
+      "reference": "pf90 scored config",
+      "delta_pct": null,
+      "date": "2026-10-14",
+      "status": "info",
+      "note": "22/23 correctness tests; fail = needle_128k_d10 sampled finish=length (4101 reasoning tokens vs max_tokens 4096)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "real acceptance AgentX-style synthetic",
+      "value": null,
+      "reference": "simulated 3.61 (K5) / 2.99 (K3)",
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "K5 2.81 greedy / 2.67 sampled; K3 2.61 / 2.32; single-node TP4/DP4, bf16 draft, 40 requests",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "real acceptance real coding prompts",
+      "value": null,
+      "reference": "simulated 3.61 / 2.99",
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "K5 3.92 / 3.81; K3 3.24 / 3.12; 16 requests",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr27 MTP K3 (sim 2.99)",
+      "value": 46565,
+      "reference": "llr24 44,432 (K5, sim 3.61)",
+      "delta_pct": 4.8,
+      "date": "2026-10-26",
+      "status": "kept",
+      "note": "gain rests on the simulated pair 3.61/2.99; no real-acceptance e2e run",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate kit split protocol",
+      "value": 35637,
+      "reference": "real-acceptance smoke 6/6, GSM8K 0.9697/0.9704",
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "method",
+      "note": "second-hand; SIM_ACCEPT_LEN=3.61 only for AgentX 2P1D C176 tok/s/GPU",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

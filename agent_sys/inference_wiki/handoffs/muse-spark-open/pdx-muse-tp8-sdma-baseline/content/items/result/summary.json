@@ -1,0 +1,17 @@
+{
+  "id": "pdx-muse-tp8-sdma-baseline",
+  "scope": "Muse TP8 C96, SGLang 1020, same-node profiler windows under the FOOWW baseline, HSA_ENABLE_SDMA=0 versus 1.",
+  "correctness": "Actual bounded profiler captures from all ranks. P1b had 29 fast and 16 slow VERIFY steps at approximately 48.3/102.8 ms; P2b recorded 49/49 fast steps, zero slow.",
+  "results": "Changing SDMA to 1 reduced mean sampled VERIFY from 66.4 to 48.3 ms. The source observes elimination of the slow mode in the captured comparison.",
+  "measurements": [
+    {
+      "shape": "TP8 VERIFY, one 60-step trace per setting; running approximately 61–75",
+      "metric": "mean VERIFY GPU step ms",
+      "control": 66.4,
+      "candidate": 48.3,
+      "direction": "lower",
+      "correctness": "saved achieved profile windows, synchronized ranks and actual dispatch comparison"
+    }
+  ],
+  "limitations": "One trace per configuration, nearby but unequal live batch populations. This is measured runtime/profile behavior; the precise mechanism and whole-serving throughput are outside this evidence claim."
+}

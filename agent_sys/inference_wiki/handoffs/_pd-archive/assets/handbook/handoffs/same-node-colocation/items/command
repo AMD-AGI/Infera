@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# same-node-colocation: plan, preflight and verify two engine containers (PD legs, or two prefills) on ONE node.
+# Shows what ran on GLM-5.2 (MI355X x8, SGLang v0.5.19-v0.5.21 + Mooncake HIP transport, prefill GPU0-3 /
+# decode GPU4-7, TP4 + DP-attention 4 per leg):
+#   (1) node facts, (2) port plan (stride 256, every fixed port < 30000), (3) port preflight,
+#   (4) per-role JIT cache + PID strategy (details: child handoff samenode-pid-collision),
+#   (5) hairpin check, (6) ordered launch, (7) post-bring-up assertions and diagnosis of a port collision.
+# For a new model / engine: re-derive the engine's hidden port block (SGLang: --port+233 .. +233+6+dp) from its
+# server_args, re-read ip_local_port_range on the node, keep the rest. Not runnable as-is; placeholders:
+# ${IMAGE} ${MODEL_DIR} ${WORK} ${KIT_DIR} ${RUN_DIR}; node = <tuning-node> (both legs on it).
+set -uo pipefail
+
+NODE=${NODE:-tuning-node}            # placeholder for <tuning-node>
+PREFILL_DP=${PREFILL_DP:-4}
+DECODE_DP=${DECODE_DP:-4}
+
+# ---- 1. node facts --------------------------------------------------------------------------------------------
+sysctl net.ipv4.ip_local_port_range           # GLM-5.2 nodes: 32768 60999
+sysctl net.ipv4.ip_local_reserved_ports       # GLM-5.2 nodes: 30000-32767
+cat /proc/sys/kernel/pid_max                  # 4194304
+# Is --pid host allowed here? (a docker authorization plugin denied it on the managed cluster; do not circumvent)
+docker run --rm --pid host "${IMAGE}" true || echo "--pid host denied: use a PID offset (child samenode-pid-collision)"
+
+# ---- 2. port plan: all fixed ports < 30000, engine stride 256 ---------------------------------------------------
+ETCD_PORT=24501; ETCD_PEER_PORT=24502
+ROUTER_PORT=28100
+ENGINE_PORT_BASE=29101; ENGINE_PORT_STRIDE=256      # instance i: --port = base + 256*i  (29101 / 29357)
+BOOTSTRAP_PORT_BASE=28198
+KV_EVENT_PORT_BASE=25657
+SNAPSHOT_PORT_BASE=28901
+P_PORT=$ENGINE_PORT_BASE
+D_PORT=$((ENGINE_PORT_BASE + ENGINE_PORT_STRIDE))
+# The client / router must derive the same URLs (the harness mirrors the stride in tools/agentx_env.py):
+#   url_i = http://<node-ip>:$((ENGINE_PORT_BASE + i * ENGINE_PORT_STRIDE))
+
+leg_ports(){   # engine port + SGLang derived block (--port+233 .. +233+6+dp) + per-leg fixed bases
+  local p dp
+  if [[ "$1" == prefill ]]; then p=$P_PORT; dp=$PREFILL_DP
+    echo "$p $(seq -s ' ' $((p + 233)) $((p + 233 + 6 + dp))) $BOOTSTRAP_PORT_BASE $(seq -s ' ' $KV_EVENT_PORT_BASE $((KV_EVENT_PORT_BASE + dp - 1))) $SNAPSHOT_PORT_BASE"
+  else p=$D_PORT; dp=$DECODE_DP
+    echo "$p $(seq -s ' ' $((p + 233)) $((p + 233 + 6 + dp)))"
+  fi
+}
+
+# ---- 3. port preflight (run before each launch; 'decode' before a decode-only relaunch) ------------------------
+port_preflight(){
+  local ports x bad=0 busy
+  case "$1" in
+    all)    ports="$ETCD_PORT $ETCD_PEER_PORT $ROUTER_PORT $(leg_ports prefill) $(leg_ports decode)" ;;
+    decode) ports="$(leg_ports decode)" ;;
+  esac
+  for x in $ports; do (( x < 30000 )) || { echo "port_preflight: $x >= 30000 (ephemeral/NodePort hazard)" >&2; bad=1; }; done
+  busy=$(ss -Htln | awk '{print $4}' | sed 's/.*://' | sort -un | grep -xF -f <(tr ' ' '\n' <<< "$ports" | grep .) | tr '\n' ' ')
+  [[ -z "$busy" ]] || { echo "port_preflight: already listening: $busy" >&2; bad=1; }
+  [[ $bad == 0 ]] && echo "ports ok: $(wc -w <<< "$ports") ports < 30000 and free"
+  return $bad
+}
+port_preflight all || exit 1
+
+# ---- 4. per-role JIT cache and PID strategy ------------------------------------------------------------------
+PREFILL_ENV=(-e AITER_JIT_CACHE_ROOT="${WORK}/aiter-jit-prefill")
+DECODE_ENV=(-e AITER_JIT_CACHE_ROOT="${WORK}/aiter-jit-decode")
+DECODE_PID_OFFSET=${DECODE_PID_OFFSET:-30000}    # 0 when both engines run with --pid host
+# Decode command wrapper (forks K throwaway subshells so the rank processes get PIDs > K; ~8-13 s):
+DECODE_WRAP=(bash -c 'i=0; while [ $i -lt '"$DECODE_PID_OFFSET"' ]; do ( : ); i=$((i+1)); done; exec "$@"' _)
+# Same IPC mode on BOTH legs: keep the default (no HSA_ENABLE_IPC_MODE_LEGACY on either leg).
+
+# ---- 5. hairpin check: can this host reach its own advertised HOST_IP? -----------------------------------------
+HOST_IP=${HOST_IP:?advertised data IP of the node}
+python3 - "$HOST_IP" <<'PY'
+import socket, sys, threading
+s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(("0.0.0.0", 0)); s.listen(1)
+port = s.getsockname()[1]
+threading.Thread(target=lambda: s.accept(), daemon=True).start()
+c = socket.socket(); c.settimeout(3)
+try:
+    c.connect((sys.argv[1], port)); print("hairpin ok", sys.argv[1], port)
+except OSError as e:
+    print("HAIRPIN BLOCKED", sys.argv[1], e); sys.exit(1)
+PY
+
+# ---- 6. ordered launch (harness knobs) ---------------------------------------------------------------------------
+docker run -d --name pd-prefill-0 --network host --ipc host --init \
+  --device /dev/kfd --device /dev/dri -e HIP_VISIBLE_DEVICES=0,1,2,3 "${PREFILL_ENV[@]}" \
+  -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}" \
+  python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --port "$P_PORT" \
+    --tp-size 4 --dp-size 4 --enable-dp-attention --disaggregation-mode prefill \
+    --disaggregation-bootstrap-port "$BOOTSTRAP_PORT_BASE"
+# SAME_NODE_START_GATE=health: wait for leg 1 /health before leg 2 (harmless ordering, NOT the fix)
+until curl -sf "http://127.0.0.1:${P_PORT}/health" >/dev/null; do sleep 10; done
+port_preflight decode || exit 1
+docker run -d --name pd-decode-0 --network host --ipc host --init \
+  --device /dev/kfd --device /dev/dri -e HIP_VISIBLE_DEVICES=4,5,6,7 "${DECODE_ENV[@]}" \
+  -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}" \
+  "${DECODE_WRAP[@]}" python3 -m sglang.launch_server --model-path "${MODEL_DIR}" --port "$D_PORT" \
+    --tp-size 4 --dp-size 4 --enable-dp-attention --disaggregation-mode decode
+# backstop (October harness): sleep ${DECODE_SETTLE_S:-120} before the first decode attempt, then up to 3 attempts
+# (a1-a3) 60 s apart, decode only, prefill untouched; each retry runs 'port_preflight decode' first.
+
+# ---- 7. assertions and diagnosis -------------------------------------------------------------------------------
+# PID census (child handoff items/code/pidcensus.sh): 'rank-PID overlap prefill/decode: none' or stop.
+# Port / IPC errors in either leg's log must be zero:
+grep -acE 'Address already in use|is not available in 30 seconds|port_base at [0-9]+ is not available' \
+  "${RUN_DIR}"/server-logs/*.log
+grep -acE 'hipIpcGetMemHandle failed|hipIpcOpenMemHandle failed|Failed to send kv chunk|Failed to get kvcache' \
+  "${RUN_DIR}"/server-logs/*.log
+# If a fixed port 'is not available': who holds it? (a LISTEN with no pid inside one container = the other leg)
+PORT=${PORT:-39595}
+docker exec pd-decode-0  ss -ltnp "sport = :${PORT}"
+docker exec pd-prefill-0 ss -ltnp "sport = :${PORT}"

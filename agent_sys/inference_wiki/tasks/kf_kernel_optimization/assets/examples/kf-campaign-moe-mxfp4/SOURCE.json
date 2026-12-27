@@ -1,0 +1,70 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/README.md",
+      "public_sha256": "713083caa31e712ed5e9987356821e520e5e67d5c3967e2cac8b624852a0a457"
+    },
+    {
+      "public_path": "items/code/candidate/POINTER.md",
+      "public_sha256": "7e723f2f04884286305c672efaf0c8496cd5b32c808a25cfd89e8f9dbf8b7c59"
+    },
+    {
+      "public_path": "items/code/candidate/iter14_excerpts.md",
+      "public_sha256": "def31440fd5b2a04f2d1b98500abb463ffe454d504de0b437836d53ad88d230b"
+    },
+    {
+      "public_path": "items/code/integration/overlay_moe_excerpt.py",
+      "public_sha256": "2ac5668735947a9c9946b7777fcb097cd799c8c54f4e4590623501881b91a8b6"
+    },
+    {
+      "public_path": "items/code/steering/apply_directive.sh",
+      "public_sha256": "7cb539a6f37d23fd96d1929efce0b616ac20f2c52e5cf3cd7d17cfb31d02c903"
+    },
+    {
+      "public_path": "items/code/steering/directive_1_structural.py",
+      "public_sha256": "6cef8a6de646bdc4c850004ed8a69fa67db89c298f9fd897508dce1de204ce92"
+    },
+    {
+      "public_path": "items/code/steering/roofline_directive.md",
+      "public_sha256": "5c03f301e432cc90671468eadf7cbbc43beab29f33371eb680edb713a5c8469b"
+    },
+    {
+      "public_path": "items/code/task/VALIDATION.md",
+      "public_sha256": "cb8f435ac7175fc4b50840f734bbe85078176f35b5b050d8998ecb94b89914a7"
+    },
+    {
+      "public_path": "items/code/task/campaign.env",
+      "public_sha256": "ef5f54b7cdd7e3f8b99a73b274789f25f346646419ab341b06f68cb95cd3cedf"
+    },
+    {
+      "public_path": "items/code/task/driver.py",
+      "public_sha256": "d540e180a59c7d3acbc1c30777a64a8bedae7b9a5597fffa198c7b3727a6f5e3"
+    },
+    {
+      "public_path": "items/code/task/program.md",
+      "public_sha256": "3c1b1826b9b4ea250570911fbab8ee98eb3307a16e43a7a1b588b293fc9309e4"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "f4a68a50402849afa3f41fb86bd7136c5903e5975e2425b81a903039f78c1705"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "e4eb13cfd6d425fca9adcab244779cb1a606c2efcfb20ef583aedd3d1251d63a"
+    },
+    {
+      "public_path": "items/result/roofline_operator_report.md",
+      "public_sha256": "5e9f6ea48f1cc86a7ea88937cfc29799cb2df2c3297a5ee9969a240e2fd70db8"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "b2de092e5bb1d57559bd79a1640dccd96e675bec8c351af52321022fa7eff88b"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "bf5cff26e2ec026e421122670e0858bec2589260beadd7084a11d8c1dd8413b1"
+    }
+  ]
+}

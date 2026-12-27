@@ -1,0 +1,16 @@
+req 1000: chunks 608000 evictable 608000 full-state equal True (8s)
+req 2000: chunks 1216000 evictable 1216000 full-state equal True (20s)
+req 3000: chunks 1824000 evictable 1824000 full-state equal True (39s)
+req 4000: chunks 2000000 evictable 2000000 full-state equal True (64s)
+req 5000: chunks 2000000 evictable 2000000 full-state equal True (98s)
+req 6000: chunks 2000000 evictable 2000000 full-state equal True (133s)
+req 7000: chunks 2000000 evictable 2000000 full-state equal True (174s)
+stream: 7000 requests, capacity 2000000, evict/store results identical at every request
+gc=off: gen-2 collections 0, 0.0s wall in them (both policies)
+op                      calls | old tot s  max s >=.1s >=.5s | new tot s  max s >=.1s >=.5s
+prepare_store            7000 |     24.73  0.218     2     0 |      8.48  0.216     2     0
+complete_store           7000 |      3.37  0.060     0     0 |      7.58  0.059     0     0
+on_request_finished      7000 |     28.29  1.968     7     6 |     24.64  0.281     4     0
+prepare_load             6477 |      3.63  0.002     0     0 |      5.00  0.003     0     0
+complete_load            6477 |     11.42  2.010     6     5 |      6.10  0.003     0     0
+total CPU s: old 71.4, new 51.8

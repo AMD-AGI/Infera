@@ -61,6 +61,10 @@ suggest adopting the new entry. **Get the user's choice before using a moved
 entry**; a matching folder name alone is insufficient. For a relocated KB, pass
 the approved path as `--accept-kb-path <repository-relative path>`.
 
+The current AKLR Kernel Optimization Book has a new skill identity. This
+checkout's preflight expects the `aklr-kb` identity. If the selected revision
+fails that check, use the documented fallback pair and record the reason.
+
 Use the suggested snapshots below only when AKLR is inaccessible or discovery/
 adaptation fails. Record that fallback, its reason and actual selected revisions;
 do not present it as current AKLR main. If it also fails capability checks,
@@ -97,9 +101,9 @@ the corresponding files in that recorded checkout for a consistent campaign.
 | Native schema preparation and local publication | [forge_task walkthrough](https://github.com/AMD-AGI/AKLR/blob/main/docs/forge_task.md) and [adapter README](https://github.com/AMD-AGI/AKLR/blob/main/harness/scripts/forge_task/README.md) |
 | Launch, watch, steer, stop/resume, ablate and finalize | [forge-loop-campaign](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/forge-loop-campaign/SKILL.md) |
 | Periodic evidence and liveness reports | [report-progress](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/report-progress/SKILL.md) |
-| Native per-Point verdicts | [aklr-read-validation](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/aklr-read-validation/SKILL.md) |
-| Kernel delivery/review | [aklr-port-generated-kernels](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/aklr-port-generated-kernels/SKILL.md), [aklr-review-kernel-pr](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/aklr-review-kernel-pr/SKILL.md), [aklr-bad-cases](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/aklr-bad-cases/SKILL.md) |
-| Operator, language or GPU knowledge | [aklr-kb](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/aklr-kb/SKILL.md); follow its own routing |
+| Native per-Point verdicts | [aklr-read-validation](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/read-validation/SKILL.md) |
+| Kernel delivery/review | [aklr-port-generated-kernels](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/port-generated-kernels/SKILL.md), [aklr-review-kernel-pr](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/review-kernel-pr/SKILL.md), [aklr-bad-cases](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/bad-cases/SKILL.md) |
+| Operator, language or GPU knowledge | [current Kernel Optimization Book](https://github.com/AMD-AGI/AKLR/blob/main/harness/skills/kernel-optimization-book/SKILL.md) or [fallback revision's knowledge skill](https://github.com/AMD-AGI/AKLR/blob/5d59c935e7e47410e1f84bc4c2a5077816d4071d/harness/skills/aklr-kb/SKILL.md); follow the selected entry's routing |
 
 The KB is external: use its checkout paths and link the pages used; do not copy
 them. AKLR's native driver owns its audit/timer; Infera worksets retain their

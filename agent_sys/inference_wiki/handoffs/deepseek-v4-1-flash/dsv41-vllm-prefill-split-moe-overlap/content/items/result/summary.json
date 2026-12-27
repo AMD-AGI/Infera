@@ -1,0 +1,24 @@
+{
+  "prefill_only_pr_alone_gain_pct": [
+    23.7,
+    24.2,
+    23.8
+  ],
+  "production_prefill_settings_gain_pct": [
+    9.6,
+    9.5,
+    9.6
+  ],
+  "pd_cross_node_with_range": [
+    842331,
+    853339
+  ],
+  "pd_with_mean": 847824,
+  "pd_cross_node_without": 822207,
+  "quality_gsm8k_with_range": [
+    0.96,
+    0.985
+  ],
+  "quality_gsm8k_without": 0.975,
+  "pd_is_isolated_same_node": false
+}

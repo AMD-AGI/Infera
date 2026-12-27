@@ -1,0 +1,20 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "offloaderv2-shuffled-onload",
+  "title": "OffloaderV2 shuffled-weight metadata correctness regression",
+  "model": "glm-5-2",
+  "engine": "sglang",
+  "scope": "di",
+  "observations": "Patched CPU 3 passed and 2 subtests; restoring the unpatched implementation causes both positive attribute tests to fail. Unmocked pinned-host onload/forward GPU test 1 passed and 3 subtests, validates true/false/absent metadata, two cycles and restoration of host parameter. Historical full-model native gate evidence is in offloaderv2-capacity-gates.",
+  "conditions": "SGLang PR #45484 tested head 43dec26b032c08f4e9eee0c772db9f44d3afc275. One allocated MI355X, PyTorch 2.9.1+rocm7.2.0.git7e1940d4, HIP 7.2.26015. Independent CPU regression on the matching production code.",
+  "limitations": "Correctness/enablement of weight metadata contract. The actual tests establish onload attribute preservation, not isolated end-to-end throughput or full-model kernel equivalence of the latest PR head.",
+  "source_artifacts": [
+    "content/items/result/source/cpu-regression.txt",
+    "content/items/result/source/S06-gpu-comment.md",
+    "content/items/result/source/s06-torch214-test.log",
+    "content/items/result/source/s06-torch214-baseline.log",
+    "content/items/result/source/s06-gpu-tests.log",
+    "content/items/code/S06-offloader-keep-is_shuffled.pr45484.patch"
+  ]
+}

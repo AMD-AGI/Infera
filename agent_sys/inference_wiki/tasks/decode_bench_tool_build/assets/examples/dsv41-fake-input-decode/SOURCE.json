@@ -1,0 +1,83 @@
+{
+  "source_scope": "Historical package projection; original source and published bytes are independently identified. Local identifiers and standalone preparation commands were adapted for this Wiki.",
+  "source_files": [
+    {
+      "public_path": "items/codes/fast.script/README.md",
+      "public_sha256": "ce93d233830203305166af11267ecfa5a27cf6de9ef2dd8c023a0cea779059a2",
+      "source_path": "fast.script/README.md",
+      "source_sha256": "55e2b9bbab20fb0b4add6455ca1175f58d173860ba8d76b462a51a89b8d33e95"
+    },
+    {
+      "public_path": "items/codes/fast.script/common/bench.py",
+      "public_sha256": "c6ea77dfad016fc5cdb999cb8515956073fbb80675a8820ee89918104678cc35",
+      "source_path": "fast.script/common/bench.py",
+      "source_sha256": "c6ea77dfad016fc5cdb999cb8515956073fbb80675a8820ee89918104678cc35"
+    },
+    {
+      "public_path": "items/codes/fast.script/common/run.sh",
+      "public_sha256": "acf05a2ae062169f8082a99c5c72366f0e78addfda58d9a450bd89336dfae37d",
+      "source_path": "fast.script/common/run.sh",
+      "source_sha256": "acf05a2ae062169f8082a99c5c72366f0e78addfda58d9a450bd89336dfae37d"
+    },
+    {
+      "public_path": "items/codes/fast.script/sglang/README.md",
+      "public_sha256": "b1c012e72fc32e8aac1624af0f43b1e5ddfa1d629758b8fca1ebab1725627cbd",
+      "source_path": "fast.script/sglang/README.md",
+      "source_sha256": "b1c012e72fc32e8aac1624af0f43b1e5ddfa1d629758b8fca1ebab1725627cbd"
+    },
+    {
+      "public_path": "items/codes/fast.script/sglang/fake_dspark.py",
+      "public_sha256": "ebdb5c8267ed12c79a2d384b2e18a7e70032ca68ad64f6b0f1f702cebc38c1f5",
+      "source_path": "fast.script/sglang/fake_dspark.py",
+      "source_sha256": "ebdb5c8267ed12c79a2d384b2e18a7e70032ca68ad64f6b0f1f702cebc38c1f5"
+    },
+    {
+      "public_path": "items/codes/fast.script/sglang/run.sh",
+      "public_sha256": "1564ab5e28e2a9428d82a218f0952314849bf60ec296901ca4a54d322b477fe3",
+      "source_path": "fast.script/sglang/run.sh",
+      "source_sha256": "1564ab5e28e2a9428d82a218f0952314849bf60ec296901ca4a54d322b477fe3"
+    },
+    {
+      "public_path": "items/codes/fast.script/vllm/README.md",
+      "public_sha256": "0775eaf328b8bd7278c6163204decaad35820305e40a26b5ada493bb19c5501b",
+      "source_path": "fast.script/vllm/README.md",
+      "source_sha256": "2931eb47be230428ce61146ac127b06afd270b9018d88eed4215b72afa32e14c"
+    },
+    {
+      "public_path": "items/codes/fast.script/vllm/canonical_decode_bench.py",
+      "public_sha256": "ed0fec068e09fb78a70fd194b2c50296d7bccaa0e03ddf9f0cad94a5fbffe601",
+      "source_path": "fast.script/vllm/canonical_decode_bench.py",
+      "source_sha256": "ed0fec068e09fb78a70fd194b2c50296d7bccaa0e03ddf9f0cad94a5fbffe601"
+    },
+    {
+      "public_path": "items/codes/fast.script/vllm/run.sh",
+      "public_sha256": "963cfb6d0edf06d0102755906d4eecacc188efe23564307c89f0d03cf4165d20",
+      "source_path": "fast.script/vllm/run.sh",
+      "source_sha256": "963cfb6d0edf06d0102755906d4eecacc188efe23564307c89f0d03cf4165d20"
+    },
+    {
+      "public_path": "items/result/sglang.jsonl",
+      "public_sha256": "00c115ec8b6aee55097bda133af450903dc4b08e7023fb39738cfcd9c33dc1d5",
+      "source_path": "fast.script/.runtime/crusoe-sglang-native.log",
+      "source_sha256": "379a9a217a4d00c02e233191a91876defd33ffceac00bf0b29d2656e817df293"
+    },
+    {
+      "public_path": "items/result/vllm.jsonl",
+      "public_sha256": "6c0eccba9b6da7464e9f5e1d0c80950024d10c919c4cd2b68ea567ae8cf17988",
+      "source_path": "fast.script/.runtime/crusoe-vllm-run.log",
+      "source_sha256": "152db61c211d088bae52247da7514bb3a7f2a23e9eba01d2b9651e7c74ea324d"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "items/command",
+      "public_sha256": "88e4d34043351bcc499565cf0866ec0e38d2332afc0b523bb338f8abed503739"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "2fd3f60304816d7f2d8fbe7c8d4856d8034df00435324f2af99d91ed364d00af"
+    }
+  ],
+  "original_handoff_id": "fast.script",
+  "original_source_type": "original local implementation and native GPU run logs"
+}

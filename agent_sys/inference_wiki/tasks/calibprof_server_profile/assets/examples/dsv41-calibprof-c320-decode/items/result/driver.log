@@ -1,0 +1,12 @@
+# dsv41-calibprof-c320-decode, 2026-12-02 driver log excerpt
+# Source release proposal 18, driver.log lines 162-167 and 174-175.
+# Launch commands, site labels, paths and unrelated output are omitted.
+# The ten finalization markers cover more processes than the four measured windows.
+2026-12-02T17:02:13Z start_window
+2026-12-02T17:02:23Z closed measured windows: 4 (expected: 4)
+451885205387924 window closed reason=steps rc=0 steps=40 verify=20
+451885205501303 window closed reason=steps rc=0 steps=40 verify=20
+451885160916072 window closed reason=steps rc=0 steps=40 verify=20
+451885161019691 window closed reason=steps rc=0 steps=40 verify=20
+2026-12-02T17:02:54Z running after drain=0; finalize
+2026-12-02T17:03:04Z finalized 10 of 10 processes; total bytes 372503434

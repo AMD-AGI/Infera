@@ -1,0 +1,55 @@
+Original lines 344–360:
+## 10-29 13:50 E10 结果：51,374 tok/s/GPU（比 E1 平均 49,719 高 +3.3%），机制按预测成立 → 新的最佳
+
+`results/run-llr37-v3-evict512k-bq16-c104.txt`，run `c104-1029T1152`，`beat-vs-evict-1029/beat-vs-evict-c104-1029T1152.txt`。
+
+| | E1（c104-1027T2133） | E10 | 预测 |
+|---|---|---|---|
+| C104 tok/s/GPU | 49,807（两次平均 49,719） | **51,374（+3.3%）** | +3% 到 +8%（点 +5%） |
+| 驱逐均值 PP0 / PP1 / PP2 / PP3（ms） | 456 / 308 / 355 / 331 | **358 / 195 / 259 / 225** | 约 360 / 180 / 240 / 210 |
+| 每次驱逐四级之和 | 1.45 s | 1.04 s（−28%） | |
+| 驱逐次数 / 写回 token（整次部署） | 1,153 / 539M | 1,239 / 550M（随吞吐增加） | 不变 |
+| 写回同步时间（每级） | 243–266 s | 140–157 s | |
+| 有排队时 PP0 超额 | 23–25% 窗口 | **17.5%**（归因驱逐 13.2%） | |
+| 有排队的秒数 / 平均等待 | 78% / 4.92 | 59% / 2.82 | |
+| 节拍 p75 / p90 | 583 / 820 ms | 466 / 683 ms | |
+
+- 判定条件"PP1–PP3 驱逐均值 < 0.25 s"：PP1 0.195、PP3 0.225 达到，PP2 0.259 略高；PP0 与预测几乎一致。机制成立。
+- 端到端在预测区间的下沿：排队超额少约 250 s / 小时，换来 +3.3%，即**约每 100 s / 小时超额 = +1.3% 端到端**；比 E1 时的弹性低，prefill 排队秒数降到 59%，
+
+Original lines 403–406:
+## 10-29 11:50 E10：限池门禁通过；第一次计分起栈失败（环境问题），已重排计分
+
+- **门禁通过**（`full-site-llr35-v3-evict-bq16-gate-1029T0705.out`）：探测 0.985、乱码 0、开头坏 4、跑到上限 3（对照 4 / 6 / 6）；两遍 16k × 128 捞针 64 / 64、
+  长前缀 GSM8K 62 / 63 of 64，乱码 0。`gate_pass2.py` 判定 PASS。
+
+Original lines 412–430:
+## 10-29 07:30 E10：写回 kernel 的 workgroup 2 → 16（叠在 E1 上），正确性已离线验证，门禁 → 计分已排队
+
+**改动**：`config/hicache-backup-quota.patch`。kit 里是 `patches/hicache-backup-quota/{mla,dsa}.py`，基线从镜像原样取出（`*.orig.py`）。
+`pool_host/mla.py`（KV）和 `pool_host/dsa.py`（DSA indexer）各只有一处 `transfer_kv_all_layer_mla_lf_pf` 调用，就是 write_back 驱逐的 D2H 写回。
+两处都加 `block_quota=_BACKUP_BLOCK_QUOTA`，由环境变量 `SGLANG_HICACHE_BACKUP_BLOCK_QUOTA` 控制；不设时为 2，和镜像行为完全一样。
+配置：`site-llr35-v3-evict512k-bq16.env`（计分）、`site-llr35-v3-evict-bq16-gate.env`（限池门禁）。
+
+**为什么不影响正确性**
+1. **kernel 层面**（`kernels/aot/csrc/kvcacheio/transfer.cu`）：launcher 先算 `items_per_warp = ceil(n / (block_quota × warps))`，
+   第 w 个 warp 负责第 [w·items_per_warp, (w+1)·items_per_warp) 个 item，各区间互不重叠、合起来覆盖全部 item；warp 之间没有通信、归约或顺序依赖。
+   所以 `block_quota` 只改变并行切分，写出的字节集合不变。下标是 int32 的 `tid`，quota 16 时只有 16K 线程，不会溢出。
+2. **实测**（`bench_hicache_backup.py`，prefill-role GPU 4–7，生产形状：KV 20 层 × 576 B、indexer 5 层 × 8,448 B、一次驱逐 75 个节点）：
+   quota 取 1–64 时，每种配置都逐字节一致；目标行以外的主机内存全部保持哨兵值，没有越界写。
+3. **系统层面**：写回 kernel 仍在同一条 stream 上，写栅栏（等 forward 结束）和完成事件（kernel 之后记录、`writing_check` 同步等待）都不变，
+   所以"何时算写完"与 grid 大小无关，主机数据在确认完成之前不会被读。
+4. **生产镜像内的冒烟测试**（`test_e10_backup_patch.py`，按生产路径挂载）：确认加载的是挂载的源码（不是旧 `.pyc`）；
+   直接调用真实的 `backup_from_device_all_layer`，不设变量时 KV 278 ms（和原来一样），设 16 时 125 ms，两种情况都逐字节一致、无越界写。
+5. **端到端**：先跑限池门禁（驱逐最重；第二遍长上下文正是回载第一遍写回的数据），按 `gate_pass2.py` 判定，通过才计分。
+   生产配置的完整套件不触发驱逐，测不到这条路径，所以不跑。
+
+Original lines 785–792:
+3. **E1 门禁（08:02 起）**：smoke 6/6；两遍 16k × 128 长上下文都干净（捞针 63 / 64、长前缀 GSM8K 62 / 63，乱码 0）；
+   **但 200 题探测有 4 条乱码**（正确率 0.975 本身达标）：都是第一个词 "The" 之后从第二个 token 起就坏（"Thezek's"、"Theeworld"……），
+   一直生成到 16K 上限。第一个 token 来自 prefill，后面是 decode 用传过去的 KV 生成的，所以像 KV 传输 / decode 侧的问题。
+   按判定（探测乱码必须为 0）E1 门禁判"不通过"，于是自动跑了同样限池、不带 E1 的对照（`site-llr35-v3-cap300k-gate-1028T0823`）：
+   **对照同样 4 条乱码、6 条坏开头（正确率 0.965），长上下文同样干净**；两次出乱码的题号不同（E1：5 / 51 / 52 / 63；对照：6 / 28 / 48 / 61），
+   是随机的竞争类问题。**结论：E1 没有引入新的错误，和对照一致**；乱码是 v3 在 30 万 token 限池下本来就有的问题
+   （不限池的 v3 参考 1,319 题乱码 0）。这是一个独立的正确性 bug，要单独查：E4 的门禁（关 early-send、同样限池）
+   能顺带说明 early-send 是否有关——它在 forward 前读已缓存前缀的页，池子紧时这些页有可能在传完之前被复用。

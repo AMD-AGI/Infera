@@ -1,0 +1,23 @@
+{
+  "node_id": "prefill-pp4-tp1",
+  "title": "PP4 x TP1 prefill instead of TP4/DP4-attention prefill",
+  "status": "kept",
+  "publication_scope": "Only correctness-qualified positive effects and the controls needed to interpret them.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "prefill-pp4-tp1",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/prefill-pp4-tp1/items/result/summary.json",
+    "source_sha256": "6cce1aaef642436c7c81e5396da7f819f9ea01d8d84b9fa4db6ed283818f2394"
+  },
+  "runs": [],
+  "qualified_experiences": [
+    {
+      "id": "prefill-pipeline-parallelism-prefill-parallelism-02",
+      "relationship": "prefill-pipeline-parallelism",
+      "source_locator": "line:167 (prefill-parallelism-02)",
+      "observed_result": "Reading config.hidden_size let non-embedding PP stages start. Second-hand PP4 with prefill MTP, HiCache off, C64, before async depth or communication overlap: GSM8K strict/flexible 0.9674/0.9682 over 1,319 prompts and median native acceptance 4.55. Scope: deployment enablement.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. Any SGLang PP prefill. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "Second-hand GSM8K and native acceptance before asynchronous prefill or communication overlap"
+}

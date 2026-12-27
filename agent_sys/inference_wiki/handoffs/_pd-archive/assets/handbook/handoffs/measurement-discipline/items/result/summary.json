@@ -1,0 +1,95 @@
+{
+  "node_id": "measurement-discipline",
+  "title": "Measurement discipline: is a delta real?",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "measurement-discipline",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/measurement-discipline/items/result/summary.json",
+    "source_sha256": "d06ace6d81a70a48304ebbc2cb87ed71d65758d1c825cd6128b7a9be0ab9879b"
+  },
+  "runs": [
+    {
+      "label": "warm-stack-protocol (child): e2g A2 vs A1, same-node P4D4 C40",
+      "value": 22114,
+      "reference": "e2g A1 19,640",
+      "delta_pct": 12.6,
+      "date": "2026-10-11",
+      "status": "method",
+      "note": "protocol effect, not a lever; see child",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr35 / llr35r C96",
+      "value": 47897,
+      "reference": "mean of 2",
+      "delta_pct": null,
+      "date": "2026-10-27",
+      "status": "info",
+      "note": "47,843 / 47,950, +-0.1 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr14 config x3 C80 (llr14 / llr14r / llr19)",
+      "value": 42689,
+      "reference": "mean of 3",
+      "delta_pct": null,
+      "date": "2026-10-25",
+      "status": "info",
+      "note": "43,043 / 42,366 / 42,659, -0.8..+0.8 %, 1.6 % pairwise",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr21 config x3 C80 (llr21 / llr21r / llr22)",
+      "value": 43399,
+      "reference": "mean of 3",
+      "delta_pct": null,
+      "date": "2026-10-25",
+      "status": "info",
+      "note": "42,983 / 43,716 / 43,497, about +-0.9 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "same-node v0.5.21 C56 A2 baseline on 3 nodes",
+      "value": 21289,
+      "reference": "mean of 3",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "21,814 / 21,538 / 20,516, -3.6..+2.5 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "llr2 = llr1 + decode mem 0.95, C80 (judge beyond score)",
+      "value": 35997,
+      "reference": "llr1 37,392",
+      "delta_pct": -3.7,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "qps +2.4 %, ISL -6.0 %, TTFT p90 6.51 vs 10.14 s; mix-driven, ambiguous",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate: aggregated v0.5.22 C48, same config on two nodes (second-hand)",
+      "value": 31931,
+      "reference": "33,098",
+      "delta_pct": -3.5,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "an earlier cross-day cross-image '+3.7 %' had the wrong sign",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "C32 vs C40 (six variables changed)",
+      "value": 20711,
+      "reference": "C32 12,448",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "not attributable to concurrency or any single knob",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "same-config replicate spread of AgentX tok/s/chip on the best stack (the noise band that decides keep/reject)"
+}

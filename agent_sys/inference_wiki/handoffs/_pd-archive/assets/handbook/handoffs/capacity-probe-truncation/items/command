@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# capacity-probe-truncation: causal capacity probe for a PD-disaggregated MoE model.
+# Shows: (1) building a synthetic expert-truncated overlay for ONE leg (patched SGLang sources + overlay config.json),
+# (2) the per-arm launch deltas as they ran on GLM-5.2 (x8p / x8pc / x8d2 / x128p vs the real-model reference q1),
+# (3) the checks that the hack engaged, (4) the reads that decide which leg's capacity binds.
+# For a new model: point the loader filter at your model's expert tensor names and router tensors, keep every
+# attention / KV / indexer tensor untouched, pick N (8 = extreme, N/2 = mild), and re-derive every capacity number
+# (--max-total-tokens of the control arm = YOUR real-model pool size, read from the reference run).
+# Placeholders: ${MODEL_DIR} ${IMAGE} ${PREFILL_NODE} ${DECODE_NODE} ${WORK} ${HANDOFF_DIR} ${RUN_DIR}. Not runnable as-is.
+# Throughput only: the truncated leg produces garbage; acceptance was simulated (SGLANG_SIMULATE_ACC_LEN=3.61).
+set -euo pipefail
+
+CODE=${HANDOFF_DIR:?set to this Handoff directory}/items/code
+SGL_SRC=${WORK}/src/sglang            # copy of the SGLang tree inside ${IMAGE} (python/sglang/...)
+OVL=${WORK}/overlay/expert8           # patched files + overlay config for the reduced leg
+LEG=${LEG:-prefill}                   # prefill | decode  (expert128 variant: prefill only)
+CAP=${CAP:-3670016}                   # x8p: 3670016 ; x8pc (control): real-model pool, here 2433088 ; x128p: no cap
+
+# ---- 1. build the overlay -------------------------------------------------------------------------------------
+git -C "${SGL_SRC}" apply --check "${CODE}/01-expert8-synthetic.patch"
+git -C "${SGL_SRC}" apply "${CODE}/01-expert8-synthetic.patch"
+mkdir -p "${OVL}"
+for f in models/synthetic_expert8.py models/deepseek_v2.py model_loader/loader.py layers/moe/topk.py; do
+  mkdir -p "${OVL}/$(dirname "${f}")"
+  cp "${SGL_SRC}/python/sglang/srt/${f}" "${OVL}/${f}"
+done
+# overlay config.json: n_routed_experts 256 -> 8, ep_size 1 -> 4, marker true (expert128: 128 + synthetic_keep_experts)
+python3 - "${MODEL_DIR}/config.json" "${OVL}/config.json" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1]))
+assert c["num_experts_per_tok"] == 8 and c.get("n_group", 1) == 1 and c.get("topk_group", 1) == 1
+c.update(n_routed_experts=8, ep_size=4, synthetic_expert8=True)
+json.dump(c, open(sys.argv[2], "w"), indent=2)
+PY
+
+# ---- 2. launch: identical to the reference except on the reduced leg -------------------------------------------
+# Reference q1 (both legs real): TP4 DP4 --enable-dp-attention, EAGLE 5/1/6, prefill mem 0.88 + HiCache 450 GB/rank,
+# decode mem 0.95 + max running 96, fp8_e4m3 KV, triton DSA; AgentX C48, A1 fresh -> flush -> A2 scored.
+COMMON=(--model-path "${MODEL_DIR}" --tp-size 4 --dp-size 4 --enable-dp-attention --trust-remote-code
+  --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton
+  --disaggregation-transfer-backend mooncake --enable-metrics --enable-cache-report
+  --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion
+  --json-model-override-args '{"index_share_for_mtp_iteration":false}')
+PREFILL_ARGS=(--disaggregation-mode prefill --mem-fraction-static 0.88 --chunked-prefill-size 32768
+  --cuda-graph-max-bs-prefill 64 --max-running-requests 64 --enable-hierarchical-cache --hicache-size 450 --hicache-ratio 1.5
+  --hicache-write-policy write_through --hicache-io-backend kernel --hicache-mem-layout page_first)
+DECODE_ARGS=(--disaggregation-mode decode --mem-fraction-static 0.95 --max-running-requests 96 --cuda-graph-max-bs-decode 64
+  --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6)
+# reduced-leg delta (expert8): EP4 (replaces the base --ep-size 1 in the GLM-5.2 runs), no shared-expert fusion,
+# optional cap (empty CAP = no cap)
+E8_ARGS=(--ep-size 4 --disable-shared-experts-fusion)
+[[ -n "${CAP}" ]] && E8_ARGS+=(--max-total-tokens "${CAP}")
+# expert128 variant (x128p): apply 02-expertn-truncation.patch instead, overlay n_routed_experts 128 +
+# synthetic_keep_experts 128, E8_ARGS=(--disable-shared-experts-fusion) (EP stays 1, no cap), prefill leg only.
+
+# same --model-path on both legs: the overlay config.json is mounted OVER ${MODEL_DIR}/config.json in one container
+E8_MOUNTS=(-v "${OVL}/config.json:${MODEL_DIR}/config.json:ro")
+for f in models/synthetic_expert8.py models/deepseek_v2.py model_loader/loader.py layers/moe/topk.py; do
+  E8_MOUNTS+=(-v "${OVL}/${f}:/sgl-workspace/sglang/python/sglang/srt/${f}:ro")
+done
+DOCKER=(docker run -d --network host --ipc host --device /dev/kfd --device /dev/dri --group-add video
+  -e SGLANG_SIMULATE_ACC_LEN=3.61 -v "${MODEL_DIR}:${MODEL_DIR}:ro")
+
+P_MOUNTS=(); P_EXTRA=(); D_MOUNTS=(); D_EXTRA=()
+if [[ "${LEG}" == prefill ]]; then P_MOUNTS=("${E8_MOUNTS[@]}"); P_EXTRA=("${E8_ARGS[@]}")
+else D_MOUNTS=("${E8_MOUNTS[@]}"); D_EXTRA=("${E8_ARGS[@]}"); fi    # decode: MTP draft is truncated too
+
+# (the GLM-5.2 runs used the Infera engine wrapper `python3 -m infera.engine.sglang` with etcd discovery, a per-GPU
+#  --disaggregation-ib-device map and HiCache env; shown here with plain sglang.launch_server for brevity)
+ssh -n "${PREFILL_NODE}" "${DOCKER[@]}" --name probe-prefill -e HIP_VISIBLE_DEVICES=0,1,2,3 "${P_MOUNTS[@]}" \
+  "${IMAGE}" python3 -m sglang.launch_server "${COMMON[@]}" "${PREFILL_ARGS[@]}" "${P_EXTRA[@]}"
+ssh -n "${DECODE_NODE}" "${DOCKER[@]}" --name probe-decode -e HIP_VISIBLE_DEVICES=4,5,6,7 "${D_MOUNTS[@]}" \
+  "${IMAGE}" python3 -m sglang.launch_server "${COMMON[@]}" "${DECODE_ARGS[@]}" "${D_EXTRA[@]}"
+# (router + AgentX client at C48 as for the reference; same warm protocol: A1 fresh, POST /flush_cache decode then
+#  prefill, A2 scored. Dryrun + token-diff the rendered launch against the reference: only the mounts, EP, the fusion
+#  flag and the cap may differ, and only on the reduced leg.)
+
+# ---- 3. did the hack engage? ----------------------------------------------------------------------------------
+PLOG=${RUN_DIR}/logs/prefill.log; DLOG=${RUN_DIR}/logs/decode.log
+grep -c "SYNTHETIC_EXPERT8" "${PLOG}" || true                  # GLM-5.2 prefill leg: 304 lines (all target)
+grep -c "SYNTHETIC_EXPERT8 role=draft" "${DLOG}" || true       # GLM-5.2 decode leg: 8 of 312
+grep -h "checkpoint loaded=" "${PLOG}" "${DLOG}" || true       # loaded / skipped tensors, retained bytes
+grep -h "max_total_num_tokens\|Memory pool end\|Load weight end" "${PLOG}" "${DLOG}" | head -n 20
+# expected KV/rank on GLM-5.2: real 2,433,088 (prefill) / 2,762,176 (decode); x8p 3,670,016; x128p 3,318,400
+
+# ---- 4. decide -------------------------------------------------------------------------------------------------
+# per arm, from the AgentX result JSON:
+for j in "${RUN_DIR}"/*/agentx_conc48.json; do
+  python3 - "${j}" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+rm, sm = d["request_metrics"], d.get("server_metrics", {})
+print(sys.argv[1],
+      "score", rm["throughput"]["per_gpu"]["total_tput_tps"],
+      "gpu_hit", sm.get("cache", {}).get("gpu_cache_hit_rate"),
+      "cpu_hit", sm.get("cache", {}).get("cpu_cache_hit_rate"),
+      "computed_prompt_tokens", sm.get("tokens", {}).get("prompt_by_source", {}).get("computed"))
+PY
+done
+# plus from a 5 s /metrics sampler on both legs, every DP rank: token_usage p90/max, num_queue_reqs mean,
+# decode retractions. Rule: the leg whose extra KV raises the score while its capped control stays flat is the
+# capacity-bound leg; the uncapped delta is an upper bound for a faithful lever (mem fraction, weight offload).

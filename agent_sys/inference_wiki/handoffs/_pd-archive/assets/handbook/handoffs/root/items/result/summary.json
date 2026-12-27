@@ -1,0 +1,14 @@
+{
+  "node_id": "root",
+  "title": "PD-disaggregated serving diagnosis and workflow reference",
+  "status": "kept",
+  "publication_scope": "Historical procedural reference. Independent qualified evidence is linked through the current workflow.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "root",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/root/items/result/summary.json",
+    "source_sha256": "b21c4d2fee6e9234e29bf26d6dd52831ac86c5fd52dc5078532b96d1baa7247a"
+  },
+  "runs": [],
+  "source_metric": "AgentX total tok/s per GPU (input incl. cache hits + output, all 8 P+D GPUs, 3600 s), simulated MTP acceptance"
+}

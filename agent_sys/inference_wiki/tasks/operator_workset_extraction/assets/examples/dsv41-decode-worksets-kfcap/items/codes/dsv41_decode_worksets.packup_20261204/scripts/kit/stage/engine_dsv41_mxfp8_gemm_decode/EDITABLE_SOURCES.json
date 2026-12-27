@@ -1,0 +1,15 @@
+{
+ "entry": "gemm_decode.py",
+ "sources": [
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/triton/gemm/basic/gemm_afp8wfp8.py",
+   "sha256": "63098ab27129c928ea7b85ff1157c60f2f231021486f577c033519517243e875"
+  },
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/triton/_triton_kernels/gemm/basic/gemm_afp8wfp8.py",
+   "sha256": "4db064c68a15bb5605005f5518100b73173d19136ebbc5b41c4d8e35fc3298e0"
+  }
+ ]
+}

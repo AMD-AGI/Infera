@@ -1,0 +1,21 @@
+{
+  "tok_s_gpu": [
+    826862,
+    856943
+  ],
+  "ttft_p50_s": [
+    7.11,
+    3.12
+  ],
+  "ttft_p90_s": [
+    17.83,
+    7.79
+  ],
+  "gsm8k_200": [
+    0.975,
+    0.975
+  ],
+  "same_node": false,
+  "source_repeat_spread_pct": 0.65,
+  "isolated_pr_effect_measured": false
+}

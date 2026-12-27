@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# PD-AgentX tuning flow - the commands of each step, in placeholder form (what ran on GLM-5.2).
+#
+# What it shows:
+#   step 1  correctness gate with REAL MTP acceptance (SGLANG_SIMULATE_ACC_LEN unset), then the perf restart;
+#   step 2  fixed protocol: 3600 s, 10 warm-up requests per lane, replicates of the reference for the noise band;
+#   step 3  reproduce a reference kit verbatim: only node addresses / NICs / GPUs changed in its site file;
+#   step 4/7 concurrency sweep (see the concurrency-sweep handoff for the full sweep script);
+#   step 5  queue / stage reads from the server logs and the AgentX json (items/code/run_summary.py);
+#   step 6  one site.env per run layered on its parent, guarded launch, one summary row per run;
+#   step 8  re-qualify: same gate on the final stack; garble-free variant measured at its own peak.
+# What to change for a new model:
+#   - deploy (up.sh) / client (agentx.sh): your own launcher with ${MODEL_DIR}, ${IMAGE};
+#   - the flag names in the site files (EXTRA_ARGS are appended last, so the last occurrence wins);
+#   - acceptance: the golden simulated value for your model and MTP depth (GLM-5.2: 3.61 at K5, 2.99 at K3);
+#   - engine/dryrun.sh, engine/down.sh, engine/probes/*.sh are stand-ins for your own dryrun / teardown / probe scripts.
+# Not meant to run as-is (agent work); syntactically valid and faithful to the flags and reads used.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}" "${WORK:?}"
+KIT_DIR="${KIT_DIR:-${WORK}/kit}"
+CODE_DIR="${CODE_DIR:-$(dirname "$0")/code}"
+CTR="${CTR:-pd}"
+
+# ---------------------------------------------------------------- site files (one per run)
+# Reference site = the reproduced kit; every later run sources its parent and changes ONE thing.
+write_reference_site() {   # step 3: the teammate's 4+4 C80 kit moved to our nodes
+    cat >"${WORK}/sites/ref.site.env" <<EOF
+export MODEL=${MODEL_DIR} IMAGE=${IMAGE} WORK_DIR=${WORK}/work
+export PREFILL_NODE=${PREFILL_NODE} DECODE_NODE=${DECODE_NODE}
+export RDMA_DEVICES=ionic_0,ionic_1,ionic_2,ionic_3,ionic_4,ionic_5,ionic_6,ionic_7 MC_GID_INDEX=1 MOONCAKE_DISABLE_HIP_DMABUF=0
+export PREFILL_WORKERS=1 PREFILL0_GPUS=4,5,6,7 DECODE_GPUS=4,5,6,7 PP4_CHUNK=8192
+export SIM_ACCEPT_LEN=3.61 PREFILL_EXTRA_ARGS= DECODE_EXTRA_ARGS= ROUTER_EXTRA_ARGS=
+export CONC=80 DURATION=3600 WARMUP_PER_LANE=10
+export CTR=${CTR}
+EOF
+}
+write_child_site() {       # step 6: <child> = <parent> + one variable (example: decode stream interval)
+    local parent="$1" child="$2" extra="$3"
+    cat >"${WORK}/sites/${child}.site.env" <<EOF
+# ${child} = ${parent} + ONE variable: ${extra}
+source ${WORK}/sites/${parent}.site.env
+export DECODE_EXTRA_ARGS="\${DECODE_EXTRA_ARGS} ${extra}"
+EOF
+}
+
+# ---------------------------------------------------------------- step 1 / 8: correctness gate
+correctness_gate() {      # decode with REAL acceptance; probes must reach every P and D rank. Returns non-zero on fail.
+    # Caller must have sourced a site file first (MODEL / IMAGE / nodes / GPUs / NICs come from it).
+    : "${MODEL:?source a site file before correctness_gate}"
+    unset SGLANG_SIMULATE_ACC_LEN
+    SIM_ACCEPT_LEN="" bash "${KIT_DIR}/engine/up.sh"
+    # known-answer probes (program-generated answers), each sent several times so the router spreads them over
+    # prefill ranks; GSM8K at the highest concurrency (publication gate >= 0.90); long-context needle probes.
+    # Stand-in output contract: one JSON line per answer; gsm8k.sh ends with a line "accuracy=<float>".
+    bash "${KIT_DIR}/engine/probes/known_answer.sh" --repeat 4 >"${WORK}/gate/known_answer.txt"
+    bash "${KIT_DIR}/engine/probes/gsm8k.sh" >"${WORK}/gate/gsm8k.txt"
+    bash "${KIT_DIR}/engine/down.sh"
+    local runaway garbled acc
+    runaway=$(grep -c '"finish_reason": "length"' "${WORK}/gate/known_answer.txt" || true)  # check finish_reason first
+    garbled=$(cat "${WORK}/gate/known_answer.txt" "${WORK}/gate/gsm8k.txt" | grep -c -E '</think>|</arg_value>' || true)
+    acc=$(grep -o 'accuracy=[0-9.]*' "${WORK}/gate/gsm8k.txt" | tail -1 | cut -d= -f2)
+    echo "gate: runaway=${runaway} garbled=${garbled} gsm8k=${acc:-missing}"
+    # fail on any garble / runaway, or GSM8K below the bar (use the bar calibrated on a known-good run;
+    # full thresholds and pass checker in the correctness-gates handoff)
+    [[ "${runaway}" == 0 && "${garbled}" == 0 && -n "${acc}" ]] || return 1
+    python3 -c "import sys; sys.exit(0 if float('${acc}') >= 0.90 else 1)"
+}
+
+# ---------------------------------------------------------------- guarded launch of one run
+guard() {                 # stop OUR client if the decode stops batching for 300 s or logs a fatal (arm after warm-up)
+    local log="$1"
+    until grep -q "Phase profiling (profiling) started" "${log}" 2>/dev/null; do
+        grep -q "agentx rc=" "${log}" 2>/dev/null && return 0; sleep 15
+    done
+    sleep 300
+    while ! grep -q "agentx rc=" "${log}"; do
+        n=$(ssh -n "${DECODE_NODE}" "docker logs --since 300s ${CTR}-decode 2>&1 | grep -c 'Decode batch'" || true)
+        f=$(ssh -n "${DECODE_NODE}" "docker logs --since 90s ${CTR}-decode 2>&1 | grep -c -E 'HSA_STATUS_ERROR|Memory access fault|Fatal Python error'" || true)
+        if [[ "${n:-x}" == 0 || "${f:-0}" != 0 ]]; then docker stop -t 30 "${CTR}-agentx"; break; fi
+        sleep 60
+    done
+}
+run_one() {               # usage: run_one <site.env> <run-id>
+    local site="$1" run="$2" rd="${WORK}/runs/$2"; mkdir -p "${rd}/logs"
+    # shellcheck disable=SC1090
+    source "${site}"; export RUN_ID="${run}"
+    bash "${KIT_DIR}/engine/dryrun.sh" >"${rd}/dryrun.argv"          # render the launch without starting it
+    diff <(tr ' ' '\n' <"${WORK}/runs/${PARENT_RUN:-ref}/dryrun.argv") <(tr ' ' '\n' <"${rd}/dryrun.argv") \
+        >"${rd}/argv.diff" || true                                    # must show exactly the one intended change
+    { bash "${KIT_DIR}/engine/up.sh" && bash "${KIT_DIR}/engine/agentx/agentx.sh"; echo "agentx rc=$?"; } \
+        >"${rd}/run.log" 2>&1 &
+    guard "${rd}/run.log"; wait || true
+    for c in $(docker ps -a --format '{{.Names}}' | grep "^${CTR}-"); do
+        docker logs "$c" >"${rd}/logs/$c.log" 2>&1; docker stop -t 30 "$c" >/dev/null
+    done
+    for c in $(ssh -n "${DECODE_NODE}" "docker ps -a --format '{{.Names}}'" | grep "^${CTR}-"); do
+        ssh -n "${DECODE_NODE}" "docker logs $c" >"${rd}/logs/$c.log" 2>&1
+        ssh -n "${DECODE_NODE}" "docker stop -t 30 $c" >/dev/null
+    done
+}
+
+# ---------------------------------------------------------------- step 5: what to read per run
+read_run() {
+    local rd="$1"
+    python3 -I "${CODE_DIR}/run_summary.py" "${rd}"                    # score qps isl ttft tpot hits errors
+    # live config: the knob reached the process (server_args line), not just the launch script
+    grep -m1 -o 'server_args=ServerArgs(.\{0,400\}' "${rd}"/logs/*-decode.log || true
+    # decode saturation: KV usage and pre-allocation queue (bottleneck-localization handoff)
+    grep 'Decode batch' "${rd}"/logs/*-decode.log | grep -o 'token usage: [0-9.]*' | tail -5 || true
+    grep -c 'Decode transfer failed' "${rd}"/logs/*-decode.log || true # 1800-s KV-wait timeouts
+    # prefill side: queued requests and batch rate
+    grep 'Prefill batch' "${rd}"/logs/*-prefill*.log | grep -o '#queue-req: [0-9]*' | tail -5 || true
+}
+
+# ---------------------------------------------------------------- the flow, in order
+main() {
+    mkdir -p "${WORK}/sites" "${WORK}/gate" "${WORK}/runs"
+    write_reference_site                                               # step 3 (site needed by the gate)
+    # shellcheck disable=SC1091
+    ( source "${WORK}/sites/ref.site.env"; correctness_gate ) || { echo "correctness gate FAILED" >&2; exit 1; }  # step 1
+    for r in ref ref_r1 ref_r2; do run_one "${WORK}/sites/ref.site.env" "$r"; read_run "${WORK}/runs/$r"; done  # step 2 noise band
+    for c in 64 72 80 88 96; do                                        # step 4 (bracket the peak)
+        sed "s/CONC=80/CONC=$c/" "${WORK}/sites/ref.site.env" >"${WORK}/sites/ref_c$c.site.env"
+        run_one "${WORK}/sites/ref_c$c.site.env" "ref_c$c"; read_run "${WORK}/runs/ref_c$c"
+    done
+    # step 5: locate the binding stage from the reads above, then step 6: one lever per run
+    write_child_site ref lever1 "--stream-interval 30"
+    PARENT_RUN=ref run_one "${WORK}/sites/lever1.site.env" lever1; read_run "${WORK}/runs/lever1"
+    # step 7: re-sweep after a kept capacity/step-time change; step 8: correctness_gate on the final stack
+}
+
+if [[ "${1:-}" == "--run" ]]; then main; fi

@@ -1,0 +1,113 @@
+{
+  "id": "muse-speculative-fused-topk",
+  "scope": "Muse DFlash/DSpark sampling VERIFY sparse top-k path, FP32 logits, MI355X SGLang 1020 image.",
+  "correctness": "The source reports bitwise equality of target probabilities and chain speculative sampling outputs on 15 tested settings.",
+  "results": "Source eager-event measurements at bs112 (896 rows) are 1.870→0.550 ms, with faster results also at bs8, 30 and 128.",
+  "measurements": [
+    {
+      "shape": "bs 8, T=one, topk=uniform64",
+      "metric": "ms",
+      "control": 0.214,
+      "candidate": 0.1487,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 30, T=one, topk=uniform64",
+      "metric": "ms",
+      "control": 0.5559,
+      "candidate": 0.2112,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=one, topk=uniform64",
+      "metric": "ms",
+      "control": 1.8703,
+      "candidate": 0.5497,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 128, T=one, topk=uniform64",
+      "metric": "ms",
+      "control": 2.151,
+      "candidate": 0.6175,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=rand, topk=uniform64",
+      "metric": "ms",
+      "control": 1.8972,
+      "candidate": 0.5689,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=rand, topk=mixed",
+      "metric": "ms",
+      "control": 1.8903,
+      "candidate": 0.5882,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=rand, topk=uniform64",
+      "metric": "ms",
+      "control": 1.9234,
+      "candidate": 0.6254,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=one, topk=uniform20",
+      "metric": "ms",
+      "control": 1.8839,
+      "candidate": 0.4813,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=rand, topk=uniform37",
+      "metric": "ms",
+      "control": 1.8717,
+      "candidate": 0.5508,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=one, topk=uniform64",
+      "metric": "ms",
+      "control": 1.8761,
+      "candidate": 0.5623,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 30, T=rand, topk=mixed",
+      "metric": "ms",
+      "control": 0.617,
+      "candidate": 0.2779,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=one, topk=uniform64",
+      "metric": "ms",
+      "control": 1.8843,
+      "candidate": 0.5626,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    },
+    {
+      "shape": "bs 112, T=rand, topk=mixed",
+      "metric": "ms",
+      "control": 1.9434,
+      "candidate": 0.6401,
+      "direction": "lower",
+      "correctness": "target probabilities and chain sampler outputs bitwise equal"
+    }
+  ],
+  "limitations": "Scoped top-k call measurements; end-to-end throughput attribution remains outside the measured micro target."
+}

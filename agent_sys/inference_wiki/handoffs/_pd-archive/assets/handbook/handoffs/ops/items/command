@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Operations branch: branch-level gates and diagnostics around every PD round (from the GLM-5.2 AgentX campaign).
+#
+# What it shows (faithful to the gates that ran, written with placeholders; not meant to run as-is):
+#   preflight        compact node gate: ssh, docker, disk, foreign containers / ports, ECC, VRAM idle x2
+#                    (the full checklist is in the child handoff `node-preflight`)
+#   vram-gate        wait until EVERY GPU on EVERY node is at the idle floor on 2 consecutive reads >= 60 s apart
+#                    (sub-item `vram-teardown`; v0.5.21 harness gpu_idle_gate: max VRAM < 400 MiB, 80 iterations)
+#   teardown-timing  stop a round by exact name and log per-GPU VRAM every 30 s until drained (measure YOUR drain)
+#   census           who else is on the node: containers, KFD PIDs -> container, port listeners, D-state tasks
+#   owner-rm         remove ONLY own exited containers, logs saved first, no -v; dry by default (sub-item
+#                    `shared-host-safety`)
+#   round-budget     print the wall-time budget of one round from measured phase durations
+# What to change for a new model / platform: node names, the idle threshold (measure the idle floor first; MI355X
+# ~284 MiB), the owner tag, the log-saved check, the phase durations, and the vendor tools (nvidia-smi on NVIDIA).
+# Never stop or remove another user's container without explicit approval. Never delete with a variable target.
+set -uo pipefail
+
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+: "${IMAGE:=<image>}"                      # ${IMAGE}: SGLang ROCm image + local patches
+: "${WORK:=<work-dir>}"
+: "${RUN_DIR:=${WORK}/runs/<round>}"
+OWNER_TAG="${OWNER_TAG:-<owner-tag>}"       # every container name starts with "${OWNER_TAG}-"
+VRAM_IDLE_MIB="${VRAM_IDLE_MIB:-400}"       # idle floor ~284 MiB/GPU on MI355X
+GATE_ITER="${GATE_ITER:-80}"
+DISK_MAX_PCT="${DISK_MAX_PCT:-92}"
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10)
+
+# Max used VRAM (MiB) over all GPUs of a node; empty output = unreadable (treated as NOT idle).
+max_vram_mib() {
+  "${SSH[@]}" -n "$1" 'rocm-smi --showmeminfo vram --json 2>/dev/null' |
+    python3 -c 'import sys,json;d=json.load(sys.stdin);print(max(int(v["VRAM Total Used Memory (B)"]) for v in d.values())//1048576)' 2>/dev/null
+}
+
+vram_gate() {  # usage: vram_gate NODE [NODE ...]
+  local i node mb busy hits=0
+  for i in $(seq 1 "$GATE_ITER"); do
+    busy=0
+    for node in "$@"; do
+      mb=$(max_vram_mib "$node")
+      if [[ -z "$mb" || "$mb" -ge "$VRAM_IDLE_MIB" ]]; then busy=1; echo "$(date -u +%T) $node max=${mb:-UNREADABLE} MiB"; fi
+    done
+    if (( busy == 0 )); then
+      (( hits >= 1 )) && { echo "GPU idle on: $* (2 consecutive reads)"; return 0; }
+      hits=1; echo "idle once; confirming in 60 s (foreign loops have short gaps)"; sleep 60; continue
+    fi
+    hits=0; sleep 30      # VRAM release is slow after large pinned pools: 10-40 min ours, 10-65 min (teammate)
+  done
+  echo "FAIL: GPUs not idle after ${GATE_ITER} checks. Do NOT launch; do NOT GPU-reset; investigate." >&2
+  return 1
+}
+
+census() {  # usage: census NODE
+  local node="$1"
+  echo "== $node containers (all users)"; "${SSH[@]}" -n "$node" "docker ps -a --format '{{.Names}} {{.State}} {{.Status}}'"
+  echo "== $node GPU processes";        "${SSH[@]}" -n "$node" 'rocm-smi --showpids 2>/dev/null'
+  echo "== $node per-GPU VRAM";          "${SSH[@]}" -n "$node" 'rocm-smi --showmeminfo vram 2>/dev/null | grep -i "used"'
+  echo "== $node port listeners";        "${SSH[@]}" -n "$node" 'ss -ltnp 2>/dev/null | head -50'
+  echo "== $node D-state tasks (KFD teardown shows flush_workqueue / kfd_process_wq)"
+  "${SSH[@]}" -n "$node" "ps -eo pid,stat,wchan:32,comm | awk '\$2 ~ /D/'"
+  echo "Foreign container found? Record it, ask the owner/user. Never stop or remove it on your own."
+}
+
+preflight() {  # compact; see child node-preflight for ECC thresholds, health test and the RDMA probe
+  local node
+  for node in "$PREFILL_NODE" "$DECODE_NODE"; do
+    "${SSH[@]}" -n "$node" true || { echo "FAIL ssh $node"; return 1; }
+    "${SSH[@]}" -n "$node" 'systemctl is-active docker' | grep -qx active || { echo "FAIL docker $node"; return 1; }
+    "${SSH[@]}" -n "$node" "df --output=pcent,target / <docker-root> ${WORK}" |
+      awk -v max="$DISK_MAX_PCT" 'NR>1{p=$1+0; if(p>=max){print "FAIL disk " $2 " " p "%"; bad=1}} END{exit bad}' || return 1
+    "${SSH[@]}" -n "$node" 'amd-smi metric --ecc 2>/dev/null | grep -Ei "correctable|deferred|uncorrectable"'  # gate: all 0
+    census "$node"
+  done
+  vram_gate "$PREFILL_NODE" "$DECODE_NODE"
+}
+
+teardown_timing() {  # usage: teardown_timing ROUND ; stop by EXACT names, then log drain
+  local round="$1" node n t0
+  for node in "$PREFILL_NODE" "$DECODE_NODE"; do
+    for n in $("${SSH[@]}" -n "$node" "docker ps --format '{{.Names}}'" | grep -E "^${OWNER_TAG}-${round}-(prefill|decode|router)-[0-9]+$"); do
+      "${SSH[@]}" -n "$node" "docker stop --time 300 $n"    # graceful; never 'docker rm -f' while VRAM drains
+    done
+  done
+  t0=$(date +%s)
+  while :; do
+    printf '%s +%ss' "$(date -u +%T)" "$(( $(date +%s) - t0 ))"
+    for node in "$PREFILL_NODE" "$DECODE_NODE"; do printf ' %s=%sMiB' "$node" "$(max_vram_mib "$node")"; done; echo
+    [[ "$(max_vram_mib "$PREFILL_NODE")" -lt "$VRAM_IDLE_MIB" && "$(max_vram_mib "$DECODE_NODE")" -lt "$VRAM_IDLE_MIB" ]] 2>/dev/null && break
+    sleep 30
+  done | tee -a "${RUN_DIR}/teardown_vram.log"
+  # The stop script's rc is not evidence: it printed "cleanup completed with errors" on clean stops. Verify:
+  for node in "$PREFILL_NODE" "$DECODE_NODE"; do
+    "${SSH[@]}" -n "$node" "docker ps --format '{{.Names}}'" | grep -c "^${OWNER_TAG}-${round}-" ; true
+  done
+}
+
+owner_rm() {  # usage: owner_rm NODE [apply] ; default is dry
+  local node="$1" mode="${2:-dry}"
+  "${SSH[@]}" -n "$node" "docker ps -a --format '{{.Names}} {{.State}}'" | while read -r name state; do
+    case "$name" in "${OWNER_TAG}"-*) ;; *) echo "SKIP not-ours $name"; continue ;; esac
+    [[ "$state" == exited || "$state" == created ]] || { echo "SKIP $state $name"; continue; }
+    # engine containers only after their server logs are saved (non-empty) in the round dir
+    if [[ "$name" == *-prefill-* || "$name" == *-decode-* ]]; then
+      round=$(sed -nE "s/^${OWNER_TAG}-([^-]+)-.*/\1/p" <<<"$name")
+      [[ -n "$round" ]] && compgen -G "${WORK}/runs/${round}/server-logs/*.log" >/dev/null ||
+        { echo "SKIP no-saved-logs $name"; continue; }
+    fi
+    if [[ "$mode" == apply ]]; then
+      "${SSH[@]}" -n "$node" "docker rm $name" >/dev/null && echo "RM $name" || echo "FAIL rm $name"   # no -v: keep cache volumes
+    else
+      echo "WOULD rm $name"
+    fi
+  done
+}
+
+round_budget() {  # GLM-5.2 1P1D measured phases (minutes); replace with one measured cold round of the new model
+  local prefill_up=15 decode_up=12 bench_a1=83 bench_a2=83 drain_lo=10 drain_hi=35
+  local base=$((prefill_up + decode_up + bench_a1 + bench_a2))
+  echo "bring-up $((prefill_up + decode_up)) + A1 ${bench_a1} + A2 ${bench_a2} + drain ${drain_lo}-${drain_hi} = $((base + drain_lo))-$((base + drain_hi)) min per round (campaign rule of thumb ~3.5 h)"
+  echo "Compare with the allocation lifetime (preemptible QoS cancelled at 20 min; MaxWall 24 h) before planning."
+}
+
+case "${1:-}" in
+  preflight)        preflight ;;
+  vram-gate)        shift; vram_gate "${@:-$PREFILL_NODE}" ;;
+  teardown-timing)  teardown_timing "${2:?round}" ;;
+  census)           census "${2:-$PREFILL_NODE}" ;;
+  owner-rm)         owner_rm "${2:?node}" "${3:-dry}" ;;
+  round-budget)     round_budget ;;
+  *) echo "usage: $0 {preflight|vram-gate NODE...|teardown-timing ROUND|census NODE|owner-rm NODE [apply]|round-budget}" >&2; exit 2 ;;
+esac

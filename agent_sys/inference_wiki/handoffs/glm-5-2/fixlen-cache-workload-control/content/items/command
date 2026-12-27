@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the recorded agent-bench fixlen method with one warmed shared prefix, seeded fresh suffix per request and fixed completion length; explicit --cache-hit-rate 0.89, --arms p50,p90, --concurrency 1,8,16,24. Compare actual cached_tokens/prompt_tokens from each result against requested hit rate. Exact contributor wrapper source is identified by manifest; source code release terms not established, use original project copy where available.

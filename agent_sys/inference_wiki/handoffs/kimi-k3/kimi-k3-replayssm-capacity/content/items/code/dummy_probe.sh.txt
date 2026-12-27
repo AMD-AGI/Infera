@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Dummy-weight probe of the full K3 launch: start, wait for ready or death, print sizing lines, stop.
+# usage (on node): TAG=dX EXTRA_ARGS="..." EXTRA_ENV="..." SPEC=dspark bash dummy_probe.sh
+set -u
+export NAME=yihou-sgl-k3dummy EXTRA_ARGS="--load-format dummy ${EXTRA_ARGS:-}"
+S=<historical-path>
+docker stop -t 20 yihou-sgl-k3dummy >/dev/null 2>&1; sleep 3
+bash $S/launch_k3.sh engine
+L=$S/logs/yihou-sgl-k3dummy.$TAG.log
+for _ in $(seq 60); do
+    sleep 10
+    grep -q "registered with etcd" "$L" 2>/dev/null && break
+    docker ps --format '{{.Names}}' | grep -qx yihou-sgl-k3dummy || break
+done
+grep TP0 "$L" | grep -E "capped|Mamba Cache is alloc|KV Cache is alloc|Capture .* end|max_total_num_tokens|Linear attention kernel" | cut -c1-330
+grep -E "Traceback|Error:|error:" "$L" | grep -v -i "ignore import" | head -5
+grep -E "registered with etcd" "$L" | head -1

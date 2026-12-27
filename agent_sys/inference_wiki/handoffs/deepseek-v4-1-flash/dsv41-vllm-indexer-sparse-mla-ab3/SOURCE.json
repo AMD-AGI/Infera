@@ -1,0 +1,106 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/results/external_tool3_ab/results_20261126_overlays_ab3/README.md",
+      "source_sha256": "d8260b8cd3a22b53e1e9d0a378aa9cf31cf1d39ee50f7b8faf33e6dffc22f22f",
+      "source_bytes": 3725,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "source_line_ranges": [
+        [
+          1,
+          33
+        ]
+      ],
+      "public_path": "content/items/result/source-ab3.md",
+      "public_sha256": "8dea319b2e1dcc4343a88e4f1e7135fa7043ae9cfa6891b921cf158aa9433a44",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/results/external_tool3_ab/results_20261126_overlays_ab3/ab3_table.txt",
+      "source_sha256": "8dd625af54d767d830538a7be9532bf9eff0e06aaab3ef517e4b6765b893b9f8",
+      "source_bytes": 1130,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/result/ab3-table.txt",
+      "public_sha256": "8dd625af54d767d830538a7be9532bf9eff0e06aaab3ef517e4b6765b893b9f8",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/RESULTS_INDEX.md",
+      "source_sha256": "fb465905d2fcdb0fdfa7d02ad5831ac5770d947b8f902db0f869cb4edd8605f7",
+      "source_bytes": 6977,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/patches/overlays/indexer_4707282.diff",
+      "source_sha256": "88e2b868a527c70d4867932ffd7bb8a78d98744ff61f4994aa727e7c2f69c5a9",
+      "source_bytes": 84100,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/ROCm/aiter",
+      "upstream_license": "MIT",
+      "upstream_revision_scope": "Source patch identifies the exact experimental candidate and base; retain upstream license headers.",
+      "public_path": "content/items/code/indexer-4707282.diff",
+      "public_sha256": "88e2b868a527c70d4867932ffd7bb8a78d98744ff61f4994aa727e7c2f69c5a9",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/patches/overlays/sparse_mla_aa2a608.diff",
+      "source_sha256": "2e1b1ee3ebbb9c11d9b7f744d275b0143cde87b5d4018d8018d0853281029bb0",
+      "source_bytes": 41095,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/ROCm/aiter",
+      "upstream_license": "MIT",
+      "upstream_revision_scope": "Source patch identifies the exact experimental candidate and base; retain upstream license headers.",
+      "public_path": "content/items/code/sparse-mla-aa2a608.diff",
+      "public_sha256": "2e1b1ee3ebbb9c11d9b7f744d275b0143cde87b5d4018d8018d0853281029bb0",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/results/external_tool3_ab/results_20261126_overlays_ab3/chain_ab3.sh",
+      "source_sha256": "c4338c9ecb00c58112d5fd9320db76a363bd9fc53671bd30eeefd64b5a952a35",
+      "source_bytes": 1416,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 4: the A/B3 chain sets PINNED_DIGEST=sha256:57ab3dc0e10f873d117f6c7d581737d3f80c5b6062d25ef38c167163f79d9326 for both arms.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/environment.md",
+      "source_sha256": "d16fb9c11672ef2201167a595000ac4f1f6e8d676540c8256630b11bb921535d",
+      "source_bytes": 8678,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 42-48: Step E image tag, image id sha256:57ab3dc0..., Dockerfile commit 0007cd8087f1, base image digest sha256:694108707f... and vLLM 0.34.0rc1.dev897+g9c1d45c21, with the aiter/vLLM kernel code of the 9c1d45c2 base. Lines 62-65: that base image ships aiter 0.1.29.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/patches/README.md",
+      "source_sha256": "391567d8e5bf62e48d6e2dfeb05287848a3629048a61f3001126d36754851027",
+      "source_bytes": 3801,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 7-10: the stock reference for every diff is the image's own aiter, vllm and flydsl files of vLLM nightly 9c1d45c2.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "a599584e879d48976f8c3295c4be31aaceff914ad50749b0468bd9ced60f9020"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "21d993191a8741e067f4789ef798e50ed92c867751ee0721ebc53952eaadbfdc"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "fb3a7653a51d8224988774ddc513f69bd07abb7f8773844bc482fd7d2c056637"
+    }
+  ]
+}

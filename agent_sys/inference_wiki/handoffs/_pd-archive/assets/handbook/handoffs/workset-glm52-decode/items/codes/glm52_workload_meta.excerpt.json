@@ -1,0 +1,54 @@
+{
+ "_note": "Excerpt of the exported glm52_workload_meta.json: batch_model and context_model complete, workloads truncated to two entries (the full file has one entry per workload uuid).",
+ "batch_model": {
+  "per_rank_running_requests": "round(Normal(9.0, 1.6667)) clamped to [4, 14]",
+  "dp_ranks": 4,
+  "bs_graph": "snap_up(max over ranks), captured list [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20]",
+  "per_rank_B_probability": {
+   "4": 0.0035675,
+   "5": 0.01448625,
+   "6": 0.04902625,
+   "7": 0.11700125,
+   "8": 0.19721125,
+   "9": 0.23567375,
+   "10": 0.19887375,
+   "11": 0.11759625,
+   "12": 0.04875625,
+   "13": 0.014235,
+   "14": 0.0035725
+  },
+  "bs_graph_probability": {
+   "6": 1e-05,
+   "7": 0.001175,
+   "8": 0.019885,
+   "10": 0.422905,
+   "12": 0.486725,
+   "14": 0.0693
+  },
+  "exported_bs_graph": [8, 10, 12, 14],
+  "seed": 20261015
+ },
+ "context_model": {
+  "lognormal_median": 236928,
+  "lognormal_sigma": 0.6643097454472126,
+  "per_rank_total_cap": 2169216,
+  "clamp": [4096, 1000000]
+ },
+ "workloads": {
+  "59729a89-6494-5d20-9917-93dc3035cd94": {
+   "definition": "moe_mxfp4_routed_topk9_e257_h6144_i512",
+   "axes": {"seq_len": 192},
+   "uses": [
+    {"bs_graph": 8, "probability": 0.019885, "phase": "target_verify", "calls_per_iteration": 75}
+   ]
+  },
+  "2818a1ae-5cd4-5f5f-b07f-e09fdca10c6c": {
+   "definition": "gemm_bf16_n6144_k16384",
+   "axes": {"M": 48},
+   "uses": [
+    {"bs_graph": 8, "probability": 0.019885, "phase": "target_verify", "calls_per_iteration": 78},
+    {"bs_graph": 8, "probability": 0.019885, "phase": "draft_extend", "calls_per_iteration": 1}
+   ]
+  }
+ }
+}

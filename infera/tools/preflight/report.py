@@ -88,9 +88,9 @@ _SECTION_INFO = {
     "mooncake": (
         "Mooncake KV transfer",
         "Measured cross-node KV-move bandwidth via Mooncake TransferEngine (GB/s): "
-        "rdma (MC_GID_INDEX set, correct deployment), rdma-default (unset, simulates "
-        "an operator who forgot the knob -> cross-node unreachable), tcp "
-        "(MC_FORCE_TCP). Each row states the env it needed.",
+        "rdma (explicit GID), rdma-default (same host-memory HCA, automatic GID), "
+        "tcp (MC_FORCE_TCP), and rdma-gpuN (GPU memory with an explicit GID). "
+        "Each row records its environment and transfer verdict.",
     ),
     "mori": (
         "Mori KV transfer",
@@ -249,16 +249,22 @@ def _overview_cell(key: str, fs: list, anchor: str) -> str:
     if key == "mooncake":
         labels = {"rdma": "RDMA", "rdma-default": "RDMA(default)", "tcp": "TCP"}
         by_proto: dict[str, list] = {}
+        other_findings = []
         for f in fs:
             proto = _mooncake_group(f.message)
             if proto is not None:
                 by_proto.setdefault(proto, []).append(f)
+            else:
+                other_findings.append(f)
         if by_proto:
             parts = [
                 f"{labels[p]}: {_badge(status_from(by_proto[p]))}"
                 for p in ("rdma", "rdma-default", "tcp")
                 if p in by_proto
             ]
+            other_status = status_from(other_findings)
+            if other_status != "OK":
+                parts.append(f"Other: {_badge(other_status)}")
             return f'<a href="#{anchor}">' + " &nbsp; ".join(parts) + "</a>"
     return f'<a href="#{anchor}">{_badge(status_from(fs))}</a>'
 

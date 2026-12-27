@@ -1,0 +1,67 @@
+{
+  "headline": {
+    "metric": "ms per VERIFY step and share, TP0 compute stream",
+    "reference": "profile infx1106-tp4-prof-f-v3006p1: 19 VERIFY + 19 DRAFT steps, bs 26 (208 rows), 5.92M context tokens",
+    "value": "VERIFY 42.62 ms: MoE MXFP4 12.66 (29.7 %, at the 6.3 TB/s read ceiling), full attention 9.72 (22.8 %, 81 % of attainable), dense GEMMs 8.51 (20.0 %, floor ~2.3), all-reduce 6.08 (14.3 %, incl. ~1.39 ms EP-imbalance wait), BF16 MoE layers 0/61 2.53, SWA 1.36, norms ~1.8; DRAFT 2.41",
+    "value_note": "GPU busy 99.3 %; the median served step has 14 running (112 rows), not 26",
+    "delta_pct": null,
+    "concurrency": 40,
+    "shape": "colocated TP4/EP4 on GPUs 0-3 of one MI355X node; DFlash 8 draft tokens, simulated acceptance AL 4.05; base = InferenceX #4881 C40 recipe + HSA_ENABLE_SCRATCH_ASYNC_RECLAIM=0 + FOOWW"
+  },
+  "observations": [
+    {
+      "label": "log split, InferenceX C40 scored hour / ours + FOOWW 42 min",
+      "value": "decode 67 % / 78 % of wall; running median 14 / 15; step 21.3/27.3/35.8 ms at 1-8/9-16/17-24 running (InferenceX)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-11-11",
+      "status": "info",
+      "note": "least-squares fit R^2 0.85 / 0.87; fixed 13.1-15.6 ms + ~0.71 ms/request + ~2.2 ms per M context tokens"
+    },
+    {
+      "label": "in-server profile p1 (bs 26, base + FOOWW)",
+      "value": "VERIFY 42.62 ms, DRAFT 2.41 ms, cycle 44-46 ms",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-11-11",
+      "status": "info",
+      "note": "4 ranks, 20-step capture, no EXTEND in window"
+    },
+    {
+      "label": "in-server profile p3 (prefill-inclusive)",
+      "value": "16k EXTEND chunk 502.7 / 462.0 ms: full attn 27 %, MoE 18 %, dense 17 %, collectives 17 % (+~27 ms exposed side-stream), idle 7 %",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-11-11",
+      "status": "info",
+      "note": "2 chunks only; share of wall time not readable from a 2.3 s window"
+    },
+    {
+      "label": "micro: attainable HBM read / MoE compact A4 / full verify attention",
+      "value": "6.30 TB/s / 6.1-6.3 TB/s at bs 4-24 / 4.6-4.8 TB/s from bs 12",
+      "reference": "6.30 TB/s attainable",
+      "delta_pct": null,
+      "date": "2026-11-11",
+      "status": "info",
+      "note": "one GPU, graph replay, weights rotated beyond the MALL"
+    },
+    {
+      "label": "micro: TP4 all-reduce at 3.41 MB (aiter new / naive / RCCL)",
+      "value": "37.0 / 39.6 / 52.2 us",
+      "reference": "in-server attention-out AR 36.8-40.0 us",
+      "delta_pct": null,
+      "date": "2026-11-12",
+      "status": "info",
+      "note": "fused finalize+AR micro 22.3 us at 208 rows vs 38.5-45.1 us in-server = EP-imbalance wait"
+    },
+    {
+      "label": "Step 0 counters, small-M dense GEMMs at 112 rows",
+      "value": "occupancy 7-13 %, MFMA 7-14 %, VALU 3-6 %, 0 LDS bank conflicts; reduce launches 13-14 % of QKV / unpooler",
+      "reference": "MoE _expert_a4 occupancy 39 %, 29,696 waves",
+      "delta_pct": null,
+      "date": "2026-11-12",
+      "status": "info",
+      "note": "compute-bound hypothesis refuted; too few waves / bytes in flight"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# cluster-preemption: allocation / preemption hygiene for PD benchmark rounds on a shared Slurm cluster.
+# Shows: (1) reading the preemption config, (2) a round-length vs lifetime check, (3) a hold with explicit GPUs and
+# `exec sleep infinity`, (4) GPU-grant verification, (5) containers with --init + job-bound guard + stop-before-MaxWall,
+# (6) liveness checks after a preemption, (7) the short-round loop, (8) end-of-round release.
+# For a new model / cluster: change the placeholders (<account>, <partition>, QoS names, <gpu-type>), the measured
+# BRINGUP_MIN / BENCH_MIN, the ports and the container prefix. It is a faithful sketch, not a turnkey script.
+set -euo pipefail
+
+ACCOUNT=${ACCOUNT:-<account>}
+RESERVED_QOS=${RESERVED_QOS:-<reserved-qos>}
+PREEMPT_QOS=${PREEMPT_QOS:-<preemptible-qos>}
+PARTITION=${PARTITION:-<partition>}
+GPU_TYPE=${GPU_TYPE:-<gpu-type>}
+WORK=${WORK:?set WORK}
+CODE=${CODE:-$(dirname "$0")/code}
+PREFIX_BASE=${PREFIX_BASE:-pd-mytask-}      # task-owned container prefix; every stop is scoped to it
+KEY=${KEY:-001}                            # node key inside the prefix
+PREFILL_PORT=${PREFILL_PORT:-30000}; DECODE_PORT=${DECODE_PORT:-30001}; ROUTER_PORT=${ROUTER_PORT:-8000}
+
+step=${1:-help}
+case "$step" in
+config)
+  # (1) Read the preemption rules before planning (GLM-5.2: PreemptMode=CANCEL PreemptExemptTime=1200 on one
+  #     partition -> every job cancellable after 20 min; reserved QoS ended jobs at ~24 h).
+  scontrol show partition "$PARTITION" | grep -oE 'PreemptMode=[^ ]+|PreemptExemptTime=[^ ]+|MaxTime=[^ ]+'
+  sacctmgr -P show qos format=Name,Priority,Preempt,PreemptMode,PreemptExemptTime,MaxWall,GrpTRES | grep -E "$RESERVED_QOS|$PREEMPT_QOS" || true
+  ;;
+fit)
+  # (2) Does one round fit? GLM-5.2: bring-up 25-35 (up to ~55) min + A1 3600 s + A2 3600 s -> ~3.5 h per round.
+  BRINGUP_MIN=${BRINGUP_MIN:-35}; BENCH_MIN=${BENCH_MIN:-90}; NBENCH=${NBENCH:-2}; WINDOW_MIN=${WINDOW_MIN:-20}
+  need=$(( BRINGUP_MIN + NBENCH * BENCH_MIN ))
+  echo "round needs ${need} min; guaranteed window ${WINDOW_MIN} min"
+  (( need <= WINDOW_MIN )) || echo "DO NOT run scored rounds on this pool (only staging / probes / short rounds)"
+  ;;
+hold)
+  # (3) Hold with explicit GPUs and a holder that never exits (items/code/hold_inf.sh). Without --gres the
+  #     preemptible job got ReqTRES=cpu=1 and ROCR_VISIBLE_DEVICES=-1.
+  sbatch -A "$ACCOUNT" -p "$PARTITION" -q "$RESERVED_QOS" -N1 --gres=gpu:"$GPU_TYPE":8 -c 160 -t 24:00:00 \
+    -o "$WORK/hold.%j.out" "$CODE/hold_inf.sh"
+  # extend later (the QoS MaxWall still caps it):  scontrol update JobId=<id> TimeLimit=2-00:00:00
+  # queue the follow-on hold:                      sbatch --dependency=afterany:<id> ... hold_inf.sh
+  # on preemptible capacity (restartable work only):
+  #   sbatch -A "$ACCOUNT" -p <preemptible-partition> -q "$PREEMPT_QOS" -N1 --gres=gpu:8 -c 160 -t 24:00:00 hold_inf.sh
+  ;;
+verify)
+  # (4) On the granted node: GPUs really granted and idle (then run the node-preflight checks).
+  JOB=${2:?job id}
+  grep -E 'ROCR=|cpus=' "$WORK/hold.$JOB.out"          # ROCR=-1 or cpus=1 -> no GPUs, resubmit with --gres
+  scontrol show job "$JOB" | grep -oE 'JobState=[^ ]+|RunTime=[^ ]+|TimeLimit=[^ ]+|NodeList=[^ ]+|TRES=[^ ]+'
+  rocm-smi --showmeminfo vram | grep -i 'used'
+  ;;
+guard)
+  # (5) Containers must die with the job. Start every engine with --init and the task prefix, e.g.
+  #   docker run -d --init --name "${PREFIX_BASE}${KEY}-prefill" ... ${IMAGE} ...
+  JOB=${2:?job id}; STOP_AT=${3:-}                     # STOP_AT = HH:MM UTC safely before the allocation end
+  WORK="$WORK" PREFIX_BASE="$PREFIX_BASE" HB_SEC=30 STALE_SEC=90 CHECK_SEC=10 \
+    bash "$CODE/job_container_guard.sh" start "$JOB" "$KEY"
+  bash "$CODE/job_container_guard.sh" status "$JOB" "$KEY"
+  if [[ -n "$STOP_AT" ]]; then
+    PREFIX_BASE="$PREFIX_BASE" setsid nohup bash "$CODE/stop_before_maxwall.sh" "$KEY" "$STOP_AT" \
+      > "$WORK/stop_before_maxwall.$KEY.out" 2>&1 < /dev/null &
+  fi
+  ;;
+alive)
+  # (6) After any preemption / NODE_FAIL / re-allocation: container "Up" and router /health 200 are NOT liveness.
+  docker ps --format '{{.Names}} {{.Status}}' | awk -v p="${PREFIX_BASE}${KEY}-" 'index($0,p)==1'
+  for port in "$PREFILL_PORT" "$DECODE_PORT"; do
+    if curl -sf -m 10 "http://127.0.0.1:$port/health" >/dev/null; then echo "engine :$port alive"; else echo "engine :$port DEAD"; fi
+  done
+  curl -sf -m 10 "http://127.0.0.1:$ROUTER_PORT/health" >/dev/null && echo "router alive (not evidence of engine liveness)"
+  rocm-smi --showuse | grep -i 'GPU use'
+  # any DEAD engine -> docker stop the task containers and do a fresh bring-up (reuse failed in ofg2h9):
+  #   docker ps --format '{{.Names}}' | awk -v p="${PREFIX_BASE}${KEY}-" 'index($0,p)==1' | xargs -r docker stop -t 30
+  ;;
+shortround)
+  # (7) Short-round protocol on preemptible nodes: one concurrency per allocation (A1 fresh + A2 scored at C),
+  #     persistent queue file, a lost round goes back to the head under a new name (ofg2h5 ... ofg2h22).
+  #     Run it on the compute node, detached, so login-host or controller outages do not kill it.
+  QUEUE=${QUEUE:-$WORK/queue.txt}                      # lines: "<site.env> <conc> <base-name>"
+  read -r SITE C NAME < "$QUEUE"
+  n=$(grep -c "^$NAME" "$WORK/rounds.log" 2>/dev/null || true)
+  RUN="${NAME}h$(( ${n:-0} + 1 ))"
+  echo "$RUN $(date -u +%FT%TZ) start" >> "$WORK/rounds.log"
+  setsid nohup "${KIT_DIR:?}/chain_cap2.sh" "$SITE" "$C" "$C" > "$WORK/$RUN.chain.out" 2>&1 < /dev/null &
+  # on success: drop the queue head; on job loss: mark "$RUN lost" (no score) and keep the head for the rerun
+  ;;
+lifetimes)
+  # Measure what each pool really gives you (start/end/elapsed/state per allocation).
+  sacct -u "$USER" -S "${SINCE:-now-7days}" -X -o JobID,Partition,QOS,State,Start,End,Elapsed,ExitCode,NodeList -P
+  ;;
+release)
+  # (8) Normal end: disarm the guard, stop own containers (never rm others', never -v), release own hold.
+  JOB=${2:?job id}
+  bash "$CODE/job_container_guard.sh" disarm "$JOB" "$KEY"
+  docker ps --format '{{.Names}}' | awk -v p="${PREFIX_BASE}${KEY}-" 'index($0,p)==1' | xargs -r docker stop -t 30
+  scancel "$JOB"                                       # only a job you submitted
+  ;;
+*)
+  sed -n '2,7p' "$0"; echo "steps: config | fit | hold | verify <job> | guard <job> [HH:MM] | alive | shortround | lifetimes | release <job>"
+  ;;
+esac

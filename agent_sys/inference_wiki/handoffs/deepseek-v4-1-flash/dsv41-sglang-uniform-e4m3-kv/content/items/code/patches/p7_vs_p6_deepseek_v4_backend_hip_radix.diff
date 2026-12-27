@@ -1,0 +1,47 @@
+--- p6_vllm_kvfmt/deepseek_v4_backend_hip_radix.py	2026-11-30 09:22:05.480341200 +0000
++++ p7_vllm_kvfmt_decode/deepseek_v4_backend_hip_radix.py	2026-11-30 10:15:07.597407600 +0000
+@@ -1729,6 +1729,11 @@
+         )
+ 
+     def init_forward_metadata_in_graph(self, forward_batch: ForwardBatch) -> None:
++        # yihou P7: the generic in-place read's CSR cache is per forward. This runs at the start of every
++        # captured forward (warmups and the capture itself), so a CSR built by an eager warmup is never reused
++        # by the capture: the capture records its own combined_to_csr launches, which replay re-runs on the
++        # metadata buffers copy_()'d in place (same rule as _aiter_sparse_masked_indices below).
++        self._p6_csr = {}
+         # Raw metadata must be materialized inside the graph to refresh on replay.
+         upgraded_verify = isinstance(self.forward_metadata, DSV4RawVerifyMetadata)
+         if upgraded_verify:
+@@ -3312,6 +3317,9 @@
+         one = _p4_unit_scale(q.device)
+         indices, indptr = csr
+         kw = dict(kv_scale=one, attn_sink=attn_sink, kv_splits=_P4_KV_SPLITS)
++        if q.dtype == torch.float8_e4m3fn:
++            # yihou P7: unit-scale e4m3 q (the DSpark draft's q_out on uniform pools): the kernel's fp8-q branch
++            kw["q_scale"] = one
+         if extra_rows is not None:
+             e_indices, e_indptr = extra_csr
+             kw.update(extra_kv=extra_rows, extra_indptr=e_indptr, extra_indices=e_indices, extra_kv_scale=one,
+@@ -3467,11 +3475,17 @@
+         self, q, swa_k_cache, swa_page_indices, swa_topk_lengths, extra_k_cache, extra_indices,
+         extra_topk_lengths, attn_sink, inv_rope, compress_ratio=0,
+     ):
+-        """yihou P6: the non-OPUS sparse read (late-layer tail, short extends, decode in eager mode) over the
+-        uniform-FP8 pools in place: the -1-padded fixed-width index lists + lengths become CSR of global row ids
+-        (combined_to_csr keeps entries < length and in [0, rows)). Not graph-capturable (CSR sizes are host-side
+-        only via capacity; the kernel itself takes device indptr)."""
+-        assert q.ndim == 3 and q.dtype == torch.bfloat16, (q.shape, q.dtype)
++        """yihou P6/P7: the non-OPUS sparse read (late-layer tail, short extends, decode / target verify / draft
++        extend / DSpark draft block) over the uniform-FP8 pools in place: the -1-padded fixed-width index lists +
++        lengths become CSR of global row ids (combined_to_csr keeps entries < length and in [0, rows), so -1 and
++        out-of-range pads are dropped; an empty row reads nothing but the sink).
++        P7: graph-capturable. Every shape is static per (T, list width): the CSR has capacity T * width
++        (combined_to_csr: device mask + sum + cumsum + one Triton pack, no host sync), the kernel's head-block /
++        split plan uses that capacity (like vLLM's FULL_DECODE_ONLY path on gfx950), and the pool views are fixed
++        addresses. Under capture the CSR tensors come from the graph's pool and are rebuilt on every replay from
++        the metadata buffers; the per-forward cache is reset in init_forward_metadata_in_graph.
++        q: bf16, or unit-scale e4m3 (DSpark draft q_out on uniform pools)."""
++        assert q.ndim == 3 and q.dtype in (torch.bfloat16, torch.float8_e4m3fn), (q.shape, q.dtype)
+         swa_rows = _p6_rows(swa_k_cache)
+ 
+         T = q.shape[0]

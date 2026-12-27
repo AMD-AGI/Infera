@@ -1,0 +1,12 @@
+- module: agent
+  name: serving_experiment_worker
+  kind: ai
+  version: '1'
+  description: Execute the authorized serving experiment from its request.
+  backends:
+    - key: claude_code_sdk
+      backend_entry: agent.backends.claude_sdk:ClaudeSdkBackend
+      err: Install the Claude backend with pip install -e "agent_sys[claude]".
+  env:
+    INFERA_EXPERIMENT_REQUEST: ${experiment_request}
+    INFERA_CHECKOUT: ${infera_checkout}

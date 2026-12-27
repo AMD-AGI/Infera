@@ -1,0 +1,51 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/notes.md",
+      "source_sha256": "ddfb2f12d987f872871e234417775bd47964d85b933d33e9fe5000e762ffa843",
+      "source_bytes": 82809,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/stall_rc/SYNTHESIS.md",
+      "source_sha256": "b41fc086e86a35b66020897418128544dc72703130cb5b709a955f9ca0ca9bd5",
+      "source_bytes": 10496,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/stall_rc/kfd_queues_leader.md",
+      "source_sha256": "d684e1d6316d528cb69dfb4d781fbb382f8f428523ed270fe13ca08b6862c17a",
+      "source_bytes": 801,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/stall_rc/trace.md",
+      "source_sha256": "3566c5e294a4074210041cc08deac7cd00ab6e65b8cd5d938c904aff3c51bb24",
+      "source_bytes": 8131,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e382b863e0e79da73f80f8ee1a600fff9c1c241cdeff5046b6f0261906c1ac23"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "c4ce354a6e5f73b1f6aeb80591c27030e84d48fecd807c9fa85f2ecd7f3ab5f3"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "3ea28faeed2f0e29763bbe7b694fde6f48afe96ecd26e591e3ff270b0dac6979"
+    }
+  ]
+}

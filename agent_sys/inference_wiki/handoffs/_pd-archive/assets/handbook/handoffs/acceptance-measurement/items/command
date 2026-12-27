@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Measuring MTP / EAGLE speculative acceptance for a PD-disaggregated AgentX deployment
+# (what ran on GLM-5.2, in placeholder form).
+#
+# What it shows:
+#   A. how simulated acceptance is switched on/off in the decode leg (timing-only runs vs real runs),
+#      and how to PROVE a run used real acceptance (variable absent from the emitted launch line);
+#   B. offline real-acceptance measurement on ONE colocated server (no PD), same requests at K=5 and K=3,
+#      AgentX-like synthetic prompts and real coding prompts, greedy and sampled -> items/result tables;
+#   C. reading the live gauge on a PD decode leg correctly (before/after scrape, only ranks that moved,
+#      length vs rate), plus a time series sampler;
+#   D. the input-dependence experiment (same service, only the prompt class varies);
+#   E. acceptance as a PD wiring check (decode-log accept len with/without MTP args on the prefill leg).
+# What to change for a new model:
+#   - MODEL_DIR / IMAGE / ports; the speculative flags of your model (EAGLE / NextN / MTP depth K);
+#   - your model's parallel/attention flags in start_acc_server (GLM-5.2 needed DSA + fp8 KV flags);
+#   - the request builders: keep one set that matches what your benchmark client really sends, and one real set.
+# Not meant to run as-is; faithful to the flags and reads used.
+set -euo pipefail
+
+: "${MODEL_DIR:?}" "${IMAGE:?}" "${WORK:?}"
+CODE_DIR="${CODE_DIR:-$(dirname "$0")/code}"
+mkdir -p "${WORK}/acc/results"
+
+# ---------------------------------------------------------------------------------------------
+# A. Simulated vs real acceptance on the decode leg (harness logic, engine.sh of the bench kit)
+# ---------------------------------------------------------------------------------------------
+# Timing-only (all GLM-5.2 throughput numbers): the decode container gets
+#   SGLANG_SIMULATE_ACC_LEN=3.61 (EAGLE 5/1/6) or 2.99 (K3 = EAGLE 3/1/4)
+#   SGLANG_SIMULATE_ACC_METHOD=match-expected
+#   SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+# The kit default is DECODE_SIMULATE_ACC_LEN="${DECODE_SIMULATE_ACC_LEN-3.61}" (single dash on purpose):
+# an EMPTY value survives and disables simulation; ":-" would silently restore 3.61.
+decode_sim_env() {   # usage: decode_sim_env <value or empty>
+    local v="$1"
+    if [[ -n "$v" ]]; then
+        printf '%s\n' "-e SGLANG_SIMULATE_ACC_LEN=$v" \
+            "-e SGLANG_SIMULATE_ACC_METHOD=match-expected" \
+            "-e SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token"
+    fi
+}
+# Proof of a real-acceptance run = the variable is ABSENT from the launcher's emitted docker run line:
+prove_real_acceptance() {   # usage: prove_real_acceptance <launch-command-lines.txt>
+    local n
+    n=$(grep -c 'SGLANG_SIMULATE_ACC_LEN' "$1" || true)
+    if [[ "$n" == 0 ]]; then echo "real acceptance (0 occurrences)"; else echo "SIMULATED ($n occurrences)"; return 1; fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# B. Offline real acceptance on one colocated 4-GPU server (no PD, no simulation)
+# ---------------------------------------------------------------------------------------------
+# GLM-5.2 flags as run (bf16 draft, custom AR disabled, no fused qk-norm-rope / aiter AR fusion,
+# because those flags garbled output on that image; the measurement must be on coherent output).
+start_acc_server() {   # usage: start_acc_server <K> <port> <gpus e.g. 0,1,2,3>
+    local K="$1" port="$2" gpus="$3"
+    docker run -d --name "acc-k${K}" --network host --ipc host --shm-size 32g \
+        --device /dev/kfd --device /dev/dri --group-add video --group-add render \
+        --cap-add SYS_PTRACE --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
+        -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${WORK}:${WORK}" \
+        -e HIP_VISIBLE_DEVICES="$gpus" -e PYTHONHASHSEED=0 -e SGLANG_DP_USE_GATHERV=1 \
+        --entrypoint python3 "${IMAGE}" -m sglang.launch_server \
+        --model-path "${MODEL_DIR}" --trust-remote-code --host 127.0.0.1 --port "$port" \
+        --tp-size 4 --dp-size 4 --enable-dp-attention --ep-size 1 \
+        --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton \
+        --chunked-prefill-size 32768 --max-running-requests 256 \
+        --json-model-override-args '{"index_share_for_mtp_iteration":true}' \
+        --disable-custom-all-reduce \
+        --speculative-algorithm EAGLE --speculative-num-steps "$K" --speculative-eagle-topk 1 \
+        --speculative-num-draft-tokens $((K + 1)) \
+        --mem-fraction-static 0.85 --cuda-graph-max-bs-decode 64
+    # NOTE: no SGLANG_SIMULATE_ACC_* here.
+}
+offline_acceptance() {
+    # 1) request sets: what the benchmark client sends (AgentX trace + AIPerf-style filler) and real text
+    MODEL_DIR="${MODEL_DIR}" CACHE_DIR="${CACHE_DIR:?AgentX dataset + InferenceX checkout cache}" \
+        python3 "${CODE_DIR}/acc_build.py" 40 "${WORK}/acc/req_agentx.jsonl"
+    SRC_ROOT="${SRC_ROOT:?a real source tree}" python3 "${CODE_DIR}/acc_build_real.py" "${WORK}/acc/req_real.jsonl"
+    # 2) same requests at each K, greedy and sampled, 8-way concurrency
+    local K port=30000
+    for K in 5 3; do
+        start_acc_server "$K" "$port" 0,1,2,3
+        until curl -sf "http://127.0.0.1:${port}/health" >/dev/null; do sleep 10; done
+        for s in agentx real; do for m in greedy sampled; do
+            python3 "${CODE_DIR}/acc_bench.py" "$port" "${WORK}/acc/req_${s}.jsonl" "$m" \
+                "${WORK}/acc/results/k${K}_${s}_${m}.jsonl" 8
+        done; done
+        docker stop "acc-k${K}"
+    done
+    # 3) table: pooled accept len = tokens / verify steps, per-request p10/p50/p90, step-wise conditional accept
+    RESULTS_DIR="${WORK}/acc/results" python3 "${CODE_DIR}/acc_analyze.py"
+    # 4) read the text in the jsonl outputs: acceptance from a garbled server is not a measurement.
+}
+
+# ---------------------------------------------------------------------------------------------
+# C. Live gauge on the PD decode leg (real-acceptance run)
+# ---------------------------------------------------------------------------------------------
+: "${DECODE_NODE:=<decode-node>}" "${DECODE_PORT:=<decode-engine-port>}"
+scrape() { curl -sS --max-time 30 "http://${DECODE_NODE}:${DECODE_PORT}/metrics" > "$1"; }
+live_gauge() {
+    scrape "${WORK}/acc/metrics-before.txt"                 # idle: 0.0 or stale values, NOT a measurement
+    # ... start the AgentX benchmark (or any decode traffic) here, then scrape WHILE it runs:
+    sleep "${SCRAPE_AFTER_S:-600}"
+    scrape "${WORK}/acc/metrics-after.txt"
+    python3 "${CODE_DIR}/accept_gauge_read.py" "${WORK}/acc/metrics-before.txt" "${WORK}/acc/metrics-after.txt" --bar 2.0
+    # second source: decode log lines "accept len: X, accept rate: Y"
+    grep -o 'accept len: [0-9.]*, accept rate: [0-9.]*' "${RUN_DIR:?}/decode.log" | tail -20
+}
+sample_series() {   # time series; stop with: touch "${WORK}/acc/mtp.csv.stop"
+    DECODE_HOST="${DECODE_NODE}" DECODE_PORT="${DECODE_PORT}" LABEL="${LABEL:-run}" \
+        bash "${CODE_DIR}/mtp_sampler.sh" "${WORK}/acc/mtp.csv" 15 &
+}
+
+# ---------------------------------------------------------------------------------------------
+# D. Input-dependence: same live service, only the prompt class varies (max_tokens 512, 8-way)
+# ---------------------------------------------------------------------------------------------
+input_dependence() {
+    ROUTER="${ROUTER:?http://<router-host>:<port>}" DECODE_HOST="${DECODE_NODE}" DECODE_PORT="${DECODE_PORT}" \
+        MODEL_NAME="${MODEL_NAME:?served model name}" MAXTOK=512 N=8 \
+        bash "${CODE_DIR}/acc_by_input.sh" "${WORK}/acc_by_input"
+}
+
+# ---------------------------------------------------------------------------------------------
+# E. PD wiring check: draft KV must reach decode. Give the prefill leg the SAME speculative args as decode,
+#    run a real-acceptance accuracy eval (the teammate used InferenceX GSM8K, 64-way), then read the decode log.
+# ---------------------------------------------------------------------------------------------
+wiring_check() {
+    # prefill and decode both carry e.g.:
+    #   --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6
+    # median of decode-log accept len over rows with >= 8 running requests:
+    awk '/accept len:/ { for (i = 1; i <= NF; i++) if ($i == "#running-req:") r = $(i + 1);
+                         match($0, /accept len: [0-9.]+/); a = substr($0, RSTART + 12, RLENGTH - 12);
+                         if (r + 0 >= 8) print a }' "${RUN_DIR:?}/decode.log" | sort -n |
+        awk '{ v[NR] = $1 } END { if (NR) print "median accept len", v[int((NR + 1) / 2)], "n", NR }'
+    # GLM-5.2 reading (second-hand, a teammate's runs): GSM8K median 3.86 without MTP args on the prefill leg vs
+    # 4.40-4.62 with them (PP4 prefill, DPA or DCP4 decode); 1.6-2.1 on long-context retrieval prompts without them.
+    # Compare against the same workload's healthy value: a large drop means draft KV / draft state is suspect.
+}
+
+case "${1:-help}" in
+    prove) prove_real_acceptance "${2:?launch-command-lines.txt}" ;;
+    offline) offline_acceptance ;;
+    live) live_gauge ;;
+    series) sample_series ;;
+    input) input_dependence ;;
+    wiring) wiring_check ;;
+    *) echo "usage: $0 {prove <file>|offline|live|series|input|wiring}"; decode_sim_env 3.61 ;;
+esac

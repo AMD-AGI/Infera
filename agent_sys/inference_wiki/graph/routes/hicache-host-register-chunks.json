@@ -1,0 +1,99 @@
+{
+  "id": "hicache-host-register-chunks",
+  "cause": {
+    "id": "rdma-registration-budget",
+    "title": "Transport registration charges constrain usable HBM or mapping",
+    "description": "Registration limits or duplicate accounting consume memory budget or prevent the intended transfer buffer mapping.",
+    "signals": [
+      "Allocator or registration faults despite physical free HBM",
+      "Provider mapping limit or duplicate charge",
+      "Budget loss when registration engages"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Chunk large HiCache host registrations",
+    "action": "Check host registration limits and use the recorded registration chunk sizing for the applicable provider.",
+    "parameters": {
+      "qualified_settings": [
+        "`SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`."
+      ]
+    },
+    "mechanism": "Breaking large registrations into supported chunks can avoid failures while retaining the intended host KV pool.",
+    "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
+    "pitfalls": [
+      "The source fixed a JIT memory access fault by enlarging the host registration chunk; JIT kernels may translate only the chunk base pointer. Check actual registration limits before reuse.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "KFD budget",
+        "Provider registration path",
+        "Host and device-buffer tests"
+      ],
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Pre/post-registration memory inventory"
+      ],
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:cache",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "hierarchical-cache-12",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "hicache-host-register-chunks-hierarchical-cache-12",
+      "score": 2,
+      "description": "Fixes a prefill memory access fault (JIT kernels translate only the base pointer of a chunked registration); pool to ~100 % with 0 faults",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. Host pool > 256 GiB per rank. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "hierarchical-cache-12",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "hicache"
+    }
+  ]
+}

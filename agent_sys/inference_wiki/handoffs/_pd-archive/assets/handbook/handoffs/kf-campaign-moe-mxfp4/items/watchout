@@ -1,0 +1,2 @@
+1. Recreate routing and the actual output-buffer alignment for the second GEMM. Check whether repeated activations remain hot in cache.
+2. Measure the incumbent on the same node and check the AITER configuration loaded inside the image before comparing small differences.

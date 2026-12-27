@@ -1,0 +1,75 @@
+# Task build_operator_workset: validators, kinds, then the task.
+- module: validator
+  name: check_operator_workset_summary
+  version: '1'
+  brief: operator_workset_summary is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - operator_workset_summary
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - comparisons
+      - exact_rows
+      - gemm_shapes
+    min_matches:
+      items/text.json:
+        pattern: '"bin_gaps"\s*:\s*\{'
+        n: 1
+        why: bin_gaps must be an object of gap reasons by bin, {} when coverage is complete
+- module: handoff
+  name: operator_workset_summary
+  version: '1'
+  description: Extract Tool 2 and Tool 3 comparisons and candidate operator worksets.
+  content_type: structured_text
+  scope: fixed.required
+  items_schema:
+    properties:
+      text.json: {type: string}
+      result: {type: string}
+      code: {type: string}
+      codes: {type: string}
+    additionalProperties: false
+  validators:
+  - check_operator_workset_summary
+- module: task
+  name: build_operator_workset
+  description: Extract Tool 2 and Tool 3 comparisons and candidate operator worksets.
+  agent: build_operator_workset_agent
+  handoffs:
+  - inproc_tool_kit
+  - decode_load_shapes
+  - served_profile_summary
+  - operator_workset_summary
+  validators: []
+  task:
+    goal: Extract Tool 2 and Tool 3 comparisons and candidate operator worksets.
+    version: '1'
+    inputs:
+    - inproc_tool_kit
+    - decode_load_shapes
+    - served_profile_summary
+    outputs:
+    - operator_workset_summary
+    permissions:
+      grants:
+      - path: handoffs/inproc_tool_kit
+        access: read
+        kind: inproc_tool_kit
+      - path: handoffs/decode_load_shapes
+        access: read
+        kind: decode_load_shapes
+      - path: handoffs/served_profile_summary
+        access: read
+        kind: served_profile_summary
+      - path: handoffs/operator_workset_summary
+        access: write
+        kind: operator_workset_summary
+    resources:
+      gpu: 4

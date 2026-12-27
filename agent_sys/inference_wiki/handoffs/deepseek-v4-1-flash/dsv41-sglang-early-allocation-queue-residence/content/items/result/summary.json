@@ -1,0 +1,13 @@
+{
+  "window_s": 1229.5,
+  "completed": 18119,
+  "lambda_req_s": 14.737,
+  "p_wait_mean": 344.5,
+  "p_total": 367.4,
+  "d_transfer_mean": 367.9,
+  "p_wait_little_s": 23.38,
+  "p_wait_histogram_mean_s": 7.84,
+  "d_transfer_histogram_mean_s": 8.47,
+  "d_prealloc_mean_ms": 1.2,
+  "d_wait_mean_ms": 0.24
+}

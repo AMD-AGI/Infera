@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# cross-rank-fix: make cross-rank PD KV transfer (prefill rank i -> decode rank j, i != j) lossless with Mooncake's
+# destination-local rail + destination-pinned HCA + MC_IB_TIMEOUT=18, then verify with logs and NIC counters.
+#
+# What it shows (faithful to what ran; placeholders, not runnable as-is):
+#   A. check that the Mooncake build has the switches; rebuild with items/code/*.patch if not
+#   B. runtime env / args for BOTH legs + router affinity off
+#   C. failure census after a run (client errors <-> server transfer failures, first vs cascade, NUMA class)
+#   D. per-HCA counter snapshot / delta (sender ACK timeouts, receiver in-NIC loss)
+#   E. single-variable host-memory probe (receiver buffer NUMA only) to test for condition A
+# For a new model / fabric: change the NIC names (ionic_*), the NUMA split (GPU/NIC 0-3 vs 4-7), the GPU list,
+# and the shared NIC list so every rank can reach every decode GPU it may target. Keep one variable per run.
+set -euo pipefail
+
+: "${IMAGE:?}" "${MODEL_DIR:?}" "${WORK:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}"
+RUN_DIR="${RUN_DIR:-${WORK}/runs/xrank-$(date -u +%Y%m%dT%H%MZ)}"
+NICS="${NICS:-ionic_0,ionic_1,ionic_2,ionic_3,ionic_4,ionic_5,ionic_6,ionic_7}"   # shared list, all rails
+mkdir -p "${RUN_DIR}"
+
+# ---------------------------------------------------------------------------------------------------------------
+# A. Does this image's Mooncake have the switches? (our v0.5.22 base did NOT -> rebuild)
+docker run --rm "${IMAGE}" bash -c \
+  'so=$(python3 -c "import mooncake,os;print(os.path.dirname(mooncake.__file__))")/engine.so;
+   strings "$so" | grep -E "MC_ENABLE_DEST_LOCAL_RAIL|MC_IB_TIMEOUT" || echo "MISSING: rebuild Mooncake"'
+# Rebuild (sketch): Mooncake faae8dd4 + patches in order, then build engine.so the usual way for the image.
+#   git -C "${WORK}/Mooncake" checkout faae8dd4
+#   for p in 01-mooncake-dest-local-rail 02-mooncake-ib-timeout 03-mooncake-dest-pinned-hca; do
+#     git -C "${WORK}/Mooncake" apply "${KIT_DIR}/items/code/${p}.patch"; done
+# Infera main does this in deploy/docker/scripts/build_mooncake_sglang.sh (PR #187). Use the same image ID on both legs.
+
+# ---------------------------------------------------------------------------------------------------------------
+# B. Runtime: identical Mooncake env on prefill AND decode; every rank registers the shared NIC list.
+MC_ENV=(
+  -e MC_ENABLE_DEST_DEVICE_AFFINITY=1      # required, else DEST_LOCAL_RAIL is ignored with a warning
+  -e MC_ENABLE_DEST_LOCAL_RAIL=1           # WRITE posts on the HCA the receiver pinned for the destination GPU
+  -e MC_IB_TIMEOUT=18                      # RC ACK timeout 4.096us*2^18 ~ 1.07 s (Mooncake default 14 ~ 67 ms)
+  -e MC_TE_FILTERS="${NICS}"               # whitelist is ANDed with the device list: must hold all rails
+  -e MC_GID_INDEX=1
+  -e MC_DISABLE_HIP_TRANSPORT=1            # cross-node: RDMA, not HIP IPC
+  -e SGLANG_ENABLE_FAILED_SESSION_PROBE=1  # shortens the session-blacklist cascade; NOT the fix
+  -e SGLANG_FAILED_SESSION_PROBE_INTERVAL_S=30
+  -e MC_LOG_LEVEL=INFO                     # config dump shows enable_dest_local_rail / ib_timeout
+)
+for leg in prefill decode; do
+  node=${PREFILL_NODE}; [[ $leg == decode ]] && node=${DECODE_NODE}
+  echo "ssh ${node} docker run -d --network host --device /dev/infiniband ... ${MC_ENV[*]} ${IMAGE} \\"
+  echo "  python3 -m sglang.launch_server --model-path ${MODEL_DIR} --disaggregation-mode ${leg} \\"
+  echo "  --disaggregation-transfer-backend mooncake --disaggregation-ib-device ${NICS} ..."
+done
+# Router: let P and D ranks be chosen independently (needed by PP prefill, DCP decode, P:D DP mismatch).
+echo "router: -e INFERA_PD_DP_RANK_AFFINITY=false  (harness knob PD_DP_RANK_AFFINITY=0)"
+# Verify after start-up:
+#   grep -E 'enable_dest_local_rail = true|ib_timeout = 18' <prefill.log> <decode.log>
+
+# ---------------------------------------------------------------------------------------------------------------
+# C. Failure census after the run (logs copied to ${RUN_DIR}/logs/{prefill,decode,router,client}*)
+L="${RUN_DIR}/logs"
+census() {
+  echo "CQE12            : $(grep -ch 'CQE error' "$L"/prefill*.log 2>/dev/null | paste -sd+ | bc)"
+  echo "retry exceeded   : $(grep -ch 'transport retry counter exceeded' "$L"/prefill*.log 2>/dev/null | paste -sd+ | bc)"
+  echo "P transfer failed: $(grep -ch 'transfer failed\|Transfer failed' "$L"/prefill*.log 2>/dev/null | paste -sd+ | bc)"
+  echo "D transfer failed: $(grep -ch 'transfer failed\|Transfer failed' "$L"/decode*.log 2>/dev/null | paste -sd+ | bc)"
+  echo " of which client aborts (end-of-window, not failures): $(grep -ch 'Aborted by AbortReq' "$L"/decode*.log 2>/dev/null | paste -sd+ | bc)"
+  echo "session cascade  : $(grep -ch 'is not alive' "$L"/prefill*.log 2>/dev/null | paste -sd+ | bc)"
+  echo "slice retries    : $(grep -ch 'Process failed for slice' "$L"/prefill*.log 2>/dev/null | paste -sd+ | bc)"
+}
+census || true
+# Then: match each client InvalidInferenceResultError to a server transfer failure within 5 s, and classify every
+# router P/D pick as same-rank / cross-rank same-NUMA / cross-rank cross-NUMA (rank < 4 -> NUMA0 on this box);
+# report failures per class (GLM-5.2 base: 56/1350 cross-NUMA vs 0/1438 same-NUMA).
+
+# ---------------------------------------------------------------------------------------------------------------
+# D. Per-HCA counters: snapshot on BOTH nodes before and after; report the deltas.
+snap() {  # $1 = node, $2 = out file
+  ssh -n "$1" 'for ib in /sys/class/infiniband/ionic_*; do n=$(basename $ib);
+      for c in tx_rdma_ack_timeout req_tx_retry_excd_err rx_rdma_ucast_pkts resp_rx_outouf_seq \
+               resp_rx_dup_request resp_tx_pkt_seq_err tx_rdma_retx_pkts rx_rdma_ecn_pkts; do
+        echo "$n sysfs $c $(cat $ib/ports/1/hw_counters/$c 2>/dev/null)"; done
+      for nd in $(ls $ib/device/net); do
+        ethtool -S $nd | awk -v n=$n '"'"'/frames_rx_unicast|frames_tx_unicast|frames_tx_pripause|hw_rx_dropped/ {print n, "ethtool", $1, $2}'"'"'; done
+    done' > "$2"
+}
+# snap "${PREFILL_NODE}" "${RUN_DIR}/p.before"; snap "${DECODE_NODE}" "${RUN_DIR}/d.before"
+#   ... run the benchmark ...
+# snap "${PREFILL_NODE}" "${RUN_DIR}/p.after";  snap "${DECODE_NODE}" "${RUN_DIR}/d.after"
+# Receiver in-NIC loss per HCA: nic_rx_loss = delta(frames_rx_unicast) - delta(rx_rdma_ucast_pkts)
+# Pass: sender req_tx_retry_excd_err delta 0, receiver nic_rx_loss ~0, no PFC storm; a handful of
+# tx_rdma_ack_timeout with zero loss = the known open residual (~20 / 1200 s at C80 on GLM-5.2).
+
+# ---------------------------------------------------------------------------------------------------------------
+# E. Condition-A probe without the inference stack: 8 rails, ib_write_bw, ONLY the receiver buffer NUMA changes.
+probe() {  # $1 = receiver buffer NUMA offset (0 = local, 1 = cross)
+  for k in 0 1 2 3 4 5 6 7; do
+    numa=$(( k < 4 ? 0 : 1 )); rx_numa=$(( (numa + $1) % 2 )); port=$((18515 + k))
+    ssh -n "${DECODE_NODE}" "numactl --cpunodebind=${numa} --membind=${rx_numa} \
+        ib_write_bw -d ionic_${k} -x 1 -F --report_gbits -D 20 -q 8 -s 1048576 -p ${port}" &
+    sleep 0.2
+    ssh -n "${PREFILL_NODE}" "numactl --cpunodebind=${numa} --membind=${numa} \
+        ib_write_bw -d ionic_${k} -x 1 -F --report_gbits -D 20 -q 8 -s 1048576 -p ${port} <decode-ip>" &
+  done; wait
+}
+# probe 0 ; probe 1   # with snap() around each. GLM-5.2 box: local ~386-390 Gb/s/rail clean;
+#                     # cross-NUMA 197-221 Gb/s/rail with 13.2M-22.7M in-NIC drops per rail despite PFC.
+# Condition B probe = 4 senders into ONE decode GPU through 4 NICs vs through that GPU's own NIC (GPU buffers,
+# Mooncake transfer engine); 4 NICs dropped 280M frames, own NIC 0.

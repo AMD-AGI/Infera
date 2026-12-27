@@ -1,0 +1,129 @@
+{
+  "config": "calibprof-tp4-c40-v180p1.json",
+  "expected_ranks": 4,
+  "ranks": 4,
+  "rank_pids": [
+    1227,
+    1595,
+    408,
+    863
+  ],
+  "configured_verify_steps": 20,
+  "min_verify_steps": 20,
+  "unattributed_total": 0,
+  "causality_violations_total": 0,
+  "missing_symbol_total": 0,
+  "worst_unattributed_or_other_frac": 0.016942180938692895,
+  "provisional": false,
+  "smoke_window_pass": 1,
+  "per_rank": [
+    {
+      "pid": 1227,
+      "tp_rank": null,
+      "window_ms": 797.405186,
+      "dispatches_in_window": 26672,
+      "unattributed_no_api": 0,
+      "unattributed_ms": 0,
+      "other_ms": 12.157878,
+      "unassigned_frac_of_verify": 0.0166739289089553,
+      "verify_steps": 20,
+      "verify_bs_median": 20.0,
+      "verify_gpu_span_ms_per_step": 36.165839500000004,
+      "verify_kernel_ms_per_step": 36.45774809999999,
+      "verify_buckets_ms_per_step": {
+        "moe_mxfp4": 11.965685850000025,
+        "dense_gemm": 7.199519249999978,
+        "attn_full": 7.170271949999995,
+        "allreduce": 4.636949599999988,
+        "moe_bf16": 2.51021945,
+        "norm_rope_elem": 1.6982957500000073,
+        "attn_swa": 1.2363138499999984,
+        "misc": 0.040492399999999984
+      },
+      "draft_kernel_ms_per_step": 2.2531644
+    },
+    {
+      "pid": 1595,
+      "tp_rank": null,
+      "window_ms": 797.787331,
+      "dispatches_in_window": 26672,
+      "unattributed_no_api": 0,
+      "unattributed_ms": 0,
+      "other_ms": 12.34967,
+      "unassigned_frac_of_verify": 0.016942180938692895,
+      "verify_steps": 20,
+      "verify_bs_median": 20.0,
+      "verify_gpu_span_ms_per_step": 36.153759,
+      "verify_kernel_ms_per_step": 36.44651784999998,
+      "verify_buckets_ms_per_step": {
+        "moe_mxfp4": 12.239136250000017,
+        "attn_full": 7.2124968999999854,
+        "dense_gemm": 7.124897450000011,
+        "allreduce": 4.407905450000004,
+        "moe_bf16": 2.5309498000000006,
+        "norm_rope_elem": 1.6578763999999946,
+        "attn_swa": 1.2338372500000003,
+        "misc": 0.03941835000000002
+      },
+      "draft_kernel_ms_per_step": 2.2561264
+    },
+    {
+      "pid": 408,
+      "tp_rank": null,
+      "window_ms": 797.211678,
+      "dispatches_in_window": 26672,
+      "unattributed_no_api": 0,
+      "unattributed_ms": 0,
+      "other_ms": 12.037314,
+      "unassigned_frac_of_verify": 0.01649921053604289,
+      "verify_steps": 20,
+      "verify_bs_median": 20.0,
+      "verify_gpu_span_ms_per_step": 36.1885725,
+      "verify_kernel_ms_per_step": 36.47845444999996,
+      "verify_buckets_ms_per_step": {
+        "moe_mxfp4": 11.873394250000024,
+        "attn_full": 7.267509449999994,
+        "dense_gemm": 7.2370426999999875,
+        "allreduce": 4.579201749999989,
+        "moe_bf16": 2.5608024500000006,
+        "norm_rope_elem": 1.6733036499999945,
+        "attn_swa": 1.247367799999998,
+        "misc": 0.03983240000000002
+      },
+      "draft_kernel_ms_per_step": 2.2561583499999998
+    },
+    {
+      "pid": 863,
+      "tp_rank": null,
+      "window_ms": 797.956568,
+      "dispatches_in_window": 26672,
+      "unattributed_no_api": 0,
+      "unattributed_ms": 0,
+      "other_ms": 12.001119,
+      "unassigned_frac_of_verify": 0.01645702323702333,
+      "verify_steps": 20,
+      "verify_bs_median": 20.0,
+      "verify_gpu_span_ms_per_step": 36.167837000000006,
+      "verify_kernel_ms_per_step": 36.461998099999974,
+      "verify_buckets_ms_per_step": {
+        "moe_mxfp4": 11.76243559999999,
+        "attn_full": 7.232188950000004,
+        "dense_gemm": 7.181039899999979,
+        "allreduce": 4.815495899999995,
+        "moe_bf16": 2.5213998500000003,
+        "norm_rope_elem": 1.6638610999999934,
+        "attn_swa": 1.2456882499999964,
+        "misc": 0.03988855000000003
+      },
+      "draft_kernel_ms_per_step": 2.25513845
+    }
+  ],
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "aggregated",
+    "mix"
+  ],
+  "evidence_scope": "historical",
+  "feedback": "Window mode provided a reusable C40 VERIFY profile. The follow-up capture-mode run v180p3 resolved all observed capture sites after fixing finalize behavior. That evidence is archived in the separate capture packup and knowledge PR #9 (merged into branch `historical-archive/source-path` at commit 961cb6e, not into `main`). Profile the eventual higher-concurrency stack again because the binding phase can move."
+}

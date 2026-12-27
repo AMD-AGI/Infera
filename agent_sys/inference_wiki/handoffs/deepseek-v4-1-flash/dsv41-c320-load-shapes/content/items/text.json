@@ -1,0 +1,120 @@
+{
+  "attention_dp_ranks": 4,
+  "bins": [
+    {
+      "id": "S",
+      "max_running": 20,
+      "min_running": 1
+    },
+    {
+      "id": "M",
+      "max_running": 40,
+      "min_running": 21
+    }
+  ],
+  "context_l_points": [
+    8192,
+    16378,
+    65536,
+    131072,
+    200000,
+    300000
+  ],
+  "context_l_time_weighted": {
+    "p10": 35692,
+    "p50": 125545,
+    "p90": 409827,
+    "p99": 708321,
+    "requests": 14244,
+    "share_L_131072_300000": 0.3101,
+    "share_L_gt_isl_cap": 0.1676,
+    "share_L_le_131072": 0.5223,
+    "share_L_le_16378": 0.0659
+  },
+  "draft_tokens": 5,
+  "graph_buckets": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    40,
+    44,
+    48,
+    52,
+    56,
+    60,
+    64,
+    72,
+    80,
+    88,
+    96,
+    104,
+    112,
+    120,
+    128,
+    136,
+    144,
+    152,
+    160,
+    168,
+    176,
+    184,
+    192,
+    200,
+    208,
+    216,
+    224,
+    232,
+    240,
+    248,
+    256
+  ],
+  "isl_cap": 300117,
+  "osl_cap": 2198,
+  "source": {
+    "artifact": "dsv41-c320-decode-load-shapes/items/result/analysis.json",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "0663ac864c02a7cf6f81c9d6da47dd7426ffa3945a5621382052f81fe07e5c8e"
+  },
+  "steady_running_per_rank": {
+    "lines": 2594,
+    "max": 49.0,
+    "mean": 32.3,
+    "p10": 27.0,
+    "p50": 32.0,
+    "p90": 38.0,
+    "share": {
+      "0-20": 0.002,
+      "20-40": 0.953,
+      ">40": 0.045
+    }
+  },
+  "steady_window_s": [
+    300,
+    1200
+  ],
+  "verify_tokens": 6,
+  "workset_parameters_source": {
+    "artifact": "dsv41-c320-decode-load-shapes/items/result/workset_params.json",
+    "commit": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+    "knowledge_pr": 22,
+    "source_sha256": "34f725a362986d793457ad1cfb0b15421da11377a87d56fdb97f39f924dd9b3c"
+  }
+}

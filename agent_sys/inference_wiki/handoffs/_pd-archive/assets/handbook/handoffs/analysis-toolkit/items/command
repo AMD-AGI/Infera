@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Per-run analysis toolkit: the calls made on every GLM-5.2 PD AgentX run (placeholders; not meant to run as-is).
+#
+# What it shows:
+#   1. llsum   - one summary row per run (score, qps, ISL, TTFT, TPOT, hits, errors, stage-histogram p50/p90)
+#   2. bneck   - steady-window per-rank decode stats and prefill PP0 stats from scheduler lines
+#   3. qseries / isl_series - 10-min series of queue counters and of the workload (ISL/OSL)
+#   4. jsonl_score - recompute the score from profile_export.jsonl (validate on an intact run first)
+#   5. argdiff - diff effective server_args of our run vs a reference kit (+ container env diff)
+#   6. extract_pd_stats - five-state PD queue verdict (bottleneck-finder method)
+#   7. DCP / matched-load decode tools (decode_stats_dcp, step_quantiles, agentx_context_load)
+#   8. gather - stage derived outputs + key log lines of a milestone into a NEW directory
+# What to change for a new model: log file names and rank tags (DP<r> TP<t> / PP<s> / TP<t> EP<t>), the decode DP
+# size (qseries hard-codes 4), n_gpus of the shape, --decode-log-interval, the status-line regexes if the engine
+# version changed. Tools live in items/code (TOOLS below).
+set -euo pipefail
+
+: "${WORK:?set WORK}"                       # campaign workspace
+: "${RUN_DIR:?set RUN_DIR}"                 # one run: agentx/, logs/decode.log, logs/prefill0.log
+: "${TOOLS:=${WORK}/tools}"                 # copy of items/code
+: "${REF_LOG_DIR:=${KIT_DIR:-${WORK}/ref}/logs}"   # reference kit run logs (for argdiff)
+: "${N_GPUS:=8}"                            # all GPUs of both legs (4+4 shape = 8)
+: "${DECODE_RANK_TAG:=DP0}"                 # DPA decode; 'TP0 EP0' for a DCP decode
+: "${RUN_MIN:=6}"                           # extract_pd_stats per-rank running threshold (default 15 is too high
+                                            # for ~12-13 running per DPA4 rank; 6 = ~half of that,
+                                            # an inference, not a value used on GLM-5.2)
+: "${STAGE:=${WORK}/stage_$(date -u +%Y%m%d-%H%M)}"   # gather target; must not exist yet
+
+py() { python3 -I "$@"; }
+
+# --- 0. inputs a run must keep (harness side, once) ---------------------------------------------------------
+# server: --decode-log-interval 40 (default); optional branch diagnostic SGLANG_LOG_DECODE_SEQ_LENS=1
+# mooncake: MC_TE_METRIC=1 if you want transfer-engine throughput lines for extract_pd_stats
+# client: keep agentx_conc<C>.json, profile_export.jsonl and server_metrics_export.csv (server-metrics scrape on)
+
+# --- 1. one summary row ---------------------------------------------------------------------------------------
+# header: round score qps isl ttft_p50 ttft_p90 tpot gpu_hit cpu_hit err kvlat xfer_stage pqueue dtransferred
+py "${TOOLS}/llsum.py" "${RUN_DIR}" | tail -1 | tee -a "${WORK}/summary.txt"
+csv=$(find "${RUN_DIR}/agentx" -name server_metrics_export.csv | head -1)
+[ -n "${csv}" ] && py "${TOOLS}/hist.py" "$(basename "${RUN_DIR}")" "${csv}" > "${RUN_DIR}/hist.json"
+
+# --- 2. steady-window per-rank stats (window = first #running-req>=8 line +10 min .. last -3 min) -------------
+py "${TOOLS}/bneck.py" "${RUN_DIR}" 10 3 | tee "${RUN_DIR}/bneck.txt"
+# read: decode per rank running mean/p50/p90, token usage, prealloc mean + frac>0 (decode-admission waits),
+#       transfer-req, queue-req, step ms p50/p90; prefill PP0 batches/s, bootstrap / inflight / queue / pending.
+
+# --- 3. time series (profiling start from the client's log; 60 min; 10-min buckets) --------------------------
+start=$(grep -h "Phase profiling (profiling) started" "${RUN_DIR}"/run.log 2>/dev/null | head -1 | cut -c1-8 || true)
+if [ -n "${start}" ]; then
+  py "${TOOLS}/qseries.py" "${RUN_DIR}" "${start}" "$(date -u -d "${start} 60 min" +%T)" 10 | tee "${RUN_DIR}/qseries.txt"
+fi
+jsonl=$(find "${RUN_DIR}/agentx" -name profile_export.jsonl | head -1)
+[ -n "${jsonl}" ] && py "${TOOLS}/isl_series.py" "${jsonl}" 10 | tee "${RUN_DIR}/isl_series.txt"
+
+# --- 4. re-score from per-request records (only when the aggregate JSON is missing/corrupt) -------------------
+# validate first on an intact run of the same harness: must equal its official total_tput_tps
+[ -n "${jsonl}" ] && py "${TOOLS}/jsonl_score.py" "${jsonl}" "${N_GPUS}"
+# corrupt lines (e.g. NUL-filled after a disk-full window) are skipped and counted as "bad lines"
+[ -n "${jsonl}" ] && { grep -c -P '\x00' "${jsonl}" || true; }
+
+# --- 5. effective server_args diff vs the reference kit (both legs) + env diff --------------------------------
+py "${TOOLS}/argdiff.py" "${RUN_DIR}/logs/decode.log"   "${REF_LOG_DIR}/decode.log"   ours ref
+py "${TOOLS}/argdiff.py" "${RUN_DIR}/logs/prefill0.log" "${REF_LOG_DIR}/prefill0.log" ours ref
+# env is not in server_args: diff the live containers' env (Mooncake MC_*, HSA_*, SGLANG_*)
+# diff <(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' <decode-container> | sort) <ref-env-file>
+
+# --- 6. five-state queue verdict (once per configuration; compare configurations) ---------------------------
+py "${TOOLS}/extract_pd_stats.py" --prefill "${RUN_DIR}/logs/prefill0.log" --rank PP0 --label "$(basename "${RUN_DIR}")-P"
+py "${TOOLS}/extract_pd_stats.py" --decode "${RUN_DIR}/logs/decode.log" --rank "${DECODE_RANK_TAG}" \
+   --run-min "${RUN_MIN}" --label "$(basename "${RUN_DIR}")-D" --json "${RUN_DIR}/pdstats.D.json"
+
+# --- 7. decode-step tools (DCP decode or matched-load comparisons) --------------------------------------------
+# wall ms/step per DP (idle included), graph%, prealloc>0%, imbalance; window from the client benchmark log
+py "${TOOLS}/decode_stats_dcp.py" --label "$(basename "${RUN_DIR}")" --interval 40 \
+   --bench "${RUN_DIR}/agentx/benchmark.log" "${RUN_DIR}/logs/decode.log" --prefill "${RUN_DIR}/logs/prefill0.log" || true
+# step p50/p90 by running bin for one rank (needs docker -t timestamps in the log)
+py "${TOOLS}/step_quantiles.py" "${RUN_DIR}/logs/decode.log" --rank "${DECODE_RANK_TAG} " --interval 40 || true
+# time-weighted decode rows and context (what the decode attention / indexer reads)
+py "${TOOLS}/agentx_context_load.py" "${RUN_DIR}/agentx" --phase profiling --bin 300 || true
+
+# --- 8. gather a milestone (derived outputs + key lines, no multi-GB logs) ------------------------------------
+[[ "${STAGE}" == *stage_* && ! -e "${STAGE}" ]] || { echo "stage dir must be new"; exit 1; }
+o="${STAGE}/results/$(basename "${RUN_DIR}")"; mkdir -p "${o}"
+cp -p "${RUN_DIR}/engine-config.env" "${RUN_DIR}/workers.json" "${o}/" 2>/dev/null || true
+cp -p "${RUN_DIR}"/agentx/agentx_conc*.json "${RUN_DIR}/agentx/runtime.env" "${o}/" 2>/dev/null || true
+[ -n "${csv}" ] && gzip -c "${csv}" > "${o}/server_metrics_export.csv.gz"
+grep -a -E "KV Cache is allocated|Capture .* end|max_total_num_tokens|Memory access fault|HSA_STATUS|Traceback|accept len" \
+  "${RUN_DIR}/logs/decode.log" | grep -a -v "Decode batch" | cut -c1-400 | head -200 > "${o}/decode.keylines.txt" || true
+grep -a "Decode batch" "${RUN_DIR}/logs/decode.log" | tail -20 | cut -c1-400 > "${o}/decode.lastbatches.txt" || true
+grep -a -E "KV Cache is allocated|server_args|HSA_STATUS|Memory access fault" "${RUN_DIR}/logs/prefill0.log" \
+  | cut -c1-400 | head -40 > "${o}/prefill.keylines.txt" || true
+cp -p "${RUN_DIR}"/{hist.json,bneck.txt,qseries.txt,isl_series.txt} "${o}/" 2>/dev/null || true
+find "${STAGE}" -type f -size +4M -exec ls -la {} \;

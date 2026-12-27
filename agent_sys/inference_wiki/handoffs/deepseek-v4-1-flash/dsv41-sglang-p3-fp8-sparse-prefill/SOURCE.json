@@ -1,0 +1,161 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/results/p3/p3_vs_opus_v3059r16.json",
+      "source_sha256": "fe0696fc7e2066bdd440fd1d0142624f229710c8f1500165420aba1ace0957e0",
+      "source_bytes": 343,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/result/op-check.json",
+      "public_sha256": "fe0696fc7e2066bdd440fd1d0142624f229710c8f1500165420aba1ace0957e0",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p3_fp8/p3_fp8.diff",
+      "source_sha256": "8bf7b88464fb2bd90279d2f208d70e86f49437964cbfbd8bcb63c7db3a8604de",
+      "source_bytes": 1615,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Recorded experimental overlay relative to the pinned source tree; original source digest identifies the artifact.",
+      "public_path": "content/items/code/p3-fp8.diff",
+      "public_sha256": "8bf7b88464fb2bd90279d2f208d70e86f49437964cbfbd8bcb63c7db3a8604de",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/overlays/p3_fp8/p3_vs_opus.py",
+      "source_sha256": "bba48f71a44d0547a10f6e77cf2d017b775cf9d4173187827dd6972c9ee59bc4",
+      "source_bytes": 4643,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/code/p3-vs-opus.py",
+      "public_sha256": "bba48f71a44d0547a10f6e77cf2d017b775cf9d4173187827dd6972c9ee59bc4",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/notes.md",
+      "source_sha256": "ddfb2f12d987f872871e234417775bd47964d85b933d33e9fe5000e762ffa843",
+      "source_bytes": 82809,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "source_line_ranges": [
+        [
+          247,
+          252
+        ],
+        [
+          344,
+          357
+        ]
+      ],
+      "public_path": "content/items/result/source-notes.md",
+      "public_sha256": "63b0b8b9966ef00a5e1d9b6d326505b829a384133c1966064961345d399364d5",
+      "disposition": "Public edition with source attribution, evidence scope or portable replay details updated.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/results/acc_gsm8k_s12.txt",
+      "source_sha256": "9ba5c73487fd90eb4724d703e3d794392e02eb383b01e8a6c9f205363d150bde",
+      "source_bytes": 1026,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/go_r16p3.sh",
+      "source_sha256": "5fcaafe8cdf75c933a8ec34a1e5036f938d2701d8bc3106f90d8e8a7eeaedd81",
+      "source_bytes": 2323,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 21-26: each arm of the r16 pair starts acc_wait.sh (GSM8K-200) and the go_r12ab.sh serving stack.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/go_pair.sh",
+      "source_sha256": "6d22de8c943a21259461ee4ad92d62ac9fab6a1d2c0f76cb880a2354d984fce9",
+      "source_bytes": 1143,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 9-16: the r20 pair uses the same acc_wait.sh and go_r12ab.sh path for each arm.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/acc_wait.sh",
+      "source_sha256": "b5da987104807b39ae1dbff561b17f5bba09a5c5dcee520b74c407a5f9f6fe4a",
+      "source_bytes": 795,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 2 and 8-10: GSM8K-200 runs through the router (port 8000) during the client warmup.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/go_r12ab.sh",
+      "source_sha256": "d4042dd5a646083de5393a0f37b35216e743846ae2e88736e5d15a6e9abd002a",
+      "source_bytes": 2362,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 15-18: the serving stack starts through s3_pd_a_p4d4_acc.sh.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/s3_pd_a_p4d4_acc.sh",
+      "source_sha256": "924ce39aa759ef4eb418b8b673a466898ac1c11c1643a4ee122a4c39997878a9",
+      "source_bytes": 3748,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 10: the P4D4 launcher sources s3_pd_lib.sh.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/launch/s3_pd_lib.sh",
+      "source_sha256": "bd923047f252fbd41acd8dbd073c234a5d34e533016b9c98108078830e13c21c",
+      "source_bytes": 19569,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 99-100, 140 and 170: pd_envs sets SGLANG_SIMULATE_ACC_LEN=3.51, SGLANG_SIMULATE_ACC_METHOD=match-expected and SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token; pd_start passes that env list to every engine container.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/q7_mtp.md",
+      "source_sha256": "329144f518b47c7be410daff16981026cf9b7aeb6b66fd1ba26a62805591ada7",
+      "source_bytes": 5177,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 22 and 46-57: the launcher archived with the r20 base arm carries the simulated-acceptance env, and its decode log averaged accept length 3.508.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/spec/mission_20261130.md",
+      "source_sha256": "3da9b294f9c917b4d61daf75a8e2e8fbd0b4c1736acc0b0626aed4991cb8de10",
+      "source_bytes": 7673,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Lines 70-71: numerics changes need an op-level error check against the reference plus a short e2e accuracy check, e.g. GSM8K via PD_ACC_N; no numeric GSM8K threshold is set.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/acc/gsm8k_acc.py",
+      "source_sha256": "4bd0c17f9c7e28d2ba9f3e4e56bde31e1116cbc36dba613dc300d5550355375b",
+      "source_bytes": 2245,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "locator": "Line 34: the GSM8K-200 probe records n, correct, accuracy, invalid and seconds; it has no pass/fail threshold.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e5031ad1da0f3100da06ffb3440cd49cd1b17a15399ee67b7818a4735579f5cd"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "87d7bcd9e87c29ca99ccffb961f2a06df307d42d0d4a510b9708b41d31df57b2"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "1ba9e3f8e0efbc3f7f386aad27f910f3dbe73beef8b7502b57d0d4c1bd36be1e"
+    }
+  ]
+}

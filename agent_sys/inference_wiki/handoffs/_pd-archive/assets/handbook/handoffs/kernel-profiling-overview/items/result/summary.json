@@ -1,0 +1,55 @@
+{
+  "node_id": "kernel-profiling-overview",
+  "title": "Kernel profiling overview: where to profile (bench vs live), graph-mode attribution via an eager twin, per-phase split, communication share, and what each ROCm profiler can see — decision guide and index",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "kernel-profiling-overview",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kernel-profiling-overview/items/result/summary.json",
+    "source_sha256": "2da8d60cf9c28fb97fc701b0c2323ee27a5666d5d7f237796c5b9a283067ae6d"
+  },
+  "runs": [
+    {
+      "label": "eager vs graph-ON verify",
+      "value": "51,738.2 us/iter",
+      "reference": "33,079.6 us/iter",
+      "delta_pct": 56.4,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "eager pair ran concurrently on one node; ratio indicative",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "graph OFF vs ON wall, C256 EP8",
+      "value": "135.306 ms",
+      "reference": "95.070 ms",
+      "delta_pct": 42.3,
+      "date": "2026-09-15",
+      "status": "info",
+      "note": "kernel time 86.685 vs 88.779 ms",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "profiling beside another job: DP all-gather",
+      "value": "62,159.6 us/iter",
+      "reference": "4,386.1 us/iter alone",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "45.3 % vs 8.5 % of verify",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "packet capture off, live verify kernels per step (teammate)",
+      "value": "1,937 (40/40 steps)",
+      "reference": "0 with defaults",
+      "delta_pct": null,
+      "date": "2026-10-30",
+      "status": "fixed",
+      "note": "second-hand; perturbation not A/B'd",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "TARGET_VERIFY per-iteration kernel time, eager vs graph ON (same point)"
+}

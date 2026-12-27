@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# Campaign-process toolkit (PD-AgentX tuning, distilled from the GLM-5.2 campaign 2026-09..10).
+#
+# What it shows: the process commands that ran the campaign, in placeholder form:
+#   ledger-row           append one row to the master optimization ledger
+#   knob-applied         prove a knob was LIVE in a run (server log / server_args), not only in the recipe
+#   peer-delta-defaults  prune a peer kit's env deltas by reading defaults in YOUR image (no launch)
+#   round                one round end to end: disk check -> launch -> wait "bench ok A1" -> stop -> verify clean
+#   guard                liveness guard: stop OUR client if decode stops batching or logs a fatal line
+#   queue                run site files back to back; a STOP file halts before the next launch
+#   packup-verify        cold-read a pack-up: sha256 vs originals, re-derive the score from the source JSON
+#   upstream-dupe-search search upstream for an existing PR/issue before porting a local fix
+#   dco-check            show the sign-off trailers of the commits you are about to push
+# What to change for a new model: the launcher (${KIT_DIR}/run_round.sh), the site/env files, the container names,
+# the log patterns (decode batch line, fatal patterns, benchmark phase line) and the score JSON key.
+# Not meant to run as-is (placeholders); it is syntactically valid bash and mirrors what ran.
+set -uo pipefail
+
+WORK=${WORK:-/path/to/work}                 # shared kit / log dir
+KIT_DIR=${KIT_DIR:-$WORK/kit}               # harness: run_round.sh, chain.sh, site files
+RUN_DIR=${RUN_DIR:-$WORK/runs}              # per-run outputs
+PREFILL_NODE=${PREFILL_NODE:-prefill-node}  # placeholder host names
+DECODE_NODE=${DECODE_NODE:-decode-node}
+LEDGER=${LEDGER:-$WORK/OPT_LEDGER.md}
+OWN=${OWN:-myprefix}                        # prefix of OUR containers; never touch others
+ts(){ date -u +%FT%TZ; }
+
+ledger_row(){ # <n> <optimization> <source-tag> <run-id> <result vs previous> <status>
+  # Status vocabulary: KEPT | NEUTRAL-KEPT | REJECTED | FAILED | N/A | TODO | OPEN | NO (always with a reason).
+  # Source tags: [OWN] [TM]=teammate kit [IX]=InferenceX [ATOM] [R]=external report item P<n> [PR]=PR analysis item.
+  printf '| %s | %s | %s | %s | %s | %s |\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$LEDGER"
+}
+
+knob_applied(){ # <run-id> <pattern>   e.g. knob_applied llr21 'SGLANG_PP_COMM_OVERLAP'
+  # A recipe line or a generic EXTRA_ENV the launcher never reads is a silent no-op: grep the run's OWN artifacts.
+  # Logs contain binary bytes: use strings | grep.
+  local r=$1 pat=$2 f
+  for f in "$RUN_DIR/$r"/*server-info*.json* "$RUN_DIR/$r"/*.log "$RUN_DIR/$r"/engine-config.env; do
+    [[ -e "$f" ]] || continue
+    printf '%s %s: ' "$(ts)" "$f"
+    if [[ "$f" == *.gz ]]; then zcat "$f" | strings | grep -c -- "$pat"; else strings "$f" | grep -c -- "$pat"; fi
+  done
+}
+
+peer_delta_defaults(){ # <env-var> [<env-var> ...]  read default + reader of each peer delta inside OUR image
+  # GLM-5.2 example: 3 of 4 numerics deltas of a peer kit were no-ops here (default already equal, set by a model hook
+  # when unset, or string absent). Four greps replaced three launches.
+  local v
+  for v in "$@"; do
+    echo "== $v"
+    docker run --rm --entrypoint bash "${IMAGE:-image}" -c \
+      "grep -rn --include='*.py' \"$v\" \"\$(python3 -c 'import sglang,os;print(os.path.dirname(sglang.__file__))')\" | head -20" \
+      || echo "$v: string absent -> inert"
+  done
+}
+
+stop_round(){ # <round>  stop chain, clients and stack; loop until BOTH nodes are clean
+  local r=$1 p c_p c_d k_p k_d i
+  for p in $(pgrep -f "chain.sh $KIT_DIR/env.$r.sh"); do pkill -TERM -P "$p"; kill -TERM "$p"; done; sleep 3
+  for c in $(docker ps --format '{{.Names}}' | grep "^$OWN-$r-client"); do docker stop -t 10 "$c"; done
+  ( cd "$KIT_DIR" && bash "$KIT_DIR/run_round.sh" stop "$KIT_DIR/env.$r.sh" ) > /dev/null 2>&1
+  for i in $(seq 1 30); do
+    c_p=$(docker ps -q --filter "name=$OWN" | wc -l)
+    c_d=$(ssh -n -o BatchMode=yes "$DECODE_NODE" "docker ps -q --filter name=$OWN | wc -l")
+    k_p=$(rocm-smi --showpids 2>/dev/null | grep -c -E '^[0-9]+ ')
+    k_d=$(ssh -n -o BatchMode=yes "$DECODE_NODE" 'rocm-smi --showpids 2>/dev/null | grep -c -E "^[0-9]+ "')
+    [[ "$c_p" == 0 && "$c_d" == 0 && "$k_p" == 0 && "$k_d" == 0 ]] && { echo "$(ts) $r stopped, both nodes clean"; return 0; }
+    sleep 10
+  done
+  echo "$(ts) $r NOT CLEAN c_p=$c_p c_d=$c_d k_p=$k_p k_d=$k_d"; return 1
+}
+
+wait_status(){ # <round> <ok-pattern> <timeout-s>; returns 1 early on a fail line or a chain STOP
+  local i
+  for i in $(seq 1 $(( $3 / 30 ))); do
+    grep -q -E "$2" "$RUN_DIR/$1/status.tsv" 2>/dev/null && return 0
+    grep -q -E '[[:space:]](fail|FAIL)' "$RUN_DIR/$1/status.tsv" 2>/dev/null && return 1
+    grep -q STOP "$RUN_DIR/$1.chain.log" 2>/dev/null && return 1
+    sleep 30
+  done
+  return 1
+}
+
+round(){ # <round> <conc1> [<conc2>]  one round; A1 only, then stop
+  local r=$1 c1=$2 c2=${3:-$2}
+  df -h / | tail -1; ssh -n -o BatchMode=yes "$DECODE_NODE" 'df -h / | tail -1'   # disk check on both nodes first
+  ( cd / && setsid nohup bash "$KIT_DIR/chain.sh" "$KIT_DIR/env.$r.sh" "$c1" "$c2" > "$RUN_DIR/$r.chain.log" 2>&1 < /dev/null & )
+  echo "$(ts) launched $r"
+  if wait_status "$r" 'bench.*ok.*A1' 14400; then grep -a 'bench.*ok' "$RUN_DIR/$r/status.tsv" | cut -c1-200
+  else echo "$(ts) $r did not finish A1 ok:"; tail -3 "$RUN_DIR/$r/status.tsv" | cut -c1-200; fi
+  stop_round "$r"
+}
+
+guard(){ # <run-tag>  arm only after the benchmark's profiling phase starts (warm-up has no decode batch lines for
+         # ~19 min on GLM-5.2; a guard armed at launch stopped a healthy run in warm-up)
+  local L=$WORK/run.$1.log n f i
+  for i in $(seq 1 960); do
+    grep -q 'Phase profiling (profiling) started' "$L" 2>/dev/null && break
+    grep -q 'agentx rc=' "$L" 2>/dev/null && { echo "$(ts) run ended before profiling"; return 0; }
+    sleep 15
+  done
+  grep -q 'Phase profiling (profiling) started' "$L" || { echo "$(ts) no profiling phase seen"; return 0; }
+  echo "$(ts) armed"; sleep 300
+  while ! grep -q 'agentx rc=' "$L"; do
+    n=$(ssh -n -o BatchMode=yes "$DECODE_NODE" "docker logs --since 300s $OWN-decode 2>&1 | grep -c 'Decode batch'")
+    f=$(ssh -n -o BatchMode=yes "$DECODE_NODE" "docker logs --since 90s $OWN-decode 2>&1 | grep -c -E 'HSA_STATUS_ERROR|Memory access fault|Fatal Python error'")
+    if [[ "${n:-x}" == 0 || ( -n "$f" && "$f" != 0 ) ]]; then
+      echo "$(ts) GUARD: decode batches in 300 s=$n fatal lines=$f -> stop our client"
+      docker stop -t 30 "$OWN-agentx"; break
+    fi
+    sleep 60
+  done
+  echo "$(ts) GUARD_DONE"
+}
+
+queue(){ # <prev-tag> <tag1>:<site1> [<tag2>:<site2> ...]   keep the nodes busy, one variable per entry
+  local e tag site conc i
+  for i in $(seq 1 960); do grep -q RUN_DONE "$WORK/run.$1.log" 2>/dev/null && break; sleep 30; done; shift
+  for e in "$@"; do
+    tag=${e%%:*}; site=${e#*:}
+    [[ -e "$WORK/STOP_QUEUE" ]] && { echo "$(ts) STOP_QUEUE present; stop before $tag"; return 0; }
+    conc=$(grep -o 'CONC=[0-9]*' "$site" | head -1 | cut -d= -f2)
+    echo "$(ts) launch $tag ($site, C$conc)"
+    ( cd "$WORK" && setsid nohup bash "$KIT_DIR/run_round.sh" "$site" "$tag-c$conc" > "$WORK/run.$tag.log" 2>&1 < /dev/null & )
+    ( setsid nohup bash "$0" guard "$tag" > "$WORK/guard.$tag.log" 2>&1 < /dev/null & )
+    sleep 60
+    for i in $(seq 1 960); do grep -q RUN_DONE "$WORK/run.$tag.log" 2>/dev/null && break; sleep 30; done
+    echo "$(ts) $tag done"
+  done
+  echo "$(ts) QUEUE_DONE"
+}
+
+packup_verify(){ # <packup-dir> <originals-dir> <score-json> <results.csv>
+  # Second agent, cold read: scripts byte-identical to the originals, score re-derived from the source JSON.
+  local pk=$1 orig=$2 js=$3 csv=$4 f
+  for f in "$pk"/scripts/*; do
+    [[ -f "$orig/$(basename "$f")" ]] || { echo "MISSING original for $f"; continue; }
+    [[ "$(sha256sum < "$f")" == "$(sha256sum < "$orig/$(basename "$f")")" ]] && echo "OK  $f" || echo "DIFF $f"
+  done
+  python3 - "$js" "$csv" <<'PY'
+import json, sys
+j = json.load(open(sys.argv[1]))
+print("score in source JSON:", j.get("score", j))   # adapt the key to your benchmark output
+print("row(s) in results.csv:"); print(open(sys.argv[2]).read()[:2000])
+PY
+  grep -r -n -E '(hf_|sk-|ghp_|AKIA)[A-Za-z0-9]{8,}|Bearer [A-Za-z0-9._-]{16,}' "$pk" && echo "SECRET-LIKE STRING FOUND"
+  return 0
+}
+
+upstream_dupe_search(){ # <owner/repo> <keywords...>  before porting: is it already in flight or merged?
+  local repo=$1; shift
+  gh pr list --repo "$repo" --state all --search "$*" --limit 30
+  gh issue list --repo "$repo" --state all --search "$*" --limit 30
+}
+
+dco_check(){ # <base-ref>  every commit needs your own Signed-off-by; no assistant co-author trailer upstream
+  git log --format='%h %s | %(trailers:key=Signed-off-by,valueonly) | %(trailers:key=Co-Authored-By,valueonly)' "$1"..HEAD
+}
+
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  ledger-row) ledger_row "$@" ;;
+  knob-applied) knob_applied "$@" ;;
+  peer-delta-defaults) peer_delta_defaults "$@" ;;
+  round) round "$@" ;;
+  stop-round) stop_round "$@" ;;
+  guard) guard "$@" ;;
+  queue) queue "$@" ;;
+  packup-verify) packup_verify "$@" ;;
+  upstream-dupe-search) upstream_dupe_search "$@" ;;
+  dco-check) dco_check "$@" ;;
+  *) sed -n '2,18p' "$0" ;;
+esac

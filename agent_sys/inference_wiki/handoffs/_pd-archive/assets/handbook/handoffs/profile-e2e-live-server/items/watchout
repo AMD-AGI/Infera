@@ -1,0 +1,7 @@
+1. Keep the instrumented run out of the unprofiled score series.
+2. Confirm every target rank wrote kernels inside the window. A graph launch can appear with zero correlated kernel records.
+3. For an empty live verify graph, test packet capture disabled on a separate short window. Record its overhead before using timings.
+4. Use numeric 0 or 1 for the CLR capture flag. Case changes can reverse the intended setting.
+5. Verify each replay counter after a server flag or engine revision change.
+6. Use eager traces for attribution gaps. Preserve graph replay for latency comparisons.
+7. ROCm late end timestamps can resemble stalls. Compare the end with the next start on the same stream and report any clipping alongside the original trace.

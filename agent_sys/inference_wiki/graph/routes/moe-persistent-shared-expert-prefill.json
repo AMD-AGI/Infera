@@ -1,0 +1,92 @@
+{
+  "id": "moe-persistent-shared-expert-prefill",
+  "cause": {
+    "id": "prefill-moe-shared-expert-exposure",
+    "title": "Prefill shared expert occupies exposed compute windows around expert communication",
+    "description": "Prefill shared expert occupies exposed compute windows around expert communication.",
+    "signals": [
+      "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
+      "Head/tail idle of about 34 ms per step.",
+      "The shared expert takes 1.33 ms per layer at 32k on q2."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
+    "action": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers.",
+    "parameters": {
+      "controlled_change": "Compare shared-expert overlap at the actual larger prefill step instead of assuming the smaller-shape result transfers."
+    },
+    "mechanism": "The benefit depends on shared-expert work length and the communication window.",
+    "verification": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range.",
+    "pitfalls": [
+      "A negative small-shape result may become useful with a different larger shape; maintain both evidence contexts.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
+        "Head/tail idle of about 34 ms per step.",
+        "The shared expert takes 1.33 ms per layer at 32k on q2."
+      ],
+      "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range."
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "vLLM only overlaps at ≤256 tokens; the shared expert is about 4.7% of P.",
+        "Head/tail idle of about 34 ms per step.",
+        "The shared expert takes 1.33 ms per layer at 32k on q2."
+      ],
+      "discriminate": "Profile overlap engagement, confirm real shared-expert dispatch and compare full stage timing across the P batch range."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-M11",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr21-M11",
+      "score": 2,
+      "description": "Test: I/035 screen, H/055 formal.. Observed result: P step -1.7%; screen +0.9%, formal +1.5% (841,193 total tok/s/GPU); bit-exact.. Source verdict: confirmed.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 2.43 was used for scored AgentX throughput; native correctness evidence is separate.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr21-M11",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

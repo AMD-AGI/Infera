@@ -1,0 +1,83 @@
+###############################################################################
+# Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+#
+# SPDX-License-Identifier: MIT
+###############################################################################
+# An example list of techniques for `directions --techniques FILE`: one technique, written out in full, and how
+# to write your own. Copy the file, replace the technique with yours, add as many as you want, and name it:
+#
+#   python -m infera.projection.core.projection.inference_projection.directions <point flags> \
+#       --techniques my_techniques.yaml
+#
+# Each technique of the file is then simulated on the point, alone, and ranked by what it gives (directions.md,
+# directions.json).
+#
+# Writing a technique of your own
+#   1. Look at the point. Run the command above without `--techniques`: directions.md says where the step's
+#      time goes, and kernels.json lists every kernel the point runs with its pool, kind and op, how often it is
+#      called and what a call takes (calls, est_us).
+#   2. Name the kernels your change touches. Either outright, with `kernels` (OP or POOL:OP patterns, as they
+#      are in kernels.json), or as a family under `families` that the technique `acts_on`: worth it when
+#      several techniques change the same kernels.
+#   3. Say what the change does to them, with the one `effect` that fits (listed below): they take a fraction
+#      of the time, they are tuned to the simulators' estimate, they are folded into a neighbour, they hide
+#      behind compute, they move fewer bytes. A change to the deployment rather than to a kernel is a `setting`.
+#   4. Put in the number you have. For `scale` and `bytes` that is the fraction you measured, or expect: the
+#      tool applies it, it does not check it. Say where it comes from in `evidence`, and in `check` what has to
+#      hold on the deployment for it to carry over.
+#   5. Check the file, then run the point with it:
+#        python -m infera.projection.core.projection.inference_projection.techniques check --files my_techniques.yaml
+#      A technique whose kernels the point does not run is not priced, and the output says so.
+#
+# The keys of a technique:
+#   id        its name, unique over the files given (`name` is read as well)
+#   title     what is changed, in a sentence
+#   tier      kernel (default) | config | framework | feature
+#   acts_on   the kernel families (below) it changes, and / or
+#   kernels   kernels named outright: OP or POOL:OP (fnmatch patterns), OP@FIELD=VALUE for the calls whose
+#             kernel-report field has that value
+#   effect    how it is modelled, one of
+#               scale: F        its kernels at F of what they take today, never under their floor: an effect
+#                               measured elsewhere, applied here
+#               to: body        its kernels' bodies at the simulators' estimate of them, a call still paying
+#                               what launching it costs: a kernel tuned (needs --kernel-calibration)
+#               to: estimate    the same with the launch as light as the body: several kernels made one
+#               fuse: true      its kernels cost nothing: folded into the kernel before or after them
+#               overlap: true   its kernels hide behind the step's compute: a collective entirely, a compute
+#                               kernel on a stream of its own down to a launch and its floor
+#               bytes: F        its kernels move F of their bytes (a narrower dtype)
+#               setting: KEY    a setting change the directions tool makes on the point (running_cap.x2;
+#                               a pattern such as draft_depth.* is the best of the changes it names)
+#             An effect can also be written beside the id: `- {id: cap_doubled, setting: running_cap.x2}`.
+#   bound     true: a setting at its limit, so the number is the most it can give, not what to expect
+#   needs     what the point must have for it to apply: speculation | context_parallel
+#   check     what to verify on the deployment before building it
+#   evidence  where the effect size was measured
+#   how       the ways it is done, one a line
+#   used      where it was built and what it gave: {cell, simulated_pct, measured_pct, by}; `techniques record`
+#             adds one. Read only with `directions --technique-outcomes`.
+
+# Kernel families: the kernels a technique's `acts_on` means. A kernel is a family's when one of its matchers
+# holds: pools, kinds, ops (fnmatch patterns; all that are given have to match), not_ops, and
+# `where: {FIELD: VALUE}` (`!VALUE`: has not). This one is every kernel whose kind is norm in kernels.json
+# (rmsnorm, for one).
+families:
+  norm:
+    title: norms
+    match: [{kinds: [norm]}]
+
+# The techniques. Keep this the file's last key: `techniques record` adds at its end.
+# The one here is operator fusion applied to the norms: an RMSNorm is a pass over the hidden state that the
+# kernels on either side of it can make, so the norm stops being a kernel of its own. It is modelled with
+# `fuse`: the norms cost nothing, which is the most the fold can give, so there is no number to put in. A
+# technique with a `scale` or `bytes` effect also says where its number was measured (`evidence`).
+techniques:
+  - id: rmsnorm_folded
+    title: "RMSNorm: folded into the kernels around it, not a kernel of its own"
+    tier: kernel
+    acts_on: [norm]
+    effect: {fuse: true}
+    check: "the fused kernels' output against the norm run on its own, at the row counts the point runs"
+    how:
+      - "the kernel before the norm sums each row's squares as it writes; the GEMM after it scales the row as it loads"
+      - "the norm's weight is multiplied into the GEMM's weights at load, so only the scale by the row's RMS is left"

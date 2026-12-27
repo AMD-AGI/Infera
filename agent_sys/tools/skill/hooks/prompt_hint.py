@@ -2,7 +2,8 @@
 """UserPromptSubmit hook: point Claude at the infera-agent-sys skill when a
 prompt is in its domain.
 
-Installed (opt-in) by `install.sh --hook`. Reads the hook event JSON on stdin,
+The hook of plugin `agent-sys-skills`, off unless its option `hint_hook` is set
+(`sh agent_sys/install.sh --hook`); the plugin's hook command checks the option. Reads the hook event JSON on stdin,
 prints a `hookSpecificOutput.additionalContext` reminder when the entry skill
 should engage, and nothing otherwise. The decision is `skillkit.settings.engaged`
 — the same one `astk mode --prompt` makes — so explicit mode silences it unless
@@ -28,8 +29,8 @@ def main() -> int:
     note = (
         "This request touches the infera / agent_sys domain (matched: "
         + ", ".join(hits[:6])
-        + "). Consider the `infera-agent-sys` skill: it searches the shared knowledge repo for "
-        "prior tasks and handoffs on this kind of work before you start. Skip it for a trivial question."
+        + "). Consider the `infera-agent-sys` skill: it uses the public Inference Wiki first and "
+        "permitted private knowledge as supplementary evidence. Skip it for a trivial question."
     )
     print(
         json.dumps(

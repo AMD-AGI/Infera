@@ -33,14 +33,14 @@ use crate::block_hasher::PyJsonFormatter;
 /// Mirrors `DSV4_THINKING_MODE` on the Python side.
 pub const DSV4_THINKING_MODE: &str = "chat";
 
-const BOS_TOKEN: &str = "<｜begin▁of▁sentence｜>";
-const EOS_TOKEN: &str = "<｜end▁of▁sentence｜>";
-const THINKING_START_TOKEN: &str = "<think>";
-const THINKING_END_TOKEN: &str = "</think>";
-const DSML_TOKEN: &str = "｜DSML｜";
-const USER_SP_TOKEN: &str = "<｜User｜>";
-const ASSISTANT_SP_TOKEN: &str = "<｜Assistant｜>";
-const LATEST_REMINDER_SP_TOKEN: &str = "<｜latest_reminder｜>";
+pub(crate) const BOS_TOKEN: &str = "<｜begin▁of▁sentence｜>";
+pub(crate) const EOS_TOKEN: &str = "<｜end▁of▁sentence｜>";
+pub(crate) const THINKING_START_TOKEN: &str = "<think>";
+pub(crate) const THINKING_END_TOKEN: &str = "</think>";
+pub(crate) const DSML_TOKEN: &str = "｜DSML｜";
+pub(crate) const USER_SP_TOKEN: &str = "<｜User｜>";
+pub(crate) const ASSISTANT_SP_TOKEN: &str = "<｜Assistant｜>";
+pub(crate) const LATEST_REMINDER_SP_TOKEN: &str = "<｜latest_reminder｜>";
 const TOOL_CALLS_BLOCK_NAME: &str = "tool_calls";
 
 const RESPONSE_FORMAT_TEMPLATE: &str =
@@ -88,7 +88,7 @@ fn task_sp_token(task: &str) -> Option<&'static str> {
 
 /// Python truthiness, which the reference implementation leans on throughout
 /// (`if tools:`, `if tool_calls:`): an empty list/string/object is *absent*.
-fn truthy(v: Option<&Value>) -> bool {
+pub(crate) fn truthy(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
@@ -115,7 +115,7 @@ fn field<'a>(msg: &'a Value, key: &str) -> Option<&'a Value> {
 /// `json.dumps(value, ensure_ascii=False)`: Python's separators (`", "`, `": "`)
 /// and no escaping of non-ASCII. Key order is the document's — serde_json is
 /// built here with `preserve_order`, so it matches Python's insertion order.
-fn to_json(v: &Value) -> Option<String> {
+pub(crate) fn to_json(v: &Value) -> Option<String> {
     let mut buf = Vec::new();
     v.serialize(&mut serde_json::Serializer::with_formatter(
         &mut buf,

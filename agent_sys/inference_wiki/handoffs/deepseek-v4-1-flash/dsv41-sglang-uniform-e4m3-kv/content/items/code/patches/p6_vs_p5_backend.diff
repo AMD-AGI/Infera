@@ -1,0 +1,255 @@
+--- p5_vllm_smla_fused/deepseek_v4_backend_hip_radix.py	2026-11-30 07:29:48.655516800 +0000
++++ p6_vllm_kvfmt/deepseek_v4_backend_hip_radix.py	2026-11-30 09:22:05.480341200 +0000
+@@ -207,6 +207,38 @@
+     # ratio -> CSR of the top-k into compressed_kv[ratio]; dropped when the indexer
+     # rewrites that ratio's top-k
+     topk_csr: Dict[int, Csr] = field(default_factory=dict)
++    # yihou P6: the SWA CSR with global SWA-pool row ids, and per ratio (topk CSR object, CSR with global
++    # compressed-pool row ids)
++    p6_swa_csr: Optional[Csr] = None
++    p6_topk_csr: Dict[int, Tuple[Csr, Csr]] = field(default_factory=dict)
++
++
++def _p6_enabled(pool) -> bool:
++    """yihou P6 (2026-11-30): SGLANG_DSV4_VLLM_KV_LAYOUT=1 and the pool really is the uniform-FP8
++    (vLLM fp8_e4m3, 512 B/token, unit scale) pool: the sparse attention reads the caches in place."""
++    return os.environ.get("SGLANG_DSV4_VLLM_KV_LAYOUT", "0") == "1" and bool(
++        getattr(pool, "uniform_fp8", False)
++    )
++
++
++def _p6_rows(buf: torch.Tensor) -> torch.Tensor:
++    """[pages, page_size * 512] e4m3 pool buffer -> [rows, 1, 512] (row id = slot id: no page padding)."""
++    assert buf.dtype == torch.float8_e4m3fn and buf.ndim == 2 and buf.shape[1] % 512 == 0, (
++        buf.dtype,
++        buf.shape,
++    )
++    assert buf.is_contiguous()
++    return buf.view(-1, 1, 512)
++
++
++def _p6_remap_csr(csr: Csr, row_ids: torch.Tensor) -> Csr:
++    """CSR into a gathered workspace -> the same CSR into the pool (entry e -> row_ids[e]). Entries past
++    indptr[-1] are uninitialized: clamp so the gather stays in bounds (the kernel never reads them)."""
++    indices, indptr = csr
++    n = row_ids.shape[0]
++    if n == 0:
++        return torch.zeros_like(indices), indptr
++    return row_ids[indices.clamp(0, n - 1).long()].to(torch.int32), indptr
+ 
+ 
+ def _fold_lengths_into_index_lists(
+@@ -2213,6 +2245,7 @@
+             return
+ 
+         self._opus_prefill_state = None
++        self._p6_csr = {}  # yihou P6: per-forward CSR cache of the generic in-place read
+         self.forward_metadata = self._build_forward_metadata(forward_batch)
+         self.init_forward_metadata_in_graph(forward_batch)
+         self._refresh_fp4_prefill_workspace(forward_batch)
+@@ -2412,6 +2445,7 @@
+         self, forward_batch: ForwardBatch
+     ) -> DSV4Metadata:
+         self._opus_prefill_state = None
++        self._p6_csr = {}  # yihou P6: per-forward CSR cache of the generic in-place read
+         if not self.low_ratios:
+             self.forward_metadata = self._build_forward_metadata(
+                 forward_batch,
+@@ -2459,6 +2493,7 @@
+         static_forward_batch: Optional[ForwardBatch] = None,
+     ) -> None:
+         self._opus_prefill_state = None
++        self._p6_csr = {}  # yihou P6: per-forward CSR cache of the generic in-place read
+         if not self.low_ratios:
+             replay_batch = (
+                 static_forward_batch
+@@ -3264,6 +3299,38 @@
+             )
+         return res[0]
+ 
++    @staticmethod
++    def _p6_inplace_sparse(q, kv_rows, csr, attn_sink, softmax_scale, extra_rows=None, extra_csr=None, p5=None,
++                           allow_p5=True):
++        """yihou P6 (2026-11-30): vLLM's read - the vendored _sparse_mla_fp8 over the uniform-FP8 pools in place
++        (kv_rows / extra_rows = [rows, 1, 512] e4m3 views of the pool buffers, csr indices = global row ids,
++        unit per-tensor scale), no dequant and no re-cast. q bf16 [T, H, 512]. With p5 returns the wo_a MXFP8
++        operands (codes, scales) like P5. Returns None if the kernel cannot address the call."""
++        drv = _p4_vsmla_driver()
++        if drv is None:
++            return None
++        one = _p4_unit_scale(q.device)
++        indices, indptr = csr
++        kw = dict(kv_scale=one, attn_sink=attn_sink, kv_splits=_P4_KV_SPLITS)
++        if extra_rows is not None:
++            e_indices, e_indptr = extra_csr
++            kw.update(extra_kv=extra_rows, extra_indptr=e_indptr, extra_indices=e_indices, extra_kv_scale=one,
++                      # one loop over both pools (vLLM's one-allocation read); SGLANG_DSV4_P6_SPAN=0 -> two loops
++                      span_alloc=os.environ.get("SGLANG_DSV4_P6_SPAN", "1") == "1")
++        codes = scales = None
++        if p5 is not None and allow_p5:
++            T, H = q.shape[0], q.shape[1]
++            codes = torch.empty((T, H * 512), device=q.device, dtype=torch.float8_e4m3fn)
++            scales = torch.empty((T, H * 16), device=q.device, dtype=torch.uint8)
++            kw.update(out_mxfp8=(codes, scales), inv_rope_positions=p5["positions"],
++                      inv_rope_cos_sin_cache=p5["cos_sin"])
++        res = drv.sparse_mla_fp8_fwd(q.contiguous(), kv_rows, indptr, indices, softmax_scale, **kw)
++        if res is None:
++            return None
++        if codes is not None:
++            return codes, scales
++        return res[0]
++
+     def _forward_prefill_opus(
+         self,
+         q: torch.Tensor,
+@@ -3294,6 +3361,14 @@
+             )
+             state = self._opus_prefill_state = _OpusPrefillState(cache, swa_csr)
+         cache = state.cache
++        if _p6_enabled(pool):
++            out = self._p6_forward_prefill_opus(
++                q, layer_id, compress_ratio, core_attn_metadata, attn_sink, inv_rope, p5_wo_a_mxfp8, state
++            )
++            if out is not None:
++                return out
++            _p4_warn_once("P6: in-place kernel could not address the call (no fallback for the uniform pool)")
++            raise RuntimeError("P6 vllm kv layout: _sparse_mla_fp8 cannot address the uniform-FP8 pools")
+         num_swa_rows = cache.swa_token_ids.shape[0]
+         swa_rows = self.opus_prefill_workspace.get(num_swa_rows)
+         dequantize_k_cache_paged_dsv4(
+@@ -3339,6 +3414,103 @@
+             _apply_inverse_rope(out, inv_rope)
+         return out
+ 
++    def _p6_forward_prefill_opus(
++        self, q, layer_id, compress_ratio, core_attn_metadata, attn_sink, inv_rope, p5_wo_a_mxfp8, state
++    ):
++        """yihou P6: _forward_prefill_opus over the uniform-FP8 pools read in place (vLLM's layout and read)."""
++        pool = self.token_to_kv_pool
++        cache = state.cache
++        if state.p6_swa_csr is None:
++            state.p6_swa_csr = _p6_remap_csr(state.swa_csr, cache.swa_token_ids)
++        swa_rows = _p6_rows(pool.get_swa_key_buffer_radix(layer_id))
++        p5 = None
++        if (
++            p5_wo_a_mxfp8 is not None
++            and inv_rope is None
++            and p5_wo_a_mxfp8["positions"].shape[0] == q.shape[0]
++            and os.environ.get("SGLANG_DSV4_P5_FUSED", "0") == "1"
++        ):
++            p5 = p5_wo_a_mxfp8
++        if compress_ratio == 0:
++            out = self._p6_inplace_sparse(q, swa_rows, state.p6_swa_csr, attn_sink, self.softmax_scale, p5=p5)
++        else:
++            c_cache = pool.get_extra_key_buffer(layer_id)
++            c_page_size = pool.get_extra_key_page_size(layer_id)
++            gather = cache.ensure_compressed(compress_ratio, core_attn_metadata.page_table, c_page_size)
++            topk_csr = state.topk_csr.get(compress_ratio)
++            if topk_csr is None:
++                raw_indices = core_attn_metadata.sparse_raw_indices(compress_ratio)
++                indices, lens = cache.combine_compressed(compress_ratio, raw_indices[: cache.num_qo_tokens])
++                topk_csr = combined_to_csr(indices, lens, 0, gather.flat_token_ids.shape[0])
++                state.topk_csr[compress_ratio] = topk_csr
++            entry = state.p6_topk_csr.get(compress_ratio)
++            if entry is None or entry[0] is not topk_csr:
++                entry = (topk_csr, _p6_remap_csr(topk_csr, gather.flat_token_ids))
++                state.p6_topk_csr[compress_ratio] = entry
++            out = self._p6_inplace_sparse(
++                q,
++                _p6_rows(c_cache),
++                entry[1],
++                attn_sink,
++                self.softmax_scale,
++                extra_rows=swa_rows,
++                extra_csr=state.p6_swa_csr,
++                p5=p5,
++            )
++        if out is None:
++            return None
++        if inv_rope is not None:
++            _apply_inverse_rope(out, inv_rope)
++        return out
++
++    def _p6_forward_generic(
++        self, q, swa_k_cache, swa_page_indices, swa_topk_lengths, extra_k_cache, extra_indices,
++        extra_topk_lengths, attn_sink, inv_rope, compress_ratio=0,
++    ):
++        """yihou P6: the non-OPUS sparse read (late-layer tail, short extends, decode in eager mode) over the
++        uniform-FP8 pools in place: the -1-padded fixed-width index lists + lengths become CSR of global row ids
++        (combined_to_csr keeps entries < length and in [0, rows)). Not graph-capturable (CSR sizes are host-side
++        only via capacity; the kernel itself takes device indptr)."""
++        assert q.ndim == 3 and q.dtype == torch.bfloat16, (q.shape, q.dtype)
++        swa_rows = _p6_rows(swa_k_cache)
++
++        T = q.shape[0]
++        # Cached per forward (reset with the OPUS state; a ratio's entries dropped when its index source
++        # rewrites the top-k in place, _drop_opus_topk_csr). Keys use the metadata tensors' identities, which
++        # live for the whole forward.
++        cache = getattr(self, "_p6_csr", None)
++        if cache is None:
++            cache = self._p6_csr = {}
++
++        def _csr(kind, ratio, idx, lens, rows, pad):
++            key = (kind, ratio, T, id(idx), id(lens), rows)
++            hit = cache.get(key)
++            if hit is not None and hit[0] is idx and hit[1] is lens:
++                return hit[2]
++            i2 = _match_num_queries(idx, T, value=pad)
++            l2 = _match_num_queries(lens, T, value=1)
++            i2 = i2.reshape(i2.shape[0], -1)
++            if i2.dtype != torch.int32:
++                i2 = i2.to(torch.int32)
++            csr = combined_to_csr(i2.contiguous(), l2.reshape(-1).to(torch.int32), 0, rows)
++            cache[key] = (idx, lens, csr)
++            return csr
++
++        swa_csr = _csr("swa", 0, swa_page_indices, swa_topk_lengths, swa_rows.shape[0], 0)
++        if extra_k_cache is None:
++            out = self._p6_inplace_sparse(q, swa_rows, swa_csr, attn_sink, self.softmax_scale)
++        else:
++            extra_rows = _p6_rows(extra_k_cache)
++            extra_csr = _csr("extra", compress_ratio, extra_indices, extra_topk_lengths, extra_rows.shape[0], -1)
++            out = self._p6_inplace_sparse(
++                q, extra_rows, extra_csr, attn_sink, self.softmax_scale, extra_rows=swa_rows, extra_csr=swa_csr
++            )
++        if out is None:
++            raise RuntimeError("P6 vllm kv layout: _sparse_mla_fp8 cannot address the uniform-FP8 pools")
++        if inv_rope is not None:
++            _apply_inverse_rope(out, inv_rope)
++        return out
++
+     def _opus_compressed_inputs(
+         self,
+         state: _OpusPrefillState,
+@@ -3380,6 +3552,11 @@
+         return compressed_kv, topk_csr
+ 
+     def _drop_opus_topk_csr(self, compress_ratio: int) -> None:
++        # yihou P6: the ratio's top-k lists are rewritten in place -> its cached generic CSRs are stale
++        p6 = getattr(self, "_p6_csr", None)
++        if p6:
++            for k in [k for k in p6 if k[0] == "extra" and k[1] == compress_ratio]:
++                del p6[k]
+         if self._opus_prefill_state is not None:
+             self._opus_prefill_state.topk_csr.pop(compress_ratio, None)
+ 
+@@ -3465,6 +3642,19 @@
+                 extra_indices = core_attn_metadata.c128_page_indices
+                 extra_topk_lengths = core_attn_metadata.c128_topk_lengths_clamp1
+ 
++            if _p6_enabled(token_to_kv_pool):
++                return self._p6_forward_generic(
++                    q,
++                    swa_k_cache,
++                    core_attn_metadata.swa_page_indices,
++                    core_attn_metadata.swa_topk_lengths,
++                    extra_k_cache,
++                    extra_indices,
++                    extra_topk_lengths,
++                    attn_sink,
++                    inv_rope,
++                    compress_ratio=compress_ratio,
++                )
+             swa_page_size = token_to_kv_pool.swa_page_size
+             assert swa_k_cache.ndim == 2
+             swa_pool = (

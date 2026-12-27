@@ -1,0 +1,100 @@
+{
+  "id": "decode-indexer-grouping-by-spec-depth",
+  "cause": {
+    "id": "decode-indexer-coverage-gap",
+    "title": "The fused indexer is built for one verify-row grouping and misses another speculative depth",
+    "description": "The fused indexer is built for one verify-row grouping and misses another speculative depth.",
+    "signals": [
+      "TP8 graph bs 22 -> 88 rows -> 0% fused2",
+      "73j: standard ~116 us/layer vs fused 20-30 us at <=32 rows"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Adjust fused-indexer dispatch grouping to the real configured verify rows per request.",
+    "action": "Use the qualified fused-indexer grouping matching the actual K3 verify width on TP4, and confirm active dispatch.",
+    "parameters": {
+      "controlled_change": "Use the qualified fused-indexer grouping matching the actual K3 verify width on TP4, and confirm active dispatch.",
+      "qualified_settings": [
+        "K3: four rows per request",
+        "DSA_LPT_GROUP_ROWS=4",
+        "DSA_LPT_NG2=32",
+        "Verified TP4 shape coverage"
+      ]
+    },
+    "mechanism": "Matching the grouping to actual speculative depth can enable the intended kernel for previously uncovered batches.",
+    "verification": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end.",
+    "pitfalls": [
+      "Recheck row grouping against speculative depth and exact dispatch coverage whenever the graph or draft configuration changes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "TP8 graph bs 22 -> 88 rows -> 0% fused2",
+        "73j: standard ~116 us/layer vs fused 20-30 us at <=32 rows"
+      ],
+      "discriminate": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "TP8 graph bs 22 -> 88 rows -> 0% fused2",
+        "73j: standard ~116 us/layer vs fused 20-30 us at <=32 rows"
+      ],
+      "discriminate": "Verify grouping, shape coverage, ties and exact selected indices on production worksets, then run graph-on replay and end-to-end."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:dsa-indexer",
+    "method:kernel-forge",
+    "model:glm-5-2",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC37",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC37",
+      "score": 1,
+      "description": "On the real K3 row distribution, the qualified fused indexer grouping reduced call time by 6–27 μs, with bit-identical output and in-graph reduction of 0.45–0.57 ms/step. Acceptance was 2.990 vs 2.989. Scope: the tested TP4/K3 path.",
+      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC37",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

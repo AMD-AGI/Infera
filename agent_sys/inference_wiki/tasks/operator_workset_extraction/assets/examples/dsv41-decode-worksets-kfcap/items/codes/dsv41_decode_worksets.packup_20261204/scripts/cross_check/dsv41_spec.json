@@ -1,0 +1,358 @@
+{
+ "served": {
+  "label": "served D-engine profile (calibrated rocprofiler, run v200c2, VERIFY+DRAFT)",
+  "source": "results/measure/calib_families.md (calib_v200c2, 20 VERIFY steps x 4 ranks, bs median 36-38/rank -> graph bucket 40, ctx/req ~250k)",
+  "point": "AgentX c320 PD D engine, running 36-38/rank (bucket 40), ctx ~250k",
+  "tables": [
+   {
+    "file": "../../results/measure/calib_families.md",
+    "column": "ms/step (rank mean)"
+   }
+  ]
+ },
+ "bench": {
+  "label": "tool3 whole DSPARK step (in-process, nightly port), t3g_b40_l128k",
+  "source": "results/measure/t3_grid_families.md column b40_l128k (mean of 4 ranks, 5 profiled iterations)",
+  "point": "B 40/rank (bucket 40), L 128k, accept 3.51, synthetic-prefix tail 2048",
+  "tables": [
+   {
+    "file": "../../results/measure/t3_grid_families.md",
+    "column": "b40_l128k"
+   }
+  ]
+ },
+ "tolerance": {
+  "family_rel": 0.1,
+  "min_share": 0.05,
+  "share_hysteresis": 0.01,
+  "step_rel": 0.05
+ },
+ "explained": {},
+ "secondary": [
+  {
+   "label": "tool2 per-op mlp.experts B40 (ISL 4096, balanced routing, rank max)",
+   "family": "moe_experts",
+   "file": "../../results/measure/t2_perop_l4k.md",
+   "row": "mlp.experts",
+   "column": "B40"
+  }
+ ],
+ "rows": {
+  "served_graph_buckets": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   10,
+   12,
+   14,
+   16,
+   18,
+   20,
+   22,
+   24,
+   26,
+   28,
+   30,
+   32,
+   40,
+   44,
+   48,
+   52,
+   56,
+   60,
+   64,
+   72,
+   80,
+   88,
+   96,
+   104,
+   112,
+   120,
+   128,
+   136,
+   144,
+   152,
+   160,
+   168,
+   176,
+   184,
+   192,
+   200,
+   208,
+   216,
+   224,
+   232,
+   240,
+   248,
+   256
+  ],
+  "bins": {
+   "S": [
+    1,
+    20
+   ],
+   "M": [
+    21,
+    40
+   ]
+  },
+  "rows_per_request": 6,
+  "dp_ranks": 4,
+  "dp_rule": "decode/verify DP padding is MAX_LEN mode: MoE and collectives see Tp = max over the 4 DP ranks of T = 6B, padded to the graph bucket, global 4*Tp rows (decode_op_shapes.md sec. 0, dp_attention.py:211-243); attention-side ops and dense GEMMs run T = 6 x the rank's graph bucket",
+  "workset_rows": {
+   "dsv41_mxfp8_gemm_decode": {
+    "dp_max": false,
+    "factor": 6,
+    "rows": [
+     6,
+     12,
+     18,
+     24,
+     30,
+     36,
+     42,
+     48,
+     60,
+     72,
+     84,
+     96,
+     108,
+     120,
+     132,
+     144,
+     156,
+     168,
+     180,
+     192,
+     240
+    ]
+   },
+   "dsv41_sparse_mla_decode": {
+    "dp_max": false,
+    "factor": 6,
+    "rows": [
+     6,
+     12,
+     18,
+     24,
+     30,
+     36,
+     42,
+     48,
+     60,
+     72,
+     84,
+     96,
+     108,
+     120,
+     132,
+     144,
+     156,
+     168,
+     180,
+     192,
+     240
+    ]
+   },
+   "dsv41_mhc_boundary_decode": {
+    "dp_max": false,
+    "factor": 6,
+    "rows": [
+     6,
+     12,
+     18,
+     24,
+     30,
+     36,
+     42,
+     48,
+     60,
+     72,
+     84,
+     96,
+     108,
+     120,
+     132,
+     144,
+     156,
+     168,
+     180,
+     192,
+     240
+    ]
+   },
+   "dsv41_moe_experts_decode": {
+    "dp_max": true,
+    "factor": 24,
+    "rows": [
+     24,
+     48,
+     72,
+     96,
+     120,
+     144,
+     168,
+     192,
+     240,
+     288,
+     336,
+     384,
+     432,
+     480,
+     528,
+     576,
+     624,
+     672,
+     720,
+     768,
+     960
+    ]
+   }
+  }
+ },
+ "matched_graph_bucket": 40,
+ "bin_coverage": {
+  "S": {
+   "status": "open",
+   "reason": "no served profile in running 1-20 (the calibrated window ran at bs 36-38/rank); tool2 (balanced routing) and tool3 (model router on random ids) disagree on MoE at B8, 11.05 vs 7.94 ms (HOT_OPS.md sec. 6), so served bin-S MoE cost is a range 7.9-11.1 ms until a bin-S served profile is taken"
+  },
+  "M": {
+   "status": "matched",
+   "reason": "served calib v200c2 (bs 36-38/rank, bucket 40) vs tool3 t3g_b40_l128k"
+  }
+ },
+ "shapes": {
+  "served_aiter_log": "../../results/measure/aiter_tuned_shapes.txt",
+  "workset": {
+   "1792x5120": [
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    60,
+    72,
+    84,
+    96,
+    108,
+    120,
+    132,
+    144,
+    156,
+    168,
+    180,
+    192,
+    240
+   ],
+   "32768x1280": [
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    60,
+    72,
+    84,
+    96,
+    108,
+    120,
+    132,
+    144,
+    156,
+    168,
+    180,
+    192,
+    240
+   ],
+   "5120x8192": [
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    60,
+    72,
+    84,
+    96,
+    108,
+    120,
+    132,
+    144,
+    156,
+    168,
+    180,
+    192,
+    240
+   ],
+   "4608x5120": [
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    60,
+    72,
+    84,
+    96,
+    108,
+    120,
+    132,
+    144,
+    156,
+    168,
+    180,
+    192,
+    240
+   ],
+   "5120x2304": [
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    60,
+    72,
+    84,
+    96,
+    108,
+    120,
+    132,
+    144,
+    156,
+    168,
+    180,
+    192,
+    240
+   ]
+  }
+ },
+ "notes": [
+  "Matched point = same graph bucket (40); served context ~250k vs bench 128k moves only the indexer families (shares < 5 %, not gated): served logits+top-k 1.16 ms vs bench 0.82 ms, bench at L 300k 1.40 ms (HOT_OPS.md sec. 4).",
+  "Bench total 36.66 ms is TOTAL busy and includes ~0.54 ms of eager kernel time outside the forwards: the 'outside' row is not added a second time, but its kernels are inside the family rows. The served calib covers the VERIFY and DRAFT stages only; bench VERIFY+DRAFT = 33.51 + 2.62 = 36.13 ms vs served 36.125 ms, i.e. ~0.0 % like for like (t3_grid_families.md rows VERIFY/DRAFT/outside, calib_families.md stage headers).",
+  "Bucket mismatch is caught: tool3 B32 (bucket 32) vs the same served profile gives collectives 5.67 vs 7.28 ms (-22 %) and sparse MLA 2.69 vs 2.90 (-7 %); kernel variants switch with the bucket (_sparse_mla BLOCK_M 16 at B32, 32 at bucket 40; bmm_a8w8_mxscale t96x64x256 vs t128x64x128) (HOT_OPS.md sec. 4).",
+  "Bin S has no served profile (the calib window ran at bs ~37): tool2 (balanced routing) and tool3 (model router on random ids) disagree on MoE at B8, 11.05 vs 7.94 ms (HOT_OPS.md sec. 6). The worksets use captured real routing instead (kfcap_v3121: 5-44 local experts touched per call vs 27-96 uniform); the served MoE time in bin S was not measured.",
+  "Kernel identity: the profile names the sparse attention kernel _sparse_mla_BLOCK_M_{16|32}_..._FP8_DSV4_MLA_ROPE_SEPARATE (HOT_OPS.md sec. 3 calls it Triton). It is the aiter gluon gfx950 kernel: aiter/ops/triton/attention/pa_decode_sparse.py imports `_sparse_mla as _sparse_mla_gfx950` from aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla.py (@gluon.jit, cfg.BLOCK_M), so the code read and the profile agree; gluon kernels compile through Triton and show Triton-style names. Map profile names to source by grepping the @gluon.jit / @triton.jit symbol.",
+  "Indexer rows are not row-checked here: its cases are 63 captured chains (rows 6..240, L 4k..307k), not one workload per bucket; the indexer cases.json in this handoff is empty until refresh.",
+  "Anchor coverage (separate from this gate): inmodel_us.json has no wo_b M240 entry (20 of 21 buckets); the GEMM (M-bin geomean 0.83x; wqkv_a / gate_up / down 16-22 % faster) and mHC (0.82-0.88x) worksets ran faster than the tool2 in-model per-call anchor and were overridden without a measured cause (notes.part3_forge_r1.md N4)."
+ ]
+}

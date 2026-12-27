@@ -1,0 +1,64 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/docs/kimi3_readme.md",
+      "source_sha256": "488c6aa1ac6af7b48f4d59994688b7b342da10f9636906c0a7dc7ad0085a0b7b",
+      "source_bytes": 25144,
+      "public_path": "content/items/result/source/replayssm-capacity-native-gate.txt",
+      "public_sha256": "4922817746d247aace01125b55518380ce386b9ea8f84220b2597bffb803a183",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/docs/levers_r2.md",
+      "source_sha256": "fdac8dc11e3a5fb0f7baed4bea570029d30a0854e3eddc0fe1d0b9f49d75745d",
+      "source_bytes": 22173,
+      "public_path": "content/items/result/source/state-pool-procedure.txt",
+      "public_sha256": "ca67c738532882f6b191d917799230f4c10aac153be9e7b1c2bdaf7fb12da64d",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/scripts/sgl/dummy_probe.sh",
+      "source_sha256": "0eca9e98977b0d789205b3267c47447d1431396c93864782f64f5ef80e5a119b",
+      "source_bytes": 902,
+      "public_path": "content/items/code/dummy_probe.sh.txt",
+      "public_sha256": "540294e6686a17f3f8ba9984a0bc95e45bedd66cfe0711d5b88bfb4385b993d0",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.kimik3/ws_yihou_kimik3/kimik3_sglang_agentx.packup_20261106/scripts/sgl/accept_probe.py",
+      "source_sha256": "7bf92a7c3d9606a923a6b983420c6c11b77ba13c4040512b58674a6830cb6f8f",
+      "source_bytes": 3912,
+      "public_path": "content/items/code/accept_probe.py.txt",
+      "public_sha256": "7bf92a7c3d9606a923a6b983420c6c11b77ba13c4040512b58674a6830cb6f8f",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "00e2579f8d88e5b0875e33aae159be4fce6898db8fd610476927aead99d69133",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "244f13b37ca1b556efa680abab2924595ade5b8e75d921f9c4db2ff5700cb705",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "035d146cbb1bed4f4b33bcaeb44a68332089afffa1fe80ec14ed97b3ef14d7e9",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "228a7648878b59d8e28cebad4a4956a7eb6f72438d71ab67815911ba12a9c2dc",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "3c48f1ee36a0d2118f6a9165f36a89ad1762b81be2d72b0ad74a75c2651a2d0e",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

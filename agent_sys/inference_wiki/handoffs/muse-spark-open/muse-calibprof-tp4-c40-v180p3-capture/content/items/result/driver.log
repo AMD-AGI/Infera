@@ -1,0 +1,103 @@
+2026-11-13T12:02:58Z launch calibprof-tp4-c40-v180p3
+{"tag": "calibprof-tp4-c40-v180p3", "container_id": "container-01", "name": "wiki-artifact-muse-opt-calibprof-tp4-c40-v180p3", "run": "historical-archive/artifact"}
+live gate: {"prefill_decode_interval": 24, "mem_fraction_static": 0.86, "token_capacity": 7098240}
+launch: /usr/bin/python3 client_launch.py calibprof-tp4-c40-load-v180p3 --concurrency 40 --duration 900 --warmup 2 --mode screen --kv-offloading dram --warmup-budget-seconds 900 --tp 4 --image-label lmsysorg/sglang-rocm:muse-spark-open-mi355-1106@sha256:d231181df079a5b271a0459d024492c84a36caf8cb26ee019abad29e17eea4d2
+{
+  "checked_utc": "2026-11-13T12:08:30.906058+00:00",
+  "repository": "semianalysisai/cc-traces-weka-062126",
+  "expected": "23f152f6f0f9399a85901b89a6458def0ef16729",
+  "observed_head": "23f152f6f0f9399a85901b89a6458def0ef16729",
+  "passed": true,
+  "limitation": "Pre-run HEAD gate only; does not modify or pin the original loader."
+}
+{"container": "wiki-artifact-muse-opt-client-calibprof-tp4-c40-load-v180p3", "id": "container-02", "output": "historical-archive/artifact"}
+2026-11-13T12:08:31Z running=0
+2026-11-13T12:08:42Z running=0
+2026-11-13T12:08:53Z running=0
+2026-11-13T12:09:04Z running=0
+2026-11-13T12:09:15Z running=0
+2026-11-13T12:09:26Z running=0
+2026-11-13T12:09:37Z running=0
+2026-11-13T12:09:48Z running=0
+2026-11-13T12:09:59Z running=0
+2026-11-13T12:10:10Z running=0
+2026-11-13T12:10:21Z running=0
+2026-11-13T12:10:32Z running=0
+2026-11-13T12:10:43Z running=0
+2026-11-13T12:10:54Z running=0
+2026-11-13T12:11:05Z running=0
+2026-11-13T12:11:16Z running=0
+2026-11-13T12:11:27Z running=0
+2026-11-13T12:11:38Z running=0
+2026-11-13T12:11:49Z running=0
+2026-11-13T12:12:00Z running=0
+2026-11-13T12:12:11Z running=0
+2026-11-13T12:12:22Z running=0
+2026-11-13T12:12:33Z running=0
+2026-11-13T12:12:44Z running=0
+2026-11-13T12:12:55Z running=0
+2026-11-13T12:13:06Z running=0
+2026-11-13T12:13:17Z running=0
+2026-11-13T12:13:29Z running=0
+2026-11-13T12:13:40Z running=0
+2026-11-13T12:13:51Z running=0
+2026-11-13T12:14:02Z running=0
+2026-11-13T12:14:13Z running=0
+2026-11-13T12:14:24Z running=0
+2026-11-13T12:14:35Z running=0
+2026-11-13T12:14:46Z running=0
+2026-11-13T12:14:57Z running=0
+2026-11-13T12:15:08Z running=0
+2026-11-13T12:15:20Z running=2
+2026-11-13T12:15:31Z running=4
+2026-11-13T12:15:42Z running=2
+2026-11-13T12:15:53Z running=7
+2026-11-13T12:16:04Z running=5
+2026-11-13T12:16:15Z running=9
+2026-11-13T12:16:26Z running=6
+2026-11-13T12:16:37Z running=6
+2026-11-13T12:16:48Z running=6
+2026-11-13T12:16:59Z running=5
+2026-11-13T12:17:10Z running=5
+2026-11-13T12:17:21Z running=4
+2026-11-13T12:17:32Z running=3
+2026-11-13T12:17:43Z running=6
+2026-11-13T12:17:54Z running=5
+2026-11-13T12:18:05Z running=5
+2026-11-13T12:18:16Z running=5
+2026-11-13T12:18:28Z running=6
+2026-11-13T12:18:39Z running=6
+2026-11-13T12:18:50Z running=4
+2026-11-13T12:19:01Z running=2
+2026-11-13T12:19:12Z running=2
+2026-11-13T12:19:23Z running=3
+2026-11-13T12:19:34Z running=2
+2026-11-13T12:19:45Z running=6
+2026-11-13T12:19:56Z running=4
+2026-11-13T12:20:07Z running=3
+2026-11-13T12:20:18Z running=26
+2026-11-13T12:20:29Z running=19
+2026-11-13T12:20:40Z running=25
+2026-11-13T12:20:40Z start_window
+2026-11-13T12:20:50Z steps files: 4  (expect 4 = TP ranks)
+2026-11-13T12:22:01Z running after drain=0; finalize
+2026-11-13T12:22:11Z finalized 15 of 15 window ranks; trace bytes 2143716972
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+WARNING: AMD GPU device(s) is/are in a low-power state. Check power control/runtime_status
+
+Owned container exited; all eight GPUs below400MiB for60s. Host memory evidence saved; manager acknowledgement still required.
+2026-11-13T12:23:52Z calibprof-tp4-c40-v180p3 done
+2026-11-13T12:23:52Z driver exit rc=0

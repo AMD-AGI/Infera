@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Bottleneck history replay: the diagnostics that located the binding PD stage at each phase of the GLM-5.2 campaign.
+#
+# What it shows (faithful to what was read on GLM-5.2; placeholders instead of hosts/paths/images):
+#   1. per-rank steady-state stats from the decode and prefill batch log lines (bneck-style);
+#   2. Little's-law stage residence from sampled /metrics gauges (queue / forward / KV send);
+#   3. per-request stage histograms (prefill queue, transfer stage, KV MB) from /metrics;
+#   4. the one-leg capacity probe of phase P3 (enlarge one leg's KV + a capped control);
+#   5. a 1-s node probe (GPU use / VRAM) to see which leg is saturated.
+# For a new model: change the container names, log paths and gauge names to your engine's; keep the order:
+# measure both legs at the operating concurrency -> confirm with a one-leg probe -> apply the leg's lever ->
+# re-measure (the queue usually moves to the adjacent stage).
+set -euo pipefail
+
+: "${RUN_DIR:?run directory with logs/ and metrics/}" "${WORK:?work dir}"
+DECODE_LOG="${DECODE_LOG:-${RUN_DIR}/logs/decode.log}"
+PREFILL_LOG="${PREFILL_LOG:-${RUN_DIR}/logs/prefill.log}"
+METRICS_TSV="${METRICS_TSV:-${RUN_DIR}/metrics/prefill.metrics.tsv}"   # 5-s samples: ts, gauge, labels, value
+SKIP_MIN="${SKIP_MIN:-10}"; TAIL_MIN="${TAIL_MIN:-3}"
+
+# --- 1. per-rank batch-line stats (steady window) ----------------------------------------------------------------
+# Decode line (one per 40 forwards per DP rank):
+#   Decode batch, #running-req, #token, token usage, ..., #prealloc-req, #transfer-req, #retracted-req, gen throughput, #queue-req
+# Prefill line (PP0 for a PP prefill):
+#   Prefill batch, #new-seq, #new-token, #cached-token, token usage, #running-req, #queue-req, #pending-token,
+#   #bootstrap-req, #inflight-req, input throughput
+per_rank_stats() {
+    python3 -I - "${DECODE_LOG}" "${PREFILL_LOG}" "${SKIP_MIN}" "${TAIL_MIN}" <<'PY'
+import re, sys, statistics as st
+from datetime import datetime, timedelta
+dec, pre, skip, tail = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
+TS = re.compile(r'^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (\w+)')
+KV = re.compile(r'([#\w\- ()/]+?): ([\d.]+)(?:,|$)')
+def rows(path, key):
+    out = []
+    for line in open(path, errors='replace'):
+        if key not in line: continue
+        m = TS.match(line)
+        if not m: continue
+        t = datetime.strptime(m.group(1), '%Y-%m-%d %H:%M:%S')
+        out.append((t, m.group(2), {k.strip(): float(v) for k, v in KV.findall(line.split(key, 1)[1])}))
+    if not out: return []
+    t0, t1 = out[0][0] + timedelta(minutes=skip), out[-1][0] - timedelta(minutes=tail)
+    return [r for r in out if t0 <= r[0] <= t1]
+d = rows(dec, 'Decode batch')
+for rank in sorted({r[1] for r in d}):
+    x = [r[2] for r in d if r[1] == rank]
+    g = lambda k: [v.get(k, 0.0) for v in x]
+    print(f"{rank}: running mean {st.mean(g('#running-req')):.1f} | usage mean {st.mean(g('token usage')):.2f}"
+          f" | prealloc frac>0 {sum(v > 0 for v in g('#prealloc-req')) / len(x):.2f}"
+          f" | transfer-req mean {st.mean(g('#transfer-req')):.1f}")
+p = [r[2] for r in rows(pre, 'Prefill batch')]
+if p:
+    for k in ('#queue-req', '#pending-token', '#bootstrap-req', '#inflight-req'):
+        v = [r.get(k, 0.0) for r in p]
+        print(f"prefill {k}: mean {st.mean(v):.2f} frac>0 {sum(z > 0 for z in v) / len(v):.2f}")
+PY
+}
+
+# --- 2. Little's-law residence per stage ------------------------------------------------------------------------
+# residence(stage) = mean over samples of (sum over DP ranks of the gauge) / lambda,
+# lambda = profiled ok requests / profiled duration (from the bench result JSON).
+# Check: #running/lambda must equal (e2e - TTFT) within ~0.2 s, or the window/gauges are wrong.
+littles_law() {
+    local lambda="${1:?lambda req/s}"
+    for g in num_queue_reqs num_running_reqs num_prefill_inflight_queue_reqs; do
+        awk -v g="sglang:${g}" -v lam="${lambda}" -F'\t' '
+            $2 == g { s[$1] += $4 }
+            END { n = 0; t = 0; for (k in s) { t += s[k]; n++ }
+                  if (n) printf "%-40s residence %.2f s\n", g, (t / n) / lam }' "${METRICS_TSV}"
+    done
+}
+
+# --- 3. per-request stage histograms (end-of-run /metrics dump) --------------------------------------------------
+stage_histograms() {
+    local prom="${1:-${RUN_DIR}/metrics/prefill.prom}"
+    grep -E 'sglang:(per_stage_req_latency_seconds_(sum|count)\{[^}]*stage="(prefill_transfer_kv_cache|decode_transferred)"|queue_time_seconds_(sum|count)|kv_transfer_total_mb_(sum|count))' \
+        "${prom}" || true
+    # avg = _sum / _count per metric; GLM-5.2 values: transfer stage avg 4.9 s (same-node C48) .. 18.6 s (C64),
+    # ~1 s cross-node C56; kv_transfer_total_mb avg 7.3-8.1 GB per request.
+}
+
+# --- 4. one-leg capacity probe (phase P3) --------------------------------------------------------------------------
+# Enlarge ONE leg's KV pool (on GLM-5.2: free MoE weight memory with a reduced-expert model on that leg) and run a
+# control that changes the same code path but caps KV back to the reference size. Single variable each.
+one_leg_probe_args() {
+    echo "reduced leg : --ep-size 4 --disable-shared-experts-fusion --max-total-tokens 3670016"
+    echo "control leg : --ep-size 4 --disable-shared-experts-fusion --max-total-tokens 2433088   # = reference pool"
+}
+
+# --- 5. 1-s node probe: which leg is saturated? --------------------------------------------------------------------
+node_probe() {
+    local node="${1:?<prefill-node> or <decode-node>}" secs="${2:-180}"
+    ssh -n "${node}" "for i in \$(seq ${secs}); do date +%T; rocm-smi --showuse --showmemuse --showpower --csv; sleep 1; done" \
+        > "${WORK}/probe.$(date +%H%M%S).txt"
+}
+
+case "${1:-stats}" in
+    stats)   per_rank_stats ;;
+    little)  littles_law "${2:?lambda req/s}" ;;
+    hist)    stage_histograms "${2:-}" ;;
+    probe)   one_leg_probe_args ;;
+    node)    node_probe "${2:?node}" "${3:-180}" ;;
+    *)       echo "usage: $0 {stats|little <lambda>|hist [prom]|probe|node <node> [secs]}" >&2; exit 2 ;;
+esac

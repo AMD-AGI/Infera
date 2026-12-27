@@ -1,0 +1,14 @@
+{
+  "source_scope": "Historical public evidence projection. Original source locators and measurement boundaries are retained in the entry evidence and source-coverage ledger.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "content/items/text.json",
+      "public_sha256": "cc7c1be59963a4d0f29ba14eff2f99a67529fbed380c827befa1ddd39908c1e6"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "8482e4e76945c894102ee846dc7cee186fa0501893176bf790bb7f390fb6a6fe"
+    }
+  ]
+}

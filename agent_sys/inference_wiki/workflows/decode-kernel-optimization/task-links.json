@@ -1,0 +1,11 @@
+{
+  "prepare_inproc_tools": ["decode_bench_tool_build"],
+  "run_agentx_baseline": ["serving-experiment", "serving-smoke"],
+  "derive_decode_load_shapes": ["trace-analysis", "queue-residence"],
+  "profile_served_decode": ["calibprof_server_profile", "kernel_profiling"],
+  "build_operator_workset": ["operator_workset_extraction", "decode_bench_tool_build"],
+  "gate_workset_parity": ["operator_workset_extraction", "kernel_profiling", "decode_bench_tool_build"],
+  "forge_decode_kernels": ["kf_kernel_optimization"],
+  "reintegrate_decode_kernels": ["kf_kernel_optimization", "serving-experiment", "serving-smoke"],
+  "qualify_aklr_contribution": ["kf_kernel_optimization", "agentx_experiment_review", "serving-experiment"]
+}

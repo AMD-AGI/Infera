@@ -1,0 +1,15 @@
+module: task
+name: main
+description: Produce a portable HTML report from the checked public Muse TP4 sweep.
+handoffs: [web_report]
+validators: []
+task:
+  goal: Generate and validate a reproducible CPU-only web report.
+  version: '1'
+  inputs: []
+  outputs: [web_report]
+  permissions:
+    grants:
+      - {path: handoffs/web_report, access: write, kind: web_report}
+  subgraph:
+    - {closure: render_report, froms: [], is_end: true}

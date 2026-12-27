@@ -1,0 +1,88 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/README.md",
+      "source_sha256": "fde08722368c8d168b1de3504d943377b11d6462c242f69146b66dd8c2db67a0",
+      "source_bytes": 3646,
+      "public_path": "content/items/result/source/qualified-rebase-summary.txt",
+      "public_sha256": "6e3a8de6c8926c1a843132f6cbee3e2ac97e4f5b20cf285bfc38e1e50b426575",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/a2_tests.20261110T141059Z.log",
+      "source_sha256": "ef925ce6437f11beac4bf32e6c82eb55cd7976f29c94d207e1b7d03ec05465ac",
+      "source_bytes": 704,
+      "public_path": "content/items/result/source/a2_tests.20261110T141059Z.log",
+      "public_sha256": "ef925ce6437f11beac4bf32e6c82eb55cd7976f29c94d207e1b7d03ec05465ac",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/a3_compare.20261110T141059Z.log",
+      "source_sha256": "11433b446e92375829bc020b16469c817e40a02aff7855fb441e0f26246042d0",
+      "source_bytes": 3422,
+      "public_path": "content/items/result/source/a3_compare.20261110T141059Z.log",
+      "public_sha256": "bfaa629617235ee87780e32cde1344eb54991edc59b9e16e6ce648391cf5b05c",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/a3_compare.20261110T135603Z.log",
+      "source_sha256": "334ef3cac8747ecdf440fb978294d0bee5c9c277d85892686d3987561ba4ffc6",
+      "source_bytes": 3422,
+      "public_path": "content/items/result/source/a3_compare.20261110T135603Z.log",
+      "public_sha256": "dc410236a1bb28d6c79d411ccf7d943a79f8d09ed45c912211561ea36c100e76",
+      "disposition": "Original measurement output with site details removed. Pre-cap run, retained only as evidence of the small-row regression fixed in the pinned head."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/results/pr47278/l37_kernel_ab.20261110T140326Z.log",
+      "source_sha256": "9c753649f4ff2527beace9d820973f18ca754a9d576e5a135c72a1faf10b270f",
+      "source_bytes": 1701,
+      "public_path": "content/items/result/source/l37_kernel_ab.20261110T140326Z.log",
+      "public_sha256": "5c1cceaef0304c632e52c61223f7c8af6c45d372547475a7b6fa7c03b979a1ed",
+      "disposition": "Original measurement output with site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/patches/pr47278.diff",
+      "source_sha256": "23240f02c5bccc982960d2226caf8131ab1318e36ee44da5e04b1a2d079a6dbd",
+      "source_bytes": 49518,
+      "public_path": "content/items/code/pr47278.diff",
+      "public_sha256": "23240f02c5bccc982960d2226caf8131ab1318e36ee44da5e04b1a2d079a6dbd",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.glm52.pd/yihou/mla_topk_20261110/glm52-prstack-48k.packup_20261112/notes.md",
+      "source_sha256": "f36a5b1424c2ff77e12d8c5cb12e3d3eef5335cac36828c68e89cb4b53f20354",
+      "source_bytes": 3397,
+      "public_path": "content/items/result/source/split-cap-notes.txt",
+      "public_sha256": "9d4aa53b9730c9a09a15c5f9fb0797e250714d4c0038f391e8685caa5f51523c",
+      "disposition": "Selected original report lines. Original language and measured values preserved."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "e8a83e0a2442308d8fdbb72ac8866982404b1bc054d037ebc55b95f9b266ce3e",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "7acb8ec153a2eb70ded47b4502f5ebb5fb7c03783d3d762ff4358f15dd1b99bb",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "4d60e759865cd3f1b96e84eb365151d9d442e32eb65e278b720ed260aac212a8",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e6292beb9b5db4d51eb7fb96859d495b2a2f4d3d5ddde4900cf383850bbf5d5d",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "40acf6f6120fcbd89552c16b1a67630711c0056c03621bef7cdcca85c3c70fca",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

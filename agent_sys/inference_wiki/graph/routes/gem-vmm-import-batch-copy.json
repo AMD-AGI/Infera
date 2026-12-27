@@ -1,0 +1,120 @@
+{
+  "id": "gem-vmm-import-batch-copy",
+  "cause": {
+    "id": "gpu-imported-buffer-device-identity",
+    "title": "Imported GEM buffers expose an unsuitable device identity to the batched-copy path",
+    "description": "Imported GEM buffers expose an unsuitable device identity to the batched-copy path.",
+    "signals": [
+      "Imported GEM buffer batch copies fault on non-zero GPU devices while device 0 succeeds; inspect imported memory device identity.",
+      "Track B 1b fault; alternative suspects: 150 GB BO, `srcAccessOrder=Any`, /dev/shm, stream/context",
+      "Compare imported GEM buffer device identity and byte-correct copies on each GPU, including non-zero device IDs."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping.",
+    "action": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping.",
+    "parameters": {
+      "controlled_change": "Use a supported HIP VMM import/map path for GEM KV buffers where external-memory handles break copy grouping."
+    },
+    "mechanism": "VMM import can preserve usable device identity and support the batched-copy primitive's memory assumptions.",
+    "verification": "Verify allocation/device identity, batch-copy correctness and active host-tier and transport runtime path.",
+    "pitfalls": [
+      "Correctness depends on driver, engine and copy implementation.",
+      "Small descriptor splits alone do not correct an invalid device identity.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "rdma-mooncake",
+      "observations": [
+        "Imported GEM buffer batch copies fault on non-zero GPU devices while device 0 succeeds; inspect imported memory device identity.",
+        "Track B 1b fault; alternative suspects: 150 GB BO, `srcAccessOrder=Any`, /dev/shm, stream/context",
+        "Compare imported GEM buffer device identity and byte-correct copies on each GPU, including non-zero device IDs."
+      ],
+      "discriminate": "Verify allocation/device identity, batch-copy correctness and active host-tier and transport runtime path."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Imported GEM buffer batch copies fault on non-zero GPU devices while device 0 succeeds; inspect imported memory device identity.",
+        "Track B 1b fault; alternative suspects: 150 GB BO, `srcAccessOrder=Any`, /dev/shm, stream/context",
+        "Compare imported GEM buffer device identity and byte-correct copies on each GPU, including non-zero device IDs."
+      ],
+      "discriminate": "Verify allocation/device identity, batch-copy correctness and active host-tier and transport runtime path."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:correctness",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:kv",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-KV53",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST68",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-KV53",
+      "score": 2,
+      "description": "The HIP VMM batch-copy path restored 51.0–51.7 GB/s against plain-copy 50.8 GB/s while leaving KFD accounting unchanged. P4D4 gate and 1,800 s service check passed. Scope: actual working VMM copy grouping.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-KV53",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr23-ST68",
+      "score": 2,
+      "description": "VMM import fixed the reproduced cross-device external-memory faults in the swap device test matrix. Scope: device-index and import correctness.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST68",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

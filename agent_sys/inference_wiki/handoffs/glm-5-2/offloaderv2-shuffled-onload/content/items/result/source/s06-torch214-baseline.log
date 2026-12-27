@@ -1,0 +1,47 @@
+F.F                                                                    [100%]
+=================================== FAILURES ===================================
+__________ TestCpuParamOffloader.test_device_tensor_keeps_is_shuffled __________
+
+self = <test_offloader.TestCpuParamOffloader testMethod=test_device_tensor_keeps_is_shuffled>
+
+    def test_device_tensor_keeps_is_shuffled(self):
+        module, param_offloader = self._make_offloader(is_shuffled=True)
+    
+        output = self._create_device_tensor(param_offloader)
+    
+        self.assertIsNot(output, module.w13_weight)
+>       self.assertTrue(getattr(output, "is_shuffled", False))
+E       AssertionError: False is not true
+
+test/registered/unit/utils/test_offloader.py:54: AssertionError
+_ TestCpuParamOffloader.test_forward_observes_tag_and_restores_host_parameter __
+
+self = <test_offloader.TestCpuParamOffloader testMethod=test_forward_observes_tag_and_restores_host_parameter>
+
+    def test_forward_observes_tag_and_restores_host_parameter(self):
+        module, param_offloader = self._make_offloader(is_shuffled=True)
+        host_parameter = module.w13_weight
+        module.forward = lambda: (
+            module.w13_weight.sum(),
+            getattr(module.w13_weight, "is_shuffled", False),
+        )
+        on_forward_end = mock.Mock()
+        offloader._hook_module_forward_raw(
+            module,
+            on_forward_end=on_forward_end,
+            get_parameter_and_buffer_dicts=lambda: {
+                "w13_weight": self._create_device_tensor(param_offloader)
+            },
+        )
+    
+        for _ in range(2):
+            value, is_shuffled = module()
+    
+>           self.assertTrue(is_shuffled)
+E           AssertionError: False is not true
+
+test/registered/unit/utils/test_offloader.py:85: AssertionError
+=========================== short test summary info ============================
+FAILED test/registered/unit/utils/test_offloader.py::TestCpuParamOffloader::test_device_tensor_keeps_is_shuffled
+FAILED test/registered/unit/utils/test_offloader.py::TestCpuParamOffloader::test_forward_observes_tag_and_restores_host_parameter
+2 failed, 1 passed, 2 subtests passed in 19.48s

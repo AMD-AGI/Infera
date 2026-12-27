@@ -1,0 +1,2 @@
+1. Check the union of default and model CSVs for duplicate keys before mounting. The loader combines all matching bf16_tuned_gemm files unless AITER_CONFIG_GEMM_BF16 overrides that scan.
+2. Use the same image and GPU configuration for tuning and serving. Restart the processes to clear cached lookups and confirm the hot runtime shapes are in the merged table.

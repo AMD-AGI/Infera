@@ -1,0 +1,58 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/README.md",
+      "public_sha256": "0be49dd9a4ca89b9d5e0164b97a070f7ebbed5f82923b97f0713776613044457"
+    },
+    {
+      "public_path": "items/code/join_hot_shapes.py",
+      "public_sha256": "7ed58810adb5474d74a36433d904a0ae533a574d8ee6e3b84e61a9cdae4387be"
+    },
+    {
+      "public_path": "items/code/kernel_shapes.py",
+      "public_sha256": "b8c829b2e18f0add09307bb001e3d42a0d3360d29f2d8f6270b6f90acc50a0a9"
+    },
+    {
+      "public_path": "items/code/profile_decode.port-and-shapes.patch",
+      "public_sha256": "01255a943d9609c4be7446a765ab51d9ef0275c2ac54b80b3679d26276810656"
+    },
+    {
+      "public_path": "items/code/shape_capture.py",
+      "public_sha256": "52500639b5e594f9be87fa19e02f44540177ad910bcdee01475973cfe27f6c0d"
+    },
+    {
+      "public_path": "items/code/summarize_shapes.py",
+      "public_sha256": "5dac76b04dbe8eea26c4d03e1ff6107c30354884ddfbf7c6599b13d8622d01ca"
+    },
+    {
+      "public_path": "items/code/topology.graph-gate.patch",
+      "public_sha256": "1a12d0ac0b9b1357989fda4c8851742dd2a3d5ee981209f68155e86dcb27e14b"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "2ae16123276d6fb06ad1170b486326e0df47171810ee87d1f42855df15cdfee2"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "872062ccbf6c96cb542ff542e82ee7b7da0db6b959f30694abc3b11904694578"
+    },
+    {
+      "public_path": "items/result/hot_ops_target_verify_p1g2.csv",
+      "public_sha256": "2b7fe38d74b981d3cba2715150f8368695b2bd4043aadc0463eb0513cfc8ec95"
+    },
+    {
+      "public_path": "items/result/phase2_weighted_shares.csv",
+      "public_sha256": "6a9163142b70747bebc43b2c0dbe1c670fceb88ae43ee68db67b96a2497d8ecb"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "e66f69f80ca6d169e403ce9a13a099a8bd18c6c7237a0d7fd56a6268fb883629"
+    },
+    {
+      "public_path": "items/watchout",
+      "public_sha256": "b9e4e10cd4f5df41220a843e420cb751e4d53d15907917813d4e320a0a350116"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "node_id": "tools",
+  "title": "Miscellaneous diagnostics and instrumentation",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "original_node_id": "tools",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/tools/items/result/summary.json",
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_sha256": "45bf69c539cd4f15dd688a946c5235d6e3b42c45504b6159fecd3f9ac3a7147e"
+  },
+  "runs": [
+    {
+      "label": "pinned-NIC probe (rdma-preflight-tools)",
+      "value": "41.1 GB/s NUMA-local, ~31 GB/s cross-NUMA",
+      "reference": "auto HCA choice: GPUs 4-7 fail both directions",
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "info",
+      "note": "led to rail-pinning (8/16 -> 16/16 byte-verified)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "byte-verified GPU-memory RDMA probe",
+      "value": "8/8 directed PASS, 40.11-42.44 GB/s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-23",
+      "status": "info",
+      "note": "pre-bring-up gate",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "per-rail cross-node probe",
+      "value": "38.3-38.6 GB/s same-NUMA, 27.5-29.6 cross-NUMA, CPU-DRAM 8.3-11.8, TCP 0.09",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "NUMA crossing ~-25 %",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "1-s node probes on llr7r (4+4 kit)",
+      "value": "prefill tx mean 16.35 GB/s = 8.2 % of 4x400 Gb/s; retx/ack-timeout deltas 0",
+      "reference": "line rate",
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "RDMA bandwidth not the limiter",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "node probes at C96 (llr24 44,432)",
+      "value": "decode GPU 100 %, VRAM 286-288/288 GiB; prefill GPU 61-81 %",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-26",
+      "status": "info",
+      "note": "decode-bound verdict",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "per-shard sender log (same-node v0.5.21, DP-rank routing, g4xb5)",
+      "value": "1 shard per prefill DP, busy mostly 50-100 %, queue wait mean up to 25.8 s; mixed key (g4xm4) 4 shards/DP, wait 0.07-0.57 s",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-19",
+      "status": "info",
+      "note": "same-node mixed-key A/B +7.5 % (21,262 -> 22,854) with TPOT 13.3 -> 15.0 ms, not adopted",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "py-spy probe of prefill schedulers (cross-node DCP4 decode, dcpx6)",
+      "value": "exactly one active transfer worker per prefill DP in each of 10 dumps; NIC tx ~2.5 GB/s per rail",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "Sampled sender activity before changing queue selection. The dumps establish the number of active workers only.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "send-boundary pack timers",
+      "value": "pack 91 % of send time, 77.6 ms/pack vs 0.66 ms idle kernel",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "Compare per-call timers with the isolated kernel to identify time spent waiting.",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "per-call transfer stats after fix (ppdc1 / ppda1)",
+      "value": "1.9 ms/call, 12.8 GB/s in transfer, pack 23 % (DCP); 23.5 ms/call, 14.2 GB/s (DPA)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "info",
+      "note": "window-sum over 4 PP stages",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "hipMemcpyAsync LD_PRELOAD shim (g4h1)",
+      "value": "wall/GPU-span median 1.00, per-copy 4.89 GiB/s (clean batches)",
+      "reference": "superseded 1.46 / 6.35 GiB/s (OVERFLOW lines mixed in)",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "shim run 21,280 A2, inside baseline band",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "eager-collective counter",
+      "value": "~17.8k eager NCCL lines/rank (index_share true) vs 0 (false)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-10",
+      "status": "info",
+      "note": "silent graph fallback detected",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "guard v2 / patrol incidents",
+      "value": "llr8 ~55 min against a dead decode; llr25 nodes idle ~2.5 h; guard caught llr17 within ~1 min",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "fixed",
+      "note": "arm after warm-up (~19 min without decode batch lines)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "remote guard in the job (teammate)",
+      "value": "idle after crash ~9 h -> ~2 min",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-23",
+      "status": "fixed",
+      "note": "second-hand",
+      "role": "diagnostic-observation"
+    }
+  ]
+}

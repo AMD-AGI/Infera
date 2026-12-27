@@ -1,0 +1,95 @@
+{
+  "id": "mla-absorbed-bmm-table",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Triton LLVM abort on absorbed BMM at M=256 with the hand-built configuration"
+    ]
+  },
+  "solution": {
+    "task": "gemm_retune",
+    "title": "Use automatic absorbed BMM configuration to avoid compilation abort",
+    "action": "Set _absorb_bmm_config to None to drop the failing hand-built configuration; verify successful compilation and output at the affected shape.",
+    "parameters": {
+      "qualified_settings": [
+        "`_absorb_bmm_config -> None` (drop a hand-built config)."
+      ]
+    },
+    "mechanism": "The default dispatch compiled when the hand-built configuration aborted at M=256.",
+    "verification": "Compare compilation and correct output at the recorded M=256 shape and active dtype/backend.",
+    "pitfalls": [
+      "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Triton compiler abort and actual configuration dispatch at M=256"
+      ],
+      "discriminate": "Compare the active hand-built configuration with automatic dispatch, compilation outcome and reference output at the same shape."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Triton compiler abort and actual configuration dispatch at M=256"
+      ],
+      "discriminate": "Compare the active hand-built configuration with automatic dispatch, compilation outcome and reference output at the same shape."
+    }
+  ],
+  "tags": [
+    "arch:mla",
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:absorbed-bmm",
+    "method:gemm-tune",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "kernels-15",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "mla-absorbed-bmm-table-kernels-15",
+      "score": 2,
+      "description": "Fixes a Triton LLVM abort at M=256",
+      "context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:p · workload:agentic. v0.5.21. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "kernels-15",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "kernels"
+    }
+  ]
+}

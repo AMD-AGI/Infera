@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# TP4 / EP1 (no expert parallel) / DP-attention decode sweep + same-node EP4 control, with the
+# in-process scheduler-free decode bench (bench/profile_decode.py).
+#
+# What it shows: the exact per-point bench arguments, the per-point provenance the launcher records,
+# the EP4 control on the SAME container, and the gate-collector call. Placeholders: ${IMAGE},
+# ${MODEL_DIR}, ${BENCH_ROOT} (the bench repo checkout), ${WORK} (sweep output dir), ${CONTAINER}.
+# It is faithful to what ran on GLM-5.2 but not meant to run as-is (allocation checks and the
+# cluster exec wrapper are reduced to comments).
+#
+# For a new model: change --model-path, ISL/OSL, --accept-length and the EAGLE shape to the model's
+# serving config; keep C divisible by the DP size; add --max-running-requests C for C > 48 (the pinned
+# SGLang resets it to 48 under speculative decoding); recompute KV headroom before large C.
+set -euo pipefail
+
+: "${IMAGE:?pinned image (by digest)}" "${MODEL_DIR:?}" "${BENCH_ROOT:?}" "${WORK:?}"
+CONTAINER=${CONTAINER:-bench-noep-dpa}
+
+# 0. Node must be exclusively yours and clean (a stale foreign container held all GPUs once).
+docker ps --format '{{.Names}} {{.Status}}'
+rocm-smi --showmemuse --showpids || true
+
+# 1. One container for both arms (pinned digest; read-only model; env both arms share).
+if ! docker container inspect "${CONTAINER}" >/dev/null 2>&1; then
+  docker run -d --name "${CONTAINER}" -w / --network host --ipc=host --shm-size 32g \
+    --device=/dev/kfd --device=/dev/dri --group-add video --group-add render \
+    --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
+    -v "${BENCH_ROOT}:${BENCH_ROOT}" -v "${WORK}:${WORK}" -v "${MODEL_DIR}:${MODEL_DIR}:ro" \
+    -e PYTHONNOUSERSITE=1 -e PYTHONUNBUFFERED=1 -e HIP_VISIBLE_DEVICES=0,1,2,3 \
+    -e AITER_JIT_DIR="${WORK}/aiter-jit" -e HF_HUB_OFFLINE=1 \
+    -e SGLANG_OPT_USE_TOPK_V2=false -e SGLANG_TIMEOUT_KEEP_ALIVE=900 \
+    -e AITER_USE_FLYDSL_MOE_SORTING=1 -e SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1 \
+    "${IMAGE}" sleep infinity
+fi
+
+# 2. One point = one iteration dir, never overwritten; provenance per point.
+run_point() {  # run_point <iteration-name> <bench args...>
+  local it=$1; shift
+  local out="${WORK}/iterations/${it}"
+  [[ ! -e "${out}" ]] || { echo "refusing existing ${out}" >&2; return 1; }
+  mkdir -p "${out}"
+  git -C "${BENCH_ROOT}" rev-parse HEAD > "${out}/git_head.txt"
+  git -C "${BENCH_ROOT}" diff --binary > "${out}/code.diff"
+  sha256sum "${BENCH_ROOT}"/bench/*.py > "${out}/code_hashes.sha256"
+  cp -a "${BENCH_ROOT}/bench" "${out}/bench_snapshot"
+  local start; start=$(date +%s)
+  set +e
+  docker exec -w / "${CONTAINER}" bash -lc \
+    "set -o pipefail; python3 ${BENCH_ROOT}/bench/profile_decode.py --model-path ${MODEL_DIR} \
+     --result-dir ${out} $* > ${out}/runtime.log 2>&1"
+  local rc=$?
+  set -e
+  printf '{"exit_code":%s,"launch_wall_seconds":%s}\n' "${rc}" "$(( $(date +%s) - start ))" \
+    > "${out}/launch_status.json"
+  # Kernel identity: requested flydsl may decline (64 local Q heads under DPA); the fallback kernel is
+  # not logged (TileLang is an inference from the dispatch code). Do NOT count 'Loading tilelang libs':
+  # every rank prints it at startup whatever backend is used.
+  grep -c 'FlyDSL sparse MLA decode declined' "${out}/runtime.log" || true
+  return "${rc}"
+}
+
+COMMON=(--tp-size 4 --enable-dp-attention --input-len 70000 --output-len 10000 --accept-length 3.61
+        --warmup-steps 10 --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope
+        --mem-fraction-static 0.85)
+
+# 3. EP1 sweep (first point is cold: ~824 s load/capture; capture is silent, wait ~30 min).
+#    Run the whole driver detached: setsid nohup bash items/command > driver.log 2>&1 &
+#    Never `tail` runtime.log (multi-MB single-line tqdm bars).
+for c in 4 8 16 20 24 32 40 48; do
+  run_point "noep_dpa_on_c${c}" "${COMMON[@]}" --ep-size 1 --batch-size "${c}"
+done
+
+# 4. EP4 control on the same container (only difference: --ep-size 4).
+for c in 4 16 24 32 40 48; do
+  run_point "control_ep4_dpa_on_c${c}" "${COMMON[@]}" --ep-size 4 --batch-size "${c}"
+done
+
+# 5. Gate + collect (exit != 0 if any row is not pass).
+python3 -B "$(dirname "$0")/code/collect_noep_sweep.py" "${WORK}/iterations" \
+  --output "${WORK}/summary.csv"
+
+# 6. Deterministic invariants per point (same parameters => same values).
+for f in "${WORK}"/iterations/*/result_*.json; do
+  python3 -B -c 'import json,sys; r=json.load(open(sys.argv[1]));
+assert r["verify_iterations"]==2768 and r["realized_accept_length"]==3.6134393063583814, sys.argv[1];
+print(sys.argv[1], r["effective_token_latency_ms_per_user"], r["phase_seconds"]["load_pool_capture"])' "${f}"
+done

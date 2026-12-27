@@ -1,0 +1,16 @@
+{
+  "status": "kept",
+  "evidence_scope": "historical",
+  "node_id": "kimi-k3-cache-metric-accounting",
+  "title": "Worker-only cache hit metric discrepancy",
+  "model": "kimi-k3",
+  "engine": "sglang",
+  "scope": "aggregated",
+  "observations": "Engine-only GPU hit r1 .262, r2 .297 versus reported aggregate .131 and .149. Router reexports prompt_tokens_total, not cached_tokens_total; summing both doubles denominator. API r2 cached token fraction .2973 over 436 records agrees with worker counter .297.",
+  "conditions": "Kimi-K3 AgentX r1/r2 on SGLang through Infera router. Native acceptance C44. Scraped worker and router endpoints initially shared the prompt metric; worker-only scrape and API cached-token fields were used as cross-check.",
+  "limitations": "Measurement repair, not performance improvement. The r3 host-tier denominator mismatch was observed separately and not fully diagnosed.",
+  "source_artifacts": [
+    "content/items/result/source/metric-accounting-evidence.txt",
+    "content/items/code/cache_report_check.py.txt"
+  ]
+}

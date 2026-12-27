@@ -27,6 +27,22 @@ this skill is the user's request to run the package's workflow.
 
 ## 1. Understand before running
 
+For a Wiki Task or Workflow, follow
+`$SKILL_ROOT/../../inference_wiki/README.md` to export its native package.
+Check `$ASTK mode` and the main-session instructions for the effective
+private Knowledge policy. A private opt-out prohibits private lookup and
+execution of private-sourced packages; use the Wiki or existing local
+authorized package instead. Propagate the restriction to each leaf and
+closure prompt before dispatch. For the Wiki serving optimization or end-to-end
+decode kernel optimization Workflow, ensure the workspace initialization from
+the main `infera-agent-sys` skill and the package prerequisites has been
+completed before running any leaf. Read the resulting `CLAUDE.md`, fill and
+read `mission.md`, supply its absolute path to packages accepting
+`mission_file`, and carry the relevant requirements and mission path into
+each leaf and closure prompt. For a main-session opt-out, prefix every
+subsequent ASTK command with `INFERA_AGENT_SYS_PRIVATE_KNOWLEDGE=disabled`
+in its fresh shell. Policy details are in `$DOCS/knowledge_repo.md`.
+
 ```bash
 $ASTK inspect <package> [--var K=V ...]     # leaves in order, waits-for, kinds, validators (cost/strength)
 $ASTK show <package> [--var K=V ...]        # agent_sys's own static check
@@ -101,10 +117,13 @@ $ASTK export  --run <run> --to <run>/fixtures     # fixtures + the publish line 
 
 Report the leaf table (status, finish attempts), each published handoff's path,
 every non-PASS verdict verbatim, and the divergences from a real agent_sys run
-(`references/workflow_patterns.md`). Then offer, in one question, to back the
-published handoffs up to the knowledge repo (`$ASTK remote backup
+(`references/workflow_patterns.md`). When the project and main session
+permit private Knowledge access, offer, in one question, to back the
+published handoffs up to that repository (`$ASTK remote backup
 <run>/handoffs/handoff.<kind>.<hid>/v<N> --summary ... --tag ...`;
-`$DOCS/knowledge_repo.md`). Copying fixtures into a package is the user's call;
+`$DOCS/knowledge_repo.md`). If access is disabled, omit this offer and
+all private status, setup and backup operations. Copying fixtures into
+a package is the user's call;
 fixtures of `external_dynamic` validators may only pass where they were made.
 
 ## Rules
@@ -113,3 +132,9 @@ fixtures of `external_dynamic` validators may only pass where they were made.
 - Shared machines: check GPU use first; never kill a process or remove a container you did not start.
 - No secret value in any handoff, kept log or report.
 - A green exit is not a result: open the published handoff before calling a leaf done.
+
+## Observability
+
+In an agent_sys o11y fleet, record goals, run starts and ends, results, plans, campaigns and incidents
+with the `agent-sys-o11y-writer` skill (tools `ledger_append`, `session_register`);
+never edit the run ledger by hand.

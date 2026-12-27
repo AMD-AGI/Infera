@@ -1,0 +1,9 @@
+.                                                                     [100%]
+=============================== warnings summary ===============================
+../../../../../../../../../opt/venv/lib/python3.10/site-packages/_pytest/config/__init__.py:1434
+  /opt/venv/lib/python3.10/site-packages/_pytest/config/__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning, 3 subtests passed in 3.90s

@@ -1,0 +1,24 @@
+{
+  "tokens_per_rank": [
+    512,
+    1536,
+    4096,
+    16384
+  ],
+  "bf16_graph_us": [
+    119.1,
+    336.2,
+    843.4,
+    3379.6
+  ],
+  "fp8_graph_us": [
+    78.5,
+    189.5,
+    452.6,
+    1756.9
+  ],
+  "repeat_spread_pct_max": 2.4,
+  "distributed_tests_passed": 8,
+  "native_communicator_checks": true,
+  "pd_switch_comparison": false
+}

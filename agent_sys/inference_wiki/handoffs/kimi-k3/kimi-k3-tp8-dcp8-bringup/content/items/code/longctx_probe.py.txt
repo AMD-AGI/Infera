@@ -1,0 +1,30 @@
+"""Long-context needle probe: ~N tokens of real source code with a needle in the middle.
+usage: python3 -I longctx_probe.py URL SRC_DIR [approx_chars]"""
+import json, sys, time, urllib.request
+from pathlib import Path
+
+url, src = sys.argv[1].rstrip("/"), Path(sys.argv[2])
+target_chars = int(sys.argv[3]) if len(sys.argv) > 3 else 380000
+parts, n = [], 0
+for p in sorted(src.rglob("*.py")):
+    t = p.read_text(errors="ignore")
+    parts.append(f"# FILE: {p.relative_to(src)}\n{t}\n")
+    n += len(t)
+    if n > target_chars:
+        break
+mid = len(parts) // 2
+parts.insert(mid, "# NOTE: The secret deployment codename for this repository is BLUE-HERON-42.\n")
+doc = "".join(parts)
+for q in ["What is the secret deployment codename mentioned in a NOTE comment? Answer with the codename only.",
+          "Which file defines the function `_ready_timeout`, and what environment variable does it read? Be brief."]:
+    body = {"model": "Kimi-K3", "messages": [{"role": "user", "content": doc + "\n\n" + q}],
+            "max_tokens": 1024, "temperature": 0, "return_spec_tokens_details": True}
+    req = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json"})
+    t = time.time()
+    with urllib.request.urlopen(req, timeout=3600) as r:
+        out = json.load(r)
+    m = out["choices"][0]["message"]
+    spec = (out.get("sglext") or {}).get("spec_tokens_details") or {}
+    print(f"in={out['usage']['prompt_tokens']} out={out['usage']['completion_tokens']} {time.time()-t:.1f}s "
+          f"accept_len={spec.get('spec_accept_length')} content={m.get('content')!r:.300}")

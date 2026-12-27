@@ -1,0 +1,62 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/codes/POINTER.md",
+      "public_sha256": "bfad11f02d54d9e7f437b821a7a3ddbf0da4f0f31743534d65ca8d2752d74f23"
+    },
+    {
+      "public_path": "items/codes/agentx_replay_forwarding.excerpt.sh",
+      "public_sha256": "93f63ebc8b3b121b6e3e8bbcab2a34d3a962ef037e74795796a8de10ec812177"
+    },
+    {
+      "public_path": "items/codes/bench_fake_decode.sh",
+      "public_sha256": "cc58697f47a70c0bb35e9cf8ff72f798bb772f3ba1ce225ef7d5c00340437784"
+    },
+    {
+      "public_path": "items/codes/gate_round.py",
+      "public_sha256": "52528e39824a0ca29deac92c0383fd7b758c17dd203e2341ac5bf3a959f5978b"
+    },
+    {
+      "public_path": "items/codes/launch_fake_decode.sh",
+      "public_sha256": "8ac20cabfb544ff509b3dfdfe9a3380b1af5dea4bb37864d4b0d472f52cedcbd"
+    },
+    {
+      "public_path": "items/codes/patches/README.md",
+      "public_sha256": "b8101e9fe1311ff99b7dd03d0f6913f270196681df7a1bbbac2d9ee6493855f7"
+    },
+    {
+      "public_path": "items/codes/patches/client_fake_room.excerpt.py.txt",
+      "public_sha256": "fc397462be307dfc124aa84e94afcbc1a75ef13a05e3b9a6af3baaddc5aafa51"
+    },
+    {
+      "public_path": "items/codes/patches/dpa_mtp_draft_graph_veto.excerpt.py.txt",
+      "public_sha256": "11eb58baa7baf0ed6df6ea1dce87a2457758db3f919e97ef9e981ef0444ef2b8"
+    },
+    {
+      "public_path": "items/codes/patches/fake_index_elision.patch",
+      "public_sha256": "22542b5c5b04033c609a8c728f05086dab9b363f0c590bd1713e154dc176da4c"
+    },
+    {
+      "public_path": "items/codes/patches/fake_proposal.patch",
+      "public_sha256": "5330cbaf7cc981a59a070ec51d995e26870bf41ceb481b6cde189a890f4b9790"
+    },
+    {
+      "public_path": "items/codes/patches/fake_topk_domain.patch",
+      "public_sha256": "18c1822aea433c85492b8f7aad0310d60a0de5e77dbb5422ff129cf26416a283"
+    },
+    {
+      "public_path": "items/codes/preflight_fake.py",
+      "public_sha256": "ab480f6ceb3d2d139216aa2dc967fcac4fe79ef905883b55ffb900ae2b608e1a"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "c7c71c915b062f070edce68599253acd0547c2ae96bd5cda4e2eaf552c999dd1"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "695b87cd77143edaf3cdda92c9672727012ce0c880a45c6c584dff0b54812dfe"
+    }
+  ]
+}

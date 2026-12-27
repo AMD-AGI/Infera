@@ -1,0 +1,94 @@
+{
+  "id": "muse-tp8-sdma",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "An effective runtime or engine incompatibility causes aborts, hangs, deadlocked initialization or unstable execution.",
+    "signals": [
+      "Repeatable abort, hang or two performance modes",
+      "Runtime flags differ between healthy and failed controls",
+      "Measured window is incomplete"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use SDMA and verify runtime slow-mode behavior",
+    "action": "Enable HSA_ENABLE_SDMA=1 on the tested runtime and measure profile slow-mode incidence.",
+    "parameters": {
+      "qualified_settings": [
+        "HSA_ENABLE_SDMA=1."
+      ]
+    },
+    "mechanism": "Observed runtime profile no longer showed periodic uniform VERIFY slowdown.",
+    "verification": "Capture comparable role/rank windows, examine phase and batch, verify no introduced runtime issue.",
+    "pitfalls": [
+      "Keep the exact measured target, scope and applicable correctness requirements in the source. Re-qualify when changing runtime, layout or input shapes."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Repeatable abort, hang or two performance modes",
+        "Runtime flags differ between healthy and failed controls",
+        "Measured window is incomplete"
+      ],
+      "discriminate": "Collect the relevant host or device phase and actual shape or deployment setting; confirm the targeted cost before attributing a gain."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Comparable control/candidate operation",
+        "Applicable correctness evidence"
+      ],
+      "discriminate": "Audit source boundary and independently verified changed behavior before interpreting the performance measurement."
+    }
+  ],
+  "tags": [
+    "attention:full",
+    "attention:swa",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:muse-spark-open",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with applicable measured target and correctness scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "muse-tp8-sdma-qualified-original",
+      "score": 1,
+      "handoff": "pdx-muse-tp8-sdma-baseline",
+      "description": "Same-node bounded profile mean VERIFY 66.4→48.3 ms; 16 observed slow steps among 45 vs zero among 49. Source measured actual runtime behavior with SDMA=1; no full-serving claim.",
+      "context": "Muse SGLang 1020 TP8, two same-node 60-step captures at nearby batch populations, runtime-profile scope. The original experiment scope and applicable correctness checks are recorded in the linked Handoff.",
+      "source": {
+        "path": "handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with applicable measured target and correctness scope."
+      },
+      "tags": [
+        "attention:full",
+        "attention:swa",
+        "bottleneck:runtime",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:muse-spark-open",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:d"
+      ]
+    }
+  ]
+}

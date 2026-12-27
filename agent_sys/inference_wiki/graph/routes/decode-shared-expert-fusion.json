@@ -1,0 +1,104 @@
+{
+  "id": "decode-shared-expert-fusion",
+  "cause": {
+    "id": "decode-moe-shared-expert-exposure",
+    "title": "Shared-expert computation exposes additional decode step cost",
+    "description": "Unfused shared experts increase decode MoE execution cost.",
+    "signals": [
+      "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+      "Check whether the selected EP layout disables fused shared-expert dispatch."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Evaluate supported AITER fused shared experts on rank-consistent production inputs.",
+    "action": "Use the tested AITER fused shared-expert path on the supported non-EP DP deployment.",
+    "parameters": {
+      "controlled_change": "Use the tested AITER fused shared-expert path on the supported non-EP DP deployment.",
+      "qualified_settings": [
+        "Qualified fused shared experts on the non-EP path"
+      ]
+    },
+    "mechanism": "Fusing shared expert work with the expert path may eliminate a separate launch or weight read.",
+    "verification": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance.",
+    "pitfalls": [
+      "Some fused paths reject DP>1, and EP row-localization bugs can corrupt output.",
+      "Compare the exact active path.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+        "Check whether the selected EP layout disables fused shared-expert dispatch."
+      ],
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+        "Check whether the selected EP layout disables fused shared-expert dispatch."
+      ],
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Measure exposed shared-expert time on the active layout; disabling fusion cost about 2.4 ms per step in the source.",
+        "Check whether the selected EP layout disables fused shared-expert dispatch."
+      ],
+      "discriminate": "Confirm engine version and exact supported TP/DP/EP layout, compare expert references and real native acceptance."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:kernel",
+    "engine:vllm",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:moe",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:d",
+    "workload:random"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-DC76",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC76",
+      "score": 1,
+      "description": "The matched step-time comparison measured about 2.4 ms/step saved with the fused shared-expert path. The admitted scope is non-EP; EP requires its separately validated configuration.",
+      "context": "Aggregated GLM-5.2, vLLM v0.34.0 on MI355X, DP4 TP1 MTP3. The decode window used 104 random-token requests with 65,536 input and 4,096 output tokens. The non-EP fusion-off arm ran once after a 195/200 GSM8K gate; repeated default fused runs measured 52.86–52.98 ms. The step-time comparison does not measure a disaggregated serving gain.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-DC76",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "workload:random"
+      ]
+    }
+  ]
+}

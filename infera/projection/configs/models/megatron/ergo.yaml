@@ -1,0 +1,161 @@
+extends:
+  - language_model.yaml
+
+# Amazon Ergo (GQA + interleaved sliding window + MoE with squared-ReLU experts)
+# 1.1T total params, ~55B active.
+# https://huggingface.co/Amazon-FMR/Ergo
+#
+# Attention interleaves three sliding-window layers (512 tokens, rotary) with
+# one global layer (``global_attention_every_n_layers`` 4, no position
+# embedding): 48 of the 64 layers are windowed, so only the 16 global layers
+# grow with context. That is what makes a 1M-token context servable.
+sink_sliding_window: 512
+sink_window_layer_fraction: 0.75            # 48 / 64
+# The serving recipes treat the two layer kinds as separate KV pools (they
+# set the windowed layers' KV precision on its own, below), so a windowed
+# layer is taken to hold and read only its window at decode as well. The KV
+# occupancy InferenceX reports for its MI355X runs is in line with that; a
+# decode step timed against context length would settle it.
+sink_window_decode_capped: true
+# The recipes quantize the KV cache of the global layers only
+# (``--kv-cache-dtype-skip-layers sliding_window``): a windowed layer stores
+# BF16 whatever ``kv_cache_dtype`` says.
+sink_window_kv_unquantized: true
+
+# The feed-forward stack is one dense layer (intermediate 32768) and 63 MoE
+# layers of 256 routed experts (top-8) plus one shared expert. Every MLP is a
+# squared ReLU between two matrices, with no gate: an expert is 8192 x 4096 and
+# 4096 x 8192, which reproduces the parameter count,
+# 63 layers x 256 experts x 2 x 8192 x 4096 = 1.082T of the 1.105T.
+#
+# The MXFP4 release (the default checkpoint, 626 GB) quantizes the routed
+# experts only: attention, the shared experts and the dense layer stay BF16.
+# Serve it with MXFP4 experts behind BF16 linear weights and an fp8 KV cache
+# (``--moe-expert-dtype mxfp4 --linear-weight-dtype bf16 --kv-cache-dtype fp8``,
+# the ``mxfp4moekvfp8`` precision of a Pareto sweep), as InferenceX does.
+#
+# Not priced: each expert's output RMSNorm, the learned residual gates and the
+# FP32 residual stream (embeddings and the LM head are FP32 in the checkpoint
+# and are counted here at the linear width, about 9 GB short of 626 GB).
+
+tokenizer_type: HuggingFaceTokenizer
+tokenizer_model: Amazon-FMR/Ergo
+
+# model architecture
+num_layers: 64
+hidden_size: 8192
+ffn_hidden_size: 32768      # first_dense_intermediate_size (num_dense_blocks: 1)
+num_attention_heads: 64
+
+# GQA (64 Q heads, 8 KV heads, head_dim 128) with per-head QK normalization.
+group_query_attention: true
+num_query_groups: 8
+kv_channels: 128
+qk_layernorm: true
+
+# MoE
+moe_layer_freq: "([0]*1+[1]*63)"
+num_experts: 256
+moe_router_topk: 8
+moe_ffn_hidden_size: 4096                   # moe_intermediate_size
+moe_shared_expert_intermediate_size: 8192   # shared_intermediate_size
+moe_router_score_function: sigmoid          # sigmoid_topk
+moe_router_enable_expert_bias: true         # moe_load_balance_strategy: deepseek
+moe_router_pre_softmax: false
+moe_router_topk_scaling_factor: 2.8284271247461903   # moe_routed_scaling_factor
+moe_token_dispatcher_type: alltoall
+
+# MoE optimization
+expert_model_parallel_size: 8
+moe_grouped_gemm: true
+moe_use_legacy_grouped_gemm: false
+moe_permute_fusion: true
+moe_shared_expert_overlap: true
+
+# The checkpoint ships no MTP head. It is served with Amazon-FMR/Ergo-dspark:
+# five dense layers of their own shape (GQA 64 x 128 with 8 KV heads, SwiGLU
+# 16384, a 32768-token window, BF16) that draft a block of 8 in one pass from
+# the hidden states of five target layers, behind DSpark's rank-256 Markov
+# head. InferenceX runs it with 8 draft tokens on B300 and 6 on MI355X, with
+# probabilistic drafting and block verification; its acceptance lengths were
+# measured on B300 with SPEED-Bench's coding set.
+speculative:
+  default: dspark
+  dspark:
+    layers: 5
+    window: 32768
+    ffn: 16384
+    heads: 64
+    kv_heads: 8
+    head_dim: 128
+    fused_layers: 5
+    # A draft layer is dense: two norms, two residual adds, four attention
+    # kernels and a three-kernel SwiGLU, with none of the target's routing.
+    kernels_per_layer: 11
+    acceptance:
+      default: ergo-mxfp8__dspark__ergo-dspark__probabilistic-block.yaml
+
+mtp_num_layers: 0
+
+# How vLLM runs the model, the only engine that serves it. Read from its Ergo
+# implementation (vllm/models/ergo at 2573ec59, the commit of the InferenceX
+# MI355X image) and from the per-kernel MI355X measurements published with the
+# kernels it calls (github.com/Inferact/amd-kernels, graph replay, one TP8+EP8
+# rank). Each key replaces a generic assumption that priced this model's decode
+# step about 1.4x over what InferenceX measures on MI355X. The kernels named
+# are the ROCm path's; on NVIDIA the same commit fuses further (one DeepGEMM
+# MegaMoE launch per MoE layer, dispatch, combine and shared expert included,
+# and no TP collective in the layer), which nothing here was measured on.
+#
+# Kernels. The stock path fuses each residual add into the norm after it
+# (`residual_norm`, and with the all-reduce at the post-FFN boundary), does a
+# layer's routing bookkeeping in one launch, runs both expert GEMMs, the
+# squared ReLU and the normalizing combine as one kernel
+# (`relu2_norm_experts`), and runs the shared expert on a second stream beside
+# the routed experts. That leaves 10 of the 18 kernels a generic MoE layer with
+# a shared expert launches: 64 x 8 x 4.98 us = 2.5 ms a step on MI355X. (The
+# monokernel the low-concurrency recipes add for up to 16 rows measures within
+# 3% of this path.)
+served_fusions: [add_rmsnorm, moe_routing, moe_expert, shared_expert_stream]
+# Expert dispatch. With TP + EP and one data-parallel group vLLM runs no
+# all-to-all (`use_all2all_kernels` needs DP > 1): every rank holds every
+# token, runs its 32 experts on them, and the TP all-reduce at the layer
+# boundary sums the partial outputs. Measured at that boundary, 144 rows cost
+# 23 + 35 us against the 40 us two all-reduces are priced at here.
+ep_dispatch: allreduce
+# LM head. `ParallelLMHead` shards the vocabulary: a TP8 rank projects the
+# verified rows onto 32768 x 8192 (537 MB), measured at 88-135 us, where
+# reading the whole 4.3 GB head would take 770 us.
+lm_head_vocab_parallel: true
+# Global-layer decode attention. The paged FP8 verify attention vLLM runs on
+# ROCm (AITER flash attention, 7 query rows) does not reach the bandwidth of
+# its KV read: over 1-32 requests at 32K-300K tokens it measures
+# 12 us + 2.33 x read(batch) + 2.0 x read(one request), within 10%
+# (300K: 74 us for one request, 282 for eight, 1050 for thirty-two, against
+# reads of 14, 110 and 439 us). Keyed by attention backend: it is that
+# kernel's shape, not the model's.
+full_attention_decode_read_factors:
+  aiter: [2.33, 2.0]
+
+rotary_base: 1000000
+
+# other settings
+vocab_size: 262144
+make_vocab_size_divisible_by: 64
+max_position_embeddings: 1048576
+swiglu: false
+squared_relu: true
+bias_swiglu_fusion: false
+add_bias_linear: false
+attention_softmax_in_fp32: true
+untie_embeddings_and_output_weights: true   # tie_word_embeddings: false
+hidden_dropout: 0.0
+attention_dropout: 0.0
+
+position_embedding_type: rope
+normalization: RMSNorm
+norm_epsilon: 1.0e-12
+init_method_std: 0.02
+
+apply_rope_fusion: false
+masked_softmax_fusion: false

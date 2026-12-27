@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Correctness under performance tuning: the diagnostic commands of this branch (GLM-5.2, SGLang PD + Mooncake, ROCm).
+#
+# What it shows (placeholders instead of hosts / paths / images; faithful to what was used):
+#   1. assert real acceptance in the LIVE decode container (no SGLANG_SIMULATE_ACC_* env) before any correctness run;
+#   2. one-minute smoke: max_tokens 1/3/8 ladder + nonce echo; per-rank spec accept length from /metrics;
+#   3. run accounting after every benchmark: error-dropped records and per-request output fulfilment (OSL);
+#   4. GPU memory-access-fault localization env (serialize, ROCm debug agent lean mode) for a diagnosis relaunch;
+#   5. kernel-log fault client, KFD node -> HIP device map, ECC counters;
+#   6. hang capture (py-spy per scheduler; rocgdb for GPU dispatches).
+# The full real-acceptance gate suite lives in the child handoff `correctness-gates` (items/code/correctness_tests.py).
+# For a new model / engine: change the env names, metric names, ports, container names and the reasoning parser;
+# keep the order (sim off -> smoke -> gate -> perf with sim on -> accounting every run -> re-gate the final stack).
+# It need not run as-is; it must stay syntactically valid bash.
+set -euo pipefail
+
+: "${WORK:?work dir}" "${RUN_DIR:?run dir}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+ROUTER_URL="${ROUTER_URL:-http://<router-host>:8000}"
+DECODE_METRICS="${DECODE_METRICS:-http://${DECODE_NODE}:30001/metrics}"
+DECODE_CONTAINER="${DECODE_CONTAINER:-<decode-container>}"
+MODEL_NAME="${MODEL_NAME:-<served-model-name>}"
+
+# --- 1. real acceptance must be ON for correctness runs (check the live container, not the launcher) ------------------
+assert_real_acceptance() {
+    if docker exec "${DECODE_CONTAINER}" env | grep -E '^SGLANG_SIMULATE_ACC_(LEN|METHOD|TOKEN_MODE)='; then
+        echo "REFUSE: simulated acceptance is set in the decode container; output is garbled by design" >&2
+        return 1
+    fi
+    echo "real acceptance: OK"
+}
+
+# --- 2. smoke: max_tokens ladder + nonce (temperature 0). Right first token + garbage later = decode-side fault ----
+chat() {   # $1 = prompt, $2 = max_tokens
+    curl -s "${ROUTER_URL}/v1/chat/completions" -H 'Content-Type: application/json' \
+        -d "{\"model\":\"${MODEL_NAME}\",\"temperature\":0,\"max_tokens\":$2,\"messages\":[{\"role\":\"user\",\"content\":\"$1\"}]}"
+}
+smoke() {
+    local n
+    for n in 1 3 8; do
+        # read BOTH content and reasoning_content (reasoning models put short replies in reasoning_content)
+        chat 'What is 2+2? Answer with a single digit.' "${n}" |
+            python3 -c 'import json,sys; m=json.load(sys.stdin)["choices"][0]; print(m["finish_reason"], repr(m["message"].get("content")), repr(m["message"].get("reasoning_content")))'
+    done
+    local nonce="BASELINE_OK_$RANDOM$RANDOM"
+    chat "Reply with exactly: ${nonce}" 512 | grep -q "${nonce}" && echo "nonce OK" || echo "nonce FAIL"
+}
+per_rank_accept() {
+    # active ranks only (an idle rank reports 0.0). Bar used for EAGLE 5/1/6 with real acceptance: min >= 2.0.
+    curl -s "${DECODE_METRICS}" | grep -E '^sglang:spec_accept_length' || true
+}
+rank_test() {
+    # 16 identical sequential requests: look at the failure pattern modulo dp_size; judge every reply by eye
+    local i
+    for i in $(seq 1 16); do chat 'List the first ten prime numbers in order.' 512 > "${RUN_DIR}/rank_test.${i}.json"; done
+}
+
+# --- 3. accounting after every benchmark (error-dropped records + output fulfilment) --------------------------------
+accounting() {   # $1 = AgentX result json, $2 = per-request profile export jsonl
+    python3 -I - "$1" "$2" <<'PY'
+import json, sys
+res = json.load(open(sys.argv[1]))
+print("records_error_dropped:", res.get("request_accounting", {}).get("records_error_dropped"))
+req = act = short = n = 0
+for line in open(sys.argv[2]):
+    r = json.loads(line)
+    want = r.get("requested_output_tokens") or r.get("osl")      # field names differ per client version
+    got = r.get("output_tokens") or r.get("output_sequence_length")
+    if want is None or got is None:
+        continue
+    n += 1; req += want; act += got; short += got < want
+if req:
+    print(f"requests {n} short {short} requested {req} produced {act} deficit {100*(req-act)/req:.2f} %")
+PY
+}
+
+# --- 4. fault localization relaunch env (diagnosis only; NEVER in perf runs: aborted perf runs on amdgpu 6.16) ------
+FAULT_ENV=(
+    AMD_SERIALIZE_KERNEL=3                                   # synchronous host stack
+    HSA_TOOLS_LIB=/opt/rocm/lib/librocm-debug-agent.so.2     # names kernel + pc, SGPR/VGPR dump, disassembly
+    HSA_ENABLE_DEBUG=1
+    ROCM_DEBUG_AGENT_OPTIONS=--disable-linux-signals         # lean mode ~1.00x; full mode (--precise-memory --all) 4.3x
+)
+DISCRIMINATORS=(
+    "--disable-custom-all-reduce"                            # collective discriminator
+    "SGLANG_DP_USE_REDUCE_SCATTER=0"
+    "--json-model-override-args {\"index_share_for_mtp_iteration\":false}"   # GLM-5.2 trigger of the decode MAF
+)
+echo "fault env: ${FAULT_ENV[*]}"
+echo "one discriminator per round: ${DISCRIMINATORS[*]}"
+
+# --- 5. kernel log, device mapping, ECC ------------------------------------------------------------------------------
+kernel_log() {   # the default exec shell may lack CAP_SYSLOG; a SYSLOG-capable container can read it
+    ssh -n "${DECODE_NODE}" "docker run --rm --cap-add SYSLOG --network none ${IMAGE:?} dmesg -T" |
+        grep -iE 'amdgpu|UTCL2|PERMISSION|MAPPING_ERROR|WALKER_ERROR' | tail -n 50
+}
+kfd_map() {      # 'GPU node-N' in a fault message is a KFD node id; on our 8-GPU nodes HIP device = N - 2
+    ssh -n "${DECODE_NODE}" 'for n in /sys/class/kfd/kfd/topology/nodes/*; do
+        printf "%s %s\n" "$(basename "$n")" "$(grep -E "^(gpu_id|location_id) " "$n/properties" | tr "\n" " ")"; done'
+}
+ecc() { ssh -n "$1" 'amd-smi metric --ecc'; }              # DRAM/SRAM ECC failure in a MAF message = hardware
+
+# NOTE: kfd_map, hang_capture and the accounting field names are reconstructions; the exact commands were not recorded.
+# --- 6. hang capture -------------------------------------------------------------------------------------------------
+hang_capture() { # which collective is each rank in? (different backends / different collectives = divergence)
+    docker exec "${DECODE_CONTAINER}" sh -c 'for p in $(pgrep -f "sglang::scheduler"); do py-spy dump --pid "$p"; done'
+}
+
+case "${1:-help}" in
+    sim-check)  assert_real_acceptance ;;
+    smoke)      assert_real_acceptance && smoke && per_rank_accept ;;
+    rank-test)  rank_test ;;
+    accounting) accounting "${2:?result json}" "${3:?profile export jsonl}" ;;
+    kernel-log) kernel_log ;;
+    kfd-map)    kfd_map ;;
+    ecc)        ecc "${2:-${PREFILL_NODE}}" ;;
+    hang)       hang_capture ;;
+    *) echo "usage: $0 {sim-check|smoke|rank-test|accounting RES PROFILE|kernel-log|kfd-map|ecc NODE|hang}" ;;
+esac

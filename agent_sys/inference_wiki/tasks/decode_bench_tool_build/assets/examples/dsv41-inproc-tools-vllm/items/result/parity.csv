@@ -1,0 +1,5 @@
+measure,server,tool3,delta_pct_server_vs_tool,server_definition,tool3_definition
+"step ms, decode-only iterations at 224 running per engine",104.27,104.3,-0.03,"engine iteration elapsed time median, decode-only iterations with 224 running per engine (n=2473); server KV = connector fill","step_seconds_p50 of v3_A_u173k_c448; KV = random fill (different from server)"
+"step ms, SAME KV fill (decode-bench / connector contents)",104.27,108.14,-3.58,"as above","step_seconds_p50 of v3_A_u173k_dbfill (--kv-init decode-bench); tool3 +3.71 % vs server"
+"steady TPOT ms from 10 s stat logger (median of 23 intervals)",29.7,30.46,-2.51,"224 / gen throughput per 10 s stat interval (Running==224 Waiting==0)","effective_token_latency_ms_per_user (fixed-batch TPOT incl. tail)"
+"client TPOT ms mean (different metric)",24.81,30.46,-18.55,"vllm bench serve mean (latency-TTFT)/(OSL-1)","effective_token_latency_ms_per_user"

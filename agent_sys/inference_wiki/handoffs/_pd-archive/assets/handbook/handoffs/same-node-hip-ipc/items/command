@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Same-node KV over HIP IPC/XGMI (Mooncake HipTransport): force, verify, measure, compare.
+#
+# What it shows (faithful to what ran on GLM-5.2, written with placeholders; not meant to run as-is):
+#   1. the env that puts same-host KV on Mooncake's HIP transport (and what must NOT be set),
+#   2. the startup-log census that proves which transport installed,
+#   3. a perftest differential that shows whether same-host RDMA works at all (it did not across devices),
+#   4. how to read transfer cost in production (sglang stage histograms + per-call sender stats),
+#   5. the optional LD_PRELOAD timing shim (items/code/T07-*.patch),
+#   6. the copy-stall levers (items/code/M02-*.patch or the env-only variant),
+#   7. the cross-node control that decided the shape.
+# What to change for a new model: the model dir and engine args, the number of GPUs per leg, the NIC device
+# names (ionic_* here), and the expected census counts (= ranks per leg). Verify every env name exists in YOUR
+# Mooncake build (step 0) before trusting any result.
+set -euo pipefail
+
+: "${MODEL_DIR:?set MODEL_DIR}"
+: "${IMAGE:?set IMAGE (SGLang ROCm image with Mooncake built USE_HIP + PR #4340)}"
+: "${WORK:?set WORK (your own scratch dir)}"
+: "${RUN_DIR:=${WORK}/runs/samenode-hip}"
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+
+# ---- 0. Which env names does the LOADED Mooncake actually read? (run inside each engine container) ----
+check_mooncake_env_names() {
+  local so
+  so=$(python3 -c 'import mooncake, glob, os; print(glob.glob(os.path.join(os.path.dirname(mooncake.__file__), "engine*.so"))[0])')
+  sha256sum "$so"   # must be identical on both legs (PR #4340 changes the IPC handle wire format)
+  for v in MC_TE_FILTERS MC_DISABLE_HIP MC_DISABLE_HIP_TRANSPORT MOONCAKE_DISABLE_HIP_DMABUF \
+           MC_USE_HIP_IPC MC_HIP_NUM_STREAMS MC_HIP_NUM_EVENTS MC_HIP_STREAM_PRIORITY MC_LOG_LEVEL; do
+    if strings "$so" | grep -qx "$v"; then echo "read:     $v"; else echo "NOT READ: $v (setting it is a no-op)"; fi
+  done
+}
+
+# ---- 1. Transport env, identical on BOTH legs ----
+samenode_kv_env() {
+  export MC_TE_FILTERS=no_such_rdma_device       # 0 HCAs -> only tcp + hip install -> same-host KV over XGMI
+  unset MC_DISABLE_HIP                           # set => hip priority 0 => same-host RDMA (moves nothing across ionic devices)
+  unset MC_USE_HIP_IPC                           # =0 (fabric mode) segfaulted register_memory at every size
+  unset MOONCAKE_PROTOCOL                        # default "rdma"; GPU segments are still advertised "rdma,hip"
+  export MC_ENABLE_DEST_DEVICE_AFFINITY=1        # only matters on the RDMA path
+  # IPC mode: identical on both legs (both legacy or both default); mixed -> hipIpcOpenMemHandle 201/17.
+  # export HSA_ENABLE_IPC_MODE_LEGACY=1          # (see same-node-colocation for the PID-collision choice)
+}
+
+launch_leg() {  # role gpus extra-args...  (shape used: TP4/DP4 DP attention on each leg)
+  local role=$1 gpus=$2; shift 2
+  docker run -d --name "kb-samenode-${role}" --network host --ipc host \
+    --device /dev/kfd --device /dev/dri --group-add video --shm-size 64g \
+    -e HIP_VISIBLE_DEVICES="$gpus" \
+    -e MC_TE_FILTERS -e MC_ENABLE_DEST_DEVICE_AFFINITY \
+    -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${RUN_DIR}:${RUN_DIR}" \
+    "${IMAGE}" python3 -m sglang.launch_server --model-path "${MODEL_DIR}" \
+      --disaggregation-mode "$role" --disaggregation-transfer-backend mooncake \
+      --tp-size 4 --dp-size 4 --enable-dp-attention --kv-cache-dtype fp8_e4m3 "$@"
+}
+
+launch_samenode() {
+  samenode_kv_env
+  mkdir -p "${RUN_DIR}"
+  launch_leg prefill 0,1,2,3 --mem-fraction-static 0.90 --chunked-prefill-size 32768 \
+    --port 29101   # fixed ports < 30000 (outside the ephemeral range) on a shared host
+  # start-gate: wait for prefill /health before starting decode on the same host
+  until curl -sf "http://127.0.0.1:29101/health" >/dev/null; do sleep 10; done
+  launch_leg decode 4,5,6,7 --port 29357 \
+    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 \
+    --speculative-num-draft-tokens 6
+}
+
+# ---- 2. Census of startup logs, per leg (want: 4x 'Found 0 HCAs', 'HIP transport installed' = 4, rest 0) ----
+census() {
+  local log
+  # rdma_install: adapt the pattern to your build's RDMA install log line
+  for role in prefill decode; do
+    log="${RUN_DIR}/${role}.log"
+    docker logs "kb-samenode-${role}" > "$log" 2>&1 || true
+    printf '%s: HCAs0=%s hip=%s rdma_install=%s einval=%s ipcfail=%s traceback=%s\n' "$role" \
+      "$(grep -c 'Found 0 HCAs' "$log")" \
+      "$(grep -c 'HIP transport installed for intra-node GPU P2P' "$log")" \
+      "$(grep -ci 'rdma.*install' "$log")" \
+      "$(grep -c 'Invalid argument' "$log")" \
+      "$(grep -c 'hipIpc.*failed' "$log")" \
+      "$(grep -c 'Traceback' "$log")"
+  done
+  # The routing decision is NOT logged by default (not even GLOG_v=5). For a smoke test only:
+  #   MC_LOG_LEVEL=TRACE on both legs, then grep 'selectTransport route' (expect chosen=hip same-host).
+}
+
+# ---- 3. Does same-host RDMA work at all? (host memory perftest differential; run on the node) ----
+rdma_differential() {
+  # same device loopback (measured ~40 GB/s)
+  ib_write_bw -d ionic_0 -F --report_gbits & sleep 2; ib_write_bw -d ionic_0 -F --report_gbits 127.0.0.1; wait
+  # different device, same host (measured: QPs connect, no completion, exit 1, no BW row)
+  ib_write_bw -d ionic_0 -F --report_gbits & sleep 2; ib_write_bw -d ionic_1 -F --report_gbits 127.0.0.1 || echo "cross-device same-host RDMA FAILED"; wait
+  # cross-host control (measured 42 GB/s): run the server on ${DECODE_NODE}, the client on ${PREFILL_NODE}
+}
+
+# ---- 4. Production transfer cost ----
+read_transfer_cost() {
+  # sglang stage histograms (needs --enable-metrics): transfer_kv p50/p90, kv_transfer_total_mb, TTFT
+  python3 -I "${KIT_DIR:?}/tools/hist.py" samenode "${RUN_DIR}/bench/server_metrics_export.csv"
+  # per Mooncake call: bytes / wall per batch_transfer_sync and queue wait, from your sender-side log lines
+  # (GLM-5.2 same-node: 2.62 GiB/s per call, wait 5.43 s; cross-node RDMA: 20.1 GiB/s, wait 0.34 s)
+  python3 -I "${KIT_DIR}/tools/xfer_summary.py" "${RUN_DIR}/prefill.log" "<start-iso>" "<end-iso>"
+}
+
+# ---- 5. Optional: LD_PRELOAD timing shim on the prefill leg (items/code/T07-*.patch) ----
+build_hipxfer_shim() {
+  # raise MAXC (e.g. 8192) and MAXS before use: batches above 1024 copies are tagged OVERFLOW and mis-timed
+  hipcc -O2 -shared -fPIC -o "${WORK}/libhipxfer.so" "${WORK}/hipxfer_trace.c" -ldl -lpthread
+  # mount into the prefill container and add: -e LD_PRELOAD=${WORK}/libhipxfer.so -e HIPXFER_DIR=${RUN_DIR}
+  # analyse only non-OVERFLOW lines: wall/gpu_span ~1.0 => time is spent while copies run on the GPU
+  awk '!/OVERFLOW/ && $5 > 1e9 {print $6/$10}' "${RUN_DIR}"/hipxfer.*.log | sort -n | awk '{a[NR]=$1} END{print "wall/span median", a[int(NR/2)]}'
+}
+
+# ---- 6. Copy-stall levers (microbench-proven only; A/B end to end before keeping) ----
+copy_stall_levers() {
+  # (a) Mooncake built with items/code/M02-*.patch (draft Mooncake PR #5005):
+  export MC_HIP_STREAM_PRIORITY=high          # copy streams on the high-priority HW-queue pool
+  # (b) env-only alternative (no rebuild); HW_QUEUES alone does nothing, the copy streams must be few:
+  # export GPU_MAX_HW_QUEUES=16 MC_HIP_NUM_STREAMS=8
+  # Do NOT try HSA_ENABLE_SDMA=0 in production (hung under sender load in the microbench).
+  # Inspect which engine the peer copies use (microbench only; verbose):
+  # AMD_LOG_LEVEL=4 ... | grep -m5 'forceSDMA'   # GLM-5.2: forceSDMA=1 engineType=4 (xGMI SDMA)
+}
+
+# ---- 7. Cross-node control: same engine args, legs on two nodes, RDMA rail i <-> i ----
+crossnode_control() {
+  # prefill on ${PREFILL_NODE} GPU0-3, decode on ${DECODE_NODE} GPU0-3; per-GPU rail map on both legs:
+  #   --disaggregation-ib-device '{"0":"ionic_0","1":"ionic_1","2":"ionic_2","3":"ionic_3"}'
+  # leave MC_TE_FILTERS unset (or = the rails); compare score, TTFT, transfer_kv, per-call GiB/s at the same C.
+  :
+}
+
+case "${1:-help}" in
+  envcheck) check_mooncake_env_names ;;
+  up)       launch_samenode ;;
+  census)   census ;;
+  rdma)     rdma_differential ;;
+  cost)     read_transfer_cost ;;
+  shim)     build_hipxfer_shim ;;
+  levers)   copy_stall_levers ;;
+  xnode)    crossnode_control ;;
+  *) echo "usage: $0 {envcheck|up|census|rdma|cost|shim|levers|xnode}" ;;
+esac

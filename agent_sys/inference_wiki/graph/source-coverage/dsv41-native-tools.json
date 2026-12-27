@@ -1,0 +1,68 @@
+{
+  "description": "DeepSeek-V4.1 native diagnostic tool evidence accepted at its measured scope; these records carry no Graph route rating.",
+  "source_reviews": [
+    {
+      "pr": 22,
+      "revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046"
+    }
+  ],
+  "records": [
+    {
+      "id": "source-dsv41-inproc-tools-vllm",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "tasks/decode_bench_tool_build/assets/examples/dsv41-inproc-tools-vllm/items/result/summary.json",
+        "locator": "Measured results",
+        "description": "Successful measurement tool output at the stated scope."
+      },
+      "description": "Actual vLLM full target/draft graph and operator measurements, with one same-fill serving comparison and CPU gate replay.",
+      "provenance": {
+        "pr": 22,
+        "original_handoff_id": "dsv41-inproc-tools-vllm",
+        "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
+        "knowledge_source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/result/summary.json",
+        "knowledge_source_sha256": "7351a06fea994281da8e056eba06fa94200dad60e5fca4d30844d2920e8c9d79",
+        "public_file_sha256": "a3f4511c071f91a18c0cd41cef150e2409b7a3ee185e423bbb2c8ddc618c8b02"
+      }
+    },
+    {
+      "id": "source-dsv41-fake-input-decode-vllm",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "tasks/decode_bench_tool_build/assets/examples/dsv41-fake-input-decode/items/result/vllm.jsonl",
+        "locator": "fast.script/.runtime/crusoe-vllm-run.log",
+        "description": "Successful measurement tool output at the stated scope."
+      },
+      "description": "Native vLLM fake-input decode C16/C32 request length, exact cached-token counts, and preemption gates.",
+      "provenance": {
+        "run_id": "fast.script/.runtime/crusoe-vllm-run.log",
+        "source_path": "fast.script/.runtime/crusoe-vllm-run.log",
+        "source_sha256": "152db61c211d088bae52247da7514bb3a7f2a23e9eba01d2b9651e7c74ea324d",
+        "packup": "fast.script",
+        "role": "diagnostic",
+        "public_file_sha256": "6c0eccba9b6da7464e9f5e1d0c80950024d10c919c4cd2b68ea567ae8cf17988"
+      }
+    },
+    {
+      "id": "source-dsv41-fake-input-decode-sglang",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "tasks/decode_bench_tool_build/assets/examples/dsv41-fake-input-decode/items/result/sglang.jsonl",
+        "locator": "fast.script/.runtime/crusoe-sglang-native.log",
+        "description": "Successful measurement tool output at the stated scope."
+      },
+      "description": "Native SGLang fake-input decode C16/C32 request-length validation, speculation disabled.",
+      "provenance": {
+        "run_id": "fast.script/.runtime/crusoe-sglang-native.log",
+        "source_path": "fast.script/.runtime/crusoe-sglang-native.log",
+        "source_sha256": "379a9a217a4d00c02e233191a91876defd33ffceac00bf0b29d2656e817df293",
+        "packup": "fast.script",
+        "role": "diagnostic",
+        "public_file_sha256": "00c115ec8b6aee55097bda133af450903dc4b08e7023fb39738cfcd9c33dc1d5"
+      }
+    }
+  ]
+}

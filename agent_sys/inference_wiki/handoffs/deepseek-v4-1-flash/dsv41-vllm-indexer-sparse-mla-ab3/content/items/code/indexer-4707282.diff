@@ -1,0 +1,1852 @@
+--- a/aiter/ops/flydsl/kernels/topk/radix_topk_one_block.py
++++ b/aiter/ops/flydsl/kernels/topk/radix_topk_one_block.py
+@@ -16,6 +16,7 @@
+ from flydsl.expr.typing import T
+ 
+ from ..kernels_common import atomic_add_i32, atomic_or_i32
++from ..dpp_utils import update_dpp_i32
+ from .topk_common import _f32_to_ord, _load_f32x4, _row_length
+ 
+ _VEC = 4
+@@ -44,6 +45,48 @@
+     "gfx950": 78 * 1024,
+     "gfx1250": 158 * 1024,
+ }
++# Group gate: pass 1 records, per 32-key group (eight 16 B vectors), the largest
++# level-1 digit it saw; pass 2 skips the groups whose maximum is below the
++# selected level-1 bucket, since they hold no key pass 2 can emit or count.
++# Two 16-bit group maxima share one Int32 word; groups past the table, or that
++# pass 1 did not record, keep the init value above every digit and are read.
++_GATE_GROUP_VECTORS = 8
++# Decode blocks take rows last-to-first: the logits launch just before this one
++# leaves its last rows in the cache, and the first top-k wave reads them there.
++_REV_ROWS = True
++_GATE_WORDS = 2048
++_GATE_INIT_WORD = 0x40004000
++# Pass 2 reads each thread's first 32 gate bits into one register up front.
++_GATE_MASK_STEPS = 32
++# One-pass capture (gated decode builds): after the first unrolled pass-1
++# iteration (a 16-key-per-thread row prefix) the block picks a provisional
++# level-1 bucket holding the prefix's ceil(2 k P / n) largest keys, and the
++# rest of pass 1 copies every key at or above it into an LDS list. When the
++# final level-1 bucket is at or above the provisional one and the list did not
++# overflow, level 2 reads the list instead of the row; otherwise the gated
++# pass 2 runs as before. 13-bit level 1 leaves the LDS room for the list.
++_CAPTURE_RADIX_BITS = (13, 11, 8)
++_CAPTURE_MARGIN = 2
++_CAPTURE_MIN_ENTRIES = 2048
++# Keep the group gate (and its pass-1 cost) for the rows the list misses.
++_CAPTURE_KEEPS_GATE = False
++# Pass 1 is the only read of a captured row: stream it past the caches.
++_CAPTURE_LOAD_CACHE = 2
++# Tail band written by the MXFP4 indexer logits kernel (BSCORE 3): per-16-key
++# block maxima (signed-int max of the raw bits) in the last _BAND_TAIL_COLS
++# columns of each row, stamped valid by _BAND_MAGIC and the row's key end.
++_BAND_TAIL_COLS = 32768 + 64
++_BAND_MAGIC = 0x7A11BA5E
++_BAND_BLOCK_SHIFT = 4
++_BAND_UNROLL = 8
++_BAND_GATHER_UNROLL = 4
++# Candidate blocks listed at the top of the capture arrays; more fall back to
++# the full capture pass.
++_BAND_LIST_MAX = 2048
++# A row of at most _BAND_STASH_VECTORS * 4 * block band words reads its band as
++# 16 B vectors and packs the digits two per word into the capture column list
++# (block 4t + e with 4 (t + block) + e), read back by the block-list pass.
++_BAND_STASH_VECTORS = 2
+ _STABLE_INDEX_SORT_MIN_ROW_LEN = 1 << 15
+ _STABLE_COMPACT_SORT_MIN_ROW_LEN = 48 * 1024
+ 
+@@ -57,7 +100,12 @@
+ _RUNNING_EQUAL = 7
+ _CANDIDATE_COUNT = 8
+ _SELECTED_BUCKET_COUNT = 9
+-_METADATA_SIZE = _SELECTED_BUCKET_COUNT + 1
++_CAPTURE_COUNT = 10
++_PROV_ABOVE = 11
++_PROV_THRESHOLD = 12
++# Set when band_gather already chose level 1 (the provisional bucket).
++_BAND_LEVEL1 = 13
++_METADATA_SIZE = _BAND_LEVEL1 + 1
+ _PACKED_COUNT_BITS = 16
+ _PACKED_COUNT_MASK = (1 << _PACKED_COUNT_BITS) - 1
+ 
+@@ -77,6 +125,23 @@
+ 
+ 
+ @cache
++def _band_view(input_row_iter, band_base):
++    """The row's tail band as a buffer view; empty when the row is too narrow."""
++    if band_base is None:
++        return None
++    band_fits = band_base >= fx.Int32(0)
++    return fx.rocdl.make_buffer_tensor(
++        fx.make_view(
++            fx.add_offset(input_row_iter, band_fits.select(band_base, fx.Int32(0))),
++            fx.make_layout(_BAND_TAIL_COLS, 1),
++        ),
++        num_records_bytes=fx.Int64(
++            band_fits.select(fx.Int32(_BAND_TAIL_COLS), fx.Int32(0))
++        )
++        * 4,
++    )
++
++
+ def build_radix_topk_one_block_body(
+     k: int,
+     block_threads: int = 1024,
+@@ -86,6 +151,8 @@
+     *,
+     wave_size: int,
+     arch: str = "",
++    group_gate: bool = False,
++    one_pass_capture: bool = False,
+ ):
+     """Build the one-block selector shared by the row kernels.
+ 
+@@ -108,6 +175,21 @@
+ 
+     num_waves = block_threads // wave_size
+     long_radix_bits, pass1_replicas = _LONG_RADIX_BY_ARCH.get(arch, _LONG_RADIX_DEFAULT)
++    capture = (
++        bool(one_pass_capture)
++        and not stable
++        and not short_rows
++        and block_threads == 1024
++        and pass1_replicas == 1
++        and arch in _ONE_BLOCK_LDS_BUDGET_BYTES
++    )
++    if one_pass_capture and not capture:
++        raise ValueError("one-pass capture needs a 1024-thread unstable long-row build")
++    if capture:
++        long_radix_bits = _CAPTURE_RADIX_BITS
++    # The peeled prefix is the first unrolled iteration: four vectors a thread.
++    capture_prefix_keys = _LOAD_UNROLL * _VEC * block_threads
++    capture_min_row_len = 2 * capture_prefix_keys
+     if sum(long_radix_bits) != _KEY_BITS:
+         # Level 1 masks off whatever the three levels do not cover, and the later
+         # levels never see it.
+@@ -155,10 +237,51 @@
+     candidate_entry_bytes = 4 + (4 if candidate_columns_used else 0)
+     lds_budget_bytes = _ONE_BLOCK_LDS_BUDGET_BYTES.get(arch, 0)
+ 
++    group_gate = bool(group_gate) and not stable and not short_rows
++    gate_bytes = _GATE_WORDS * 4 if group_gate else 0
+     spare_bytes = (
+-        lds_budget_bytes - histogram_bytes - stable_stage_bytes - scratch_bytes
++        lds_budget_bytes
++        - histogram_bytes
++        - stable_stage_bytes
++        - scratch_bytes
++        - gate_bytes
+     )
+     candidate_capacity = max(_COMPACT_CAPACITY, spare_bytes // candidate_entry_bytes)
++    capture_capacity = 4
++    band_stash = False
++    if capture:
++        # The list lives outside the arena (it is filled during pass 1), so the
++        # candidate buffer keeps only its floor; an overflow of it is handled
++        # by the level-3 global rescan as before.
++        candidate_capacity = _COMPACT_CAPACITY
++        arena_bytes = max(
++            pass1_replicas * high_buckets * 4,
++            histogram_bytes
++            + candidate_capacity * candidate_entry_bytes
++            + stable_stage_bytes,
++        )
++        capture_capacity = (
++            (lds_budget_bytes - arena_bytes - gate_bytes - scratch_bytes) // 8
++        ) & ~3
++        if capture_capacity < _CAPTURE_MIN_ENTRIES:
++            raise ValueError("one-pass capture does not fit the LDS budget")
++        # The digits, then the row's last row_len % 4 keys.
++        band_stash = capture_capacity >= _VEC * block_threads + _VEC
++    # Rows of at most this many band blocks stash their digits (0: never).
++    band_stash_blocks = _BAND_STASH_VECTORS * _VEC * block_threads if band_stash else 0
++    if group_gate:
++        long_later_bytes = (
++            histogram_bytes
++            + candidate_capacity * candidate_entry_bytes
++            + stable_stage_bytes
++        )
++        long_pass1_bytes = pass1_replicas * high_buckets * 4
++        if spare_bytes // candidate_entry_bytes < _COMPACT_CAPACITY or (
++            lds_budget_bytes
++            and max(long_pass1_bytes, long_later_bytes) + gate_bytes + scratch_bytes
++            > lds_budget_bytes
++        ):
++            raise ValueError("group gate does not fit the LDS budget")
+     candidate_index_capacity = candidate_capacity if candidate_columns_used else 1
+     # Compare bitmap word work with the compare/exchanges in the sorting
+     # network. Tiny k should retain its short register sorting network.
+@@ -203,6 +326,27 @@
+         scan: block_scan.SharedStorage
+         metadata: fx.Array[fx.Int32, _METADATA_SIZE, 16]
+ 
++    @fx.struct
++    class GatedSharedStorage:
++        arena: shared_arena_type
++        scan: block_scan.SharedStorage
++        metadata: fx.Array[fx.Int32, _METADATA_SIZE, 16]
++        gate: fx.Array[fx.Int32, _GATE_WORDS, 16]
++
++    @fx.struct
++    class CaptureSharedStorage:
++        arena: shared_arena_type
++        scan: block_scan.SharedStorage
++        metadata: fx.Array[fx.Int32, _METADATA_SIZE, 16]
++        gate: fx.Array[fx.Int32, _GATE_WORDS if group_gate else 4, 16]
++        capture_keys: fx.Array[fx.Int32, capture_capacity, 16]
++        capture_cols: fx.Array[fx.Int32, capture_capacity, 16]
++
++    if capture:
++        SharedStorage = CaptureSharedStorage  # noqa: F811
++    elif group_gate:
++        SharedStorage = GatedSharedStorage  # noqa: F811
++
+     @flyc.jit
+     def run_one_block_body(
+         storage,
+@@ -213,6 +357,7 @@
+         index_base,
+         row_labels=None,
+         write_row_values=True,
++        band_base=None,
+     ):
+         """Select the top k of one row segment into row_indices/row_values.
+ 
+@@ -241,6 +386,12 @@
+             num_records_bytes=fx.Int64(row_len) * 4,
+         )
+         input_vector_tiles = fx.logical_divide(input_row, fx.make_layout(_VEC, 1))
++        band_view = _band_view(input_row_iter, band_base)
++        band_vector_tiles = (
++            None
++            if band_view is None
++            else fx.logical_divide(band_view, fx.make_layout(_VEC, 1))
++        )
+         row_index_tiles = fx.logical_divide(
+             fx.make_view(
+                 fx.get_iter(row_indices), fx.make_layout(output_vector_elems, 1)
+@@ -322,6 +473,15 @@
+         # Shared scratch
+         scan = storage.scan.peek()
+         metadata = storage.metadata.peek().view(fx.make_layout(_METADATA_SIZE, 1))
++        if const_expr(group_gate):
++            gate_words = storage.gate.peek().view(fx.make_layout(_GATE_WORDS, 1))
++        if const_expr(capture):
++            capture_key_list = storage.capture_keys.peek().view(
++                fx.make_layout(capture_capacity, 1)
++            )
++            capture_col_list = storage.capture_cols.peek().view(
++                fx.make_layout(capture_capacity, 1)
++            )
+ 
+         # Key encoding and classification
+         def ordered_key(value):
+@@ -413,7 +573,10 @@
+             bins_per_thread,
+             metadata,
+             replicas=(),
++            clear=False,
+         ):
++            # clear: each thread zeroes the bins it read; the closing barrier
++            # orders that before any later accumulation.
+             first_bin = tid * fx.Int32(bins_per_thread)
+             counts = fx.make_rmem_tensor(bins_per_thread, fx.Int32)
+             local_total = zero
+@@ -423,6 +586,11 @@
+                     count = count + replicas[replica][first_bin + item]
+                 counts[item] = count
+                 local_total = local_total + count
++            if const_expr(clear):
++                for item in range_constexpr(bins_per_thread):
++                    histogram[first_bin + item] = zero
++                    for replica in range_constexpr(len(replicas)):
++                        replicas[replica][first_bin + item] = zero
+             exclusive, total = block_scan.exclusive_with_aggregate(
+                 local_total, fx.ReductionOp.ADD, storage=scan
+             )
+@@ -439,8 +607,19 @@
+             gpu.barrier()
+ 
+         # Global and LDS row iterators
+-        def scan_gm_row(visit_one, reverse=False, visit_four=None):
+-            """Visit per-thread work; callbacks must not use block collectives."""
++        def scan_gm_row(
++            visit_one, reverse=False, visit_four=None, gate=None, align_groups=False
++        ):
++            """Visit per-thread work; callbacks must not use block collectives.
++
++            gate() -> hot_bits (reverse scans only): bit m marks the thread's
++            m-th vector as possibly holding a wanted key. A cold vector is not
++            read (its load is sent wholly out of range) and is visited as -inf;
++            when every thread's visits fit the mask, only the hot ones are
++            walked. align_groups (pass 1 of a gated build) ends the unrolled
++            loop on a 16-vector boundary, so each aligned 16-lane cohort runs the
++            same iterations of both loops, and keeps four loads in flight.
++            """
+ 
+             def visit_vector(col, values):
+                 if visit_four is not None:
+@@ -449,10 +628,47 @@
+                     for item in range_constexpr(_VEC):
+                         visit_one(col + item, values[item])
+ 
++            hot_bits = zero
++            cold_vector = zero
++            if const_expr(gate is not None):
++                # The mask is laid out in the reverse scan's visit order.
++                assert reverse
++                hot_bits = gate()
++                cold_vector = (row_len + fx.Int32(_VEC - 1)) // vec_width
++
++            def gated_index(offset, vector_idx, step):
++                # The thread's m-th vector, m = offset // block + step; past
++                # the mask's steps every vector is hot. A cold vector loads from
++                # wholly past the buffer's range: no memory read, zeros back.
++                visit_step = offset // block_size + fx.Int32(step)
++                in_mask = visit_step < fx.Int32(_GATE_MASK_STEPS)
++                safe_step = in_mask.select(visit_step, zero)
++                bit = (fx.Int32(hot_bits) >> safe_step) & one
++                hot = (visit_step >= fx.Int32(_GATE_MASK_STEPS)) | (bit != zero)
++                return hot, hot.select(vector_idx, fx.Int32(cold_vector))
++
++            def gated_visit(hot, vector_idx, values):
++                # Visit every vector, with a cold one's values replaced by -inf:
++                # a branch around the visit lets the compiler sink each load into
++                # it and serialise them. -inf is the smallest key, so its level-1
++                # digit is at most a cold group's maximum, which is below the
++                # threshold bucket: it is never counted or emitted. NaN has the
++                # top digit, so a group holding one is always hot.
++                negative_inf = fx.Float32(float("-inf"))
++                visit_vector(
++                    vector_idx * vec_width,
++                    [
++                        fx.Float32(hot.select(values[item], negative_inf))
++                        for item in range(_VEC)
++                    ],
++                )
++
+             unroll_stride = block_size * fx.Int32(_LOAD_UNROLL)
+             unroll_end = (
+                 full_vector_count > block_size * fx.Int32(_LOAD_UNROLL - 1)
+             ).select(full_vector_count - block_size * fx.Int32(_LOAD_UNROLL - 1), zero)
++            if const_expr(align_groups):
++                unroll_end = unroll_end & fx.Int32(-2 * _GATE_GROUP_VECTORS)
+             n_unroll = (tid < unroll_end).select(
+                 (unroll_end - one - tid) // unroll_stride + one, zero
+             )
+@@ -466,28 +682,88 @@
+                 vector_origin = zero
+                 vector_direction = one
+ 
+-            for offset in range(tid, unroll_end, unroll_stride):
+-                vector_idx0 = vector_origin + vector_direction * offset
+-                vector_stride = vector_direction * block_size
+-                vector_idx1 = vector_idx0 + vector_stride
+-                vector_idx2 = vector_idx1 + vector_stride
+-                vector_idx3 = vector_idx2 + vector_stride
+-                values0 = _load_f32x4(input_vector_tiles, vector_idx0)
+-                values1 = _load_f32x4(input_vector_tiles, vector_idx1)
+-                visit_vector(vector_idx0 * vec_width, values0)
+-                values2 = _load_f32x4(input_vector_tiles, vector_idx2)
+-                values3 = _load_f32x4(input_vector_tiles, vector_idx3)
+-                visit_vector(vector_idx1 * vec_width, values1)
+-                visit_vector(vector_idx2 * vec_width, values2)
+-                visit_vector(vector_idx3 * vec_width, values3)
+-
+-            cleanup_offset = tid + n_unroll * unroll_stride
+-            for offset in range(cleanup_offset, full_vector_count, block_size):
+-                vector_idx = vector_origin + vector_direction * offset
+-                visit_vector(
+-                    vector_idx * vec_width,
+-                    _load_f32x4(input_vector_tiles, vector_idx),
+-                )
++            def strided_scan():
++                for offset in range(tid, unroll_end, unroll_stride):
++                    vector_idx0 = vector_origin + vector_direction * offset
++                    vector_stride = vector_direction * block_size
++                    vector_idx1 = vector_idx0 + vector_stride
++                    vector_idx2 = vector_idx1 + vector_stride
++                    vector_idx3 = vector_idx2 + vector_stride
++                    if const_expr(gate is None and align_groups):
++                        # Four loads in flight (the gated build has the VGPRs).
++                        values0 = _load_f32x4(input_vector_tiles, vector_idx0)
++                        values1 = _load_f32x4(input_vector_tiles, vector_idx1)
++                        values2 = _load_f32x4(input_vector_tiles, vector_idx2)
++                        values3 = _load_f32x4(input_vector_tiles, vector_idx3)
++                        visit_vector(vector_idx0 * vec_width, values0)
++                        visit_vector(vector_idx1 * vec_width, values1)
++                        visit_vector(vector_idx2 * vec_width, values2)
++                        visit_vector(vector_idx3 * vec_width, values3)
++                    elif const_expr(gate is None):
++                        values0 = _load_f32x4(input_vector_tiles, vector_idx0)
++                        values1 = _load_f32x4(input_vector_tiles, vector_idx1)
++                        visit_vector(vector_idx0 * vec_width, values0)
++                        values2 = _load_f32x4(input_vector_tiles, vector_idx2)
++                        values3 = _load_f32x4(input_vector_tiles, vector_idx3)
++                        visit_vector(vector_idx1 * vec_width, values1)
++                        visit_vector(vector_idx2 * vec_width, values2)
++                        visit_vector(vector_idx3 * vec_width, values3)
++                    else:
++                        hot0, load_idx0 = gated_index(offset, vector_idx0, 0)
++                        hot1, load_idx1 = gated_index(offset, vector_idx1, 1)
++                        hot2, load_idx2 = gated_index(offset, vector_idx2, 2)
++                        hot3, load_idx3 = gated_index(offset, vector_idx3, 3)
++                        values0 = _load_f32x4(input_vector_tiles, load_idx0)
++                        values1 = _load_f32x4(input_vector_tiles, load_idx1)
++                        gated_visit(hot0, vector_idx0, values0)
++                        values2 = _load_f32x4(input_vector_tiles, load_idx2)
++                        values3 = _load_f32x4(input_vector_tiles, load_idx3)
++                        gated_visit(hot1, vector_idx1, values1)
++                        gated_visit(hot2, vector_idx2, values2)
++                        gated_visit(hot3, vector_idx3, values3)
++
++                cleanup_offset = tid + n_unroll * unroll_stride
++                for offset in range(cleanup_offset, full_vector_count, block_size):
++                    vector_idx = vector_origin + vector_direction * offset
++                    if const_expr(gate is None):
++                        visit_vector(
++                            vector_idx * vec_width,
++                            _load_f32x4(input_vector_tiles, vector_idx),
++                        )
++                    else:
++                        hot, load_idx = gated_index(offset, vector_idx, 0)
++                        gated_visit(
++                            hot, vector_idx, _load_f32x4(input_vector_tiles, load_idx)
++                        )
++
++            def compact_scan(bits):
++                # Visit only this thread's hot vectors, four per round so four
++                # loads are in flight; a slot past the last hot bit loads from
++                # wholly past the buffer's range and visits -inf.
++                while bits != zero:
++                    slots = []
++                    for _slot in range_constexpr(_LOAD_UNROLL):
++                        valid = bits != zero
++                        step = valid.select(fx.Int32(fx.math.cttz(bits)), zero)
++                        bits = bits & (bits - one)
++                        vector_idx = full_vector_count - one - tid - step * block_size
++                        slots.append(
++                            (valid, vector_idx, valid.select(vector_idx, cold_vector))
++                        )
++                    values = [
++                        _load_f32x4(input_vector_tiles, slot[2]) for slot in slots
++                    ]
++                    for slot in range_constexpr(_LOAD_UNROLL):
++                        gated_visit(slots[slot][0], slots[slot][1], values[slot])
++
++            if const_expr(gate is None):
++                strided_scan()
++            else:
++                # Every thread's visits fit the mask: walk its set bits only.
++                if full_vector_count <= fx.Int32(_GATE_MASK_STEPS * block_threads):
++                    compact_scan(fx.Int32(hot_bits))
++                else:
++                    strided_scan()
+ 
+             if const_expr(not reverse):  # noqa: SIM102 - constexpr guard
+                 if remain_col < row_len:
+@@ -515,9 +791,10 @@
+ 
+         # Radix histogram passes
+         def accumulate_first_histogram(
+-            col, key, shift, mask, flat_histograms, bins, replicas, cached_keys=None
++            col, key, shift, mask, flat_histograms, bins, replicas, cached_keys=None,
++            limit=None,
+         ):
+-            active = col < row_len
++            active = col < (row_len if limit is None else limit)
+             if cached_keys is not None:  # noqa: SIM102 - constexpr guard
+                 if active:
+                     cached_keys[col] = key
+@@ -531,6 +808,14 @@
+                     flat_histograms, one, replica * fx.Int32(bins) + bucket, "workgroup"
+                 )
+ 
++        def accumulate_first_histogram_in_row(key, shift, mask, flat_histograms, bins, replicas):
++            # A key of a full vector: its column is inside the row.
++            bucket = radix_bucket(key, shift, mask)
++            replica = lane % fx.Int32(replicas)
++            atomic_add_i32(
++                flat_histograms, one, replica * fx.Int32(bins) + bucket, "workgroup"
++            )
++
+         def preceding_prefix(key, shift, mask):
+             prefix_shift = shift + mask.bit_length()
+             prefix_mask = (1 << (_KEY_BITS - prefix_shift)) - 1
+@@ -1007,8 +1292,47 @@
+             candidate_local_indices,
+             staged_local_indices,
+         ):
++            def init_gate_words(gate_words):
++                for item in range_constexpr(
++                    (_GATE_WORDS + block_threads - 1) // block_threads
++                ):
++                    pos = tid + item * block_threads
++                    if const_expr(_GATE_WORDS % block_threads == 0):
++                        gate_words[pos] = fx.Int32(_GATE_INIT_WORD)
++                    else:
++                        if pos < fx.Int32(_GATE_WORDS):
++                            gate_words[pos] = fx.Int32(_GATE_INIT_WORD)
++
++            def record_group_max(col, keys, gate_words):
++                # Max level-1 digit of this lane's four keys, reduced over each
++                # aligned 8-lane group (32 keys) with DPP: quad xor-1, xor-2, then
++                # half-row mirror. Row mirror brings the neighbouring group's max,
++                # and the cohort's first lane stores both as one word. The caller
++                # runs whole aligned 16-lane cohorts per iteration (align_groups),
++                # so the word is stored only when all 16 vectors were visited.
++                digit = radix_bucket(keys[0], long_shifts[0], long_masks[0])
++                for item in range_constexpr(1, _VEC):
++                    other = radix_bucket(keys[item], long_shifts[0], long_masks[0])
++                    digit = (other > digit).select(other, digit)
++                for dpp_ctrl in (0xB1, 0x4E, 0x141):
++                    other = fx.Int32(
++                        update_dpp_i32(zero, digit, dpp_ctrl, 0xF, 0xF, True)
++                    )
++                    digit = (other > digit).select(other, digit)
++                neighbour = fx.Int32(update_dpp_i32(zero, digit, 0x140, 0xF, 0xF, True))
++                vector_idx = col >> fx.Int32(2)
++                word_idx = vector_idx >> fx.Int32(4)
++                if (
++                    ((vector_idx & fx.Int32(15)) == zero)
++                    & ((vector_idx | fx.Int32(15)) < full_vector_count)
++                    & (word_idx < fx.Int32(_GATE_WORDS))
++                ):
++                    gate_words[word_idx] = digit | (neighbour << fx.Int32(16))
++
+             def accumulate_first_vector(col, values):
+                 keys = tuple(ordered_key(values[item]) for item in range(_VEC))
++                if const_expr(group_gate):
++                    record_group_max(col, keys, gate_words)
+                 differing_bits = (
+                     (keys[0] ^ keys[1]) | (keys[0] ^ keys[2]) | (keys[0] ^ keys[3])
+                 )
+@@ -1034,8 +1358,7 @@
+                         )
+                 else:
+                     for item in range_constexpr(_VEC):
+-                        accumulate_first_histogram(
+-                            col + item,
++                        accumulate_first_histogram_in_row(
+                             keys[item],
+                             long_shifts[0],
+                             long_masks[0],
+@@ -1091,33 +1414,508 @@
+                         if const_expr(not stable or stable_sort_enabled):
+                             candidate_local_indices[candidate_pos] = col
+ 
++            def capture_vector(
++                col, keys, prov, metadata, cap_keys, cap_cols, cols=None, cap_limit=None,
++                hits=None,
++            ):
++                # Append this lane's keys whose level-1 digit reaches prov; one
++                # LDS atomic reserves the lane's slots. The count keeps growing
++                # past the capacity, which marks the list as overflowed.
++                if const_expr(hits is None):
++                    hits = [
++                        radix_bucket(keys[item], long_shifts[0], long_masks[0]) >= prov
++                        for item in range_constexpr(len(keys))
++                    ]
++                offsets = []
++                hit_count = zero
++                for item in range_constexpr(len(keys)):
++                    offsets.append(hit_count)
++                    hit_count = hit_count + hits[item].select(one, zero)
++                if hit_count != zero:
++                    base = atomic_add_i32(
++                        metadata, hit_count, _CAPTURE_COUNT, "workgroup"
++                    )
++                    for item in range_constexpr(len(keys)):
++                        pos = base + offsets[item]
++                        if hits[item] & (
++                            pos
++                            < (fx.Int32(capture_capacity) if cap_limit is None else cap_limit)
++                        ):
++                            cap_keys[pos] = keys[item]
++                            if const_expr(cols is None):
++                                cap_cols[pos] = col + item
++                            else:
++                                cap_cols[pos] = cols[item]
++
++            def capture_first_vector(
++                col, values, prov, metadata, cap_keys, cap_cols, cap_limit=None
++            ):
++                keys = tuple(ordered_key(values[item]) for item in range_constexpr(_VEC))
++                accumulate_first_vector(col, values)
++                capture_vector(
++                    col, keys, prov, metadata, cap_keys, cap_cols, cap_limit=cap_limit
++                )
++
++            def capture_pass1(metadata, cap_keys, cap_cols):
++                # row_len >= capture_min_row_len: every thread runs the first
++                # unrolled iteration (unroll_end >= 4 * block), which covers
++                # columns [0, capture_prefix_keys).
++                unroll_stride = block_size * fx.Int32(_LOAD_UNROLL)
++                unroll_end = (
++                    full_vector_count - block_size * fx.Int32(_LOAD_UNROLL - 1)
++                ) & fx.Int32(-2 * _GATE_GROUP_VECTORS)
++                vector_idx0 = tid
++                vector_idx1 = vector_idx0 + block_size
++                vector_idx2 = vector_idx1 + block_size
++                vector_idx3 = vector_idx2 + block_size
++                values0 = _load_f32x4(input_vector_tiles, vector_idx0, _CAPTURE_LOAD_CACHE)
++                values1 = _load_f32x4(input_vector_tiles, vector_idx1, _CAPTURE_LOAD_CACHE)
++                values2 = _load_f32x4(input_vector_tiles, vector_idx2, _CAPTURE_LOAD_CACHE)
++                values3 = _load_f32x4(input_vector_tiles, vector_idx3, _CAPTURE_LOAD_CACHE)
++                accumulate_first_vector(vector_idx0 * vec_width, values0)
++                accumulate_first_vector(vector_idx1 * vec_width, values1)
++                accumulate_first_vector(vector_idx2 * vec_width, values2)
++                accumulate_first_vector(vector_idx3 * vec_width, values3)
++                gpu.barrier()
++                prov_k = (
++                    fx.Int32(_CAPTURE_MARGIN * k * capture_prefix_keys)
++                    + row_len
++                    - one
++                ) // row_len
++                choose_threshold(
++                    prov_k,
++                    _PROV_ABOVE,
++                    _PROV_THRESHOLD,
++                    histograms[0],
++                    high_bins_per_thread,
++                    metadata,
++                    replicas=histograms[1:],
++                )
++                prov = metadata[_PROV_THRESHOLD]
++                for vector_idx, values in (
++                    (vector_idx0, values0),
++                    (vector_idx1, values1),
++                    (vector_idx2, values2),
++                    (vector_idx3, values3),
++                ):
++                    capture_vector(
++                        vector_idx * vec_width,
++                        tuple(ordered_key(values[item]) for item in range_constexpr(_VEC)),
++                        prov,
++                        metadata,
++                        cap_keys,
++                        cap_cols,
++                    )
++                for offset in range(tid + unroll_stride, unroll_end, unroll_stride):
++                    loop_idx0 = offset
++                    loop_idx1 = loop_idx0 + block_size
++                    loop_idx2 = loop_idx1 + block_size
++                    loop_idx3 = loop_idx2 + block_size
++                    loop_values0 = _load_f32x4(input_vector_tiles, loop_idx0, _CAPTURE_LOAD_CACHE)
++                    loop_values1 = _load_f32x4(input_vector_tiles, loop_idx1, _CAPTURE_LOAD_CACHE)
++                    loop_values2 = _load_f32x4(input_vector_tiles, loop_idx2, _CAPTURE_LOAD_CACHE)
++                    loop_values3 = _load_f32x4(input_vector_tiles, loop_idx3, _CAPTURE_LOAD_CACHE)
++                    # One capture reservation for the iteration's 16 keys.
++                    loop_keys = []
++                    loop_cols = []
++                    for loop_idx, loop_values in (
++                        (loop_idx0, loop_values0),
++                        (loop_idx1, loop_values1),
++                        (loop_idx2, loop_values2),
++                        (loop_idx3, loop_values3),
++                    ):
++                        accumulate_first_vector(loop_idx * vec_width, loop_values)
++                        for item in range_constexpr(_VEC):
++                            loop_keys.append(ordered_key(loop_values[item]))
++                            loop_cols.append(loop_idx * vec_width + fx.Int32(item))
++                    capture_vector(
++                        zero,
++                        tuple(loop_keys),
++                        prov,
++                        metadata,
++                        cap_keys,
++                        cap_cols,
++                        cols=tuple(loop_cols),
++                    )
++                n_unroll = (unroll_end - one - tid) // unroll_stride + one
++                cleanup_offset = tid + n_unroll * unroll_stride
++                for offset in range(cleanup_offset, full_vector_count, block_size):
++                    capture_first_vector(
++                        offset * vec_width,
++                        _load_f32x4(input_vector_tiles, offset, _CAPTURE_LOAD_CACHE),
++                        prov,
++                        metadata,
++                        cap_keys,
++                        cap_cols,
++                    )
++                remain_col = full_vector_count * vec_width + tid
++                if remain_col < row_len:
++                    key = ordered_key(input_row[remain_col])
++                    accumulate_first_histogram(
++                        remain_col,
++                        key,
++                        long_shifts[0],
++                        long_masks[0],
++                        long_histograms_flat,
++                        high_buckets,
++                        pass1_replicas,
++                    )
++                    capture_vector(
++                        remain_col, (key,), prov, metadata, cap_keys, cap_cols
++                    )
++
++            def band_gather(bview, prov, metadata, cap_keys, cap_cols):
++                # Every key whose level-1 digit reaches prov sits in a block
++                # whose band digit reaches it. Phase A lists those blocks at the
++                # top of the capture arrays; phase B spreads their vectors over
++                # the block, so the loads issue together rather than per block.
++                n_blocks = (row_len + fx.Int32(15)) >> fx.Int32(_BAND_BLOCK_SHIFT)
++                band_stride = block_size * fx.Int32(_BAND_UNROLL)
++                list_top = fx.Int32(capture_capacity - 1)
++
++                def list_hot_blocks(blocks, digits, metadata, list_keys):
++                    hot = []
++                    for u in range_constexpr(_BAND_UNROLL):
++                        hot.append((blocks[u] < n_blocks) & (digits[u] >= prov))
++                    offsets = []
++                    hit_count = zero
++                    for u in range_constexpr(_BAND_UNROLL):
++                        offsets.append(hit_count)
++                        hit_count = hit_count + hot[u].select(one, zero)
++                    if hit_count != zero:
++                        slot = atomic_add_i32(metadata, hit_count, _SECOND_ABOVE, "workgroup")
++                        for u in range_constexpr(_BAND_UNROLL):
++                            pos = slot + offsets[u]
++                            if hot[u] & (pos < fx.Int32(_BAND_LIST_MAX)):
++                                list_keys[list_top - pos] = blocks[u]
++
++                if n_blocks <= fx.Int32(band_stash_blocks):
++                    # One stride: band_pass1 left this thread's digits in cap_cols.
++                    words = [
++                        cap_cols[tid + fx.Int32(e * block_threads)] for e in range(_VEC)
++                    ]
++                    low = tid * fx.Int32(_VEC)
++                    list_hot_blocks(
++                        [low + fx.Int32(e) for e in range(_VEC)]
++                        + [
++                            low + fx.Int32(_VEC * block_threads + e)
++                            for e in range(_VEC)
++                        ],
++                        [w & fx.Int32(0xFFFF) for w in words]
++                        + [(w >> fx.Int32(16)) & fx.Int32(0xFFFF) for w in words],
++                        metadata,
++                        cap_keys,
++                    )
++                else:
++                    for base in range(tid, n_blocks, band_stride):
++                        list_hot_blocks(
++                            [
++                                base + fx.Int32(u * block_threads)
++                                for u in range(_BAND_UNROLL)
++                            ],
++                            [
++                                radix_bucket(
++                                    ordered_key(bview[base + fx.Int32(u * block_threads)]),
++                                    long_shifts[0],
++                                    long_masks[0],
++                                )
++                                for u in range(_BAND_UNROLL)
++                            ],
++                            metadata,
++                            cap_keys,
++                        )
++                gpu.barrier()
++                list_len = metadata[_SECOND_ABOVE]
++                if list_len <= fx.Int32(_BAND_LIST_MAX):
++                    cap_limit = fx.Int32(capture_capacity) - list_len
++                    n_vec = list_len * fx.Int32(4)
++                    vec_stride = block_size * fx.Int32(_BAND_GATHER_UNROLL)
++                    # The row's last row_len % 4 keys: their own digit decides.
++                    # band_pass1 loaded them beside the band and stashed them;
++                    # rows past the stash load them here, beside the gather.
++                    remain_col = full_vector_count * vec_width + tid
++                    tail_live = remain_col < row_len
++                    tail_key = cap_cols[
++                        fx.Int32(_VEC * block_threads) + tail_live.select(tid, zero)
++                    ]
++                    if n_blocks > fx.Int32(band_stash_blocks):
++                        tail_key = ordered_key(
++                            input_row[tail_live.select(remain_col, zero)]
++                        )
++                    for vbase in range(tid, n_vec, vec_stride):
++                        vidxs = []
++                        for u in range_constexpr(_BAND_GATHER_UNROLL):
++                            j = vbase + fx.Int32(u * block_threads)
++                            live = j < n_vec
++                            blk = cap_keys[list_top - (live.select(j, zero) >> fx.Int32(2))]
++                            vidx = blk * fx.Int32(4) + (j & fx.Int32(3))
++                            # A dead slot's load is sent past the row: no traffic.
++                            vidxs.append(
++                                (live & (vidx < full_vector_count)).select(
++                                    vidx, fx.Int32(-1)
++                                )
++                            )
++                        vals = [
++                            _load_f32x4(input_vector_tiles, vidxs[u], _CAPTURE_LOAD_CACHE)
++                            for u in range(_BAND_GATHER_UNROLL)
++                        ]
++                        # Level 1 counts only digits >= prov: choose_threshold
++                        # picks from the top and at least k blocks hold such a
++                        # key, so the lower buckets never decide it. A dead
++                        # slot loads +0.0 (digit high_buckets / 2): mask it.
++                        g_keys = []
++                        g_cols = []
++                        g_hits = []
++                        replica_off = (lane % fx.Int32(pass1_replicas)) * fx.Int32(high_buckets)
++                        for u in range_constexpr(_BAND_GATHER_UNROLL):
++                            live_u = vidxs[u] >= zero
++                            for item in range_constexpr(_VEC):
++                                key = ordered_key(vals[u][item])
++                                bucket = radix_bucket(key, long_shifts[0], long_masks[0])
++                                hit = live_u & (bucket >= prov)
++                                if hit:
++                                    atomic_add_i32(
++                                        long_histograms_flat,
++                                        one,
++                                        replica_off + bucket,
++                                        "workgroup",
++                                    )
++                                g_keys.append(key)
++                                g_cols.append(vidxs[u] * vec_width + fx.Int32(item))
++                                g_hits.append(hit)
++                        capture_vector(
++                            zero,
++                            tuple(g_keys),
++                            prov,
++                            metadata,
++                            cap_keys,
++                            cap_cols,
++                            cols=tuple(g_cols),
++                            cap_limit=cap_limit,
++                            hits=g_hits,
++                        )
++                    if tail_live:
++                        key = tail_key
++                        if radix_bucket(key, long_shifts[0], long_masks[0]) >= prov:
++                            accumulate_first_histogram(
++                                remain_col,
++                                key,
++                                long_shifts[0],
++                                long_masks[0],
++                                long_histograms_flat,
++                                high_buckets,
++                                pass1_replicas,
++                            )
++                            capture_vector(
++                                remain_col,
++                                (key,),
++                                prov,
++                                metadata,
++                                cap_keys,
++                                cap_cols,
++                                cap_limit=cap_limit,
++                            )
++                    gpu.barrier()
++                    if tid == 0:
++                        listed = metadata[_CAPTURE_COUNT]
++                        # Entries past cap_limit were not written: mark the list
++                        # overflowed so level 2 reads the row instead.
++                        if listed > cap_limit:
++                            metadata[_CAPTURE_COUNT] = fx.Int32(capture_capacity + 1)
++                        else:
++                            # Level 1 holds exactly the listed keys, all at or
++                            # above prov. When fewer than k lie above prov,
++                            # prov is the level-1 bucket: publish what
++                            # choose_threshold would and skip it.
++                            in_prov = long_histograms_flat[prov]
++                            if (listed >= top_k) & (listed - in_prov < top_k):
++                                metadata[_FIRST_THRESHOLD] = prov
++                                metadata[_FIRST_ABOVE] = listed - in_prov
++                                metadata[_SELECTED_BUCKET_COUNT] = in_prov
++                                metadata[_BAND_LEVEL1] = one
++                else:
++                    if tid == 0:
++                        metadata[_PROV_THRESHOLD] = fx.Int32(high_buckets)
++                    capture_pass1(metadata, cap_keys, cap_cols)
++
++            def consume_band_stamp(bview):
++                # Past the row only: a row reaching into the tail holds keys there.
++                if (tid == 0) & (row_len <= band_base):
++                    bview[fx.Int32(_BAND_TAIL_COLS - 1)] = fx.Float32(0.0)
++
++            def band_pass1(bview, metadata, cap_keys, cap_cols):
++                # Level 1 of the band: the bucket of the k-th block max.
++                n_blocks = (row_len + fx.Int32(15)) >> fx.Int32(_BAND_BLOCK_SHIFT)
++                band_stride = block_size * fx.Int32(_BAND_UNROLL)
++                if n_blocks <= fx.Int32(band_stash_blocks):
++                    # Streamed 16 B band vectors: blocks 4 v .. 4 v + 3.
++                    band_vecs = [
++                        _load_f32x4(
++                            band_vector_tiles,
++                            tid + fx.Int32(w * block_threads),
++                            _CAPTURE_LOAD_CACHE,
++                        )
++                        for w in range(_BAND_STASH_VECTORS)
++                    ]
++                    # The row's last row_len % 4 keys load beside the band.
++                    tail_col = full_vector_count * vec_width + tid
++                    tail_value = input_row[(tail_col < row_len).select(tail_col, zero)]
++                    band_digits = []
++                    for w in range_constexpr(_BAND_STASH_VECTORS):
++                        for e in range_constexpr(_VEC):
++                            bkey = ordered_key(band_vecs[w][e])
++                            band_digits.append(
++                                radix_bucket(bkey, long_shifts[0], long_masks[0])
++                            )
++                            accumulate_first_histogram(
++                                (tid + fx.Int32(w * block_threads)) * fx.Int32(_VEC)
++                                + fx.Int32(e),
++                                bkey,
++                                long_shifts[0],
++                                long_masks[0],
++                                long_histograms_flat,
++                                high_buckets,
++                                pass1_replicas,
++                                limit=n_blocks,
++                            )
++                    # Stash the digits for band_gather's block list, two per
++                    # word; the capture list is unused until then.
++                    for e in range_constexpr(_VEC):
++                        cap_cols[tid + fx.Int32(e * block_threads)] = band_digits[e] | (
++                            band_digits[_VEC + e] << fx.Int32(16)
++                        )
++                    if tid < fx.Int32(_VEC):
++                        cap_cols[fx.Int32(_VEC * block_threads) + tid] = ordered_key(
++                            tail_value
++                        )
++                else:
++                    for base in range(tid, n_blocks, band_stride):
++                        bkeys = [
++                            ordered_key(bview[base + fx.Int32(u * block_threads)])
++                            for u in range(_BAND_UNROLL)
++                        ]
++                        for u in range_constexpr(_BAND_UNROLL):
++                            accumulate_first_histogram(
++                                base + fx.Int32(u * block_threads),
++                                bkeys[u],
++                                long_shifts[0],
++                                long_masks[0],
++                                long_histograms_flat,
++                                high_buckets,
++                                pass1_replicas,
++                                limit=n_blocks,
++                            )
++                if tid == 0:
++                    metadata[_SECOND_ABOVE] = zero  # band_gather's list count
++                gpu.barrier()
++                if tid == 0:
++                    # Consume the stamp: a later call must write it afresh.
++                    bview[fx.Int32(_BAND_TAIL_COLS - 1)] = fx.Float32(0.0)
++                # Clears the histograms for level 1 as it reads them.
++                choose_threshold(
++                    top_k,
++                    _PROV_ABOVE,
++                    _PROV_THRESHOLD,
++                    histograms[0],
++                    high_bins_per_thread,
++                    metadata,
++                    replicas=histograms[1:],
++                    clear=True,
++                )
++                prov = metadata[_PROV_THRESHOLD]
++                # The int-max band is exact only for blocks whose max is >= +0
++                # (digit >= high_buckets / 2); below that, scan the row.
++                if prov >= fx.Int32(high_buckets // 2):
++                    band_gather(bview, prov, metadata, cap_keys, cap_cols)
++                else:
++                    capture_pass1(metadata, cap_keys, cap_cols)
++
++            def plain_pass1():
++                scan_gm_row(
++                    lambda col, value: accumulate_first_histogram(
++                        col,
++                        ordered_key(value),
++                        long_shifts[0],
++                        long_masks[0],
++                        long_histograms_flat,
++                        high_buckets,
++                        pass1_replicas,
++                    ),
++                    visit_four=accumulate_first_vector,
++                    align_groups=group_gate,
++                )
++
+             # Level 1: select the high radix bucket.
++            def init_capture_slots(metadata):
++                if tid == 0:
++                    metadata[_CAPTURE_COUNT] = zero
++                    # Above every digit: no capture, so level 2 reads the row.
++                    metadata[_PROV_THRESHOLD] = fx.Int32(high_buckets)
++
++            if const_expr(capture):
++                init_capture_slots(metadata)
++            if const_expr(group_gate):
++                # clear_histograms' barrier orders this before pass 1's stores.
++                init_gate_words(gate_words)
+             clear_histograms(histograms, high_bins_per_thread)
+-            scan_gm_row(
+-                lambda col, value: accumulate_first_histogram(
+-                    col,
+-                    ordered_key(value),
+-                    long_shifts[0],
+-                    long_masks[0],
+-                    long_histograms_flat,
+-                    high_buckets,
+-                    pass1_replicas,
+-                ),
+-                visit_four=accumulate_first_vector,
+-            )
++            if const_expr(capture and band_base is not None):
++                band_ok = (
++                    (row_len >= fx.Int32(capture_min_row_len))
++                    & (row_len <= band_base)
++                    & (
++                        band_view[fx.Int32(_BAND_TAIL_COLS - 1)].bitcast(fx.Int32)
++                        == fx.Int32(_BAND_MAGIC)
++                    )
++                    & (
++                        band_view[fx.Int32(_BAND_TAIL_COLS - 2)].bitcast(fx.Int32)
++                        == row_len
++                    )
++                )
++                if band_ok:
++                    band_pass1(band_view, metadata, capture_key_list, capture_col_list)
++                else:
++                    if row_len >= fx.Int32(capture_min_row_len):
++                        capture_pass1(metadata, capture_key_list, capture_col_list)
++                    else:
++                        plain_pass1()
++            elif const_expr(capture):
++                if row_len >= fx.Int32(capture_min_row_len):
++                    capture_pass1(metadata, capture_key_list, capture_col_list)
++                else:
++                    plain_pass1()
++            else:
++                plain_pass1()
+             gpu.barrier()
++            if const_expr(capture and band_base is not None):
++                # Every thread read the stamp before this barrier: consume it
++                # on every row, so only the next logits launch can re-arm it.
++                consume_band_stamp(band_view)
+             # Keep the smaller live range for throughput-oriented variants.
+             if const_expr(not stable or k <= 1024):
+                 merge_histograms(histograms, high_bins_per_thread)
+-            choose_threshold(
+-                top_k,
+-                _FIRST_ABOVE,
+-                _FIRST_THRESHOLD,
+-                histograms[0],
+-                high_bins_per_thread,
+-                metadata,
+-                replicas=histograms[1:] if stable and k > 1024 else (),
+-            )
++            if const_expr(capture and band_base is not None):
++                band_level1 = fx.Int32(
++                    fx.rocdl.readfirstlane(T.i32, metadata[_BAND_LEVEL1])
++                )
++                if band_level1 == zero:
++                    choose_threshold(
++                        top_k,
++                        _FIRST_ABOVE,
++                        _FIRST_THRESHOLD,
++                        histograms[0],
++                        high_bins_per_thread,
++                        metadata,
++                    )
++            else:
++                choose_threshold(
++                    top_k,
++                    _FIRST_ABOVE,
++                    _FIRST_THRESHOLD,
++                    histograms[0],
++                    high_bins_per_thread,
++                    metadata,
++                    replicas=histograms[1:] if stable and k > 1024 else (),
++                )
+ 
+             remaining_k = top_k - metadata[_FIRST_ABOVE]
+             prefix_threshold = metadata[_FIRST_THRESHOLD]
+@@ -1135,29 +1933,112 @@
+             can_finish = unstable_mode & (
+                 metadata[_SELECTED_BUCKET_COUNT] == remaining_k
+             )
++            capture_ok = one < zero
++            capture_count = zero
++            if const_expr(capture):
++                # The list holds every key at or above the provisional bucket;
++                # it covers the level-1 bucket when that is no lower.
++                capture_count = metadata[_CAPTURE_COUNT]
++                capture_ok = (metadata[_PROV_THRESHOLD] <= prefix_threshold) & (
++                    capture_count <= fx.Int32(capture_capacity)
++                )
+             if can_finish:
+                 # Fast exit after the first radix pass.
+-                scatter_unstable_keys(
+-                    "global_row", long_shifts, prefix_threshold, remaining_k, 1
+-                )
++                if const_expr(capture):
++                    if capture_ok:
++                        scatter_unstable_keys(
++                            "compacted_candidates",
++                            long_shifts,
++                            prefix_threshold,
++                            remaining_k,
++                            1,
++                            candidate_count=capture_count,
++                            candidate_ordered_keys=capture_key_list,
++                            candidate_local_indices=capture_col_list,
++                        )
++                    else:
++                        scatter_unstable_keys(
++                            "global_row", long_shifts, prefix_threshold, remaining_k, 1
++                        )
++                else:
++                    scatter_unstable_keys(
++                        "global_row", long_shifts, prefix_threshold, remaining_k, 1
++                    )
+             else:
+                 # Level 2 reuses the first-pass histogram arena after choose_threshold
+                 # has published its metadata and synchronized the block.
+                 clear_histograms((histogram,), later_bins_per_thread)
+-                scan_gm_row(
+-                    lambda col, value: accumulate_compacted_histogram(
+-                        col,
+-                        ordered_key(value),
+-                        prefix_threshold,
+-                        compact_candidates,
+-                        candidate_ordered_keys,
+-                        candidate_local_indices,
+-                        staged_local_indices,
+-                        row_indices,
+-                        row_values,
+-                    ),
+-                    reverse=True,
+-                )
++                pass2_gate = None
++                if const_expr(group_gate):
++                    gate_threshold = prefix_threshold
++
++                    def pass2_gate():
++                        # Bit m: the vector this thread visits m-th in the
++                        # reverse scan, full_vector_count - 1 - tid - m * block,
++                        # may hold a key at or above the threshold bucket. All
++                        # LDS reads issue here, off the scan's load path.
++                        hot_bits = zero
++                        # Only the steps this thread visits. A runtime trip
++                        # count keeps the loop rolled: unrolled, its 32 reads
++                        # were hoisted together and spilled.
++                        visit_steps = (
++                            full_vector_count - tid + block_size - one
++                        ) // block_size
++                        visit_steps = (
++                            visit_steps > fx.Int32(_GATE_MASK_STEPS)
++                        ).select(fx.Int32(_GATE_MASK_STEPS), visit_steps)
++                        for step in range(zero, visit_steps, one):
++                            vector_idx = (
++                                full_vector_count - one - tid - step * block_size
++                            )
++                            group = vector_idx >> fx.Int32(3)
++                            in_table = group < fx.Int32(2 * _GATE_WORDS)
++                            safe_group = in_table.select(group, zero)
++                            word = gate_words[safe_group >> fx.Int32(1)]
++                            group_max = (
++                                word >> ((safe_group & one) << fx.Int32(4))
++                            ) & fx.Int32(0xFFFF)
++                            hot = (group >= fx.Int32(2 * _GATE_WORDS)) | (
++                                group_max >= gate_threshold
++                            )
++                            hot_bits = hot_bits | (hot.select(one, zero) << step)
++                        return hot_bits
++
++                def row_pass2():
++                    scan_gm_row(
++                        lambda col, value: accumulate_compacted_histogram(
++                            col,
++                            ordered_key(value),
++                            prefix_threshold,
++                            compact_candidates,
++                            candidate_ordered_keys,
++                            candidate_local_indices,
++                            staged_local_indices,
++                            row_indices,
++                            row_values,
++                        ),
++                        reverse=True,
++                        gate=pass2_gate,
++                    )
++
++                if const_expr(capture):
++                    if capture_ok:
++                        for pos in range(tid, capture_count, block_size):
++                            accumulate_compacted_histogram(
++                                capture_col_list[pos],
++                                capture_key_list[pos],
++                                prefix_threshold,
++                                compact_candidates,
++                                candidate_ordered_keys,
++                                candidate_local_indices,
++                                staged_local_indices,
++                                row_indices,
++                                row_values,
++                            )
++                    else:
++                        row_pass2()
++                else:
++                    row_pass2()
+                 gpu.barrier()
+                 if const_expr(not stable or k <= 1024):
+                     candidate_count = metadata[_CANDIDATE_COUNT]
+@@ -1404,6 +2285,8 @@
+     arch: str = "",
+     packed_rows: bool = False,
+     full_rows: bool = False,
++    group_gate: bool | None = None,
++    one_pass_capture: bool | None = None,
+ ):
+     """Build a prefill/decode kernel specialized for the row-length bounds.
+ 
+@@ -1416,16 +2299,50 @@
+     """
+     if full_rows and not is_decode:
+         raise ValueError("full_rows is a decode-mode build; prefill reads both ends")
+-    shared_storage, run_one_block_body = build_radix_topk_one_block_body(
+-        k,
+-        block_threads,
+-        write_values,
+-        stable,
+-        short_rows,
+-        wave_size=wave_size,
+-        arch=arch,
+-    )
++    auto_gate = group_gate is None
++    if auto_gate:
++        # Pass 2 of a long decode row reads only the 32-key groups that can
++        # hold a key at or above the level-1 threshold bucket.
++        group_gate = is_decode and not stable and not short_rows and arch == "gfx950"
++    gate_wanted = bool(group_gate)
++    if one_pass_capture is None:
++        one_pass_capture = gate_wanted
++        if one_pass_capture and auto_gate and not _CAPTURE_KEEPS_GATE:
++            # The capture list replaces the gated pass 2 on every long row;
++            # the rare row it misses takes the plain pass 2 instead.
++            group_gate = False
++    # Most specific build first; a variant that does not fit the LDS budget
++    # falls back to the next one.
++    attempts = []
++    if one_pass_capture:
++        attempts.append((bool(group_gate), True))
++    if gate_wanted:
++        attempts.append((True, False))
++    if not gate_wanted or auto_gate:
++        attempts.append((False, False))
++    for attempt, (gate_try, capture_try) in enumerate(attempts):
++        try:
++            shared_storage, run_one_block_body = build_radix_topk_one_block_body(
++                k,
++                block_threads,
++                write_values,
++                stable,
++                short_rows,
++                wave_size=wave_size,
++                arch=arch,
++                group_gate=gate_try,
++                one_pass_capture=capture_try,
++            )
++        except ValueError:
++            if attempt == len(attempts) - 1:
++                raise
++            continue
++        group_gate, one_pass_capture = gate_try, capture_try
++        break
+     row_variant = "short" if short_rows else "mixed"
++    band_on = (
++        bool(one_pass_capture) and is_decode and not packed_rows and not full_rows
++    )
+ 
+     @flyc.kernel(
+         name=(
+@@ -1434,6 +2351,9 @@
+             f"_v{int(write_values)}_s{int(stable)}"
+             f"{'_packed' if packed_rows else ''}"
+             f"{'_full' if full_rows else ''}"
++            f"{'_gg' if group_gate else ''}"
++            f"{'_cap' if one_pass_capture else ''}"
++            f"{'_band' if band_on else ''}"
+         ),
+         known_block_size=[block_threads, 1, 1],
+     )
+@@ -1446,7 +2366,10 @@
+         width: fx.Int32,
+         next_n: fx.Int32,
+     ):
+-        row = fx.Int32(fx.block_idx.x)
++        if const_expr(_REV_ROWS and is_decode and not packed_rows):
++            row = fx.Int32(fx.grid_dim.x) - fx.Int32(1) - fx.Int32(fx.block_idx.x)
++        else:
++            row = fx.Int32(fx.block_idx.x)
+         if const_expr(is_decode):
+             row_start = fx.Int32(0)
+             row_end = _row_length(row, row_ends, width, next_n, full_rows)
+@@ -1463,6 +2386,9 @@
+             fx.slice(indices, (row, None)),
+             fx.slice(value_output, (row, None)),
+             row_start,
++            band_base=(width - fx.Int32(_BAND_TAIL_COLS))
++            if const_expr(band_on)
++            else None,
+         )
+ 
+     @flyc.jit
+@@ -1481,4 +2407,10 @@
+             input, row_starts, row_ends, indices, values, width, next_n
+         ).launch(grid=(rows_m, 1, 1), block=(block_threads, 1, 1), stream=stream)
+ 
++    if (group_gate or one_pass_capture) and block_threads == 1024 and wave_size == 64:
++        # Two 1024-thread blocks per CU (what the LDS budget is sized for) need
++        # 8 waves per SIMD, i.e. at most 64 VGPRs (the gated build uses 55);
++        # an unhinted variant at 108 ran one block per CU and lost 40%.
++        launch_radix_topk_one_block.compile_hints = {"waves_per_eu": 8}
++
+     return launch_radix_topk_one_block
+--- a/aiter/ops/triton/_gluon_kernels/gfx950/attention/pa_mqa_logits_mxfp4.py
++++ b/aiter/ops/triton/_gluon_kernels/gfx950/attention/pa_mqa_logits_mxfp4.py
+@@ -21,6 +21,11 @@
+ WARP_SIZE = gl.constexpr(64)
+ K_WIDTH = gl.constexpr(16)  # byte containers per lane along K
+ _NAN_ALL = gl.constexpr(PropagateNan.ALL)
++# BSCORE 3 (tail band): the block maxima live in the last BAND_TAIL_COLS columns of
++# each logits row, with a validity stamp (BAND_MAGIC, then the row's key end)
++# in its last two words, for the top-k that reads the same buffer.
++BAND_TAIL_COLS = gl.constexpr(32768 + 64)
++BAND_MAGIC = gl.constexpr(0x7A11BA5E)
+ 
+ 
+ @gluon.constexpr_function
+@@ -223,6 +228,22 @@
+     return gl.maximum(a, b, propagate_nan=_NAN_ALL)
+ 
+ 
++@gluon.constexpr_function
++def _band_one_store(cfg):
++    return (
++        cfg.BSCORE == 3
++        and cfg.FOLD_ASM == 3
++        and cfg.BLOCK_KV == 64
++        and cfg.BSCORE_BLOCK == 16
++        and cfg.BLOCK_M <= 8
++    )
++
++
++@gluon.jit
++def _max_i32(a, b):
++    return gl.maximum(a, b)
++
++
+ @gluon.jit
+ def _relu(x, RELU_ADD: gl.constexpr):
+     # RELU_ADD spells relu as (x + |x|)/2: one v_add_f32 with an abs source
+@@ -289,15 +310,72 @@
+         if HAS_ACC or i > 0:
+             a = _split_leaf(s, i, depth)
+             b = _split_leaf(w, i, depth)
+-            acc = _fma_unpacked(a, b, acc) if FOLD_ASM else gl.fma(a, b, acc)
++            acc = _fma_unpacked(a, b, acc) if FOLD_ASM == 1 else gl.fma(a, b, acc)
++    if FOLD_ASM >= 2:
++        acc = _licm_fence(acc)
+     return acc
+ 
+ 
+ @gluon.jit
+-def _fold_tail(acc, mfma_layout: gl.constexpr):
+-    return gl.convert_layout(
+-        gl.sum(gl.sum(acc, axis=2), axis=0), gl.SliceLayout(0, mfma_layout)
++def _licm_fence(x):
++    # FOLD_ASM 2 folds with plain FMAs, which the compiler schedules and pads
++    # itself, unlike the side-effecting asm of FOLD_ASM 1. That leaves the walk
++    # with no side effect, and LICM then hoists every row's LDS head-weight
++    # read (W_RELOAD) out of it: 96 more VGPRs, spills. One empty
++    # side-effecting asm per row keeps the loop "writing memory", so the reads
++    # stay per row; it emits no instruction, and on the fold's result it also
++    # keeps SLP from pairing the two key columns into v_pk_fma_f32 with
++    # v_mov_b64 shuffles (measured slower even when pairs were adjacent).
++    return gl.inline_asm_elementwise(
++        "", "=v,0", [x], dtype=x.dtype, is_pure=False, pack=1
++    )
++
++
++@gluon.jit
++def _fold_tail(acc, mfma_layout: gl.constexpr, FOLD_ASM: gl.constexpr = 0):
++    if FOLD_ASM == 3:
++        out = _fold_tail_swap(acc)
++    else:
++        out = gl.convert_layout(
++            gl.sum(gl.sum(acc, axis=2), axis=0), gl.SliceLayout(0, mfma_layout)
++        )
++    return out
++
++
++@gluon.constexpr_function
++def _lane_layout(block_kv):
++    # One key per lane: lane l holds key l of the tile
++    return gl.BlockedLayout([1], [block_kv], [1], [0])
++
++
++@gluon.jit
++def _fold_tail_swap(acc):
++    # The lane crossing for one warp of 64 keys, where key bit 5 is a register
++    # (two MFMA columns) and head bit 2 is lane bit 5. One permlane32 swap of
++    # the two key columns leaves lanes 0-31 holding both head halves of keys
++    # 0-31 and lanes 32-63 those of keys 32-63, so one add finishes every key
++    # and each lane holds a distinct key: 1 swap + 1 add and one store per row,
++    # where the reduce over the lane bit costs 2 x (mov + swap + add) and two
++    # stores of duplicated lanes. The add pairs the same operands as that
++    # reduce (lower head half + upper head half), so the logits are bit-equal.
++    x = gl.sum(acc, axis=2)
++    H: gl.constexpr = x.shape[0]
++    N: gl.constexpr = x.shape[1]
++    gl.static_assert(H == 2)
++    gl.static_assert(N == 64)
++    x = x.reshape([H, 2, N // 2]).permute(0, 2, 1)
++    a, b = x.split()
++    # s_nop 1: LLVM pads no VALU-write -> permlane-read hazard inside asm
++    a, b = gl.inline_asm_elementwise(
++        "s_nop 1\n v_permlane32_swap_b32 $0, $1",
++        "=v,=v,0,1",
++        [a, b],
++        dtype=(gl.float32, gl.float32),
++        is_pure=True,
++        pack=1,
+     )
++    s = a + b
++    return gl.convert_layout(s.reshape([N]), _lane_layout(N))
+ 
+ 
+ @aggregate
+@@ -349,6 +427,9 @@
+     kv_scale_layout: gl.constexpr
+     blocked_kv: gl.constexpr
+     shared_kv: gl.constexpr
++    W_RELOAD: gl.constexpr
++    shared_w: gl.constexpr
++    LOGITS_NT: gl.constexpr
+ 
+     @gluon.constexpr_function
+     def __init__(
+@@ -382,6 +463,8 @@
+         GATHER_PIPE,
+         BSCORE,
+         BSCORE_BLOCK,
++        W_RELOAD=0,
++        LOGITS_NT=0,
+     ):
+         self.NUM_HEADS = gl.constexpr(NUM_HEADS)
+         self.HEAD_BYTES = gl.constexpr(HEAD_SIZE // 2)
+@@ -478,6 +561,16 @@
+         )
+         self.blocked_kv = gl.constexpr(blocked)
+         self.shared_kv = gl.constexpr(shared)
++        # Head weights parked in LDS for the walk and re-read one row at a time
++        # beside that row's fold, instead of all BLOCK_M rows living in VGPRs.
++        self.W_RELOAD = gl.constexpr(W_RELOAD)
++        self.shared_w = gl.constexpr(
++            gl.SwizzledSharedLayout(vec=1, per_phase=1, max_phase=1, order=[0, 1])
++        )
++        # The logits are written once and read back only at the few blocks the
++        # band selects: a streaming (nt) store keeps them from evicting the KV
++        # walk's and the band's lines.
++        self.LOGITS_NT = gl.constexpr(LOGITS_NT)
+ 
+ 
+ @gluon.jit
+@@ -1027,6 +1120,14 @@
+ 
+ 
+ @gluon.jit
++def _row_w(cfg, ws, r: gl.constexpr):
++    if cfg.W_RELOAD:
++        return ws.index(r).load(cfg.mfma_layout)
++    else:
++        return ws[r]
++
++
++@gluon.jit
+ def _row_logits(cfg, q, q_scale, w, k, k_scale):
+     if cfg.M_CHUNK > 0:
+         # Fold each head group as its MFMA retires, so one group's accumulator
+@@ -1045,7 +1146,7 @@
+                 acc,
+                 c > 0,
+             )
+-        return _fold_tail(acc, cfg.mfma_layout)
++        return _fold_tail(acc, cfg.mfma_layout, cfg.FOLD_ASM)
+     else:
+         s = _dot(cfg, q, q_scale, k, k_scale, cfg.NUM_HEADS)
+         acc = _fold_heads(
+@@ -1057,7 +1158,7 @@
+             cfg.NUM_CHAINS,
+             cfg.FOLD_ASM,
+         )
+-        return _fold_tail(acc, cfg.mfma_layout)
++        return _fold_tail(acc, cfg.mfma_layout, cfg.FOLD_ASM)
+ 
+ 
+ @aggregate
+@@ -1175,33 +1276,65 @@
+         cfg: gl.constexpr = self.cfg
+         C: gl.constexpr = cfg.BSCORE_BLOCK
+         BPT: gl.constexpr = cfg.BLOCKS_PER_TILE
+-        grouped = scores.reshape([BPT, C])
+-        # Adjacent columns are adjacent lanes under the MFMA layout, so this is
+-        # a cross-lane reduce: at C <= N_PER_TILE it stays inside a DPP row.
+-        best = gl.reduce(grouped, 1, _max_nan)
++        if cfg.BSCORE == 3:
++            # Signed-int max of the raw bits: exact for every block whose max
++            # is >= +0 (the top-k uses the band only above that bucket), no
++            # NaN quieting steps.
++            grouped = scores.to(gl.int32, bitcast=True).reshape([BPT, C])
++            best = gl.reduce(grouped, 1, _max_i32).to(gl.float32, bitcast=True)
++        else:
++            grouped = scores.reshape([BPT, C])
++            # Adjacent columns are adjacent lanes under the MFMA layout, so this
++            # is a cross-lane reduce: at C <= N_PER_TILE it stays inside a DPP row.
++            best = gl.reduce(grouped, 1, _max_nan)
+         blk = gl.arange(0, BPT, layout=gl.SliceLayout(1, grouped.type.layout))
++        mask = tile_pos + blk * C < self.store_hi
++        if cfg.BSCORE == 3:
++            # The band shares the logits row: never over a written logit.
++            mask = mask & (self.store_hi <= self.bs_stride_s - BAND_TAIL_COLS)
+         gl.amd.cdna4.buffer_store(
+             best,
+             ptr=self.bs_ptr + r * self.bs_stride_s,
+             offsets=tile_pos // C + blk,
+-            mask=tile_pos + blk * C < self.store_hi,
++            mask=mask,
+         )
+ 
+     @gluon.jit
+     def emit(
+-        self, qs, qss, ws, row_hi, k, k_scale, tile_pos, MASKED: gl.constexpr = True
++        self,
++        qs,
++        qss,
++        ws,
++        row_hi,
++        k,
++        k_scale,
++        tile_pos,
++        MASKED: gl.constexpr = True,
++        band=0,
++        FINAL: gl.constexpr = True,
+     ):
+         # One row: the bound is exact, so it goes straight into the predicate.
+         # Several: a per-row predicate would need one exec mask per row, so the
+         # per-row part goes in a select under a shared predicate instead.
+         # RELAXED_STORE drops that select
+         cfg: gl.constexpr = self.cfg
+-        col = gl.arange(0, cfg.BLOCK_KV, layout=gl.SliceLayout(0, cfg.mfma_layout))
++        if cfg.FOLD_ASM == 3:
++            col = gl.arange(0, cfg.BLOCK_KV, layout=_lane_layout(cfg.BLOCK_KV))
++        else:
++            col = gl.arange(
++                0, cfg.BLOCK_KV, layout=gl.SliceLayout(0, cfg.mfma_layout)
++            )
+         pos = tile_pos + col
+         if cfg.STORE_LOGITS:
+             offsets = pos * self.stride_k
++        # BSCORE 3 on one key per lane: every row's 16-key maxima go out in one
++        # store per tile, row r's block b from lane 16 b + r.
++        BAND_ONE_STORE: gl.constexpr = _band_one_store(cfg)
++        # Tiles pair up by parity: tile t's row r block b sits in lane
++        # 16 b + 8 (t & 1) + r, and the odd tile (or the last) stores the pair.
++        band_half = (tile_pos // cfg.BLOCK_KV) % 2
+         for r in gl.static_range(0, cfg.BLOCK_M):
+-            scores = _row_logits(cfg, qs[r], qss[r], ws[r], k, k_scale)
++            scores = _row_logits(cfg, qs[r], qss[r], _row_w(cfg, ws, r), k, k_scale)
+             if cfg.BLOCK_M == 1:
+                 if cfg.BSCORE and MASKED:
+                     scores = gl.where(pos < row_hi[r], scores, float("-inf"))
+@@ -1226,13 +1359,39 @@
+                     ptr=self.out_ptr + r * self.stride_s,
+                     offsets=offsets,
+                     mask=mask,
++                    cache=".cs" if cfg.LOGITS_NT else None,
+                 )
+-            if cfg.BSCORE:
++            if BAND_ONE_STORE:
++                g16 = scores.to(gl.int32, bitcast=True).reshape([cfg.BLOCK_KV // 16, 16])
++                m16 = gl.reduce(g16, 1, _max_i32)
++                m16 = gl.expand_dims(m16, 1).broadcast_to([cfg.BLOCK_KV // 16, 16])
++                m16 = gl.convert_layout(
++                    m16.reshape([cfg.BLOCK_KV]), col.type.layout, assert_trivial=True
++                )
++                band = gl.where((col % 16) == r + 8 * band_half, m16, band)
++            elif cfg.BSCORE:
+                 if cfg.VARLEN and cfg.BLOCK_M > 1:
+                     if row_hi[r] > 0:
+                         self.block_max(scores, r, tile_pos)
+                 else:
+                     self.block_max(scores, r, tile_pos)
++        if BAND_ONE_STORE:
++            if FINAL or band_half == 1:
++                t = tile_pos // cfg.BLOCK_KV
++                lane_r = col % 8
++                lane_t = t - band_half + (col // 8) % 2
++                lane_col = lane_t * cfg.BLOCK_KV + (col // 16) * 16
++                gl.amd.cdna4.buffer_store(
++                    band.to(gl.float32, bitcast=True),
++                    ptr=self.bs_ptr,
++                    offsets=lane_r * self.bs_stride_s + lane_col // 16,
++                    mask=(lane_r < cfg.BLOCK_M)
++                    & (lane_t >= self.tile_lo)
++                    & (lane_t <= t)
++                    & (lane_col < self.store_hi)
++                    & (self.store_hi <= self.bs_stride_s - BAND_TAIL_COLS),
++                )
++        return band
+ 
+ 
+ @gluon.jit
+@@ -1261,6 +1420,10 @@
+     gn = loader.gather_tok(pos + AHEAD) if cfg.GATHER_PIPE else (0, 0)
+ 
+     unroll: gl.constexpr = cfg.UNROLL if cfg.UNROLL > 1 else None
++    if _band_one_store(cfg):
++        band = gl.full([BKV], 0, gl.int32, layout=_lane_layout(BKV))
++    else:
++        band = 0
+     for _i in tl.range(
+         0, pgm.tile_hi - pgm.tile_lo - cfg.DEPTH, loop_unroll_factor=unroll
+     ):
+@@ -1276,16 +1439,20 @@
+             gn = loader.gather_tok(pos + AHEAD + BKV)
+         if cfg.PAGE_PIPE:
+             pn = loader.page_token(pos + AHEAD + BKV)
+-        pgm.emit(qs, qss, ws, row_hi, k0, s0, pos, MASKED=False)
++        band = pgm.emit(
++            qs, qss, ws, row_hi, k0, s0, pos, MASKED=False, band=band, FINAL=False
++        )
+         if cfg.DEPTH == 2:
+             k0, s0, k1, s1 = k1, s1, k_new, s_new
+         else:
+             k0, s0 = k_new, s_new
+         pos += BKV
+ 
+-    pgm.emit(qs, qss, ws, row_hi, k0, s0, pos)
+     if cfg.DEPTH == 2:
+-        pgm.emit(qs, qss, ws, row_hi, k1, s1, pos + BKV)
++        band = pgm.emit(qs, qss, ws, row_hi, k0, s0, pos, band=band, FINAL=False)
++        pgm.emit(qs, qss, ws, row_hi, k1, s1, pos + BKV, band=band)
++    else:
++        pgm.emit(qs, qss, ws, row_hi, k0, s0, pos, band=band)
+ 
+ 
+ @gluon.jit
+@@ -1367,6 +1534,8 @@
+         "HAS_KV_SPLIT",
+         "FOLD_ASM",
+         "RELU_ADD",
++        "W_RELOAD",
++        "LOGITS_NT",
+     ],
+ )
+ 
+@@ -1452,6 +1621,8 @@
+     BSCORE: gl.constexpr,  # 0 off, 1 block maxima beside the logits,
+     # 2 block maxima and no logits store
+     BSCORE_BLOCK: gl.constexpr,  # columns per candidate block
++    W_RELOAD: gl.constexpr = 0,  # head weights in LDS, re-read per row per tile
++    LOGITS_NT: gl.constexpr = 0,  # streaming (nt) logits store
+ ):
+     gl.static_assert(BLOCK_KV % MFMA_NONK_DIM == 0)
+     gl.static_assert(
+@@ -1479,7 +1650,7 @@
+         "tile or a KV split and the reduce stays local",
+     )
+     gl.static_assert(
+-        (BSCORE == 0) | (BSCORE == 1) | (BSCORE == 2),
++        (BSCORE == 0) | (BSCORE == 1) | (BSCORE == 2) | (BSCORE == 3),
+         "BSCORE is 0 off, 1 block maxima beside the logits, "
+         "2 block maxima instead of them",
+     )
+@@ -1518,6 +1689,8 @@
+         GATHER_PIPE,
+         BSCORE,
+         BSCORE_BLOCK,
++        W_RELOAD,
++        LOGITS_NT,
+     )
+ 
+     if DYNAMIC:
+@@ -1667,6 +1840,17 @@
+     row_slots_ptr = slots_ptr + g_base
+     last_blk = gl.maximum((block_end + GATHER_BLOCK - 1) // GATHER_BLOCK - 1, 0)
+ 
++    if W_RELOAD:
++        gl.static_assert(M_CHUNK == 0, "W_RELOAD keeps one [NUM_HEADS] weight row")
++        w_smem = gl.allocate_shared_memory(
++            gl.float32, [BLOCK_M, NUM_HEADS, 1], layout=cfg.shared_w
++        )
++        for r in gl.static_range(0, BLOCK_M):
++            w_smem.index(r).store(w_blocks[r])
++        # Settle the store here so the walk's reads carry no barrier of their own
++        gl.barrier()
++        w_blocks = w_smem
++
+     if PRESHUFFLE:
+         loader = RegLoader.initialize(
+             cfg,
+@@ -1690,7 +1874,28 @@
+         )
+         _loop_with_lds(pgm, loader, mfma_qs, q_scales, w_blocks, row_hi)
+ 
+-    if BSCORE:
++    if BSCORE == 3:
++        # Stamp the band valid for this row: the split owning tile 0 writes
++        # the magic and the row's key end, if the band clears the logits.
++        NT3: gl.constexpr = NUM_WARPS * WARP_SIZE
++        lay3: gl.constexpr = gl.BlockedLayout(
++            size_per_thread=[1],
++            threads_per_warp=[WARP_SIZE],
++            warps_per_cta=[NUM_WARPS],
++            order=[0],
++        )
++        tid3 = gl.arange(0, NT3, layout=lay3)
++        band_fits = context_len <= stride_bs_s - BAND_TAIL_COLS
++        stamp_own = (pgm.tile_lo == 0) & band_fits
++        for r in gl.static_range(0, BLOCK_M):
++            words = gl.where(tid3 == 0, BAND_MAGIC, ends[r] + tid3 * 0)
++            gl.amd.cdna4.buffer_store(
++                words.to(gl.float32, bitcast=True),
++                ptr=pgm.bs_ptr + r * pgm.bs_stride_s,
++                offsets=BAND_TAIL_COLS - 1 - tid3,
++                mask=stamp_own & (tid3 < 2),
++            )
++    elif BSCORE:
+         # The row's newest block is a candidate whatever it scored
+         gl.barrier()
+         # One thread, not one element of a replicated tensor.
+--- a/aiter/ops/triton/attention/pa_mqa_logits_mxfp4.py
++++ b/aiter/ops/triton/attention/pa_mqa_logits_mxfp4.py
+@@ -13,6 +13,7 @@
+     _pa_mqa_logits_mxfp4_kernel,
+     _pa_mqa_logits_mxfp4_sched_kernel,
+     _prepare_candidates_kernel,
++    BAND_TAIL_COLS as _BAND_TAIL_COLS_C,
+ )
+ from aiter.ops.triton.utils._triton import arch_info
+ from aiter.ops.triton.utils.device_info import get_num_sms
+@@ -45,6 +46,9 @@
+ # DeepSeek-V4.1's two-level indexer groups the context in 8-token candidate
+ # blocks, default
+ CANDIDATE_BLOCK = 8
++# Tail-band block maxima for the decode top-k (see paged_mxfp4_mqa_logits).
++_BAND_TAIL = True
++_BAND_BLOCK = 16
+ 
+ 
+ def mfma_nonk_dim(num_heads: int, head_size: int) -> int:
+@@ -188,6 +192,7 @@
+             # it; a wide chunk does not
+             "unroll": 2 if (spec_rows and block_m <= 6) else 1,
+             "fold_asm": 1 if (compute_chunk or spec_rows or num_heads > 32) else 0,
++            "w_reload": 0,
+         }
+     else:
+         # LDS path, for an unshuffled cache
+@@ -206,8 +211,16 @@
+             # One row, which is what lets UNROLL be 2.
+             "unroll": 2 if block_m == 1 else 1,
+             "fold_asm": 1 if num_heads <= 32 else 0,
++            "w_reload": 0,
+         }
+ 
++    if preshuffle and spec_rows and next_n == 6 and num_heads == 32:
++        # Six rows of head weights cost 96 VGPRs held across the walk. Parked
++        # in LDS and re-read per row beside its fold, one KV tile per body,
++        # the kernel fits 168 VGPRs and a third wave per SIMD hides the
++        # MFMA -> relu -> fold chain of the other two. target_wgs keeps the
++        # occupancy-2 count; only the compile-time register cap moves.
++        cfg.update(unroll=1, w_reload=1, launch_waves_per_eu=3)
+     cfg.update(
+         block_m=block_m,
+         row_blocks=(next_n + block_m - 1) // block_m,
+@@ -231,6 +244,22 @@
+         # Cap on a workgroup's tiles
+         max_tiles_per_split=128 if next_n == 1 else 64,
+     )
++    if preshuffle and spec_rows and next_n == 6 and num_heads == 32:
++        # Fold with compiler-visible scalar FMAs (FOLD_ASM 2) and relu as a
++        # max on unhalved weights: the compiler pads the MFMA -> VALU hazards
++        # itself (fewer s_nop than the asm fold) and the kernel fits 164 VGPRs
++        # with no scratch at three waves.
++        cfg.update(fold_asm=2, relu_add=0)
++        if (
++            block_kv == 64
++            and n_per_tile == 32
++            and cfg["m_chunk"] == 0
++            and cfg["num_warps"] == 1
++            and cfg["num_chains"] == 1
++        ):
++            # FOLD_ASM 3: the same fold, and the lane crossing as one
++            # permlane32 swap of the two key columns, one key per lane
++            cfg.update(fold_asm=3)
+     return cfg
+ 
+ 
+@@ -704,7 +733,30 @@
+         block_kv % n_per_tile == 0
+     ), f"BLOCK_KV {block_kv} must be a multiple of the MFMA N ({n_per_tile})"
+ 
+-    if bscore_on:
++    band_cols = int(getattr(_BAND_TAIL_COLS_C, "value", _BAND_TAIL_COLS_C))
++    if (
++        _BAND_TAIL
++        and not bscore_on
++        and calc_logits
++        and out_logits is not None
++        and not clean_logits
++        and gather is None
++        and not varlen
++        and logits.stride(1) == 1
++        and logits.stride(0) == max_model_len
++        and max_model_len >= 2 * band_cols
++        and max_model_len % 16 == 0
++        and block_kv % _BAND_BLOCK == 0
++    ):
++        # Tail band: the per-16-key block maxima go into the last band_cols
++        # columns of each logits row (past every key the walk may write; the
++        # kernel checks, and clean_logits off leaves those columns unspecified),
++        # for the decode top-k's candidate-block pre-filter
++        # (aiter/ops/flydsl/kernels/topk/radix_topk_one_block.py, band_pass1).
++        bscore_on = 3
++        cand_block = _BAND_BLOCK
++        block_scores = logits[:, max_model_len - band_cols :]
++    if bscore_on and bscore_on != 3:
+         assert (
+             gather is None
+         ), "block maxima are for the dense producer; the consumers gather"
+@@ -828,7 +880,11 @@
+         PAGE_PIPE=cfg["page_pipe"],
+         M_CHUNK=cfg["m_chunk"],
+         NUM_CHAINS=cfg["num_chains"],
+-        FOLD_ASM=cfg["fold_asm"],
++        # FOLD_ASM 3 leaves the scores one key per lane, a layout the block-score
++        # reduce was never built for: block scores take the FOLD_ASM 2 fold
++        FOLD_ASM=2
++        if (bscore_on in (1, 2) and cfg["fold_asm"] == 3)
++        else cfg["fold_asm"],
+         RELU_ADD=cfg["relu_add"],
+         RELAXED_STORE=cfg["relaxed_store"],
+         VARLEN=1 if varlen else 0,
+@@ -845,8 +901,12 @@
+         GATHER_PIPE=cfg["gather_pipe"] if gather_on else 0,
+         BSCORE=bscore_on,
+         BSCORE_BLOCK=cand_block if bscore_on else CANDIDATE_BLOCK,
++        W_RELOAD=cfg["w_reload"],
++        # Streaming logits store where the band pre-filter reads them back
++        # sparsely (measured -2.5% call time on DSpark decode; .wt and .cg flat)
++        LOGITS_NT=1 if (bscore_on == 3 and cfg["fold_asm"] == 3) else 0,
+         num_warps=cfg["num_warps"],
+-        waves_per_eu=cfg["waves_per_eu"],
++        waves_per_eu=cfg.get("launch_waves_per_eu", cfg["waves_per_eu"]),
+         enable_fp_fusion=True,
+     )
+     if calc_logits and calc_block_scores:

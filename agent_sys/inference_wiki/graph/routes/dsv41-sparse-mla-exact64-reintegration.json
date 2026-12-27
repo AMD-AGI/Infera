@@ -1,0 +1,100 @@
+{
+  "id": "dsv41-sparse-mla-exact64-reintegration",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Sparse MLA on a large compressed pool selects 64-bit gathering; existing MX-specific preparation must write LDS consistently."
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Use the corrected production-pool MX_QK exact64 path",
+    "action": "Apply c02_exact64 so the MX_QK LDS setup is valid under the 64-bit gather used beyond 2 GiB.",
+    "parameters": {
+      "qualified_settings": [
+        "c02_exact64",
+        "idx4",
+        "rows 180/192/240, extra pages 64/128/256",
+        "source floor 25 dB"
+      ]
+    },
+    "mechanism": "The broadened EXACT predicate initializes the required K bytes and scales on the 64-bit path and avoids a second narrow-scale unpack, enabling the intended MX computation.",
+    "verification": "Measure plain/inverse-RoPE reference gates on the true pool sizes and active rows; confirm actual kernel hashes and route-distribution similarity during integration.",
+    "pitfalls": [
+      "Small-pool validation misses the 64-bit path; broken MX_QK can distort MoE routing and create an apparent speed improvement. The source corrected-vs-MX-off E2E result is within noise."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Sparse MLA on a large compressed pool selects 64-bit gathering; existing MX-specific preparation must write LDS consistently."
+      ],
+      "discriminate": "Use a matched served shape and active operator profile; verify the intended operator is in the critical path."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Sparse MLA on a large compressed pool selects 64-bit gathering; existing MX-specific preparation must write LDS consistently."
+      ],
+      "discriminate": "Compare independent reference output and the exact live dimensions, including any capacity or graph constraints."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:reduce-tpot",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "quality:operator-validated",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/README.md",
+      "locator": "Results",
+      "description": "Selected qualified source experiment, measured scope and applicable validation."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "original-dsv41-exact64-production-pool",
+      "score": 1,
+      "handoff": "dsv41-sparse-mla-exact64-reintegration",
+      "description": "Corrected exact64 passed production-pool 25 dB gates (36.03–36.69 dB, 3/3 per case); corrected inverse-RoPE/plain operator comparisons measured 1.039–1.047× over MX-off. Corrected routing guard L1 0.0773 vs the AKLR-on reference; the same-pass MX-off control measured 0.0491.",
+      "context": "MI355X, SGLang 0.5.23, production >2 GiB pool, rows 180/192/240 and page-size variants, bounded numerical operator check. No E2E speed claim. The routing guard ran with the expert recorder on under simulated acceptance 3.51, with garbled output text in every arm; the source does not treat it as a real-acceptance evaluation.",
+      "source": {
+        "path": "handoffs/deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/README.md",
+        "locator": "Results",
+        "description": "Selected qualified source experiment, measured scope and applicable validation."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:reduce-tpot",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:sparse-mla",
+        "method:kernel-forge",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d"
+      ]
+    }
+  ]
+}

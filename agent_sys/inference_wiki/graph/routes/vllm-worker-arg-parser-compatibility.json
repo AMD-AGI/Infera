@@ -1,0 +1,88 @@
+{
+  "id": "vllm-worker-arg-parser-compatibility",
+  "cause": {
+    "id": "runtime-worker-import-incompatibility",
+    "title": "Worker adapter imports an unavailable runtime parser module",
+    "description": "A runtime moves or renames its argument-parser module and the installed worker adapter still imports the old path, preventing worker startup.",
+    "signals": [
+      "Observe ModuleNotFoundError from the worker on the new vLLM revision and validate import/module availability in its container."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Update runtime worker parser import compatibility",
+    "action": "Use the worker adapter compatible with the installed vLLM argument-parser module layout.",
+    "parameters": {
+      "controlled_change": "Use the worker adapter compatible with the installed vLLM argument-parser module layout."
+    },
+    "mechanism": "A relocated argument parser breaks worker startup before serving; matching the adapter to the installed runtime restores initialization.",
+    "verification": "Compare worker initialization and smoke serving with the compatible adapter on the pinned image.",
+    "pitfalls": [
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Observe ModuleNotFoundError from the worker on the new vLLM revision and validate import/module availability in its container."
+      ],
+      "discriminate": "Reproduce the exact ModuleNotFoundError in the pinned runtime image, check installed parser module path and adapter version."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Observe ModuleNotFoundError from the worker on the new vLLM revision and validate import/module availability in its container."
+      ],
+      "discriminate": "Confirm the compatible adapter initializes and starts the worker and serves the same basic request without an import failure."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:runtime",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:all",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-UP46",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-UP46",
+      "score": 2,
+      "description": "The corrected worker parser import passed all three direct TCP argument compatibility tests in the v0.34.0 container. Scope: tested worker startup compatibility.",
+      "context": "Reviewed historical source; apply the recorded engine, shape and experimental boundary. No standalone Handoff was supplied by this review. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-UP46",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:all",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

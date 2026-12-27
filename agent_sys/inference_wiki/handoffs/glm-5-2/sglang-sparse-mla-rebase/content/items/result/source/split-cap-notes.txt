@@ -1,0 +1,6 @@
+Original lines 29–33:
+## #47278 rebase
+Conflict with main #48415 (KV_SCALED scaled-FP8 KV): `_load_kv_group` gained GW/CACHE_MOD params (static_assert
+KV_SCALED needs GW==_G), fused launch passes KV_SCALED, no-async scope excludes kv_scaled, BLOCK_K=_scaled_kv_block_k.
+Small-row regression found (1-14 rows 1.05-2.5x slower than main) -> decode split plan capped at 16 splits
+(f5fc9afe5e). 33 tests pass on MI355X. Do not watch its CI (user).

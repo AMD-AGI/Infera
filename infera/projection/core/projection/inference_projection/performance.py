@@ -21,6 +21,7 @@ Serving features modelled here: chunked prefill, KV-cache quantization
 
 from __future__ import annotations
 
+import contextlib
 import math
 import os
 from dataclasses import dataclass, field, replace
@@ -37,10 +38,13 @@ from infera.projection.core.projection.module_profilers.quantization import Quan
 from infera.projection.core.projection.module_profilers.sampling import SamplingProfiler
 from infera.projection.core.projection.module_profilers.transformer_layer import (
     _dense_tp_allreduce_count,
+    _estimate_layernorm_residual_time_ms,
     _estimate_moe_a2a_time_ms,
     _estimate_tp_allreduce_time_ms,
     _moe_tp_allreduce_count,
 )
+from infera.projection.core.projection.op_models.base import OpContext
+from infera.projection.core.projection.op_models.integration import layer_op_models
 from infera.projection.core.projection.simulation_backends.factory import (
     get_gemm_simulation_backend,
     get_sdpa_simulation_backend,
@@ -308,6 +312,18 @@ def _split_replica_loads(total: int, replicas: int) -> list[int]:
     return [n for n in ([q + 1] * r + [q] * (replicas - r)) if n > 0]
 
 
+def overlap_keep(ceiling: float, comm_ms: float, compute_ms: float | None) -> float:
+    """Exposed fraction of ``comm_ms`` when up to ``ceiling`` of it can hide
+    behind ``compute_ms``; see ``InferencePerformanceProjector._overlap_keep``."""
+    ceiling = min(max(float(ceiling), 0.0), 1.0)
+    if ceiling <= 0.0:
+        return 1.0
+    if compute_ms is None or comm_ms <= 0.0:
+        return 1.0 - ceiling
+    hideable = min(ceiling, max(0.0, compute_ms) / comm_ms)
+    return 1.0 - min(1.0, max(0.0, hideable))
+
+
 @dataclass
 class PhaseForwardTimes:
     """Forward latency (ms) of each component for one forward pass."""
@@ -455,6 +471,9 @@ class InferencePerformanceProjector:
     ):
         self.cfg = inference_config
         self._args_ref = args
+        from .ceiling import check_bound
+
+        check_bound(inference_config.request_config, benchmark=benchmark_layer_times is not None)
         # Optional per-pool anchors {"prefill": artifact, "decode": artifact}
         # for a disaggregated projection. Each pool prefers its own measurement
         # and falls back to the shared anchor -- see ``_project_disaggregated``.
@@ -552,6 +571,8 @@ class InferencePerformanceProjector:
             else None
         )
         self._hbm_gbps = float(_hbm or 5300.0)
+        # Ops the built-in profilers do not price, from registered op models.
+        self._ops = layer_op_models(inference_config.model_config)
 
         mc = inference_config.model_config
         self._moe_pattern = mc.moe_pattern or [0] * mc.num_layers
@@ -725,6 +746,32 @@ class InferencePerformanceProjector:
     @property
     def _measured_mode(self) -> bool:
         return bool(self._meas_whole or self._meas_layer)
+
+    def _at_ceiling(self, lever: str) -> bool:
+        # A lever on named kernels is not this projector's to price: the replay
+        # prices it from the step's kernels (``step_mix.cost_step_ms``, ``scoped_left``).
+        req = self.cfg.request_config
+        return req.at_ceiling(lever) and not req.ceiling_scoped(lever)
+
+    def _ceiling_levers(self) -> tuple:
+        """The levers this projection prices at their best (none at the expected bound)."""
+        from .ceiling import LEVERS
+
+        return tuple(lv for lv in LEVERS if self._at_ceiling(lv))
+
+    @contextlib.contextmanager
+    def bound(self, projection_bound: str, levers=None):
+        """Price inside the block at ``projection_bound``, optionally with only
+        ``levers`` at their best."""
+        req = self.cfg.request_config
+        saved = (req.projection_bound, req.ceiling_levers)
+        req.projection_bound = projection_bound
+        if levers is not None:
+            req.ceiling_levers = tuple(levers)
+        try:
+            yield
+        finally:
+            req.projection_bound, req.ceiling_levers = saved
 
     @staticmethod
     def _interp(batch: int, pts: list) -> float:
@@ -2814,6 +2861,18 @@ class InferencePerformanceProjector:
         bw = getattr(self, "_hbm_gbps", 5300.0) * _ACTIVATION_BW_FRACTION
         return 2 * per_call / (bw * 1e6)
 
+    def _fusable_layer_ms(self, prof, batch: int, q_len: int, is_moe: bool) -> float:
+        """One layer's element-wise streaming time: what a kernel that folds
+        the norms, residual adds and, in a MoE layer, the token permute and
+        activation into its GEMM or attention neighbour does not spend."""
+        ms = _estimate_layernorm_residual_time_ms(
+            prof.config, batch, q_len, getattr(prof, "_gemm_backend", None) or self._gemm
+        )
+        mlp = prof.get_sub_profiler("mlp") if is_moe and hasattr(prof, "get_sub_profiler") else None
+        if mlp is not None and hasattr(mlp, "elementwise_forward_time"):
+            ms += mlp.elementwise_forward_time(batch, q_len)
+        return ms
+
     def _forward_times(self, batch: int, q_len: int, phase: str, kv_len: int) -> PhaseForwardTimes:
         lm = self._lm
         # Sliding-window / local attention: cap the KV length each attention
@@ -3064,7 +3123,16 @@ class InferencePerformanceProjector:
             if g is not None and g < 1.0:
                 growth = g
         lin_ms = lin_p.layer_ms(batch, q_len, phase) if lin_frac > 0.0 else 0.0
-        if factor != 1.0 or growth is not None or lin_frac > 0.0:
+        ops = getattr(self, "_ops", None)
+        op_ctx = (
+            OpContext(
+                self._view, batch, q_len, kv_len, phase, self._gemm, self._sdpa, self._hbm_gbps
+            )
+            if ops is not None
+            else None
+        )
+        op_attn = ops is not None and ops.touches_attention
+        if factor != 1.0 or growth is not None or lin_frac > 0.0 or op_attn:
             for has, prof, is_moe in ((has_dense, dense_p, False), (has_moe, moe_p, True)):
                 if not has or not hasattr(prof, "get_sub_profiler"):
                     continue
@@ -3079,11 +3147,52 @@ class InferencePerformanceProjector:
                 actual *= factor
                 # Per-layer average over the stack: the sparse and backend
                 # factors are full-attention facts and stay on that share.
-                actual = (1.0 - lin_frac) * actual + lin_frac * lin_ms
+                if op_attn:
+                    actual = (
+                        ops.attention_ms(op_ctx, actual, other_share=lin_frac) + lin_frac * lin_ms
+                    )
+                else:
+                    actual = (1.0 - lin_frac) * actual + lin_frac * lin_ms
                 if is_moe:
                     moe_compute = max(0.0, moe_compute + actual - charged)
                 else:
                     dense_compute = max(0.0, dense_compute + actual - charged)
+        if phase == "decode" and dp <= 1:
+            # Per-layer average, like the window blend the read was priced on.
+            read_extra = self._full_attention_decode_read_extra_ms(batch, q_len, kv_len)
+            if read_extra > 0.0:
+                if has_moe:
+                    moe_compute += read_extra
+                if has_dense:
+                    dense_compute += read_extra
+        if ops is not None and (ops.mlp or ops.layer_extra):
+            for has, prof, is_moe in ((has_dense, dense_p, False), (has_moe, moe_p, True)):
+                if not has:
+                    continue
+                delta = ops.layer_extra_ms(op_ctx)
+                mlp_sub = (
+                    prof.get_sub_profiler("mlp")
+                    if ops.mlp and hasattr(prof, "get_sub_profiler")
+                    else None
+                )
+                if mlp_sub is not None:
+                    base_mlp = mlp_sub.measured_forward_time(batch, q_len)
+                    delta += ops.mlp_ms(op_ctx, base_mlp) - base_mlp
+                if is_moe:
+                    moe_compute = max(0.0, moe_compute + delta)
+                else:
+                    dense_compute = max(0.0, dense_compute + delta)
+
+        fuse_all = self._at_ceiling("fusion")
+        if fuse_all:
+            if has_dense:
+                dense_compute = max(
+                    0.0, dense_compute - self._fusable_layer_ms(dense_p, batch, q_len, False)
+                )
+            if has_moe:
+                moe_compute = max(
+                    0.0, moe_compute - self._fusable_layer_ms(moe_p, batch, q_len, True)
+                )
 
         comm = CommBreakdown()
         if self._comm is not None:
@@ -3123,11 +3232,17 @@ class InferencePerformanceProjector:
             # inside ``ep_a2a_ms`` and zero unless DeepEP/SyncFree is on. What
             # remains after that is exposed like any other collective.
             keep_a2a = self._overlap_keep(phase, new_ep_a2a, moe_compute) if has_moe else 1.0
+            keep_moe_ar = self._overlap_keep(phase, moe_tp_ar, moe_compute) if has_moe else 1.0
+            if has_moe and self._at_ceiling("overlap"):
+                # The A2A and the all-reduce hide behind the same expert
+                # compute, so only what both together exceed it by is exposed.
+                keep_a2a = keep_moe_ar = self._overlap_keep(
+                    phase, new_ep_a2a + moe_tp_ar, moe_compute
+                )
             ep_a2a_exposed = new_ep_a2a * keep_a2a
 
             dense_comm = new_tp_ar
             keep_dense = self._overlap_keep(phase, dense_comm, dense_compute) if has_dense else 1.0
-            keep_moe_ar = self._overlap_keep(phase, moe_tp_ar, moe_compute) if has_moe else 1.0
 
             dense_fwd = dense_compute + (dense_comm * keep_dense if has_dense else 0.0)
             moe_fwd = moe_compute + (moe_tp_ar * keep_moe_ar + ep_a2a_exposed if has_moe else 0.0)
@@ -3153,20 +3268,28 @@ class InferencePerformanceProjector:
             if self._deepep_overlap > 0 and has_moe:
                 a2a_raw = _estimate_moe_a2a_time_ms(self._view, batch, q_len, self._gemm)
                 eff_moe_comm = builtin_moe_comm - a2a_raw * self._deepep_overlap
-            dense_fwd = dense_compute + builtin_dense_comm
+            eff_dense_comm = builtin_dense_comm
+            if self._at_ceiling("overlap"):
+                eff_dense_comm = max(0.0, eff_dense_comm - dense_compute)
+                eff_moe_comm = max(0.0, eff_moe_comm - moe_compute)
+            dense_fwd = dense_compute + eff_dense_comm
             moe_fwd = moe_compute + eff_moe_comm
 
         layers = self._n_dense * dense_fwd + self._n_moe * moe_fwd
-        layers += int(mc.num_layers or 0) * self._attn_res_ms(batch, q_len)
+        if not fuse_all:
+            layers += int(mc.num_layers or 0) * self._attn_res_ms(batch, q_len)
 
         emb = _safe_forward(lm.sub_profilers.get("embedding"), batch, q_len)
         # The final LayerNorm is element-wise and not separately timed by the
         # profiler (training does not measure it either) — treat as ~0.
-        fnorm = _safe_forward(lm.sub_profilers.get("final_layernorm"), batch, q_len)
+        fnorm = 0.0
+        if not fuse_all:
+            fnorm = _safe_forward(lm.sub_profilers.get("final_layernorm"), batch, q_len)
         # LM head only materialises logits for the token(s) being sampled.
         # Prefill samples 1 token; decode samples 1 per step.  Speculative
-        # decode verifies q_len tokens, so size the head by q_len there.
-        head_tokens = q_len if phase == "decode" else 1
+        # decode verifies q_len tokens, so size the head by q_len there. A
+        # non-autoregressive refinement step predicts every position it runs.
+        head_tokens = q_len if phase in ("decode", "refine") else 1
         out = _safe_forward(lm.sub_profilers.get("output_layer"), batch, head_tokens)
 
         # Token sampling / logits post-processing: one sampled token per
@@ -3179,7 +3302,7 @@ class InferencePerformanceProjector:
         # Runtime activation quantization / cast, summed over all layers (same
         # per-layer-type accounting as ``layers`` above).
         quant_ms = 0.0
-        if self._act_quant_dtype:
+        if self._act_quant_dtype and not fuse_all:
             dense_q = self._quant.dense_layer_ms(batch, q_len) if has_dense else 0.0
             moe_q = self._quant.moe_layer_ms(batch, q_len) if has_moe else 0.0
             quant_ms = self._n_dense * dense_q + self._n_moe * moe_q
@@ -3210,6 +3333,80 @@ class InferencePerformanceProjector:
             moe_layer_ms=moe_fwd,
             comm=comm,
         )
+
+    def _full_attention_decode_read_extra_ms(self, batch: int, q_len: int, kv_len: int) -> float:
+        """What a decode step's full-attention KV read costs beyond its bytes.
+
+        The attention profiler prices the read at memory bandwidth, which is
+        what a kernel built for it reaches. A preset whose engine's decode
+        attention was measured states the shape it found
+        (``full_attention_decode_read_factors`` ``[a, b]``): ``a`` times the
+        whole batch's read plus ``b`` times one sequence's, the kernel's
+        latency following its longest request as well as its bytes. The
+        measurement is of one attention backend's kernel, so the preset keys
+        it by backend and another backend keeps the bandwidth-bound read.
+        Returned as the per-layer average over the stack, windowed layers
+        adding nothing: their read is the window, and a kernel's fixed cost is
+        the occupancy term's.
+        """
+        mc = self.cfg.model_config
+        fac = getattr(mc, "full_attention_decode_read_factors", None)
+        if fac is not None and not isinstance(fac, list | tuple):
+            backend = str(self.cfg.request_config.attention_backend or "").lower()
+            fac = fac.get(backend) if hasattr(fac, "get") else getattr(fac, backend, None)
+        if not fac or self._sdpa is None or getattr(mc, "multi_latent_attention", False):
+            return 0.0
+        a, b = (float(x) for x in fac)
+        full = 1.0
+        if int(getattr(mc, "sink_sliding_window", 0) or 0) > 0 and getattr(
+            mc, "sink_window_decode_capped", False
+        ):
+            share = float(getattr(mc, "sink_window_layer_fraction", 0.0) or 0.0)
+            if share <= 0.0:
+                share = 0.5 if getattr(mc, "sink_window_even_layers_only", False) else 1.0
+            full = max(0.0, 1.0 - share)
+        if full <= 0.0:
+            return 0.0
+        cache = self.__dict__.setdefault("_full_read_cache", {})
+        kv_dtype = str(self.cfg.request_config.kv_cache_dtype or "")
+        key = (int(batch), int(q_len), int(kv_len), kv_dtype, id(self._sdpa))
+        if key not in cache:
+            mp = self.cfg.model_parallel_config
+            tp = max(1, int(mp.tensor_model_parallel_size))
+            heads = max(1, int(mc.num_attention_heads) // tp)
+            groups = (
+                int(mc.num_query_groups)
+                if mc.group_query_attention and mc.num_query_groups
+                else int(mc.num_attention_heads)
+            )
+            kv_heads = max(1, groups // tp)
+            dim = int(mc.kv_channels)
+            from infera.projection.core.projection.module_profilers.attention import (
+                _KV_CACHE_BYTES,
+            )
+
+            bpe = _KV_CACHE_BYTES.get(kv_dtype.lower(), 2.0)
+
+            def read(n: int) -> float:
+                return float(
+                    self._sdpa.simulate_sdpa(
+                        batch_size=n,
+                        num_heads=heads,
+                        seq_len=max(1, int(q_len)),
+                        head_dim=dim,
+                        causal=False,
+                        dtype="bf16",
+                        seq_len_kv=max(1, int(kv_len)),
+                        num_heads_kv=kv_heads,
+                        kv_bytes_per_token=kv_heads * 2 * dim * bpe,
+                    ).forward_time_ms
+                )
+
+            # The blended read is already charged once, at the backend's factor.
+            cache[key] = max(
+                0.0, (a - self._attn_backend_mult) * read(max(1, int(batch))) + b * read(1)
+            )
+        return full * cache[key]
 
     # -- prefill ---------------------------------------------------------------
 
@@ -3329,14 +3526,20 @@ class InferencePerformanceProjector:
             # second anchor on top would double-count the same correction.
             return 1.0
         cached = getattr(self, "_prefill_scale_cache", None)
-        if cached is not None:
-            return cached
+        if cached is None:
+            cached = self._fit_prefill_rate_scale(rate, lo, hi)
+        # A stack measured slower than Origami says nothing about the best kernel.
+        return min(1.0, cached) if self._at_ceiling("kernel") else cached
+
+    def _fit_prefill_rate_scale(self, rate: float, lo: int, hi: int) -> float:
         # The model's slope over the same span, in us per token. Batch 1 and no
-        # prefix reuse, matching the concurrency-1 rows the fit came from.
-        span_ms = (
-            self._forward_times(1, hi, "prefill", hi).total_ms
-            - self._forward_times(1, lo, "prefill", lo).total_ms
-        )
+        # prefix reuse, matching the concurrency-1 rows the fit came from. The
+        # measured stack is today's, so it is compared with the expected step.
+        with self.bound("expected"):
+            span_ms = (
+                self._forward_times(1, hi, "prefill", hi).total_ms
+                - self._forward_times(1, lo, "prefill", lo).total_ms
+            )
         modelled = span_ms * 1000.0 / float(hi - lo)
         scale = (rate / modelled) if modelled > 0 else 1.0
         # A slope fit from two points on a handful of runs is not precise enough
@@ -3350,7 +3553,15 @@ class InferencePerformanceProjector:
 
     def _decode_step_overhead_ms(self) -> float:
         """Fixed per-step host/launch overhead (CUDA-graph-reducible)."""
+        if self._at_ceiling("launch"):
+            return 0.0
         return max(0.0, self.cfg.request_config.resolved_decode_step_overhead_us()) / 1000.0
+
+    def _mixed_batch_penalty(self) -> float:
+        """Fractional slowdown of a step that mixes a prefill chunk into decode."""
+        if self._at_ceiling("launch"):
+            return 0.0
+        return max(0.0, self.cfg.request_config.resolved_mixed_batch_penalty())
 
     def _decode_occupancy_ms(self) -> float:
         """Additive per-kernel GPU occupancy for a decode step (ms).
@@ -3375,37 +3586,85 @@ class InferencePerformanceProjector:
             decode_kernels_per_layer,
         )
 
-        return self.cfg.request_config.resolved_decode_occupancy_ms(
+        req = self.cfg.request_config
+        today = req.resolved_decode_occupancy_ms(
             self.cfg.model_config.num_layers,
-            decode_kernels_per_layer(
-                self.cfg.model_config,
-                self.cfg.request_config.sparse_attention_topk,
-            ),
+            decode_kernels_per_layer(self.cfg.model_config, req.sparse_attention_topk),
         )
+        if self._at_ceiling("launch"):
+            # Graph replay removes the host dispatch, not the kernels: what is
+            # left is the ceiling's occupancy on each (0 by default).
+            occ = req.today_occupancy_us()
+            return today * req.resolved_ceiling_occupancy_us() / occ if occ > 0.0 else 0.0
+        return today
+
+    def beside_kernels_ms(self, kernels_ms: float, kind: str, batch: int, q_len: int) -> float:
+        """A step priced from its kernels' floors (``step_mix.cost_step_ms``), with
+        what it pays beside them: the per-step overhead, on a decode step the
+        occupancy of the kernels fusion left, on a mixed one its penalty. All of it
+        is the launch lever's, and nothing at that lever's default best."""
+        ov = self._decode_step_overhead_ms()
+        if kind != "decode":
+            return kernels_ms * (1.0 + self._mixed_batch_penalty()) + ov
+        occ = self._decode_occupancy_ms()
+        if occ > 0.0 and self._at_ceiling("fusion"):
+            occ = max(0.0, occ - sum(s.ms for s in self._fusion_rows(max(1, batch), q_len)))
+        return kernels_ms + ov + occ
 
     def _fusion_rows(self, batch: int, q_len: int) -> list:
         from .fusion import savings
 
         req = self.cfg.request_config
-        if not getattr(req, "fusions", ()):
+        at_ceiling = self._at_ceiling("fusion")
+        names = getattr(req, "fusions", ())
+        if at_ceiling:
+            from .fusion import PATTERNS, applicable
+
+            names = tuple(
+                n
+                for n in PATTERNS
+                if applicable(n, is_moe=self._n_moe > 0, quantized=bool(self._act_quant_dtype))
+            )
+        if names:
+            # What the engine's stock path already fuses is not in the step's
+            # kernel count (``decode_kernels_per_layer``), so it saves nothing.
+            from infera.projection.core.projection.training_config import served_fusions
+
+            served = served_fusions(self.cfg.model_config)
+            if served:
+                names = tuple(n for n in names if n not in served)
+        if not names:
             return []
         occ = req.decode_kernel_occupancy_us
         from infera.projection.core.projection.training_config import (
             DEFAULT_DECODE_OCCUPANCY_US,
         )
 
-        return savings(
+        occ_us = float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ)
+        if self._at_ceiling("launch"):
+            # A fused kernel takes with it the occupancy the launch ceiling left.
+            occ_us = req.resolved_ceiling_occupancy_us()
+        rows = savings(
             self.cfg.model_config,
             self.cfg.model_parallel_config,
-            fusions=req.fusions,
+            fusions=names,
             batch=max(1, batch),
             q_len=max(1, q_len),
             n_dense=self._n_dense,
             n_moe=self._n_moe,
             quant_dtype=self._act_quant_dtype,
             hbm_bandwidth_gbps=getattr(self._gemm, "hbm_bandwidth_gbps", None),
-            occupancy_us=float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ),
+            occupancy_us=occ_us,
         )
+        if at_ceiling:
+            # Every pattern is fused here, and the layer compute has already
+            # dropped their element-wise traffic; what is left is their kernels'
+            # fixed cost, at whatever the launch ceiling left of it.
+            from dataclasses import replace as _replace
+
+            per = occ_us / 1000.0
+            rows = [_replace(s, bytes=0.0, ms=s.kernels * per) for s in rows]
+        return rows
 
     def _fused(self, step_ms: float, batch: int, q_len: int) -> float:
         """``step_ms`` less what the selected fusions remove from it. A fusion
@@ -3452,10 +3711,14 @@ class InferencePerformanceProjector:
         Each named fusion launches fewer kernels, so it lowers the floor too.
         """
         req = self.cfg.request_config
+        if self._at_ceiling("launch"):
+            return 0.0
         floor = req.resolved_kernel_launch_floor_ms(self.cfg.model_config.num_layers)
-        if floor <= 0.0 or not getattr(req, "fusions", ()):
+        if floor <= 0.0:
             return floor
         removed = sum(s.kernels for s in self._fusion_rows(1, 1))
+        if not removed:
+            return floor
         return max(0.5 * floor, floor - removed * float(req.kernel_launch_latency_us) / 1000.0)
 
     def _decode_floor_ms(self, batch: int) -> float:
@@ -3468,7 +3731,7 @@ class InferencePerformanceProjector:
         points. Returns 0.0 (no floor) when no probe was provided.
         """
         floor = self._decode_floor
-        if not floor:
+        if not floor or self._at_ceiling("launch"):
             return 0.0
         if batch in floor:
             return floor[batch]
@@ -3674,6 +3937,15 @@ class InferencePerformanceProjector:
         mc = self.cfg.model_config
         n_layers = max(1, int(mc.num_layers))
         occ_layer = self._decode_occupancy_ms() / n_layers
+        if d.kernels_per_layer > 0:
+            # An own-shape draft layer launches its own kernels, not the
+            # target layer's: a dense layer has no router, experts or combine.
+            from infera.projection.core.projection.training_config import (
+                decode_kernels_per_layer,
+            )
+
+            target = decode_kernels_per_layer(mc, self.cfg.request_config.sparse_attention_topk)
+            occ_layer *= d.kernels_per_layer / max(1, target)
 
         def body(ft, q_len: int) -> float:
             dense, moe = ft.dense_layer_ms, ft.moe_layer_ms
@@ -3695,7 +3967,16 @@ class InferencePerformanceProjector:
             if d.serial_head_rank > 0:
                 hidden = max(1, int(getattr(mc, "hidden_size", 0) or 1))
                 rank = min(1.0, d.serial_head_rank / hidden)
-                total += k * (one.output_ms * rank + one.sampling_ms)
+                serial = one.output_ms * rank
+                if getattr(mc, "lm_head_vocab_parallel", False):
+                    # The serial head is replicated, not vocabulary-sharded:
+                    # each rank samples whole rows against all of it.
+                    serial = float(
+                        self._draft_gemm_backend()
+                        .simulate_gemm(b, int(mc.padded_vocab_size), d.serial_head_rank, "bf16")
+                        .forward_time_ms
+                    )
+                total += k * (serial + one.sampling_ms)
             else:
                 total += blk.sampling_ms * k / q
         else:
@@ -3817,6 +4098,9 @@ class InferencePerformanceProjector:
         k = int(req.speculative_num_tokens or 0)
         al = float(getattr(req, "speculative_acceptance_length", 0.0) or 0.0)
         if k > 0 and al > 1.0:
+            # Measured at another depth than the one projected: the curve is
+            # rescaled through the measured point and read at this one.
+            k = int(getattr(req, "speculative_acceptance_depth", 0) or 0) or k
             return (k, min(al, float(k + 1)))
         return reference_from_rate(k, float(req.speculative_acceptance_rate or 0.0))
 
@@ -4047,12 +4331,39 @@ class InferencePerformanceProjector:
 
     def _analytic_decode_step_ms(self, batch: int, kv_len: int, q_len: int = 1) -> float:
         """The pure-simulate decode step, whatever mode the projector is in."""
+        if self._at_ceiling("kernel"):
+            from .des import _floor_pricing
+            from .step_mix import cost_step_ms, kernel_reach_factor
+
+            cost = ("decode", batch, kv_len)
+            others = [lv for lv in self._ceiling_levers() if lv != "kernel"]
+            if self.cfg.request_config.reachable_ceiling():
+                # The step as the other levers leave it, its kernels scaled to
+                # what they can reach: what it pays beyond them stays.
+                left = kernel_reach_factor(_floor_pricing(self), self, "engine", q_len, cost)
+                with self.bound("ceiling", others):
+                    return self._modelled_decode_step_ms(batch, kv_len, q_len, left)
+            # The kernels at their floors, and what the step pays beside them
+            # (``beside_kernels_ms``), as the DES prices the same step. The
+            # floors are derived apart from the step priced below, and a lever
+            # only speeds a step up: where they come out above it, it stands.
+            step = cost_step_ms(_floor_pricing(self), self, "engine", q_len, cost)
+            with self.bound("ceiling", others):
+                step = min(step, self._modelled_decode_step_ms(batch, kv_len, q_len))
+            return max(step, self._decode_floor_ms(batch), self._launch_latency_floor_ms())
+        return self._modelled_decode_step_ms(batch, kv_len, q_len)
+
+    def _modelled_decode_step_ms(
+        self, batch: int, kv_len: int, q_len: int = 1, kernels_left: float = 1.0
+    ) -> float:
+        """The decode step from the layer models, its kernels as they run today
+        (``kernels_left`` of their time at a reachable kernel ceiling)."""
         ft = self._forward_times(batch, q_len, "decode", kv_len)
         per_token = ft.total_ms / max(1, q_len)
         draft = self._draft_overhead_ms(
             per_token, batch=batch, kv_len=kv_len, spec_k=max(0, int(q_len) - 1)
         )
-        step = ft.total_ms + draft + self._decode_step_overhead_ms()
+        step = (ft.total_ms + draft) * kernels_left + self._decode_step_overhead_ms()
         # Per-kernel GPU occupancy adds to the data-movement time rather than
         # capping it: the small latency-bound kernels of a decode layer run
         # alongside the large data-bound expert GEMMs, so both costs are paid.
@@ -4087,7 +4398,7 @@ class InferencePerformanceProjector:
 
         ``prefill_batch`` chunks of ``chunk_tokens`` ride the step together, one
         per attention-DP rank."""
-        penalty = max(0.0, self.cfg.request_config.resolved_mixed_batch_penalty())
+        penalty = self._mixed_batch_penalty()
         ov = self._decode_step_overhead_ms()
         chunk_tokens = max(1, int(chunk_tokens))
         num_decode = max(0, int(num_decode))
@@ -4255,7 +4566,7 @@ class InferencePerformanceProjector:
         # below the prompt and every prefill was billed ~2x.
         chunk_tokens = max(1, int(round(prefill_span / n_chunks)))
 
-        penalty = max(0.0, req.resolved_mixed_batch_penalty())
+        penalty = self._mixed_batch_penalty()
         ov = self._decode_step_overhead_ms()
 
         if self._measured_mode:
@@ -4560,14 +4871,12 @@ class InferencePerformanceProjector:
         compute is not separately modelled) falls back to the constant ceiling,
         preserving the previous behaviour there.
         """
-        ceiling = float(self._cc.prefill_overlap if phase == "prefill" else self._cc.decode_overlap)
-        ceiling = min(max(ceiling, 0.0), 1.0)
-        if ceiling <= 0.0:
-            return 1.0
-        if compute_ms is None or comm_ms <= 0.0:
-            return 1.0 - ceiling
-        hideable = min(ceiling, max(0.0, compute_ms) / comm_ms)
-        return 1.0 - min(1.0, max(0.0, hideable))
+        ceiling = float(
+            self._cc.prefill_overlap if phase in ("prefill", "refine") else self._cc.decode_overlap
+        )
+        if self._at_ceiling("overlap"):
+            ceiling = 1.0
+        return overlap_keep(ceiling, comm_ms, compute_ms)
 
     def _comm_breakdown(self, batch: int, q_len: int, phase: str) -> CommBreakdown:
         """Explicit per-phase communication breakdown (ms).

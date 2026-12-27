@@ -1,0 +1,247 @@
+{
+  "source_scope": "Selected accuracy-passed native AKLR Points at or above the source 1.05× workload bar; not a standalone measured registry.",
+  "source_schema_version": 5,
+  "name": "fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384",
+  "contract_id": "fused_moe@1.0",
+  "axes": {
+    "n_tokens": {
+      "type": "var",
+      "description": "Tokens routed in this call."
+    },
+    "model_dim": {
+      "type": "const",
+      "value": 5120,
+      "description": "Hidden size."
+    },
+    "n_experts": {
+      "type": "const",
+      "value": 96,
+      "description": "Local experts on this rank."
+    },
+    "topk": {
+      "type": "const",
+      "value": 6,
+      "description": "Experts per token."
+    },
+    "inter_dim": {
+      "type": "const",
+      "value": 2304,
+      "description": "Expert intermediate size."
+    },
+    "global_experts": {
+      "type": "const",
+      "value": 384,
+      "description": "Experts of the whole expert-parallel group."
+    },
+    "gate_up_rows": {
+      "type": "const",
+      "value": 4608,
+      "description": "w1 rows: gate and up concatenated."
+    },
+    "model_blocks": {
+      "type": "const",
+      "value": 160,
+      "description": "w1 scale columns."
+    },
+    "inter_blocks": {
+      "type": "const",
+      "value": 72,
+      "description": "w2 scale columns."
+    }
+  },
+  "attrs": {
+    "activation": "silu",
+    "quant_type": "per_1x32",
+    "doweight_stage1": false,
+    "gate_mode": "interleave",
+    "has_expert_mask": true,
+    "has_swiglu_limit": true,
+    "act_quant": 4
+  },
+  "compare": {
+    "determinism": "bounded"
+  },
+  "kernel": {
+    "language": "flydsl",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "requires": {
+      "flydsl": ">=0.4.0"
+    },
+    "entry_point": "kernel.py::run",
+    "sources": [
+      {
+        "path": "act.py",
+        "content": {
+          "stripped": true,
+          "bytes": 4807,
+          "sha256": "2d4049899fda3d7ca4f096dc01fb5b5418e5d402a30ee281f38bc6cf0350e798"
+        }
+      },
+      {
+        "path": "aiter_stubs.py",
+        "content": {
+          "stripped": true,
+          "bytes": 720,
+          "sha256": "4f2ffb83fd43ea466ad73d86720ce8a0b2dc59bbbf0d0811d1b7cc69eceaf49f"
+        }
+      },
+      {
+        "path": "buffer_ops.py",
+        "content": {
+          "stripped": true,
+          "bytes": 21063,
+          "sha256": "005e1f705fe306e79d3a46969c199861b47b0d4ebd299ee78ae3bfc24876b0e9"
+        }
+      },
+      {
+        "path": "dpp_utils.py",
+        "content": {
+          "stripped": true,
+          "bytes": 1650,
+          "sha256": "e230529d0d2aea21a6c09731459c2bb2d61112b46fc6df537f082577237edab8"
+        }
+      },
+      {
+        "path": "kernel.py",
+        "content": {
+          "stripped": true,
+          "bytes": 11226,
+          "sha256": "bb06d5f8d5cb897021d9eed8b87118508e71d0223115677532b54c82cd74b5bc"
+        }
+      },
+      {
+        "path": "kernels_common.py",
+        "content": {
+          "stripped": true,
+          "bytes": 9809,
+          "sha256": "606fa1655a40f7a3b03c9da8e0130efd65b1a11bc6ed2ef41b56395384cfc97b"
+        }
+      },
+      {
+        "path": "layout_utils.py",
+        "content": {
+          "stripped": true,
+          "bytes": 4492,
+          "sha256": "55011e0bca637bedfbdec049253228e1e9a14257fcd4fc35614f4575a7b2067c"
+        }
+      },
+      {
+        "path": "mfma_epilogues.py",
+        "content": {
+          "stripped": true,
+          "bytes": 17348,
+          "sha256": "f35d9116de408def4eba2e4433d72e11e683b24fb759baec63a4a0e50293a465"
+        }
+      },
+      {
+        "path": "mfma_preshuffle_pipeline.py",
+        "content": {
+          "stripped": true,
+          "bytes": 12009,
+          "sha256": "a4dc4dca5e637da6706ed3606d2cc17c6016b024cc6d8fd1355b73a0dbddbacb"
+        }
+      },
+      {
+        "path": "mixed_moe_gemm_2stage.py",
+        "content": {
+          "stripped": true,
+          "bytes": 3926,
+          "sha256": "e529cfcd96c388bf80179b8d8b705c63b09418eb9954bfcde6235bc7315f928c"
+        }
+      },
+      {
+        "path": "mixed_moe_gemm_2stage_common.py",
+        "content": {
+          "stripped": true,
+          "bytes": 180012,
+          "sha256": "3303b3a5f982ec8b7d7fa2660514dc231af1cf3d33652c8703d1d0894a8ca5f7"
+        }
+      },
+      {
+        "path": "moe_common.py",
+        "content": {
+          "stripped": true,
+          "bytes": 3606,
+          "sha256": "1a49d5aaa3e247e2335481e643f0f459bd1bc1eef5bc4b50ed891899fa25644c"
+        }
+      },
+      {
+        "path": "moe_sorting_kernel.py",
+        "content": {
+          "stripped": true,
+          "bytes": 81077,
+          "sha256": "2047d4e9bd7c9ca8cadbb6b17f1f15bf446852418928466c1fd745c05c6013d6"
+        }
+      },
+      {
+        "path": "mxfp4_gemm2.py",
+        "content": {
+          "stripped": true,
+          "bytes": 7129,
+          "sha256": "29ded1ed1f3da79165155cf147208c7be6d74ded53782aef259cb93e991addb4"
+        }
+      },
+      {
+        "path": "mxfp4_gemm_common.py",
+        "content": {
+          "stripped": true,
+          "bytes": 12672,
+          "sha256": "01379d6aedcf281b7fcc01388c11eff8480b675ae72a577e338fd747fec7abe9"
+        }
+      },
+      {
+        "path": "mxmoe_dispatcher.py",
+        "content": {
+          "stripped": true,
+          "bytes": 33825,
+          "sha256": "f667aca80e2419e180fbd55a3d4ef498c9f41d0e50c68ca3487b2c2894bfdf7b"
+        }
+      },
+      {
+        "path": "mxmoe_gemm_v2.py",
+        "content": {
+          "stripped": true,
+          "bytes": 54562,
+          "sha256": "cb2b7e7b777edcda0f3c81c2bac502a0e3d8bf5fb775847175ecd61ac1b8e685"
+        }
+      },
+      {
+        "path": "tensor_shim.py",
+        "content": {
+          "stripped": true,
+          "bytes": 22634,
+          "sha256": "5896ce57ee8bc54a606ca94ee21c4c309195db2e9ae0b372e171570ab4cdd212"
+        }
+      }
+    ]
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_tokens": 24
+      },
+      "scalars": {
+        "swiglu_limit": 10.0
+      },
+      "accuracy": "passed",
+      "speedup": 1.133,
+      "microseconds": 92.8
+    },
+    {
+      "axes": {
+        "n_tokens": 528
+      },
+      "scalars": {
+        "swiglu_limit": 10.0
+      },
+      "accuracy": "passed",
+      "speedup": 1.068,
+      "microseconds": 297.0
+    }
+  ]
+}

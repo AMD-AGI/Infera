@@ -1,0 +1,393 @@
+{
+  "id": "muse-gemm-verify-shape-table",
+  "scope": "BF16 Muse VERIFY GEMM shape rows M416–1024 with real served dimensions in the 1020 SGLang image, MI355X graph replay.",
+  "correctness": "Source checked FP32 GEMM output errors; both kernels use BF16 rounding, with matching reference error and no nonfinite outputs.",
+  "results": "All 48 tested tuned shapes were faster in the source (0.61–0.96x per call). The selected result rows contain only cases meeting the FP32 reference gate.",
+  "measurements": [
+    {
+      "shape": "oproj, M416 N8192 K1024",
+      "metric": "us",
+      "control": 16.62,
+      "candidate": 13.67,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M448 N8192 K1024",
+      "metric": "us",
+      "control": 16.11,
+      "candidate": 13.94,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M480 N8192 K1024",
+      "metric": "us",
+      "control": 15.98,
+      "candidate": 14.19,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M512 N8192 K1024",
+      "metric": "us",
+      "control": 15.69,
+      "candidate": 14.48,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M576 N8192 K1024",
+      "metric": "us",
+      "control": 18.44,
+      "candidate": 15.89,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M640 N8192 K1024",
+      "metric": "us",
+      "control": 18.09,
+      "candidate": 16.15,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M704 N8192 K1024",
+      "metric": "us",
+      "control": 19.89,
+      "candidate": 16.9,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M768 N8192 K1024",
+      "metric": "us",
+      "control": 20.46,
+      "candidate": 17.55,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M832 N8192 K1024",
+      "metric": "us",
+      "control": 21.32,
+      "candidate": 19.64,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M896 N8192 K1024",
+      "metric": "us",
+      "control": 20.87,
+      "candidate": 20.07,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M960 N8192 K1024",
+      "metric": "us",
+      "control": 25.63,
+      "candidate": 20.99,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "oproj, M1024 N8192 K1024",
+      "metric": "us",
+      "control": 22.79,
+      "candidate": 21.57,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M416 N4096 K8192",
+      "metric": "us",
+      "control": 46.01,
+      "candidate": 41.95,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M448 N4096 K8192",
+      "metric": "us",
+      "control": 49.19,
+      "candidate": 42.36,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M480 N4096 K8192",
+      "metric": "us",
+      "control": 53.67,
+      "candidate": 44.27,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M512 N4096 K8192",
+      "metric": "us",
+      "control": 53.55,
+      "candidate": 44.55,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M576 N4096 K8192",
+      "metric": "us",
+      "control": 70.83,
+      "candidate": 51.53,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M640 N4096 K8192",
+      "metric": "us",
+      "control": 55.61,
+      "candidate": 50.49,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M704 N4096 K8192",
+      "metric": "us",
+      "control": 60.88,
+      "candidate": 57.42,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M768 N4096 K8192",
+      "metric": "us",
+      "control": 71.83,
+      "candidate": 56.57,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M832 N4096 K8192",
+      "metric": "us",
+      "control": 70.06,
+      "candidate": 65.32,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M896 N4096 K8192",
+      "metric": "us",
+      "control": 83.06,
+      "candidate": 66.44,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M960 N4096 K8192",
+      "metric": "us",
+      "control": 100.21,
+      "candidate": 67.26,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "pooler, M1024 N4096 K8192",
+      "metric": "us",
+      "control": 87.58,
+      "candidate": 72.79,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M416 N2304 K8192",
+      "metric": "us",
+      "control": 33.87,
+      "candidate": 29.34,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M448 N2304 K8192",
+      "metric": "us",
+      "control": 35.24,
+      "candidate": 29.74,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M480 N2304 K8192",
+      "metric": "us",
+      "control": 35.0,
+      "candidate": 30.25,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M512 N2304 K8192",
+      "metric": "us",
+      "control": 37.67,
+      "candidate": 32.97,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M576 N2304 K8192",
+      "metric": "us",
+      "control": 40.33,
+      "candidate": 36.06,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M640 N2304 K8192",
+      "metric": "us",
+      "control": 41.17,
+      "candidate": 36.82,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M704 N2304 K8192",
+      "metric": "us",
+      "control": 43.76,
+      "candidate": 41.02,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M768 N2304 K8192",
+      "metric": "us",
+      "control": 44.05,
+      "candidate": 41.8,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M832 N2304 K8192",
+      "metric": "us",
+      "control": 49.24,
+      "candidate": 42.93,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M896 N2304 K8192",
+      "metric": "us",
+      "control": 50.58,
+      "candidate": 43.25,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M960 N2304 K8192",
+      "metric": "us",
+      "control": 51.31,
+      "candidate": 47.29,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "qkv, M1024 N2304 K8192",
+      "metric": "us",
+      "control": 55.16,
+      "candidate": 48.37,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M416 N8192 K4096",
+      "metric": "us",
+      "control": 44.14,
+      "candidate": 40.4,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M448 N8192 K4096",
+      "metric": "us",
+      "control": 50.24,
+      "candidate": 39.51,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M480 N8192 K4096",
+      "metric": "us",
+      "control": 50.84,
+      "candidate": 40.99,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M512 N8192 K4096",
+      "metric": "us",
+      "control": 50.91,
+      "candidate": 40.14,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M576 N8192 K4096",
+      "metric": "us",
+      "control": 76.25,
+      "candidate": 46.2,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M640 N8192 K4096",
+      "metric": "us",
+      "control": 50.67,
+      "candidate": 46.48,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M704 N8192 K4096",
+      "metric": "us",
+      "control": 63.38,
+      "candidate": 50.34,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M768 N8192 K4096",
+      "metric": "us",
+      "control": 59.7,
+      "candidate": 51.45,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M832 N8192 K4096",
+      "metric": "us",
+      "control": 73.4,
+      "candidate": 57.24,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M896 N8192 K4096",
+      "metric": "us",
+      "control": 87.99,
+      "candidate": 57.76,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M960 N8192 K4096",
+      "metric": "us",
+      "control": 86.16,
+      "candidate": 59.57,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    },
+    {
+      "shape": "unpooler, M1024 N8192 K4096",
+      "metric": "us",
+      "control": 95.39,
+      "candidate": 60.52,
+      "direction": "lower",
+      "correctness": "FP32 reference error matched incumbent within documented gate; no nonfinite results"
+    }
+  ],
+  "limitations": "Per-call tuned GEMM evidence only. The shape table is hardware/build-specific. Actual dispatch engagement and serving contribution need separate measurement."
+}

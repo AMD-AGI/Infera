@@ -1,0 +1,104 @@
+{
+  "id": "runtime-scratch-policy",
+  "cause": {
+    "id": "allocator-reserved-memory-pressure",
+    "title": "Allocator reserve or scratch consumes usable device headroom",
+    "description": "Reserved allocations or runtime scratch reduce the memory available for KV or trigger resource failures.",
+    "signals": [
+      "Free memory after capture small",
+      "Reserved versus allocated bytes diverge",
+      "Resource aborts or run-to-run memory state differs",
+      "Abort at KV 4-9% with ~40 GB free per GPU"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Enable runtime scratch reclaim on the tested mixed worker",
+    "action": "Check the effective scratch policy and compare HSA_NO_SCRATCH_RECLAIM=0 with the original setting on the same mixed worker.",
+    "parameters": {
+      "qualified_settings": [
+        "HSA_NO_SCRATCH_RECLAIM=0 on aggregated TP4 with DP4 attention"
+      ]
+    },
+    "mechanism": "Scratch policy changes allocation/reclaim behavior and can affect runtime stability; role and runtime images may differ.",
+    "verification": "Record actual device and KV budgets, repeated clean launch state and runtime errors. Compare retention or reclaim policy in the same context.\nAdditional reviewed comparison: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows.",
+    "pitfalls": [
+      "The single-node aggregated test does not establish a separate policy for prefill and decode. Monitor free reserve, collective activity and full-window stability.",
+      "The single source comparison is limited; similar looking hangs had different causes.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Kimi-K3 no-reclaim failures clustered after about 45–50 min; the reclaim-enabled evidence is one clean 1800 s C44 window, and a single clean run cannot establish stabilization."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Post-graph per-rank memory, allocation and reservation",
+        "KV usable tokens and resource errors",
+        "Abort at KV 4-9% with ~40 GB free per GPU"
+      ],
+      "discriminate": "Distinguish physical shortage from allocator reserve or scratch.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows."
+    },
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Effective runtime environment and device isolation",
+        "Abort at KV 4-9% with ~40 GB free per GPU"
+      ],
+      "discriminate": "Exclude hardware or configuration inconsistency.\nAdditional reviewed discriminator: Check driver errors, reserved/available VRAM, real concurrent work and completed score windows."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:runtime",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:all",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-ST16",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/kimi-k3/kimi-k3-scratch-reclaim/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-ST16",
+      "score": 1,
+      "description": "Test: a7c with `HSA_NO_SCRATCH_RECLAIM=0`. Observed result: Ran the full window without error (one run); the scratch-without-reclaim mechanism is the author's judgement (inferred). Source verdict: supported (single run).",
+      "context": "GLM-5.2, SGLang, single-node MI355X TP4 with DP4 attention, one aggregated worker under AgentX. The full-window result is specific to the tested runtime and layout.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-ST16",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:sglang",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:aggregated",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

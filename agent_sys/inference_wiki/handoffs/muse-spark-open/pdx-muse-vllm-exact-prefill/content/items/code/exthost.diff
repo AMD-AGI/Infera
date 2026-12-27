@@ -1,0 +1,94 @@
+--- a/vllm/v1/attention/backends/rocm_aiter_fa.py
++++ b/vllm/v1/attention/backends/rocm_aiter_fa.py
+@@ -2,6 +2,7 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ """Attention layer with AiterFlashAttention."""
+ 
++import os
+ from dataclasses import dataclass, field, replace
+ from typing import ClassVar
+ 
+@@ -50,6 +51,11 @@
+ 
+ _PARTITION_SIZE_ROCM = 256
+ _CP_TOKENS_PER_ITER_ROCM = 32 * 1024
++# INFERA_EXT_HOSTFIX=1 (default off = upstream behaviour): in build(), read
++# seq_lens from the CPU upper bound instead of a blocking seq_lens.cpu()
++# (vLLM PR #66003), and skip the BF16 chunked-context metadata in builders
++# whose layers all have a sliding window (their extend path never reads it).
++_INFERA_EXT_HOSTFIX = os.environ.get("INFERA_EXT_HOSTFIX", "0") == "1"
+ 
+ 
+ def _uses_fast_verify(vllm_config: VllmConfig | None, kv_cache_dtype: str) -> bool:
+@@ -515,6 +521,7 @@
+         self._verify_kv_heads: int | None = None
+         swa_tables_needed = False
+         fp8_query: list[bool] = []
++        windowed: list[bool] = []
+         layers = get_layers_from_vllm_config(self.vllm_config, Attention)
+         for name, layer in layers.items():
+             if name not in layer_names:
+@@ -524,6 +531,7 @@
+                 "with Aiter Flash Attention Impl."
+             )
+             sliding_window_configs.add(layer.impl.sliding_window)
++            windowed.append(layer.impl.sliding_window[0] != -1)
+             if layer.impl._fast_verify and layer.impl.sliding_window[0] == -1:
+                 self._verify_kv_heads = layer.impl.num_kv_heads
+             if layer.impl.sliding_window[0] != -1 and not layer.impl._fast_verify:
+@@ -580,6 +588,18 @@
+         # When every layer prefills with an FP8 query over the paged cache, the
+         # chunked-context metadata and workspace of the BF16 path are unused.
+         self.fp8_extend_query = bool(fp8_query) and all(fp8_query)
++        # Sliding-window extends read only swa_metadata, never the chunks.
++        self._skip_chunk_metadata = self.fp8_extend_query or (
++            _INFERA_EXT_HOSTFIX and bool(windowed) and all(windowed)
++        )
++        if _INFERA_EXT_HOSTFIX:
++            logger.info(
++                "INFERA_EXT_HOSTFIX active: builder %d layers, all windowed=%s, "
++                "skip chunk metadata=%s, seq_lens from CPU upper bound.",
++                len(windowed),
++                bool(windowed) and all(windowed),
++                self._skip_chunk_metadata,
++            )
+         self.extend_workspace = (
+             None
+             if self.fp8_extend_query
+@@ -706,14 +726,23 @@
+ 
+         query_start_loc_cpu = common_attn_metadata.query_start_loc_cpu
+ 
+-        with gpu_sync_allowed():
+-            # Only copy seq_lens to CPU when prefill or extend is present to avoid a
+-            # blocking device→host transfer.
++        if _INFERA_EXT_HOSTFIX:
++            # vLLM PR #66003: the CPU upper bound is exact for prefill / extend
++            # rows (the only rows read from it here). No device-to-host copy.
+             seq_lens = (
+-                common_attn_metadata.seq_lens.cpu()
++                common_attn_metadata.seq_lens_cpu_upper_bound
+                 if num_prefills > 0 or num_extends > 0
+                 else None
+             )
++        else:
++            with gpu_sync_allowed():
++                # Only copy seq_lens to CPU when prefill or extend is present to
++                # avoid a blocking device→host transfer.
++                seq_lens = (
++                    common_attn_metadata.seq_lens.cpu()
++                    if num_prefills > 0 or num_extends > 0
++                    else None
++                )
+ 
+         query_lens_cpu = query_start_loc_cpu[1:] - query_start_loc_cpu[:-1]
+ 
+@@ -841,7 +870,7 @@
+             max_context_chunk = _CP_TOKENS_PER_ITER_ROCM // num_extends_with_context
+             num_chunks = (
+                 0
+-                if self.fp8_extend_query
++                if self._skip_chunk_metadata
+                 else cdiv(computed_kv_lens.max().item(), max_context_chunk)
+             )
+ 

@@ -1,0 +1,33 @@
+check,kernel_version,case,pristine_ms,candidate_ms,speedup,snr_candidate_vs_fp32_db,snr_pristine_vs_fp32_db,timing_mode,image
+kf_driver,iter14,T60_bs10,0.089891,0.030615,2.936,,,cudagraph,campaign
+kf_driver,iter14,T72_bs12,0.115826,0.034125,3.394,,,cudagraph,campaign
+kf_driver,iter14,scored_mean,,,3.165172,31.75,,cudagraph,campaign
+independent,iter5,T48_bs8,0.0921,0.0684,1.346,37.83,26.71,eager,campaign
+independent,iter5,T60_bs10,0.0921,0.0682,1.351,37.74,25.31,eager,campaign
+independent,iter5,T72_bs12,0.1207,0.0695,1.738,37.41,36.56,eager,campaign
+independent,iter5,T84_bs14,0.1211,0.0695,1.741,37.40,36.55,eager,campaign
+diff2x2_workset,iter14,T48_bs8,0.0901,0.0255,3.525,,,cudagraph,campaign
+diff2x2_workset,iter14,T48_bs8,0.0934,0.0875,1.067,,,eager,campaign
+diff2x2_random,iter14,T48_bs8,0.0898,0.0255,3.521,,,cudagraph,campaign
+diff2x2_random,iter14,T48_bs8,0.0927,0.0859,1.079,,,eager,campaign
+diff2x2_workset,iter14,T60_bs10,0.0899,0.0287,3.133,,,cudagraph,campaign
+diff2x2_workset,iter14,T60_bs10,0.0928,0.0849,1.094,,,eager,campaign
+diff2x2_random,iter14,T60_bs10,0.0898,0.0284,3.165,,,cudagraph,campaign
+diff2x2_random,iter14,T60_bs10,0.0924,0.0852,1.084,,,eager,campaign
+diff2x2_workset,iter14,T72_bs12,0.1162,0.0332,3.496,,,cudagraph,campaign
+diff2x2_workset,iter14,T72_bs12,0.1209,0.0859,1.407,,,eager,campaign
+diff2x2_random,iter14,T72_bs12,0.1162,0.0324,3.589,,,cudagraph,campaign
+diff2x2_random,iter14,T72_bs12,0.1206,0.0857,1.407,,,eager,campaign
+diff2x2_workset,iter14,T84_bs14,0.1165,0.0343,3.395,,,cudagraph,campaign
+diff2x2_workset,iter14,T84_bs14,0.1213,0.0858,1.414,,,eager,campaign
+diff2x2_random,iter14,T84_bs14,0.1166,0.0340,3.432,,,cudagraph,campaign
+diff2x2_random,iter14,T84_bs14,0.1211,0.0852,1.421,,,eager,campaign
+kbench_serving_image,iter14-adapted,T48_bs8,0.0897,0.0258,3.478,32.17,26.50,cudagraph,serving
+kbench_serving_image,iter14-adapted,T60_bs10,0.0898,0.0278,3.232,32.02,26.87,cudagraph,serving
+kbench_serving_image,iter14-adapted,T72_bs12,0.1128,0.0334,3.380,31.77,36.53,cudagraph,serving
+kbench_serving_image,iter14-adapted,T84_bs14,0.1126,0.0360,3.130,31.76,36.56,cudagraph,serving
+upstream_pr47278,pr-bf16-partials,rows48,0.0902,0.0286,3.15,38.0,27.4,cudagraph,v0.5.22 public + PR files
+upstream_pr47278,pr-bf16-partials,rows60,0.0902,0.0319,2.83,37.7,25.8,cudagraph,v0.5.22 public + PR files
+upstream_pr47278,pr-bf16-partials,rows72,0.1131,0.0371,3.05,37.4,36.5,cudagraph,v0.5.22 public + PR files
+upstream_pr47278,pr-bf16-partials,rows84,0.1129,0.0387,2.92,37.4,36.5,cudagraph,v0.5.22 public + PR files
+upstream_pr47278,pr-bf16-partials,rows96,0.1134,0.0476,2.38,37.0,36.5,cudagraph,v0.5.22 public + PR files

@@ -1,0 +1,10 @@
+2.11.0+rocm10.0.0 3.8.0
+.................................                                        [100%]
+=============================== warnings summary ===============================
+../../../../../../../../opt/venv/lib/python3.12/site-packages/Cython/Distutils/old_build_ext.py:15
+../../../../../../../../opt/venv/lib/python3.12/site-packages/Cython/Distutils/old_build_ext.py:15
+  /opt/venv/lib/python3.12/site-packages/Cython/Distutils/old_build_ext.py:15: DeprecationWarning: dep_util is Deprecated. Use functions from setuptools instead.
+    from distutils.dep_util import newer, newer_group
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 2 warnings in 32.30s

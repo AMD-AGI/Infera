@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# DCP decode step levers: how they were found, applied and A/B'd on GLM-5.2 (SGLang ROCm DCP branch, MI355X, 2026-10-21/22).
+#
+# What it shows (faithful to what ran; simplified, not meant to run as-is):
+#   0. log checks that a lever is actually active (q-rep layers, fused-indexer decline, custom AR, graph coverage);
+#   1. a one-step decode trace + per-category breakdown at the operating point;
+#   2. the exchange microbench used for the break-even of a "split replicated work + all-gather" change;
+#   3. the fixed-batch decodebench A/B: two identical 4-GPU servers, one per GPU half, waves of N, halves swapped,
+#      at short AND at the workload's real context;
+#   4. the sim-off correctness gate per arm;
+#   5. the decode-leg flags/env of the kept stack for the end-to-end PD A/B.
+#
+# For a NEW model change: the parallel sizes, the MTP flags (verify rows = batch x draft tokens), the lever env names
+# (the three SGLANG_DSA_DCP_* envs exist only on the local DCP branch; KEEP_KV_B_BF16 is upstream draft #46828),
+# the context lengths (measure your workload's per-request decode context first), the startup log lines to grep,
+# and the kernel-name regexes of the breakdown script.
+set -euo pipefail
+
+: "${IMAGE:?SGLang ROCm image}"
+: "${MODEL_DIR:?model directory}"
+: "${WORK:?work dir (logs, overlay, results)}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"            # informational: where the PD decode leg runs
+OVERLAY="${WORK}/sglang-dcp/python/sglang"             # SGLang source with the DCP branch, mounted over the image
+LOGS="${WORK}/bench/logs"; RES="${WORK}/bench/results"
+mkdir -p "${LOGS}" "${RES}"
+
+# Simulated acceptance: TIMING ONLY. Never use these numbers or outputs as correctness.
+SIM_ENV=(-e SGLANG_SIMULATE_ACC_LEN=3.61 -e SGLANG_SIMULATE_ACC_METHOD=match-expected
+         -e SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token)
+
+# ---- levers (decode leg only) ---------------------------------------------------------------------------------
+LEVER_KVB=(SGLANG_DSA_DCP_KEEP_KV_B_BF16=1)                           # q-rep on all 78 target layers
+LEVER_SPLIT=(SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1 SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1)  # split indexer, Triton radix merge
+# custom AR: simply do NOT pass --disable-custom-all-reduce; add --enable-aiter-allreduce-fusion (needs DP attention off)
+# merge backend: --dcp-comm-backend a2a (the HIP default when unset)
+
+# ---- one mixed (non-PD) DCP4 server per GPU half (the decodebench arm) ------------------------------------------
+# serve NAME GPUS PORT CPUSET PID_OFFSET "ARM_ENV" [extra server args...]
+serve() {
+  local name=$1 gpus=$2 port=$3 cpus=$4 pidoff=$5 armenv=$6; shift 6
+  local envs=(-e SGLANG_USE_AITER=1 -e SGLANG_OPT_USE_TOPK_V2=true -e HIP_VISIBLE_DEVICES="${gpus}"
+              -e SGLANG_SET_CPU_AFFINITY=0 -e HSA_ENABLE_SDMA=0          # SDMA=0 only on amdgpu 6.16.x nodes
+              -e AITER_JIT_DIR=/aiter-jit "${SIM_ENV[@]}")
+  local kv; for kv in ${armenv}; do envs+=(-e "${kv}"); done
+  # One aiter JIT dir per container/GPU slot; burn PIDs so the two containers never share an IPC exporter pid.
+  docker run -d --rm --init --name "${name}" --cpuset-cpus "${cpus}" --network host --ipc host --shm-size 32g \
+    --device /dev/kfd --device /dev/dri --group-add video --group-add render \
+    --cap-add SYS_PTRACE --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
+    -v "${OVERLAY}:/sgl-workspace/sglang/python/sglang:ro" -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${WORK}:${WORK}" \
+    -v "${WORK}/cache/aiter-jit/g${gpus//,/}:/aiter-jit" "${envs[@]}" --entrypoint bash "${IMAGE}" -c \
+    "i=0; while [ \$i -lt ${pidoff} ]; do ( : ); i=\$((i+1)); done; exec python3 -m sglang.launch_server \
+      --model-path ${MODEL_DIR} --host 0.0.0.0 --port ${port} --trust-remote-code \
+      --tp 4 --ep 4 --dcp-size 4 --kv-cache-dtype fp8_e4m3 \
+      --dsa-prefill-backend triton --dsa-decode-backend triton \
+      --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 \
+      --chunked-prefill-size 32768 --mem-fraction-static 0.85 \
+      --max-running-requests 80 --cuda-graph-max-bs-decode 64 --enable-metrics $* \
+      > ${LOGS}/${name}.log 2>&1"
+}
+
+wait_ready() {  # wait for the server's own warm-up; priming before it timed out a 200K run once
+  local log=$1 i
+  for i in $(seq 1 180); do grep -q "fired up and ready to roll" "${log}" 2>/dev/null && return 0; sleep 10; done
+  return 1
+}
+
+# ---- 0. is the lever active? (grep startup/decode logs) ----------------------------------------------------------
+log_checks() {
+  local log=$1
+  grep -o "prepared full-head Q weights for [0-9]* MLA layers" "${log}" | sort | uniq -c   # want 78 (+1 draft); 0 = q-rep inert
+  grep -c "skipping quantized q-proj" "${log}" || true                                       # 4 ranks x 78 when inert
+  grep -m1 "gfx950 fused DSA indexer declined" "${log}" || true                              # rows > 48 -> unfused path (split hook runs)
+  grep -m3 "max_total_num_tokens" "${log}" || true                                           # KV cost of custom AR / q-rep
+  grep -m1 -o "disable_custom_all_reduce[^,]*" "${log}" || true
+  grep -m1 "_merge_candidates_kernel" "${log}" || true                                       # first-time Triton compile under load
+}
+
+# ---- 1. one-step trace + breakdown at the operating point --------------------------------------------------------
+# Nothing else may run on the node (a co-located job inflated the RCCL share). Check that the target-verify graph
+# launch actually carries kernels (only 1 of 20 did on GLM-5.2); eager comm time includes waiting on other ranks.
+trace_step() {
+  local port=$1
+  curl -s -X POST "http://127.0.0.1:${port}/start_profile" -H 'Content-Type: application/json' \
+       -d "{\"output_dir\": \"${WORK}/traces\", \"num_steps\": 20, \"activities\": [\"GPU\", \"CPU\"]}"
+  # then: python3 -I ${WORK}/tools/trace_step_breakdown.py <trace.json.gz>   (categories: comm, indexer logits,
+  # indexer top-k, idx prep, attention, dcp merge, moe, moe route, gemm, kv write, norm/rope/act, copy, other;
+  # GLM-5.2 result: verify bs 24 = 70.6 ms: RCCL 17.8, idx logits 15.6, MoE 10.3, idx top-k 9.3, GEMM 8.0, MLA 3.4)
+}
+
+# ---- 2. exchange microbench for the split-indexer break-even ------------------------------------------------------
+# 4 ranks, all-gather of [2, rows, 2048] int32 + torch.topk merge over W x 2048, rows 40..400, eager and graph.
+# GLM-5.2: 2.1-5.0 ms per step for 21 layers. Break-even = overhead / 0.75 (W = 4) vs the indexer ms in the trace.
+exchange_bench() {
+  docker run --rm --network host --ipc host --device /dev/kfd --device /dev/dri --group-add video \
+    -e HIP_VISIBLE_DEVICES=0,1,2,3 -v "${WORK}:${WORK}" "${IMAGE}" \
+    torchrun --nproc-per-node 4 "${WORK}/tools/dcp_allgather_bench.py" --rows 40,80,120,160,240,320,400 --layers 21
+}
+
+# ---- 3. decodebench pair, halves swapped ---------------------------------------------------------------------------
+# decodebench.py BASE_URL OUT_JSON PROMPT_WORDS OUT_TOKENS WAVES: primes 32 prompts (max_tokens 1, fully cached),
+# then for each N sends the first N prompts concurrently with ignore_eos. Metric: median of
+# 1000 x running x accept / gen_tput over TP0 decode lines with running == N in the wave window (wavesteps.py).
+bench_pair() {   # bench_pair TAG_A "ENV_A" TAG_B "ENV_B" [extra args for both]
+  local ta=$1 ea=$2 tb=$3 eb=$4; shift 4
+  serve "dcpb-${ta}" 0,1,2,3 30000 0-117   30000 "${ea}" "$@"
+  serve "dcpb-${tb}" 4,5,6,7 31000 118-235 0     "${eb}" "$@"
+  wait_ready "${LOGS}/dcpb-${ta}.log"; wait_ready "${LOGS}/dcpb-${tb}.log"
+  local spec t p
+  for spec in "${ta}:30000" "${tb}:31000"; do
+    t=${spec%%:*}; p=${spec##*:}
+    python3 -I "${WORK}/tools/decodebench.py" "http://127.0.0.1:${p}" "${RES}/db.${t}-34k.json"  30000  2000 8,16,24,32 &
+  done; wait
+  for spec in "${ta}:30000" "${tb}:31000"; do   # the workload's context (~180-200K per decode request for AgentX here)
+    t=${spec%%:*}; p=${spec##*:}
+    python3 -I "${WORK}/tools/decodebench.py" "http://127.0.0.1:${p}" "${RES}/db.${t}-200k.json" 175000 1200 16,24,32 &
+  done; wait
+  for t in "${ta}" "${tb}"; do
+    python3 -I "${WORK}/tools/wavesteps.py" "${t}" "${LOGS}/dcpb-${t}.log" "${RES}/db.${t}-34k.json"
+    python3 -I "${WORK}/tools/wavesteps.py" "${t}" "${LOGS}/dcpb-${t}.log" "${RES}/db.${t}-200k.json"
+    log_checks "${LOGS}/dcpb-${t}.log"
+  done
+  docker stop "dcpb-${ta}" "dcpb-${tb}"
+}
+
+ab_split_indexer() {   # GLM-5.2 T15/T16: rdx vs ref, both with kv_b BF16; then the same pair with halves swapped
+  bench_pair rdx "${LEVER_KVB[*]} ${LEVER_SPLIT[*]}" ref "${LEVER_KVB[*]}"
+  bench_pair ref2 "${LEVER_KVB[*]}" rdx2 "${LEVER_KVB[*]} ${LEVER_SPLIT[*]}"
+  # GLM-5.2: 34K +0.5..+1.5 ms (loss); 150K -2.6..-4.2 ms; 200K -4.4 / -6.6 / -9.2 ms at N 16/24/32
+}
+ab_kvb() {             # GLM-5.2 T10: -0.4 / -1.6 / -1.7 / -1.7 ms at 34K
+  bench_pair kvb "${LEVER_KVB[*]}" ref ""
+  bench_pair ref2 "" kvb2 "${LEVER_KVB[*]}"
+}
+ab_custom_ar() {       # GLM-5.2: ON -3.5..-3.9 ms/step at 34K; serve() passes extra args to both arms, so run the
+                       # OFF arm alone with the flag (same GPU half as the other pair's ON arm)
+  serve dcpb-arOn  0,1,2,3 30000 0-117   30000 ""
+  serve dcpb-arOff 4,5,6,7 31000 118-235 0     "" --disable-custom-all-reduce
+  # ...decodebench as in bench_pair, then swap halves.
+}
+
+# ---- 4. sim-off correctness gate per arm (before any end-to-end run) ---------------------------------------------
+gate() {   # restart the arm WITHOUT SIM_ENV; exact-answer math + passkey 8K/34K/96K, then 40 concurrent fresh-seed requests
+  local port=$1
+  python3 -I "${WORK}/tools/check.py"   "http://127.0.0.1:${port}"            # want: answer 29 x2, passkey 3/3 per length
+  python3 -I "${WORK}/tools/check40.py" "http://127.0.0.1:${port}" --n 40     # want: 40/40, no garbled tails
+}
+
+# ---- 5. decode-leg flags/env of the kept DCP stack (end-to-end PD A/B, one variable at a time) --------------------
+pd_decode_leg() {
+  cat <<EOF
+docker env : SGLANG_DSA_DCP_KEEP_KV_B_BF16=1 SGLANG_DSA_DCP_SPLIT_DECODE_INDEXER=1 SGLANG_DSA_DCP_SPLIT_INDEXER_TRITON=1
+             SGLANG_SIMULATE_ACC_LEN=3.61 (perf only)  ROCm debug agent OFF
+server args: --disaggregation-mode decode --tp-size 4 --ep-size 4 --dcp-size 4 --dcp-comm-backend a2a
+             --enable-aiter-allreduce-fusion (custom AR on: no --disable-custom-all-reduce)
+             --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6
+             --mem-fraction-static 0.85 --max-running-requests 64 --cuda-graph-max-bs-decode 64
+             --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton
+router     : PD DP-rank affinity off (decode is a single DP group)
+read       : score (total tok/s / chips), TPOT, decode ms/step p50/p90 by running bin, KV usage, transfer-in depth
+EOF
+  echo "decode node: ${DECODE_NODE}"
+}
+
+case "${1:-help}" in
+  checks)   log_checks "${2:?log}";;
+  trace)    trace_step "${2:-30000}";;
+  xbench)   exchange_bench;;
+  split)    ab_split_indexer;;
+  kvb)      ab_kvb;;
+  ar)       ab_custom_ar;;
+  gate)     gate "${2:-30000}";;
+  pd)       pd_decode_leg;;
+  *)        echo "usage: $0 {checks LOG|trace PORT|xbench|split|kvb|ar|gate PORT|pd}";;
+esac

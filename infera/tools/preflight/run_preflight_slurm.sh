@@ -76,6 +76,13 @@ storage=()
 if [ -n "$STORAGE_PATH" ] && mountpoint -q "$STORAGE_PATH"; then
   storage=(-v "$STORAGE_PATH:$STORAGE_PATH" -e "INFERA_PREFLIGHT_STORAGE_PATH=$STORAGE_PATH")
 fi
+# Keep optional image defaults when the caller did not supply a setting.
+rdma_env=()
+for name in INFERA_PREFLIGHT_GID_INDEX MC_TE_FILTERS SLURM_JOB_ID; do
+  if [[ -v "\$name" ]]; then
+    rdma_env+=(-e "\$name")
+  fi
+done
 # Keep the image ENTRYPOINT (infera-inject-host-ionic) so it swaps in the host's
 # libionic; without it in-container ib_write_bw can't see the ionic RDMA devices.
 exec docker run --rm --privileged --ipc host --network host \\
@@ -83,7 +90,7 @@ exec docker run --rm --privileged --ipc host --network host \\
   -v /boot:/boot:ro \\
   -v "$REPO:$REPO" -w "$REPO" \\
   -v "$LIBIONIC:/host-libionic/libionic.so" \\
-  "\${storage[@]}" \\
+  "\${storage[@]}" "\${rdma_env[@]}" \\
   -e SLURM_PROCID -e SLURM_NNODES -e SLURMD_NODENAME \\
   -e INFERA_PREFLIGHT_MOONCAKE_OPCODE -e INFERA_PREFLIGHT_RUN_ID -e INFERA_PREFLIGHT_RDMA_DEVICE \\
   -e "PREFLIGHT_IMAGE=$IMAGE" \\

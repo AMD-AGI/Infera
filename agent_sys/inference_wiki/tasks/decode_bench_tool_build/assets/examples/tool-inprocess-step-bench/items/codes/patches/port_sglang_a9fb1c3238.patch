@@ -1,0 +1,54 @@
+# Port of the in-process decode bench (fork point bce29162) from SGLang 402df1e1 to SGLang a9fb1c3238
+# (v0.5.19-based tree), 2026-10-08. Only the API hunks are reproduced here; the opt-in shape capture
+# module (bench/shape_capture.py, 251 lines), DeviceTimer per-call samples and --eager-window were
+# added in the same fork and are summarized in POINTER.md. Paths are relative to the tool root.
+# The original personal module suffix is dropped (profiling_ext.py = the copy in this handoff).
+#
+# WHY (c) matters: without batch.can_run_decode_cuda_graph the graphs are CAPTURED but never
+# REPLAYED - every iteration silently runs eager. Only the graph-execution counters reveal it.
+--- a/bench/profile_decode.py
++++ b/bench/profile_decode.py
+@@ -161,15 +166,17 @@
+
+     torch.cuda.set_device(rank)
+     set_global_server_args_for_scheduler(server_args)
+-    initialize_moe_config(server_args)
+-    initialize_fp8_gemm_config(server_args)
+-    initialize_fp4_gemm_config(server_args)
++    initialize_moe_config()
++    initialize_fp8_gemm_config()
++    initialize_fp4_gemm_config()
+     configure_logger(server_args, prefix=f" TP{rank}")
+     topology = DecodeTopology(args.tp_size, args.ep_size, args.batch_size, args.enable_dp_attention)
+     ps = ParallelState(**topology.parallel_state_kwargs(rank))
+     log(rank, "loading target weights")
++    from sglang.srt.runtime_context import get_model
++    overlap = get_model().is_startup_weight_load_overlap
+     target = TpModelWorker(server_args, rank, ps, port_args.nccl_port)
+-    if server_args.is_startup_weight_load_overlap:
++    if overlap:
+         target.start_startup_weight_load()
+     log(rank, "loading draft weights")
+     worker = EAGLEWorkerV2(server_args, rank, ps, port_args.nccl_port, target)
+@@ -185,7 +192,7 @@
+     log(rank, "capturing target and required draft graphs (startup may take minutes)")
+     target.init_cuda_graphs()
+     worker.init_cuda_graphs()
+-    if server_args.is_startup_weight_load_overlap:
++    if overlap:
+         target.finalize_startup_weight_load()
+     return target, worker
+
+--- a/bench/topology.py
++++ b/bench/topology.py
+@@ -61,6 +61,10 @@
+     batch.is_extend_in_batch = is_extend
+     batch.can_run_dp_cuda_graph = not is_extend and not disable_cuda_graph
+     batch.can_run_dp_breakable_cuda_graph = False
++    # sglang a9fb1c3238 renamed the replay gate to can_run_decode_cuda_graph
++    # (dp_attn.py:_update_gather_batch); without it every graph silently falls back to eager.
++    batch.can_run_decode_cuda_graph = batch.can_run_dp_cuda_graph
++    batch.can_run_dp_prefill_cuda_graph = False
+
+
+ _DIGEST_MOD = (1 << 61) - 1

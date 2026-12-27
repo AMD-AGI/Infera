@@ -1,0 +1,53 @@
+# Task gemm_retune: validators, kinds, then the task.
+- module: validator
+  name: check_gemm_tuned_configs
+  version: '1'
+  brief: gemm_tuned_configs is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - gemm_tuned_configs
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/result/summary.json:
+      - status
+- module: handoff
+  name: gemm_tuned_configs
+  version: '1'
+  description: 'A GEMM retune result: harvested shapes, tuner command and environment, the tuned csv(s),
+    engagement evidence from the next log, and the e2e A/B.'
+  content_type: reproducible
+  scope: fixed.required
+  validators:
+  - check_gemm_tuned_configs
+  items_schema:
+    type: object
+    properties:
+      env:
+        type: string
+    required:
+    - env
+- module: task
+  name: gemm_retune
+  description: 'Retune GEMMs for a new model: harvest untuned shapes from live logs, tune offline (aiter
+    tuner), merge/mount the configs, verify engagement, A/B end to end; decode exact-M vs prefill bucketed.'
+  agent: gemm_retune_agent
+  handoffs:
+  - gemm_tuned_configs
+  validators: []
+  task:
+    goal: Retune untuned GEMM shapes for a new model and prove the gain end to end.
+    version: '1'
+    inputs: []
+    outputs:
+    - gemm_tuned_configs
+    permissions:
+      grants:
+      - path: handoffs/gemm_tuned_configs
+        access: write
+        kind: gemm_tuned_configs

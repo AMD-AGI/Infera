@@ -1,0 +1,8 @@
+{
+  "run_id": "infx1106-tp4-a4hist-c40-v003h2-c40",
+  "source_result_sha256": "76e90b2fe629366f11e56b3a154b4de3bf75c7d16062b72432a1ef047884d711",
+  "duration_s": 921.06304,
+  "concurrency": 40,
+  "purpose": "Successful routing histogram acquisition used by actual checked permutation; no throughput claim.",
+  "adapter_error_records": 0
+}

@@ -1,0 +1,3 @@
+1. Check forward mode at the call site. The overlay itself does not enforce DECODE or TARGET_VERIFY.
+2. Confirm six rows per request before using the sibling-group path. Its divisibility and 36–48 row checks cannot prove this.
+3. The live CHECK compared slot sets on the first eligible eager call only. Verify K-cache bytes and each target row count independently before graph replay.

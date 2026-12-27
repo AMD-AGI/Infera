@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# TP8 / DP-attention decode sweep, EP8 vs EP1, C=48..320, with the in-process decode bench,
+# plus the C=256 profiling link. Faithful to what ran on GLM-5.2-MXFP4 (2026-09-14); placeholders:
+#   ${IMAGE}      image pinned by digest (SGLang 402df1e1 + AITER 2c71811b + torch 2.9.1+rocm7.2.0)
+#   ${MODEL_DIR}  model weights (read-only)
+#   ${WORK}       workspace (iterations/, results/, logs/, scripts/)
+#   ${BENCH}      the bench dir: sglang_decode_internal_bench_and_profiling/bench (in the container)
+#   ${CONTAINER}  container name
+# For a new model change: ISL/OSL, --accept-length, the C list (multiples of the attention-DP size),
+# --mem-fraction-static, the gate constants (verify iterations / accept length come from a first run),
+# and the speculative flags the bench forwards to SGLang.
+set -euo pipefail
+
+: "${IMAGE:?}" "${MODEL_DIR:?}" "${WORK:?}" "${BENCH:?}"
+CONTAINER=${CONTAINER:-glm52-tp8-sweep}
+CLIST=${CLIST:-"48 64 96 128 160 192 224 256 288 320"}
+
+# --- 0. cheap checks (no GPU) -----------------------------------------------------------------
+# Request-slot cap: speculative decoding resets max_running_requests to 48; the per-rank
+# ReqToTokenPool is max_running_requests // attn_dp_size (48 // 8 = 6 at DP8). Pass C explicitly.
+# Capacity: local_batch * reserved_tokens_per_request <= KV pool tokens per rank.
+python3 - <<'EOF'
+pool = {"ep8": 3448128, "ep1": 3471936}      # measured on GLM-5.2; read yours from the log line '#tokens'
+per_req = 80064                               # ISL 70000 + OSL 10000 + spec reserve 12, page 64
+for c in (48, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352):
+    need = (c // 8) * per_req
+    print(c, need, {k: round(100 * need / v, 1) for k, v in pool.items()})
+EOF
+# Host must be idle and yours (foreign tenants corrupt both timing and profiles).
+docker ps --format '{{.Names}} {{.Status}}'
+rocm-smi --showuse --showmemuse --showpids
+
+# --- 1. one container for both arms (do not recreate between them) ---------------------------
+# Non-root on a root_squash share: run as host uid, copy the image's tuned GEMM CSVs byte-for-byte
+# to a writable dir and mount it over /tmp/aiter_configs, synthesize passwd/group, drop
+# /root/.cargo/bin from PATH.
+docker run -d --name "${CONTAINER}" --network host --ipc=host --shm-size 32g \
+  --ulimit memlock=-1:-1 --security-opt seccomp=unconfined \
+  --device=/dev/kfd --device=/dev/dri --group-add video --group-add render \
+  --user "$(id -u):$(id -g)" \
+  -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${WORK}:${WORK}" \
+  -v "${WORK}/aiter_configs:/tmp/aiter_configs" \
+  -v "${WORK}/nss/passwd:/etc/passwd:ro" -v "${WORK}/nss/group:/etc/group:ro" \
+  -e HIP_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 -e AITER_JIT_DIR="${WORK}/aiter-jit" \
+  -e AITER_USE_FLYDSL_MOE_SORTING=1 -e SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1 \
+  -e SGLANG_OPT_USE_TOPK_V2=false -e HF_HUB_OFFLINE=1 \
+  -e PATH=/opt/venv/bin:/opt/rocm/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  "${IMAGE}" sleep infinity
+
+# --- 2. one point (what the per-point launcher runs; it also refuses an existing dir,
+#        snapshots code hashes / git HEAD / diff and writes launch_status.json) -------------------
+run_point() {  # $1 = ep size, $2 = global concurrency C
+  local ep=$1 c=$2 tag
+  tag=$([ "$ep" = 1 ] && echo noep || echo "ep${ep}")
+  local out="${WORK}/iterations/tp8_${tag}_dpa_on_c${c}"
+  [ -e "$out" ] && { echo "exists: $out (resume: skip)"; return 0; }
+  mkdir -p "$out"
+  local rc=0
+  docker exec -w "${WORK}" "${CONTAINER}" bash -lc "python3 ${BENCH}/profile_decode.py \
+      --model-path ${MODEL_DIR} --result-dir ${out} \
+      --tp-size 8 --ep-size ${ep} --enable-dp-attention --batch-size ${c} \
+      --max-running-requests ${c} \
+      --input-len 70000 --output-len 10000 --accept-length 3.61 \
+      --warmup-steps 10 --enable-aiter-allreduce-fusion \
+      --enable-fused-qk-norm-rope --mem-fraction-static 0.85" \
+      > "${out}/runtime.log" 2>&1 || rc=$?
+  echo "{\"exit_code\": ${rc}}" > "${out}/launch_status.json"   # failed points are kept as evidence
+}
+
+# --- 3. arm A (EP8) block, then arm B (EP1) block, same container (what ran) ----------------------
+# Run detached in practice: setsid nohup bash <driver> > ${WORK}/logs/driver.log 2>&1 &
+# Never tail/cat runtime.log without a byte limit (multi-MB single-line tqdm bars). Capture is silent.
+for c in ${CLIST}; do run_point 8 "$c"; done
+for c in ${CLIST}; do run_point 1 "$c"; done
+# Better design (not what ran): interleave per C in ABBA order to decouple drift from the arm:
+#   for c in ${CLIST}; do run_point 8 $c; run_point 1 $c; done   (then a second pass 1,8)
+
+# --- 4. gate + collect (exit non-zero on any failed invariant) -----------------------------------
+# collect_sweep.py checks: complete, useful_output_tokens == C*10000, verify_iterations == 2768,
+# realized_accept_length == 3.6134393063583814, (ep,tp,dp,dpa) and local batch C/8, a2a none, exit 0.
+python3 "${WORK}/scripts/collect_sweep.py" "${WORK}/iterations" \
+  --prefix tp8_ep8_dpa_on_c --expect-ep 8 --output "${WORK}/results/sweep_ep8.csv"
+python3 "${WORK}/scripts/collect_sweep.py" "${WORK}/iterations" \
+  --prefix tp8_noep_dpa_on_c --expect-ep 1 --output "${WORK}/results/sweep_ep1.csv"
+
+# --- 5. C=256 profiling link: both arms, same node/image, graph ON, mid-run window, rank 0 --------
+# (On GLM-5.2 the EP1 profile came from another node/image; do both here to make it single-variable.)
+for ep in 8 1; do
+  out="${WORK}/iterations/profile_tp8_ep${ep}_c256_graphon"
+  mkdir -p "$out"
+  docker exec -w "${WORK}" "${CONTAINER}" bash -lc "python3 ${BENCH}/profile_decode.py \
+      --model-path ${MODEL_DIR} --result-dir ${out} \
+      --tp-size 8 --ep-size ${ep} --enable-dp-attention --batch-size 256 --max-running-requests 256 \
+      --input-len 70000 --output-len 10000 --accept-length 3.61 --warmup-steps 10 --max-steps 0 \
+      --enable-aiter-allreduce-fusion --enable-fused-qk-norm-rope --mem-fraction-static 0.85 \
+      --profile --profile-start-step 1384 --profile-num-steps 10 --profile-ranks 0" \
+      > "${out}/runtime.log" 2>&1
+done
+# Read profile/top_ops_rank_0_*.json key top_by_self_device_time_device_kernels_only (the sibling key
+# double-counts record_function spans), device_timer_rank_*.json for phase shares; diff kernel rows.
+
+# --- 6. prove which kernels ran (requested != ran) ----------------------------------------------
+grep -c 'FlyDSL sparse MLA decode declined' "${WORK}"/iterations/*/runtime.log || true
+grep -m1 -o 'Max running requests is reset to [0-9]*' "${WORK}"/iterations/*/runtime.log || true
+docker exec "${CONTAINER}" git -C /aiter rev-parse HEAD   # not the image's AITER_COMMIT env var

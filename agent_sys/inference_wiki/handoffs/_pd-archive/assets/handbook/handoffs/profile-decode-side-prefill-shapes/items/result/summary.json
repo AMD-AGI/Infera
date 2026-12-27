@@ -1,0 +1,95 @@
+{
+  "node_id": "profile-decode-side-prefill-shapes",
+  "title": "Decode-side \"prefill\" shapes: operator shapes and hot-op ranking of TARGET_VERIFY / DRAFT_EXTEND_V2 on the PD decode leg (GLM-5.2)",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "profile-decode-side-prefill-shapes",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-decode-side-prefill-shapes/items/result/summary.json",
+    "source_sha256": "57abaf3028971400ceed88cd1f32db240f0b1b6b8d540ca62cfd537253fd9fd4"
+  },
+  "runs": [
+    {
+      "label": "smoke1",
+      "value": "exit 0; one iteration captured: draft DECODE x4 (bs4/4 tok) -> TARGET_VERIFY (bs4/24 tok) -> DRAFT_EXTEND_V2 (bs4/24 tok)",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "graph off, 4 steps, shape step 2; port check",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p1_bs16_isl110k_off",
+      "value": "graph-OFF trace with Input Dims (profiler steps 8-9) + module shapes (step 12)",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "ran concurrently with p2 on the other GPU half: no timing used",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p1g2_bs16_isl110k_on",
+      "value": "TARGET_VERIFY 33,080 us/iter; DRAFT_EXTEND_V2 1,518 us/iter",
+      "reference": "deployment ITL p50 13.3 ms",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "ranking source; 30/30 replays; 5 profiled iterations (15-19); rank 0; draft-decode graph kernels absent from trace",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p2_bs16_isl240k_off",
+      "value": "indexer logits f32[24,240064], block table i32[24,3751]; all other shapes identical to p1",
+      "reference": "p1: f32[24,110080], i32[24,1720]",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "context dependence",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p3_bs16_isl110k_off_triton",
+      "value": "Triton launch args + module params; draft MTP MoE bf16 w13 [257,1024,6144]",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p4_bs24_isl110k_off_triton",
+      "value": "T=36, G=144; indexer out i32[36,2048]",
+      "reference": "p3 T=24 G=96",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "batch dependence (p90 batch)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p5_bs16_isl110k_off_fn",
+      "value": "aiter_paged_mqa_logits q fp8[24,32,128], weights f32[24,32], block table i32[24,1720], out f32[24,110080]",
+      "reference": "",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "helper-function wrappers",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "phase-2 sweep bs_graph 8/10/12/14 (s8..s14) + c12 context control",
+      "value": "t_iter median 52.55 / 56.64 / 61.46 / 63.18 ms; E[t_iter] 59.36 ms -> TPOT 16.44 ms at 3.61 (assumed batch model)",
+      "reference": "phase-1 bs4 iteration 38.4 ms kernel time",
+      "delta_pct": null,
+      "date": "2026-10-15..19",
+      "status": "info",
+      "note": "one profiled run per point; repeat pair c12 vs smk_c12: t_iter 58.53 vs 58.72 ms (0.3 %)",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "TARGET_VERIFY graph-ON kernel time per iteration and its top operators (rank 0)"
+}

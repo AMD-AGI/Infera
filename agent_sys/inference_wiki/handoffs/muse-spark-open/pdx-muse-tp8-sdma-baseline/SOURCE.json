@@ -1,0 +1,218 @@
+{
+  "source_scope": "Local original Muse experiment workspace, selected and site-sanitized.",
+  "source_files": [
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/vpattern_tp0.txt",
+      "source_sha256": "26641a1cd52d8095e5d8de0a6f61f4737a72c1b914a506391f4719c88f7f3ba0",
+      "source_bytes": 2078,
+      "public_path": "content/items/result/source/vpattern_tp0.txt",
+      "public_sha256": "26641a1cd52d8095e5d8de0a6f61f4737a72c1b914a506391f4719c88f7f3ba0"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/verify_diff_tp0.txt",
+      "source_sha256": "546f4f44b194474c4de54cec48fed250098599b12d906194859c88ae3648eb1d",
+      "source_bytes": 3162,
+      "public_path": "content/items/result/source/verify_diff_tp0.txt",
+      "public_sha256": "546f4f44b194474c4de54cec48fed250098599b12d906194859c88ae3648eb1d"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/s12_overlap_tp0.txt",
+      "source_sha256": "bdbd6f63781e2bdbed8c7e86eef5dac6d799e4b8c4850a662b8d44e9d2833f23",
+      "source_bytes": 2500,
+      "public_path": "content/items/result/source/s12_overlap_tp0.txt",
+      "public_sha256": "bdbd6f63781e2bdbed8c7e86eef5dac6d799e4b8c4850a662b8d44e9d2833f23"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/p2b/vpattern_tp0.txt",
+      "source_sha256": "b69a7b14fc1130cbc0f5f22ced3d7d968274997d27553649d6a5cf3fce5fa0e9",
+      "source_bytes": 2262,
+      "public_path": "content/items/result/source/p2b/vpattern_tp0.txt",
+      "public_sha256": "b69a7b14fc1130cbc0f5f22ced3d7d968274997d27553649d6a5cf3fce5fa0e9"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/p2b/verify_diff_tp0.txt",
+      "source_sha256": "0108306af854694864dedfa9f13a8d5f314b2f58cde99a38d808751a5a720f84",
+      "source_bytes": 625,
+      "public_path": "content/items/result/source/p2b/verify_diff_tp0.txt",
+      "public_sha256": "87ddfcdebfc0ad3c976c2d807128723021d350c4b2c316802de5b448cfb2a3d3"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/p2b/s12_overlap_tp0.txt",
+      "source_sha256": "cc89ad29e119a83f2a0c7a729fafe6a4470f030fc6fdbc3d2f17b5b37d989538",
+      "source_bytes": 3261,
+      "public_path": "content/items/result/source/p2b/s12_overlap_tp0.txt",
+      "public_sha256": "f96efbe103d835425f406423fa8e4448978eabf59c16888d21e6b5550c711fb3"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/p2b/breakdown_tp0.txt",
+      "source_sha256": "9da8e069b87af1eb5b60c67a91509143f1aec3ee8502496ad625174bb7eb9479",
+      "source_bytes": 6222,
+      "public_path": "content/items/result/source/p2b/breakdown_tp0.txt",
+      "public_sha256": "9da8e069b87af1eb5b60c67a91509143f1aec3ee8502496ad625174bb7eb9479"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-control/muse-20261108T160049Z-control.json",
+      "source_sha256": "127f3efcdcd90808a10dfeb1392ca5a72e7920a98885d526807a8dc30e38f820",
+      "source_bytes": 1049882,
+      "public_path": "content/items/result/source/muse-20261108T160049Z-control.json",
+      "public_sha256": "9f1583ff087eca9834957d9e049693b6ed8346c42b7d8e5de86bbf0c0af5ef0f",
+      "disposition": "public hygiene projection; modified for public release"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-control/muse-20261108T162642Z-control.json",
+      "source_sha256": "b166d827953ceec2bdd354c6e4a3909a56e170a637677d83c8cd77da0a4d6fca",
+      "source_bytes": 1050363,
+      "public_path": "content/items/result/source/muse-20261108T162642Z-control.json",
+      "public_sha256": "0588c3c9c00e73366faef62f4f624703f2ebf7a91f7486746454da2332de139d",
+      "disposition": "public hygiene projection; modified for public release"
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-0-EP-0.trace.json.gz",
+      "source_sha256": "753080ee14368764841ff8a5707e756f038a5cff6499cf14462a4c2abcdfc5a0",
+      "source_bytes": 13331495,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-1-EP-1.trace.json.gz",
+      "source_sha256": "259d5dde945a6238337586c16de15e54844d48c403688f9b9a9d5d08c2cecbd0",
+      "source_bytes": 13296358,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-2-EP-2.trace.json.gz",
+      "source_sha256": "4bfcebb43280d378c3bdcf828bef79fbd300b5b60297eab093dce4dcc35644c8",
+      "source_bytes": 13329370,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-3-EP-3.trace.json.gz",
+      "source_sha256": "e7fb5646e3a803a313fa480db3f62d35616b3d392a172771f55d759cc1ab3db6",
+      "source_bytes": 13294191,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-4-EP-4.trace.json.gz",
+      "source_sha256": "3db5eeb5a954dfef34e0622227bdaf0e2b86786e885b8bf01f0934fe9b834d7f",
+      "source_bytes": 13328678,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-5-EP-5.trace.json.gz",
+      "source_sha256": "9b11df5ca22d9162a70c59c586f53df83e4477b0f74498523c4197cb08bffdbf",
+      "source_bytes": 13362708,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-6-EP-6.trace.json.gz",
+      "source_sha256": "6d994a015041fa810d89ed550a42c1d6102d93715216e0298a26668894930947",
+      "source_bytes": 13354703,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-prof-n0129p1b-traces/bounded-muse-20261108T160049Z-TP-7-EP-7.trace.json.gz",
+      "source_sha256": "a18c82a05f0b0d5a56cec8183496212bd2a387abf2d57c85c8cb37dd736d1ee3",
+      "source_bytes": 13339007,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-0-EP-0.trace.json.gz",
+      "source_sha256": "8d678d1ef960909d4bf36c146655ef55fa3036beca2770c1fe5d317575062f08",
+      "source_bytes": 10826430,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-1-EP-1.trace.json.gz",
+      "source_sha256": "5c0807f0bc5896ca8bf42a6bc808fe8e373d3e27b456d6e564b40120ca291392",
+      "source_bytes": 10804232,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-2-EP-2.trace.json.gz",
+      "source_sha256": "c85f44bc8b0218f3f665bb652227cab902422fd121debbcce59e66a5914b2be5",
+      "source_bytes": 10821594,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-3-EP-3.trace.json.gz",
+      "source_sha256": "6497457d75fbf396eaa05500e036421653a9520aecbd4215a5ef63bdf162287b",
+      "source_bytes": 10804562,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-4-EP-4.trace.json.gz",
+      "source_sha256": "f47980a7efb6e3209c5bc3bb8a0e32d937dc52b0ab64dd44ec944af84d31c999",
+      "source_bytes": 10823030,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-5-EP-5.trace.json.gz",
+      "source_sha256": "530cd7e5b2dea165d63bde61536b321089ef2200447502ece71a58e5600259db",
+      "source_bytes": 10812864,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-6-EP-6.trace.json.gz",
+      "source_sha256": "b854f7bf2220d431bc31c344b6a693d3b21175fab8c084899e80bca6d033fcc9",
+      "source_bytes": 10782215,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/runs/n0129_prof/tp8hicoal-fooww-sdma1-prof-n0129p2b-traces/bounded-muse-20261108T162642Z-TP-7-EP-7.trace.json.gz",
+      "source_sha256": "578606f0f021f24f45da221e1089ee64a0ca0c58016b309bc78c1b2c54da2a50",
+      "source_bytes": 10805028,
+      "locator": "External source profile trace; retain hash for trace re-analysis.",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/kf2/NEXT-FOOWW.md",
+      "source_sha256": "2d0059b33130f2414aaf096e2d90fb99074be4664c26446829d4c5dc26c71ada",
+      "source_bytes": 34217,
+      "locator": "§6 P2b matched profile pair",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    },
+    {
+      "source_path": "muse_agentx_opt_20261027/working_process.md",
+      "source_sha256": "cda79010f50c77c57251ad12e4da5408e40189e8055e89c0d1ac7de585ca595b",
+      "source_bytes": 485033,
+      "locator": "2026-11-08T16:04Z and 16:40Z captured profile windows",
+      "disposition": "Referenced source; only scoped successful measurements transcribed."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "e34c06430293781b5744754d930e60c0591d0e305a4a3572b6f49cd055240cd2"
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "bbda7569637cdc5c881b4496f8499e574af514233d8808629bd00301eb157432"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "6609cc540de9123675b690a1b5e628830af86556ffa2857025dd9f715653b8ae"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "bade339f333b4244999af0b8f49173a71814b6d2644a339198e73a76dea532d8"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "b6aa2237bb229202c9aa58e62e3680e36e9587a00c5bdd4ff549f90cf56e99a0"
+    }
+  ]
+}

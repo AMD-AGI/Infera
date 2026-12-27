@@ -33,6 +33,11 @@ use serde_json::{Map, Value};
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RenderVariant {
     kwargs: BTreeMap<String, Value>,
+    /// The shape of `Tool.model_dump()` this worker's sglang hands its
+    /// template. Not a launch flag but an engine-version fact; it lives here
+    /// because it partitions renders exactly like the kwargs do, and the render
+    /// probe that learns it already records per-worker variants.
+    tool_dump: crate::block_hasher::ToolDump,
 }
 
 impl RenderVariant {
@@ -49,11 +54,29 @@ impl RenderVariant {
                     .collect::<BTreeMap<_, _>>()
             })
             .unwrap_or_default();
-        RenderVariant { kwargs }
+        RenderVariant {
+            kwargs,
+            tool_dump: Default::default(),
+        }
+    }
+
+    /// This variant with the engine's tool dump shape set.
+    pub fn with_tool_dump(mut self, tool_dump: crate::block_hasher::ToolDump) -> Self {
+        self.tool_dump = tool_dump;
+        self
+    }
+
+    pub fn tool_dump(&self) -> crate::block_hasher::ToolDump {
+        self.tool_dump
     }
 
     pub fn is_empty(&self) -> bool {
         self.kwargs.is_empty()
+    }
+
+    /// Whether `other` has the same template kwargs, whatever its tool dump.
+    pub fn same_template_kwargs(&self, other: &RenderVariant) -> bool {
+        self.kwargs == other.kwargs
     }
 
     /// Stable id, so the policy can hash a request once per *variant* rather
@@ -61,7 +84,7 @@ impl RenderVariant {
     /// where nothing is configured collapses to a single key and the hash cache
     /// behaves exactly as it did before variants existed.
     pub fn id(&self) -> u64 {
-        if self.kwargs.is_empty() {
+        if self.kwargs.is_empty() && self.tool_dump == Default::default() {
             return 0;
         }
         // BTreeMap iterates in key order, so this does not depend on how the
@@ -73,20 +96,28 @@ impl RenderVariant {
             buf.extend_from_slice(v.to_string().as_bytes());
             buf.push(0);
         }
+        // Absent for the default dump, so a kwargs-only variant keeps its id.
+        if self.tool_dump != Default::default() {
+            buf.extend_from_slice(b"\x01tool_dump=");
+            buf.extend_from_slice(self.tool_dump.as_str().as_bytes());
+        }
         // Never collide with the empty variant, whatever the digest says.
         xxhash_rust::xxh3::xxh3_64(&buf) | 1
     }
 
     /// A one-line rendering for logs and metrics labels.
     pub fn label(&self) -> String {
-        if self.kwargs.is_empty() {
-            return "default".to_string();
-        }
-        let inner: Vec<String> = self
+        let mut inner: Vec<String> = self
             .kwargs
             .iter()
             .map(|(k, v)| format!("{k}={v}"))
             .collect();
+        if self.tool_dump != Default::default() {
+            inner.push(format!("tool_dump={}", self.tool_dump.as_str()));
+        }
+        if inner.is_empty() {
+            return "default".to_string();
+        }
         inner.join(",")
     }
 
@@ -254,6 +285,10 @@ mod tests {
 /// this shape of per-worker fact.
 pub struct VariantRegistry {
     fleet: Arc<RenderVariant>,
+    /// `fleet` with the other tool dump shape: what a worker gets when the
+    /// per-worker kwargs tier is off but the render probe found its engine
+    /// dumps tools the other way (an engine-version fact, not a launch flag).
+    fleet_other_dump: Arc<RenderVariant>,
     per_worker: RwLock<HashMap<String, Arc<RenderVariant>>>,
     /// Whether to ask workers at all. Off pins the fleet to `fleet`.
     enabled: bool,
@@ -268,6 +303,7 @@ impl Default for VariantRegistry {
 impl VariantRegistry {
     pub fn new(fleet: RenderVariant, enabled: bool) -> Self {
         VariantRegistry {
+            fleet_other_dump: Arc::new(fleet.clone().with_tool_dump(fleet.tool_dump().other())),
             fleet: Arc::new(fleet),
             per_worker: RwLock::new(HashMap::new()),
             enabled,
@@ -284,14 +320,18 @@ impl VariantRegistry {
 
     /// This worker's variant: its own if we know it, the fleet default if not.
     pub fn for_worker(&self, worker_id: &str) -> Arc<RenderVariant> {
-        if self.enabled {
-            if let Some(v) = self
-                .per_worker
-                .read()
-                .expect("variant registry rwlock poisoned")
-                .get(worker_id)
-            {
+        if let Some(v) = self
+            .per_worker
+            .read()
+            .expect("variant registry rwlock poisoned")
+            .get(worker_id)
+        {
+            if self.enabled {
                 return Arc::clone(v);
+            }
+            // Kwargs pinned to the flag, tool dump still the worker's own.
+            if v.tool_dump() != self.fleet.tool_dump() {
+                return Arc::clone(&self.fleet_other_dump);
             }
         }
         Arc::clone(&self.fleet)
@@ -301,7 +341,10 @@ impl VariantRegistry {
     /// because the interesting event is a fleet that is not uniform -- a fleet
     /// that is uniform should be silent.
     pub fn record(&self, worker_id: &str, variant: RenderVariant) {
-        if variant != *self.fleet {
+        // Only the kwargs half is a launch-config drift worth a WARN. A tool
+        // dump differing from the fleet's is an engine-version fact the render
+        // probe found and already logged at INFO when it adopted it.
+        if !variant.same_template_kwargs(&self.fleet) {
             tracing::warn!(
                 worker = worker_id,
                 variant = %variant.label(),
@@ -390,6 +433,20 @@ mod registry_tests {
             "reasoning_effort=\"high\"",
             "off means off, even for a worker that answered"
         );
+    }
+
+    /// The kill switch pins the template kwargs, not the engine's tool dump
+    /// shape: a worker the probe found dumping tools the other way keeps that.
+    #[test]
+    fn the_kill_switch_keeps_a_workers_tool_dump() {
+        use crate::block_hasher::ToolDump;
+        let fleet = variant(json!({"reasoning_effort": "high"}));
+        let reg = VariantRegistry::new(fleet.clone(), false);
+        reg.record("w1", fleet.clone().with_tool_dump(ToolDump::ClientOrder));
+        let v = reg.for_worker("w1");
+        assert_eq!(v.tool_dump(), ToolDump::ClientOrder);
+        assert!(v.same_template_kwargs(&fleet));
+        assert_eq!(reg.for_worker("w2").tool_dump(), ToolDump::Pydantic);
     }
 
     #[test]

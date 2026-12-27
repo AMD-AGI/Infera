@@ -1,0 +1,3 @@
+Original lines 34–35:
+   the stack).
+4. #47278 rebase (merge with main #48415 KV_SCALED + 16-split cap) validated on MI355X: 33 tests pass, bitwise equal

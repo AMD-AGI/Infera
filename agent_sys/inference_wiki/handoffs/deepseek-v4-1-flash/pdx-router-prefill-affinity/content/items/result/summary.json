@@ -1,0 +1,41 @@
+{
+  "status": "diagnostic-observation",
+  "node_id": "router-prefill-affinity",
+  "publication_scope": "Recorded router/engine cache and queue measurements; the original independent native output gate is not established for the score comparison.",
+  "observed_controls_and_arms": [
+    {
+      "label": "r57 (reference)",
+      "router": "cache_aware, tree 2^26 chars",
+      "date": "2026-12-01",
+      "p_hit_steady": 0.914,
+      "host_share": 0.01,
+      "p_queue_per_p": "113/116",
+      "d_running_transfer_per_rank": "39/120",
+      "ttft_p50_p90_s": "1.54/3.23",
+      "itl_p50_ms": 10.7
+    },
+    {
+      "label": "E1",
+      "router": "consistent_hashing (X-SMG-Routing-Key)",
+      "date": "2026-12-02",
+      "p_hit_steady": 0.953,
+      "host_share": 0.083,
+      "p_queue_per_p": "24/17",
+      "d_running_transfer_per_rank": "99.6/29.0",
+      "ttft_p50_p90_s": "1.60/2.87",
+      "itl_p50_ms": 17.6
+    },
+    {
+      "label": "E1b",
+      "router": "cache_aware + --max-tree-size 1073741824",
+      "date": "2026-12-02",
+      "p_hit_steady": 0.954,
+      "host_share": 0.086,
+      "p_queue_per_p": "10.9/12.3",
+      "d_running_transfer_per_rank": "104.6/20.0",
+      "ttft_p50_p90_s": "1.60/2.46",
+      "itl_p50_ms": 18.0
+    }
+  ],
+  "source_measurement_boundary": "Source single-arm measurements across different clusters; host/cache counters measured with invariant engine flags, same workload. No serving throughput efficacy claim."
+}

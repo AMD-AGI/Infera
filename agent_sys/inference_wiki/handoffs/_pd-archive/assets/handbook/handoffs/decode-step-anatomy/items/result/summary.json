@@ -1,0 +1,65 @@
+{
+  "node_id": "decode-step-anatomy",
+  "title": "Decode step anatomy and operator cost model",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "decode-step-anatomy",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/decode-step-anatomy/items/result/summary.json",
+    "source_sha256": "03ce42b026c40f29bc18766858bd8e2e709ac04c3c0fbf05969dd7fe6d5abcc3"
+  },
+  "runs": [
+    {
+      "label": "llr7r live decode torch trace (40 steps x 4 ranks)",
+      "value": "step p50 50.93 ms; verify <= 42.3; draft 4.12; draft_extend 2.21; non-graph 0.55; idle ~0.86 (1.7 %)",
+      "reference": "llr7 config (41,679 tok/s/chip stack)",
+      "delta_pct": null,
+      "date": "2026-10-24",
+      "status": "info",
+      "note": "verify graph has 0 kernel records (interior unknown); 2 s capture; profiling perturbed the run (scored 38,935)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p1g2 offline graph ON, B=16 global (4/rank), ISL 110,000",
+      "value": "verify 33,079.6 us/iter (94.9 % of iteration kernel time); draft_extend 1,517.7; glue 36.6",
+      "reference": "eager twin p1",
+      "delta_pct": null,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "n=1, rank 0, profiler on; 30/30 graph replays; synthetic KV",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p1 eager twin, same point",
+      "value": "verify 51,738.2 us/iter (79.4 %); draft decode x4 6,906.9; draft_extend 3,345.8; glue 2,843.4",
+      "reference": "p1g2 verify 33,079.6",
+      "delta_pct": 56.4,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "eager verify 1.56x graph; ran concurrently with p2 on the same node (absolute times contaminated)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "p2 eager, ISL 240,000 vs p1 ISL 110,000: indexer logits",
+      "value": 2284.9,
+      "reference": 1275.5,
+      "delta_pct": 79,
+      "date": "2026-10-08",
+      "status": "info",
+      "note": "x1.79 for x2.18 context; top-k kernels dropped (409.7/383.3 -> 187.0/184.6, unexplained); contaminated eager: the whole eager verify phase was 137,143.7 vs 51,738.2 us/iter (x2.65)",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "DCP4 decodebench, 131K vs 34K context, custom AR on",
+      "value": "34.8 / 47.8 / 59.8 ms/step",
+      "reference": "33.0 / 43.6 / 53.0 ms/step",
+      "delta_pct": "+5 / +10 / +13 (N 8/16/24)",
+      "date": "2026-10-21",
+      "status": "info",
+      "note": "microbenchmark on a mixed (non-PD) server, cached prompts, waves of N; different decode layout (DCP4); not the live PD decode",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "share of decode step / of TARGET_VERIFY kernel time"
+}

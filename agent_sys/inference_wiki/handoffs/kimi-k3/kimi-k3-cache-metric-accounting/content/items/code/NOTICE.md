@@ -1,0 +1,1 @@
+Original Infera source contribution, Copyright © 2026 Advanced Micro Devices, Inc. MIT terms are retained in the Wiki NOTICE; original source SHA and attribution in SOURCE.json. Historical site excerpts are clearly labeled and not standalone scripts.

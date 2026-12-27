@@ -1,0 +1,16 @@
+source,image,timing,rows,bs_graph,scored,prod_ms,kf_ms,speedup,kf_version,correctness,note
+KF campaign best_result (driver --bench-mode; 3 measurements; mean of scored-case ratios),campaign image (sglang v0.5.21 public ROCm image),CUDA graph over 8 KV shards,192-384,32-64,4 scored cases,0.0585 (raw mean),0.0321 (raw mean),1.691238,iter8 cabd158e,SNR 35.58 dB; LSE ok,KF score; raw means are diagnostic only
+serving-image A/B (task driver; pristine vs candidate),${IMAGE} (v0.5.22 + sglang 93034eba91),CUDA graph over 8 KV shards,144,24,no,0.045156,0.031250,1.445,iter5 6af13db6,SNR 35.60-35.61 / LSE err 0.0000,unscored case
+serving-image A/B (task driver; pristine vs candidate),${IMAGE},CUDA graph over 8 KV shards,192,32,yes,0.054191,0.032965,1.644,iter5 6af13db6,SNR 35.58-35.60 / LSE err 0.0000,
+serving-image A/B (task driver; pristine vs candidate),${IMAGE},CUDA graph over 8 KV shards,240,40,yes,0.059721,0.034495,1.731,iter5 6af13db6,SNR 35.63-35.64 / LSE err 0.0000,
+serving-image A/B (task driver; pristine vs candidate),${IMAGE},CUDA graph over 8 KV shards,288,48,yes,0.075326,0.048046,1.568,iter5 6af13db6,SNR 35.73-35.77 (prod 35.61-35.65) / LSE err 0.0000,overflow split S=4 (rows > 256 resident)
+serving-image A/B (task driver; pristine vs candidate),${IMAGE},CUDA graph over 8 KV shards,384,64,yes,0.096176,0.056706,1.696,iter5 6af13db6,SNR 35.81-35.84 (prod 35.62-35.65) / LSE err 0.0000,overflow split S=2
+serving-image A/B (task driver; P-weighted median_ms line),${IMAGE},CUDA graph over 8 KV shards,144-384,24-64,weighted,0.063548,0.038455,1.653,iter5 6af13db6,driver SNR 35.58 both,weights P = 4.6/16/26/22/21 %
+all-rows sweep,campaign image (v0.5.21),CUDA graph,96,-,-,0.0292,0.0290,1.01,iter5 6af13db6 (inferred from timing),-,
+all-rows sweep,campaign image (v0.5.21),CUDA graph,144,-,-,0.0450,0.0310,1.45,iter5 6af13db6 (inferred from timing),-,wide path engaged (rows >= 128)
+all-rows sweep,campaign image (v0.5.21),CUDA graph,192,-,-,0.0540,0.0329,1.64,iter5 6af13db6 (inferred from timing),-,
+all-rows sweep,campaign image (v0.5.21),CUDA graph,240,-,-,0.0596,0.0341,1.75,iter5 6af13db6 (inferred from timing),-,
+all-rows sweep,campaign image (v0.5.21),CUDA graph,288,-,-,0.0756,0.0487,1.55,iter5 6af13db6 (inferred from timing),-,
+all-rows sweep,campaign image (v0.5.21),CUDA graph,384,-,-,0.0948,0.0566,1.68,iter5 6af13db6 (inferred from timing),-,
+all-rows sweep,campaign image (v0.5.21),CUDA graph,480,80,-,0.1214,0.0637,1.91,iter5 6af13db6 (inferred from timing),-,bs 80 is in the decode capture list but not a driver case
+all-rows sweep,campaign image (v0.5.21),CUDA graph,576,96,-,0.1464,0.0859,1.71,iter5 6af13db6 (inferred from timing),-,bs 96 likewise

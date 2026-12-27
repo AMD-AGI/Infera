@@ -1,0 +1,35 @@
+Original lines 7–41:
+## Goal
+
+Build a thin CLI wrapper on top of Optimus-AgenticBench's caseA closed-loop fix
+that runs a fixed-length (ISL/OSL) throughput sweep at an **arbitrary, real**
+prefix cache-hit rate — matching `sglang.bench_serving`'s command-line semantics
+but adding a `--cache-hit-rate` that produces an *actual* shared-prefix cache hit
+(which bench_serving's `random` dataset structurally cannot).
+
+**Spec:** `spec/task.md` (original task), `spec/design.md` (design).
+**Success criteria:**
+1. observed cache-hit == target `cache_hit_rate`
+2. ISL/OSL fixed per arm (prompt_tokens ≈ ISL, completion_tokens == OSL)
+3. configurable concurrency sweep
+4. key options aligned with the prior sglang fixlen script
+5. no GLM-5.2 KV-corruption/looping
+
+## Result
+
+`agent-bench fixlen`, chr=0.89, GLM-5.2-MXFP4, colocated tp=8. Every point's
+**observed** cache-hit equals the target; ISL/OSL fixed; ~100% success.
+
+| arm | ISL | OSL | conc | ok/err | cache-hit obs (target 0.89) | ttft_p50 ms | e2e_p50 ms | out tok/s |
+|-----|-----|-----|------|--------|------|------|------|------|
+| p50 | 74000  | 320  | 1  | 10/0  | 0.8898 | 664  | 2691  | 119  |
+| p50 | 74000  | 320  | 8  | 80/0  | 0.8898 | 740  | 7584  | 330  |
+| p50 | 74000  | 320  | 16 | 160/0 | 0.8898 | 1394 | 13001 | 391  |
+| p50 | 74000  | 320  | 24 | 240/0 | 0.8898 | 1206 | 18325 | 418  |
+| p90 | 155000 | 3300 | 1  | 10/0  | 0.8897 | 1888 | 20523 | 157  |
+| p90 | 155000 | 3300 | 8  | 80/0  | 0.8897 | 1932 | 38311 | 656  |
+| p90 | 155000 | 3300 | 16 | 160/0 | 0.8897 | 1956 | 58918 | 860  |
+| p90 | 155000 | 3300 | 24 | 239/1 | 0.8897 | 1955 | 75132 | 1019 |
+
+Verdict: ✅ all criteria met. (p99 arm 235000/17000 not run in validation —
+~1h40m/point per the prior packup; identical mechanism, validated on p50/p90.)

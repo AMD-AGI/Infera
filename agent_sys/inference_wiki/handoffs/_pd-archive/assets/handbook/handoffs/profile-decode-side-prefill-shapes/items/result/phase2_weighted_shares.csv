@@ -1,0 +1,22 @@
+definition,us_bs8,us_bs10,us_bs12,us_bs14,us_weighted,share_weighted_pct,change_bs8_to_14_pct,us_phase1_bs4,share_phase1_bs4_pct
+moe_mxfp4_routed_topk9_e257_h6144_i512,13453,14111,14914,15242,14568,24.6,13,10542,27.4
+communication (RCCL; not exported),8948,10411,9614,11892,10096,17.1,33,5278,13.7
+dsa_sparse_mla_fp8_h64_ckv512_kpe64_topk2048_ps64,7035,7069,9086,9058,8189,13.8,29,4799,12.5
+dsa_topk_indexer_fp8_h32_d128_topk2048_ps64,5893,7422,7350,7172,7339,12.4,22,1954,5.1
+gemm_bf16_n6144_k16384 (o_proj),3718,4048,3999,4241,4031,6.8,14,3516,9.1
+mla_absorb_bmm_fp8w_h64 (W_UK + W_UV),2175,2519,2479,2589,2497,4.2,19,1071,2.8
+glue (not exported),2132,2057,2297,2166,2183,3.7,2,2664,6.9
+gemm_bf16_n16384_k2048 (q_b_proj),1490,1494,2249,2209,1911,3.2,48,1443,3.8
+moe_bf16_routed_topk9_e257_h6144_i512 (draft),1568,1266,2318,1634,1810,3.1,4,1275,3.3
+gemm_bf16_n2624_k6144 (qkv_a),1064,1203,1413,1427,1318,2.2,34,902,2.3
+gemm_bf16_n256_k6144 (router),651,692,988,996,857,1.4,53,552,1.4
+rope/qk-norm/kv-write (not exported),766,751,881,856,822,1.4,12,900,2.3
+fused_add_rmsnorm_h6144,757,789,779,814,785,1.3,8,874,2.3
+indexer prologue (not exported),724,733,716,766,727,1.2,6,,
+moe_routing_sigmoid_bias_topk8_e256_shared1,715,716,733,716,724,1.2,0,775,2.0
+indexer projections (not exported),552,557,567,567,562,1.0,3,,
+gemm_bf16_n38720_k6144 (draft lm_head),371,289,557,323,423,0.7,-13,347,0.9
+dense MLP layers 0-2 (not exported),214,198,216,253,211,0.4,19,,
+draft eh_proj (not exported),101,72,140,88,107,0.2,-13,,
+# phase-1 bs4 column groups indexer prologue+projections as one row: 1242 us / 3.2 %; eh_proj + dense MLP 0-2 as one row: 291 us / 0.8 %
+# t_iter median ms per bs_graph 8/10/12/14 = 52.55 / 56.64 / 61.46 / 63.18; P(bs_graph) = 2.0 / 42.3 / 48.7 / 6.9 % (ASSUMED batch model); E[t_iter] 59.36 ms

@@ -1,0 +1,125 @@
+{
+  "node_id": "cluster-preemption",
+  "title": "Cluster allocation and preemption",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "cluster-preemption",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/cluster-preemption/items/result/summary.json",
+    "source_sha256": "c855e9b75cde4010df7347f8083f870bf474d86f7bfd993cec4a6a8c57870f91"
+  },
+  "runs": [
+    {
+      "label": "burst-no-gres",
+      "value": "0 GPUs (ReqTRES=cpu=1, ROCR_VISIBLE_DEVICES=-1)",
+      "reference": "resubmit with --gres=gpu:<gpu-type>:8 -c 160 -> 8 GPUs",
+      "delta_pct": null,
+      "date": "2026-10-08/10",
+      "status": "fixed",
+      "note": "3 jobs",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "burst-cancel-20min",
+      "value": "2/2 jobs ended at exactly 00:20:00 elapsed in prefill bring-up",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "info",
+      "note": "preemptible QoS priority 110, PreemptMode cancel; also 2 jobs preempted at ~20 min on 2026-10-10 before any engine launched",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "c44e (R006)",
+      "value": "round lost: hold 'sleep 86400' ended job at 24 h after TimeLimit raise to 1-03:00:00 was accepted",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-09",
+      "status": "fixed",
+      "note": "exec sleep infinity",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "pf92 A2",
+      "value": "lost: NODE_FAIL at RunTime 1-00:00:24 after TimeLimit=36:00:00",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-14",
+      "status": "info",
+      "note": "24 h QoS MaxWall inferred, no scheduler message",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "pf88",
+      "value": "lost: NODE_FAIL 16 min into A1 C48",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-14",
+      "status": "info",
+      "note": "replacement holds looped in JobLaunchFailure; sbatch controller errors",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "hold-wrapper-HOLD_SECONDS",
+      "value": "hold sleeps HOLD_SECONDS (default 28800) regardless of -t",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-15",
+      "status": "fixed",
+      "note": "HOLD_SECONDS=86400 with --export=ALL",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "offloaderv2-burst-campaign",
+      "value": "26 of 34 rounds lost; partition A: 10 of 11 holds ended at 20:00-20:03, one at 31:30",
+      "reference": "bring-up 25-35 min; round ~3.5 h",
+      "delta_pct": null,
+      "date": "2026-10-16..19",
+      "status": "info",
+      "note": "PreemptMode=CANCEL PreemptExemptTime=1200 read first-hand; partition B lifetimes 20 min..19.5 h",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "partition-B-2026-10-16",
+      "value": "10 allocations: 20m, 4h11m, 1h17m, 3h18m, 1h11m, 22m, 37m, 25m, 21m, 20m; 1 scored A2 point (ofg3h2)",
+      "reference": "round ~3.5 h",
+      "delta_pct": null,
+      "date": "2026-10-16",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dcp-night",
+      "value": "preemptible nodes lost 4 times in 35 min / 5 losses 03:35-06:26Z, holds 20-90 min",
+      "reference": "A1+A2 ~2.5-3 h with cold bring-up",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "info",
+      "note": "",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "job-container-guard-v4",
+      "value": "~95 s from NODE_FAIL (07:18:38Z) to server SIGTERM (07:20:13Z)",
+      "reference": "STALE_SEC 90, HB_SEC 30",
+      "delta_pct": null,
+      "date": "2026-10-22",
+      "status": "fixed",
+      "note": "distroless containers cannot be guarded",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "teammate-cluster",
+      "value": "first 3 started attempts preempted in warm-up (30-min protection, 5-min notice, PreemptMode REQUEUE); 4th attempt completed its 3600 s window",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-24",
+      "status": "info",
+      "note": "second-hand",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "source_metric": "rounds lost to preemption / cancellation (OffloaderV2 burst campaign)"
+}

@@ -1,0 +1,25 @@
+{
+ "entry": "indexer_decode.py",
+ "sources": [
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4.py",
+   "sha256": "b21251833a4320ab2c6b5f05c8a5cb0c410fe9fd05dbf21790af2f61a8f9258a"
+  },
+  {
+   "owner": "aiter",
+   "rel": "aiter/ops/flydsl/kernels/mqa_logits/pa_mqa_logits_fp4_rowgroup.py",
+   "sha256": "987b2a2db14ca42933a22a1b09643ce48781a74546c33d7065c6cfba583c2c55"
+  },
+  {
+   "owner": "sglang",
+   "rel": "sglang/kernels/ops/attention/dsv4/fp4_indexer_hip.py",
+   "sha256": "a7ee98f8a05e9beb2345c0b133008a28bda64e3002c623b01fd9c5d014e0d619"
+  },
+  {
+   "owner": "sglang",
+   "rel": "sglang/kernels/ops/attention/dsv4/candidate_blocks_hip.py",
+   "sha256": "d0e625363e7f005246c48773dc50da17776f2f877d633caa1e3593ca286ac290"
+  }
+ ]
+}

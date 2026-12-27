@@ -1,0 +1,68 @@
+"""Real DSpark acceptance on AgentX-like coding prompts (code context from the Infera source).
+Sequential requests; per-request spec_accept_length from sglext (return_spec_tokens_details).
+usage: python3 -I accept_probe.py URL SRC_DIR [temperature ...]"""
+import json, sys, time, urllib.request
+from pathlib import Path
+
+url, src = sys.argv[1].rstrip("/"), Path(sys.argv[2])
+temps = [float(t) for t in sys.argv[3:]] or [0.0, 1.0]
+
+def read(rel, limit=60000):
+    return (src / rel).read_text()[:limit]
+
+TOOLS = [{"type": "function", "function": {"name": n, "description": d, "parameters": {
+    "type": "object", "properties": p, "required": list(p)}}} for n, d, p in [
+    ("read_file", "Read a file from the repository.", {"path": {"type": "string"}}),
+    ("bash", "Run a shell command in the repository root.", {"command": {"type": "string"}}),
+    ("edit_file", "Replace old_string with new_string in a file.", {
+        "path": {"type": "string"}, "old_string": {"type": "string"}, "new_string": {"type": "string"}}),
+]]
+
+CASES = [
+    ("refactor", f"Here is infera/engine/sglang/worker.py:\n```python\n{read('infera/engine/sglang/worker.py')}\n```\n"
+     "Refactor `_ready_timeout` and the readiness wait so the timeout and the poll interval are both configurable "
+     "via environment variables. Output the full modified functions only.", None),
+    ("tests", f"Here is infera/engine/sglang/args.py:\n```python\n{read('infera/engine/sglang/args.py')}\n```\n"
+     "Write a pytest module that covers the fp8 KV default and the decode radix-cache auto-append logic. "
+     "Use monkeypatch for environment variables.", None),
+    ("bugfind", f"Review this code for bugs and race conditions, list each with a fix:\n```python\n"
+     f"{read('infera/common/registration.py')}\n```", None),
+    ("agentic-tool", "You are a coding agent in the Infera repository. Task: the sglang worker should log the "
+     "resolved page size at INFO level only once. Find where it is resolved and make the change. Use the tools.", TOOLS),
+    ("explain", f"Explain step by step what this module does and how a request flows through it:\n```python\n"
+     f"{read('infera/server/app.py', 40000)}\n```", None),
+]
+
+def chat(messages, tools, temperature, max_tokens=2048):
+    body = {"model": "Kimi-K3", "messages": messages, "max_tokens": max_tokens,
+            "temperature": temperature, "return_spec_tokens_details": True}
+    if tools:
+        body["tools"] = tools
+    req = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json"})
+    t = time.time()
+    with urllib.request.urlopen(req, timeout=3600) as r:
+        out = json.load(r)
+    return time.time() - t, out
+
+rows = []
+for temp in temps:
+    for name, prompt, tools in CASES:
+        dt, out = chat([{"role": "user", "content": prompt}], tools, temp)
+        u = out["usage"]
+        spec = (out.get("sglext") or {}).get("spec_tokens_details") or {}
+        if isinstance(spec, list):
+            spec = spec[0] if spec else {}
+        msg = out["choices"][0]["message"]
+        al = spec.get("spec_accept_length")
+        rows.append((temp, name, u["prompt_tokens"], u["completion_tokens"], spec.get("spec_verify_ct"), al))
+        tc = msg.get("tool_calls")
+        print(f"T={temp} {name:13s} in={u['prompt_tokens']:6d} out={u['completion_tokens']:5d} "
+              f"verify_ct={spec.get('spec_verify_ct')} accept_len={al} {dt:6.1f}s "
+              f"finish={out['choices'][0]['finish_reason']} tool_calls={json.dumps(tc)[:160] if tc else None} "
+              f"content={str(msg.get('content'))[:120]!r}", flush=True)
+for temp in temps:
+    sel = [r for r in rows if r[0] == temp and r[4]]
+    if sel:
+        print(f"T={temp}: token-weighted accept_len = {sum(r[3] for r in sel) / sum(r[4] for r in sel):.3f} "
+              f"over {len(sel)} requests")

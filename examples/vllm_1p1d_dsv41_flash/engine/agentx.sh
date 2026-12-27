@@ -27,7 +27,14 @@ ngpu(){ echo $(( $(tr -cd , <<<"$1" | wc -c) + 1 )); }
 OUT="$LOG_DIR/agentx-c$CONC"; mkdir -p "$OUT" "$AGENTX_HF_HOME/hub" && chmod 777 "$OUT"
 RUNTIME="${AGENTX_RUNTIME_DIR:-/tmp/agentx-runtime}"; mkdir -p "$RUNTIME"
 dram_gb="${UMBP_GB:-449}"
+# The golden acceptance length the decode leg runs at (engine/leg.sh): InferenceX's for the draft length.
+spec_k="${SPEC_K:-$([ "${RECIPE:-agentx}" = c384 ] && echo 5 || echo 2)}"
+case "$spec_k" in 2) golden_al=2.43 ;; 3) golden_al=2.90 ;; 4) golden_al=3.26 ;; *) golden_al=3.51 ;; esac
+# InferenceX's client installs unpinned packages at run time. pyarrow 27 cannot read the trace file's large rows
+# ("CAPACITY: This parser can't support a document that big"), so AIPerf fails before the first request; 26 can.
+echo "pyarrow<27" > "$OUT/constraints.txt"
 cat > "$OUT/runtime.env" <<EOF
+UV_CONSTRAINT=$OUT/constraints.txt
 INFMAX_CONTAINER_WORKSPACE=$INFERENCEX_DIR/inferencex-e2e
 MODEL=$MODEL
 TOKENIZER=${TOKENIZER:-$MODEL}
@@ -63,7 +70,7 @@ PREFILL_HARDWARE=mi355x
 DECODE_HARDWARE=mi355x
 KV_P2P_TRANSFER=mooncake
 SPEC_DECODING=mtp
-SIMULATE_ACC_LEN=${GOLDEN_AL:-3.51}
+SIMULATE_ACC_LEN=${GOLDEN_AL:-$golden_al}
 $(if [ "${UMBP:-1}" = 1 ]; then printf 'KV_OFFLOADING=dram\nKV_OFFLOAD_BACKEND=umbp\nKV_OFFLOAD_BACKEND_METADATA={"name":"umbp"}\nTOTAL_CPU_DRAM_GB=%s\n' "$dram_gb"
   else printf 'KV_OFFLOADING=none\nTOTAL_CPU_DRAM_GB=%s\n' "$(awk '/MemTotal/ {print int($2 / 1048576)}' /proc/meminfo)"; fi)
 AIPERF_SERVER_URL=http://$PREFILL_IP:$ROUTER_PORT

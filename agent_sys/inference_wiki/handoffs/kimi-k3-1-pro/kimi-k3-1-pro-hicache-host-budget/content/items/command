@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Inventory actual host GTT and sum all per-rank target, indexer and mamba host pools before startup. Use the recorded reduced host mamba ratio for the measured budget. Verify healthy startup and native chat smoke; benchmark only after an authorized complete scoring window.

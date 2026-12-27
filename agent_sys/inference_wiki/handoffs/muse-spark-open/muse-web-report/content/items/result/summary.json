@@ -1,0 +1,28 @@
+{
+  "source_record": "muse-tp4-c58-public-sweep",
+  "metric": "AgentX total tok/s/GPU",
+  "comparison_class": "operating-point",
+  "comparison_id": "published-c40-to-submission-c58",
+  "delta_pct": 19.14,
+  "correctness_status": "unmeasured",
+  "points": [
+    {
+      "id": "c40",
+      "label": "InferenceX run 42879019953 C40",
+      "value": 48417.83903,
+      "source": "source-1",
+      "node": null,
+      "regime": "sglang-1106-tp4-inferencex-sweep",
+      "concurrency": 40
+    },
+    {
+      "id": "c58",
+      "label": "InferenceX run 45324251770 C58",
+      "value": 57685.76332,
+      "source": "source-2",
+      "node": null,
+      "regime": "sglang-1106-tp4-inferencex-sweep",
+      "concurrency": 58
+    }
+  ]
+}

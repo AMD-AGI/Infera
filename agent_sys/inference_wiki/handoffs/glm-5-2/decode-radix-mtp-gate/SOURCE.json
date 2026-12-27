@@ -1,0 +1,88 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/GATE-RESULTS.zh-CN.md",
+      "source_sha256": "3430c044dacdc60fb1121e08d2c16e698a96b1197ea400a75754a391ad667af0",
+      "source_bytes": 5276,
+      "public_path": "content/items/result/source/native-gates.txt",
+      "public_sha256": "02ad6eb2879c5e3df31185a1eedafafea8c5befa8ac6345b07a17e45e2c2db5d",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gate.json",
+      "source_sha256": "b4ec18877bebc90bc02323071b198e012ce7f835ee3e1a14424b7fcb0bfe57ec",
+      "source_bytes": 32625,
+      "public_path": "content/items/result/source/b-gate.json",
+      "public_sha256": "e2f0c6aba6af6c5a0fca1fa7a2298d4f05d887078da6e16c33c9dbb90a071376",
+      "disposition": "Original probe verdicts and counters; prompts and replies omitted."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gsm8k/results_2026-09-24T09-13-24.334558.json",
+      "source_sha256": "42f1bb92522337ff3794804538bd59d93d085b93e258968cbff99009e2828474",
+      "source_bytes": 8816,
+      "public_path": "content/items/result/source/gsm8k-random.json",
+      "public_sha256": "789c18106de4e426e44d813a114f2afc8ff64ee719c8dc709543927a800bd574",
+      "disposition": "Original structured evidence with private fields and site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b2-gsm8k-fixedshot/results_2026-09-24T10-09-38.156438.json",
+      "source_sha256": "f9dab3334ad4fc96c60dba1879f2eafe3e0b8ce2745be9cd9515ba6ea2960fd2",
+      "source_bytes": 8879,
+      "public_path": "content/items/result/source/gsm8k-fixed.json",
+      "public_sha256": "15af1833092dbf7c24490bc7b67e49b346472c1d2a636689939a95cb7bc2b591",
+      "disposition": "Original structured evidence with private fields and site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
+      "source_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
+      "source_bytes": 2310,
+      "public_path": "content/items/code/01-sglang-decode-radix-allow-eagle.patch",
+      "public_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/02-infera-decode-radix-spec-opt-in.patch",
+      "source_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a",
+      "source_bytes": 3957,
+      "public_path": "content/items/code/02-infera-decode-radix-spec-opt-in.patch",
+      "public_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a",
+      "disposition": "Original attributed patch."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/scripts/gate_probe.py",
+      "source_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08",
+      "source_bytes": 7743,
+      "public_path": "content/items/code/gate_probe.py.txt",
+      "public_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "3603d055a04c343fdd229df69843b13e4122d48435e7c8eb06f5fe895f84ffa6",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "f3fb35cd18d9b42b314e65fbae3bbf9324c58f938a10cee3499e5eb9a156f3c1",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "f63f6bd28816f286ab9ad29d7440531b47f2c475fdfb895f15f892caede1bacd",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "a30bed0edf28c63d5b558ec0a0d7845eb5563b8fe8425d5935ec427ef550e562",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "40d61c80c158f6a50ec9bf1d5eb627033bf5e40f3de07f8671397397f6954080",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+# Task kernel_profiling: validators, kinds, then the task.
+- module: validator
+  name: check_kernel_profile
+  version: '1'
+  brief: kernel_profile is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - kernel_profile
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/result/summary.json:
+      - status
+- module: handoff
+  name: kernel_profile
+  version: '1'
+  description: 'A kernel/operator profile: tool and profiler used, operating point, ranked ops/kernels
+    with shares per phase (draft/verify/extend or prefill), shapes, communication share, what could not
+    be seen (graph replay), and the targets it suggests.'
+  content_type: reproducible
+  scope: fixed.required
+  validators:
+  - check_kernel_profile
+  items_schema:
+    type: object
+    properties:
+      env:
+        type: string
+    required:
+    - env
+- module: validator
+  name: check_decode_bench_sweep
+  version: '1'
+  brief: decode_bench_sweep is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - decode_bench_sweep
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/result/summary.json:
+      - status
+- module: handoff
+  name: decode_bench_sweep
+  version: '1'
+  description: 'An ISL/batch/layout sweep with the decode bench: question, design (shuffled order, gates),
+    results table, conclusion, caveats.'
+  content_type: reproducible
+  scope: fixed.required
+  validators:
+  - check_decode_bench_sweep
+  items_schema:
+    type: object
+    properties:
+      env:
+        type: string
+    required:
+    - env
+- module: task
+  name: kernel_profiling
+  description: Profile decode (and prefill) of a model at the kernel/operator level with the decode bench
+    tools and on the live PD server; attribute time to ops and shapes per phase; run ISL/batch sweeps.
+  agent: kernel_profiling_agent
+  handoffs:
+  - kernel_profile
+  - decode_bench_sweep
+  validators: []
+  task:
+    goal: Profile a model at kernel/op level (bench tools + live server) and rank ops by share per phase.
+    version: '1'
+    inputs: []
+    outputs:
+    - kernel_profile
+    - decode_bench_sweep
+    permissions:
+      grants:
+      - path: handoffs/kernel_profile
+        access: write
+        kind: kernel_profile
+      - path: handoffs/decode_bench_sweep
+        access: write
+        kind: decode_bench_sweep

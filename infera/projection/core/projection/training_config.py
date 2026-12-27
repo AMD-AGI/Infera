@@ -92,6 +92,34 @@ class ModelConfig:
     # well as prefill (SGLang's hybrid SWA pool, as Muse Spark runs). Off, decode
     # charges the full context, which is what vLLM's runs measured.
     sink_window_decode_capped: bool = False
+    # The recipe quantizes the KV cache of the full-attention layers only
+    # (vLLM ``--kv-cache-dtype-skip-layers sliding_window``, as Ergo is served):
+    # a windowed layer stores BF16 whatever ``kv_cache_dtype`` is.
+    sink_window_kv_unquantized: bool = False
+    # How the engine a model is served with runs it, where that differs from
+    # the generic layer the projector prices. All of it is off unless a preset
+    # states it, and each key is a fact read from the engine's source or
+    # measured on its kernels, not a fitted factor.
+    #
+    # ``served_fusions``: fusions (``inference_projection.fusion.PATTERNS``
+    # names, plus ``shared_expert_stream``) the engine's stock path already
+    # runs. Their kernels are not launched, so the decode step does not pay
+    # their occupancy, and ``--fusions`` cannot save them a second time.
+    served_fusions: object = None
+    # ``ep_dispatch``: ``allreduce`` when every rank holds every token, runs
+    # its own experts on them and the TP all-reduce sums the partial outputs
+    # (vLLM with TP + EP and one data-parallel group); no all-to-all runs.
+    # ``INFERASIM_EP_DISPATCH`` / ``--ep-dispatch`` still wins.
+    ep_dispatch: str = None
+    # The LM head is sharded over the vocabulary (vLLM's ``ParallelLMHead``):
+    # a rank projects every sampled row onto ``vocab / tp`` of the head rather
+    # than ``1 / tp`` of the rows onto all of it.
+    lm_head_vocab_parallel: bool = False
+    # ``{attention backend: [a, b]}``: with that backend a decode step's read
+    # of a full-attention layer's KV cache measures ``a x read(batch) + b x
+    # read(one sequence)`` against the bandwidth-bound read the attention
+    # profiler prices.
+    full_attention_decode_read_factors: object = None
     # Hybrid compressed attention (DeepSeek-V4). ``compress_ratios`` is a
     # per-layer schedule naming which attention branch each layer runs, using
     # the same 0 / 4 / 128 encoding the reference implementation accepts (see
@@ -190,6 +218,10 @@ class ModelConfig:
     # without it is not merely missing a constant, it is missing the term that
     # separates these three.
     sparse_index_n_heads: int = 0
+    # N-gram embedding tables (Qwen3.8-Flash-Next's per-layer embedding: 51.2B
+    # parameters looked up by hashed token n-grams). A lookup reads a few rows
+    # per token, so they cost memory, not time.
+    ngram_embedding_params: int = 0
     # FFN & MoE
     swiglu: bool = False
     num_experts: int = 0
@@ -264,6 +296,11 @@ class ModelConfig:
 
     # Loss fusion – fuses cross-entropy with output layer avoiding full logits materialisation
     cross_entropy_loss_fusion: bool = False
+
+    # Model args that are not fields here. Keys a new op introduces (its
+    # selector and its shape) would otherwise be dropped on conversion; op
+    # models (infera.projection.core.projection.op_models) read them from this.
+    extra_args: dict = None
 
     def linear_attention_layer_count(self) -> int:
         """How many transformer layers run linear / KDA / GDN attention."""
@@ -457,7 +494,72 @@ def decode_kernels_per_layer(model_config, sparse_attention_topk: int = 0) -> in
     if int(sparse_attention_topk or 0) > 0:
         kernels += 4  # index projection, score, top-k, gather
 
+    # Fusions the engine's stock path already runs launch fewer kernels.
+    kernels -= served_fusion_kernels(model_config)
+
     return int(round(kernels))
+
+
+# Kernels a layer no longer launches once a fusion is in the served path, and
+# the layers it applies to. The first four are ``fusion.PATTERNS`` entries and
+# remove what ``fusion.savings`` removes for them; the activation casts the
+# quant-fed patterns fold are priced apart from this count, so they remove
+# nothing here. ``shared_expert_stream`` is not a fusion a search can propose:
+# it is an engine running the shared expert on a second stream beside the
+# routed experts, which takes its three kernels off the step's critical path.
+_SERVED_FUSION_KERNELS = {
+    "add_rmsnorm": (2, "all"),
+    "rope_kvstore": (1, "all"),
+    "moe_routing": (2, "moe"),
+    "moe_expert": (1, "moe"),
+    "shared_expert_stream": (3, "shared"),
+    "norm_quant": (0, "all"),
+    "act_quant": (0, "all"),
+}
+
+
+def served_fusions(model_config) -> tuple:
+    """The fusions a preset says its engine already runs (``served_fusions``)."""
+    raw = getattr(model_config, "served_fusions", None) or ()
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    names = tuple(str(n).strip() for n in raw if str(n).strip())
+    bad = [n for n in names if n not in _SERVED_FUSION_KERNELS]
+    if bad:
+        raise ValueError(f"unknown served_fusions {bad}; known: {sorted(_SERVED_FUSION_KERNELS)}")
+    return names
+
+
+def served_fusion_kernels(model_config) -> int:
+    """Kernels per layer the served fusions remove from the decode step."""
+    names = served_fusions(model_config)
+    if not names:
+        return 0
+    is_moe = int(getattr(model_config, "num_experts", 0) or 0) > 1
+    shared = int(getattr(model_config, "moe_shared_expert_intermediate_size", 0) or 0) > 0
+    removed = 0
+    for name in dict.fromkeys(names):
+        kernels, layers = _SERVED_FUSION_KERNELS[name]
+        if layers == "all" or (is_moe and (layers == "moe" or shared)):
+            removed += kernels
+    return removed
+
+
+def resolved_ep_dispatch(model_config=None, attention_dp: int = 1) -> str:
+    """How routed tokens reach their experts: ``a2a`` or ``allreduce``.
+
+    ``INFERASIM_EP_DISPATCH`` (``--ep-dispatch``) when set, else what the
+    preset states for its engine (``ep_dispatch``), else ``a2a``. A preset's
+    ``allreduce`` holds only while attention is not data-parallel: with DP
+    groups a rank no longer holds every token, and the engine dispatches.
+    """
+    env = (os.environ.get("INFERASIM_EP_DISPATCH") or "").strip().lower()
+    if env:
+        return env
+    preset = str(getattr(model_config, "ep_dispatch", None) or "").strip().lower()
+    if preset == "allreduce" and int(attention_dp or 1) <= 1:
+        return "allreduce"
+    return "a2a"
 
 
 def dtype_num_bytes(dtype: str | None) -> float:
@@ -577,6 +679,13 @@ class InferenceRequestConfig:
     # point is that no engine has been started yet.
     kv_pool_tokens: int | None = None
 
+    # SGLang's ``--swa-full-tokens-ratio`` on a hybrid sliding-window model. The
+    # engine splits its KV memory into a full-attention pool and a windowed-layer
+    # pool this many times its size, so the ratio sets how many tokens of
+    # context -- live or cached -- the full pool holds. ``None`` is SGLang's
+    # default, 0.8.
+    swa_full_tokens_ratio: float | None = None
+
     # ---- Precision ----
     weight_dtype: str = "bf16"  # weights kept resident (bf16 | fp8 | ...)
     kv_cache_dtype: str = "bf16"  # KV cache precision (bf16 | fp8 | int8 | ...)
@@ -620,9 +729,13 @@ class InferenceRequestConfig:
     # -- ``speculative_acceptance_length`` (tokens per step) or
     # ``speculative_acceptance_rate`` (a flat per-draft rate in [0, 1]), at
     # ``speculative_num_tokens`` -- rescales the curve through that point.
+    # ``speculative_acceptance_depth`` is the depth that length was measured
+    # at, when another depth is projected: the curve, through that point, then
+    # gives the acceptance at the projected one.
     speculative_acceptance_curve: str | None = None
     speculative_thinking: str = "on"
     speculative_acceptance_length: float = 0.0
+    speculative_acceptance_depth: int = 0
     speculative_acceptance_rate: float = 0.0
     # Moves acceptance from coding, where the curves were measured, to another
     # SPEED-Bench entropy class (low / mixed / high, or a number on -1..1).
@@ -823,6 +936,14 @@ class InferenceRequestConfig:
     # server queue, so it bounds the decode batch and adds queue time to TTFT.
     # ``0`` = no cap beyond the client concurrency.
     max_num_seqs: int = 0
+    # SGLang prefill spacing: while requests decode, at most one prefill step
+    # every N decode steps, so each decoding request stalls for prefill less
+    # often while new requests wait longer. ``0`` = prefill whenever it fits.
+    prefill_decode_interval: int = 0
+    # SGLang grouped admission: wait until K running slots are free (or the
+    # queue is shorter than K) and prefill the newcomers in one pause. ``0`` =
+    # admit each request as soon as a slot frees.
+    min_free_slots_delay: int = 0
     # MoE expert routing imbalance.  On an EP-sharded model the MoE step time is
     # set by the BUSIEST rank, not the average: ``ep_load_balance`` is the ratio
     # of the hottest rank's token load to the average (1.0 = perfectly
@@ -959,6 +1080,79 @@ class InferenceRequestConfig:
     # the kernels and intermediate bytes it removes. Empty = none beyond what
     # the step already is. Not combined with ``fused_kernels``.
     fusions: tuple = ()
+
+    # ---- Projection bound (``inference_projection.ceiling``) ----
+    # "expected" prices the stack as it runs today, and is what calibration
+    # fits. "ceiling" prices the same deployment with each lever in
+    # ``ceiling_levers`` at its physical best, so a measurement above it is a
+    # modelling error rather than a better kernel.
+    projection_bound: str = "expected"
+    ceiling_levers: tuple = ("overlap", "fusion", "launch", "kernel", "cache")
+    # What the ceiling can reach, where the physical best is not reachable. The
+    # kernel lever prices a kernel at this fraction of the datasheet peak (its
+    # FLOPs, its HBM bytes, a collective's link bytes): 1.0 is the physical
+    # floor, which no kernel runs at. The launch lever leaves this much device
+    # occupancy on every kernel fusion did not remove: 0 is one persistent
+    # kernel per step.
+    ceiling_kernel_efficiency: float = 1.0
+    ceiling_kernel_occupancy_us: float = 0.0
+    # A lever on part of the step's kernels, which is how one change is priced
+    # (``inference_projection.directions``). ``ceiling_kernel_ops``: the kernel
+    # lever prices only the kernels whose op matches one of these names
+    # (``fnmatch`` patterns) and leaves the rest as they run today.
+    # ``ceiling_fused_ops``: the fusion lever folds exactly these ops instead of
+    # its own list. ``ceiling_kernel_target``: what the kernel lever prices a
+    # kernel at. "floor" is its physical floor (over the efficiency above);
+    # "estimate" is the simulator's own estimate of the kernel as it is written,
+    # efficiently implemented, which a calibrated stack runs above; "body" is
+    # that estimate with a call still costing what launching it costs today;
+    # "scale" is ``ceiling_kernel_scale`` of what the kernel takes today (never
+    # under its floor): a technique's measured effect, applied to named kernels;
+    # "bytes" is the named kernels moving ``ceiling_kernel_scale`` of their bytes.
+    # ``ceiling_overlap_ops``: the overlap lever hides exactly these kernels
+    # behind the step's compute (a collective, or a compute kernel run on a
+    # stream of its own) instead of every collective.
+    ceiling_kernel_ops: tuple = ()
+    ceiling_fused_ops: tuple = ()
+    ceiling_overlap_ops: tuple = ()
+    ceiling_kernel_target: str = "floor"
+    ceiling_kernel_scale: float = 1.0
+
+    def at_ceiling(self, lever: str) -> bool:
+        """Whether ``lever`` is priced at its physical best in this projection."""
+        return self.projection_bound == "ceiling" and lever in self.ceiling_levers
+
+    def ceiling_scoped(self, lever: str) -> bool:
+        """Whether ``lever`` acts on named kernels or to a named target. Such a
+        lever is priced from the step's kernels, by the replay."""
+        if lever == "kernel":
+            return bool(self.ceiling_kernel_ops) or self.ceiling_kernel_target != "floor"
+        if lever == "overlap":
+            return bool(self.ceiling_overlap_ops)
+        return lever == "fusion" and bool(self.ceiling_fused_ops)
+
+    def resolved_ceiling_efficiency(self) -> float:
+        """The fraction of peak the ceiling's kernels run at, in ``(0, 1]``."""
+        eff = float(self.ceiling_kernel_efficiency or 1.0)
+        return min(1.0, eff) if eff > 0.0 else 1.0
+
+    def today_occupancy_us(self) -> float:
+        """Per-kernel occupancy as the stack runs today (``resolved_decode_occupancy_ms``)."""
+        occ = self.decode_kernel_occupancy_us
+        return max(0.0, float(DEFAULT_DECODE_OCCUPANCY_US if occ is None else occ))
+
+    def resolved_ceiling_occupancy_us(self) -> float:
+        """Per-kernel occupancy the launch ceiling leaves: never above today's."""
+        return max(
+            0.0, min(self.today_occupancy_us(), float(self.ceiling_kernel_occupancy_us or 0.0))
+        )
+
+    def reachable_ceiling(self) -> bool:
+        """Whether the ceiling is a reachable one rather than the physical floor."""
+        return (
+            self.resolved_ceiling_efficiency() < 1.0
+            or float(self.ceiling_kernel_occupancy_us or 0.0) > 0.0
+        )
 
     def resolved_max_context_len(self) -> int:
         if self.max_context_len is not None:
@@ -1584,7 +1778,16 @@ class InferenceCollectiveConfig:
 # analytical model here priced a 25 KB tensor-parallel all-reduce at the 10 us
 # floor, which over 78 layers is more than half of a whole measured gb300 decode
 # step -- so the floor, not the fit, is what does not transfer.
-INTERCONNECT_PROFILES: dict[str, dict[str, float]] = {
+INTERCONNECT_PROFILES: dict[str, dict[str, float | str]] = {
+    # Seven xGMI links of 64 GB/s each way, one to every peer: a mesh, not a
+    # switch, so a group of g GPUs drives g-1 of them and a pipeline hop one.
+    # The figure is per direction because that is what the ring formulas move
+    # per step. With the model's own 0.70/0.80 efficiencies this reproduces
+    # RCCL on an 8x MI325X node within 5% at 32-512 MB: all-reduce 11.3, 5.8
+    # and 3.0 ms at TP 2/4/8 on 512 MB, and 10.9 ms for a 512 MB send/recv.
+    # The switched 1024 GB/s default priced those 14x, 5x, 2x and 17x low.
+    "mi300x": {"node_bw": 448.0, "node_topology": "mesh"},
+    "mi325x": {"node_bw": 448.0, "node_topology": "mesh"},
     # These racks switch 1.8 TB/s per GPU across all 72 GPUs in the domain, so
     # even a wide tensor-parallel or expert group stays on the fabric instead of
     # crossing a NIC. The link off the rack carries 800 Gb/s per GPU.
@@ -1840,6 +2043,23 @@ def update_config_from_args(config, args):
     return config
 
 
+def _extra_model_args(args, model_config) -> dict:
+    """Scalar / list args that are not ``ModelConfig`` fields (op-model inputs)."""
+    known = {f.name for f in fields(model_config)}
+    raw = args if isinstance(args, dict) else getattr(args, "__dict__", {})
+    out = {}
+    for key, val in raw.items():
+        if key.startswith("_") or key in known:
+            continue
+        if val is None or isinstance(val, (bool, int, float, str)):
+            out[key] = val
+        elif isinstance(val, (list, tuple)) and all(
+            isinstance(x, (bool, int, float, str)) for x in val
+        ):
+            out[key] = list(val)
+    return out
+
+
 def megatron_derive_default_args(args):
     world_size = int(os.getenv("NNODES", "1")) * int(os.getenv("GPUS_PER_NODE", "8"))
     if args.kv_channels is None:
@@ -1956,8 +2176,13 @@ def convert_config_to_projection_config(config) -> TrainingConfig:
         raise NotImplementedError(f"Unsupported framework: {framework}")
 
     model_config = update_config_from_args(ModelConfig(), args)
+    model_config.extra_args = _extra_model_args(args, model_config)
     runtime_config = update_config_from_args(RuntimeConfig(), args)
     model_parallel_config = update_config_from_args(ModelParallelConfig(), args)
+
+    from infera.projection.core.projection.op_models.coverage import report_model_coverage
+
+    report_model_coverage(model_config)
 
     training_config = TrainingConfig(
         model_config=model_config,
@@ -1999,6 +2224,16 @@ def convert_config_to_inference_config(
         for f in fields(request):
             if f.name in source and source[f.name] is not None:
                 setattr(request, f.name, source[f.name])
+    # A model with a lightning indexer attends to the window it selects, and its
+    # preset names that window (top-level ``sparse_attention_topk``). Left to
+    # the flag alone the model was priced with its indexer and dense attention
+    # over the whole context as well: MiniMax-M3 at 150k tokens of context read
+    # sixty times its attention, and its ceiling fell below the served curve.
+    # ``--sparse-attention-topk 0`` still prices it dense.
+    if all(source.get("sparse_attention_topk") is None for source in (yaml_inf, overrides)):
+        topk = int(getattr(args, "sparse_attention_topk", 0) or 0)
+        if topk > 0 and int(getattr(training_config.model_config, "sparse_index_n_heads", 0) or 0):
+            request.sparse_attention_topk = topk
 
     # ---- Collective (feature B) + disaggregation (feature A) configs ----
     collective = InferenceCollectiveConfig()

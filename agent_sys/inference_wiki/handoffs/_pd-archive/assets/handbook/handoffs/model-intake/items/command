@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Model intake (method): commands to build the intake card for a new model before the first PD run.
+# What it shows: C1 config dump, C2/C3 header-only dtype + byte inventory, C4 KV-cell arithmetic and the log check,
+# C6 decode shape capture (offline decode bench with the deployment's flags), C8 startup-log and live-config checks.
+# What to change for a new model: the config keys in C1/C4 (MLA vs GQA, side caches, draft layers), the category
+# regexes in items/code/ckpt_inventory.py, the decode flags in C6 (copy them from your decode leg), and the
+# fusion / feature log strings in C8 (grep your engine's own "enabled" / "not support" lines).
+# Not meant to run unmodified (placeholders: ${MODEL_DIR}, ${IMAGE}, ${WORK}, ${RUN_DIR}, ${PREFILL_NODE}, ${DECODE_NODE}).
+set -euo pipefail
+: "${MODEL_DIR:?}" "${WORK:?}"
+CARD_DIR="${WORK}/intake"
+mkdir -p "${CARD_DIR}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# ---- C1: every config key, with the feature flags highlighted -------------------------------------------------
+python3 - "${MODEL_DIR}/config.json" <<'PY' | tee "${CARD_DIR}/c1_config.txt"
+import json, sys
+c = json.load(open(sys.argv[1]))
+for k in sorted(c):
+    v = c[k]
+    flag = "  <-- feature switch" if isinstance(v, bool) else ""
+    print(f"{k} = {json.dumps(v)[:120]}{flag}")
+PY
+# GLM-5.2 example: index_share_for_mtp_iteration = true (checkpoint default; '{}' override keeps it ON).
+grep -n -i -E 'index_share|indexer|index_topk|num_nextn|kv_lora|rope_head|n_routed|n_shared|num_experts_per_tok' \
+  "${MODEL_DIR}/config.json" || true
+
+# ---- C2/C3: header-only inventory (bytes + dtypes per category, target vs draft) ------------------------------
+python3 "${HERE}/code/ckpt_inventory.py" "${MODEL_DIR}" --ep 4 --json "${CARD_DIR}/c2_ckpt.json" \
+  | tee "${CARD_DIR}/c2_ckpt.txt"
+
+# ---- C4: KV cell arithmetic (MLA latent + sparse index-K incl. scale; draft pool separate) --------------------
+python3 - "${MODEL_DIR}/config.json" <<'PY' | tee "${CARD_DIR}/c4_kvcell.txt"
+import json, sys
+c = json.load(open(sys.argv[1]))
+L = c["num_hidden_layers"]
+kv_dtype_bytes = 1                                  # fp8_e4m3 KV
+if "kv_lora_rank" in c:                             # MLA: latent + rope per token per layer
+    per_layer = (c["kv_lora_rank"] + c["qk_rope_head_dim"]) * kv_dtype_bytes
+else:                                               # GQA: K and V per kv head
+    per_layer = 2 * c["num_key_value_heads"] * c.get("head_dim", c["hidden_size"] // c["num_attention_heads"]) * kv_dtype_bytes
+idx = c.get("index_head_dim")
+idx_layer = (idx + 4) if idx else 0                 # fp8 index-K + one fp32 scale per 128 (GLM-5.2: 132 B)
+main = (per_layer + idx_layer) * L
+draft_layers = c.get("num_nextn_predict_layers", 0)
+draft = (per_layer + idx_layer) * draft_layers
+print(f"per layer {per_layer} + index-K {idx_layer} = {per_layer + idx_layer} B; main pool {main} B/token; "
+      f"draft pool {draft} B/token; decode total {main + draft} B/token")
+# GLM-5.2: 576 + 132 = 708 B/layer, x78 = 55,224 B/token main, 708 B/token draft, 55,932 decode total.
+PY
+# Confirm against the engine (per attention-DP rank): pool bytes / max tokens from each leg's log.
+for log in "${RUN_DIR}"/prefill-*.log "${RUN_DIR}"/decode-*.log; do
+  [[ -f "${log}" ]] || continue
+  echo "== ${log}"; grep -a -m4 -E 'KV Cache is allocated|Load weight end' "${log}" || true
+done | tee "${CARD_DIR}/c4_log_check.txt"
+# GLM-5.2 decode: 114.51 GB / 2,226,368 tokens = 55,228 B/token; draft 1.47 GB / 2,226,368; target 119.24 GB + draft 6.92 GB.
+
+# ---- C6: decode module shapes, offline decode bench in the deployment image (synthetic KV) ---------------------
+# The campaign used a forked offline decode bench (profile_decode.py) with an opt-in module/kernel shape recorder.
+# Point P1 = median running batch per DP rank (B=4 -> global 16) at request-median ISL; P2 = longer ISL; P4 = p90 batch.
+DECODE_BENCH_ARGS=(
+  --model-path "${MODEL_DIR}" --result-dir "${CARD_DIR}/c6_p1"
+  --tp-size 4 --ep-size 1 --enable-dp-attention
+  --batch-size 16 --max-running-requests 64 --input-len 110000 --output-len 1000
+  --accept-length 3.61 --accept-method match-expected --accept-token-mode real-draft-token
+  --warmup-steps 3 --max-steps 14 --log-interval 5
+  --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.85 --chunked-prefill-size 32768
+  --dsa-prefill-backend triton --dsa-decode-backend triton --dsa-topk-backend sgl-kernel
+  --json-model-override-args '{"index_share_for_mtp_iteration":true}'
+  --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion --disable-custom-all-reduce
+  --shape-capture-step 12 --disable-cuda-graph
+)
+echo docker exec "<bench-container on ${DECODE_NODE:-<decode-node>}>" python3 profile_decode.py "${DECODE_BENCH_ARGS[@]}"
+# Shape runs as captured: P1/P3 --batch-size 16 --input-len 110000; P2 --input-len 240000; P4 (p90 batch, B=6)
+#   --batch-size 24 (max-steps 14-20, graph OFF, --shape-capture-step 12).
+# Timing run (P1g2): same args with graph ON (drop --disable-cuda-graph), --shape-capture-step -1, --max-steps 30,
+#   --profile --profile-start-step 15 --profile-num-steps 5 --profile-ranks 0 --profile-top-n 40
+# then CHECK that graphs replayed (graph_execution_counts > 0 for target / draft / draft_extend); a capture that never
+# replays silently runs eager. Write T = B x draft_tokens and G = T x attn_dp_size into the card.
+
+# ---- C8: silent switches: fusions per model class, and the live server args -----------------------------------
+for log in "${RUN_DIR}"/prefill-*.log "${RUN_DIR}"/decode-*.log; do
+  [[ -f "${log}" ]] || continue
+  echo "== ${log}"
+  grep -a -n -E 'fusion optimization enabled|does not support fused|not support|disabled because|Load weight begin' "${log}" | head -40 || true
+done | tee "${CARD_DIR}/c8_fusions.txt"
+# GLM-5.2 decode before the NextN fix: target 'Shared experts fusion optimization enabled', draft
+# 'Config does not support fused shared expert(s)' (same second as the draft's 'Load weight begin').
+for ep in "${PREFILL_NODE:-<prefill-node>}:${PREFILL_PORT:-30000}" "${DECODE_NODE:-<decode-node>}:${DECODE_PORT:-30001}"; do
+  curl -s "http://${ep}/get_server_info" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for k in ("json_model_override_args", "speculative_algorithm", "speculative_num_steps", "speculative_eagle_topk",
+          "speculative_num_draft_tokens", "kv_cache_dtype", "disable_custom_all_reduce", "enable_dp_attention",
+          "tp_size", "dp_size", "ep_size", "mem_fraction_static", "page_size"):
+    print(k, "=", d.get(k))' || echo "server info not reachable: ${ep}"
+done | tee "${CARD_DIR}/c8_live_args.txt"
+# An empty override '{}' means the checkpoint default applies: write the RESOLVED value into the card.

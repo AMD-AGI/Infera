@@ -1,0 +1,74 @@
+{
+  "node_id": "correctness",
+  "title": "Correctness under performance tuning",
+  "status": "kept",
+  "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "correctness",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/correctness/items/result/summary.json",
+    "source_sha256": "49b4ffd3335454bf93020cf72b0d30a3c91f4afac1bc9d47f7b9b002bc6f830c"
+  },
+  "runs": [
+    {
+      "label": "llr6 vs llr5 (decode custom AR on)",
+      "value": 40937,
+      "reference": "40,777 (off)",
+      "delta_pct": 0.4,
+      "date": "2026-10-24",
+      "status": "kept",
+      "note": "price of custom AR off; single runs, sim acceptance, correctness waived",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "cx90 correctness suite",
+      "value": "22/23",
+      "reference": "same config at sim 3.61",
+      "delta_pct": null,
+      "date": "2026-10-14",
+      "status": "method",
+      "note": "child correctness-gates; FAIL = reasoning 4101 tokens vs max_tokens 4096",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "idxf1a/b/c (idle fix)",
+      "value": "0 decode MAF in A1+A2 on 3 nodes",
+      "reference": "8 faulting rounds, faults 23-100 min into load",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "child index-share-maf; A2 21,814 / 21,538 / 20,516, n=3 mean 21,289",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "prefill QuickReduce off",
+      "value": "prefill full chunk 1699/1654 ms",
+      "reference": "1505/1460 ms (QuickReduce on)",
+      "delta_pct": 13.0,
+      "date": "2026-10-19",
+      "status": "fixed",
+      "note": "second-hand; removed a QuickReduce-vs-RCCL deadlock; ~4.5 h no hang",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "JIT grouped top-k off",
+      "value": "48/48",
+      "reference": "0/48 with SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=1",
+      "delta_pct": null,
+      "date": "2026-10-12",
+      "status": "fixed",
+      "note": "second-hand; known-answer KV gate",
+      "role": "diagnostic-observation"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "prefill-quickreduce-off-decode-collectives-05",
+      "relationship": "prefill-quickreduce-off",
+      "source_locator": "line:301 (decode-collectives-05)",
+      "observed_result": "Disabling the incompatible prefill QuickReduce path resolved the observed hang. Scope: the validated stability repair.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · workload:agentic. Prefill hang: ranks in different all-reduce backends. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Source catalog marks this observation second-hand or mixed first-/second-hand."
+    }
+  ],
+  "source_metric": "AgentX total tok/s per GPU, simulated acceptance 2.99 (price of the correctness-safe prefill setting)"
+}

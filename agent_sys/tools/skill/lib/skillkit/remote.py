@@ -25,7 +25,7 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from skillkit import AGENT_SYS, hstore, settings
@@ -51,22 +51,38 @@ class NotConfigured(RemoteError):
     pass
 
 
+class Disabled(RemoteError):
+    """Project or session policy prohibits private Knowledge access: exit 5."""
+
+
+def require_enabled() -> None:
+    policy, reason = settings.private_knowledge_policy()
+    if policy == "disabled":
+        raise Disabled(f"Private Knowledge is disabled ({reason}).")
+
+
 @dataclass
 class Config:
+    """The keys of config.json. Every checkout of the user shares that file, and
+    older ASTK versions build their Config from all of its keys, so a field added
+    here makes them fail. Keep other state beside it, as the clone locations are
+    (`settings.knowledge_clones_path`)."""
+
     url: str
     clone: str
     user: str
     branch: str = "main"
 
 
+_CONFIG_KEYS = frozenset(f.name for f in fields(Config))
+
+
 def config_path() -> Path:
-    override = os.environ.get("INFERA_AGENT_SYS_CONFIG")
-    return Path(override) if override else settings.config_dir() / "config.json"
+    return settings.knowledge_config_path()
 
 
 def default_clone() -> Path:
-    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-    return Path(base) / "infera-agent-sys" / "knowledge"
+    return settings.knowledge_default_clone()
 
 
 def default_user() -> str:
@@ -94,15 +110,34 @@ def user_slug(text: str) -> str:
 
 
 def load() -> Config:
+    require_enabled()
     path = config_path()
     if not path.is_file():
         raise NotConfigured(
             f"no knowledge repo configured ({path} missing). Configure it once with:\n"
             "  astk remote init --url <git url> [--user <name>] [--clone <dir>]"
         )
-    cfg = Config(**json.loads(path.read_text()))
+    data = json.loads(path.read_text())
+    if isinstance(data, dict):
+        if settings.LEGACY_CLONES_KEY in data:
+            data = _move_legacy_clones(path, data)
+        data = {k: v for k, v in data.items() if k in _CONFIG_KEYS}  # another version's key
+    cfg = Config(**data)
     user_slug(cfg.user)  # a config written before the name was reserved
     return cfg
+
+
+def _move_legacy_clones(path: Path, data: dict) -> dict:
+    """Move the legacy key out of config.json into the clones file, so that older
+    ASTK versions read the config again. A config that cannot be rewritten is read
+    as it is: `settings.configured_clones` reads the key too, so nothing is lost."""
+    rest = {k: v for k, v in data.items() if k != settings.LEGACY_CLONES_KEY}
+    try:
+        _record_clones(settings.configured_clones())  # the key included: still on disk
+        _write_json(path, rest)
+    except OSError:
+        pass
+    return rest
 
 
 def _proc(
@@ -132,10 +167,37 @@ def _git(where: Config | Path, *args: str, check: bool = True, **kw) -> str:
 # -- setup and sync ------------------------------------------------------------- #
 
 
+def _write_json(path: Path, data: object) -> None:
+    """Replace `path` whole, so that another checkout's ASTK never reads half a
+    file. A symlink is written through; an existing file keeps its mode, and a
+    new one gets the umask's, as a plain write gives it."""
+    path = Path(os.path.realpath(path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{os.urandom(4).hex()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        with os.fdopen(fd, "w") as out:
+            out.write(json.dumps(data, indent=2) + "\n")
+            out.flush()
+            os.fsync(out.fileno())
+        try:
+            os.chmod(tmp, path.stat().st_mode & 0o777)
+        except FileNotFoundError:
+            pass
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _record_clones(clones: set[str]) -> None:
+    _write_json(settings.knowledge_clones_path(), {"clones": sorted(clones)})
+
+
 def init(
     url: str, *, user: str | None = None, clone: str | None = None, branch: str = "main"
 ) -> Config:
     """Clone the repo (or adopt an existing clone of the same URL) and save the config."""
+    require_enabled()
     cfg = Config(
         url=url,
         clone=str(Path(clone or default_clone()).expanduser().resolve()),
@@ -154,18 +216,23 @@ def init(
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         _git(path.parent, "clone", "-q", url, str(path))
-    config_path().parent.mkdir(parents=True, exist_ok=True)
-    config_path().write_text(json.dumps(asdict(cfg), indent=2) + "\n")
+    # Every clone this config has named stays recorded, so that a skill installed from
+    # a former one is still reported (settings.private_skill_links), even after an
+    # older ASTK, which knows no clones file, rewrites config.json.
+    _record_clones(settings.configured_clones() | {cfg.clone})
+    _write_json(config_path(), asdict(cfg))
     return cfg
 
 
 def can_push(cfg: Config) -> tuple[bool, str]:
     """`git push --dry-run`: find a missing write permission now, not at the end of a packup."""
+    require_enabled()
     proc = _proc(cfg.clone, "push", "--dry-run", "origin", f"HEAD:{cfg.branch}")
     return proc.returncode == 0, (_stderr(proc).splitlines() or [""])[-1]
 
 
 def fetch(cfg: Config) -> str:
+    require_enabled()
     _git(cfg, "fetch", "-q", "origin", cfg.branch)
     return _git(cfg, "rev-parse", f"origin/{cfg.branch}")
 
@@ -188,6 +255,7 @@ def sync(cfg: Config) -> str:
 
 
 def status(cfg: Config, *, offline: bool = False) -> dict:
+    require_enabled()
     if not offline:
         _git(cfg, "fetch", "-q", "origin", cfg.branch, check=False)
     counts = _git(
@@ -262,6 +330,7 @@ def _real_dir(p: Path) -> bool:
 
 def items(cfg: Config) -> list[Item]:
     """Every item in the clone's working tree (= the last synced remote tip)."""
+    require_enabled()
     root = Path(cfg.clone)
     out: list[Item] = []
 
@@ -288,7 +357,7 @@ def items(cfg: Config) -> list[Item]:
 
 
 def skills_dir() -> Path:
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skills"
+    return settings.claude_skills_dir()
 
 
 def _skill_name(skill_md: Path) -> str | None:
@@ -529,6 +598,7 @@ def backup(
     `allow_big`: the user agreed to files over 4 MB (they are still scanned).
     `allow_unscanned`: the user checked by hand what the secret scan cannot
     read (an archive it cannot open, a secret-looking string in a binary)."""
+    require_enabled()
     src = src.resolve()
     kind = _kind_of_source(src)
     content = src / "content" if (src / "content").is_dir() else src
@@ -662,6 +732,7 @@ def _propose(cfg: Config, kind: str, src: str, dst: str, missing: str, message: 
 
 def promote(cfg: Config, kind: str, name: str) -> dict:
     """draft -> staging, after the user's own review: one commit moving the item."""
+    require_enabled()
     src, dst = f"{cfg.user}/draft/{kind}s/{name}", f"{cfg.user}/staging/{kind}s/{name}"
     missing = f"no draft {kind} {name!r} of user {cfg.user} on the remote"
     msg = f"promote({cfg.user}): {kind} {name} draft -> staging"
@@ -672,6 +743,7 @@ def promote(cfg: Config, kind: str, name: str) -> dict:
 def release_pr(cfg: Config, kind: str, name: str) -> dict:
     """Propose a staging item for `release/` as a branch built on the remote tip
     (never from the local clone), and open a pull request when `gh` can."""
+    require_enabled()
     src, dst = f"{cfg.user}/staging/{kind}s/{name}", f"release/{kind}s/{name}"
     branch = f"release/{cfg.user}-{kind}-{name}"
     if _git(cfg, "ls-remote", "--heads", "origin", branch, check=False):

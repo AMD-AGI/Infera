@@ -114,6 +114,20 @@ def kv_bytes_per_token_per_layer(inference_config: InferenceConfig) -> float:
     return 2.0 * kv_heads_per_rank * head_dim * kv_bytes
 
 
+def window_kv_widening(inference_config: InferenceConfig) -> float:
+    """How much wider a windowed layer's cached token is than a global layer's.
+
+    1.0 unless the model's recipe skips KV quantization on its sliding-window
+    layers (``sink_window_kv_unquantized``, vLLM's ``--kv-cache-dtype-skip-layers
+    sliding_window``): those layers then keep BF16 while ``kv_cache_dtype``
+    narrows the rest. A KV cache that is BF16 or wider already is unchanged.
+    """
+    if not getattr(inference_config.model_config, "sink_window_kv_unquantized", False):
+        return 1.0
+    kv_bytes = dtype_num_bytes(inference_config.request_config.kv_cache_dtype)
+    return max(1.0, dtype_num_bytes("bf16") / kv_bytes) if kv_bytes > 0 else 1.0
+
+
 def index_bytes_per_token_per_layer(inference_config: InferenceConfig) -> float:
     """Bytes the sparse-attention indexer stores per token, per indexed layer, per rank.
 
@@ -205,12 +219,18 @@ def estimate_kv_cache(
     # layer fraction. Full attention (window 0 or context <= window) is a no-op.
     mc = inference_config.model_config
     window = req.resolved_sliding_window(getattr(mc, "sink_sliding_window", 0))
-    if window > 0 and window < context_len:
+    # A windowed layer the recipe leaves out of KV quantization stores BF16
+    # tokens, so each of its tokens weighs that much more than a quantized
+    # one (the per-token width below is the quantized layers'), inside the
+    # window as well as past it.
+    widen = window_kv_widening(inference_config) if window > 0 else 1.0
+    if window > 0 and (window < context_len or widen > 1.0):
         frac = req.resolved_sliding_window_fraction(
             getattr(mc, "sink_window_even_layers_only", False),
             getattr(mc, "sink_window_layer_fraction", 0.0),
         )
-        effective_context = frac * _alloc(window) + (1.0 - frac) * alloc_context_len
+        windowed = _alloc(window) if window < context_len else alloc_context_len
+        effective_context = frac * windowed * widen + (1.0 - frac) * alloc_context_len
     else:
         effective_context = alloc_context_len
 
@@ -231,9 +251,16 @@ def estimate_kv_cache(
         per_token += (
             index_bytes_per_token_per_layer(inference_config) * max(1, layers_on_rank) * index_frac
         )
+    # Ops priced by registered op models can replace a layer's cache entry
+    # (a conv layer has none) and keep fixed-size state per sequence.
+    from infera.projection.core.projection.op_models.integration import kv_cache_op_terms
+
+    op_token, op_state = kv_cache_op_terms(inference_config, per_token_per_layer, layers_on_rank)
+    per_token = max(0.0, per_token + op_token)
     # Decode context parallelism splits the tokens of one sequence across
     # ranks, so a rank holds its slice of the context rather than all of it.
     per_sequence = per_token * effective_context / decode_context_parallel_size(inference_config)
+    per_sequence += op_state
     lin_frac = 1.0 - full_frac
     if lin_frac > 0.0:
         per_sequence += (

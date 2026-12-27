@@ -1,0 +1,83 @@
+# Task qualify_aklr_contribution: validators, kinds, then the task.
+- module: validator
+  name: check_aklr_pr_record
+  version: '1'
+  brief: aklr_pr_record is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - aklr_pr_record
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - status
+      - contributions
+      - route_evidence
+      - source
+- module: validator
+  name: validate_aklr_evidence
+  version: '1'
+  brief: Recompute aklr evidence from attached source extracts and compare the downstream record.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - aklr_pr_record
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    phase: aklr
+    bars:
+      kernel_bar: 1.05
+      e2e_min_gain_pct: 2.0
+- module: handoff
+  name: aklr_pr_record
+  version: '1'
+  description: Record native AKLR workloads, route eligibility and contribution evidence.
+  content_type: structured_text
+  scope: fixed.required
+  items_schema:
+    properties:
+      text.json: {type: string}
+      result: {type: string}
+      codes: {type: string}
+      code: {type: string}
+    additionalProperties: false
+  validators:
+  - check_aklr_pr_record
+  - validate_aklr_evidence
+- module: task
+  name: qualify_aklr_contribution
+  description: Record native AKLR workloads, route eligibility and contribution evidence.
+  agent: qualify_aklr_contribution_agent
+  handoffs:
+  - kernel_campaign_summary
+  - kernel_reintegration_result
+  - aklr_pr_record
+  validators: []
+  task:
+    goal: Record native AKLR workloads, route eligibility and contribution evidence.
+    version: '1'
+    inputs:
+    - kernel_campaign_summary
+    - kernel_reintegration_result
+    outputs:
+    - aklr_pr_record
+    permissions:
+      grants:
+      - path: handoffs/kernel_campaign_summary
+        access: read
+        kind: kernel_campaign_summary
+      - path: handoffs/kernel_reintegration_result
+        access: read
+        kind: kernel_reintegration_result
+      - path: handoffs/aklr_pr_record
+        access: write
+        kind: aklr_pr_record
+    resources:
+      gpu: 8

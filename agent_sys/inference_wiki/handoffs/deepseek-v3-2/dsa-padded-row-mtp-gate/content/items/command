@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use original SGLang #33059 diff and registered CPU regression on the tested production indexer method. Reproduce actual padded DP rank DECODE and DRAFT_EXTEND at the recorded MTP configuration, check true valid-row count and reference native gate on the target model.

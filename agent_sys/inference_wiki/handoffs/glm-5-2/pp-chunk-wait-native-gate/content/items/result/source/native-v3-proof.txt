@@ -1,0 +1,67 @@
+Original lines 51–53:
+  关 CAR 的限池门禁复测两次：探测 0.980 / 0.980，乱码 0 / 0，**开头坏 0 / 0**，长上下文捞针 64/64、62/64 与 64/64、64/64，长前缀 GSM8K 63、63 与 61、62 / 64。
+  加上 night31 的 0，关 CAR 三次开头坏全是 0（探测 0.985 / 0.980 / 0.980）；CAR 开时同类运行 9 次里 7 次非 0（限池 3–8 / 200，不限池 5 / 200），经验 P(三次全 0 | CAR 开) ≈ 0.22³ ≈ 1%。
+  → **数据支持开头坏与 decode custom all-reduce 有关**（不是证明：关 CAR 同时改变了时序和 aiter allreduce fusion 的可用性）。关掉的吞吐代价未知，night35 测。
+
+Original lines 719–722:
+1. **E1 生产配置完整正确性（不限池，`gate/full-site-llr35-v3-evict512k-1028T1708.out`）**：smoke 6/6；16k × 128 捞针 64/64、长前缀 GSM8K 62/64；
+   100k × 32 16/16、16/16，乱码 0；**但 1,319 题探测 0.963、乱码 4、开头坏 5**（"The!!!!!!"、"The了多少"、"The77getParent"……；v3 参考 10-27 是 0.972 / 0 / 0）。
+   **与 E1 无关的证据**：整次运行 prefill 池用量最高 0.02，`evict_for_alloc` 只在容量缺口时调用（`allocator/base.py:166`、`unified_radix_cache.py:1857`），
+   E1 改的就是这个函数，所以整次运行 E1 的代码一次都没执行。→ **开头坏是当前栈本来就有的低频 bug（约 0.4%），10-27 参考的 0 / 1,319 是运气**；
+
+Original lines 763–764:
+   关于"开头坏"的历史：10-27 不限池的完整 llr35 + v3 1,319 题是 0 条（检测报的 1 条是人名 "Thea" 的误报），当时推断"v3 也修好了"，
+   **但那只是推断**；这次限池下 v3 本身就有 6 / 200 条真正的开头坏，推断不成立，问题仍在、在内存紧时出现，待单独查。
+
+Original lines 1002–1035:
+**新机制假设：PP 下中间块的 KV 在算完之前被 RDMA 读走**（读代码，11:30）。
+- llr35 的 PP4 切块是 8192（`PP4_CHUNK=8192`，所有二分变体都继承），所以 1.39 万 token 的长上下文 prompt 是两块；smoke 和 200 题探测都不切块。
+- `process_prefill_chunk`（`disaggregation/prefill.py`）在 PP prefill 每轮开头，对正在切块的请求、非 overlap 模式（prefill 是 `--disable-overlap-schedule`）
+  立刻 `send_kv_chunk` 发出刚排进去的那一块；mooncake 传输线程直接读显存，不跟 CUDA stream 同步。
+- overlap 路径为此专门加了等待：`process_batch_result_disagg_prefill` 里 Infera 的 `_infera_nonfinal_chunk_wait_event`（注释 "the transfer worker
+  reads device memory outside the CUDA stream. Gate the read on this chunk's writes completing"）、`maybe_send_cached_prefix_chunk` 里的 event，
+  都只在 `enable_overlap` 时设置。PP 也在 `forward_stream` 上 launch，却两处都没覆盖。
+- 默认配置能对，靠的是 CPU 每轮被收发阻塞、领先 GPU 不多；**async 和 PP 通信重叠都去掉了这个阻塞**，CPU 在第一块 forward 写完之前就发出了它。
+  与所有现象一致：只有超过切块大小的 prompt 坏、短 prompt 好、并发 1 也稳定复现、输出是"上下文部分看不清"（只有第一块坏）。
+- 补丁 v3（`config/pp-chunk-wait.patch`，kit `patches/pp-chunk-wait/prefill.py`，只改这个文件、不带 v1/v2）：PP 下发中间块前在 `forward_stream` 上记 event
+  挂给 `disagg_kv_sender._early_send_wait_event`；提前发送缓存前缀的条件也加上 PP。
+- 队列（`waiter12-*.out`，长度扫描之后）：async + 切块 16384（16k 一块 / 30k 两块，同一部署内对照）、async + v3、PP 通信重叠 + v3、
+  PP 通信重叠 + 切块 16384、b3 + custom all-reduce 1319 题。
+
+| 变体（async） | 200 题探测 | ~1.8k | ~3.5k | ~7k | ~1.39 万 | ~2.6 万 |
+|---|---|---|---|---|---|---|
+| clean-k5 + async，切块 8192（长度扫描并发 8） | 0.938（64 题） | 8/8、8/8 | 6/8、8/8 | 6/8、7/8 | 2/16、0/16（之前） | — |
+| clean-k5 + async，切块 16384 | 0.965 / 乱码 1 | — | — | — | 9/16、4/16 | **0/8**、5/8 |
+| **clean-k5 + async + 补丁 v3（切块 8192）** | **0.980 / 乱码 0** | — | — | — | **16/16、15/16** | **8/8、8/8** |
+
+（每格：捞针、长前缀 GSM8K。）单块长度下的错误也是同样的退化，因为并发时调度器把多个 prompt 塞进一个 8192 的批次，装不下的那个会被切开；
+切块 16384 时 1.39 万的请求多数一块算完、明显变好，2.6 万的一定切块、依然坏。
+
+- **async 的根因确认：PP 下中间块的 KV 在本 stage 算完之前被 mooncake 传输线程 RDMA 读走**；补丁 v3 修好（16k 与 30k 全对，长前缀 GSM8K
+  错的 1 条无乱码、无到上限，与 clean-k3 相同水平）。
+- **PP 通信重叠也由补丁 v3 修好**（clean-k3 + PP 通信重叠 + v3）：smoke 6/6（冷前缀通过，不打补丁时失败）；200 题 0.980、乱码 0；
+  1.39 万 **16/16、15/16**；2.6 万 **8/8、8/8**。→ 两个主因是同一个 bug：PP 下中间块 KV 的传输时序只靠"CPU 不会领先 GPU 太多"，
+  async 与 PP 通信重叠都打破了这个前提。
+- **收尾结果（12:55）**：
+
+| 配置 | smoke | 1319 题探测 正确 / 乱码 / 开头坏 | 16k × 128 捞针 / 长前缀 GSM8K | 100k × 32（p50 8.6 万 token） |
+|---|---|---|---|---|
+| **完整 llr35 + v3**（开 HiCache、PP 通信重叠、async、custom all-reduce、全部 decode 选项） | 6/6 | **0.972 / 0 / 0**（检测报 1 条是误报：题里的人名 "Thea"） | **64/64 / 63/64** | **16/16 / 16/16** |
+| b3 + custom all-reduce（不打补丁） | 6/6 | 0.970 / 1 / 0 | 16/16 / 16/16（16k × 32） | — |
+
+Original lines 1072–1087:
+## 10-27 晚：llr37 + v3 复测、prefill trace、kernel 分析
+
+**复测第一次被外部清理打断**：16:20:28 decode 的 `scheduler_1` 收到 SIGTERM（guard 停了 AgentX），16:22:46–16:24:57 node B 上**所有**容器
+（我们的 decode、<other-workload>、<other-workload>、<other-workload>、我们 10-20 留下的已退出容器）每约 15 s 一个被 kill 9 / destroy
+（`docker events`）。节点层面的清理（node B 跑着 <node-agent>），不是配置或补丁的问题；prefill 侧 16:20:43 起的 KV 传输失败是连带。
+16:35 重排：`scripts/night_1027.sh`（node A `$L/night-*.out`）= 复测 → prefill trace（C104，预热后 420 s，每级 30 步，带输入形状）→ HiCache 500 GB
+（`config/site-llr35-v3-hc500.env`）。decode 日志另在 node B `<historical-path>` 实时保存；`scripts/watch_night.sh` 每 5 分钟巡查。
+
+**第 1 步结果：llr37 + v3 在 node A / node B 上 C104 = 48,360 tok/s/GPU，与 yihou 在 node C / node D 的两次均值 48,408（48,713 / 48,103）持平（−0.1%）**
+→ 补丁 v3 修好长上下文正确性、不损失性能，换节点也复现。运行 `c104-1027T1635`（node A `<historical-path>`），
+16:59–17:59 计分，11,624 个请求 0 错误（AIPerf 丢弃 5）。
+
+| C104 | tok/s/GPU | 输出 tok/s/GPU | 每秒请求 | 完成 / 丢弃 | intvty p50 / p90 | ITL p50 / p90 (ms) | TTFT p50 / p90 / 均值 (s) | E2E p90 (s) | API 命中（理论） |
+|---|---|---|---|---|---|---|---|---|---|
+| llr37 + v3（node A → node B） | **48,360** | 401.2 | 3.206 | 11,624 / 5 | 66.2 / 57.4 | 15.1 / 17.4 | 6.23 / 14.74 / 8.97 | 45.3 | 96.10%（96.64%） |

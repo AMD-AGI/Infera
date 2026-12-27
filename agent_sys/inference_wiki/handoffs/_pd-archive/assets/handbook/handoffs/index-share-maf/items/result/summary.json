@@ -1,0 +1,104 @@
+{
+  "node_id": "index-share-maf",
+  "title": "Case: index_share decode memory access fault",
+  "status": "kept",
+  "publication_scope": "Successful memory-access-fault correction on the recorded gate.",
+  "historical_provenance": {
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "original_node_id": "index-share-maf",
+    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/index-share-maf/items/result/summary.json",
+    "source_sha256": "bb4407b11099671d5c3b4911824c3791b69e89f62e23077f2efe014777af718b"
+  },
+  "runs": [
+    {
+      "label": "v0519-off-total",
+      "value": "0 faults in ~11.5 accumulated h (later 13 h 33 min clean in the P8D8 sweep)",
+      "reference": "5 faults ON (incl. parallel-session TP8 at 1 h 26 min)",
+      "delta_pct": null,
+      "date": "2026-09-19",
+      "status": "kept",
+      "note": "workaround index_share=false; correlational; TP8 rows = parallel session of ours (P8D8 TP8/DP8, same image and cluster)",
+      "role": "required-control"
+    },
+    {
+      "label": "v0519-on-x5",
+      "value": "4 faults in 5 runs at 32/39/54/71 min",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-09-18",
+      "status": "reference",
+      "note": "TP4/DP4 cross-node, index_share on, tilelang DSA",
+      "role": "required-control"
+    },
+    {
+      "label": "g4n2/g4n2b/g4n1/g4n4",
+      "value": "MAF in all 4 (23-100 min into load)",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "reference",
+      "note": "bisect: chunk 65536, node, custom AR off all still fault with index_share true",
+      "role": "required-control"
+    },
+    {
+      "label": "dbge5a/dbge5b",
+      "value": "12 / 24 BAD clamped, 0 MAF; dumps = IDLE batches with stale metadata",
+      "reference": null,
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "info",
+      "note": "guard v3 mask mode",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "dbge6a",
+      "value": "Full A1 with 0 BAD and 0 MAF",
+      "reference": "dbge5a",
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "fixed",
+      "note": "guards count + fix; debug agent on, score not comparable",
+      "role": "diagnostic-observation"
+    },
+    {
+      "label": "idxf1a",
+      "value": "A1+A2 0 MAF",
+      "reference": "g4n1 (MAF ~43 min into A2)",
+      "delta_pct": null,
+      "date": "2026-10-20",
+      "status": "fixed",
+      "note": "fix as the only change",
+      "role": "validated-repair"
+    },
+    {
+      "label": "idxf1b",
+      "value": "A1+A2 0 MAF",
+      "reference": "idxf1a",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "replicate on a third node",
+      "role": "validated-repair"
+    },
+    {
+      "label": "idxf1c",
+      "value": "A1+A2 0 MAF",
+      "reference": "idxf1a",
+      "delta_pct": null,
+      "date": "2026-10-21",
+      "status": "fixed",
+      "note": "replicate on a fourth node",
+      "role": "validated-repair"
+    }
+  ],
+  "qualified_experiences": [
+    {
+      "id": "mtp-index-share-idle-backend-context-enablers-04",
+      "relationship": "mtp-index-share-idle-backend",
+      "source_locator": "line:445 (context-enablers-04)",
+      "observed_result": "With index_share_for_mtp_iteration=true, reinitializing the active backend on IDLE ranks eliminated decode memory access faults through A1 and A2 on all three nodes (idxf1a, idxf1b, idxf1c). Scope: stability only.",
+      "measurement_context": "engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di. Historical GLM-5.2 SGLang evidence; [arch:DSA+MTP]. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+    }
+  ],
+  "source_metric": "decode Memory access fault count over full AgentX A1+A2"
+}

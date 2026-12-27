@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-tp4-c58-public-sweep",
+  "title": "Muse configuration-only InferenceX C58 sweep",
+  "parent": "muse-spark-open",
+  "children": [],
+  "edges": [],
+  "transferability": "Re-measure the lever on the effective software and serving shape.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Both public InferenceX sweep workflow runs concluded success; C58 recipe PR #5193 merged. The raw selected rows use the same image, model, TP4/EP4 and workload with one common adapter invalid-response drop each. Scoped measured public recipe bundle and operating point.",
+  "layout": "aggregated",
+  "tags": [
+    "agentx",
+    "muse",
+    "sglang",
+    "mi355x",
+    "layout:aggregated",
+    "aggregated",
+    "mix",
+    "inferencex",
+    "publication",
+    "concurrency",
+    "interactivity"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "c40",
+      "label": "InferenceX run 42879019953 C40",
+      "value": 48417.83903,
+      "source": "source-1",
+      "node": null,
+      "regime": "sglang-1106-tp4-inferencex-sweep",
+      "concurrency": 40
+    },
+    {
+      "id": "c58",
+      "label": "InferenceX run 45324251770 C58",
+      "value": 57685.76332,
+      "source": "source-2",
+      "node": null,
+      "regime": "sglang-1106-tp4-inferencex-sweep",
+      "concurrency": 58
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "published-c40-to-submission-c58",
+      "control": [
+        "c40"
+      ],
+      "candidate": [
+        "c58"
+      ],
+      "delta_pct": 19.14,
+      "note": "Public accepted workflow results, identical image/model/trace; distinct concurrency and bundled recipe. Both raw rows report one common invalid-response adapter drop; both workflows concluded SUCCESS.",
+      "class": "operating-point"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/42879019953",
+      "locator": "conc=40, request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "878fa3daa51b83ad18575e780b05fd3d03740e7437cc0ddefb1ac571f3a4cb22"
+    },
+    {
+      "id": "source-2",
+      "path": "https://github.com/SemiAnalysisAI/InferenceX/actions/runs/45324251770",
+      "locator": "conc=58, request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "607a263c93ce70e4ee1a19d06c255e687559c3c5bb5834f8d5221638a9f5080b"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "published-c40-to-submission-c58",
+    "value": 57685.76,
+    "shape": "SGLang, one aggregated TP4/EP4 instance on 4 MI355X GPUs"
+  },
+  "period_utc": {
+    "start": "2026-11-10",
+    "end": "2026-11-24"
+  }
+}

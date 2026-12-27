@@ -1,0 +1,23 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: Given an agent_sys subsystem or topic, research it first-hand with parallel readers and a
+  critic, and publish one cited report.
+handoffs:
+- research_report
+validators: []
+task:
+  goal: Produce a cited, first-hand research report on one agent_sys subsystem or topic.
+  version: '1'
+  inputs: []
+  outputs:
+  - research_report
+  permissions:
+    grants:
+    - path: handoffs/research_report
+      access: write
+      kind: research_report
+  subgraph:
+  - closure: research_topic
+    froms: []
+    is_end: true

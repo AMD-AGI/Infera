@@ -1,0 +1,8 @@
+{
+  "run_id": "infx1106-tp4-c40-o139nr-c40",
+  "source_result_sha256": "d8b200611c820d6c52a5c3ef0fb0994db52fdf464d5ba377d880c7576917e97b",
+  "duration_s": 3625.41144,
+  "concurrency": 40,
+  "purpose": "Complete window, zero observed runtime crash lines",
+  "adapter_error_records": 1
+}

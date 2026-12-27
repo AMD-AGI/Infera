@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Record effective HSA scratch policy and device memory during the same constrained run. Compare the inherited no-reclaim flag with HSA_NO_SCRATCH_RECLAIM=0; verify no resource faults and completed window before considering any serving claim.

@@ -1,0 +1,91 @@
+{
+  "id": "host-cache-unified-slot-size",
+  "cause": {
+    "id": "host-kv-region-size-mismatch",
+    "title": "Pipeline workers require different per-stage KV block widths in a shared CPU tier",
+    "description": "Pipeline workers require different per-stage KV block widths in a shared CPU tier.",
+    "signals": [
+      "s6 30 s join timeout"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Construct a shared offload region using consistent slot sizing and validate each PP worker's region layout.",
+    "action": "Set the shared PP host-offload slot size to the maximum worker bytes/block during shared-region construction.",
+    "parameters": {
+      "controlled_change": "Set the shared PP host-offload slot size to the maximum worker bytes/block during shared-region construction.",
+      "qualified_settings": [
+        "max(bytes/block over all PP workers)",
+        "9/9 exact read-back",
+        "four workers joined one 1,250 GB region"
+      ]
+    },
+    "mechanism": "The region can be joined only when per-stage byte offsets and block geometry agree.",
+    "verification": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore.",
+    "pitfalls": [
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "s6 30 s join timeout"
+      ],
+      "discriminate": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "s6 30 s join timeout"
+      ],
+      "discriminate": "Test representative read-back on every worker, inspect per-stage offsets and total allocated memory, then confirm deployment start and restore."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:pp",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA61",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA61",
+      "score": 2,
+      "description": "Using maximum per-stage slot size yielded 9/9 exact read-back tests and enabled all four PP workers to join one 1,250 GB region. Scope: verified region layout and compatibility.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA61",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

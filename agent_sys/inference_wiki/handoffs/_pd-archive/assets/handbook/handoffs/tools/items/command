@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Tools branch: the commands used on GLM-5.2 PD AgentX, in campaign order (placeholders; not meant to run as-is).
+#
+# What it shows:
+#   1. RDMA preflight: pinned-NIC probe, per-rail cross-node probe, rail id from the GID, NUMA check
+#   2. run automation: site.env "reference + ONE change", run wrapper, run queue with stop file
+#   3. supervision: guard armed at the profiling start, warm-up py-spy watcher, eager-collective count
+#   4. per-run analysis: see the child handoff analysis-toolkit (items/command there)
+#   5. node probes (1 s) + /metrics gauge means during the steady window
+#   6. KV transfer instrumentation (log-only sender stats, copy shim, py-spy probe)
+#   7. decode bench + kernel overlay engagement checks
+# What to change for a new model / stack: NIC device names and counter names, GPU<->NIC map, container names
+# (${CTR}), the kit's up / bench scripts, the engine's log strings ("Decode batch", "Phase profiling ...",
+# "The server is fired up", "End of disaggregation warmup"), the overlay's target modules and gates.
+set -euo pipefail
+
+: "${WORK:?}" "${KIT_DIR:?}" "${IMAGE:?}" "${MODEL_DIR:?}" "${PREFILL_NODE:?}" "${DECODE_NODE:?}"
+: "${CTR:=pdrun}"                       # container name prefix that our scripts may touch
+: "${TOOLS:=${WORK}/tools}"             # copy of items/code
+STEP=${1:-all}
+
+# ---------------------------------------------------------------- 1. RDMA preflight (before every bring-up)
+preflight() {
+  # rail identity and NUMA locality (both nodes)
+  for d in /sys/class/infiniband/ionic_*; do
+    echo "$(basename "$d") rail=$(cut -d: -f2 "$d/ports/1/gids/1") numa=$(cat "$d/device/numa_node" 2>/dev/null)"
+  done
+  rocm-smi --showtoponuma
+  # pinned-NIC byte-verified GPU-memory WRITE, both ends on the same HCA; mirror the engine's docker run exactly
+  # (same image, devices, mounts) and mount the host GPUDirect provider library, or every GPU transfer fails.
+  export HOST_RDMA_LIB=/lib/x86_64-linux-gnu/libionic.so
+  for k in 0 1 2 3; do
+    docker run --rm --network host --device /dev/kfd --device /dev/dri --device /dev/infiniband --ipc host \
+      -v "${HOST_RDMA_LIB}:${HOST_RDMA_LIB}:ro" \
+      -e INFERA_PREFLIGHT_RDMA_DEVICE="ionic_${k}" -e INFERA_PREFLIGHT_MOONCAKE_OPCODE=write -e MC_GID_INDEX=1 \
+      "${IMAGE}" python -m infera.tools.preflight --mooncake   # run the peer side on ${DECODE_NODE} the same way
+  done
+  # gate: every GPU x rail x direction PASS (byte-verified), and the off-diagonal pairs the router can produce
+  # (prefill rank i -> decode rank j), not only i -> i. Before blaming hardware: does CPU-DRAM RDMA over the same
+  # NIC pass? Between retries: stop containers, wait for GPU memory back at idle, fresh containers, re-probe.
+}
+
+# ---------------------------------------------------------------- 2. run automation
+automation() {
+  # one site.env per run; the header names the reference and the ONE change
+  cat > "${WORK}/site.r2.env" <<'EOF'
+# r2 = r1 + decode mem fraction 0.95 -> 0.96 (ONE change)
+CTR=pdrun; CONC=104
+DECODE_ENV_EXTRA=""          # borrowed-kit hook; empty = kit unchanged
+DECODE_MOUNT_EXTRA=""        # single extra -v (overlay or patched module)
+DECODE_CUSTOM_AR=1           # drops --disable-custom-all-reduce on the decode
+PREFILL_ENV_EXTRA=""         # e.g. a prefill-only env flag
+EOF
+  # own-harness form: role-scoped hatches (no-op when empty)
+  export PREFILL_EXTRA_ARGS="" DECODE_EXTRA_ARGS="--disable-custom-all-reduce" DECODE_EXTRA_ENV="KEY=VALUE"
+  export AITER_ALLREDUCE_FUSION=1
+  # queue two runs after r1; touch ${WORK}/STOP_QUEUE to brake before the next launch
+  cp "${TOOLS}/run_point.sh" "${TOOLS}/guard_run.sh" "${WORK}/"
+  setsid nohup bash "${TOOLS}/queue_runs.sh" r1 "r2:${WORK}/site.r2.env" "r3:${WORK}/site.r3.env" \
+    > "${WORK}/queue.log" 2>&1 < /dev/null &
+  # bench validator: put every delta in the config file so the live-service check agrees with the launcher
+}
+
+# ---------------------------------------------------------------- 3. supervision
+supervision() {
+  bash "${TOOLS}/guard_run.sh" r2 &                      # normally launched by queue_runs.sh
+  # warm-up watcher: py-spy every process in the prefill container if warm-up has not ended within 300 s
+  sleep 300
+  if ! docker logs "${CTR}-prefill-0" 2>&1 | grep -q "End of disaggregation warmup"; then
+    docker exec "${CTR}-prefill-0" bash -c 'for p in $(pgrep -f python); do echo "== $p"; py-spy dump --pid $p; done' \
+      > "${WORK}/warmup.pyspy.$(date -u +%H%M%S).txt" 2>&1
+  fi
+  # silent graph fallback: eager collectives after start-up must be 0 (one line per eager collective with NCCL INFO)
+  docker logs "${CTR}-decode-0" 2>&1 | sed -n '/The server is fired up/,$p' | grep -c "NCCL INFO" || true
+  # liveness = progress, not an HTTP 200: decode batch lines in the last 300 s, and the log file's mtime
+  ssh -n "${DECODE_NODE}" "docker logs --since 300s ${CTR}-decode 2>&1 | grep -c 'Decode batch'"
+  stat -c %Y "${WORK}/run_point.r2.log"
+  # fatal strings on the primary source (docker logs), not on a follower file
+  docker logs "${CTR}-prefill-0" 2>&1 | grep -icE 'memory access fault|Fatal Python error|Watchdog caught|HSA_STATUS' || true
+}
+
+# ---------------------------------------------------------------- 4. per-run analysis -> child analysis-toolkit
+
+# ---------------------------------------------------------------- 5. node probes in the steady window
+probes() {
+  bash "${TOOLS}/node_probe1s.sh" "${WORK}/probe.c104" 120 &
+  ssh -n "${DECODE_NODE}" "bash ${TOOLS}/node_probe1s.sh ${WORK}/probe.c104 120" &
+  wait
+  # /metrics gauges (5 s sampler TSV: ts role dp metric value) -> per role / DP means over the window
+  python3 -I "${TOOLS}/pdbal.py" "${WORK}/metrics.r2.tsv" "${T0_EPOCH:?}" "${T1_EPOCH:?}"
+  # read: NIC GB/s vs line rate and retx / ack-timeout DELTAS; per-core CPU; threads near 100 % (then py-spy them);
+  #       GPU use / power; decode prealloc / transfer queues vs running.
+}
+
+# ---------------------------------------------------------------- 6. KV transfer instrumentation (log-only)
+transfer() {
+  # a) sender stats patch (per shard per minute; per call with pack sub-timers), default off
+  #    mount the patched connector over the image's disaggregation/mooncake/conn.py on the PREFILL only:
+  export PREFILL_MOUNTS_ADD="${WORK}/conn.xferstats.py:${SGLANG_PKG:-<sglang package dir in the image>}/srt/disaggregation/mooncake/conn.py:ro"
+  export PREFILL_EXTRA_ENV="XFER_STATS=1"               # author-tag prefixed in the original patch
+  python3 -I "${TOOLS}/xsum.py" "${RUN_DIR:?}/logs/prefill-0.log" 03:54:00
+  # b) Mooncake's own throughput lines: MC_TE_METRIC=1 -> SUM all per-thread lines in the same 5-s window
+  grep -h "Transfer Engine Throughput" "${RUN_DIR}/logs/prefill-0.log" | head
+  grep -c -E "Outstanding work requests|Failed to poll completion|Slice timeout detected|ASIO exception|Process failed for slice" \
+    "${RUN_DIR}/logs/prefill-0.log" || true
+  # c) HIP copy shim (same-node HIP transport): build, mount, preload on the prefill only
+  hipcc -shared -fPIC -O2 -o "${WORK}/libhipxfer.so" "${TOOLS}/hipxfer_trace.c" -ldl -lpthread
+  export PREFILL_EXTRA_ENV="LD_PRELOAD=/opt/hipxfer/libhipxfer.so HIPXFER_DIR=/opt/hipxfer/out"
+  grep -v OVERFLOW "${WORK}"/hipxfer.*.log | head    # drop truncated batches before computing ratios
+  # d) py-spy + NIC counters during profiling: count active transfer_worker threads per scheduler
+  bash "${TOOLS}/xferprobe.sh" r2 a1 120 5
+}
+
+# ---------------------------------------------------------------- 7. decode bench and kernel overlay
+kernels() {
+  # engine-internal decode bench (fixed batch / context; synthetic KV; simulated acceptance)
+  docker exec "${CTR}-bench" python3 profile_decode.py --model-path "${MODEL_DIR}" --tp-size 4 --ep-size 1 \
+    --enable-dp-attention --batch-size 16 --max-running-requests 64 --input-len 110000 --output-len 1000 \
+    --accept-length 3.61 --accept-method match-expected --accept-token-mode real-draft-token \
+    --warmup-steps 1 --max-steps 4 --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.85 \
+    --shape-capture-step 2 --disable-cuda-graph
+  # check the REALIZED accept length in the result JSON (smoke realized 4.0 for a requested 3.61)
+  # overlay: decode-only read-only mount, first on PYTHONPATH, per-kernel switch
+  export DECODE_MOUNT_EXTRA="-v ${WORK}/overlay:/overlay:ro"
+  export DECODE_ENV_EXTRA="PYTHONPATH=/overlay OVERLAY_SPARSE=1"
+  # engagement: every decode rank must log 'installed' and per-shape decisions, no RAISED; prefill must not
+  docker logs "${CTR}-decode-0" 2>&1 | grep -c "\[overlay\].*installed" || true
+  docker logs "${CTR}-decode-0" 2>&1 | grep -E "\[overlay\].*(-> new|-> orig|RAISED)" | sort | uniq -c | head
+  docker logs "${CTR}-prefill-0" 2>&1 | grep -c "\[overlay\]" || true      # expect 0
+}
+
+case "${STEP}" in
+  preflight) preflight ;; automation) automation ;; supervision) supervision ;;
+  probes) probes ;; transfer) transfer ;; kernels) kernels ;;
+  all) preflight; automation; supervision; probes; transfer; kernels ;;
+  *) echo "usage: $0 [preflight|automation|supervision|probes|transfer|kernels|all]"; exit 2 ;;
+esac

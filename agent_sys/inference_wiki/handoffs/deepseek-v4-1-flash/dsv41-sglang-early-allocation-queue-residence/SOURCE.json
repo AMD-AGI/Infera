@@ -1,0 +1,71 @@
+{
+  "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
+  "source_files": [
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/q12_queue_time_report.md",
+      "source_sha256": "3ca4535aebbedbf2e011c3fe8afd5e1217821c580a6d5f9d51521cbfbdbfb1a6",
+      "source_bytes": 20836,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "source_line_ranges": [
+        [
+          1,
+          32
+        ],
+        [
+          51,
+          67
+        ],
+        [
+          132,
+          150
+        ]
+      ],
+      "public_path": "content/items/result/source-queue.md",
+      "public_sha256": "950aee19e07ad5a278fa3b9c2628da832cb8663d7b5c4ba98e2c8f24cce0586d",
+      "disposition": "Selected source evidence; local runtime identifiers redacted.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/research/q20261130/q13_stage_buckets_r20p3.md",
+      "source_sha256": "68917e6181663a9bcb20ecb28a0ecea2f4748b02853e27091f42159edc7488a0",
+      "source_bytes": 8821,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "disposition": "Original source provenance for the authored scoped summary.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/analysis/qcount_buckets.py",
+      "source_sha256": "7acc2429348c5d22ca33b8fac205a4f5e8b773a62783e05586e167dd6250fbd2",
+      "source_bytes": 2458,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/code/qcount-buckets.py",
+      "public_sha256": "7acc2429348c5d22ca33b8fac205a4f5e8b773a62783e05586e167dd6250fbd2",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    },
+    {
+      "source_path": "yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/scripts/analysis/stagebuckets.py",
+      "source_sha256": "b446c646b0b4eb7bb43609967d5afb7c5b967bf15db9fff4bb690f65b76dac1f",
+      "source_bytes": 3444,
+      "source_revision_scope": "Retained original experiment file identified by its digest; not asserted to be a Git blob.",
+      "public_path": "content/items/code/stagebuckets.py",
+      "public_sha256": "b446c646b0b4eb7bb43609967d5afb7c5b967bf15db9fff4bb690f65b76dac1f",
+      "disposition": "Retained source evidence, byte-identical.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e49ef7574ff2f61d231f8811d2417c04b266341a545f569a7e2ed7dda70efbc6"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "64b1fd8920025efbb6a4e6f649cf31306830a2f2bde9e0badeb3ca813ae276f3"
+    },
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "312c1f2cac2acb824cf353bcea843b48d7fac40ac74a1f71f8075e1b9d132a74"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "run_id": "infx1106-tp4-c40-b06a1-c40",
+  "source_result_sha256": "470120ff1dc72087be6707c90d7d20396d5091383f0086d76a2021a59f78d1b1",
+  "duration_s": 3624.23872,
+  "concurrency": 40,
+  "purpose": "Second node completed reclaim-disabled runtime",
+  "adapter_error_records": 1
+}

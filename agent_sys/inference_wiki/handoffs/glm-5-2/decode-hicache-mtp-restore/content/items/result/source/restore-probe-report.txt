@@ -1,0 +1,37 @@
+Original lines 88–123:
+全部通过。证据在 `evidence/gate/` 下：`c-launch/`、`c-gsm8k-fixedshot/`、`c-metrics-*.prom`、`c-l2-probe.json`、`c-router-l2.log`。
+
+**启动检查**
+- decode 每个 rank 的显存 KV 为 200,000 token。
+- 主机 KV 池 60 GB，共 1,318,592 token。日志注明 `packed MTP KV layers: target_layers=78, draft_layers=1, total_layers=79`，DSA indexer 的主机池（13.75 GB）同样是 79 层。
+- `UnifiedRadixCache` 的 `hicache_attached=True`。
+- 两边的 `server_info` 都显示 HiCache 已开启（write_through / kernel / page_first）；decode 的 radix 已开启。
+- Router 订阅了两个 worker 的全部 4 个 rank。
+
+**固定 few-shot GSM8K（完整 1319 题，真实接受率）**
+- strict-match 0.9727 ± 0.0045，flexible-extract 0.9727，通过阈值 0.9。B 组为 0.9757，差距在误差范围内。
+- 运行期间 decode 写入主机 997,952 token，从显存淘汰 199,104 token，从主机加载 0。GSM8K 的共享前缀一直在显存中，不需要从主机加载，符合预期。
+- decode 日志中 MTP 接受长度约 3.5–4.0；没有 retraction。
+
+**从主机加载的专项测试**（[l2_probe.py](../scripts/l2_probe.py)）
+
+| 阶段 | 回答正确 | 写入主机 | 从显存淘汰 | 从主机加载 |
+|---|---|---|---|---|
+| 写入：8 份约 2 万 token 的文档 | 8/8 | +162,816 | +164,032 | 0 |
+| 挤出：80 份其他文档，约 160 万 token | 80/80 | +1,628,096 | +1,693,120 | 0 |
+| 复用：对这 8 份文档各问一个新问题 | 8/8 | +512 | +162,752 | **+162,304** |
+
+- 复用阶段 8 个请求的 prompt 共 162,607 token，其中 162,304 个（99.8%）由 decode 从主机加载回显存。余下的部分（最后不满一页的内容和新问题）由 prefill 传输。
+- Router 日志显示，复用阶段 8 个请求的 prefill 和 decode 都在同一个 rank 上。prefill 命中 317/317 块。Router 看到的 decode 命中为 0，因为 Router 只跟踪显存中的块；decode 引擎实际是在主机上命中的。
+- decode 日志中没有加载失败、淘汰不足或 retraction 的记录。
+- 复用阶段有 2 个请求用了约 12 秒，其余约 1 秒。**已查明：** 这是 prefill 在现场编译 tilelang 稀疏注意力内核（每个 query token 档位只编译一次），与 decode HiCache 无关。见 [PREFILL-JIT-STALL.zh-CN.md](PREFILL-JIT-STALL.zh-CN.md)。
+
+**尚未验证：** 性能（本次 decode 显存被人为调小，不能用于性能对比）、decode 全容量下长时间运行的行为、AgentX 负载。
+
+**通过标准：**
+- 不出现乱码，没有请求报错。
+- GSM8K 不低于阈值 0.9。
+- 专项测试中所有回答与答案一致。
+- 各阶段 decode 指标的增量：
+  - 写入和挤出阶段，`hicache_backup_tokens_total` 与 `evicted_tokens_total` 增加；
+  - 复用阶段，`load_back_tokens_total` 增加，量级接近 8 份文档的长度。

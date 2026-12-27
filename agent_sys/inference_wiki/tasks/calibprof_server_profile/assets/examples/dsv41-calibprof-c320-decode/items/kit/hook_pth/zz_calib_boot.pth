@@ -1,0 +1,1 @@
+import sys; sys.path.insert(0, "/calib/hook_pth") if "/calib/hook_pth" not in sys.path else None; import calib_boot

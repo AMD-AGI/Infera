@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Simulated MTP acceptance: how it was set for perf runs, how to audit it, and how to keep the
+# correctness track separate.
+#
+# What it shows (faithful to what ran on GLM-5.2; placeholders; not meant to run as-is):
+#   1. the decode-leg env that forces acceptance for throughput runs (K5 3.61 / K3 2.99),
+#   2. an audit of the LIVE container env on every leg (sim set on decode only? absent for correctness runs?),
+#   3. the per-rank acceptance gauge read (a wiring check, never a quality result),
+#   4. the guard an eval script must apply (refuse to run when the decode has simulation on),
+#   5. the 3-probe coherence gate - ONLY for real-acceptance stacks,
+#   6. a quick code grep to confirm what the knob does in YOUR SGLang build.
+# What to change for a new model: the forced value (use the published value for your model/depth AND measure the
+# real one on workload-like prompts), the MTP depth flags, container names, served model name, probe prompts.
+set -euo pipefail
+
+: "${MODEL_DIR:?set MODEL_DIR}"
+: "${IMAGE:?set IMAGE}"
+: "${WORK:?set WORK}"
+: "${DECODE_NODE:=<decode-node>}"
+: "${PREFILL_NODE:=<prefill-node>}"
+: "${ROUTER:=http://<router-host>:<router-port>}"
+: "${DECODE_CONTAINER:=<decode-container>}"
+: "${PREFILL_CONTAINER:=<prefill-container>}"
+: "${DECODE_METRICS:=http://<decode-host>:<decode-port>/metrics}"
+: "${SERVED_MODEL:=<served-model-name>}"
+: "${MODE:=perf}"          # perf = simulated acceptance; correct = real acceptance
+: "${MTP_DEPTH:=K5}"       # K5 = EAGLE 5/1/6, K3 = EAGLE 3/1/4
+
+# --- 1. decode env per mode -------------------------------------------------------------------------
+decode_env=()
+if [[ "$MODE" == perf ]]; then
+    case "$MTP_DEPTH" in
+        K5) sim=3.61 ;;    # InferenceX GLM-5.2 value
+        K3) sim=2.99 ;;    # ATOM-derived recipe value (Infera PR #209)
+        *) echo "unknown MTP_DEPTH $MTP_DEPTH" >&2; exit 2 ;;
+    esac
+    decode_env+=(-e "SGLANG_SIMULATE_ACC_LEN=$sim"
+                 -e SGLANG_SIMULATE_ACC_METHOD=match-expected
+                 -e SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token)
+fi
+case "$MTP_DEPTH" in
+    K5) mtp_args=(--speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6) ;;
+    K3) mtp_args=(--speculative-algorithm EAGLE --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4) ;;
+esac
+echo "decode docker env: ${decode_env[*]:-<none: real acceptance>}"
+echo "decode MTP args:   ${mtp_args[*]}"
+# docker run ... "${decode_env[@]}" "$IMAGE" python3 -m sglang.launch_server --model-path "$MODEL_DIR" \
+#     --disaggregation-mode decode "${mtp_args[@]}" ...      (rest of the decode recipe unchanged)
+# Teammate-kit form:   SIM_ACCEPT_LEN=3.61 bash engine/up.sh   (empty SIM_ACCEPT_LEN = real acceptance)
+# v0.5.21 harness form: DECODE_SIMULATE_ACC_LEN=3.61            (empty = real acceptance)
+
+# --- 2. audit the LIVE env of both legs (launch scripts are not evidence) -----------------------------
+audit_env() {
+    local node="$1" ctr="$2"
+    ssh -n -o BatchMode=yes "$node" \
+        "docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' $ctr" |
+        grep -E '^SGLANG_SIMULATE_ACC_' || echo "($ctr: no SGLANG_SIMULATE_ACC_* -> real acceptance)"
+}
+audit_env "$DECODE_NODE" "$DECODE_CONTAINER"
+audit_env "$PREFILL_NODE" "$PREFILL_CONTAINER"   # on HIP, a prefill running EAGLE without the env auto-enables
+                                                 # rejection sampling (speculative_hook.py); know which you have
+
+# --- 3. per-rank acceptance gauge after the bench (wiring check only) --------------------------------
+# Under simulation every rank that served decode reads ~the forced value (GLM-5.2: 3.50-3.78 for 3.61).
+# A rank that served nothing reads 0.0. This number is NEVER a correctness or quality result.
+curl -s "$DECODE_METRICS" | grep -E '^sglang:spec_accept_(length|rate)' | tee "$WORK/spec_accept.after-bench.txt"
+
+# --- 4. eval guard: refuse to evaluate a simulated deployment ----------------------------------------
+sim_on="$(ssh -n -o BatchMode=yes "$DECODE_NODE" \
+    "docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' $DECODE_CONTAINER" |
+    awk -F= '$1=="SGLANG_SIMULATE_ACC_LEN"{print $2}')"
+if [[ -n "$sim_on" ]]; then
+    echo "decode uses simulated acceptance ($sim_on); relaunch with it empty before smoke/eval/needle" >&2
+    [[ "$MODE" == perf ]] || exit 1
+fi
+
+# --- 5. coherence gate: ONLY for real-acceptance stacks ----------------------------------------------
+# Under simulation garbled text is the design (1!Sans!Sans!..., 1!au!au!...): do not gate, do not tear down.
+# A driver that runs this gate by default needs an explicit override for perf runs (ALLOW_GARBLED=1 here).
+if [[ "$MODE" == correct ]]; then
+    for p in "What is 2+2? Answer with a single digit." \
+             "List the first 10 prime numbers in order, comma separated." \
+             "Reply with exactly: PROBE_OK_7391"; do
+        body=$(python3 -c 'import json,sys; print(json.dumps({"model":sys.argv[1],"messages":[{"role":"user","content":sys.argv[2]}],"temperature":0,"max_tokens":512}))' "$SERVED_MODEL" "$p")
+        curl -s -m 90 "$ROUTER/v1/chat/completions" -H 'Content-Type: application/json' -d "$body" |
+        python3 -c '
+import sys, json, re
+d = json.load(sys.stdin); ch = d["choices"][0]; m = ch["message"]
+c = m.get("content") or ""; r = m.get("reasoning_content") or ""   # reasoning models garble in reasoning too
+bad = lambda t: t.strip().startswith("1!") or bool(re.search(r"(.{1,8}?)\1{4,}", t))
+eff = c if c.strip() else r
+tag = "EMPTY" if not eff.strip() else ("DEGENERATE" if bad(c) or bad(r) else "OK")
+print(tag, "finish=%s" % ch.get("finish_reason"), repr(eff[:120]))
+sys.exit(0 if tag == "OK" else 1)'
+    done
+    # then: GSM8K (InferenceX run_eval), needle 8k-256k x 3 depths, 5-fact 100k, long-context probes
+    # (see the correctness-gates handoff). Check finish_reason before calling a reply garbled.
+else
+    echo "perf mode: router smoke only as a transport check (any reply = KV moved prefill -> decode)"
+fi
+
+# --- 6. confirm what the knob does in your build ---------------------------------------------------
+# docker run --rm "$IMAGE" bash -c 'cd $(python3 -c "import sglang,os;print(os.path.dirname(sglang.__file__))") &&
+#   grep -n "SIMULATE_ACC" srt/environ.py && grep -n -A45 "def generate_simulated_accept_index" srt/speculative/spec_utils.py'
+# Expect: accept index forced to the first N positions, num_correct_drafts = N-1, predict = draft chain tokens
+# (real-draft-token) or token id 100 (fixed). Forcing picks a COUNT, not correct tokens.

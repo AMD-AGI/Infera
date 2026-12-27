@@ -1,0 +1,15 @@
+module: task
+name: main
+description: Run a parameterized serving experiment and preserve the measured outcome.
+handoffs: [serving_experiment_record]
+validators: []
+task:
+  goal: Execute the approved run with matched controls and auditable evidence.
+  version: '1'
+  inputs: []
+  outputs: [serving_experiment_record]
+  permissions:
+    grants:
+      - {path: handoffs/serving_experiment_record, access: write, kind: serving_experiment_record}
+  subgraph:
+    - {closure: execute_experiment, froms: [], is_end: true}

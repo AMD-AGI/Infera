@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# jit-cache-warmup: cache layout, seeding, pre-launch checks and warm-up hang diagnosis for a ROCm SGLang PD stack
+# (aiter JIT + Triton JIT + CUDA-graph capture), as used for GLM-5.2 on MI355X.
+# Shows: (1) per node / role / image-ID cache layout in the docker run args, (2) image-ID check after docker load,
+# (3) seeding a node's cache with cp -an and verifying by artifact count, (4) stale-lock check before launch,
+# (5) live diagnosis when warm-up overruns (cache mtimes, py-spy, zombies), (6) a warm-up py-spy watcher.
+# For a new model: keep the procedure; re-measure the cold/warm bring-up times and the reference artifact counts
+# (GLM-5.2 v0.5.21: 16 aiter .so prefill / 14 decode) and use them as the thresholds below.
+# Placeholders: ${IMAGE} ${MODEL_DIR} ${WORK} ${NODE_RW} ${SEED_KEY} ${NODE_KEY} ${ROLE} ${RUN_DIR}. Not runnable as-is.
+# Never delete outside your own cache dirs; this script only copies (cp -an) and reads.
+set -euo pipefail
+
+NODE_KEY=${NODE_KEY:?node key, e.g. the last field of the host name}
+SEED_KEY=${SEED_KEY:?a node key whose cache is known complete}
+ROLE=${ROLE:-prefill}                                   # prefill | decode (one cache tree per role / GPU slot)
+CACHE=${NODE_RW}/cache                                  # writable root (node-local disk or NFS workspace; TMPDIR must be tmpfs)
+
+# ---- 1. image identity (docker load re-IDs the same tar per node) ----
+IMAGE_ID=$(docker image inspect -f '{{.Id}}' "${IMAGE}")
+IMAGE_KEY=${IMAGE_ID#sha256:}
+[[ "${IMAGE_KEY}" =~ ^[0-9a-f]{64}$ ]] || { echo "cannot derive image ID: ${IMAGE_ID}" >&2; exit 1; }
+if [[ -n "${EXPECTED_IMAGE_ID:-}" && "${IMAGE_ID}" != "${EXPECTED_IMAGE_ID}" ]]; then
+  echo "image ID ${IMAGE_ID} != expected ${EXPECTED_IMAGE_ID} on this node: copy the seed cache under the new key" >&2
+fi
+
+# ---- 2. seed this node's caches from a verified complete cache (no clobber) ----
+for r in prefill decode; do
+  SRC=${CACHE}/${SEED_KEY}/aiter/${r}/${SEED_IMAGE_KEY:-${IMAGE_KEY}}
+  DST=${CACHE}/${NODE_KEY}/aiter/${r}/${IMAGE_KEY}
+  mkdir -p "${DST}"
+  cp -an "${SRC}/." "${DST}/"
+  echo "${r}: seed .so=$(find "${SRC}" -name '*.so' | wc -l) node .so=$(find "${DST}" -name '*.so' | wc -l)"
+  # GLM-5.2 v0.5.21 reference: prefill 16, decode 14. A reused key with 4 prefill .so deadlocked a warm-up.
+done
+mkdir -p "${CACHE}/${NODE_KEY}/triton"
+cp -an "${CACHE}/${SEED_KEY}/triton/." "${CACHE}/${NODE_KEY}/triton/"      # merge Triton (~831 MB aiter+triton)
+
+# ---- 3. pre-launch: no stale aiter build locks (a stack killed mid-JIT leaves one) ----
+AITER_DIR=${CACHE}/${NODE_KEY}/aiter/${ROLE}/${IMAGE_KEY}
+if find "${AITER_DIR}/build" -maxdepth 1 -name 'lock_module_*' 2>/dev/null | grep -q .; then
+  find "${AITER_DIR}/build" -maxdepth 1 -name 'lock_module_*' -exec sh -c 'echo "$1: $(cat "$1")"' _ {} \;
+  echo "stale lock(s): the lock holds '<pid> / <host>' of a dead process; RE-SEED this cache (cp -an from a" \
+       "complete key); removing the lock alone gave ModuleNotFoundError: module_norm" >&2
+  exit 3
+fi
+
+# ---- 4. container args: one aiter dir per role / GPU slot, Triton + hf + xdg mounted, TMPDIR on tmpfs ----
+mkdir -p "${NODE_RW}/tmp/${NODE_KEY}/${ROLE}" "${CACHE}/${NODE_KEY}/triton/${ROLE}"
+DOCKER_CACHE_ARGS=(
+  -v "${AITER_DIR}:/aiter-jit" -e AITER_JIT_DIR=/aiter-jit           # never shared by two containers (PID lock)
+  -e "TRITON_CACHE_DIR=${CACHE}/${NODE_KEY}/triton/${ROLE}"            # default is container-private -> cold each time
+  -e "HF_HOME=${CACHE}/${NODE_KEY}/hf/${ROLE}"
+  -e "XDG_CACHE_HOME=${CACHE}/${NODE_KEY}/xdg/${ROLE}"
+  --tmpfs "${NODE_RW}/tmp/${NODE_KEY}/${ROLE}:rw,exec,size=8g"         # TMPDIR on NFS -> HIP code-object SIGSEGV
+  -e "TMPDIR=${NODE_RW}/tmp/${NODE_KEY}/${ROLE}"
+  -v "${NODE_RW}:${NODE_RW}"
+)
+echo docker run -d --name "pd-${ROLE}" "${DOCKER_CACHE_ARGS[@]}" -v "${MODEL_DIR}:${MODEL_DIR}:ro" "${IMAGE}" '...'
+# Harness timeouts used: READY_TIMEOUT=3600 s; SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT / _WAITING_TIMEOUT=1800 s.
+
+# ---- 5. warm-up overrun diagnosis (run when a stage exceeds its measured cold time) ----
+C=${CONTAINER:-pd-prefill}
+LOG=${RUN_DIR}/server-logs/prefill-0.log
+grep -a -E "Start of pd disaggregation warmup|End of disaggregation warmup" "${LOG}" | tail -2
+# (a) still compiling? newest files in the caches should be seconds old
+find "${CACHE}/${NODE_KEY}/triton/${ROLE}" "${AITER_DIR}" -type f -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -3
+# (b) where are the schedulers? compile frames (make_amdgcn, build_module) = progress; file_baton.wait on a lock = deadlock
+docker exec "${C}" bash -c 'for p in $(pgrep -f python); do echo "== pid $p"; py-spy dump --pid $p 2>&1; done' \
+  > "${RUN_DIR}/pyspy.$(date -u +%H%M%S).txt" || true
+grep -n -E "file_baton|mp_lock|build_module|make_amdgcn|dist_barrier_after_load" "${RUN_DIR}"/pyspy.*.txt | head || true
+# (c) dead children behind a live HTTP server (seen: 4 <defunct> schedulers, /health 503 for 23 min)
+docker exec "${C}" ps -eo pid,stat,pcpu,cmd | grep -E "defunct| Z" || true
+# (d) PD warm-up posts to the engine's own URL (FAKE_BOOTSTRAP_HOST): it is never a P/D pairing problem
+# (e) HIP code-object faults (TMPDIR on NFS): rerun a minimal fill with AMD_LOG_LEVEL=4 and grep
+#     docker exec -e AMD_LOG_LEVEL=4 "${C}" python -c 'import torch; t=torch.empty(1024,device="cuda"); t.fill_(1.0); print(t[0].item())' 2>&1 \
+#       | grep -i "unbundle code object"
+
+# ---- 6. watcher: py-spy the prefill if the PD warm-up runs longer than LIMIT s (we used 300 s) ----
+LIMIT=${LIMIT:-300}
+watch_warmup() {
+  local since=$1 i
+  for i in $(seq 1 720); do grep -aq "Start of pd disaggregation warmup" "${LOG}" && break; sleep 10; done
+  for i in $(seq 1 $((LIMIT / 10))); do grep -aq "End of disaggregation warmup" "${LOG}" && return 0; sleep 10; done
+  for i in 1 2; do
+    docker exec "${C}" bash -c 'for p in $(pgrep -f python); do echo "== pid $p"; py-spy dump --pid $p 2>&1; done' \
+      > "${RUN_DIR}/pyspy/dump${i}.${since}.txt" 2>&1 || true
+    sleep 60
+  done
+}
+mkdir -p "${RUN_DIR}/pyspy"
+# setsid nohup bash -c "$(declare -f watch_warmup); watch_warmup $(date -u +%H%M%S)" &
+# Run guards that stop the client on "no Decode batch line for 300 s" must arm only after the benchmark's
+# profiling phase starts: the AgentX warm-up (max_tokens=1) leaves decode without batch lines for ~19 min.
+# guard arming used: grep -q "Phase profiling (profiling) started" <client log> && sleep 300 && <check decode batch lines>

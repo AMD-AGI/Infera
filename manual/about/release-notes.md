@@ -12,6 +12,8 @@ material, and examples in one Infera site.
   compatibility matrix.
 - Version-specific ROCm installation links and a dedicated ROCm 10.2 SGLang
   container build example.
+- A guide to pricing your own list of techniques on one deployment point, under
+  [Sweeps and tuning](../simulation/sweeps.md#price-your-own-techniques-on-a-point).
 
 ### Changed
 

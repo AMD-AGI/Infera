@@ -1,0 +1,54 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/code/overlay_sparse_excerpt.py",
+      "public_sha256": "cb53b948cda7f1b943bd62e1b1151ccc19413027e834160a144e880e95727ae3"
+    },
+    {
+      "public_path": "items/code/sparse_mla.kf-iter14-64fbeaa2.forge.patch",
+      "public_sha256": "140c8a5079b09520aad3fe9bbaea04dc7ef0c38311ad609948120b63500e7e60"
+    },
+    {
+      "public_path": "items/code/task/campaign.env",
+      "public_sha256": "6e1db5dac63e4fc84b5a33d2aa52c1a76c428af417cd350cf83099f723334cee"
+    },
+    {
+      "public_path": "items/code/task/driver.py",
+      "public_sha256": "4caf529a6e19a2dc408f4559db2e4d418b22fcc0a71ac29fbda4d91f6800eb94"
+    },
+    {
+      "public_path": "items/code/task/graph_harness.py",
+      "public_sha256": "2f71fe2cbc6a7455922cda3b06bc1c2c1a79312a1a60ee2821bd90c746b8c0f6"
+    },
+    {
+      "public_path": "items/code/task/program.md",
+      "public_sha256": "a012eebb3f9b900750b1f1e1977d041f7969fadd5a9f12851a8b3f96c8d98da1"
+    },
+    {
+      "public_path": "items/code/verify/diff_check.py",
+      "public_sha256": "4129db1eb7dd1725f914baa4c35af22b5b5bba92f0605be960576dca5e47128a"
+    },
+    {
+      "public_path": "items/code/verify/independent_check.py",
+      "public_sha256": "d802bf859c9441dd25a9c94edaa44e0153a386e14bb274b058b30e69b3bf4606"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "f386e5f61d68968be807b1ef6ea7cff05475567cb4bc57b7209a8ab740214a4b"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "f4284d2e22c88debbfe190dc279d944e42a8f388786120719e2516fb4edf483b"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "0eeb103853876bbe6072b79abad1c49ffbcf34e832a9130717951308a3b886fe"
+    },
+    {
+      "public_path": "items/result/verification.csv",
+      "public_sha256": "0d837e1c99bae5d47c9a774d962a4d87263388b54802dd12db683764731c650a"
+    }
+  ]
+}

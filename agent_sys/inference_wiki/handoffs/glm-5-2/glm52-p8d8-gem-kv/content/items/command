@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+items="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "${1:-help}" in
+    verify) exec python3 "$items/code/check.py" verify "$items/result" ;;
+    probe) shift; exec python3 "$items/code/check.py" probe "$@" ;;
+    help|-h|--help)
+        printf '%s\n' 'Usage: items/command verify | probe GPU NIC [GiB]'
+        ;;
+    *) printf 'Unknown command %s\n' "$1" >&2; exit 2 ;;
+esac

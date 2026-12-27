@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Decode-side "prefill" (TARGET_VERIFY / DRAFT_EXTEND_V2) operator-shape capture on the PD decode leg.
+#
+# What this shows (placeholder form of what ran on GLM-5.2-MXFP4, 2026-10-08, and phase 2 on 2026-10-15):
+#   0. cheap checks before any GPU run (which attention backend verify/extend use; replay gate name)
+#   1. container mirroring the decode leg's env
+#   2. one decode-leg point through the in-process decode bench (tool 3) with the deployment's decode flags:
+#      graph-OFF shape runs (module/Triton/helper recorder + profiler with Input Dims) and a graph-ON ranking run
+#   3. artifact gates (exit code, graph_execution_counts, files present)
+#   4. stdlib analysis: kernel -> op -> dims (eager), graph-ON ranking joined with eager shapes, module shape tables
+#   5. variants: context (2x ISL) and batch (p90 batch) to learn which shapes scale with which axis
+#   6. phase-2 serial sweep over the batch distribution's support points (eager window inside the graph-ON run)
+# What to change for a new model:
+#   - DECODE_ARGS: copy YOUR decode leg's server args (from the running server's server-info JSON): parallelism,
+#     spec flags, attention backends, KV dtype, all-reduce settings. A mismatch makes the ranking meaningless.
+#   - BS (global) = dp_size x per-rank running requests read from the live decode log at the target concurrency;
+#     ISL from the live context per request.
+#   - FUNCTION_TARGETS in shape_capture.py (helpers your model calls by name) and the phase rules in kernel_shapes.py.
+# Not a turnkey launcher: GLM-5.2 ran it inside the serving image, detached via `docker exec -d`, one point at a time.
+set -euo pipefail
+
+: "${IMAGE:?set IMAGE}"; : "${MODEL_DIR:?set MODEL_DIR}"; : "${WORK:?set WORK (a dir you own)}"
+KIT_DIR="${KIT_DIR:-${WORK}/decode-bench}"          # tool-3 bench @bce29162 + items/code: patches applied, shape_capture.py in bench/, analysis scripts in analysis/
+BENCH_DIR="${KIT_DIR}/bench"
+CONTAINER="${CONTAINER:-dsp-shapes}"
+GPUS="${GPUS:-4,5,6,7}"                              # the deployment's decode GPUs
+OUT_ROOT="${WORK}/dsp/out"
+
+# ---- 0. cheap analysis first (no GPU) ---------------------------------------------------------------------------
+# a) Which attention path do verify / draft-extend take?  (GLM-5.2: speculative_attention_mode=prefill ->
+#    TARGET_VERIFY and DRAFT_EXTEND_V2 use the PREFILL attention backend; deepseek_v2.py:dispatch_attn_forward_method)
+#    Read it in YOUR sglang (LSP/serena go-to-definition), and read the live server-info:
+#      curl -s http://<decode-node>:<port>/server_info | python3 -m json.tool | grep -E 'speculative|attention|backend|dp_size|tp_size|cuda_graph_bs'
+# b) Replay gate name the bench must set (renamed in sglang a9fb1c3238):
+#      grep -rn "can_run_decode_cuda_graph\|can_run_dp_cuda_graph" <sglang>/python/sglang/srt/ | head
+# c) Live batch: per-rank running requests at the target concurrency from the decode log (#running-req lines).
+
+# ---- 1. container (env mirrored from the decode leg's launcher) -------------------------------------------------
+docker container inspect "${CONTAINER}" >/dev/null 2>&1 || docker run -d --name "${CONTAINER}" \
+    --network host --ipc=host --shm-size 64g \
+    --device=/dev/kfd --device=/dev/dri --group-add video \
+    --security-opt seccomp=unconfined --ulimit memlock=-1:-1 \
+    -v "${KIT_DIR}:${KIT_DIR}:ro" -v "${MODEL_DIR}:${MODEL_DIR}:ro" -v "${WORK}:${WORK}" \
+    -e HIP_VISIBLE_DEVICES="${GPUS}" -e AITER_JIT_DIR="${WORK}/aiter-jit" \
+    -e NCCL_IGNORE_CPU_AFFINITY=1 -e HSA_NO_SCRATCH_RECLAIM=1 \
+    -e SGLANG_USE_AITER=1 -e SGLANG_OPT_USE_TOPK_V2=false -e SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0 \
+    -e PYTHONNOUSERSITE=1 -e PYTHONUNBUFFERED=1 -e AITER_USE_FLYDSL_MOE_SORTING=1 -e SAFETENSORS_FAST_GPU=1 \
+    -e HIP_FORCE_DEV_KERNARG=1 -e PYTHONHASHSEED=0 -e SGLANG_DP_USE_GATHERV=1 -e HF_HUB_OFFLINE=1 \
+    --entrypoint sleep "${IMAGE}" infinity
+
+# ---- 2. one point --------------------------------------------------------------------------------------------------
+# run_point NAME BS(global) ISL GRAPH(on|off) SHAPE_STEP PROFILE(0|1) [extra bench args]
+run_point() {
+  local name=$1 bs=$2 isl=$3 graph=$4 shape_step=$5 profile=$6; shift 6
+  local out="${OUT_ROOT}/${name}"
+  [[ ! -e "${out}" ]] || { echo "exists: ${out} (pick a new NAME)" >&2; return 1; }
+  mkdir -p "${out}"
+  local args=(--model-path "${MODEL_DIR}" --result-dir "${out}"
+    --tp-size 4 --ep-size 1 --enable-dp-attention
+    --batch-size "${bs}" --max-running-requests 64
+    --input-len "${isl}" --output-len "${OSL:-1000}" --accept-length 3.61
+    --accept-method match-expected --accept-token-mode real-draft-token
+    --warmup-steps "${WARMUP:-3}" --max-steps "${MAX_STEPS:-30}" --log-interval 5
+    --kv-cache-dtype fp8_e4m3 --mem-fraction-static 0.85 --chunked-prefill-size 32768
+    --dsa-prefill-backend triton --dsa-decode-backend triton --dsa-topk-backend sgl-kernel
+    --json-model-override-args '{"index_share_for_mtp_iteration":true}'
+    --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion --disable-custom-all-reduce
+    --shape-capture-step "${shape_step}")
+  [[ "${graph}" == off ]] && args+=(--disable-cuda-graph)
+  [[ "${profile}" == 1 ]] && args+=(--profile --profile-start-step "${PSTART:-10}" --profile-num-steps "${PNUM:-3}"
+                                    --profile-ranks 0 --profile-top-n 40)
+  [[ -n "${EAGER:-}" ]] && args+=(--eager-window ${EAGER})   # phase 2 only: "START NUM" second (eager) window
+  args+=("$@")
+  printf '%q ' python3 "${BENCH_DIR}/profile_decode.py" "${args[@]}" > "${out}/command.txt"
+  local inner; printf -v inner '%q ' python3 "${BENCH_DIR}/profile_decode.py" "${args[@]}"
+  # -w <writable dir>: profiler / capture inventory write into CWD
+  docker exec -d -w "${out}" "${CONTAINER}" bash -c \
+    "cd $(printf %q "${BENCH_DIR}") && ${inner} > $(printf %q "${out}/runtime.log") 2>&1; echo \$? > $(printf %q "${out}/exit_code")"
+  until [[ -f "${out}/exit_code" ]]; do sleep 30; done
+  # serial: wait for all ranks to exit before the next point (two TP4 models at once skew timing and load)
+  while docker exec "${CONTAINER}" pgrep -f multiprocessing.spawn >/dev/null 2>&1; do sleep 10; done
+}
+
+# ---- 3. gate ---------------------------------------------------------------------------------------------------------
+gate() {   # gate NAME EXPECT_GRAPH(on|off)
+  local out="${OUT_ROOT}/$1"
+  [[ "$(cat "${out}/exit_code")" == 0 ]] || { echo "FAIL exit $1"; return 1; }
+  ! grep -aq Traceback "${out}/runtime.log" || { echo "FAIL traceback $1"; return 1; }   # grep -a: tqdm logs are one huge line
+  python3 - "${out}" "$2" <<'PY'
+import glob, json, sys
+out, want = sys.argv[1], sys.argv[2]
+r = json.load(open(sorted(glob.glob(f"{out}/rank_0*.json"))[0]))
+g, n = r["graph_execution_counts"], r["verify_iterations"]
+ok = all(v == n for v in g.values()) if want == "on" else all(v == 0 for v in g.values())
+print(out, "graph_execution_counts", g, "verify_iterations", n, "OK" if ok else "MISMATCH (flag != what ran)")
+sys.exit(0 if ok else 1)
+PY
+}
+
+# ---- 2+3 executed: the GLM-5.2 phase-1 set (B=16 global = 4/rank, ISL 110,000 = live request p50) -----------------
+# (exact per-run settings as recorded in each run's command.txt; the later bench args override the defaults above)
+WARMUP=1 MAX_STEPS=4 run_point smoke1 16 110000 off 2 0                          && gate smoke1 off
+WARMUP=3 MAX_STEPS=20 PSTART=8 PNUM=2 run_point p1_bs16_isl110k_off 16 110000 off 12 1 && gate p1_bs16_isl110k_off off   # op dims
+WARMUP=5 MAX_STEPS=30 PSTART=15 PNUM=5 run_point p1g2_bs16_isl110k_on 16 110000 on -1 1 && gate p1g2_bs16_isl110k_on on  # time ranking
+WARMUP=3 MAX_STEPS=14 run_point p3_bs16_isl110k_off_triton 16 110000 off 12 0    && gate p3_bs16_isl110k_off_triton off # Triton args + params
+# ---- 5. variants (one axis each) ----
+WARMUP=3 MAX_STEPS=20 PSTART=8 PNUM=2 run_point p2_bs16_isl240k_off 16 240000 off 12 1 && gate p2_bs16_isl240k_off off   # context dependence
+WARMUP=3 MAX_STEPS=14 run_point p4_bs24_isl110k_off_triton 24 110000 off 12 0    && gate p4_bs24_isl110k_off_triton off # p90 batch (6/rank)
+WARMUP=3 MAX_STEPS=14 run_point p5_bs16_isl110k_off_fn 16 110000 off 12 0        && gate p5_bs16_isl110k_off_fn off     # indexer helper shapes
+
+# ---- 4. analysis (stdlib only; fine on a login host with no torch) -----------------------------------------------
+A="${WORK}/dsp/analysis"; mkdir -p "${A}"
+ON=$(ls "${OUT_ROOT}"/p1g2_bs16_isl110k_on/profile/*.trace.json.gz | head -1)
+OFF=$(ls "${OUT_ROOT}"/p1_bs16_isl110k_off/profile/*.trace.json.gz | head -1)
+python3 "${KIT_DIR}/analysis/kernel_shapes.py" "${OFF}" --iterations 2 --out "${A}/kernels_p1.md"
+python3 "${KIT_DIR}/analysis/join_hot_shapes.py" "${ON}" "${OFF}" "${OUT_ROOT}/p3_bs16_isl110k_off_triton/shapes_rank_0.jsonl" \
+        --on-iters 5 --off-iters 2 --out "${A}/hot_ops_joined_p1.md"
+python3 "${KIT_DIR}/analysis/summarize_shapes.py" "${OUT_ROOT}/p3_bs16_isl110k_off_triton/shapes_rank_0.jsonl" --out "${A}/modules_p3.md"
+# Phase shares that survive graph replay: profile/device_timer_rank_0*.json (DeviceTimer brackets each replay).
+# Draft-decode graph kernels were ABSENT from the graph-ON trace: take that phase from DeviceTimer or eager.
+
+# ---- 6. phase 2: batch-distribution support points, serial, eager window inside the graph-ON run -----------------
+# (GLM-5.2 used bs_graph 8/10/12/14 per rank from an ASSUMED N(9,5/3); live later showed ~4.6-5.4/rank -> re-derive.)
+export EAGER="22 2" OSL=300 MAX_STEPS=36 WARMUP=5 PSTART=12 PNUM=3
+for spec in "s8_isl230k 32 230000" "s10_isl210k 40 210000" "s12_isl180k 48 180000" "s14_isl155k 56 155000" "c12_isl110k 48 110000"; do
+  read -r name bs isl <<< "${spec}"
+  run_point "${name}" "${bs}" "${isl}" on 23 1 && echo "check: target_graph false exactly at the eager-window steps; counts = steps - eager steps"
+done
+# then: analyze_sweep <point dir> --json <out> per point; gen_workset (see handoff workset-glm52-decode)

@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Image provenance: build, ship, pin and verify the engine image by what is INSIDE it.
+#
+# What it shows (faithful to what ran on GLM-5.2; placeholders; not meant to run as-is):
+#   1. build with explicit commit ARGs and a base pinned by digest; record the resulting ID,
+#   2. record in-image identity (engine version +g<commit>, source HEAD + local diff, aiter commit,
+#      loaded transfer-engine .so hash, HIP/ROCr runtime hashes),
+#   3. GPU-attached import check after the build (docker build has no GPU) + GPU-free bytecode marker check,
+#   4. ship to the other leg by docker save | docker load and compare RootFS DiffIDs (not image IDs),
+#   5. pin EXPECTED_IMAGE_ID per node and refuse to launch on mismatch,
+#   6. re-key / re-seed caches keyed by image ID and check completeness before launch,
+#   7. PR containment check against the image commit (not the version label),
+#   8. "is it the image?" - hash the suspected component in both images.
+# What to change for a new model: engine/aiter/transfer-engine repos and commits, patched files and markers
+# (items/code/verify_image_markers.py), the import used for the GPU check, the cache layout of your harness.
+set -euo pipefail
+
+: "${IMAGE:?set IMAGE (local tag of the integrated engine image)}"
+: "${WORK:?set WORK}"
+: "${MODEL_DIR:=/models/placeholder}"
+: "${PREFILL_NODE:=<prefill-node>}"
+: "${DECODE_NODE:=<decode-node>}"
+: "${KIT_DIR:=${WORK}/kit}"
+: "${BUILD_CTX:=${WORK}/image-ctx}"                 # git archive of the Dockerfile source commit
+: "${BASE_IMAGE:=lmsysorg/sglang-rocm@sha256:<base-digest>}"   # pin the base by digest, not tag
+: "${ENGINE_SHA:=<sglang-commit>}"
+: "${AITER_SHA:=<aiter-commit>}"
+: "${MOONCAKE_GIT_REF:=<mooncake-commit>}"
+: "${ENGINE_SRC:=/sgl-workspace/sglang}"             # installed engine tree inside the image
+: "${STEP:=all}"
+
+rec="${WORK}/provenance"; mkdir -p "$rec"
+on() { local n=$1; shift; ssh -o BatchMode=yes "$n" "$@"; }
+
+# --- 1. build (forward the commit ARGs: the tag-drift case lost them) ---------------------------------------
+build() {
+    on "$PREFILL_NODE" "cd ${BUILD_CTX} && docker build --network host \
+        --build-arg SGLANG_BASE_IMAGE=${BASE_IMAGE} \
+        --build-arg SGLANG_SHA=${ENGINE_SHA} --build-arg AITER_SHA=${AITER_SHA} \
+        --build-arg MOONCAKE_GIT_REF=${MOONCAKE_GIT_REF} \
+        --build-arg BUILD_MOONCAKE=1 --build-arg REQUIRE_MOONCAKE_CROSS_HOST_ROUTING=1 \
+        -f deploy/docker/Dockerfile.sglang -t ${IMAGE} . > ${rec}/build.log 2>&1; echo BUILD_EXIT=\$?"
+    on "$PREFILL_NODE" "docker image inspect ${IMAGE} --format '{{.Id}} {{json .RepoDigests}}'" | tee "$rec/image_id.prefill.txt"
+}
+
+# --- 2. in-image identity (CPU-only container is enough for these) -----------------------------------------
+identity() {
+    local n=$1
+    on "$n" "docker run --rm --network none --entrypoint bash ${IMAGE} -lc '
+        python3 -c \"import sglang; print(\\\"sglang\\\", sglang.__version__)\"
+        cd ${ENGINE_SRC} && echo HEAD \$(git rev-parse HEAD) && git status --short | head -50
+        git -C ${ENGINE_SRC} diff --stat | tail -1
+        echo aiter \$(git -C /sgl-workspace/aiter rev-parse HEAD 2>/dev/null || echo n/a)
+        so=\$(python3 -c \"import mooncake.engine as e; print(e.__file__)\"); sha256sum \"\$so\"
+        sha256sum \$(ls /opt/rocm/lib/libamdhip64.so* /opt/rocm/lib/libhsa-runtime64.so* 2>/dev/null | head -4)
+        env | grep -E \"^(AITER_COMMIT|SGLANG_|ROCM_VERSION)\" | sort'" | tee "$rec/identity.$n.txt"
+    # keep the full local diff of the installed tree: the 'v0.5.21' image carried 353 uncommitted lines
+    on "$n" "docker run --rm --network none --entrypoint bash ${IMAGE} -lc 'cd ${ENGINE_SRC} && git diff'" \
+        > "$rec/image_local.$n.diff"
+}
+
+# --- 3a. GPU-attached import check (post-build; imports need a GPU on ROCm SGLang) -------------------------
+import_check() {
+    local n=$1
+    on "$n" "docker run --rm --device /dev/kfd --device /dev/dri --group-add video --group-add render \
+        -e HIP_VISIBLE_DEVICES=<idle-gpu> --entrypoint bash ${IMAGE} -lc '
+        python3 -c \"import sglang.srt.models.<your_model_module> as m; print(m.__file__)\"
+        python3 -c \"from <patched.module> import <patched_symbol> as f; print(f)\"'"
+}
+
+# --- 3b. GPU-free marker check: fresh bytecode from the installed source + __pycache__ freshness -----------
+marker_check() {
+    local n=$1
+    on "$n" "docker run --rm --network none -v ${KIT_DIR}:/kit:ro --entrypoint python3 ${IMAGE} \
+        /kit/verify_image_markers.py --root ${ENGINE_SRC}/python/sglang/srt --checks /kit/markers.json" \
+        | tee "$rec/markers.$n.txt"
+}
+
+# --- 4. ship + content identity by RootFS DiffIDs -----------------------------------------------------------
+ship_and_compare() {
+    on "$PREFILL_NODE" "docker save ${IMAGE}" | on "$DECODE_NODE" "docker load"
+    for n in "$PREFILL_NODE" "$DECODE_NODE"; do
+        on "$n" "docker image inspect ${IMAGE} --format '{{.Id}}'; \
+                 docker image inspect ${IMAGE} --format '{{range .RootFS.Layers}}{{println .}}{{end}}' | sha256sum; \
+                 docker info --format '{{.Driver}} {{.ServerVersion}}'" | tee "$rec/diffids.$n.txt"
+    done
+    # the IDs may differ (storage backend / re-ID); the DiffID hash line must be identical
+    diff <(sed -n 2p "$rec/diffids.$PREFILL_NODE.txt") <(sed -n 2p "$rec/diffids.$DECODE_NODE.txt") \
+        && echo "DIFFIDS_SAME" || { echo "DIFFIDS_DIFFER: not the same image" >&2; return 1; }
+}
+
+# --- 5. per-node pin; the launcher refuses an empty or mismatching ID ---------------------------------------
+pin_check() {
+    local n=$1 expected
+    case "$n" in
+        "$PREFILL_NODE") expected="sha256:<id-on-prefill-node>" ;;
+        "$DECODE_NODE")  expected="sha256:<id-on-decode-node>" ;;
+        *) echo "no EXPECTED_IMAGE_ID for $n - add it in a NEW config copy" >&2; return 2 ;;
+    esac
+    local got; got=$(on "$n" "docker image inspect ${IMAGE} --format '{{.Id}}'")
+    [[ -n "$expected" && "$got" == "$expected" ]] || { echo "REFUSE: $n has $got, expected $expected" >&2; return 1; }
+    echo "PIN_OK $n $got"
+}
+
+# --- 6. caches keyed by image ID: seed under the node's own ID (no clobber) and check completeness ----------
+cache_check() {
+    local n=$1 key=$2 src_key=$3 id
+    id=$(on "$n" "docker image inspect ${IMAGE} --format '{{.Id}}'"); id=${id#sha256:}
+    for role in prefill decode; do
+        on "$n" "mkdir -p ${WORK}/cache/${key}/aiter/${role}/${id} && \
+                 cp -an ${WORK}/cache/${src_key}/aiter/${role}/<src-image-id>/. ${WORK}/cache/${key}/aiter/${role}/${id}/"
+        # GLM-5.2 known-good counts: 16 built .so (prefill), 14 (decode); zero lock files; zero KFD processes
+        on "$n" "echo ${role} so=\$(find ${WORK}/cache/${key}/aiter/${role}/${id} -name '*.so' | wc -l) \
+                 locks=\$(find ${WORK}/cache/${key}/aiter/${role}/${id} -name 'lock_*' | wc -l)"
+    done
+    on "$n" "ls /sys/class/kfd/kfd/proc 2>/dev/null | wc -l"   # expect 0 before launch
+}
+
+# --- 7. is upstream PR X in the image? Check containment against the image commit, not the label -----------
+pr_contained() {
+    local merge_sha=$1 image_commit=$2
+    # "ahead" or "identical" => the PR merge commit is an ancestor of the image commit
+    gh api "repos/sgl-project/sglang/compare/${merge_sha}...${image_commit}" --jq .status
+    gh api "repos/sgl-project/sglang/compare/<release-tag>...${image_commit}" --jq '.status, .ahead_by, .behind_by'
+}
+
+# --- 8. before blaming "the image": hash the suspected component in both images -----------------------------
+same_component() {
+    local img_a=$1 img_b=$2
+    for img in "$img_a" "$img_b"; do
+        on "$PREFILL_NODE" "docker run --rm --network none --entrypoint bash $img -lc '
+            sha256sum /opt/rocm/lib/libamdhip64.so.* /opt/rocm/lib/libhsa-runtime64.so.* 2>/dev/null
+            cat /opt/rocm/.info/version 2>/dev/null
+            python3 -c \"import torch; print(torch.__version__)\"
+            sha256sum \$(python3 -c \"import mooncake.engine as e; print(e.__file__)\")
+            env | sort | md5sum'"
+    done
+}
+
+case "$STEP" in
+    build) build ;;
+    identity) identity "$PREFILL_NODE"; identity "$DECODE_NODE" ;;
+    verify) import_check "$PREFILL_NODE"; marker_check "$PREFILL_NODE" ;;
+    ship) ship_and_compare ;;
+    pin) pin_check "$PREFILL_NODE"; pin_check "$DECODE_NODE" ;;
+    cache) cache_check "$DECODE_NODE" "<node-key>" "<known-good-key>" ;;
+    all) build; identity "$PREFILL_NODE"; import_check "$PREFILL_NODE"; marker_check "$PREFILL_NODE"
+         ship_and_compare; identity "$DECODE_NODE"; pin_check "$PREFILL_NODE"; pin_check "$DECODE_NODE" ;;
+    *) echo "STEP=build|identity|verify|ship|pin|cache|all" >&2; exit 2 ;;
+esac

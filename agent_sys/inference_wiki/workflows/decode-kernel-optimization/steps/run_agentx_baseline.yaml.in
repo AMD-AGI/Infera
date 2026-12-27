@@ -1,0 +1,82 @@
+# Task run_agentx_baseline: validators, kinds, then the task.
+- module: validator
+  name: check_agentx_e2e_baseline
+  version: '1'
+  brief: agentx_e2e_baseline is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - agentx_e2e_baseline
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - image_digest
+      - engine_revision
+      - layout
+      - workload
+      - runs
+      - headline
+      - decode_step_ms
+      - isl_osl
+      - running_per_rank
+      - acceptance
+      - replicate_delta_pct
+- module: validator
+  name: validate_baseline_evidence
+  version: '1'
+  brief: Recompute baseline evidence from attached source extracts and compare the downstream record.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - agentx_e2e_baseline
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    phase: baseline
+    bars:
+      tolerance_pct: 0.5
+      running_abs_tol: 1
+      step_tolerance_pct: 1.0
+      max_d_running_p90: 40
+      min_bin_lines: 500
+      delta_abs_tol_pp: 0.05
+- module: handoff
+  name: agentx_e2e_baseline
+  version: '1'
+  description: Measure the profiler-off C320 baseline, load and repeat evidence.
+  content_type: structured_text
+  scope: fixed.required
+  items_schema:
+    properties:
+      text.json: {type: string}
+      result: {type: string}
+    additionalProperties: false
+  validators:
+  - check_agentx_e2e_baseline
+  - validate_baseline_evidence
+- module: task
+  name: run_agentx_baseline
+  description: Measure the profiler-off C320 baseline, load and repeat evidence.
+  agent: run_agentx_baseline_agent
+  handoffs:
+  - agentx_e2e_baseline
+  validators: []
+  task:
+    goal: Measure the profiler-off C320 baseline, load and repeat evidence.
+    version: '1'
+    inputs: []
+    outputs:
+    - agentx_e2e_baseline
+    permissions:
+      grants:
+      - path: handoffs/agentx_e2e_baseline
+        access: write
+        kind: agentx_e2e_baseline
+    resources:
+      gpu: 8

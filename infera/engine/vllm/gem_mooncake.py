@@ -62,7 +62,9 @@ class MooncakeConnector(_UpstreamMooncakeConnector):
         if so not in os.environ.get("LD_PRELOAD", ""):
             raise RuntimeError(f"{ALLOCATOR_ENV}={so} must also be in LD_PRELOAD")
         if self._gem_pool is None:
-            allocator = torch.cuda.memory.CUDAPluggableAllocator(so, "hip_gem_alloc", "hip_gem_free")
+            allocator = torch.cuda.memory.CUDAPluggableAllocator(
+                so, "hip_gem_alloc", "hip_gem_free"
+            )
             self._gem_pool = torch.cuda.MemPool(allocator.allocator())
             logger.info("KV cache allocated from amdgpu GEM BOs (%s)", so)
         return torch.cuda.use_mem_pool(self._gem_pool)

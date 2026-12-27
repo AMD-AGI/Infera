@@ -1,0 +1,41 @@
+Original lines 1–40:
+# GLM-5.2 fake-prefill decode c16 — reproduction kit
+
+**Experiment:** 2026-09-09, historical-node, 8×MI355X, TP8/EP1.
+**Packaged:** 2026-09-10 UTC. **Status:** standalone decode bring-up and requested synthetic benchmark completed.
+
+## What was tested
+
+Start the optimized pinned SGLang stack as an independent decode worker with fake prefill. First verify unforced MTP execution and a separate real-context semantic smoke, then measure simulated acceptance length3.61 at the previous local AgentX c1 medians: **ISL289652 / OSL774 / concurrency16**.
+
+**Fake prompt KV and simulated acceptance do not produce semantically valid prompt-conditioned inference. This is not a production serving result or a full PD system benchmark.** The three required changes are fake-only compatibility fixes, not evidence that real PD works unchanged.
+
+## Measured result
+
+| Metric | Result |
+|---|---:|
+| Successful measured requests |128/128, zero errors|
+| Warmup requests |16, excluded|
+| Input / output tokens per request |289652 /774, all128|
+| Measurement duration |100.123s|
+| Output throughput / instance |**989.501 tok/s**|
+| Output throughput / GPU |**123.688 tok/s**|
+| P50 / P90 TPOT |**15.198 /16.284 ms**|
+| P50 / P90 ITL |13.553 /18.056 ms|
+| Measured acceptance length |3.60137|
+
+Actual server batch16 was observed in173/176 scheduler log samples; every sampled retracted queue was0. These are sampled iteration counts, not a time-weighted occupancy percentage. The client's peak32 is a one-second bucket count, not32 simultaneously running requests.
+
+Real-context smoke separately returned Jupiter, Paris and The Louvre. This task did not rerun full GSM8K; the previous mix task's accuracy result must not be attributed to fake D.
+
+## Requested comparison with recorded high-concurrency mix
+
+Latest repository0907 results use four GPUs, TP4/EP4, real prompt KV and variable-length AgentX traces. D uses eight GPUs, TP8/EP1 and fixed fake KV. Both performance recipes use acceptance simulation.
+
+| Metric | Mix c8 | Mix c10 | Mix c14 | Fake D c16 |
+|---|---:|---:|---:|---:|
+| GPUs |4|4|4|8|
+| Output tok/s/GPU |89.84|108.78|138.32|123.69|
+| Output tok/s/instance |359.34|435.11|553.29|989.50|
+| P50 TPOT(ms) |5.49|6.25|7.51|15.20|
+| P90 TPOT(ms) |7.77|9.31|12.44|16.28|

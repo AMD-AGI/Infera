@@ -1,0 +1,2 @@
+Historical reproduction procedure (requires model files, source dependencies and authorized test hardware).
+Use the original Kimi K3 DSpark model revision and launch_k3.sh recipe under the pinned SGLang image. Honor explicit static memory fraction with SGLANG_AITER_HONOR_EXPLICIT_MEM_FRACTION=1. Start with 0.85, TP8/DCP8 a2a, native DSpark block 7, state pool ratio 5, MRR 64 requested. Run the original native GSM8K, long-context and acceptance probes. Use source script excerpts to construct the portable node adapter.

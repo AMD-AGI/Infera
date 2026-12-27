@@ -1,0 +1,26 @@
+{
+ "proposed_config_stanza": {
+  "aiter_model_config_overrides": [
+   {
+    "relative_path": "source/candidates/gemm-r1/muse_spark_bf16_tuned_gemm.csv",
+    "sha256": "a9cc5f0121113782eea0b88cc5866349bd17d42903f012255de3fa7e12b52b66",
+    "target": "/sgl-workspace/aiter/aiter/configs/model_configs/muse_spark_bf16_tuned_gemm.csv"
+   },
+   {
+    "relative_path": "source/candidates/gemm-r1/qwen3_5_397b_bf16_tuned_gemm.csv",
+    "sha256": "643a9bf9e201113834013575017f2e457001b4e48c489d7032cef1a646df9a83",
+    "target": "/sgl-workspace/aiter/aiter/configs/model_configs/qwen3_5_397b_bf16_tuned_gemm.csv"
+   },
+   {
+    "relative_path": "source/candidates/gemm-r1/llama70B_bf16_tuned_gemm.csv",
+    "sha256": "aa22ee617a8f30c915cc62a6bed6bd278bdaec102c0555e8817a0fb660ef3e29",
+    "target": "/sgl-workspace/aiter/aiter/configs/model_configs/llama70B_bf16_tuned_gemm.csv"
+   }
+  ],
+  "env_first_run_only": {
+   "AITER_LOG_TUNED_CONFIG": "1"
+  }
+ },
+ "server_launch_change_needed": "server_launch.py has no override kind for aiter config files: add one that accepts only these three file names from the new dir source/candidates/gemm-r1/, checks sha256, and mounts each read-only at its target (same pattern as compact_a4_override). AITER_CONFIG_GEMM_BF16 must stay unset (it is unset today). /tmp is per-run already, so the merged table is rebuilt at start-up.",
+ "switch": "none needed: one variable = the three mounts present vs absent. Rollback = drop the mounts."
+}

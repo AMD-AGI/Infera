@@ -1,0 +1,103 @@
+{
+  "id": "dsv41-dense-mxfp8-kernel",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "A particular operator on the live execution path owns meaningful critical-step time.",
+    "signals": [
+      "Representative trace assigns exposed device time to the op",
+      "The profile carries relevant shape and dispatch",
+      "Matched step remains compute-bound"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Retain the qualified dense MXFP8 GEMM in the tested B32 bundle",
+    "action": "Preserve the qualified dense MXFP8 GEMM candidate in the exact measured round-2 six-operator B32 bundle and verify the actual selected head.",
+    "parameters": {
+      "qualified_settings": [
+        "Round-2 six-operator overlay F-19",
+        "B32 in-process leave-one-out control F-22"
+      ]
+    },
+    "mechanism": "The measured B32 leave-one-out comparison demonstrates a positive critical-step contribution from the qualified dense MXFP8 GEMM implementation within that tested bundle.",
+    "verification": "Replay the original F-19 B32 in-process bundle and its matched leave-one-out control, confirm reference correctness and actual selected kernel, and check the measured step difference against the source repeat variation.",
+    "pitfalls": [
+      "The measured contribution is specific to the tested B32 bundle and single leave-one-out round. The individual contributions are not additive. Independently qualify different heads, shapes or serving deployments."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Real phase and critical-time share",
+        "Actual selected kernel and covered shape"
+      ],
+      "discriminate": "Check capture boundary and dispatch before selecting a candidate."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Live routing and shape distribution",
+        "Reference outputs"
+      ],
+      "discriminate": "Verify representative workload cases."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Graph-on phase step time",
+        "Per-op and per-step controls"
+      ],
+      "discriminate": "Bound serving relevance of measured operator gain."
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:kernel",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "layout:pd-disaggregated",
+    "main-kernel:fp8-gemm",
+    "main-kernel:mxfp8-gemm",
+    "method:kernel-forge",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:di",
+    "stage:d"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/legacy-corpus.json",
+      "locator": "F-22",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-dense-mxfp8-kernel-f-22",
+      "score": 1,
+      "description": "The measured F-19 full six-operator B32 bundle step was 31.475 ms. The single matched omission of the qualified dense MXFP8 GEMM added 0.561 ms. The source's four-run B32 repeat spread was within 0.122 ms. Scope: above-repeat-spread in-process contribution to the tested bundle, with the qualified reference cases; do not add individual effects.",
+      "context": "DeepSeek-V4.1 Flash, SGLang, B32 in-process decode step, compared within the tested round-2 F-19 bundle. The source has separately qualified reference checks. The result does not establish an independent isolated operator speed ratio or serving gain.",
+      "source": {
+        "path": "graph/source-coverage/legacy-corpus.json",
+        "locator": "F-22",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "layout:pd-disaggregated",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d"
+      ],
+      "handoff": "dsv41-decode-kf-campaign"
+    }
+  ]
+}

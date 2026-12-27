@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# What this shows: the GLM-5.2 decode operator-workset recipe (profile -> FlashInfer-Trace workset), as run in
+# 2026-10 (dataset 10-15, measurements 10-19), with placeholders. It need not run as-is.
+# New model: (1) derive the batch model from the LIVE decode log first (step 0), (2) re-pick support points,
+# (3) rewrite classify()/GEMM_NK in analyze_sweep.py and the def_* builders in gen_workset.py,
+# (4) prove each reference equals production on real tensors before handing the workset to KF.
+set -euo pipefail
+CODES=${CODES:-$(dirname "$0")/codes}
+WORK=${WORK:?set WORK}
+MODEL_DIR=${MODEL_DIR:?set MODEL_DIR}
+IMAGE=${IMAGE:?set IMAGE}
+DECODE_LOG=${DECODE_LOG:-$WORK/decode.log}       # live decode-server log at the target concurrency
+BENCH=${BENCH:-$WORK/decode-bench}                # in-process decode bench fork (handoff:tool-inprocess-step-bench)
+
+# ---- step 0 (NOT done for GLM-5.2; do it first): live per-rank batch distribution -----------------------------
+python3 "$CODES/live_batch_hist.py" "$DECODE_LOG" --since 06:45:00 --until 07:45:00 --dp 4 --le 8 \
+    --json "$WORK/live_batch.json"
+
+# ---- step 1: pin the deployment from the running server ------------------------------------------------------
+# endpoint name differs by sglang version (/get_server_info or /server_info); read back resolved args
+curl -s "http://${DECODE_HOST:?decode node}:${DECODE_PORT:?port}/get_server_info" > "$WORK/server-info.json"
+
+# ---- step 5: measure each bs_graph support point (one model in memory at a time; ~10-16 min per point) --------
+# BS is GLOBAL (= DP ranks x per-rank bs); ISL keeps bs x context under the per-rank KV cap.
+# Graph-ON profiler window iters 12-14 (time), eager window 22-23 (launching op + Input Dims), shape capture 23.
+for point in "s8_isl230k 32 230000" "s10_isl210k 40 210000" "s12_isl180k 48 180000" \
+             "s14_isl155k 56 155000" "c12_isl110k 48 110000"; do
+  read -r NAME BS ISL <<< "$point"
+  NAME=$NAME BS=$BS ISL=$ISL GRAPH=on SHAPE_STEP=23 PROFILE=1 EAGER="22 2" \
+  OSL=300 MAX_STEPS=36 WARMUP=5 PSTART=12 PNUM=3 bash "$BENCH/run-point.sh"
+  # Gate (the flag is not proof): exit 0, no Traceback, 36 steps, target_graph false exactly at 22-23,
+  # graph_execution_counts target = draft = draft_extend = 34 on all ranks, both traces + timers + shapes present.
+  python3 "$BENCH/verify_point.py" "$WORK/out/$NAME" --max-steps 36 --graph on --eager 22 2 --shape-step 23
+done
+
+# ---- step 6: attribute kernels to definitions (stdlib, < 150 MB) ---------------------------------------------
+for p in s8_isl230k s10_isl210k s12_isl180k s14_isl155k c12_isl110k; do
+  python3 "$CODES/analyze_sweep.py" "$WORK/out/$p" --json "$WORK/analysis/$p.json"
+done
+# weighted value = sum_b P(bs_graph=b) * value(b); expected TPOT = E[t_iter] / accept length
+
+# ---- step 7: generate the dataset (deterministic; GLM-5.2 used the assumed Normal model) -----------------------
+python3 "$CODES/gen_workset.py" --out "$WORK/dataset" --mu 9 --sigma 1.6667 --lo 4 --hi 14 --seed 20261015
+( cd "$WORK/dataset" && find . -type f | sort | xargs md5sum > "$WORK/dataset.md5" )
+
+# ---- step 8: validate inside the production container ------------------------------------------------------
+docker run --rm --device=/dev/kfd --device=/dev/dri --group-add video --ipc=host \
+  -v "$WORK:$WORK" "$IMAGE" bash "$CODES/fib_rocm_validate.sh" "$WORK/dataset" "$WORK/flashinfer-bench" "$WORK/fib"
+# then: prove reference == production per definition on real tensors (bitwise where possible);
+# GLM-5.2 MoE: workset reference 13.0 / 12.8 dB vs production -> oracle fixed (moe_mxfp4_oracle_fix.py)

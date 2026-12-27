@@ -1,0 +1,1 @@
+vLLM ROCm nightly 0.34.0rc1.dev1163+geff4de9be, MI355X, C58, official 3600 s; two concurrent servers sharing 512 GiB each; isolated all-SWA builder metadata skip on the existing host-tier preview base.

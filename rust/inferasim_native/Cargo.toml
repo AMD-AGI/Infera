@@ -1,0 +1,28 @@
+# Native kernels for InferaSim (Python extension, PyO3).
+#
+# Deliberately NOT a member of the ../Cargo.toml workspace: the router is a
+# standalone binary with its own lockfile and CI, and this crate links against
+# libpython. The empty [workspace] table below keeps cargo from treating it as
+# a stray member of the parent workspace.
+[package]
+name = "inferasim-native"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Bit-identical native (Rust) kernels for the InferaSim projection models"
+
+[workspace]
+
+[lib]
+name = "_inferasim_native"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["extension-module"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

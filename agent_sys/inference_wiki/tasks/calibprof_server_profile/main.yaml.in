@@ -1,0 +1,24 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: Build the team-calibrated rocprofiler-sdk fork (jiejingzhangamd/rocm-systems) inside the
+  serving image, smoke it on one GPU, then trace a bounded window of decode steps of a live SGLang (Muse)
+  server under AgentX load and turn it into a per-phase, per-kernel table.
+handoffs:
+- calibprof_server_profile
+validators: []
+task:
+  goal: Profile a live SGLang server with the calibrated rocprofiler fork; publish a per-step kernel table.
+  version: '1'
+  inputs: []
+  outputs:
+  - calibprof_server_profile
+  permissions:
+    grants:
+    - path: handoffs/calibprof_server_profile
+      access: write
+      kind: calibprof_server_profile
+  subgraph:
+  - closure: calibprof_profile
+    froms: []
+    is_end: true

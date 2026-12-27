@@ -1,0 +1,23 @@
+# The run's entry: a non-leaf whose work is its subgraph.
+module: task
+name: main
+description: 'Retune GEMMs for a new model: harvest untuned shapes from live logs, tune offline (aiter
+  tuner), merge/mount the configs, verify engagement, A/B end to end; decode exact-M vs prefill bucketed.'
+handoffs:
+- gemm_tuned_configs
+validators: []
+task:
+  goal: Retune untuned GEMM shapes for a new model and prove the gain end to end.
+  version: '1'
+  inputs: []
+  outputs:
+  - gemm_tuned_configs
+  permissions:
+    grants:
+    - path: handoffs/gemm_tuned_configs
+      access: write
+      kind: gemm_tuned_configs
+  subgraph:
+  - closure: gemm_retune
+    froms: []
+    is_end: true

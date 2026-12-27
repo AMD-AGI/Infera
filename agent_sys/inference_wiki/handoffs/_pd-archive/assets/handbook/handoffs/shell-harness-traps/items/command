@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# shell-harness-traps: diagnostic commands to run before and during every PD round.
+# What it shows: how to (1) render and read back the final config, (2) dryrun + token-diff the launch against the
+# parent round, (3) audit the live containers, (4) stop by PID / container name, (5) run drivers from immutable
+# copies, (6) remote-exec safely, (7) read logs and gate on precise signatures.
+# For a new model: change the config chain file names, the structured variables printed in step 1, the container
+# name prefix and the fatal-signature list. Placeholders: ${KIT_DIR} ${WORK} ${RUN_DIR} ${PREFILL_NODE}
+# ${DECODE_NODE} ${MODEL_DIR} ${IMAGE}. Helpers: items/code/shell_guards.sh (tested by items/code/selftest.sh).
+# Not meant to run as-is; it is faithful to what the GLM-5.2 harness did.
+set -u
+KIT_DIR=${KIT_DIR:-/path/to/kit}
+WORK=${WORK:-/path/to/work}
+RUN_DIR=${RUN_DIR:-${WORK}/runs}
+ROUND=${1:-roundX}            # this round
+PARENT=${2:-roundW}           # its one-variable parent
+PREFIX=${PREFIX:-pdtune}      # container name prefix owned by this campaign
+SSH_OPTS=(-n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=1000)
+source "${KIT_DIR}/shell_guards.sh"
+
+# ---- 1. Render, do not read: source the final chain in a clean shell, print values in brackets -------------
+bash -c 'set -a; source "$1"; set +a
+  echo "SIMACC=[${DECODE_SIMULATE_ACC_LEN-UNSET}]"          # [] = real acceptance, [3.61] = simulated
+  echo "RDMA_DEVICE=[${RDMA_DEVICE-UNSET}]"                 # must end with }
+  echo "MC_TE_FILTERS=[${MC_TE_FILTERS-UNSET}]"             # NIC list, not JSON
+  echo "JSON_MODEL_OVERRIDE_ARGS=[${JSON_MODEL_OVERRIDE_ARGS-UNSET}]"
+  echo "DSA_TOPK_BACKEND=[${DSA_TOPK_BACKEND-UNSET}]"
+  echo "AGENTX_DURATION=[${AGENTX_DURATION-UNSET}]"
+  for v in RDMA_DEVICE JSON_MODEL_OVERRIDE_ARGS; do
+    [[ -n ${!v:-} ]] && { printf "%s" "${!v}" | python3 -c "import json,sys; json.load(sys.stdin)" \
+      || echo "BAD JSON in $v"; }
+  done' _ "${KIT_DIR}/site.${ROUND}.env"
+
+# ---- 2. Dryrun both rounds, token-diff argv and env (catches inherited NCCL_DEBUG, cleared overrides) -------
+for r in "${PARENT}" "${ROUND}"; do
+  DRY_RUN=1 bash "${KIT_DIR}/run.sh" "${KIT_DIR}/site.${r}.env" "${r}" > "${RUN_DIR}/dryrun.${r}.txt" 2>&1
+  tr ' ' '\n' < "${RUN_DIR}/dryrun.${r}.txt" | sort > "${RUN_DIR}/dryrun.${r}.tok"
+done
+diff "${RUN_DIR}/dryrun.${PARENT}.tok" "${RUN_DIR}/dryrun.${ROUND}.tok"   # every line must be the intended variable
+grep -n 'NCCL_DEBUG=INFO\|DEBUG_AGENT=1' "${RUN_DIR}/dryrun.${ROUND}.txt"; true
+
+# ---- 3. Audit the live containers (argv + env), not the launch script -------------------------------------
+for c in $(docker ps --format '{{.Names}}' | grep "^${PREFIX}-${ROUND}-"); do
+  docker inspect -f '{{json .Config.Cmd}}' "$c"
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$c" | grep -E 'SIMULATE|NCCL_DEBUG|MC_|SGLANG_'
+done
+curl -s "http://127.0.0.1:${ENGINE_PORT:-29101}/get_server_info" | python3 -m json.tool | head -50
+
+# ---- 4. Stop by container name / explicit PID, never pkill -f with a pattern in your own command line -------
+# BAD (killed its own shell before docker stop ran):
+#   ssh host "bash -c 'pkill -f \"guard.sh ${ROUND}\"; docker stop ...'"
+for p in $(pids_of_cmd "guard.sh ${ROUND}"); do ps -o pid=,args= -p "$p"; done   # inspect first
+# kill <pid> ...                                                                  # then kill explicit PIDs
+docker ps --format '{{.Names}}' | grep "^${PREFIX}-${ROUND}-" | xargs -r docker stop
+docker ps -a --format '{{.Names}} {{.Status}}' | grep "^${PREFIX}-${ROUND}-"   # stopped ones block the name
+
+# ---- 5. Drivers: immutable copy, detached, on the compute node; queue freezes the site at queue time ---------
+cp "${KIT_DIR}/site.${ROUND}.env" "${RUN_DIR}/site.${ROUND}.frozen.env"
+run_from_copy "${KIT_DIR}/run.sh" "${RUN_DIR}/drivers" "${RUN_DIR}/site.${ROUND}.frozen.env" "${ROUND}"
+touch "${WORK}/STOP_QUEUE"     # stops the run queue before its next launch (remove the marker by hand to resume)
+
+# ---- 6. Remote exec: -n inside loops, keepalives, verify after an ambiguous error, idempotent launch ---------
+for n in "${PREFILL_NODE:-node-a}" "${DECODE_NODE:-node-b}"; do
+  ssh "${SSH_OPTS[@]}" "$n" "docker ps --format '{{.Names}}' | grep -c '^${PREFIX}-${ROUND}-'; true"
+done
+docker run -d --name "${PREFIX}-${ROUND}-client" -v "${WORK}:${WORK}" "${IMAGE:-image}" true   # quote mounts (zsh :r)
+docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' "${PREFIX}-${ROUND}-client"           # no --rm: keep exit code
+
+# ---- 7. Logs and gates ---------------------------------------------------------------------------------------
+L="${RUN_DIR}/${ROUND}/decode.log"
+count_matches 'Decode batch' "$L"            # whole log, not a --tail window that may be all /metrics polling
+grep_fatal "$L"                              # word-bounded; 'fault' != 'default', 'errors=0' excluded
+n=$(grep -c 'transfer failed' "$L"; true); echo "transfer_failed=$(printf '%s\n' "$n" | tail -1)"
+read_tsv "${KIT_DIR}/mounts.tsv" > /dev/null # keeps a last row without trailing newline
+ls -l "${RUN_DIR}/${ROUND}/"*.json 2>/dev/null   # completion = client exit code 0 + result JSON, not status.tsv
+grep -n 'STOP' "${RUN_DIR}/${ROUND}/chain.log"; true
+# server-side rate windows: take start/end from the client's own result JSON timestamps, not a configured duration

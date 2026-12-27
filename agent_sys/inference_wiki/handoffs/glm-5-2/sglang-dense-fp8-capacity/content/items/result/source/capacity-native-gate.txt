@@ -1,0 +1,16 @@
+Original lines 425–439:
+### 7.2 dense 层在线 FP8（target 模型 BF16 线性层，ROCm + 环境变量开启，不影响 CUDA）
+
+| 配置（单节点 C104，no-HIP） | 吞吐 | 交互 p90 | TTFT p90 |
+|---|---|---|---|
+| 基线 | 53,209（historical-node 53,057） | 61.0 | 9.64 s |
+| 两侧 dense FP8 | 53,176 | 55.4 | 7.36 s |
+| 只 prefill dense FP8（historical-node） | 52,992 | 61.2 | 10.38 s |
+
+- 正确性通过（0.969、lm-eval 0.9704 / 0.9727、接受长度 3.63）；decode 权重 -10.9 GB / 卡，KV +7.7%。
+- 现形态没有收益。decode trace（每步）：FP8 GEMM 6.06 ms 对 BF16 约 6.6 ms（小 M 下 FP8 带宽利用率低，约 1.8 TB/s 对 3.3），
+  激活量化 1.08 ms（Triton），KF 融合 indexer 只覆盖 6 的倍数且 ≤ 96 行的 batch（负载高时回退，+0.67 ms），草稿 MoE 换成 aiter
+  per-token FP8 内核反而 -0.8 ms。改进方向：小 M FP8 GEMM 内核、量化融合进 RMSNorm 或改 block-scale、扩展 KF fused2；三项都做好
+  估计同交互 +8%-12%（推算）。HIP 瓶颈下的单节点曾显示 +5.3%（KV 容量能转化为吞吐），不代表正常部署。
+- 两处补丁：`quark.py`（排除层改走现有 `Fp8LinearMethod`），`deepseek_common/utils.py`（在线逐通道 FP8 的 `[1, N]` scale 被
+  `_is_block_scale_fp8` 误判，带标记的层返回 False）。GEMM 调优 143 行（aiter a8w8 bpreshuffle 调优工具，去掉与镜像自带表重复的 10 行）。

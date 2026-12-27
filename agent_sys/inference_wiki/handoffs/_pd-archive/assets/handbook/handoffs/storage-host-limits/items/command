@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Disks, quotas and login-host limits: the guards and copies used in the GLM-5.2 PD AgentX campaign.
+#
+# What it shows (faithful to what ran, written with placeholders; not meant to run as-is):
+#   1. per-node mount and disk census (ro/rw shared mount, docker root on the nvme scratch, free space),
+#   2. the pre-launch disk guard (< 92 % on / and the nvme scratch, both nodes) and a 600 s watcher that stops the
+#      round at >= 95 %,
+#   3. a node-local WORK_DIR for the run and the compact copy-back to shared storage
+#      (rsync, no agentx/tmp, no file > 300 MB),
+#   4. starting the long driver detached ON the compute node (not on a login host),
+#   5. streaming copies instead of buffering archives in shell variables,
+#   6. resolving symlinks before bind-mounting into the client container,
+#   7. output validation before scoring (NUL lines, missing summary JSON) and re-scoring from the jsonl,
+#   8. a read-only disk audit before any cleanup (deletion is the owner's decision).
+# What to change for a new model / cluster: mount points, thresholds, the run wrapper name, the client output file
+# names, the per-run footprint you measured. Never delete outside your own directory; no recursive delete with a
+# variable target.
+set -uo pipefail
+
+PREFILL_NODE="${PREFILL_NODE:-<prefill-node>}"
+DECODE_NODE="${DECODE_NODE:-<decode-node>}"
+: "${WORK:=<work-dir-on-shared-fs>}"
+: "${NODE_LOCAL:=<node-local-nvme-mount>}"
+: "${SHARED_FS:=<shared-fs-mount>}"
+: "${RUN_ID:=run-001}"
+SSH=(ssh -n -o BatchMode=yes -o ConnectTimeout=10)
+ts() { date -u +%FT%TZ; }
+
+# --- 1. census per node ------------------------------------------------------------------------------------------
+census() {
+  local n=$1
+  "${SSH[@]}" "$n" "findmnt -no TARGET,OPTIONS ${SHARED_FS} | grep -o '\\bro\\b\\|\\brw\\b' | head -1;
+    findmnt -n -o SOURCE ${NODE_LOCAL};
+    docker info -f '{{.DockerRootDir}}';
+    df -h / ${NODE_LOCAL} ${SHARED_FS} | tail -3"
+}
+
+# --- 2. disk guard (pre-launch at 92 %, watcher at 95 %) ---------------------------------------------------------
+disk_ok() {  # node pct -> 0 if docker root is on the nvme scratch and / and the scratch are below pct %
+  local n=$1 pct=$2
+  "${SSH[@]}" "$n" "findmnt -n -o SOURCE ${NODE_LOCAL} | grep -q nvme && \
+    docker info -f '{{.DockerRootDir}}' 2>/dev/null | grep -q '^${NODE_LOCAL}/' && \
+    r=\$(df --output=pcent / | tail -1 | tr -dc 0-9) && m=\$(df --output=pcent ${NODE_LOCAL} | tail -1 | tr -dc 0-9) && \
+    echo \"$n /=\$r% scratch=\$m%\" && [ \$r -lt $pct ] && [ \$m -lt $pct ]"
+}
+preflight_disks() {
+  local n
+  for n in "$PREFILL_NODE" "$DECODE_NODE"; do
+    disk_ok "$n" 92 || { echo "$(ts) STOP: disk guard failed on $n"; return 1; }
+  done
+}
+start_disk_watcher() {  # stops the round if either node reaches 95 %; an ssh hiccup (no answer) is ignored
+  local log=$1 stop_cmd=$2
+  ( while sleep 600; do
+      for n in "$PREFILL_NODE" "$DECODE_NODE"; do
+        out=$(disk_ok "$n" 95) && { echo "$(ts) diskwatch $out"; continue; }
+        echo "$(ts) diskwatch ALARM on $n: ${out:-no answer}"
+        [[ -n "$out" ]] || continue
+        echo "$(ts) diskwatch: stopping round"; $stop_cmd; exit 0
+      done
+    done ) >> "$log" 2>&1 &
+}
+
+# Teammate variant (second-hand): wait for space on a shared volume instead of failing.
+wait_space() {  # dir min_gb
+  local dir=$1 min_gb=$2
+  until [ "$(df -BG --output=avail "$dir" | tail -1 | tr -dc 0-9)" -ge "$min_gb" ]; do sleep 60; done
+}
+
+# --- 3. node-local WORK_DIR and compact copy-back ----------------------------------------------------------------
+WORK_DIR="${WORK_DIR:-${NODE_LOCAL}/work}"   # was on the shared FS until the quota hit; node-local afterwards
+compact_copy_back() {
+  local rd; rd=$(cat "$WORK_DIR/current_run")
+  mkdir -p "${WORK}/runs/${RUN_ID}"
+  rsync -a --exclude 'agentx/tmp/' --max-size=300m "$rd/" "${WORK}/runs/${RUN_ID}/"
+}
+
+# Earlier harness: one knob for every node-side write on nodes whose shared mount is read-only.
+#   NODE_RW_ROOT=${NODE_LOCAL}/<harness-dir>   -> server logs, AITER/triton/HF/xdg caches, tmpfs points,
+#                                               router caches, client output (aiperf runtime, HF, HOME)
+#   NODE_RW_ROOT=                              -> everything on the shared FS (only where it is writable)
+
+# --- 4. driver detached on the compute node ----------------------------------------------------------------------
+start_driver_on_node() {  # env-file C1 C2
+  "${SSH[@]}" "$PREFILL_NODE" "cd ${WORK}/harness && setsid nohup bash chain.sh $1 $2 $3 \
+    > ${WORK_DIR}/${RUN_ID}.chain.log 2>&1 < /dev/null &"
+}
+
+# Bench log writer that survives a full disk (teammate, second-hand): a failed write warns instead of exiting.
+#   bench_cmd ... 2>&1 | tee --output-error=warn "$RD/agentx.log"
+
+# --- 5. streaming copy (never x=$(ssh ... tar | base64) on a memory-policed login host) ----------------------------
+pull_logs() {  # node remote-dir local-dir
+  mkdir -p "$3"
+  ssh -o BatchMode=yes "$1" "tar -C $2 -cf - ." | tar -C "$3" -xf -
+}
+# Engine logs carry multi-MB single-line progress bars: never `tail` them; use grep -a or tail -c.
+#   grep -a -E 'memory access fault|Fatal Python error|Watchdog caught|HSA_STATUS' <log> | tail -c 4000
+# Check faults in docker logs directly, not in a follower's file that may have died:
+#   docker logs <container> 2>&1 | grep -icE 'memory access fault|Fatal Python error|Watchdog caught|HSA_STATUS'
+
+# --- 6. resolve symlinks before bind-mounting into the client container ------------------------------------------
+INFERENCEX_DIR=$(readlink -f "${WORK}/cache/InferenceX" 2>/dev/null || echo "${WORK}/cache/InferenceX")
+#   docker run ... -v "${INFERENCEX_DIR}:${INFERENCEX_DIR}:ro" ...
+# Broken per-node client caches under a reused key: move them aside (do not delete) and let the client recreate.
+#   mv <cache>/{agentx,uv-python,client-home,client-pycache} -> *.bad1-<date>
+
+# --- 7. validate output before scoring ---------------------------------------------------------------------------
+validate_run() {  # run-dir conc
+  local rd=$1 c=$2 j
+  j=$(find "$rd" -name profile_export.jsonl | head -1)
+  [[ -n "$j" ]] || { echo "no profile_export.jsonl"; return 1; }
+  if grep -qaP '\x00' "$j"; then echo "NUL bytes in $j: records lost -> any score is UNOFFICIAL"; fi
+  [[ -n "$(find "$rd" -name "agentx_conc${c}.json" | head -1)" ]] || {
+    echo "summary JSON missing -> re-score (validate the scorer on runs that have the JSON first)"
+    python3 -I "${WORK}/tools/jsonl_score.py" "$j" 8
+  }
+}
+
+# --- 8. read-only disk audit before any cleanup -------------------------------------------------------------------
+audit_usage() {  # dir out.tsv ; one walk, low priority; deletion is the owner's decision, own named paths only
+  nice -n 19 ionice -c3 find "$1" -printf '%y\t%s\t%b\t%TY-%Tm-%Td\t%u\t%p\n' > "$2"
+}
+# Compress raw metrics instead of deleting (gzip -1: 268 MB -> 12.1 MB on a 256 MB prefix of server_metrics_export.json)
+#   gzip -1 ${RUN_DIR}/aiperf_artifacts/server_metrics_export.json
+
+case "${1:-}" in
+  census)   census "$PREFILL_NODE"; census "$DECODE_NODE" ;;
+  guard)    preflight_disks ;;
+  copyback) compact_copy_back ;;
+  validate) validate_run "${2:?run dir}" "${3:?conc}" ;;
+  *) echo "usage: $0 {census|guard|copyback|validate <run-dir> <conc>}" ;;
+esac

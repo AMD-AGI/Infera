@@ -1,0 +1,72 @@
+{
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_files": [
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "source_sha256": "c6a9e61fbb834a47b204718a3ac7403e0f447e9b141c032d6d9716e6084f6a6e",
+      "source_bytes": 9975,
+      "public_path": "content/items/result/source/restore-probe-report.txt",
+      "public_sha256": "0c3e9ddeccd98ca8034d2354c76b57d417b22299a02d04c11e21ef189390a9e2",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-l2-probe.json",
+      "source_sha256": "2dc97c847001c9625923a0a9d622190f441857f0587b7a7c168abd5163528e6c",
+      "source_bytes": 65437,
+      "public_path": "content/items/result/source/c-l2-probe.json",
+      "public_sha256": "e580818f019e38c255df53c93ba93ba8e3412b0529883249061c4ed2711184fc",
+      "disposition": "Original probe verdicts and counters; prompts and replies omitted."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-gsm8k-fixedshot/results_2026-09-24T10-43-38.939693.json",
+      "source_sha256": "cfc6c4d6a55496f6a66408729db90186ddf6b67624ce9327624276d5f62bcc67",
+      "source_bytes": 8880,
+      "public_path": "content/items/result/source/gsm8k-native.json",
+      "public_sha256": "673db990bf0707c8bccf0a12861c7ec7a673b25e15598cd4268b5999d282aae2",
+      "disposition": "Original structured evidence with private fields and site details removed."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/scripts/l2_probe.py",
+      "source_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
+      "source_bytes": 7084,
+      "public_path": "content/items/code/l2_probe.py.txt",
+      "public_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+    },
+    {
+      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
+      "source_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
+      "source_bytes": 2310,
+      "public_path": "content/items/code/01-sglang-decode-radix-allow-eagle.patch",
+      "public_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
+      "disposition": "Original attributed patch."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "6066a075637a25a46a18b6cef9e5023d38f40b57469fa79083b9958697446e5e",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "f3fb35cd18d9b42b314e65fbae3bbf9324c58f938a10cee3499e5eb9a156f3c1",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "579abe9fed15e4313f00d487a23a64f50b5c77fd81de2371fcc97be231148a25",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "69709fdeaaa74364d50bd1f8075763a288dfc0df7fc18362052fccc55f2e9857",
+      "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "9f9e5133f52a71a078ea5369c337512d7b80850ecd3a9ed24fff175b7e6dfc6f",
+      "description": "Authored evidence projection or portability notes."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
+  "source_files": [],
+  "published_files": [
+    {
+      "public_path": "items/codes/POINTER.md",
+      "public_sha256": "75fed9d0cb2d908b2a358c01353baa78d7b02cf8a8fbd85aff88c72d27c7d24a"
+    },
+    {
+      "public_path": "items/codes/analyze_sweep.py",
+      "public_sha256": "baa773eae2d7cd3b4ec3180ae8b432bc3000c6aed087cf20f884dc10af1dc015"
+    },
+    {
+      "public_path": "items/codes/example_definition_sparse_mla.json",
+      "public_sha256": "b213b073e19e89886dd5a75ad180a3cf44b48c4dc5a2318cfa1f3a94f9c822bb"
+    },
+    {
+      "public_path": "items/codes/example_workloads_sparse_mla.head.jsonl",
+      "public_sha256": "dc9cecdf7e712b3780dcc6ba908e1a796575e126fb9cddbc0a15b8eb6348d37e"
+    },
+    {
+      "public_path": "items/codes/fib_rocm_validate.sh",
+      "public_sha256": "40e3ed68f9d7afc3feb44dde7fb58fb9ed6f418a69f65481c448d78c192f1778"
+    },
+    {
+      "public_path": "items/codes/gen_workset.py",
+      "public_sha256": "949fbc32b1803795665b2f3f15d4c2f9974a8c3266636689449e63da19aacbe2"
+    },
+    {
+      "public_path": "items/codes/glm52_workload_meta.excerpt.json",
+      "public_sha256": "ceb33b97358b4f5c22e415078bd2e252e9111a8a5b673e59896f5849bb7064a7"
+    },
+    {
+      "public_path": "items/codes/kernel_shapes.py",
+      "public_sha256": "139d7adb262b2fbaed9466f68550efeaaa24cf964528ba417312904a60430e35"
+    },
+    {
+      "public_path": "items/codes/live_batch_hist.py",
+      "public_sha256": "f3349284a78147828a8234292d6be6c50677067ba9e2b4a177cedc79843dac16"
+    },
+    {
+      "public_path": "items/codes/moe_mxfp4_oracle_fix.py",
+      "public_sha256": "e9598dfeb6b318fe64b3856f62efd20d742a57f1395696278533a319074bfa95"
+    },
+    {
+      "public_path": "items/command",
+      "public_sha256": "f395d65ef2c2ca7947f45dd2d418a64c9b3d59956309b221200d8145b6659df4"
+    },
+    {
+      "public_path": "items/env/environment.md",
+      "public_sha256": "891c36cf2390162383f1f4d22ad5650a80e88cc9ab3d73869bb19de456885d01"
+    },
+    {
+      "public_path": "items/result/per_definition_us_per_iter.csv",
+      "public_sha256": "c6029d075af0ba5caab851e2995e64af73f81ca67b50ca4a2cfb6a3bbb893bc6"
+    },
+    {
+      "public_path": "items/result/summary.json",
+      "public_sha256": "c2faa3782ca2fdd5b21a9b8f55b99088e090149e56c194e4dd03432e46093c4a"
+    }
+  ]
+}

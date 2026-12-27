@@ -1,0 +1,107 @@
+{
+  "id": "offloaderv2-expert-groups",
+  "cause": {
+    "id": "prefill-expert-weight-residency",
+    "title": "Expert weight residency constrains usable prefill KV",
+    "description": "Resident expert weights consume device memory required for the prefill KV pool.",
+    "signals": [
+      "Post-weight memory and usable KV pool per rank",
+      "CPU offload/onload traffic and H2D time"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Offload a qualified expert group schedule",
+    "action": "Compare CPU OffloaderV2 group residency at the same P/D role allocation; preserve shuffled-weight metadata.",
+    "parameters": {
+      "qualified_settings": [
+        "--offload-mode cpu",
+        "--offload-group-size 8, 3 or 2",
+        "--offload-num-in-group 1",
+        "--offload-prefetch-step 1",
+        "prefill mem fraction 0.90"
+      ]
+    },
+    "mechanism": "Reducing resident experts increases actual prefill KV capacity while onload consumes host-to-device bandwidth.",
+    "verification": "Verify actual group schedule and per-rank pool, run native correctness gates, then compare separate controlled scored windows.",
+    "pitfalls": [
+      "The native gate passed 23/23 for G8/G3/G2. G4 scored 22/23 when one sampled 128k needle stopped at max_tokens, as one 128k needle also did on the no-offload reference cx90; G4 stays outside the qualified settings, but no offload defect is established.",
+      "Measured capacity only; offload may slow service and no matched net throughput gain was established."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Prefill KV occupancy and available tokens per rank",
+        "Prefill queue residence and evictions"
+      ],
+      "discriminate": "Confirm capacity pressure before giving up resident expert bytes."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "H2D exposed copy time and actual onload grouping"
+      ],
+      "discriminate": "Measure additional traffic and resulting step time."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Native output gate with active onload"
+      ],
+      "discriminate": "Validate expert representation before using the modified path."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:expert-offload",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/offloaderv2-capacity-gates/README.md",
+      "locator": "Results",
+      "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "offloaderv2-capacity-gates-qualified-original",
+      "score": 2,
+      "description": "Native-gated capacity: prefill KV tokens/rank 2,541,376 baseline, 2,717,696 G8K1 (+6.9%), 3,092,288 G3K1 (+21.7%), 3,378,496 G2K1 (+32.9%). Each retained native configuration passed 23/23. No independent serving gain established.",
+      "context": "GLM-5.2-MXFP4, SGLang v0.5.21 on MI355X, colocated P4D4 with TP4/DP4 DPA on each leg. Prefill mem 0.90, CPU expert groups, one expert group onload per group and prefetch step 1. Patched is_shuffled metadata preservation used in all offload arms.",
+      "source": {
+        "path": "handoffs/glm-5-2/offloaderv2-capacity-gates/README.md",
+        "locator": "Results",
+        "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+      },
+      "handoff": "offloaderv2-capacity-gates",
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:expert-offload",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

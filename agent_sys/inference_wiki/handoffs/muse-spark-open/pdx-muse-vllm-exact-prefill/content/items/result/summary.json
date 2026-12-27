@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "node_id": "muse-vllm-exact-prefill",
+  "title": "Muse vLLM exact host metadata optimizations",
+  "children": [],
+  "edges": [],
+  "transferability": "Remeasure under the actual workload and validated output scope.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks. Source confirms exthost bit-exact in its exercised all-SWA path. Original accepted validation true; the 647–651 common simulated adapter invalid events are recorded in raw results.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "muse",
+    "agentx",
+    "vllm"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "runs": [
+    {
+      "id": "run-1",
+      "label": "r1-r24-mnbt8k-c58-off",
+      "value": 47471.5,
+      "source": "source-1",
+      "node": "paired-node",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    },
+    {
+      "id": "run-2",
+      "label": "v1-r24-mnbt8k-rep-c58-off",
+      "value": 47467.2,
+      "source": "source-2",
+      "node": "paired-node",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    },
+    {
+      "id": "run-3",
+      "label": "x2-r28-exthost-rep-c58-off",
+      "value": 51516.7,
+      "source": "source-3",
+      "node": "paired-node",
+      "regime": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05",
+      "concurrency": 58
+    },
+    {
+      "id": "run-4",
+      "label": "m2-r6-base-c40",
+      "value": 40804.2,
+      "source": "source-4",
+      "node": "c40-screen-node",
+      "regime": "vLLM preview TP4 C40, 900 s screen",
+      "concurrency": 40
+    },
+    {
+      "id": "run-5",
+      "label": "u1-r26-exthost-c40",
+      "value": 42378.6,
+      "source": "source-5",
+      "node": "c40-screen-node",
+      "regime": "vLLM preview TP4 C40, 900 s screen",
+      "concurrency": 40
+    },
+    {
+      "id": "run-6",
+      "label": "u3-r26-exthost-rep-c40",
+      "value": 42589.5,
+      "source": "source-6",
+      "node": "c40-screen-node",
+      "regime": "vLLM preview TP4 C40, 900 s screen",
+      "concurrency": 40
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "r28-metadata",
+      "control": [
+        "run-1",
+        "run-2"
+      ],
+      "candidate": [
+        "run-3"
+      ],
+      "delta_pct": 8.53,
+      "class": "matched",
+      "note": "Original r28 exact exthost comparison vs two r24 controls in the 1 TiB host regime. Combined exthost implementation was bit-exact in its source checks."
+    },
+    {
+      "id": "c40-screen-corroboration",
+      "control": [
+        "run-4"
+      ],
+      "candidate": [
+        "run-5",
+        "run-6"
+      ],
+      "delta_pct": 4.12,
+      "class": "directional",
+      "note": "Two short exact exthost screen replicates on same source node; C58 official comparison establishes relative effect separately. Same node, potentially different GPU halves."
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-1.json",
+      "locator": "r1-r24-mnbt8k-c58-off",
+      "sha256": "3f4f635da21d49a7b1e5b1369b26ad190ecdf894540853a0e20f4a7e5bcd7636"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-2.json",
+      "locator": "v1-r24-mnbt8k-rep-c58-off",
+      "sha256": "8d71d9dbf3287e157bdcd953fc758bca8a7eeeeec1496392238d01a69cc15a04"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-3.json",
+      "locator": "x2-r28-exthost-rep-c58-off",
+      "sha256": "e8eb1b78a084d8aada9a4c928d35ead49d9ff4a32c5d1151e04885dc6d1ae77e"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-4.json",
+      "locator": "m2-r6-base-c40",
+      "sha256": "10f6ff1e15610667c837cdeae037764fa32b9117f893cf96ccd7a48f5b8aacce"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-5.json",
+      "locator": "u1-r26-exthost-c40",
+      "sha256": "7c7825bb090ea1ea4500066508c9e0fac191e56fa5f80c10b02607826e0e6813"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/muse_vllm_mi355x.packup_20261119/result-6.json",
+      "locator": "u3-r26-exthost-rep-c40",
+      "sha256": "6ff44a4dadd763813b0430305ad472f6f649f8f8c30fc2340b38319234173544"
+    }
+  ],
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "r28-metadata",
+    "value": 51516.7,
+    "shape": "vLLM preview on MI355X TP4 C58, 1 TiB CPU host tier, official 3600 s, simulated acceptance AL4.05"
+  },
+  "period_utc": {
+    "start": "2026-11-19",
+    "end": "2026-11-19"
+  },
+  "parent": "muse-spark-open"
+}

@@ -1,0 +1,8 @@
+# tool3 (bench owns --tp/--ep/--attn-dp-size, --moe-a2a-backend, --cuda-graph-(max-)bs-decode, DSPARK block 5, --random-seed).
+# = v226nq cmd_d0.txt engine flags minus PD/serving-only (--disaggregation-*, ports, parsers, tokenizer, metrics,
+# --load-balance-method, --max-running-requests: pass --max-running-requests <C> per point). Last-wins in cmd_d0:
+# --mem-fraction-static 0.84, --swa-prefix-tails 0. JSON without spaces (args files split on whitespace).
+--trust-remote-code --enforce-shared-experts-fusion --fp8-gemm-backend aiter --cuda-graph-backend-prefill disabled
+--enable-decoder-swa-bounded-replay --engram-config {"placement":"cpu"}
+--enable-dp-lm-head --enable-dp-attention-local-control-broadcast --mem-fraction-static 0.84 --swa-prefix-tails 0
+--chunked-prefill-size 65536

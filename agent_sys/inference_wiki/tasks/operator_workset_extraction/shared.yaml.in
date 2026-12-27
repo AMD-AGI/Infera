@@ -1,0 +1,28 @@
+# Agents. Order inside a file matters (define before use); across files it does not.
+- module: agent
+  name: runner
+  kind: program
+  version: '1'
+  description: Runs a program task's entry.sh. No model call.
+- module: agent
+  name: worker
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: &id001
+  - key: claude_code_sdk
+    backend_entry: agent.backends.claude_sdk:ClaudeSdkBackend
+    err: the claude backend needs `pip install -e "agent_sys[claude]"`
+- module: agent
+  name: operator_workset_extraction_agent
+  kind: ai
+  version: '1'
+  description: A Claude agent; the task readme is its brief.
+  backends: *id001
+  env:
+    MODEL_DIR: ${model_dir}
+    IMAGE: ${image}
+    INFERA_REPO: ${infera_repo:-}
+    HYPERLOOM_REPO: ${hyperloom_repo:-}
+    AKLR_REPO: ${aklr_repo:-}
+    FORGE_PYTHON: ${forge_python:-python3}

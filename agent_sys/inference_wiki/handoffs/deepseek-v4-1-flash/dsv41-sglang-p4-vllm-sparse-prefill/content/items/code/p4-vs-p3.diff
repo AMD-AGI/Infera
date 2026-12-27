@@ -1,0 +1,76 @@
+160a161,190
+> 
+> 
+> # yihou overlay (dsv41 PD P4, 2026-11-30): vendored vLLM-image aiter 0.1.29 gfx950 fp8 sparse MLA (p4_vsmla/,
+> # bind-mounted next to this file). SGLANG_DSV4_P4_KV_SPLITS forces the split count (default: the kernel's plan).
+> _P4_KV_SPLITS = int(os.environ["SGLANG_DSV4_P4_KV_SPLITS"]) if os.environ.get("SGLANG_DSV4_P4_KV_SPLITS") else None
+> _P4_UNIT_SCALE: dict = {}
+> _P4_WARNED: set = set()
+> 
+> 
+> def _p4_warn_once(msg: str) -> None:
+>     if msg not in _P4_WARNED:
+>         _P4_WARNED.add(msg)
+>         logger.warning("[P4 vllm sparse prefill] %s", msg)
+> 
+> 
+> @functools.lru_cache(maxsize=1)
+> def _p4_vsmla_driver():
+>     try:
+>         from sglang.srt.layers.attention.p4_vsmla import driver
+>     except Exception as e:  # noqa: BLE001
+>         _p4_warn_once(f"vendored kernel import failed ({e!r}); P3 fallback")
+>         return None
+>     return driver
+> 
+> 
+> def _p4_unit_scale(device) -> torch.Tensor:
+>     t = _P4_UNIT_SCALE.get(device)
+>     if t is None:
+>         t = _P4_UNIT_SCALE[device] = torch.ones(1, device=device, dtype=torch.float32)
+>     return t
+3189a3220,3255
+>     @staticmethod
+>     def _p4_vllm_sparse_prefill(q, kv, csr, attn_sink, softmax_scale, extend_kv=None, extend_csr=None):
+>         """yihou overlay (dsv41 PD P4, 2026-11-30): the P3 inputs through vLLM's gfx950 per-tensor fp8 sparse MLA
+>         kernel (_sparse_mla_fp8, vendored from the vLLM image's aiter 0.1.29 into p4_vsmla/). Both bf16 workspaces
+>         are cast (clamp to +-448, unit scale, like P3) into ONE e4m3 buffer so the kernel reads main + extra as one
+>         list in one loop (vLLM's layout: SWA and compressed caches share one allocation and one scale). q stays bf16:
+>         the kernel quantizes it per head. Opt-in via SGLANG_DSV4_P4_VLLM_SPARSE_PREFILL=1; falls back to P3 when the
+>         vendored kernel is unavailable or cannot address the call. Inverse RoPE stays with the caller."""
+>         drv = _p4_vsmla_driver()
+>         if drv is None:
+>             return DeepseekV4HipRadixBackend._p3_fp8_sparse_prefill(
+>                 q, kv, csr, attn_sink, softmax_scale, extend_kv, extend_csr
+>             )
+>         kv2 = kv.reshape(kv.shape[0], -1)
+>         nk = kv2.shape[0]
+>         ext2 = None if extend_kv is None else extend_kv.reshape(extend_kv.shape[0], -1)
+>         ne = 0 if ext2 is None else ext2.shape[0]
+>         buf = torch.empty((nk + ne, 512), device=q.device, dtype=torch.float8_e4m3fn)
+>         buf[:nk].copy_(kv2.clamp(-448.0, 448.0))
+>         if ext2 is not None:
+>             buf[nk:].copy_(ext2.clamp(-448.0, 448.0))
+>         one = _p4_unit_scale(q.device)
+>         indices, indptr = csr
+>         kw = dict(kv_scale=one, attn_sink=attn_sink, kv_splits=_P4_KV_SPLITS)
+>         if ext2 is not None:
+>             e_indices, e_indptr = extend_csr
+>             kw.update(extra_kv=buf[nk:].view(ne, 1, 512), extra_indptr=e_indptr, extra_indices=e_indices,
+>                       extra_kv_scale=one)
+>         res = drv.sparse_mla_fp8_fwd(q.contiguous(), buf[:nk].view(nk, 1, 512), indptr, indices, softmax_scale, **kw)
+>         if res is None:
+>             _p4_warn_once("p4_vsmla could not address the call; P3 fallback")
+>             return DeepseekV4HipRadixBackend._p3_fp8_sparse_prefill(
+>                 q, kv, csr, attn_sink, softmax_scale, extend_kv, extend_csr
+>             )
+>         return res[0]
+> 
+3228c3294,3298
+<         _attend = self._p3_fp8_sparse_prefill if _p3 else opus_sparse_prefill
+---
+>         _p4 = os.environ.get("SGLANG_DSV4_P4_VLLM_SPARSE_PREFILL", "0") == "1"
+>         _attend = (
+>             self._p4_vllm_sparse_prefill if _p4
+>             else self._p3_fp8_sparse_prefill if _p3 else opus_sparse_prefill
+>         )

@@ -30,17 +30,22 @@ change to a Rust dependency must commit the updated `rust/Cargo.lock` with it.
 - **Formatting & lint** are enforced by [pre-commit](.pre-commit-config.yaml):
   `ruff` (format + lint) for Python and `cargo fmt` for Rust. Run the whole set
   with `pre-commit run --all-files`.
-- **License header** — new source files carry the MIT SPDX header:
+- **License header** — new Infera source files carry the MIT SPDX header:
   ```
   # SPDX-License-Identifier: MIT
   # Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
   ```
+  New source authored for `agent_sys/inference_wiki/` uses
+  `SPDX-License-Identifier: Apache-2.0`. Preserve applicable upstream licenses,
+  attribution and modification notices when reusing material. See the
+  [Wiki maintenance guide](agent_sys/inference_wiki/MAINTENANCE.md).
 - **Tests** — add or update tests for behavior changes:
   - Unit / CPU: `pytest -m "not slow and not integration"`
   - Engine + end-to-end (GPU): `tests/run_tests.sh` (see `tests/`)
 
   CI runs lint, unit, the Rust suite, and the GPU e2e matrix; a docs/examples-only
-  change skips the code jobs automatically.
+  change skips the code jobs automatically. Wiki changes also run lint and
+  Agent System checks, including when only Markdown changes.
 
 ## Pull request workflow
 
@@ -64,8 +69,9 @@ change to a Rust dependency must commit the updated `rust/Cargo.lock` with it.
 Infera requires every commit to be **signed off** under the
 [Developer Certificate of Origin](https://developercertificate.org/) (DCO). By
 adding a `Signed-off-by` line you certify that you wrote the patch — or otherwise
-have the right to submit it — and agree to contribute it under the project's
-[MIT license](LICENSE). The DCO is a lightweight certification; it is **not** a
+have the right to submit it — and agree to contribute it under the applicable
+license ([MIT](LICENSE) for Infera, [Apache-2.0](agent_sys/inference_wiki/LICENSE)
+for the Wiki, with applicable upstream terms for reused material). The DCO is a lightweight certification; it is **not** a
 copyright assignment.
 
 Add the sign-off with the `-s` flag — it appends a trailer built from your git

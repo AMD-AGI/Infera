@@ -1,0 +1,89 @@
+{
+  "id": "host-cache-exact-pinning",
+  "cause": {
+    "id": "host-pinned-memory-allocation-rounding",
+    "title": "Per-rank pinned allocation rounds large CPU-tier buffers beyond the memory budget",
+    "description": "Per-rank pinned allocation rounds large CPU-tier buffers beyond the memory budget.",
+    "signals": [
+      "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
+    "action": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer.",
+    "parameters": {
+      "controlled_change": "Use an exact-size pinned-memory allocation policy for each CPU-tier buffer."
+    },
+    "mechanism": "Avoiding allocator power-of-two rounding can make the intended host tier fit within the actual host budget.",
+    "verification": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch.",
+    "pitfalls": [
+      "A memory capacity improvement is distinct from a throughput gain.",
+      "Respect actual global and per-device host-memory registration limits.",
+      "Reviewed recipe retains exact hipHostMalloc; main-line shared-host registration route remains untested.",
+      "Two clean runs insufficient to attribute earlier crashes to reserve; later 0.95 runs and 3,600 s controls completed. Alternative exact-pin path and weight activation confounded.",
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+      ],
+      "discriminate": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+      ],
+      "discriminate": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr23-CA59",
+      "description": "Qualified positive source observation; see the retained source locator and scope."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-CA59",
+      "score": 2,
+      "description": "The exact-size pinning arm measured +37.25 GiB committed over 7.8 s in the two-buffer test; the tested P4D4 1,898.4 GB host region completed allocation without OOM across four workers. Scope: actual host allocation behavior.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "source": {
+        "path": "graph/source-coverage/new-reviews.json",
+        "locator": "pr23-CA59",
+        "description": "Qualified positive source observation; see the retained source locator and scope."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "engine:vllm",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

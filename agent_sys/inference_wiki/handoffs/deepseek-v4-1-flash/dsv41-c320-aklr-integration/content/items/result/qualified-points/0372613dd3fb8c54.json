@@ -1,0 +1,370 @@
+{
+  "source_scope": "Selected accuracy-passed native AKLR Points at or above the source 1.05× workload bar; not a standalone measured registry.",
+  "source_schema_version": 5,
+  "name": "dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512",
+  "contract_id": "dsv4_sparse_decode@1.0",
+  "axes": {
+    "n_tokens": {
+      "type": "var",
+      "description": "Query rows in this call, one token each."
+    },
+    "n_heads": {
+      "type": "const",
+      "value": 64,
+      "description": "Query heads on this rank."
+    },
+    "n_pages": {
+      "type": "var",
+      "description": "Pages of the SWA pool."
+    },
+    "page_size": {
+      "type": "const",
+      "value": 256,
+      "description": "Slots per page of the SWA pool."
+    },
+    "n_indices": {
+      "type": "const",
+      "value": 128,
+      "description": "SWA slots per token."
+    },
+    "n_extra_pages": {
+      "type": "var",
+      "description": "Pages of the compressed pool."
+    },
+    "extra_page_size": {
+      "type": "const",
+      "value": 128,
+      "description": "Slots per page of the compressed pool."
+    },
+    "n_extra_indices": {
+      "type": "const",
+      "value": 512,
+      "description": "Compressed slots per token."
+    },
+    "n_positions": {
+      "type": "var",
+      "description": "Rows of the RoPE table."
+    }
+  },
+  "attrs": {
+    "has_freqs": true,
+    "has_positions": true
+  },
+  "compare": {
+    "determinism": "bitwise"
+  },
+  "kernel": {
+    "language": "triton",
+    "targets": [
+      {
+        "arch": "gfx950",
+        "hardware": "MI355X"
+      }
+    ],
+    "requires": {
+      "triton": ">=3.8"
+    },
+    "author": "KernelForge",
+    "entry_point": "kernel.py::run",
+    "sources": [
+      {
+        "path": "kernel.py",
+        "content": {
+          "stripped": true,
+          "bytes": 17098,
+          "sha256": "f4cff19d95b503a31b57e9d21de6433084e568189bff46954560efc4b631edbe"
+        }
+      },
+      {
+        "path": "sparse_mla.py",
+        "content": {
+          "stripped": true,
+          "bytes": 164076,
+          "sha256": "db7fea30bf334a7e4a84e683cef737924ed258efc8fde65bc4494c56ce8a49c0"
+        }
+      }
+    ]
+  },
+  "workloads": [
+    {
+      "axes": {
+        "n_tokens": 12,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.1,
+      "microseconds": 17.1
+    },
+    {
+      "axes": {
+        "n_tokens": 18,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.153,
+      "microseconds": 20.6
+    },
+    {
+      "axes": {
+        "n_tokens": 24,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.133,
+      "microseconds": 21.0
+    },
+    {
+      "axes": {
+        "n_tokens": 30,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.081,
+      "microseconds": 22.5
+    },
+    {
+      "axes": {
+        "n_tokens": 36,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.168,
+      "microseconds": 23.1
+    },
+    {
+      "axes": {
+        "n_tokens": 42,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.161,
+      "microseconds": 24.4
+    },
+    {
+      "axes": {
+        "n_tokens": 48,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.202,
+      "microseconds": 25.1
+    },
+    {
+      "axes": {
+        "n_tokens": 60,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.142,
+      "microseconds": 27.9
+    },
+    {
+      "axes": {
+        "n_tokens": 72,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.368,
+      "microseconds": 31.6
+    },
+    {
+      "axes": {
+        "n_tokens": 84,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.331,
+      "microseconds": 33.2
+    },
+    {
+      "axes": {
+        "n_tokens": 96,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.26,
+      "microseconds": 35.6
+    },
+    {
+      "axes": {
+        "n_tokens": 108,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.261,
+      "microseconds": 36.2
+    },
+    {
+      "axes": {
+        "n_tokens": 120,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.257,
+      "microseconds": 36.9
+    },
+    {
+      "axes": {
+        "n_tokens": 132,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.553,
+      "microseconds": 48.1
+    },
+    {
+      "axes": {
+        "n_tokens": 144,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.606,
+      "microseconds": 48.5
+    },
+    {
+      "axes": {
+        "n_tokens": 156,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.6,
+      "microseconds": 49.0
+    },
+    {
+      "axes": {
+        "n_tokens": 168,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.59,
+      "microseconds": 49.8
+    },
+    {
+      "axes": {
+        "n_tokens": 180,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.57,
+      "microseconds": 50.9
+    },
+    {
+      "axes": {
+        "n_tokens": 192,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.568,
+      "microseconds": 51.4
+    },
+    {
+      "axes": {
+        "n_tokens": 240,
+        "n_pages": 1165,
+        "n_extra_pages": 349693,
+        "n_positions": 65536
+      },
+      "scalars": {
+        "sm_scale": 0.04419417306780815
+      },
+      "accuracy": "passed",
+      "speedup": 1.584,
+      "microseconds": 54.9
+    }
+  ]
+}

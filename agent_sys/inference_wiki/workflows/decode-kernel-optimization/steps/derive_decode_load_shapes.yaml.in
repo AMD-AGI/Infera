@@ -1,0 +1,82 @@
+# Task derive_decode_load_shapes: validators, kinds, then the task.
+- module: validator
+  name: check_decode_load_shapes
+  version: '1'
+  brief: decode_load_shapes is complete, structured and free of placeholders and secret values
+  dimension: completeness
+  strength: strong
+  inputs:
+  - decode_load_shapes
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    forbid_placeholders: true
+    forbid_secrets: true
+    json_files:
+      items/text.json:
+      - bins
+      - graph_buckets
+      - verify_tokens
+      - attention_dp_ranks
+      - isl_cap
+      - osl_cap
+      - source
+- module: validator
+  name: validate_load_evidence
+  version: '1'
+  brief: Recompute load evidence from attached source extracts and compare the downstream record.
+  dimension: trustworthiness
+  strength: strong
+  inputs:
+  - decode_load_shapes
+  tags:
+    logic_source: external_static
+    cost: seconds
+  args:
+    phase: load
+    bars:
+      cap_quantile: 0.9
+      cap_rel_tol: 0.01
+      share_tol: 0.02
+      min_profiling_requests: 100
+      min_steady_lines: 100
+      min_ramp_exclude_s: 60
+      min_drain_exclude_s: 1
+- module: handoff
+  name: decode_load_shapes
+  version: '1'
+  description: Derive rank-local bins, graph rows and workload length caps.
+  content_type: structured_text
+  scope: fixed.required
+  items_schema:
+    properties:
+      text.json: {type: string}
+      result: {type: string}
+    additionalProperties: false
+  validators:
+  - check_decode_load_shapes
+  - validate_load_evidence
+- module: task
+  name: derive_decode_load_shapes
+  description: Derive rank-local bins, graph rows and workload length caps.
+  agent: derive_decode_load_shapes_agent
+  handoffs:
+  - agentx_e2e_baseline
+  - decode_load_shapes
+  validators: []
+  task:
+    goal: Derive rank-local bins, graph rows and workload length caps.
+    version: '1'
+    inputs:
+    - agentx_e2e_baseline
+    outputs:
+    - decode_load_shapes
+    permissions:
+      grants:
+      - path: handoffs/agentx_e2e_baseline
+        access: read
+        kind: agentx_e2e_baseline
+      - path: handoffs/decode_load_shapes
+        access: write
+        kind: decode_load_shapes
