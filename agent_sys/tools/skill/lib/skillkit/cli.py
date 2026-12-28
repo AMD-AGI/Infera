@@ -542,7 +542,7 @@ def cmd_mode(a: argparse.Namespace) -> int:
     existed = path.is_file()
     rc = 0
     if "trigger" in changes:  # the entry skills come from the mode's plugin: switch it first
-        trigger = settings_mod.ALIASES.get(changes["trigger"], changes["trigger"])
+        trigger = changes["trigger"]
         lines, ok = settings_mod.switch_entry(trigger)
         for line in lines:
             print(line)
@@ -553,11 +553,10 @@ def cmd_mode(a: argparse.Namespace) -> int:
     data = settings_mod.save(**changes) if changes else settings_mod.load()
     where = path if existed or changes else f"defaults; {path} not written"
     ask = "yes" if data["ask_remote"] else "no"
-    print(f"trigger: {data['trigger']}  ask_remote: {ask}  ({where})")
+    mode = "disabled (AGENT_SYS_DISABLED)" if settings_mod.disabled() else data["trigger"]
+    print(f"trigger: {mode}  ask_remote: {ask}  ({where})")
     policy, reason = settings_mod.private_knowledge_policy()
     print(f"private_knowledge: {policy}" + (f"  ({reason})" if reason else ""))
-    if hint := settings_mod.trigger_alias_hint(a.trigger):
-        print(hint)
     if policy == "disabled":
         for link in settings_mod.private_skill_links():
             print(f"  unavailable private skill link: {link} (do not invoke in this session)")
@@ -568,10 +567,13 @@ def cmd_mode(a: argparse.Namespace) -> int:
     if prompt is None:
         return rc
     if settings_mod.engaged(prompt, data, prior_work=a.prior_work):
-        print(f"engage: yes ({', '.join(settings_mod.matches(prompt)[:6]) or 'agent_sys named'})")
+        print("engage: yes (explicit agent_sys performance request)")
         return rc
-    explicit = data["trigger"] == "explicit"
-    why = "agent_sys is not named (explicit mode)" if explicit else "not in the domain"
+    why = (
+        "AGENT_SYS_DISABLED"
+        if settings_mod.disabled()
+        else "no explicit agent_sys performance request"
+    )
     print(f"engage: no — {why}")
     return 1
 
@@ -733,12 +735,11 @@ def parser() -> argparse.ArgumentParser:
          "--json?")
 
     _cmd(sub, "mode", cmd_mode,
-         "when the entry skill engages: auto | explicit (only if agent_sys is named)",
-         ("trigger", {"nargs": "?", "choices": [*settings_mod.TRIGGERS, *settings_mod.ALIASES]}),
+         "explicit agent_sys performance requests only (AGENT_SYS_DISABLED=1 vetoes all)",
+         ("trigger", {"nargs": "?", "choices": settings_mod.TRIGGERS}),
          ("--prompt", "exit 0 if the skill should engage on this prompt, 1 if not"),
          ("--prompt-file", "the prompt from a file, or - for stdin (no shell quoting issues)"),
-         ("--prior-work?", "(the agent-sys-prior-work gate) a request for prior work engages"
-                           " too, in auto mode"),
+         ("--prior-work?", "check prior work under the same explicit request policy"),
          ("--ask-remote", {"choices": ["yes", "no"],
                            "help": "offer to configure the knowledge repo when missing"}))
     _cmd(sub, "render", cmd_render, "(after editing an entry skill) write its explicit-mode copy")
@@ -752,6 +753,13 @@ _STDLIB_ONLY = ("mode", "render")
 
 def main(argv: list[str] | None = None) -> int:
     a = parser().parse_args(argv)
+    if (
+        settings_mod.disabled()
+        and a.cmd not in _STDLIB_ONLY
+        and not (a.cmd == "remote" and a.rcmd == "status" and a.offline)
+    ):
+        print("astk: agent_sys is disabled by AGENT_SYS_DISABLED", file=sys.stderr)
+        return 1
     if a.cmd in _STDLIB_ONLY:
         answers = [(OSError, 2)]  # e.g. a --prompt-file that does not exist: a load error
     elif _MISSING is not None:

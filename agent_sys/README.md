@@ -29,18 +29,16 @@ Python dependencies if missing, the permission rule for the o11y door's tools, t
 
 | Plugin | What it adds |
 |---|---|
-| `agent-sys-entry` | `infera-agent-sys`, the entry skill: on an LLM serving / perf / kernel request it consults the Wiki first and supplements it with permitted private knowledge (`agent-sys-prior-work`), then routes |
-| `agent-sys-skills` | `agent-sys-task-from-history`, `agent-sys-handoff-packup`, `experiment-result-packup`, `agent-sys-task-runner`, `agent-sys-kernel-forge`, `agent-sys-o11y-writer`; the optional keyword hint hook |
+| `agent-sys-entry-explicit` | Checks the user's request, then loads `infera-agent-sys` for an explicit optimization: it consults the Wiki first, supplements it with permitted private knowledge (`agent-sys-prior-work`), then routes |
+| `agent-sys-skills` | Supporting instructions for tasks, handoffs, KernelForge, experiment packup and o11y |
 | `agent-sys-kernel-registry` | `kernel-artifacts`: a Git-backed registry of optimized kernels and their test history |
 | `agent-sys-o11y-door`, `agent-sys-o11y`, `agent-sys-o11y-dash` | the run ledger, timed kick / packup prompts, the analysis jobs and the dashboard ([`o11y/`](o11y/README.md)) |
 
 Needs Claude Code's `claude` CLI, `git` and `python3`; if `python3` lacks agent_sys's dependencies,
 the installer offers a conda python under `~` (`miniconda3`, `anaconda3`, …) or else agent_sys's own
-venv, and `uv` (which builds the venvs) if it is missing. Useful options: `--hook`
-(keyword hint), `--mode explicit` (the entry skills engage only when you name agent_sys), `--yes` (the
-asked steps without asking), `--repo` (install for the git repository holding this checkout instead of
-for your user), `--uninstall`; `sh agent_sys/install.sh -h` lists them all. Details:
-[`tools/skill/README.md`](tools/skill/README.md#install).
+venv, and `uv` (which builds the venvs) if it is missing. Use `--repo` to install in this
+repository's local scope. See [installation and migration](tools/skill/README.md#install)
+for older installations, including the retired keyword hook and `agent-sys-local` marketplace.
 
 ## 2. Optional private Knowledge repository
 
@@ -60,13 +58,16 @@ variable. See [knowledge sources and policy](tools/skill/README.md#knowledge-sou
 
 ## 3. Work
 
-Start the main session with the dashboard on, and describe the goal:
+Start Claude Code normally. Begin the message with a direct request in English or Chinese
+to use agent_sys for performance optimization. Give the goal in the opening sentence.
 
-```bash
-AGENT_SYS_O11Y=true claude
-```
+> Use agent_sys to optimize GLM-5.2 PD-disaggregated throughput on 8× MI355X.
 
-> Optimise GLM-5.2 PD-disaggregated agentic throughput on 8× MI355X (tok/s/chip). Baseline is …, target …
+The command `/agent-sys-entry-explicit:infera-agent-sys optimize throughput` works too.
+Requests like “optimize throughput”, questions about agent_sys and bare skill names
+leave the plugins idle. Old keyword settings and `AGENT_SYS_O11Y=true` cannot start a workflow.
+The opt-in covers follow-up work in this Claude session. After `/clear` or a restart,
+make a new explicit request.
 
 - `infera-agent-sys` engages, opens the Wiki and invokes `agent-sys-prior-work`. It reports applicable
   procedures and qualified evidence, such as the Wiki's [serving optimization Workflow](inference_wiki/workflows/serving-optimization/README.md)
@@ -87,8 +88,26 @@ AGENT_SYS_O11Y=true claude
 
 ## 4. Configure
 
-- `python3 agent_sys/tools/skill/lib/astk.py mode auto|explicit` — when the entry skills engage
-  (explicit: only when agent_sys is named); it switches the entry plugin, from the next session.
+To disable agent_sys and o11y even for explicit requests, merge this into a project's
+`.claude/settings.json` or your private `.claude/settings.local.json` and restart Claude Code.
+
+```json
+{
+  "env": {
+    "AGENT_SYS_DISABLED": "1"
+  }
+}
+```
+
+For one launch, use `AGENT_SYS_DISABLED=1 claude`. A veto in the launch environment,
+project settings or local settings wins even when another scope sets the value to
+`0`. Linked Git worktrees also respect the main checkout's local settings. A disabled
+project's sessions are excluded from observation by other projects. Remove each veto
+and restart Claude Code to allow explicit requests again. Use `AGENT_SYS_O11Y=off`
+if you want to allow agent_sys while keeping observability off.
+
+- Test a request without starting a workflow with `python3 agent_sys/tools/skill/lib/astk.py mode --prompt "Use agent_sys to optimize throughput"`.
+  This command reads the environment of the calling shell. Claude Code supplies project settings to its plugins.
 - `python3 agent_sys/tools/skill/lib/astk.py mode` also reports the effective private Knowledge policy.
 - In the session, `/as_o11y-cfg-trigger`, `/as_o11y-cfg-analysis` and `/as_o11y-cfg-display` edit the
   kick / packup cadence, the analysis models and the display.

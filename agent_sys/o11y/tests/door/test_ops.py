@@ -267,7 +267,10 @@ def test_fleet_status_reads_the_registry_and_the_facts(ctx, root):
     ] is None
 
 
-def test_cli_exit_codes(root):
+def test_cli_exit_codes(root, monkeypatch):
+    # Exercise the standalone CLI outside a Claude session.
+    for key in ("CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "CLAUDECODE"):
+        monkeypatch.delenv(key, raising=False)
     run = lambda *a, **kw: subprocess.run(  # noqa: E731
         [str(PY), "-m", "o11y_door", *a], capture_output=True, text=True, **kw
     )

@@ -27,8 +27,14 @@ fleet root `$AGENT_SYS_HOME/state/o11y/fleets/<slug(launch dir)>/`, pinned per s
 
 ## Who uses it
 
-The user installs it once and starts the main session with `AGENT_SYS_O11Y=true` (or simply uses an
-agent_sys skill in it). Agents in the fleet use the door's tools (`ledger_append`, `ledger_query`,
+Start with a direct user request such as `Use agent_sys to optimize throughput`. The
+[entry plugin](../README.md#3-work) grants access to that Claude session and process.
+Skill calls, commands that open a dashboard, old pins and `AGENT_SYS_O11Y=true` cannot
+start a fleet. After `/clear` or a new process, ask explicitly again. Reauthorizing
+after `/clear` in the same process restores the link to runs started before the clear.
+An adopted child can use the tools only while its registered parent is active and
+authorized. A new main must register the child again.
+Agents in the fleet use the door's tools (`ledger_append`, `ledger_query`,
 `session_register`, `fleet_status`) through the
 `agent-sys-o11y-writer` skill (`agent_sys/tools/skill/agent-sys-o11y-writer/`). Nothing in `agent_sys`
 imports this package.
@@ -50,7 +56,7 @@ The same by hand:
 ```bash
 cd agent_sys && uv run env-mgr install env_mgr/recipes/o11y.yaml --path "$AGENT_SYS_HOME" && cd ..
 claude plugin marketplace add agent_sys
-for p in agent-sys-o11y-door agent-sys-o11y agent-sys-o11y-dash; do claude plugin install "$p@agent-sys"; done
+for p in agent-sys-entry-explicit agent-sys-skills agent-sys-o11y-door agent-sys-o11y agent-sys-o11y-dash; do claude plugin install "$p@agent-sys"; done
 ```
 
 Plugins installed from o11y's former marketplace `agent-sys-local` would run twice beside these; the
@@ -65,13 +71,20 @@ installed copy; the mods reload on save, once the current turn has ended).
 
 | Environment variable | Meaning |
 |---|---|
-| `AGENT_SYS_O11Y` | `true` = this session is a fleet's main; `child` = a child; any other value = never activate; unset = become main on the first agent_sys skill use (unless this session was registered as a child) |
+| `AGENT_SYS_DISABLED` | `1` vetoes agent_sys and o11y, even for explicit requests. [Per-project settings](../README.md#4-configure) |
+| `AGENT_SYS_O11Y` | Unset or `true` allows an explicitly authorized main. `child` permits a registered child of an active main. Other values turn off o11y |
 | `AGENT_SYS_O11Y_FLEET_DIR` | the fleet root, overriding the default under the prefix |
 | `AGENT_SYS_O11Y_PARENT_SESSION_ID` | set for a child by `session_register` |
 | `AGENT_SYS_O11Y_OTEL_DIR` | the optional collector's working directory on local disk |
 | `AGENT_SYS_HOME` | env_mgr's prefix (default `~/.infera_agent_sys`); must be absolute and canonical |
 
 Children are launched with the command `session_register` returns, which carries the child variables.
+Until authorization, the MCP server answers with an empty tool list, the dashboard stays
+hidden and no analysis or scheduled prompts run. For an optional telemetry copy,
+`o11y-launch --otel` requires an already authorized main. It checks the new process's
+working directory for the project veto, including the main checkout's
+`.claude/settings.local.json` for linked Git worktrees. The old
+`AGENT_SYS_O11Y_OTEL` environment variable cannot start a collector.
 
 Keys (after merging the snippet): `ctrl+q`, then `q` menu · `0` all (the default tab: a brief of every tab
 and the configuration in effect) · `g` general · `d` detail · `k` KernelForge · `l` log · `m` narrow/wide ·

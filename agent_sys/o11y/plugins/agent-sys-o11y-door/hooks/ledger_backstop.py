@@ -5,36 +5,19 @@ This hook checks the ledger file itself, not the command line, so indirect write
 echo >>) are caught too. Changed file: validate the new lines and detect edits of earlier lines; on a problem
 exit 2 so Claude reads the hint (stderr) next to the tool result. A valid appended record is accepted.
 
-Cost (it runs after every Write, Edit and Bash call of a fleet session): the unchanged-ledger path imports only
-`os` and `sys` (plus `json` for a pinned main session's pin), then compares one stat against a one-line cursor.
-Ledger: <fleet root>/ledger/runs.jsonl; fleet root as everywhere (design §4): AGENT_SYS_O11Y_FLEET_DIR (children),
-else the session's pin $prefix/state/o11y/sessions/<sid>.json, else <prefix>/state/o11y/fleets/<slug(launch dir)>.
+A matching session grant or an authorized child is required even with an explicit fleet directory.
 """
 
 import os
 import sys
 
+from o11y_door import membership
+from o11y_protocol import fleet
+
 HINT = (
     "Use the ledger_append tool (or `bin/py -m o11y_door ledger append '<json>'`) to record ledger facts; "
     "to correct a record, append a new record with the same identity (run_id, op_id, ...) instead of editing."
 )
-
-
-def fleet_root(payload: str) -> str:
-    explicit = os.environ.get("AGENT_SYS_O11Y_FLEET_DIR") or ""
-    if explicit.startswith(
-        "/"
-    ):  # the import-free fast path; `~/` and relative values go through fleet
-        return explicit
-    import json
-
-    from o11y_protocol import fleet  # on PYTHONPATH: bin/py runs this hook
-
-    try:
-        session_id = json.loads(payload or "{}").get("session_id")
-    except ValueError:
-        session_id = None
-    return str(fleet.fleet_dir(session_id=session_id or os.environ.get("CLAUDE_CODE_SESSION_ID")))
 
 
 def read_cursor(path: str) -> list[str]:
@@ -47,8 +30,12 @@ def read_cursor(path: str) -> list[str]:
 
 
 def main() -> int:
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    pid = os.environ.get("CLAUDE_PID", "")
+    if not sid or not pid.isdecimal() or fleet.disabled():
+        return 0
     payload = sys.stdin.read()
-    base = fleet_root(payload)
+    base = str(fleet.fleet_dir(session_id=sid))
     ledger = os.path.join(base, "ledger", "runs.jsonl")
     try:
         st = os.stat(ledger)
@@ -57,6 +44,9 @@ def main() -> int:
     cursor_path = os.path.join(base, "state", "backstop", "cursor")
     cursor = read_cursor(cursor_path)
     if cursor[:3] == [str(st.st_ino), str(st.st_size), str(st.st_mtime_ns)]:
+        return 0
+    # Import the registry and schema validators only when there is a change to check.
+    if not membership.allowed(sid, int(pid)):
         return 0
 
     import hashlib

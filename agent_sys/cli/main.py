@@ -29,7 +29,7 @@ from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, TextIO
 
-from cli import build, expectations, package
+from cli import build, expectations, package, veto
 from cli.environment import (
     CredentialsMissing,
     Layout,
@@ -263,6 +263,9 @@ def _common(sub: argparse.ArgumentParser) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     top = parser()
     args = top.parse_args(argv)
+    if args.verb == "run" and veto.disabled():
+        print("agent-sys run is disabled by AGENT_SYS_DISABLED", file=sys.stderr)
+        return PRECONDITION
     # Parsed here rather than by a `type=` callback, because a `--var` naming a
     # reserved variable is a fault about the *set* of them and not about one
     # token, and because `parser.error` wants the parser.

@@ -1824,15 +1824,15 @@ async function slug(dir) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(dir)));
   return `${name.slice(0, 200)}-${Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12)}`;
 }
-function prefixOf(env) {
-  const h = env.AGENT_SYS_HOME;
-  return h && h.startsWith("/") ? trim(h) : `${trim(env.HOME || "/tmp")}/.infera_agent_sys`;
+function prefixOf(env2) {
+  const h = env2.AGENT_SYS_HOME;
+  return h && h.startsWith("/") ? trim(h) : `${trim(env2.HOME || "/tmp")}/.infera_agent_sys`;
 }
-var pinPath = (env, sid) => `${prefixOf(env)}/state/o11y/sessions/${sid}.json`;
-async function derivedFleetDir(env, launchDir) {
-  const f = env.AGENT_SYS_O11Y_FLEET_DIR?.replace(/^~(?=\/|$)/, trim(env.HOME || "/tmp"));
+var pinPath = (env2, sid) => `${prefixOf(env2)}/state/o11y/sessions/${sid}.json`;
+async function derivedFleetDir(env2, launchDir) {
+  const f = env2.AGENT_SYS_O11Y_FLEET_DIR?.replace(/^~(?=\/|$)/, trim(env2.HOME || "/tmp"));
   if (f && f.startsWith("/")) return trim(f);
-  return `${prefixOf(env)}/state/o11y/fleets/${await slug(launchDir)}`;
+  return `${prefixOf(env2)}/state/o11y/fleets/${await slug(launchDir)}`;
 }
 async function readEnv($) {
   return {
@@ -1842,10 +1842,67 @@ async function readEnv($) {
     CLAUDE_CONFIG_DIR: await $.env.get("CLAUDE_CONFIG_DIR")
   };
 }
-async function fleetDirOf($, env, sid) {
-  const pin = (await readDoc($, pinPath(env, sid), "session_pin")).value;
+var veto = (value) => !["", "0", "false", "no", "off"].includes(String(value ?? "").trim().toLowerCase());
+async function launchDisabled($, pid) {
+  const raw = await $.fs.read(`/proc/${pid}/environ`).catch(() => null);
+  const key = "AGENT_SYS_DISABLED=";
+  return raw === null || raw.split("\0").some((item) => item.startsWith(key) && veto(item.slice(key.length)));
+}
+async function disabled($) {
+  return veto(await $.env.get("AGENT_SYS_DISABLED")) || await launchDisabled($, "self");
+}
+async function settingsVeto($, path) {
+  const r = await readDoc($, path);
+  return !!r.problem || veto(r.value?.env?.AGENT_SYS_DISABLED);
+}
+async function projectDisabled($, cwd) {
+  if (!cwd?.startsWith("/")) return true;
+  for (let dir = trim(cwd); ; dir = dir.slice(0, dir.lastIndexOf("/"))) {
+    const base = dir === "/" ? "" : dir;
+    if (await settingsVeto($, base + "/.claude/settings.json") || await settingsVeto($, base + "/.claude/settings.local.json")) return true;
+    const git = base + "/.git";
+    if (await $.fs.exists(git)) {
+      if (await $.fs.exists(git + "/HEAD")) return false;
+      const link = (await $.fs.read(git).catch(() => "")).trim();
+      if (!link.startsWith("gitdir: ")) return true;
+      const target2 = link.slice(8);
+      const gitdir = target2.startsWith("/") ? target2 : base + "/" + target2;
+      if (!await $.fs.exists(gitdir + "/commondir")) return false;
+      const common = (await $.fs.read(gitdir + "/commondir").catch(() => "")).trim();
+      if (!common) return true;
+      const shared = common.startsWith("/") ? common : gitdir + "/" + common;
+      return settingsVeto($, shared + "/../.claude/settings.local.json");
+    }
+    if (!base) return false;
+  }
+}
+async function mainAllowed($) {
+  if (await disabled($)) return false;
+  const flag = await $.env.get("AGENT_SYS_O11Y");
+  return flag === void 0 || flag === "true";
+}
+async function authorizedProc($, env2, sid, pid) {
+  if (!sid || !/^[a-zA-Z0-9_-]+$/.test(sid)) return null;
+  const grant = (await readDoc($, `${prefixOf(env2)}/state/activation/${sid}.json`)).value;
+  if (grant?.v !== 1 || grant.session_id !== sid) return null;
+  const stat = await $.fs.read(`/proc/${pid ?? "self"}/stat`).catch(() => "");
+  const id = stat.split(" ")[0];
+  const start2 = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  if (!id || !start2 || pid !== void 0 && id !== String(pid)) return null;
+  const proc = `${id}:${start2}`;
+  return grant.proc === proc ? proc : null;
+}
+async function currentMain($, env2, sid) {
+  if (sid !== await $.session.id() || !await mainAllowed($)) return null;
+  const proc = await authorizedProc($, env2, sid);
+  if (!proc || await projectDisabled($, await $.session.root())) return null;
+  const pin = await readDoc($, pinPath(env2, sid), "session_pin");
+  return pin.problem || pin.value?.role === "child" ? null : proc;
+}
+async function fleetDirOf($, env2, sid) {
+  const pin = (await readDoc($, pinPath(env2, sid), "session_pin")).value;
   if (pin) return { fleet: pin.fleet_dir, pinned: pin };
-  return { fleet: await derivedFleetDir(env, String(await $.session.root())), pinned: null };
+  return { fleet: await derivedFleetDir(env2, String(await $.session.root())), pinned: null };
 }
 var nowIso = (ms) => new Date(ms ?? Date.now()).toISOString();
 function typeOf(x) {
@@ -2017,7 +2074,10 @@ async function save($, f, value) {
   }
   $.ui.invalidate("ui.render");
 }
-async function renderForm($, e) {
+async function renderForm($, e, canSave) {
+  const submit = async (f, value) => {
+    if (await canSave()) await save($, f, value);
+  };
   const { Box, Text, Input, Select } = $.ui.resolve(e);
   const schema = SCHEMAS[`config.${target}`];
   const full = withDefaults(schema, draft);
@@ -2034,7 +2094,7 @@ async function renderForm($, e) {
         value: String(cur),
         ...i === 0 ? { autoFocus: true } : {},
         options: choices.map((c) => ({ value: String(c), label: String(c) })),
-        onSelect: (v) => save($, f, isBool ? v === "true" : v)
+        onSelect: (v) => submit(f, isBool ? v === "true" : v)
       });
     }
     return Input({
@@ -2050,7 +2110,7 @@ async function renderForm($, e) {
           $.ui.invalidate("ui.render");
           return;
         }
-        return save($, f, p.value);
+        return submit(f, p.value);
       }
     });
   });
@@ -2266,6 +2326,7 @@ var SIZE = { narrow: { columns: 50, rows: 16 }, wide: { columns: 96, rows: 40 } 
 var SHORT = { all: "all", general: "gen", detail: "det", kernelforge: "kf", log: "log" };
 var root2 = null;
 var sessionId = "";
+var env = {};
 var active = false;
 var registryKey = "";
 var cfgState = null;
@@ -2288,9 +2349,42 @@ var abs = (rel) => `${root2}/${rel}`;
 var cfg = () => cfgState.cfg;
 var isActive = () => active;
 var fleetRoot = () => root2;
+async function stop($) {
+  poller?.cancel();
+  poller = null;
+  root2 = null;
+  registryKey = lastFireName = "";
+  eventsSize = -1;
+  cfgState = trigCfg = anaCfg = lastFire = null;
+  sessions = [];
+  events = [];
+  for (const f of FACTS) delete docs[f];
+  if (active) {
+    active = false;
+    for (const id of [PANE, MENU, FORM]) await $.ui.close({ id });
+    $.ui.invalidate("ui.render");
+  }
+}
+async function authorized($) {
+  if (!root2) return false;
+  if (await currentMain($, env, sessionId)) return true;
+  await stop($);
+  return false;
+}
 async function start($) {
-  sessionId = await $.session.id();
-  root2 = (await fleetDirOf($, await readEnv($), sessionId)).fleet;
+  const sid = await $.session.id();
+  if (root2 && sid !== sessionId) await stop($);
+  if (!await mainAllowed($)) return stop($);
+  if (root2) {
+    await authorized($);
+    return;
+  }
+  env = await readEnv($);
+  if (!await currentMain($, env, sid)) return;
+  const { fleet, pinned } = await fleetDirOf($, env, sid);
+  if (pinned?.role === "child") return;
+  sessionId = sid;
+  root2 = fleet;
   cfgState = await loadConfig($, abs(P.config("display")), "config.display", null);
   startPoller($);
 }
@@ -2300,11 +2394,6 @@ function startPoller($) {
   poller = $.clock.every(pollMs, () => poll($));
 }
 async function checkActive($) {
-  const sid = await $.session.id() || sessionId;
-  if (sid !== sessionId || !active && polls % 5 === 0) {
-    sessionId = sid;
-    root2 = (await fleetDirOf($, await readEnv($), sessionId)).fleet;
-  }
   const sp = abs(P.sessions);
   const m = await $.fs.exists(sp) ? (await $.fs.stat(sp)).mtimeMs : 0;
   const key = `${root2}:${m}:${sessionId}`;
@@ -2315,6 +2404,7 @@ async function checkActive($) {
   if (mine && !active) {
     active = true;
     await poll($);
+    if (!active || !cfgState) return;
     mode = cfg().mode;
     await openPane($);
   } else if (!mine && active) {
@@ -2324,7 +2414,7 @@ async function checkActive($) {
   $.ui.invalidate("ui.render");
 }
 async function poll($) {
-  if (!root2) return;
+  if (!await authorized($)) return;
   polls++;
   let changed = false;
   try {
@@ -2367,7 +2457,7 @@ async function poll($) {
   } catch (err) {
     $.ui.log(`o11y: display poll: ${err.message}`, { to: "debug" });
   }
-  if (cfg().poll_ms !== pollMs) startPoller($);
+  if (cfgState && cfg().poll_ms !== pollMs) startPoller($);
   if (changed) $.ui.invalidate("ui.render");
 }
 function staleOf(name) {
@@ -2503,6 +2593,7 @@ async function renderMenu($, e) {
   });
 }
 async function menuPick($, k) {
+  if (!active || !await authorized($)) return;
   await $.ui.close({ id: MENU });
   const tabs = { 0: "all", g: "general", d: "detail", k: "kernelforge", l: "log" };
   const forms = { t: "trigger", a: "analysis", v: "display" };
@@ -2531,8 +2622,8 @@ var COMMANDS = [
 var TAB_OF = { all: "all", general: "general", detail: "detail", kf: "kernelforge", log: "log" };
 var vetoReason = "";
 async function command($, name, args) {
-  if (!isActive()) {
-    const why = vetoReason || `this session is not the active main of fleet ${fleetRoot()} (AGENT_SYS_O11Y=true or a first agent_sys skill use makes it one; the display follows within one trigger tick)`;
+  if (!isActive() || !await authorized($)) {
+    const why = vetoReason || "start a main session with an explicit agent_sys performance request";
     return { text: `/${CMD}: the o11y display is inactive: ${why}`, isTextDisplayOnly: true };
   }
   const a = (args ?? "").trim();
@@ -2546,6 +2637,7 @@ async function command($, name, args) {
 }
 function register(on) {
   on("session.start", async ($, e, next) => {
+    if (await disabled($)) return next(e);
     for (const c of COMMANDS) {
       try {
         await $.command.register({ ...c, immediate: true });
@@ -2558,13 +2650,22 @@ function register(on) {
     else await start($);
     return next(e);
   });
+  on("turn.start", async ($, e, next) => {
+    if (!e.agentId) await start($);
+    return next(e);
+  });
+  on("session.end", async ($, e, next) => {
+    await stop($);
+    return next(e);
+  });
   for (const c of COMMANDS) {
     on("command.run", { command: c.name }, async ($, e) => command($, e.command, e.args));
   }
   on("ui.render", { component: "Pane" }, async ($, e, next) => {
-    if (e.requestId === FORM) return renderForm($, e);
+    if (!isActive()) return next(e);
+    if (e.requestId === FORM) return renderForm($, e, () => authorized($));
     if (e.requestId === MENU) return renderMenu($, e);
-    if (e.requestId === PANE && isActive()) return renderPane($, e);
+    if (e.requestId === PANE) return renderPane($, e);
     return next(e);
   });
   on("ui.render", { component: "AbovePrompt" }, async ($, e, next) => {

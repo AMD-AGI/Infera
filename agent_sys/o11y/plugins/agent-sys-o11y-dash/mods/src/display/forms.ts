@@ -72,7 +72,10 @@ async function save($: any, f: Field, value: any) {
   $.ui.invalidate('ui.render')
 }
 
-export async function renderForm($: any, e: any) {
+export async function renderForm($: any, e: any, canSave: () => Promise<boolean>) {
+  const submit = async (f: Field, value: any) => {
+    if (await canSave()) await save($, f, value)
+  }
   const { Box, Text, Input, Select } = $.ui.resolve(e)
   const schema = SCHEMAS[`config.${target}`]
   const full = withDefaults(schema, draft)
@@ -86,7 +89,7 @@ export async function renderForm($: any, e: any) {
       return Select({
         key, label, value: String(cur), ...(i === 0 ? { autoFocus: true } : {}),
         options: choices.map((c: any) => ({ value: String(c), label: String(c) })),
-        onSelect: (v: string) => save($, f, isBool ? v === 'true' : v),
+        onSelect: (v: string) => submit(f, isBool ? v === 'true' : v),
       })
     }
     return Input({
@@ -98,7 +101,7 @@ export async function renderForm($: any, e: any) {
           $.ui.invalidate('ui.render')
           return
         }
-        return save($, f, p.value)
+        return submit(f, p.value)
       },
     })
   })

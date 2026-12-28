@@ -8,7 +8,7 @@ import subprocess
 
 import anyio
 import pytest
-from door_paths import PY
+from door_paths import PY, authorize
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from o11y_door import api
@@ -177,7 +177,7 @@ def test_selective_listing_and_list_changed(tmp_path, adopted):
             if (
                 adopted
             ):  # what the trigger writes after a "child" answer: a child pin and a child row
-                row.update(role="child", active=False)
+                row.update(role="child", active=False, parent_session_id="main")
                 store.write_json(
                     fleet.pin_path("sess-act", {"AGENT_SYS_HOME": str(tmp_path / "prefix")}),
                     {
@@ -190,10 +190,28 @@ def test_selective_listing_and_list_changed(tmp_path, adopted):
                 )
             else:
                 row.update(role="main", active=True)
+            rows = [row]
+            if adopted:
+                rows.append(
+                    {
+                        "session_id": "main",
+                        "pid": os.getppid(),
+                        "alive": True,
+                        "role": "main",
+                        "active": True,
+                        "status": "busy",
+                    }
+                )
+                store.write_json(cfg / "sessions" / f"{os.getppid()}.json", {"sessionId": "main"})
             store.write_json(
                 fleet_root / store.SESSIONS,
-                {"v": 1, "generated_at": store.now(), "sessions": [row]},
+                {"v": 1, "generated_at": store.now(), "sessions": rows},
             )
+            assert not (await s.list_tools()).tools  # the registry alone cannot activate
+            if adopted:
+                authorize(tmp_path / "prefix", "main", os.getppid())
+            else:
+                authorize(tmp_path / "prefix", "sess-act", os.getpid())
             with anyio.fail_after(10):
                 while not any("ToolListChanged" in n for n in seen):
                     await anyio.sleep(0.1)
@@ -234,8 +252,12 @@ def test_a_session_declared_not_in_fleet_is_no_member(root, monkeypatch):
     a background fork of the KF child)."""
     from o11y_door import mcp_server
 
-    monkeypatch.setenv("AGENT_SYS_O11Y", "child")  # inherited from the session it was forked from
+    monkeypatch.setenv("AGENT_SYS_O11Y", "child")
     monkeypatch.setattr(mcp_server, "current_session", lambda: "s-fork")
+    monkeypatch.setenv("AGENT_SYS_HOME", str(root.parent / "prefix"))
+    assert not mcp_server.is_member(root)
+    authorize(root.parent / "prefix", "s-fork", os.getppid())
+    monkeypatch.setenv("AGENT_SYS_O11Y", "true")
     assert mcp_server.is_member(root)
     store.append(
         root / store.LAUNCHES,
@@ -243,3 +265,88 @@ def test_a_session_declared_not_in_fleet_is_no_member(root, monkeypatch):
          "purpose": "background fork", "parent_session_id": "s-main"},
     )  # fmt: skip
     assert not mcp_server.is_member(root)
+
+
+@pytest.fixture
+def registered_child(root, monkeypatch):
+    """Two live pids with distinct roles, using the entry hook's real grant."""
+    prefix = root.parent / "prefix"
+    pid = os.getpid()
+    for key, value in authorize(prefix, "main", pid).items():
+        monkeypatch.setenv(key, value)
+    store.write_json(fleet.claude_config_dir() / "sessions" / f"{pid}.json", {"sessionId": "main"})
+    for sid, role in (("main", "main"), ("kid", "child")):
+        pin = {
+            "v": 1,
+            "session_id": sid,
+            "role": role,
+            "pinned_at": store.now(),
+            "fleet_dir": str(root),
+        }
+        store.write_json(fleet.pin_path(sid), pin)
+    main = {
+        "session_id": "main",
+        "pid": pid,
+        "role": "main",
+        "alive": True,
+        "active": True,
+        "status": "idle",
+    }
+    child = {
+        "session_id": "kid",
+        "pid": os.getppid(),
+        "role": "child",
+        "alive": True,
+        "status": "busy",
+    }
+
+    def publish(parent="main", alive=True):
+        rows = [{**main, "alive": alive}, {**child, "parent_session_id": parent}]
+        store.write_json(
+            root / store.SESSIONS, {"v": 1, "generated_at": store.now(), "sessions": rows}
+        )
+
+    publish()
+    return publish
+
+
+def test_adoption_requires_the_registered_parent_even_with_a_self_grant(registered_child):
+    from o11y_door import membership
+
+    pid = os.getppid()
+    registered_child(parent="former-main")
+    assert not membership.allowed("kid", pid)
+    authorize(fleet.prefix(), "kid", pid)
+    assert not membership.allowed("kid", pid)
+    registered_child()
+    assert membership.allowed("kid", pid)
+    registered_child(alive=False)
+    assert not membership.allowed("kid", pid)
+    registered_child()
+    store.write_json(fleet.pin_path("main"), {**fleet.pin("main"), "role": "child"})
+    assert not membership.allowed("kid", pid)
+
+
+def test_cli_rejects_overrides_outside_the_authorized_identity(
+    root, registered_child, monkeypatch, capsys
+):
+    from o11y_door import __main__ as cli
+
+    for flag, value in [
+        ("--fleet-dir", str(root.parent / "other")),
+        ("--session-id", "other"),
+        ("--role", "child"),
+    ]:
+        assert cli.main([flag, value, "tool", "fleet_status"]) == 1
+        assert not json.loads(capsys.readouterr().out)["ok"]
+    same = ["--fleet-dir", str(root), "--session-id", "main", "--role", "main"]
+    assert cli.main([*same, "tool", "fleet_status"]) == 0
+    capsys.readouterr()
+
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "kid")
+    monkeypatch.setenv("CLAUDE_PID", str(os.getppid()))
+    append = ["ledger", "append", json.dumps({"kind": "plan", "next": [{"theme": "x"}]})]
+    assert cli.main(["--role", "main", *append]) == 1
+    assert not (root / store.LEDGER).exists()
+    assert cli.main(append) == 0
+    assert api.read_ledger(root)[0][0]["writer"]["role"] == "child"

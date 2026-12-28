@@ -1,9 +1,16 @@
 ---
 name: agent-sys-o11y-writer
-description: Use when agent_sys work in a fleet of Claude Code sessions should be recorded for observability — a task's goal, metric, baseline or target is set; a run or experiment starts or finishes (result, kept/rejected/failed); the current best changes; the next plan changes; a machine is taken or released; a KernelForge campaign is launched or reaches a progress milestone; hot operators or a kernel's stage or end-to-end verdict are known; an incident or a finding happens; or a child session (e.g. KernelForge in tmux) is about to be launched. Also when an "[o11y automated …]" or "[o11y update]" prompt asks to record runs, complete the run ledger, or register a session. 记录运行台账 / 登记子会话. Records go through the o11y tools (ledger_append, session_register), never by editing files.
+description: Record ledger facts and register children within an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # agent-sys-o11y-writer — record the fleet's facts through the one door
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 The o11y package keeps one **run ledger** per fleet (one main Claude Code session plus the child sessions
 it launches). The display, the log analysis and the next session all read it. It is written only through

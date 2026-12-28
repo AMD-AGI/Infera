@@ -150,8 +150,8 @@ def general(by_kind: dict, usage: dict, fleet: list, step: int, now: float) -> d
             _clean(
                 {
                     "session_id": sid,
-                    "name": s.name if s else None,
-                    "role": s.role if s else None,
+                    "name": s.name if s else u.get("name"),
+                    "role": s.role if s else u.get("role"),
                     "tokens": u["tokens"],
                     "steps_crossed": u["tokens"]["new"] // step,
                     "last_at": u["last_at"],

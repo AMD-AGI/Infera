@@ -7,7 +7,7 @@ from pathlib import Path
 O11Y = Path(__file__).resolve().parents[2]  # agent_sys/o11y
 PLUGIN = O11Y / "plugins" / "agent-sys-o11y"
 SERVER = PLUGIN / "server"
-for p in (SERVER, PLUGIN / "door", PLUGIN / "protocol" / "py"):
+for p in (SERVER, PLUGIN / "door", PLUGIN / "protocol" / "py", O11Y / "tests" / "door"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 

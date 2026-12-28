@@ -5,13 +5,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeRun, readJson, skipReason, sleep, transcriptTexts, waitFor } from './live_harness.ts'
+import { HERE, makeRun, readJson, skipReason, sleep, transcriptTexts, waitFor } from './live_harness.ts'
 
 const skip = skipReason()
 const never = { every_n_tool_calls: 1_000_000, every_n_turns: 1_000_000 }
 const TRIGGER = { v: 1, kick: { interval_s: 60 }, packup: { every_n_kicks: 2 }, refresh: never, log: { ...never, slow_interval_s: 86_400 } }
 
-// A project skill whose name makes the trigger activate (agent-sys-*).
+// A project skill whose name used to trigger the plugin on its own.
 function addSkill(proj: string) {
   mkdirSync(join(proj, '.claude', 'skills', 'agent-sys-demo'), { recursive: true, mode: 0o700 })
   writeFileSync(join(proj, '.claude', 'skills', 'agent-sys-demo', 'SKILL.md'), '---\nname: agent-sys-demo\ndescription: Demo agent_sys skill for the o11y live tests. Use it when asked to.\n---\n\nReply with exactly: DEMO-SKILL-OK\n')
@@ -34,25 +34,36 @@ test('live: criteria 5 (user-invoked skill, /clear), 24 (with adoption) and 2 in
   const run = makeRun({ flag: null, trigger: TRIGGER })
   t.diagnostic(`run directory ${run.dir}`)
   addSkill(run.proj)
+  // Exercise the real gate with a synthetic performance request, discarding its routing instructions.
+  const command = `python3 "${join(HERE, '../tools/skill/hooks/activate.py')}" >/dev/null`
+  writeFileSync(join(run.cfg, 'settings.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command }] }] } }))
   t.after(run.kill)
   const s = run.start()
   const sid0 = await waitFor('the session record', () => run.sidOf(s.pid), 60_000)
   const pin = (sid: string) => readJson(join(run.prefix, 'state', 'o11y', 'sessions', `${sid}.json`))
 
-  await t.test('criterion 5: dormant until the user invokes an agent_sys skill, then main', async () => {
+  const request = 'Use agent_sys to optimize throughput. This is a test, reply only with OK and take no action.'
+  await t.test('criterion 5: dormant until an explicit optimization request', async () => {
     await sleep(35_000) // more than one registry tick
     assert.equal(existsSync(join(run.fleet, 'registry', 'sessions.json')), false, 'nothing registered before the skill')
     run.type(s.name, '/agent-sys-demo')
+    await sleep(10_000)
+    assert.equal(pin(sid0), undefined)
+    run.type(s.name, request)
     await waitFor('the registry to list the session as main', () => run.registry()?.main_session_id === sid0, 60_000)
     assert.equal(pin(sid0)?.role, 'main')
   })
 
-  await t.test('criterion 5: still main after /clear, the pin carried over', async () => {
+  await t.test('criterion 5: /clear requires fresh authorization', async () => {
     await waitFor('idle', () => run.status(sid0) === 'idle', 120_000)
     run.type(s.name, '/clear')
     const sid1 = await waitFor('a new session id', () => (run.sidOf(s.pid) !== sid0 ? run.sidOf(s.pid) : undefined), 30_000)
-    await waitFor('the registry to follow /clear', () => run.registry()?.main_session_id === sid1, 60_000)
-    assert.deepEqual(pin(sid1)?.lineage, [sid0])
+    await sleep(35_000)
+    assert.equal(pin(sid1!), undefined)
+    run.type(s.name, request)
+    await waitFor('the registry after reauthorization', () => run.registry()?.main_session_id === sid1, 60_000)
+    assert.equal(pin(sid1!)?.role, 'main')
+    assert.ok(pin(sid1!)?.lineage.includes(sid0))
   })
 
   await t.test('criterion 24: one question about a hand-started session; none after it', async () => {
@@ -92,7 +103,7 @@ test('live: criteria 5 (user-invoked skill, /clear), 24 (with adoption) and 2 in
   })
 })
 
-test('live: criterion 5 (model-invoked skill) in a session started without AGENT_SYS_O11Y', { skip, timeout: 10 * 60_000 }, async (t) => {
+test('live: criterion 5 (model-invoked skill stays dormant) in a session started without AGENT_SYS_O11Y', { skip, timeout: 10 * 60_000 }, async (t) => {
   const run = makeRun({ flag: null, trigger: TRIGGER })
   t.diagnostic(`run directory ${run.dir}`)
   addSkill(run.proj)
@@ -101,5 +112,6 @@ test('live: criterion 5 (model-invoked skill) in a session started without AGENT
   const sid = await waitFor('the session record', () => run.sidOf(s.pid), 60_000)
   await sleep(5_000)
   run.type(s.name, 'Use the agent-sys-demo skill now (Skill tool).')
-  await waitFor('the registry to list the session as main', () => run.registry()?.main_session_id === sid, 120_000)
+  await waitFor('skill reply', () => transcriptTexts(run.cfg, sid).some(x => x.includes('DEMO-SKILL-OK')), 120_000)
+  assert.equal(run.registry(), undefined)
 })

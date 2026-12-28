@@ -6,6 +6,10 @@
 # PYTHONPATH: this server dir, the protocol library (<plugin>/protocol -> agent_sys/o11y/protocol) and the
 # door's server dir (<plugin>/door -> ../agent-sys-o11y-door/server; its api is the jobs' only writer).
 set -eu
+case "${AGENT_SYS_DISABLED:-}" in
+  ''|0|[fF][aA][lL][sS][eE]|[nN][oO]|[oO][fF][fF]) ;;
+  *) exit 0 ;;
+esac
 here=$(cd "$(dirname "$0")" && pwd)
 [ "${1:-}" = "--kind" ] && [ $# -ge 2 ] || { echo "usage: o11y-run --kind extract|log|facts [--fleet-dir D] [--force]" >&2; exit 2; }
 case "$2" in

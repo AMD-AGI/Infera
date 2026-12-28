@@ -1,9 +1,16 @@
 ---
 name: kernel-artifacts
-description: Register, update, inspect, or hand over optimized GPU kernel artifacts and microbenchmark/e2e history in a Git-backed kernel registry. Also use when asked to integrate archived kernels into an e2e environment, run them, and preserve the result using the existing serving and benchmark tools.
+description: Manage GPU kernel artifacts within an authorized agent_sys performance task.
+disable-model-invocation: true
+user-invocable: false
 ---
 
 # Kernel artifacts
+
+Use only within the performance task the user explicitly started through
+`infera-agent-sys`. Stop if that authorization is missing or `AGENT_SYS_DISABLED`
+is set to disable agent_sys. When reading this file directly, use its directory
+for `CLAUDE_SKILL_DIR`.
 
 Keep the requested artifacts in the user's repository using ordinary files and
 Git. The `kernel-registry` CLI helps create a template, check it, and read history;

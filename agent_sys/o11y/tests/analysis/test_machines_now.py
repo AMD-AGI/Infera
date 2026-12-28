@@ -2,8 +2,11 @@
 reported progress; what each session is doing now. dsv41 shape: the main serves vLLM PD on openai n03-33
 with no open run, the KF child runs a forge round whose root lives only on crusoe."""
 
+import os
+
 import analysis_paths  # noqa: F401  (sys.path as o11y-run arranges)
 import pytest
+from door_paths import authorize
 from o11y_facts import handle as facts_handle
 from o11y_job import run_consumer
 from o11y_protocol import store
@@ -28,10 +31,11 @@ def fleet(tmp_path, monkeypatch):
     }.items():
         monkeypatch.setenv(k, str(v))
     monkeypatch.delenv("AGENT_SYS_O11Y", raising=False)
+    authorize(tmp_path / "prefix", MAIN, os.getpid())
     rows = [
-        {"session_id": MAIN, "pid": 1, "alive": True, "role": "main", "status": "idle", "active": True,
+        {"session_id": MAIN, "pid": os.getpid(), "alive": True, "role": "main", "status": "idle", "active": True,
          "name": "proj-a", "status_since": "2026-11-25T10:20:00Z"},
-        {"session_id": KF, "pid": 2, "alive": True, "role": "child", "status": "busy", "name": "proj-a-kf",
+        {"session_id": KF, "pid": os.getppid(), "parent_session_id": MAIN, "alive": True, "role": "child", "status": "busy", "name": "proj-a-kf",
          "status_since": "2026-11-25T10:21:00Z"},
     ]  # fmt: skip
     store.write_json(

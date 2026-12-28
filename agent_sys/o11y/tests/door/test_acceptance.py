@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from door_paths import DOOR, O11Y
+from door_paths import DOOR, O11Y, authorize
 from o11y_door import api
 from o11y_protocol import fleet, schemas, store
 
@@ -71,6 +71,8 @@ def _run_claude(tmp: Path, prompt: str, plugin_dirs, env_extra=None, model=None,
         argv += ["--plugin-dir", str(d)]
     if model:
         argv += ["--model", model]
+    if env.get("AGENT_SYS_O11Y") == "true":
+        argv = [sys.executable, str(Path(__file__).with_name("authorized_claude.py")), *argv]
     p = subprocess.run(
         argv + ["--", prompt],
         cwd=proj,
@@ -194,7 +196,7 @@ def _valid_line(tmp: Path) -> str:
 
 
 def test_c14_out_of_door_append(ctx, root, tmp_path):
-    env = {**_member_env(root), "AGENT_SYS_HOME": str(tmp_path / "prefix")}
+    env = {**_member_env(root), **authorize(tmp_path / "prefix", "s-test", os.getpid())}
     assert api.ledger_append(ctx, {"kind": "plan", "next": [{"theme": "x"}]})["ok"]
     assert _hook(env) == (0, "")
     with open(root / store.LEDGER, "a") as f:  # e.g. `echo ... >> runs.jsonl`
@@ -292,7 +294,7 @@ def test_c15_concurrent_appends_on_prefix_fs():
 
 
 def test_c29_protocol_files_owner_only(ctx, root, tmp_path):
-    env = {**_member_env(root), "AGENT_SYS_HOME": str(tmp_path / "prefix")}
+    env = {**_member_env(root), **authorize(tmp_path / "prefix", "s-test", os.getpid())}
     assert api.ledger_append(ctx, {"kind": "plan", "next": [{"theme": "x"}]})["ok"]
     assert api.event_report(ctx, "ERROR", "o11y.incident.reported", "x")["ok"]
     assert api.session_register(ctx, "child", name="c29", purpose="modes")["ok"]

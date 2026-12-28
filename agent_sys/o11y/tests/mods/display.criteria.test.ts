@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fakeApi, hooksOf, texts } from './fake_api.ts'
+import { fakeApi, hooksOf, procStat, texts } from './fake_api.ts'
 
 const PREFIX = '/prefix'
 const FLEET = `${PREFIX}/state/o11y/fleets/-work-proj`
@@ -12,8 +12,11 @@ let instance = 0
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString()
 const header = (msAgo: number) => ({ v: 1, generated_at: iso(msAgo), stale_after_s: 900, sources: ['ledger/runs.jsonl'] })
 
-function world(env: Record<string, string> = {}) {
+function world(env: Record<string, string> = {}, authorized = true) {
   const f = fakeApi(mkdtempSync(join(tmpdir(), 'o11y-dash-')), { HOME: '/home/u', AGENT_SYS_HOME: PREFIX, ...env })
+  f.put('/proc/self/stat', procStat(4242, '100'))
+  f.put('/proc/self/environ', '')
+  if (authorized) f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:100' })
   f.put(`${PREFIX}/state/o11y/sessions/sid-main.json`, { v: 1, session_id: 'sid-main', fleet_dir: FLEET, role: 'main', pinned_at: iso(0) })
   f.put(`${FLEET}/facts/general.json`, {
     ...header(1000),
@@ -137,6 +140,9 @@ test('config forms: a value outside the schema is refused; a valid one is writte
   assert.match(texts(await emit(f.$, 'ui.render', { component: 'Pane', requestId: 'o11y-cfg' }))[0], /not saved: \/kick\/interval_s: must be >= 60/)
   await field.onSubmit('120')
   assert.equal(f.get(`${FLEET}/config/trigger.json`).kick.interval_s, 120)
+  f.put(PREFIX + '/state/activation/sid-main.json', { v: 1, session_id: 'sid-main', proc: '4242:101' })
+  await field.onSubmit('240')
+  assert.equal(f.get(`${FLEET}/config/trigger.json`).kick.interval_s, 120, 'an open form cannot write after revocation')
 })
 
 test('config forms: an array field (sources.campaign_roots) is edited as JSON and checked against the schema', async () => {
@@ -315,5 +321,44 @@ test('detail and all tabs: cyan only on section headers; a bold "sessions:" subh
     const i = ts.findIndex((t) => t.children[0] === 'sessions:')
     assert.ok(i >= 0 && ts[i].bold === true && !ts[i].color, `${tab}: bold, uncoloured "sessions:"`)
     assert.match(ts[i + 1].children[0], /^main \[main\]: /)
+  }
+})
+
+test('display stays dormant despite stale registry and pin, starts on consent and stops at /clear', async () => {
+  for (const disabled of [true, false]) {
+    const f = world({ AGENT_SYS_DISABLED: disabled ? 'yes' : 'off', AGENT_SYS_O11Y: 'true' }, disabled)
+    activeRegistry(f)
+    const { emit } = await load()
+    await emit(f.$, 'session.start')
+    await emit(f.$, 'turn.start')
+    await f.tick()
+    assert.equal(f.timers.length, 0)
+    assert.deepEqual(await band(f, emit), [])
+    if (disabled) continue
+    f.put(`${PREFIX}/state/activation/sid-main.json`, { v: 1, session_id: 'sid-main', proc: '4242:100' })
+    await emit(f.$, 'turn.start')
+    await f.tick()
+    assert.ok((await band(f, emit)).length)
+    f.session.id = 'sid-cleared'
+    await f.tick()
+    assert.equal(f.timers.length, 0)
+    assert.deepEqual(await band(f, emit), [])
+  }
+})
+
+test('revoked grants stop the display on poll, command and turn start', async () => {
+  for (const event of ['poll', 'command.run', 'turn.start']) {
+    const f = world()
+    const { emit } = await load()
+    activeRegistry(f)
+    await emit(f.$, 'session.start')
+    await f.tick()
+    assert.ok((await band(f, emit)).length)
+    f.put(PREFIX + '/state/activation/sid-main.json', { v: 1, session_id: 'sid-main', proc: '4242:101' })
+    if (event === 'poll') await f.tick()
+    else await emit(f.$, event, { command: 'as_o11y', args: '' })
+    assert.equal(f.timers.length, 0)
+    assert.deepEqual(await band(f, emit), [])
+    assert.deepEqual(await pane(f, emit), [])
   }
 })

@@ -63,6 +63,7 @@ def collect_slices(
         return out
     per = max(2000, budget_chars // len(live))
     for s in live:
+        s.check_access()
         path = s.transcript_path
         key = f"{prefix}:{path}"
         cur = store.get(key, path)
