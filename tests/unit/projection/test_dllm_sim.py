@@ -520,6 +520,25 @@ def test_inter_node_pipeline_is_slower_than_intra_node():
     assert cross.pipeline(8192).wire_ms - intra.pipeline(8192).wire_ms > 1.0
 
 
+@pytest.mark.parametrize("kind", ["dense", "moe"])
+def test_single_rank_has_no_tp_payload_or_pack_cost(kind):
+    cfg = CommConfig(payload_dtype="fp8", quant_scope="all")
+    comm = DLLMCommModel(_moe(), Parallel(tp=1), HW, cfg)
+    cost = comm.layer(kind, 64)
+    assert cost.wire_bytes == cost.wire_ms == cost.quant_ms == 0
+    assert comm.tradeoff(kind, 64, cfg.payload_dtype)["saving_ms"] == 0
+
+
+def test_tp_one_keeps_expert_exchange():
+    cfg = CommConfig(payload_dtype="fp8", quant_scope="all", ep_backend="mori")
+    comm = DLLMCommModel(_moe(), Parallel(tp=1, dp=4, ep=4), HW, cfg)
+    ms, size = comm.ep_exchange(64, dtype_bytes(cfg.payload_dtype))
+    cost = comm.layer("moe", 64)
+    assert cost.wire_ms == ms > 0
+    assert cost.wire_bytes == size > 0
+    assert cost.quant_ms > 0
+
+
 def test_quantization_wins_on_the_nic_and_loses_on_small_messages():
     spec = load_model("llada_8B")
     comm = DLLMCommModel(spec, Parallel(tp=8, pp=2), HW)
