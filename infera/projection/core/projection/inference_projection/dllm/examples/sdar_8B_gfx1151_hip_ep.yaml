@@ -1,0 +1,24 @@
+# SDAR-8B on one Strix Halo (gfx1151) through the HIP execution provider: the
+# model compiled to one static forward, the denoising loop and its sampler on
+# the host. Block diffusion, block 4, 4 steps a block,
+# every step recomputing the whole padded canvas (the compiled graph has no KV
+# cache), batch 1 -- a client, not a server.
+#
+#   inferasim dllm --config <this file> --backend roofline \
+#       --anchor-store infera/projection/core/projection/inference_projection/dllm/anchors
+model: sdar_8B
+model_overrides: {qk_norm: true}   # SDAR's q/k RMSNorms, unfused under hip_ep
+dtypes: {weight: bf16, act: bf16, kv_cache: bf16}
+hardware: {arch: gfx1151}  # Origami; backend: roofline without it. hbm_gb: the GPU's carve-out (32)
+parallel: {tp: 1, pp: 1, ep: 1}
+runtime: hip_ep
+anchor: {attention_backend: sdpa, graph_mode: hip_ep}
+workload:
+  prompt_len: 32
+  gen_len: 32
+  block_len: 4
+  steps: 32
+  cache: none
+  logits: all
+run:
+  static_batches: [1]

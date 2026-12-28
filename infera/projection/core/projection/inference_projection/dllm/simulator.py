@@ -65,7 +65,7 @@ def simulate_static(model: DLLMStepModel, wl: DLLMWorkload, batch: int) -> Stati
             first_block = t
     tokens = batch * wl.gen_len
     tps = tokens / (t / 1e3)
-    mem = memory_report(model.spec, model.par, model.hw, wl, batch)
+    mem = memory_report(model.spec, model.par, model.hw, wl, batch, getattr(model, "runtime", None))
     return StaticResult(
         batch=batch,
         steps=len(sched),
@@ -133,7 +133,7 @@ def simulate_serving(
     """One replica under Poisson load; ``batch_limit`` 0 = what memory allows."""
     if rate_per_s <= 0 or num_requests < 1:
         raise ValueError("[dllm-sim] rate_per_s and num_requests must be positive")
-    cap = max_batch(model.spec, model.par, model.hw, wl)
+    cap = max_batch(model.spec, model.par, model.hw, wl, runtime=getattr(model, "runtime", None))
     if cap < 1:
         raise ValueError("[dllm-sim] one request does not fit on the replica")
     limit = min(cap, batch_limit) if batch_limit > 0 else cap

@@ -172,7 +172,7 @@ def run(job: DLLMRun) -> dict[str, Any]:
         "anchor": anchor.source if anchor is not None else None,
         "parallel": dict(job.par.__dict__),
         "workload": dict(wl.__dict__),
-        "max_batch_per_replica": max_batch(job.spec, job.par, job.hw, wl),
+        "max_batch_per_replica": max_batch(job.spec, job.par, job.hw, wl, runtime=job.runtime),
         "static": [],
         "serving": [],
     }

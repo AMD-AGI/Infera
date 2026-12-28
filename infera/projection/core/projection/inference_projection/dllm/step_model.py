@@ -159,6 +159,11 @@ class DLLMStepModel:
         backend: ComputeBackend | None = None,
         runtime: RuntimeConfig | str | None = None,
     ) -> None:
+        if hw.single_device and max(par.tp, par.pp, par.ep, par.dp) > 1:
+            raise ValueError(
+                f"[dllm-sim] {hw.name} is a single GPU with no peer link: tp, pp, ep and dp "
+                "must be 1 (scale out with replicas)"
+            )
         self.spec, self.par, self.hw = spec, par, hw
         self.runtime = get_runtime(runtime)
         self.comm_cfg = comm or CommConfig()
@@ -183,7 +188,7 @@ class DLLMStepModel:
         pp = self.par.pp
         first, last = s == 0, s == pp - 1
         g = build_stage_graph(
-            self.spec, seqs, self.par, first=first, last=last, runtime=self.runtime
+            self.spec, seqs, self.par, first=first, last=last, runtime=self.runtime, stage=s
         )
         parts = self.backend.stage_compute(g, seqs, first=first, last=last)
         compute = sum(parts.values())

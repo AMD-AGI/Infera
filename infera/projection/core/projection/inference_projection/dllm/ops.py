@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .hardware import DLLMHardware, dtype_peak_multiple
+from .hardware import DLLMHardware
 
 GEMM = "gemm"
 ATTENTION = "attention"
@@ -71,6 +71,11 @@ class Op:
     # Engine kernel efficiency relative to the model's pricing (measured per engine and
     # category; 1 = as modeled).
     time_scale: float = 1.0
+    # ``(compute, memory)``: the most of the peak matrix rate and of the peak bandwidth the
+    # runtime's GEMM kernels reach. The op takes at least as long as either bound at those
+    # fractions, whatever the pricer says a tuned kernel would do. None, or a 0 in either
+    # place = no such bound.
+    gemm_eff: tuple[float, float] | None = None
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -104,6 +109,12 @@ class Op:
             t = max(self.compute_ms(hw), self.memory_ms(hw))
         if self.attn_kernel == "fmha_fwd" and self.attn is not None:
             t = max(t, fmha_fwd_ms(self.attn, self.dtype, hw))
+        if self.gemm_eff is not None:
+            ce, me = self.gemm_eff
+            if ce > 0:
+                t = max(t, self.flops / (hw.peak_flops(self.dtype) / hw.compute_eff * ce) * 1e3)
+            if me > 0:
+                t = max(t, self.bytes_moved / (hw.hbm_gbps * 1e9 * me) * 1e3)
         t *= self.time_scale
         if launch:
             t += (hw.kernel_launch_us if self.overhead_us is None else self.overhead_us) / 1e3
@@ -131,7 +142,7 @@ def fmha_fwd_ms(attn: tuple, dtype: str, hw: DLLMHardware) -> float:
     steps = math.ceil(int(kv) / _FMHA_TILE)
     flops = 2 * 2.0 * _FMHA_TILE * _FMHA_TILE * int(hd)
     clock = hw.gpu_clock_mhz / hw.peak_clock_mhz if hw.gpu_clock_mhz else 1.0
-    per_cu = hw.peak_tflops_bf16 * 1e12 * dtype_peak_multiple(dtype) * clock / hw.compute_units
+    per_cu = hw.peak_tflops_bf16 * 1e12 * hw.peak_multiple(dtype) * clock / hw.compute_units
     return waves * steps * flops / (per_cu * _FMHA_CU_EFF) * 1e3
 
 
