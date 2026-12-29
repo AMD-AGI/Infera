@@ -1,0 +1,44 @@
+{
+  "run_ids": [
+    "test_e10_backup_patch-1029T0701",
+    "E1",
+    "E10"
+  ],
+  "result": "Real host backup method with 75 victims: quota 2 to 16 reduced KV copy 278.0 to 125.4 ms (about 49 GB/s for 6.14 GB), indexer 15.1 to 8.6 ms; source reports byte-identical copy. The main-image repeat measured 265.4 ms at quota 2, 126.7 ms at quota 16 and 126.6 ms with the default of 16. The 0.35 GB indexer copy was timed separately. E1-to-E10 source performance comparison reports 49,719 to 51,374 tok/s/GPU and −28% summed eviction time, but the admitted operator scope is the exact verified copy.",
+  "context": "October 29 GLM-5.2 SGLang v0.5.22 MI355X PP4 prefill HiCache write-back on production-size MLA and indexer backup. Main repeat November 10. The separate E1/E10 AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Call same real backup methods and victim shapes with quota 2 versus 16; verify copy read-back equality and measure elapsed. Serving comparison is supplementary historical context.",
+  "quality_evidence": "test_e10_backup_patch-1029T0701.txt records actual method receiving quota, timings and copy check. Patch diff and production env exist. Main-repeat report confirms effective default and env control. No new serving quality claim is inferred.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/upstream-prs-20261102/PR-hicache-backup-quota.md",
+      "lines": "L5-L18",
+      "sha256": "23b1a41bda047ba27573a84874a6c655d15729bf27d660cf5b3ca96e4e2ed580",
+      "bytes": 1827,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L348-L359",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/REVIEW-srt-slurm-630-20261110.zh-CN.md",
+      "lines": "L143-L146",
+      "sha256": "868298b82ff2b5377a8614dc3b37ebc784f3c19d8e300f1987e4bbc741f434f0",
+      "bytes": 14668,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The observed serving score comes from the broader E1/E10 comparison. This check qualifies the copy operation.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

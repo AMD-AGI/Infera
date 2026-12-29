@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "workset-glm52-decode",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/workset-glm52-decode/items/result/summary.json",
-    "source_sha256": "7474e5fc92ce8c662ae63638e6bba7be9925a488251597dbd532c4d49af87b5b"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/workset-glm52-decode/items/result/summary.json",
+    "source_sha256": "7474e5fc92ce8c662ae63638e6bba7be9925a488251597dbd532c4d49af87b5b",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "sweep-tp8-ep8-vs-ep1",
     "source_description": "Infera Knowledge handoff `sweep-tp8-ep8-vs-ep1` from the original `kernel_profiling` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-sweep-tp8-ep8-vs-ep1/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-sweep-tp8-ep8-vs-ep1/content/items/result/summary.json",
     "source_sha256": "2ddaebb6a72de800d0ff0d88d2c99afa18b5117eb0046104f779a2f422a428c3",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

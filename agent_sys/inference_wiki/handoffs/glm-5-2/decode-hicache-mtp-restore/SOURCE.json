@@ -1,45 +1,133 @@
 {
-  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language. Additional evidence under content/items/artifacts/ is cross-referenced by the original source revisions and digests. Repeated projections of the same source are controls or supplementary inputs, not additional runs.",
   "source_files": [
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
       "source_sha256": "c6a9e61fbb834a47b204718a3ac7403e0f447e9b141c032d6d9716e6084f6a6e",
       "source_bytes": 9975,
       "public_path": "content/items/result/source/restore-probe-report.txt",
-      "public_sha256": "0c3e9ddeccd98ca8034d2354c76b57d417b22299a02d04c11e21ef189390a9e2",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "8128f82e1bd7d9d2212b8673e6a6612fbf10c6b1213b56990b2930d81f293782",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-l2-probe.json",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-l2-probe.json",
       "source_sha256": "2dc97c847001c9625923a0a9d622190f441857f0587b7a7c168abd5163528e6c",
       "source_bytes": 65437,
       "public_path": "content/items/result/source/c-l2-probe.json",
       "public_sha256": "e580818f019e38c255df53c93ba93ba8e3412b0529883249061c4ed2711184fc",
-      "disposition": "Original probe verdicts and counters; prompts and replies omitted."
+      "disposition": "Original probe verdicts and counters; prompts and replies omitted. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-gsm8k-fixedshot/results_2026-09-24T10-43-38.939693.json",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-gsm8k-fixedshot/results_2026-09-24T10-43-38.939693.json",
       "source_sha256": "cfc6c4d6a55496f6a66408729db90186ddf6b67624ce9327624276d5f62bcc67",
       "source_bytes": 8880,
       "public_path": "content/items/result/source/gsm8k-native.json",
       "public_sha256": "673db990bf0707c8bccf0a12861c7ec7a673b25e15598cd4268b5999d282aae2",
-      "disposition": "Original structured evidence with private fields and site details removed."
+      "disposition": "Original structured evidence with private fields and site details removed. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/scripts/l2_probe.py",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/scripts/l2_probe.py",
       "source_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
       "source_bytes": 7084,
       "public_path": "content/items/code/l2_probe.py.txt",
       "public_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
-      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
       "source_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
       "source_bytes": 2310,
       "public_path": "content/items/code/01-sglang-decode-radix-allow-eagle.patch",
       "public_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
-      "disposition": "Original attributed patch."
+      "disposition": "Original attributed patch. Source locator uses a deployment alias."
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/scripts/repro_decode_hicache_args.py",
+      "source_sha256": "ea8799b126c1618c8b32d37b6d30d8ed3e69559ae2632d02d62d6ab1806d12f5",
+      "source_bytes": 2036,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-repro_decode_hicache_args.py",
+      "public_sha256": "ea8799b126c1618c8b32d37b6d30d8ed3e69559ae2632d02d62d6ab1806d12f5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/scripts/l2_probe.py",
+      "source_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
+      "source_bytes": 7084,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-l2_probe.py",
+      "public_sha256": "7d18bd7070a868a6c9b7780d4cfd3a904882ab37157bf3fb00e670f131391f29",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/repro-decode-hicache-args.txt",
+      "source_sha256": "117d99793a073331471642ae6212606345b4902d06686650f195f42c6acb3c7b",
+      "source_bytes": 1426,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-repro-decode-hicache-args.txt",
+      "public_sha256": "117d99793a073331471642ae6212606345b4902d06686650f195f42c6acb3c7b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-l2-probe.json",
+      "source_sha256": "2dc97c847001c9625923a0a9d622190f441857f0587b7a7c168abd5163528e6c",
+      "source_bytes": 65437,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-c-l2-probe.json",
+      "public_sha256": "930799972eb231d436dbb0463eafc2abed84f452116e93ce83cddec35dad20e8",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-gsm8k-fixedshot/results_2026-09-24T10-43-38.939693.json",
+      "source_sha256": "cfc6c4d6a55496f6a66408729db90186ddf6b67624ce9327624276d5f62bcc67",
+      "source_bytes": 8880,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-results_2026-09-24T10-43-38.939693.json",
+      "public_sha256": "673db990bf0707c8bccf0a12861c7ec7a673b25e15598cd4268b5999d282aae2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-metrics-before-gsm8k.prom",
+      "source_sha256": "d3ae0db3915af674a15287db7c4a647cc44e14ef7083a855cbb75898403841b7",
+      "source_bytes": 1064,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-c-metrics-before-gsm8k.prom",
+      "public_sha256": "d3ae0db3915af674a15287db7c4a647cc44e14ef7083a855cbb75898403841b7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-metrics-after-gsm8k.prom",
+      "source_sha256": "9eb2576cc7486ffcaa9835840e55bab6ba1ca3c750af8f6b56e3ef54f87a4475",
+      "source_bytes": 2006,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-c-metrics-after-gsm8k.prom",
+      "public_sha256": "9eb2576cc7486ffcaa9835840e55bab6ba1ca3c750af8f6b56e3ef54f87a4475",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/c-launch/worker-health.json",
+      "source_sha256": "d85af326999fa423585035bf43e44411c42d51ab6b0829c73647e1bbe8a230ef",
+      "source_bytes": 504,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/008-worker-health.json",
+      "public_sha256": "3a893ce16311821b53a8d13e371fbf02b0066ed6c4be6dece0915af8f08d0e9b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/DECODE-HICACHE.zh-CN.md",
+      "source_sha256": "c6a9e61fbb834a47b204718a3ac7403e0f447e9b141c032d6d9716e6084f6a6e",
+      "source_bytes": 9975,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
     }
   ],
   "published_files": [
@@ -67,6 +155,11 @@
       "public_path": "content/items/result/summary.json",
       "public_sha256": "9f9e5133f52a71a078ea5369c337512d7b80850ecd3a9ed24fff175b7e6dfc6f",
       "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "f58159648067eae423ab45529fe759842df177aa70038c1d96bd9d6150a4df76",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

@@ -1,7 +1,7 @@
 3167a3168,3189
 >     @staticmethod
 >     def _p3_fp8_sparse_prefill(q, kv, csr, attn_sink, softmax_scale, extend_kv=None, extend_csr=None):
->         """yihou overlay (dsv41 PD P3, 2026-11-29): the OPUS call's inputs through aiter sparse_mla_fwd with
+>         """maintainer overlay (dsv41 PD P3, 2026-11-29): the OPUS call's inputs through aiter sparse_mla_fwd with
 >         dot_precision="fp8" on unit-scale e4m3 copies of the bf16 workspaces (vLLM's argument set). Opt-in via
 >         SGLANG_DSV4_P3_FP8_SPARSE_PREFILL=1. Inverse RoPE stays with the caller."""
 >         from aiter.ops.triton.attention.sparse_mla import sparse_mla_fwd

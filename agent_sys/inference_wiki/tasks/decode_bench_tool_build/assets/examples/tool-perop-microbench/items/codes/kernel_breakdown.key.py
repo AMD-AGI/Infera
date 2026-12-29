@@ -2,7 +2,7 @@
 # Copyright (c) 2025-2026, Advanced Micro Devices, Inc. All rights reserved.
 # Modified for the Infera Knowledge release: selected excerpts and publication projection.
 # EXCERPT (verbatim) of aklr/benchmarks/models/kernel_breakdown.py @ 33689332
-# (AMD-AGI/SIKL, renamed AKLR): how per-row Kineto kernel time is calibrated to the
+# (byte-identical in AMD-AGI/AKLR @ 9a296161): how per-row Kineto kernel time is calibrated to the
 # row's CUDA-graph time and how the top-5 optimisation targets are picked.
 # Omitted: Kineto trace parsing (summarize, launch_api, python_api), profile_call
 # (one warm-up + one annotated eager replay with with_stack=True), child_ranges,

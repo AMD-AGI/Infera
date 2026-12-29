@@ -22,14 +22,22 @@
       "qualified_settings": [
         "Target-layer dense online FP8, tested vLLM a34 layer set",
         "a37 quality gate; paired a34 intervention versus its matched baseline",
-        "SGLang target nonexpert dense layers, per-channel online FP8, native gates and capacity comparison"
+        "SGLang target nonexpert dense layers, per-channel online FP8, native gates and capacity comparison",
+        "SGLang-main SGLANG_GLM_DENSE_FP8=1, qualified target-only dense nonexpert precision scope with measured M56 operator and KV capacity.",
+        "Use the qualified online dense FP8 implementation only when residency/KV headroom or TTFT is the binding objective; independently measure its decode-kernel efficiency tradeoff."
       ]
     },
     "mechanism": "The tested reduction in resident nonexpert dense weight bytes increased usable KV capacity by 8.1% and improved measured serving score in the clean a34 comparison. SGLang also demonstrated 7.7% additional KV capacity, with flat measured throughput.",
     "verification": "Compare actual usable per-rank KV and matched decode step at the same P/D budget. Verify capacity and correctness before increasing load.\nAdditional reviewed comparison: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role.",
     "pitfalls": [
       "Preserve the tested eligible target-layer set and actual dense FP8 dispatch. Validate the reference accuracy and real acceptance of any changed quantization path.",
-      "Do not transfer the vLLM serving gain to SGLang; no-HIP same-node SGLang C104 was 53,176 versus 53,209, interactivity p90 fell 61.0→55.4 while TTFT p90 fell 9.64→7.36 s, and the source found no benefit in the current form."
+      "Do not transfer the vLLM serving gain to SGLang; no-HIP same-node SGLang C104 was 53,176 versus 53,209, interactivity p90 fell 61.0→55.4 while TTFT p90 fell 9.64→7.36 s, and the source found no benefit in the current form.",
+      "Respect target-only permitted precision mapping; prior draft quantization was rejected under the benchmark rules. A synthetic acceptance score is not quality validation. Do not promote stall-corrected repeat as a clean attribution.",
+      "Keep each engine's tested layer set. vLLM a34/a37 (--quantization-config fp8_per_channel) quantized layers 0–77 self_attn fused_qkv_a_proj, q_b_proj, o_proj and indexer.wq_b plus layers 0–2 dense MLP gate_up_proj/down_proj (261 layers); kv_b_proj, the router mlp.gate, layers 78+ (draft) and lm_head stayed unquantized. SGLang-main SGLANG_GLM_DENSE_FP8=1 quantized fused QKV, q_b, o_proj and dense MLP gate_up/down only, leaving indexer wq_b, the draft and lm_head unquantized. Each KV gain (vLLM +8.1%, SGLang-main +7.7%) was measured on its own set, and neither set's gates establish full InferenceX eligibility.",
+      "SGLang-main r2 one-GPU bench, FP8/BF16 time ratio: fused_qkv_a_proj is slower at every decode M (1.69/1.57/1.06/1.14 at M 16/56/68/128), gate_up at M56/M68 (1.04/1.18) and down_proj at M16 (1.26), while q_b_proj and o_proj are faster at every M and the per-step dense total is still faster at M 16–128 (M56 6.27→4.40 ms, M68 5.50→4.87 ms). Evaluate the whole operator mix before choosing a per-layer subset. The SGLang-main serving comparison was cross-node; do not assert a standalone SGLang-main throughput gain.",
+      "Historical SGLang no-HIP C104 arm: the author rejects it as a max-throughput/interactivity optimization; retain only the effective measured capacity/TTFT scope and explicit tradeoff.",
+      "Historical SGLang: do not interpret the earlier HIP-bottlenecked +5.3% as normal deployment gain.",
+      "Historical SGLang: P-only dense FP8 lacked a distinct qualifying E2E result."
     ]
   },
   "diagnostics": [
@@ -37,9 +45,22 @@
       "task": "trace-analysis",
       "observations": [
         "Per-rank GPU memory and KV ownership",
-        "Graph-after memory budget"
+        "Graph-after memory budget",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts.",
+        "High fixed weight residency and useful KV capacity pressure",
+        "Capacity improves at startup but same-load D step slows",
+        "P queue/TTFT improvement is separately observable",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
       ],
-      "discriminate": "Identify duplicated or reserved bytes separately from live KV."
+      "discriminate": "Identify duplicated or reserved bytes separately from live KV.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "kernel_profiling",
@@ -48,9 +69,10 @@
         "ATOM ptpc_fp8; decode KV-bound",
         "weights -11.7 GiB/rank -> KV +9%",
         "vLLM a34 +3.2%, KV +8.1%",
-        "Both-side dense FP8 slowed decode"
+        "Both-side dense FP8 slowed decode",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
-      "discriminate": "Evaluate the speed trade-off of a layout that changes residency.\nAdditional reviewed discriminator: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+      "discriminate": "Evaluate the speed trade-off of a layout that changes residency.\nAdditional reviewed discriminator: Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role. Distinguish a real engaged device-time reduction from different token counts, overlapping events, host cadence or fallback dispatch."
     },
     {
       "task": "operator_workset_extraction",
@@ -71,21 +93,61 @@
         "Both-side dense FP8 slowed decode"
       ],
       "discriminate": "Confirm exact layer coverage, active GEMM backend, memory change, native acceptance and full serving comparisons per role."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage",
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread.",
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes. Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:capacity",
+    "bottleneck:kernel",
     "engine:sglang",
     "engine:vllm",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "main-kernel:gemm",
+    "method:fp8",
+    "method:measure-kv-capacity",
+    "method:measure-ttft",
     "method:precision",
     "method:quantization",
     "model:glm-5-2",
     "moe:routed",
+    "quality:operator-validated",
     "scope:di",
     "stage:all",
     "stage:d",
@@ -107,6 +169,31 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA48",
       "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-nonexpert-dense-fp8/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-sglmain-target-dense-online-fp8/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-sglmain-target-dense-online-fp8",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-nonexpert-dense-fp8",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-historical-dense-fp8-capacity",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -114,23 +201,29 @@
       "id": "pr23-UP52",
       "score": 1,
       "description": "The source's clean same-node FP8 pair improved 56,277→58,065 (+3.2%), KV +8.1%, with the a37 gate showing no regression. Scope: the tested nonexpert dense online FP8 layer set. The clean pair had one run per arm; its 300–1800 s window gained 0.6%. The repeat gained 0.6% raw and approximately 3.9% after the source author’s stall correction (estimate). The a37 full gate put real-acceptance changes within ±0.4% noise. The final a34 estimate remained +3.2%.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Scored AgentX used synthetic acceptance 2.99; a37 provided separate native quality gates.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks. Scored AgentX used synthetic acceptance 2.99; a37 provided separate native quality gates. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-UP52",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-nonexpert-dense-fp8",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:gemm",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-nonexpert-dense-fp8"
     },
     {
       "id": "sglang-dense-fp8-capacity-qualified-original",
@@ -158,6 +251,40 @@
         "stage:d",
         "workload:agentic"
       ]
+    },
+    {
+      "id": "pr23-DC94",
+      "score": 2,
+      "description": "Actual one-GPU graph microbench dense per-decode-step M56 6.27→4.40 ms (includes activation quantization), M68 5.50→4.87, M128 6.88→5.52; measured D KV 3,129,856→3,370,048 (+7.67%). Source real gate GSM8K 97.5%, AL 3.63. C104 actual 54,008 and 54,030 repeated, but prior BF16 pgg scored 51,951 on a different node and same-node repeat invalid; no attribution of +4% E2E.",
+      "context": "GLM-5.2 SGLang-main 22b626be16 MI355X P4D4 target dense-layer online FP8 rowwise scaling/hipBLASLt, no draft/lm_head/indexer wq_b quantization, Dec 5–7. Independent operator/capacity evidence; actual score context only. Scored AgentX acceptance was simulated at 2.99; independent model gates used real acceptance.",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-sglmain-target-dense-online-fp8",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:kernel",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:gemm",
+        "method:fp8",
+        "method:measure-kv-capacity",
+        "method:measure-ttft",
+        "method:precision",
+        "model:glm-5-2",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ],
+      "handoff": "glm-sglmain-target-dense-online-fp8"
     }
   ]
 }

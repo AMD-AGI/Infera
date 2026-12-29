@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 _use_dflash_block_splitkv = _is_gfx95 and envs.SGLANG_MUSE_DFLASH_SPLITKV.get()
 _dflash_block_splitkv_logged: set = set()
 
-# KF2 (archive experiment, 2026-11-02): DFlash draft block attention at batch sizes > 8 (default off; SGLANG_YIHOU_KF2_DFLASH_DRAFT=1).
+# KF2 (archive experiment, 2026-11-02): DFlash draft block attention at batch sizes > 8 (default off; SGLANG_MAINTAINER_KF2_DFLASH_DRAFT=1).
 # Production sends batch_size <= 8 to dflash_block_splitkv (BM 16, 16 splits) and larger batches to the generic
 # `_fwd_kernel` (one program per (request, head), BLOCK_M 64 with 8 real rows, FP8 Q.K / FP8 P.V, the 2048-token window
 # re-read once per head). This branch runs the same dflash_block_splitkv partials + reduce kernels with all 8 rows x
@@ -60,7 +60,7 @@ import os as _kf2_os  # noqa: E402
 
 from sglang.kernels.ops.attention import dflash_block_splitkv as _kf2_dbs  # noqa: E402
 
-_KF2_DRAFT_ON = _kf2_os.environ.get("SGLANG_YIHOU_KF2_DFLASH_DRAFT", "0") == "1"
+_KF2_DRAFT_ON = _kf2_os.environ.get("SGLANG_MAINTAINER_KF2_DFLASH_DRAFT", "0") == "1"
 _kf2_draft_state = {"disabled": False, "logged": set()}
 
 

@@ -1,0 +1,133 @@
+{
+  "run_ids": [
+    "A/B gates 1103T1331,1359,1416,1432,1449",
+    "C0/C gates 1103T1503,1519,1532",
+    "N0/N1/N1a gates 1103",
+    "B/C production 1103T1612,1703",
+    "scoreB",
+    "scoreC",
+    "E10 baseline"
+  ],
+  "result": "DP graph bound-sync removed garbled/bad-start outputs: E10 gate controls had 26 corrupt outputs in two 200-question rounds, while fix had 0/600; E11 original 53 garbled versus 0/400 with fix; no-MTP original 33 garbled versus 0/800 with fix/audit. Production E10+fix GSM8K 0.966, zero garbles/bad starts; E11+fix 0.969. Same-pair C104 3600 s scores: E10 50,797, E10+fix 51,477, E11+fix 53,609 tok/s/GPU (+4.1% versus prior fix arm). At matched busiest-rank 17 requests, decode step 45 to 42 ms. Both B and C used simulated acceptance 2.99 for scoring. Their native mean acceptance lengths were only 1.22 and 1.23 because the PTPC draft MoE was broken despite correct target outputs. The later #45800 backport restored native acceptance to 3.60. The timing comparison cannot predict native throughput.",
+  "context": "November 3 SGLang v0.5.22 GLM-5.2 MXFP4 DI, two-node 1P(TP1×PP4)+1D(TP4/DP4), native AMD MI355X and RDMA. Deployment has audited six-file fix and differing ROCM700A communication choice in B versus C.",
+  "comparator": "Alternating A/B capped-pool correctness gates; C0/C E11 positive control and fix; N0/N1/N1a no-MTP mechanism control; uncapped B/C production gates and same-node score B/C with E10 baseline. Only the B/C difference attributes E11 gain; baseline-to-C bundles changes.",
+  "quality_evidence": "Persisted results/judge.txt checks active file hashes, actual environment, no dual graph in TARGET_VERIFY, smoke, long context and all test criteria. Raw probe JSONL GZ and per-arm review files survive. Original script and patch of graph consistency are present. The experimental report states real-acceptance gates, 1,319-question native gate and lm-eval.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/car-copyin-node-021-20261103/README.zh-CN.md",
+      "lines": "L43-L47",
+      "sha256": "c3cc87f7b24352a10ae4786954fd73fa694adb2409e21dbc737d5fd97c2108a6",
+      "bytes": 16444,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/car-copyin-node-021-20261103/README.zh-CN.md",
+      "lines": "L134-L145",
+      "sha256": "c3cc87f7b24352a10ae4786954fd73fa694adb2409e21dbc737d5fd97c2108a6",
+      "bytes": 16444,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L9-L33",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/upstream/PR_BODY.md",
+      "lines": "L19-L32",
+      "sha256": "285402b6fe1247d4e9d8884500b8f675edd7c5a132ad581611bdbaf4c0fad574",
+      "bytes": 4746,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/car-copyin-node-021-20261103/README.zh-CN.md",
+      "lines": "L48-L50",
+      "sha256": "c3cc87f7b24352a10ae4786954fd73fa694adb2409e21dbc737d5fd97c2108a6",
+      "bytes": 16444,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L9-L11",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L79-L82",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/best-4p4-51k-20261103/README.zh-CN.md",
+      "lines": "L233",
+      "sha256": "ba7ec4c423cffe46f3720ae29d52148ad8bd8cedefc7693cc8f4d81e5c74a18f",
+      "bytes": 37990,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L119-L121",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L146-L151",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L84-L86",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L9-L86",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L130-L140, L149-L154, L185-L189",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The E10 and E11 production arms also differ in communication settings. The strongest direct comparison is output integrity within each family.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor",
+  "individual_results": {
+    "pr23-ST37": "Verified correctness fix and graph selection consistency; report and judge verify the paired controls and native output gates.",
+    "pr23-ST38": "Knowledge row ST38: E10's low-rate bad start was eliminated over the B-gate cohort (control A 0+6 bad starts, fix B 0 over 600 prompts). This is the same bundle and evidence as pr23-ST37, so it supports that rating and has no separate one.",
+    "pr23-DC28": "Same-node B/C experiment measured 51,477 to 53,609 tok/s/GPU at C104 after graph fix. At busiest rank 17: 45 to 42 ms. This comparison used simulated acceptance 2.99. Native acceptance was 1.22 and 1.23 on the broken draft path."
+  }
+}

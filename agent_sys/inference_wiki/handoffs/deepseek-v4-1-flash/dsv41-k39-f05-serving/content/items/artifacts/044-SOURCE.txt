@@ -1,0 +1,20 @@
+ROCm/aiter PR #7997 ("[Triton/Gluon] [Perf] sparse_mla_fwd: optional fused Q RoPE + fp8 cast for the gfx950 fp8 kernel",
+Fangzhou Ai; open; the aiter side of vllm-project/vllm#67800). The ROCm org API is SAML-blocked and curl to github.com was
+not available, so the files were taken from the public mirror of the PR branch in the author's fork:
+  repo Fangzhou-Ai/aiter, branch gluon-sparse-mla-fused-q-rope, commit b7c8a1ccde9d161fe38e4da68a28e88defdc9ee7
+  (2026-11-15T12:41Z, a single commit on top of main 95d2112848), fetched 2026-12-02 with
+  gh api repos/Fangzhou-Ai/aiter/contents/<path>?ref=<sha> -H "Accept: application/vnd.github.raw". Files unchanged.
+That this commit is exactly the PR's current head could not be checked (SAML); vllm#67800 (head d22d4f6d) says it was
+validated with "installed aiter 0.1.29 with only the two cleaned aiter attention files from the aiter PR substituted",
+which matches this commit's two kernel files.
+
+file                                                                git blob (PR)  base blob (95d21128 = image)  sha256
+aiter/ops/triton/attention/sparse_mla.py                            19f381d29aac   25452413c4fa                  f544196c8315364817ab34a7104f744398a8de03bcbe03826f6140aeccd1f44d
+aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla_fp8.py  46dff4866dad   f40bee49473a                  7783e921514e5df85dc7233a6a85d8efbeecaf8a7e400ef14b0c880a0b9c7df9
+op_tests/triton_tests/attention/test_sparse_mla.py (reference only) 31a9ab00131b   -                             57e8e96fdb24a37eaf4fcdbbc745d6fc5106b4cd2e2b55d4b798b68d519e81f1
+
+Base check: both kernel files last changed on aiter main in #7429 (2026-11-05) before this commit; the base blobs equal
+the files of aiter 0.1.28.post1 (bench_agentx/vllm-trackA-20261118/src/aiter), and the image builds aiter tag v0.1.29
+(vllm-9c1d45c2 docker/Dockerfile.rocm_base). instr/p_smla_rope.py re-checks the installed blobs at runtime.
+NOT mounted over the image's aiter: instr/p_smla_rope.py loads the two kernel files under private module names
+(_vpd_aiter7997_*). arms/k02-psmla-rope.sh mounts this directory read-only at /opt/vpd/aiter7997-b7c8a1cc.

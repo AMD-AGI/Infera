@@ -1,5 +1,5 @@
 # Infera + vLLM nightly engine image for the GLM-5.2 P4D4 kit (MI355X). Build with docker/build.sh, which passes the
-# Infera tree (branch dev/pd_opt/vllm_glm52_agentx at the pinned commit) as the main context and this directory's
+# Infera tree (at the pinned commit) as the main context and this directory's
 # patches as the `patches` build context.
 #   base      vllm/vllm-openai-rocm nightly (vLLM main, ROCm 10.0)
 #   Mooncake  the transfer engine rebuilt as in the v0.34.0 image: v0.3.14 + Mooncake#4540 (MC_RDMA_WRITE_PREFER_DEST_NIC,
@@ -17,10 +17,10 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
         libyaml-cpp-dev libcurl4-openssl-dev libzstd-dev liburing-dev libjemalloc-dev libzmq3-dev pybind11-dev \
         libibverbs-dev libnuma-dev libmsgpack-dev libfmt-dev cmake ninja-build binutils git gcc g++ \
     && rm -rf /var/lib/apt/lists/*
-COPY llying/vllm-image-v0340-20261117/patches/ /tmp/mc-patches/
-COPY llying/vllm-image-v0340-20261117/build_mooncake.sh /tmp/build_mooncake.sh
+COPY contributor/vllm-image-v0340-20261117/patches/ /tmp/mc-patches/
+COPY contributor/vllm-image-v0340-20261117/build_mooncake.sh /tmp/build_mooncake.sh
 RUN python3 -m pip install --no-cache-dir pybind11 && bash /tmp/build_mooncake.sh && rm -rf /tmp/mc-patches /tmp/build_mooncake.sh
-COPY llying/vllm-image-v0340-20261117/gem/hip_gem_alloc.c /opt/infera-gem/hip_gem_alloc.c
+COPY contributor/vllm-image-v0340-20261117/gem/hip_gem_alloc.c /opt/infera-gem/hip_gem_alloc.c
 RUN cd /opt/infera-gem && gcc -O2 -Wall -shared -fPIC -D__HIP_PLATFORM_AMD__ -I/opt/rocm/include hip_gem_alloc.c \
         -o libhip_gem_alloc.so -L/opt/rocm/lib -lamdhip64 -lhsa-runtime64 -libverbs -lpthread -ldl \
     && test -s libhip_gem_alloc.so

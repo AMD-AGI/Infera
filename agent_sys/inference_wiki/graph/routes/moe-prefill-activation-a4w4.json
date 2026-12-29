@@ -11,9 +11,9 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Evaluate A4W4 / packed FP4 activations on the supported prefill MoE path, validating numerical behavior.",
-    "action": "Apply the qualified prefill A4W4 activation scheme from the R4/R21 comparison, or the separately tested native #72388 MXFP4 dispatch path with the DSpark draft MoE kept at its shipped a8w4 precision (BF16 dispatch) by #72389.",
+    "action": "Reproduce the R4/R21 prefill activation comparison or the independent #72388 aggregate A/B/A on #71277 with target and DSpark draft MoE using a4w4. For production, keep draft precision with #72389 and qualify that configuration separately.",
     "parameters": {
-      "controlled_change": "Apply the qualified prefill A4W4 activation scheme from the R4/R21 comparison, or the separately tested native #72388 MXFP4 dispatch path with the DSpark draft MoE kept at its shipped a8w4 precision (BF16 dispatch) by #72389.",
+      "controlled_change": "Reproduce the R4/R21 prefill activation comparison or the independent #72388 aggregate A/B/A on #71277 with target and DSpark draft MoE using a4w4. For production, keep draft precision with #72389 and qualify that configuration separately.",
       "qualified_settings": [
         "R4/R21 controlled activation comparison",
         "#72388 on #71277, a4w4 on target and DSpark draft MoE, #72389 not applied: native aggregate DP2 prefill A/B/A"
@@ -24,18 +24,25 @@
     "pitfalls": [
       "The historical source identified a faulty FP4 dequant reference in earlier runs.",
       "Verify bit-level and quality checks with a correct reference.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
       "The native #72388 aggregate A/B/A is an independent exact implementation and measured shape scope. Every arm ran a4w4 on the target and DSpark draft MoE without #72389, and by design #72388's MXFP4 window also covers the draft E128 top-3 shape; the source flags this draft-MoE FP4 configuration as high-risk under the InferenceX draft-precision rule. Separate P/D efficacy was not measured.",
-      "The target-only production stack (#72388 + #72389 on P and D) keeps the DSpark draft MoE at its shipped a8w4 precision (BF16 dispatch). It has 1P1D quality evidence (GSM8K 195/200, needles 32/32 at 16k/64k/128k) but no #72388 on/off A/B; the measured gains transfer to it only by inference from #72389's own A/B/A, which found no measurable throughput, acceptance or accuracy change."
+      "The target-only production stack (#72388 + #72389 on P and D) keeps the DSpark draft MoE at its shipped a8w4 precision (BF16 dispatch). It has 1P1D quality evidence (GSM8K 195/200, needles 32/32 at 16k/64k/128k) but no #72388 on/off A/B; the measured gains transfer to it only by inference from #72389's own A/B/A, which found no measurable throughput, acceptance or accuracy change.",
+      "R4's AgentX run aborted in warmup without a score; do not publish it as a full DI result. Retain the R1/R4 component test, which ran on two different nodes, and the same-node R21 scope; validate released draft precision separately.",
+      "Warm the A4W4 JIT kernels before a scored run. In R4 both prefill workers stalled for about 3 minutes in a first-use FlyDSL A4W4 kernel compile early in the AgentX warmup; R6 ran a JIT warmup of 36 random prompts of 1k–64k words with max_tokens=1 before AgentX, and its cold first wave took 1,680 s against 1,824 s for R4.",
+      "#72389 preserves released draft MoE precision and passes 4 corrected targeted unit tests; no established standalone throughput gain. #72384 UVA HIP VMM tests passed for introduced path and throughput was unchanged; prior R14 stability is the evidence for useful VMM change. Use as supported compatibility/correctness context."
     ]
   },
   "diagnostics": [
     {
       "task": "kernel_profiling",
       "observations": [
-        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
+        "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence.",
+        "Large MoE prefill all-gather sends BF16 rows whose experts already quantize to MXFP4; measure active collective bytes and exposed time."
       ],
-      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+      "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -50,6 +57,31 @@
         "MoE GEMM is 26% of P; FP4 MFMA has 2x FP8 throughput."
       ],
       "discriminate": "Capture exact live shapes and activation/reference outputs. Measure prefill full step and end-to-end performance versus same-node controls."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -58,6 +90,8 @@
     "bottleneck:communication",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:e2e-unverified",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:aggregated",
@@ -82,28 +116,68 @@
       "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-mxfp4-target-dispatch/README.md",
       "locator": "Results",
       "description": "Selected qualified source experiment, measured scope and applicable validation."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-prefill-a4w4-r1-r4/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-rccl-message-shape-microbench/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-moe-aba-comparison-replay",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-prefill-a4w4-r1-r4",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-prefill-fp4-dispatch-aba72388",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-rccl-message-shape-microbench",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr21-M14",
       "score": 2,
-      "description": "Test: R4 component, R5 cross-node, R21 same-node removal.. Observed result: P step -10%. Removing it costs -4.8% (504,569 vs 480,579 total tok/s/GPU).. Source verdict: confirmed.",
+      "description": "In the R21 same-node removal test of the P A4W4 activation scheme, removing it reduced throughput from 504,569 to 480,579 tok/s/GPU (−4.8%). Original detailed R21 arm/control records are missing; the independently measured R1/R4 component comparison is recorded separately.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 3.51 was used for scored AgentX throughput; native correctness evidence is separate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-M14",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-prefill-a4w4-r1-r4",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:routed-moe",
+        "method:precision",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     },
@@ -133,6 +207,34 @@
         "scope:aggregated",
         "stage:p"
       ]
+    },
+    {
+      "id": "dsv41-r4-prefill-a4w4-component",
+      "score": 2,
+      "description": "At the same 128k needle load, the prefill full-step median fell from 361 ms (R1) to 324 ms (R4, −10.2%). R1 and R4 ran on two different nodes, one run each; the same-node R21 removal test corroborates the direction (P full step 351 ms with A4W4, 387 ms without). Both arms GSM8K 193/200 and each 16k/64k/128k needle 32/32; historical R4 full serving timing was not eligible.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. Measured with the 128k needle probe, not under AgentX load. Preserve the original workload, graph/MTP mode, stage and measurement boundary.",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-prefill-a4w4-r1-r4",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:routed-moe",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p"
+      ],
+      "handoff": "dsv41-prefill-a4w4-r1-r4"
     }
   ]
 }

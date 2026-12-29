@@ -10,7 +10,7 @@
 # venv, dataset copy and GEM allocator build of the base chain; r2_apply to the recorded base tree needs the sealed
 # worksets that exist only in the NFS forge_results.tgz files. Each step checks its prerequisites and stops if missing.
 #
-# Full kit: infera commit 626535bab, path yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204
+# Full kit: infera commit 626535bab, path maintainer/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204
 #   (slim subset; the full 101 MB copy is an untracked local worktree dir and ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/).
 set -euo pipefail
 
@@ -31,8 +31,8 @@ guard_scratch() { case "$1" in *"$OWNER_TAG"*) ;; *) echo "$1 must contain OWNER
 
 case "$STEP" in
 print)
-  test -f "$HO/code/overlay5/node_n182/yihou_n182_src.sh"
-  test -f "$HO/code/overlay5/node_n182/yihou_n182_r5.sh"
+  test -f "$HO/code/overlay5/node_n182/maintainer_n182_src.sh"
+  test -f "$HO/code/overlay5/node_n182/maintainer_n182_r5.sh"
   cat <<EOF
 Order (top-level $PK/REPRODUCE.md):
  1. part 1  $PK/parts/1_measure/REPRODUCE.md      tool2/tool3 port to sglang 5d521f0d2a, tool3 grid, calibrated D profile -> HOT_OPS
@@ -47,7 +47,7 @@ r2_apply)
   # steps only. Route (a) reaches the recorded base tree only with the SEALED workset of <op>, which exists only inside
   # the NFS forge_results.tgz files (README Environment table; the worksets handoff has pre-seal copies): unverified
   # from this handoff + commit alone. Route (b) is what overlay5 actually used on node D: apply the series onto the
-  # unsealed stage engine with workset paths excluded (items/code/overlay5/node_n182/yihou_n182_src.sh); it yields the
+  # unsealed stage engine with workset paths excluded (items/code/overlay5/node_n182/maintainer_n182_src.sh); it yields the
   # editable sources, not the recorded commit SHAs. Bundles (${SOURCE_PACKUP_DIR}/parts/{3_forge_r1,4_forge_r2}/patches/bundles) need the exact base
   # commit as prerequisite (bundle header) and so also need route (a).
   : "${WORK:?set WORK to a node-local scratch dir}"
@@ -58,7 +58,7 @@ r2_apply)
   echo "(a) bash node/prep_engine.sh stage/engine_$OP <SEALED ws dir from forge_results.tgz> ${WORK}/eng_$OP $OP <prepare_forge_workspace.py> $GATE"
   echo "    git -C ${WORK}/eng_$OP rev-parse HEAD^{tree}   # must equal the base tree in $PART/patches/PATCHES.md, else stop"
   echo "    git -C ${WORK}/eng_$OP am $PART/patches/patches/$OP/*.patch"
-  echo "(b) apply with --exclude='.infera_forge_workset/*' --exclude='forge_experiments/*' onto stage/engine_$OP (see yihou_n182_src.sh)"
+  echo "(b) apply with --exclude='.infera_forge_workset/*' --exclude='forge_experiments/*' onto stage/engine_$OP (see maintainer_n182_src.sh)"
   ;;
 t3_r5)
   # part 5 REPRODUCE steps 1-7 (stage, overlay5, topk build, smokes, r5 A/B + LOO). Runs the copies in
@@ -84,7 +84,7 @@ t3_r5)
     mkdir -p "$N/round2" "$N/node" "$MODEL_DIR"
     [ -e "$N/round2/kit_t3.tgz" ] || cp "$KIT_TGZ" "$N/round2/kit_t3.tgz"
     : "${SHARED_MODELS:?set SHARED_MODELS to the shared model store}"; export SHARED_MODELS
-    bash "$S/yihou_n182_stage.sh"
+    bash "$S/maintainer_n182_stage.sh"
     need "$R/kit_t3/sglang_inproc/tool3_spec_step/scripts/create_container.sh" "$R/models/DeepSeek-V4.1-Flash/config.json"
     [ "$(find "$MODEL_DIR" -maxdepth 1 -name '*.safetensors' -type f | wc -l)" -eq 48 ] || { echo "incomplete model copy" >&2; exit 2; }
     KIT_DIR=$R/kit_t3 WORK_DIR=$R/work_t3 CACHE_DIR=$R/cache_t3 CONTAINER=${OWNER_TAG}-dsv41-t3n182 GPUS=0,1,2,3 PIDHOST=0 \
@@ -94,7 +94,7 @@ t3_r5)
   build-topk)
     mkdir -p "$R/kit_t3/ab_overlay5_topk"
     cp "$N/round2/ab_overlay5_topk/"* "$R/kit_t3/ab_overlay5_topk/"
-    bash "$S/yihou_n182_topk2.sh"
+    bash "$S/maintainer_n182_topk2.sh"
     echo "Build launched. Wait for its exact container to exit; inspect $N/node/n182_topk_build2.out before smoke-topk."
     ;;
   smoke-topk)
@@ -102,21 +102,21 @@ t3_r5)
     if docker inspect "${OWNER_TAG}-dsv41-topkbuild2" >/dev/null 2>&1; then
       echo "top-k build container still exists; wait for completion" >&2; exit 2
     fi
-    bash "$S/yihou_n182_topk3.sh"
+    bash "$S/maintainer_n182_topk3.sh"
     need "$R/work_t3/topk_main_build2/smoke_topk_main.json"
     echo "Inspect the top-k smoke's numerical results before stage-overlay."
     ;;
   stage-overlay)
     need "$R/work_t3/topk_main_build2/smoke_topk_main.json"
-    bash "$S/yihou_n182_ov5.sh"
+    bash "$S/maintainer_n182_ov5.sh"
     echo "Overlay smoke and A control launched. Wait for both logs to finish and check their outcomes before smoke-overlay."
     ;;
   smoke-overlay)
     if docker inspect "${OWNER_TAG}-dsv41-smoke5" >/dev/null 2>&1; then
       echo "overlay unit smoke container still exists; wait for completion" >&2; exit 2
     fi
-    need "$N/node/n182_smoke5.log" "$R/work_t3/iterations/abn182d_b32_1_A/result_yihou.json"
-    bash "$S/yihou_n182_sm5.sh"
+    need "$N/node/n182_smoke5.log" "$R/work_t3/iterations/abn182d_b32_1_A/result_maintainer.json"
+    bash "$S/maintainer_n182_sm5.sh"
     echo "Review all three engagement check_hits.json files before measure."
     ;;
   measure)
@@ -125,7 +125,7 @@ t3_r5)
       need "$F"
       python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])).get("ok") is not True)' "$F"
     done
-    bash "$S/yihou_n182_r5.sh"
+    bash "$S/maintainer_n182_r5.sh"
     python3 "$PK/parts/5_overlay5_ab/scripts/t3_abc/ab_table.py" "$R/work_t3/iterations" r5
     ;;
   *) echo "unknown Tool 3 phase $PHASE" >&2; exit 2 ;;
@@ -143,9 +143,9 @@ e2e)
   JOB="${2:?scheduler job id}"; PHASE="${3:?control, candidate, or verify}"
   : "${CONTROL_TAG:?fresh control tag, at most six characters}" "${CANDIDATE_TAG:?fresh candidate tag, at most six characters}"
   [[ "$CONTROL_TAG" =~ ^[a-zA-Z0-9]{1,6}$ && "$CANDIDATE_TAG" =~ ^[a-zA-Z0-9]{1,6}$ && "$CONTROL_TAG" != "$CANDIDATE_TAG" ]] || exit 2
-  need "$CH/runs/chain" "$CH/ws/scripts/kit/cru_env.sh" "$CH/ws/scripts/sgl/s3_pd_lib8_kfov5.sh" \
+  need "$CH/runs/chain" "$CH/ws/scripts/kit/cluster_a_env.sh" "$CH/ws/scripts/sgl/s3_pd_lib8_kfov5.sh" \
        "$CH/ws/scripts/sgl/s3_pd_2p1d4_8_kfov5.sh" "$CH/venv-agentx" \
-       "$KF/launch_kfov5_e2e.sh" "$KF/launch_kfov5q_e2e.sh" "$KF/go_cru_nightly_kfov5.sh"
+       "$KF/launch_kfov5_e2e.sh" "$KF/launch_kfov5q_e2e.sh" "$KF/go_cluster_a_nightly_kfov5.sh"
   export OWNER_TAG NFS_ROOT NODE_SCRATCH
   finished() {
     need "$KF/launch_$1.log"

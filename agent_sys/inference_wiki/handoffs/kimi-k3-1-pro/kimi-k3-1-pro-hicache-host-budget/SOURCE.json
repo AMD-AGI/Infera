@@ -6,8 +6,8 @@
       "source_sha256": "8f4962afbdf9b4659af0df5e0eb3bf2bc470c3e7cad93be0ee7a2d0b4bdfff4f",
       "source_bytes": 27689,
       "public_path": "content/items/result/source/host-budget-bringup.txt",
-      "public_sha256": "62744cc55eb14f881e23609cdb387b66aef5b03451c11df0f6dd40065cd5b3f7",
-      "disposition": "Selected original report lines; site paths, cluster and node names, scheduler job IDs and a third-party account name replaced by placeholders, and allocation-class names replaced by their preemption class. Measured values preserved."
+      "public_sha256": "bd141d38837bc5bbdff9013411b752bb6d5a71fb56a29095cf8e92dbae37c119",
+      "disposition": "Selected original report lines; site paths, cluster and node names, scheduler job IDs and a third-party account name replaced by placeholders, and allocation-class names replaced by their preemption class. Measured values preserved. Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ],
   "published_files": [

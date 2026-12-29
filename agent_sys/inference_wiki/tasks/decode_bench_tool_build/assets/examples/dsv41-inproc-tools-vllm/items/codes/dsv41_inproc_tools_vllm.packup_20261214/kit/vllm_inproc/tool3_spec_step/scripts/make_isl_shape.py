@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a per-DP-rank ISL list (for --input-len-spec list:@FILE) matching measured decode-shape moments.
 
-The llying decode step log (decode_shape_summary.json, steady window) records per step and per DP rank only the
+The contributor decode step log (decode_shape_summary.json, steady window) records per step and per DP rank only the
 running-request count, the MEAN context per request and the MAX context in the batch; the per-request
 distribution itself is not recorded. This writes the simplest list that reproduces those two moments:
 `--long` requests at --max-context, the rest drawn from a clamped normal around the mean that keeps the overall

@@ -15,3 +15,10 @@
 python3 agent_sys/inference_wiki/utils/route.py diagnostics --tag model:glm-5-2
 python3 agent_sys/inference_wiki/utils/route.py candidates --tag model:glm-5-2
 ```
+
+## Expert experiment examples
+
+- [GLM-5.2 vLLM per-role queue and residence closure with Little's law](../../glm-5-2/glm-vllm-rank-queue-little-law/README.md)
+- [GLM-5.2 SGLang PD stage residence closure at C80 and C112](../../glm-5-2/glm52-pd-residence-c80-c112-closure/README.md)
+- [GLM-5.2 SGLang-main GPU active spans and exclusive communication from traces](../../glm-5-2/glm-sglmain-actual-gpu-span-analysis/README.md)
+- [GLM-5.2 SGLang HCA rail conservation root-cause analysis of KV transfer loss](../../glm-5-2/glm52-hca-rail-conservation-rca/README.md)

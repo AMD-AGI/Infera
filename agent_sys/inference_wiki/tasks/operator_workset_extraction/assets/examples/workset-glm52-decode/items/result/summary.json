@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "workset-glm52-decode",
     "source_description": "Infera Knowledge handoff `workset-glm52-decode` from the original `operator_workset_extraction` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-workset-glm52-decode/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-workset-glm52-decode/content/items/result/summary.json",
     "source_sha256": "7474e5fc92ce8c662ae63638e6bba7be9925a488251597dbd532c4d49af87b5b",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

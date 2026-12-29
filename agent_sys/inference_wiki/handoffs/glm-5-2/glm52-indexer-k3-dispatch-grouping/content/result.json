@@ -1,0 +1,102 @@
+{
+  "run_ids": [
+    "K5 fused2 K3 operator bench",
+    "57 TP4 trace",
+    "57b native gate",
+    "16k long-prefix native gates 1109T1258-1109T1359",
+    "C104 AgentX A/B c104-1109T1413 and c104-1109T1505"
+  ],
+  "result": "On K3 verify shapes, changing fused2 grouping from K5 groups of six rows to groups of four and allowing up to 32 groups preserved bit-identical operator output and saved 6–27 us/call on tested shapes. TP4 in-graph traces show 20–27 us/call on affected batch buckets, 0.45–0.57 ms/step across 21 indexer layers. In native-acceptance 16k long-prefix gates (512 requests per run), request-weighted acceptance was 3.404–3.447 in three production runs, 3.375 and 3.376 for the kopt-tp4 bundle, 3.354 for this grouping alone and 3.399 for the absorb configs alone; the source names the grouping as the main suspect for the bundle's about 1.5% lower acceptance and left it unresolved.",
+  "context": "November 9 GLM SGLang v0.5.22, D TP4/DP4 K3, exact tested indexer rows and work distribution. This was not enabled in TP8 PP8 test configurations.",
+  "comparator": "Compare existing fused2 dispatch (fallback to preshuffle for non-multiple-of-six rows) against group-size-four implementation. In-graph equal-batch comparison with prior absorb-only arm; existing multiples-of-three request counts show no gain. Native acceptance: 16k long-prefix gates of production (three runs), the kopt-tp4 bundle (two runs), this grouping alone and the absorb configs alone (one run each).",
+  "quality_evidence": "Source records bitwise identical output for operator test. Raw aggregate trace tables kbybs_tp4_kopt_084511 and kbybs_tp4_kopt_tp4 survive. The bundle's gate repeat scored 197/200 on the probe with zero garbles, needle 32/32 and native acceptance 3.62 (production 3.62). Its 2/32 long-prefix runaways were unrelated to the change: a 256-question same-node rerun had 8/256 runaways for production and 6/256 for the bundle (Fisher p = 0.79). The C104 AgentX A/B ran under simulated acceptance 2.99 and was flat in throughput; do not promote a combined serving gain. Independent operator claim is qualified; native long-prefix acceptance is unresolved.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L294-L309",
+      "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "bytes": 150167,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L396-L398",
+      "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "bytes": 150167,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/PLAN-REVIEW-20261112.zh-CN.md",
+      "lines": "L24",
+      "sha256": "9125641ff19b3fa7aea7671b0ad61db69dfb133585dc43782fbdde262fc699ad",
+      "bytes": 7860,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L400-L452",
+      "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "bytes": 150167,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/ana/accept_weighted_longctx512.txt",
+      "lines": "L1-L7",
+      "sha256": "264ff3e55830c7c1aaff7ae1431187cc2ea157540a9689147730ae19139bdfa2",
+      "bytes": 854,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/ana/accept_weighted_tp4_ab_c104.txt",
+      "lines": "L1-L3",
+      "sha256": "eed0c89e38ed4b263fe8640728c2e7c55f868209a47ee21afd6d31def060a9db",
+      "bytes": 298,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-20261103/config/recipe-e10.env",
+      "lines": "L10",
+      "sha256": "061345fa552530a2d7b91eb172a723427b7b6fca5bd408c255dd5414f3f59c67",
+      "bytes": 2392,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-20261103/scripts/pd_perf_chain.sh",
+      "lines": "L50",
+      "sha256": "e0b34291d3cc1e1dbf08ef0a8a3c761e1759202b82d35d96ea2bc47bf7507652",
+      "bytes": 3525,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-20261103/scripts/verify_suite.sh",
+      "lines": "L2,L39",
+      "sha256": "784162cce44ab3d8be1737aaf8e6b60ca9534ddda643642acd21aa889493b2a4",
+      "bytes": 6674,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-20261103/kit/README.md",
+      "lines": "L141-L144",
+      "sha256": "891caf96d774ceea6f199b414c0958b3efa00e66e567cb83b49b5fd4ebcfa9db",
+      "bytes": 13339,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The TP8 PP8 configurations did not enable this grouping. Do not extrapolate the trace saving to that layout. Native acceptance with this grouping is unresolved (request-weighted 3.354 against 3.404–3.447 for production in 16k long-prefix gates); check native acceptance on the target workload before deploying it. The C104 AgentX A/B used forced simulated acceptance (SIM_ACCEPT_LEN=2.99), so its 2.990 vs 2.989 does not measure acceptance.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

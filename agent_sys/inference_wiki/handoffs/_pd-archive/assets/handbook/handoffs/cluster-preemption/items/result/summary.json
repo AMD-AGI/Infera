@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "cluster-preemption",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/cluster-preemption/items/result/summary.json",
-    "source_sha256": "c855e9b75cde4010df7347f8083f870bf474d86f7bfd993cec4a6a8c57870f91"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/cluster-preemption/items/result/summary.json",
+    "source_sha256": "c855e9b75cde4010df7347f8083f870bf474d86f7bfd993cec4a6a8c57870f91",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

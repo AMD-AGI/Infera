@@ -1,0 +1,93 @@
+{
+  "run_ids": [
+    "a4-spf",
+    "a4-spf2",
+    "a5-pmtp",
+    "a5-pmtp2"
+  ],
+  "result": "Enabling the same prefill EAGLE flags eliminated the cold missing-draft-KV behavior on the controlled a5-pmtp comparison: cold k_scatter 887–3188 us/call across ranks fell to 19–24 us, next round 16–25 us; equal busiest-rank 6 decode requests 48.7→36.5 ms/step. Historical C176 score cold→corrected 33,793→34,582 but the earlier hot run was invalid because draft KV read uninitialized/stale state; do not treat it as a qualified throughput comparator. Prefill cost +~4.6 GB/GPU and ~3% component burden.",
+  "context": "October 21 SGLang v0.5.21 GLM-5.2 2P1D MI355X. Only P gains EAGLE/NextN flags in a5; source separately documents PP4 changes for other comparisons. Profile reads real executed path; AgentX score used simulated acceptance. The AgentX timing used simulated acceptance 3.61.",
+  "comparator": "Cold versus warm baseline and cold a5 with prefill MTP seeded. Compare same busiest-rank batch; check next round no drift and actual draft-KV transfer. The prior hot broken baseline is a mechanism control only.",
+  "quality_evidence": "Retained exact a5 configuration, original benchmark command/export, k_scatter trace tally and engine pace. Source records 192 8K transfer smoke and profile validation; correctness of complete later recipes with seeded draft KV is independently demonstrated by graph-fix and PTPC gates. The measured cold-path kernel/compatibility recovery is admitted, not a historical invalid E2E gain.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/gb300-atom-pd-analysis-20261021/README.zh-CN.md",
+      "lines": "L173",
+      "sha256": "55f03ed29acdd00d29c576d5a0d1fac00adfd69862bf08083cea4073449da921",
+      "bytes": 22767,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-publish-plan-20261027/cluster-b-stock-kit/README.kit-210.md",
+      "lines": "L275-L283",
+      "sha256": "860aac63f3f520b04da0a3e4fef68d9df7beb66f8f69d6c8f2d07c0a2d7e3f85",
+      "bytes": 19398,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/HANDOFF-20261023.zh-CN.md",
+      "lines": "L70",
+      "sha256": "a2e5391eebf3f1f7a76d63041f946244107f3087a8a410932ba6987a580840d5",
+      "bytes": 8915,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L493",
+      "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "bytes": 117378,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L703-L706",
+      "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "bytes": 117378,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-cluster-b-v0521-20261019/operations/STATUS.zh-CN.md",
+      "lines": "L98-L99",
+      "sha256": "9fb2330db8093886610795a2d4ab0caa105a883efe9db9afd67299efb81b4f25",
+      "bytes": 21374,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-cluster-b-v0521-20261019/RESULT.zh-CN.md",
+      "lines": "L356-L397",
+      "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+      "bytes": 54470,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-cluster-b-v0521-20261019/RESULT.zh-CN.md",
+      "lines": "L414-L439",
+      "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+      "bytes": 54470,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-20261103/kit/README.md",
+      "lines": "L203-L212",
+      "sha256": "891caf96d774ceea6f199b414c0958b3efa00e66e567cb83b49b5fd4ebcfa9db",
+      "bytes": 13339,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "Stale draft state invalidates the earlier hot score. The repair used additional prefill space and compute.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

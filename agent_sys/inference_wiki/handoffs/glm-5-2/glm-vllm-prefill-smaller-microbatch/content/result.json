@@ -1,0 +1,39 @@
+{
+  "run_ids": [
+    "a19-A",
+    "a20-B",
+    "a25-B",
+    "a37-A1"
+  ],
+  "result": "Original a20 same-node P batching 8192 to 4096 reduced prefill processing/pipeline mean from 0.82 to 0.58 s; the observed whole-run 0.79% delta is within local single-run variability. The exact P4096 setting was retained in the independently qualified a37/a49 combined stack. Scope: measured pipeline/service-time component.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X PP4 pipeline prefill/P4D4 C104, Nov 24. Target is measured prefill small-batch pipeline duration, not a strong throughput claim. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "a20 one scheduler knob vs same-node a19-A a8 config. Later a25/A37 same chunk size with threshold 2048 and actual quality gate (different combined config; disclose this).",
+  "quality_evidence": "No independent a20-only full gate. The exact P4096 chunk size was used in actual subsequent a25-S shadow/gate and a37 A1 full 1319 GSM8K 1273, needle 32/32, filler 31/32; a49/C1 full evaluation used same chunk. This is a scheduling-only knob, validated in final combined configuration. Qualify measured P-pipeline component and actual adopted config; do not claim exact standalone quality test. The retained a37 gate file ends with `gate clean: no` because the source `scripts/gate_ok.py` reads only a 200-question probe count (`correct=N/200`, at least 190); this full 1319-question gate meets its other criteria: smoke 6/6, garbled 0, bad_start 1 (at most 1), acceptance 3.513 (at least 3.0).",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "438-452,355-374,131-142",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a37/A1/config.txt",
+      "lines": "1-1",
+      "sha256": "ef4e8f3963d0d312b3e2d8df2f49b6e16788408e9067479c7bc424a1af2ea214",
+      "bytes": 517,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "a20 direct independent quality gate missing; subsequent exact P4096 cap in combined a37/A1 validated. Actual run data, parameter and measured latency decomposition retained."
+  ],
+  "scope": "The later stacks also changed the threshold. A small aggregate score difference cannot isolate the pipeline change.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

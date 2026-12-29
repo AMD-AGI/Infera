@@ -1,0 +1,53 @@
+{
+  "run_ids": [
+    "a1-syncskip",
+    "a2-dprefix"
+  ],
+  "result": "Same-node a1→a2, both with sparse metadata sync-skip, 49,476→51,572 total tok/s/GPU (+4.24%). Excess decode recompute time 6.6%→0.2%; 17 preemptions recomputed about 11,000 tokens; FULL step p50 remains 48 ms; TTFT mean 4.60→4.10 s and p90 9.57→7.59 s.",
+  "context": "GLM-5.2 vLLM v0.34.0 ROCm MI355X P4D4 PP4/DP4, AgentX C104, 3600s, simulated acceptance score, tested Nov 23, 2026. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "a2 adds decode prefix cache on the a1 syncskip configuration (same node); a0 is diagnostic context only. Full step timing held constant and benefit explained by recompute removal.",
+  "quality_evidence": "Gate 197/200 GSM8K probe, 32/32 needle + 31/32 long-context, real AL 3.455; actual gate-dprefix flag lines, probe-stats, score and steplog retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "941-955,630",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a2/steplog_summary.txt",
+      "lines": "1-36",
+      "sha256": "aaf857ab9d416c401f01e3d6e82c547a01337b2e737f0eab9dfccc036bb3a679",
+      "bytes": 3567,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a2/gate-dprefix-flag-lines.txt",
+      "lines": "1-1",
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "bytes": 2,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a2/gate.txt",
+      "lines": "1-3",
+      "sha256": "ac5bfc7671bea449d3e9a7ee7793cc1ffaf010f4eafa8f6de960292c8532c02f",
+      "bytes": 543,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Raw step CSVs and full client records not retained in these directories; per-run historical step/score summaries and actual gate and launch snapshots retained."
+  ],
+  "scope": "The matched step median stayed at 48 ms. The observed saving came from doing less recomputation.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

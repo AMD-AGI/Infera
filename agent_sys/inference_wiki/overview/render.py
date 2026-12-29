@@ -215,6 +215,16 @@ COLORS = {
 W = 2240
 panel_w = 1088
 x0, x1 = 42, 1148
+# Five Handoff points fit beside a relationship before the panel edge with their
+# label backings clear of each other. More Handoffs wrap onto further lines below
+# it, and the following relationship rows move down to make room.
+handoffs_per_line = 5
+handoff_line_h = 22
+
+
+def route_h(r):
+    lines = max(1, -(-len(evidence(r)) // handoffs_per_line))
+    return 31 + handoff_line_h * (lines - 1)
 
 
 # Link inventory in two columns: Task and Workflow rows, direct reference points.
@@ -299,7 +309,7 @@ def render(S):
     txt(42, y, S["s3_note2"], 16)
     y += 20
     # Balance columns using contiguous, ordered cause groups.
-    group_h = lambda rr: 45 + len(rr) * 31
+    group_h = lambda rr: 45 + sum(route_h(r) for r in rr)
     items = list(groups.items())
     total = sum(group_h(rs) for _, rs in items)
     part = min(
@@ -328,13 +338,14 @@ def render(S):
             txt(x + 1018, yy + 25, f"{len(rs)}", 14, COLORS["cause"], "bold")
             line(x + 15, yy + 26, x + 15, yy + 32, "#a781b9")
             line(x + 15, yy + 32, x + 224, yy + 32, "#a781b9")
-            line(x + 224, yy + 32, x + 224, yy + 46 + (len(rs) - 1) * 31, "#a781b9")
-            for j, r in enumerate(rs):
-                ry = yy + 46 + j * 31
+            last_ry = yy + 46 + sum(route_h(r) for r in rs[:-1])
+            line(x + 224, yy + 32, x + 224, last_ry, "#a781b9")
+            ry = yy + 46
+            for r in rs:
                 color = COLORS["unverified"] if not r["experiences"] else COLORS["route"]
                 diag = rdiag(r)
                 for k, p in enumerate(diag):
-                    dx = x + 28 + k * 48
+                    dx = x + 28 + k * min(48, 157 // max(1, len(diag) - 1))
                     point(dx, ry, tc[p], COLORS["task"], p, S["diag"].format(title(p)), 4, 10)
                     line(dx, ry + 7, dx, ry + 11, "#a9bdc6")
                     line(dx, ry + 11, x + 231, ry + 11, "#a9bdc6")
@@ -352,7 +363,7 @@ def render(S):
                     size=13,
                     extra=f'data-route="{esc(r["id"])}"',
                 )
-                txt(x + 302, ry + 4, trim(r["solution"]["title"], 45), 13)
+                txt(x + 302, ry + 4, trim(r["solution"]["title"], 41), 13)
                 action = tids[r["solution"]["task"]]
                 line(x + 672, ry, x + 690, ry, COLORS["task"])
                 point(
@@ -368,21 +379,33 @@ def render(S):
                 rated = len(r["experiences"])
                 txt(x + 737, ry + 4, S["rated"].format(rated) if rated else S["unverified"], 12)
                 hs = evidence(r)
-                if hs:
-                    line(x + 798, ry, x + 815 + 65 * (len(hs) - 1), ry, COLORS["handoff"])
-                for k, p in enumerate(hs):
-                    hx = x + 815 + k * 65
-                    rect(hx - 3, ry - 10, 60, 20, "#f7fafc")
-                    point(
-                        hx,
-                        ry,
-                        hc[p],
-                        COLORS["handoff"],
-                        p,
-                        S["evidence"].format(title(p)),
-                        radius=4,
-                        size=11,
+                per_line = min(len(hs), handoffs_per_line)
+                handoff_gap = min(65, 206 // max(1, per_line - 1))
+                # A backing never reaches into the next one, so no label is covered.
+                backing_w = min(60, handoff_gap)
+                hy = ry
+                for start in range(0, len(hs), handoffs_per_line):
+                    chunk = hs[start : start + handoffs_per_line]
+                    hy = ry + handoff_line_h * (start // handoffs_per_line)
+                    line(
+                        x + 798, hy, x + 815 + handoff_gap * (len(chunk) - 1), hy, COLORS["handoff"]
                     )
+                    for k, p in enumerate(chunk):
+                        hx = x + 815 + k * handoff_gap
+                        rect(hx - 3, hy - 10, backing_w, 20, "#f7fafc")
+                        point(
+                            hx,
+                            hy,
+                            hc[p],
+                            COLORS["handoff"],
+                            p,
+                            S["evidence"].format(title(p)),
+                            radius=4,
+                            size=11,
+                        )
+                if hy > ry:
+                    line(x + 798, ry, x + 798, hy, COLORS["handoff"])
+                ry += route_h(r)
             yy += h
         ys[side] = yy
     H = max(ys) + 42

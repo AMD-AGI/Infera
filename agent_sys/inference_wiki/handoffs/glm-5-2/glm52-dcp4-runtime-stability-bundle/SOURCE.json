@@ -1,0 +1,184 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/config/kit-v8-dcp4a.diff",
+      "source_sha256": "8514660c2fcf8806a32c3eb01272cf1206c770149aea44f6963dc49c9845a691",
+      "source_bytes": 7645,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/001-kit-v8-dcp4a.diff",
+      "public_sha256": "d2ad9d58f21cf86dd183ea0014319a5f47819db07b374c05fa30d05ef73f6e9b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-hc-correct/engine-config.env",
+      "source_sha256": "eeab73b28f6662578c12b3332c222a6f39cb4347ecd7658ce7f472d855418aee",
+      "source_bytes": 777,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-engine-config.env",
+      "public_sha256": "b0a067fe0d1654d1c566a70445a51a6911e5aa7c80f0fcae871541c1f08c2a93",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-hc-correct/smoke.jsonl",
+      "source_sha256": "33ebf178fb96b3336c7ebef2098cd0ae976bcf13f57d7d34a1f0a73601f2e942",
+      "source_bytes": 691,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-smoke.jsonl",
+      "public_sha256": "7a1632b095ae50831a0ab22e5792615da4f0cc3babec8f2abe164c77333765cc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-hc-correct/gsm8k-results.json",
+      "source_sha256": "48d5a2a78f3f5d323478d9e1584f3eac370d56b4681e6aa8b9d2e1b09e54d77b",
+      "source_bytes": 8817,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-gsm8k-results.json",
+      "public_sha256": "696c2e3ccecdb3204879bdc03e285b791631db887e73e84aec0ef746e2cf545b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-hc-correct/decode-startup-and-xfer.txt",
+      "source_sha256": "265196153409ccb9e80bcad993be770991f25d285beee5674d75a0812cc9ae10",
+      "source_bytes": 2125,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/005-decode-startup-and-xfer.txt",
+      "public_sha256": "46615274c24a234b89772697f89cec0fd9e583c6f10a99f383596e97e34ceed2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-c80/agentx_conc80.json",
+      "source_sha256": "5859b0411d2e6e3d7a8fcfaf3901a7837f62b0e0e92f99625831e9ee7f288d58",
+      "source_bytes": 5786,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-agentx_conc80.json",
+      "public_sha256": "ff79a121082ec3358412099012b1ed589668cfc1a8b23073d99f355b4bc56c97",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-c80/runtime.env",
+      "source_sha256": "eaab052da07eb2276aa4f1e5d60991d6f9127929353d34cd594ccbd99ca443d1",
+      "source_bytes": 2132,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-runtime.env",
+      "public_sha256": "625ab09b9d9ba32e19a3aa39769d0b8fd68c91b491f01d303b3b119346314950",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-c80/engine-config.env",
+      "source_sha256": "8437e64266c453e41bc297813da58a45ceb2b28c815537e2c9c7e0f11d49d76e",
+      "source_bytes": 779,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-engine-config.env",
+      "public_sha256": "bca293587b5f62bb426a8bc6c7a747cce9ce41eb884a3e543fdea64604059b73",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-c80/benchmark_command.txt",
+      "source_sha256": "bc980eddb6d80ae3c75419f7266a99ee1de83d534a34e104db9c0c0333feb0ae",
+      "source_bytes": 994,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-benchmark_command.txt",
+      "public_sha256": "f8bf25ef740d131ee0c229f65de916bf4f43f5085f07e10cc392c737cfcea846",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/results/dcp4a-c80/decode.prom",
+      "source_sha256": "5c8e12ce5ef1657a25742af4a1d74e1fd833e287ea0936921271400b0d136da9",
+      "source_bytes": 258435,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-decode.prom",
+      "public_sha256": "5c8e12ce5ef1657a25742af4a1d74e1fd833e287ea0936921271400b0d136da9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "maintainer/glm52.dcp4-pd.packup_20261022/patches/sglang-branch.full.diff",
+      "source_sha256": "dbea0f0a5a9c5290c6c80d6ff796395fe80091a48a3b412ca086e41aab395efe",
+      "source_bytes": 180281,
+      "projection": "Original apart from the documented replacements; no other transformation. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "git diff fda84f80b7 93034eba91: SGLang main commit fda84f80b7, the merge of PR #44322 and 31 local commits. Applied to fda84f80b7, it gives the 93034eba91 version of each of the 53 files it touches.",
+      "public_path": "content/items/code/sglang-branch.full.diff",
+      "public_sha256": "49c4886f007247a7bc3cc3c3b15a89f36e9c4999b6f43ece46d1f0a9bbe6ab78",
+      "disposition": "Retained source evidence, identical to the original apart from the documented replacements. Rebuilds the overlay commit under the Plan A kit's overlay/sglang mount (001-kit-v8-dcp4a.diff lines 70-76).",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "maintainer/glm52.dcpx-pack-fix-best.packup_20261023/patches/conn.maintainer-dcpshard2-xferstats2.py",
+      "source_sha256": "41032e630125de78d013f80b8334ff39cfc6ba6c4e01c77e9befe19a6abaef07",
+      "source_bytes": 158996,
+      "projection": "Original apart from the documented replacements; no other transformation. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/srt/disaggregation/mooncake/conn.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "SGLang 93034eba91 file plus a hashed bootstrap_room transfer-queue shard for DCP decode destinations (MAINTAINER_DCP_SHARD=room) and log-only transfer statistics (MAINTAINER_XFER_STATS=1).",
+      "public_path": "content/items/code/conn.maintainer-dcpshard2-xferstats2.py",
+      "public_sha256": "793678ae58912cfd32596af84b09d100a4350836be7d80fa35c1edeeae6e22cd",
+      "disposition": "Retained source evidence, identical to the original apart from the documented replacements. Mounted by the Plan A kit (001-kit-v8-dcp4a.diff line 149).",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "maintainer/glm52.dcpx-pack-fix-best.packup_20261023/patches/dcp_pack.maintainer-nowait2.py",
+      "source_sha256": "82fd888b7d6df6105c1a1c6bdf3e7e93a6bf41dfbfbfad98765f8ec29d687f65",
+      "source_bytes": 8743,
+      "projection": "Original apart from the documented replacements; no other transformation. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_path": "python/sglang/srt/disaggregation/common/dcp_pack.py",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "SGLang 93034eba91 file plus a pack path with device-cached metadata on a priority -1 gather stream and no default-stream wait (MAINTAINER_PACK_NOWAIT=2).",
+      "public_path": "content/items/code/dcp_pack.maintainer-nowait2.py",
+      "public_sha256": "ea11ef408aabd0a431239fcaa97328968a8e533fec4f6781c5333e3cdd3c5da5",
+      "disposition": "Retained source evidence, identical to the original apart from the documented replacements. Mounted by the Plan A kit (001-kit-v8-dcp4a.diff line 150).",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dcp4-improve-20261023/README.zh-CN.md",
+      "source_sha256": "88661ecc2a3bf0fbc5fac1b91cc5f922c5aad358ad515614b00e9a8f1db03a40",
+      "source_bytes": 15653,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "source_sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "source_bytes": 117378,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 19,
+    "addresses": 12,
+    "hostnames": 2
+  },
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "28501f2f1ea08b33b4cbc0f4d8af27e7a0b612b1190aaaf10e067b2db970c46c",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "f74735f4e2590600e31fc3f5622104833a8f3efee5eaddcb90679d3345570715",
+      "description": "Authored attribution and license notice for the retained SGLang code.",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

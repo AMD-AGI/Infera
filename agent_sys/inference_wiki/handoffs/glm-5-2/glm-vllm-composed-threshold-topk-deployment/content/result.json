@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "a19-A",
+    "a22-B",
+    "a25-B",
+    "a25-S",
+    "a37-A1"
+  ],
+  "result": "Actual a22 same-node composed config 56,004 vs a8 53,610 tok/s/GPU (+4.47%); includes long-threshold 4096 and sorted Triton top-k. a25 combines prefill chunk 4096, threshold 2048 and existing top-k; observed 56,342, later repeats average 56,395 (+5.2% vs a8). Gate a25/S validates exact logits and final a37 baseline quality. This is an actual deployed successful stack and an example of interacting P/D bottlenecks, not one independent new route gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 C104, Nov 24; accepted measured scheduler/compute combined configuration, simulated score and separate real gate. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "Controlled a22 vs source a19/A (same node); a25 modifies chunk and threshold together. Attribution to each individual method measured elsewhere, retain bundle and interaction context.",
+  "quality_evidence": "Actual a22 gate and a25/S production shadow/needle/filler, real acceptance gate, later a37 full GSM8K same config. Source gate-fit explains original acceptance artifact. Preserve exact historical result and context. The retained a37 gate file ends with `gate clean: no` because the source `scripts/gate_ok.py` reads only a 200-question probe count (`correct=N/200`, at least 190); this full 1319-question gate meets its other criteria: smoke 6/6, garbled 0, bad_start 1 (at most 1), acceptance 3.513 (at least 3.0).",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "262-264,341-353,355-406,490-503",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "131-142",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The threshold, chunk size and top-k implementation interact. These scores represent complete configurations. Paired against the a8 configuration on three other nodes, one run per arm: a24 (a22 configuration) +0.1% (53,462 vs 53,418 tok/s/GPU) is inconclusive because a 91 s prefill stall hit the a22 arm, which led by 3.2% over 300–1800 s before it; a26 (a22 configuration) −1.7% (47,440 vs 48,247) ran on a node whose decode was about 30% slower, where Triton top-k took about 130 µs per call against aiter's 104.7 µs; a29 (a25 configuration) +4.9% (56,280 vs 53,629) ran on a second healthy node. The Triton top-k advantage depends on a healthy node.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

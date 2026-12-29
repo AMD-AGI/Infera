@@ -33,4 +33,4 @@ Functional DSA support/correctness proof for aggregated DP/MTP. No DI serving sp
 - [Source provenance and digests](SOURCE.json)
 - [Source artifact 1](content/items/result/source/gpu-validation.txt)
 - [Source artifact 2](content/items/result/source/PR33059-validation.md)
-- [Source artifact 3](content/items/code/test_dsv32_dp_mtp_yihou.py.txt)
+- [Source artifact 3](content/items/code/test_dsv32_dp_mtp_maintainer.py.txt)

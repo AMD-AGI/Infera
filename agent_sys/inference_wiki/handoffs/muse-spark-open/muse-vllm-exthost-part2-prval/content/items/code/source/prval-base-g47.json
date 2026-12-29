@@ -4,7 +4,7 @@
   "port": 28400,
   "image": "vllm/vllm-openai-rocm@sha256:f049ae6061c2fbc180f441146daceea2ba1b980149eb8e887998412bd227b04e",
   "image_digest": "sha256:f049ae6061c2fbc180f441146daceea2ba1b980149eb8e887998412bd227b04e",
-  "overlay": "nightly 7c3a9302f + ROCm/vllm mawong/muse-spark-rocm-preview-1117 diff bf5567a..2ce439e (patch sha256 161f9e7a...) + kit/overlays/exthost (env YIHOU_EXT_HOSTFIX unset = deployed base behaviour)",
+  "overlay": "nightly 7c3a9302f + ROCm/vllm mawong/muse-spark-rocm-preview-1117 diff bf5567a..2ce439e (patch sha256 161f9e7a...) + kit/overlays/exthost (env MAINTAINER_EXT_HOSTFIX unset = deployed base behaviour)",
   "mounts": [
     "historical-archive/artifact",
     "historical-archive/artifact"
@@ -44,6 +44,6 @@
     "kv-offloading-size": "512",
     "kv-offloading-backend": "native"
   },
-  "purpose": "prval base arm: r28 (r24 + exthost overlay) with YIHOU_EXT_HOSTFIX unset (exthost OFF), host tier 512 GiB per half (both halves serving, node total 1024 GiB), C58 official",
+  "purpose": "prval base arm: r28 (r24 + exthost overlay) with MAINTAINER_EXT_HOSTFIX unset (exthost OFF), host tier 512 GiB per half (both halves serving, node total 1024 GiB), C58 official",
   "derived_from": "kit/configs/r28-r24-exthost-g03.json"
 }

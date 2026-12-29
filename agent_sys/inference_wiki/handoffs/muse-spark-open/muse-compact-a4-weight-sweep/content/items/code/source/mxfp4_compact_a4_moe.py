@@ -271,9 +271,9 @@ def _compact_a4_experts_incumbent(x, ids, w13, w2, s13, s2, *, local_start):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# archive gemm-a4g: several 16-row blocks of one expert per weight sweep (SIKL flydsl-kernel-optimization moe/INDEX.md,
+# archive gemm-a4g: several 16-row blocks of one expert per weight sweep (AKLR@9a296161 flydsl-kernel-optimization moe/INDEX.md,
 # "m 64-4096 with 33 local experts: several row tiles of one expert per weight sweep"). Default off: with
-# SGLANG_YIHOU_GEMM_A4G unset, compact_a4_experts is the incumbent function above, unchanged.
+# SGLANG_MAINTAINER_GEMM_A4G unset, compact_a4_experts is the incumbent function above, unchanged.
 # The routing / sort (16-row blocks, token order per expert) is the incumbent's; a group map built in the same
 # prepare launch lists, per expert, runs of up to G consecutive blocks; one program per (N tile, group) streams the
 # expert's weight tile once for all rows of the group (tile M = 16 * G). Per-row math and K order are unchanged.
@@ -282,7 +282,7 @@ import logging as _logging
 import os as _os
 
 _log = _logging.getLogger(__name__)
-_A4G = _os.environ.get("SGLANG_YIHOU_GEMM_A4G", "") not in ("", "0")
+_A4G = _os.environ.get("SGLANG_MAINTAINER_GEMM_A4G", "") not in ("", "0")
 _a4g_logged: set = set()
 # (G, BN_gate_up, BK_gate_up, warps_gate_up, stages_gate_up, BN_down, BK_down, warps_down, stages_down) by rows M,
 # from graph-replay sweeps with the served routing (W/gemm/results/a6-grid-lo, a7-grid-hi): two rows per group below

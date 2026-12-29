@@ -17,7 +17,7 @@
     "VLLM_ENGINE_READY_TIMEOUT_S": "7200",
     "VLLM_HTTP_TIMEOUT_KEEP_ALIVE": "900",
     "PYTHONHASHSEED": "42",
-    "YIHOU_EXT_HOSTFIX": "1"
+    "MAINTAINER_EXT_HOSTFIX": "1"
   },
   "args": {
     "tensor-parallel-size": "4",

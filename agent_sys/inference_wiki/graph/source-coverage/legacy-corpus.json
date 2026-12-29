@@ -14,9 +14,9 @@
       },
       "provenance": {
         "original_locator": "line:143 (router-02)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "router"
       },
@@ -45,9 +45,9 @@
       },
       "provenance": {
         "original_locator": "line:167 (prefill-parallelism-02)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "prefill-pp4-tp1"
       },
@@ -76,9 +76,9 @@
       },
       "provenance": {
         "original_locator": "line:226 (hierarchical-cache-12)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "hicache"
       },
@@ -107,9 +107,9 @@
       },
       "provenance": {
         "original_locator": "line:243 (kv-transfer-01)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "rail-pinning"
       },
@@ -138,9 +138,9 @@
       },
       "provenance": {
         "original_locator": "line:244 (kv-transfer-02)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "cross-rank-fix"
       },
@@ -169,9 +169,9 @@
       },
       "provenance": {
         "original_locator": "line:247 (kv-transfer-05)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "kv-transfer"
       },
@@ -200,9 +200,9 @@
       },
       "provenance": {
         "original_locator": "line:250 (kv-transfer-08)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "same-node-hip-ipc"
       },
@@ -231,9 +231,9 @@
       },
       "provenance": {
         "original_locator": "line:252 (kv-transfer-10)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "same-node-hip-ipc"
       },
@@ -262,9 +262,9 @@
       },
       "provenance": {
         "original_locator": "line:258 (kv-transfer-16)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "kv-transfer"
       },
@@ -293,9 +293,9 @@
       },
       "provenance": {
         "original_locator": "line:259 (kv-transfer-17)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "dcp-pack-fix"
       },
@@ -324,9 +324,9 @@
       },
       "provenance": {
         "original_locator": "line:278 (decode-layout-02)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "dcp-on-pd-enablement"
       },
@@ -355,9 +355,9 @@
       },
       "provenance": {
         "original_locator": "line:280 (decode-layout-04)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "dcp-step-levers"
       },
@@ -386,9 +386,9 @@
       },
       "provenance": {
         "original_locator": "line:283 (decode-layout-07)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "dcp-step-levers"
       },
@@ -417,9 +417,9 @@
       },
       "provenance": {
         "original_locator": "line:298 (decode-collectives-02)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "custom-ar-garble"
       },
@@ -448,9 +448,9 @@
       },
       "provenance": {
         "original_locator": "line:301 (decode-collectives-05)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "correctness"
       },
@@ -479,9 +479,9 @@
       },
       "provenance": {
         "original_locator": "line:355 (mtp-07)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "prefill-mtp-seed"
       },
@@ -492,8 +492,8 @@
       "accepted_observations": [
         {
           "experience": "prefill-mtp-kv-seed-mtp-07-cold",
-          "result": "The teammate's native long-context assessment recorded the prefill MTP seed requirement and measured a fresh decode improvement of the tested prefill-seed path: k_scatter 19–24 μs and step 36.5 ms. Scope: verified draft-input enablement and measured cold-decode timing.",
-          "context": "arch:mtp · engine:sglang · hardware:mi355x · model:glm-5-2 · scope:di · stage:d · stage:kv · stage:p · workload:agentic. PD + MTP. teammate; cold/warm comparison. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks."
+          "result": "Enabling the matching prefill EAGLE flags lowered fresh k_scatter from 887–3,188 to 19–24 μs per call. At six requests on the busiest rank, the decode step fell from 48.7 to 36.5 ms.",
+          "context": "GLM-5.2 SGLang v0.5.21, 2P1D, a4-spf vs a5-pmtp. The unseeded draft could read stale state, invalidating hot throughput as a comparator. AgentX used simulated acceptance 3.61. Only cold decode timing and seed delivery are qualified."
         }
       ]
     },
@@ -510,9 +510,9 @@
       },
       "provenance": {
         "original_locator": "line:386 (kernels-15)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "kernels"
       },
@@ -541,9 +541,9 @@
       },
       "provenance": {
         "original_locator": "line:401 (memory-budget-04)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "allocator-empty-cache"
       },
@@ -572,10 +572,10 @@
       },
       "provenance": {
         "original_locator": "line:87 (T4-01)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md",
         "original_handoff_id": "muse-tp4-scratch-crash",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/muse-tp4-scratch-crash/README.md",
         "knowledge_source_sha256": "5d348289afb99d2f9551c9992e78d93389388072a6f58ab25938fc455a27ffde"
       },
       "description": "Qualified evidence retained at the successful experience scope.",
@@ -603,10 +603,10 @@
       },
       "provenance": {
         "original_locator": "line:28 (V-03)",
-        "original_source_path": "yihou/draft/handoffs/pdx-muse-vllm-exact-prefill/content/README.md",
+        "original_source_path": "maintainer/draft/handoffs/pdx-muse-vllm-exact-prefill/content/README.md",
         "original_handoff_id": "pdx-muse-vllm-exact-prefill",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/handoffs/pdx-muse-vllm-exact-prefill/content/README.md",
+        "knowledge_source_path": "maintainer/draft/handoffs/pdx-muse-vllm-exact-prefill/content/README.md",
         "knowledge_source_sha256": "1af0861869b23a030e25aeb1a1418671ccec40c469a9e615983c47749405670e"
       },
       "description": "Qualified evidence retained at the successful experience scope.",
@@ -634,10 +634,10 @@
       },
       "provenance": {
         "original_locator": "line:105 (F-01)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -666,10 +666,10 @@
       },
       "provenance": {
         "original_locator": "line:105 (F-02)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -698,10 +698,10 @@
       },
       "provenance": {
         "original_locator": "line:161 (F-03)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -730,10 +730,10 @@
       },
       "provenance": {
         "original_locator": "line:124 (F-20)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -762,10 +762,10 @@
       },
       "provenance": {
         "original_locator": "line:106 (F-04)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -794,10 +794,10 @@
       },
       "provenance": {
         "original_locator": "line:106 (F-05)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -826,10 +826,10 @@
       },
       "provenance": {
         "original_locator": "line:124 (F-21)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -858,10 +858,10 @@
       },
       "provenance": {
         "original_locator": "line:107 (F-07)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -890,10 +890,10 @@
       },
       "provenance": {
         "original_locator": "line:107 (F-08)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -922,10 +922,10 @@
       },
       "provenance": {
         "original_locator": "line:163 (F-09)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -954,10 +954,10 @@
       },
       "provenance": {
         "original_locator": "line:124 (F-23)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -986,10 +986,10 @@
       },
       "provenance": {
         "original_locator": "line:124 (F-22)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -1018,10 +1018,10 @@
       },
       "provenance": {
         "original_locator": "line:124 (F-24)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -1050,10 +1050,10 @@
       },
       "provenance": {
         "original_locator": "line:126 (F-18)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -1082,10 +1082,10 @@
       },
       "provenance": {
         "original_locator": "line:119 (F-16)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -1114,10 +1114,10 @@
       },
       "provenance": {
         "original_locator": "line:120 (F-17)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -1146,10 +1146,10 @@
       },
       "provenance": {
         "original_locator": "line:121 (F-19)",
-        "original_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "original_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "original_handoff_id": "dsv41-decode-kf-campaign",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
+        "knowledge_source_path": "maintainer/staging/handoffs/dsv41-decode-kf-campaign/content/README.md",
         "knowledge_source_sha256": "c12ee7ade720f653c5aaf526efc042f92df87cf19db72cfeb2d408dc4342259d",
         "pr": 22
       },
@@ -1178,9 +1178,9 @@
       },
       "provenance": {
         "original_locator": "line:442 (context-enablers-01)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "version-migration"
       },
@@ -1209,9 +1209,9 @@
       },
       "provenance": {
         "original_locator": "line:445 (context-enablers-04)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "index-share-maf"
       },
@@ -1240,9 +1240,9 @@
       },
       "provenance": {
         "original_locator": "line:449 (context-enablers-08)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "samenode-pid-collision"
       },
@@ -1271,9 +1271,9 @@
       },
       "provenance": {
         "original_locator": "line:450 (context-enablers-09)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "same-node-colocation"
       },
@@ -1302,9 +1302,9 @@
       },
       "provenance": {
         "original_locator": "line:453 (context-enablers-12)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "node-preflight"
       },
@@ -1333,9 +1333,9 @@
       },
       "provenance": {
         "original_locator": "line:454 (context-enablers-13)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "jit-cache-warmup"
       },
@@ -1364,9 +1364,9 @@
       },
       "provenance": {
         "original_locator": "line:455 (context-enablers-14)",
-        "original_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "original_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/glm52-case-study/items/references/levers-catalog.md",
         "knowledge_source_sha256": "d4c6f0ff44aacd8202cbe573a60fc406c679a94b6a1ba184dbb3e2a4473a3f34",
         "original_handoff_id": "jit-cache-warmup"
       },
@@ -1395,10 +1395,10 @@
       },
       "provenance": {
         "original_locator": "evidence; gate; observed_score; active_rdma_rails",
-        "original_source_path": "yihou/draft/handoffs/pdx-crusoe-gem-kv-p8d8/content/items/result/summary.json",
+        "original_source_path": "maintainer/draft/handoffs/pdx-cluster-a-gem-kv-p8d8/content/items/result/summary.json",
         "original_handoff_id": "glm52-p8d8-gem-kv",
         "knowledge_source_revision": "7753d857f86418a684ed64b202ed365d981de50d",
-        "knowledge_source_path": "yihou/draft/handoffs/pdx-crusoe-gem-kv-p8d8/content/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/handoffs/pdx-cluster-a-gem-kv-p8d8/content/items/result/summary.json",
         "knowledge_source_sha256": "f8656442addd2b5837fc67ba64eda63b068ddbac3b22a3e6bc7dae9381318c41",
         "upstream_source_revision": "9391808a66d98615eb6dfcfdb93a6b9e183a08a1"
       },

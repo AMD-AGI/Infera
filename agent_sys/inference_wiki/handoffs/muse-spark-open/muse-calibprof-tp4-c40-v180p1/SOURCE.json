@@ -17,8 +17,8 @@
       "sha256": "42d8dddb994490976dd40774090d928b6684d05c335c433b0dd067f358016fcf",
       "bytes": 5991,
       "public_path": "content/README.md",
-      "published_sha256": "25a0c51fc91ddada011fcc1942510fd1dbd4b899ce5e0ed5533c3171093953d0",
-      "disposition": "redacted/public projection; public hygiene projection"
+      "published_sha256": "6e5010256738503ee3227a9896c0049f718a7f1c2ef209f7110518c82eb93295",
+      "disposition": "redacted/public projection; public hygiene projection; quoted Chinese request translated into English. Informal branch names are removed."
     },
     {
       "source_path": "content/items/command",
@@ -51,8 +51,8 @@
       "sha256": "a0a59ee2ea7042999e6f27a9c6472e70554cfbf6f99793f920d9e326f59c9207",
       "bytes": 2974,
       "public_path": "content/items/env/environment.md",
-      "published_sha256": "b3199ac7d5894dd16ef8e94119329e51cb2dd1acd7913eafab3d09005f163ee7",
-      "disposition": "redacted/public projection; normalized trailing blank lines; public hygiene projection"
+      "published_sha256": "d064ac01f95c3a915f2d8964d1fbf49f86bedf010b7cd3c261b7be8d0faa3e10",
+      "disposition": "redacted/public projection; normalized trailing blank lines; public hygiene projection. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "content/items/kit/RUNPLAN.md",
@@ -325,8 +325,8 @@
       "sha256": "651f3b97fd00063140e8ea8073d566f8dd7d9d3002ef94e74ea6bc68de4b4747",
       "bytes": 4390,
       "public_path": "content/items/result/summary.json",
-      "published_sha256": "f85d3d0f78b0d292bae5e58771653aa5b4867c07e1b7ed8b6eb2be8a69bb348f",
-      "disposition": "redacted/public projection"
+      "published_sha256": "25bd621dbf277f357ab3a694a57a32919c7c8708b0ec5e44ae9ddf613584dde4",
+      "disposition": "redacted/public projection. Informal branch names are removed."
     },
     {
       "source_path": "content/items/result/table.json",

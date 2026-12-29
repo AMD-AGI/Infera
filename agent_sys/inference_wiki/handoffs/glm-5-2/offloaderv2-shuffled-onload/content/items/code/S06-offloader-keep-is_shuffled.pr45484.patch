@@ -1,10 +1,10 @@
 From 8ddcf6b1d1a7f0a78402100813a10cc155dc7045 Mon Sep 17 00:00:00 2001
-From: yihou <yihou@amd.com>
+From: maintainer <maintainer@example.com>
 Date: Wed, 21 Oct 2026 02:08:17 +0000
 Subject: [PATCH] [Fix] [AMD] offloader: keep is_shuffled on device copies of
  offloaded weights
 
-Signed-off-by: yihou <yihou@amd.com>
+Signed-off-by: maintainer <maintainer@example.com>
 ---
  python/sglang/srt/utils/offloader.py         |  8 ++-
  test/registered/unit/utils/test_offloader.py | 69 ++++++++++++++++++++

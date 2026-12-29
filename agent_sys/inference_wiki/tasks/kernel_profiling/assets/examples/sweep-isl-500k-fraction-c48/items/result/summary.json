@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "sweep-isl-500k-fraction-c48",
     "source_description": "Infera Knowledge handoff `sweep-isl-500k-fraction-c48` from the original `kernel_profiling` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-sweep-isl-500k-fraction-c48/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-sweep-isl-500k-fraction-c48/content/items/result/summary.json",
     "source_sha256": "50bb6ddd40c06a1ffb96818b07d55bc143c79988a9849f7a6eb1857ef9657e81",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

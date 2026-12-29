@@ -1,0 +1,45 @@
+{
+  "run_ids": [
+    "a36-A-clean",
+    "a38-D-KFD-window-analysis"
+  ],
+  "result": "Successfully localized P long stalls to matching worker KFD queue evictions: source first 190s prefill stall and four PP worker eviction durations 196.8/196.2/88.8/81.0s. Actual partial 626s interval counted 48 events≥500ms, summed worker eviction time 1089.8s, compact_stall 93 and page migrations 28,480. Clean a36A 3600s score window: zero evictions≥1s, zero compact_stall and migrations. Summed worker event time can exceed wall interval. No THP or host-pinning intervention success claimed.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm P4D4 PP4 prefill with an approximately 1.9 TB CPU KV tier. The November 25 host telemetry covers a clean run and the stall interval of the affected run. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Compare matching event timestamps and healthy window from a36; a38 had severe prefill worker queue withdrawals with D still running. Correlation supports observed KFD stall, cooccurring khugepaged/compaction trigger inferred; THP-off efficacy unproven.",
+  "quality_evidence": "Source actual `kfd_evictions_partial-2012.txt` (small diagnostic result table) and a36 healthy window summary, source report; output of real diagnosis, not an effective optimization arm. Preserve only minimal event/count summary and no complete failed packup.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "113-127",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a38/kfd_evictions_partial-2012.txt",
+      "lines": "1-13",
+      "sha256": "aa0367767d70c09ffee1df018d51d89f262099f5d445ff3d72ced7d3cea8c5fc",
+      "bytes": 1286,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a36/A/kfd_evictions_window.txt",
+      "lines": "1-2",
+      "sha256": "4e76bf3bf72567fde5ec53e278f3ad5b859f6bb2f7d41357585d7dec4f307f8c",
+      "bytes": 267,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Full raw host telemetry deliberately replaced with actual minimal source summary; retained source digest and exact temporal match. Avoid copying worker PIDs and failed full logs."
+  ],
+  "scope": "Concurrent worker evictions overlap. Summed worker seconds can exceed wall time and cannot identify a specific allocator fix.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

@@ -15,13 +15,17 @@ observations. Supporting `observation` records can be associated with
 multiple relationships while the individual experience ratings remain
 in their qualified route records.
 
-The original source files remain available in the private Knowledge
-repository or the original experiment packup. Original locators are
+Original files belong to the private Knowledge repository or the original
+experiment packup. Some deployments survive only in the cited reports. Original locators are
 provenance metadata, while the public ledger references resolve to the
 current scoped records. An accepted record carries the successful
 observations and necessary applicability boundaries. The public corpus
 requires an effective measured result and applicable correctness evidence
 for its specific scope.
+
+For qualified experiences whose original deployment or complete Handoff
+could not be located, consult the [recovery inventory](../missing-handoffs.json).
+It records the available evidence and exact gaps for subsequent source review.
 
 ## Review ledgers
 
@@ -46,8 +50,14 @@ for its specific scope.
   admitted or supporting original run identities, source file digests and
   public evidence projections from the 306-run audit. The 21 entries
   include successful diagnostics and required controls.
+- [GLM-5.2 expert evidence](glm52-expert-evidence.json) and
+  [DeepSeek-V4.1 Flash expert evidence](dsv41-expert-evidence.json) retain the
+  original runs behind Knowledge PRs 23 and 21, later corrections,
+  additional qualified results and diagnostic replays. Where a second
+  source documents an existing experiment, both ledgers cite the same
+  experience ID. Count the rating once in its Graph relationship.
 
 Consult the [source inventory](../../workflows/reference/reviewed-evidence.md)
 for the acquisition boundaries and the [adoption ledger](../../versions.json)
-for the source review cutoff. The temporary PR exclusion review records
-the identity of excluded items and their admission decision.
+for the source review cutoff. Keep exclusion decisions in the temporary
+review material described in the [maintenance guide](../../MAINTENANCE.md).

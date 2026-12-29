@@ -3,7 +3,7 @@
 
 Checks:
   1. discovery: what the router holds for each worker (KV endpoint, block size);
-  2. coherence: yihou's three temperature-0 probes do not degenerate;
+  2. coherence: maintainer's three temperature-0 probes do not degenerate;
   3. decode prefix reuse: the same P+Q2 request, once with the decode cache
      holding P ("hit") and once with only the decode cache flushed ("miss"),
      must give identical greedy output. Before each, both legs are flushed and

@@ -1,0 +1,478 @@
+--- a/python/sglang/srt/layers/attention/dsa_backend.py
++++ b/python/sglang/srt/layers/attention/dsa_backend.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import logging
++import os as _os
+ from dataclasses import dataclass
+ from typing import (
+     TYPE_CHECKING,
+@@ -140,6 +141,11 @@
+ from sglang.srt.mem_cache.kv.alloc.id_space import IdSpaceKind
+ from sglang.srt.mem_cache.memory_pool import KVWriteLoc
+ from sglang.srt.model_executor.forward_batch_info import ForwardBatch
++
++# patches-smla: SGLANG_SMLA_RAGGED_PREFILL=1 runs the ROCm triton DSA prefill on a
++# compact copy of the batch's KV rows (RAGGED top-k transform) so the sparse-MLA
++# kernel sees a < 2 GB tensor and gets buffer loads. Default off = upstream.
++_SMLA_RAGGED_PREFILL = _os.environ.get("SGLANG_SMLA_RAGGED_PREFILL", "0") == "1"
+ from sglang.srt.model_executor.forward_mode import ForwardMode
+ from sglang.srt.utils import (
+     is_cuda,
+@@ -1877,12 +1883,20 @@
+             # page_table_1_flattened is only used when prefix sharing is enabled:
+             has_prefix_sharing = any(forward_batch.extend_prefix_lens_cpu)
+             if (
+-                has_prefix_sharing
+-                and (
++                (
++                    has_prefix_sharing
++                    and (
++                        topk_transform_method == TopkTransformMethod.RAGGED
++                        or mha_dequantize_needed
++                    )
++                )
++                or self.dsa_shards_index_k
++                or (
++                    # patches-smla: the compact-KV prefill gathers these rows.
+                     topk_transform_method == TopkTransformMethod.RAGGED
+-                    or mha_dequantize_needed
++                    and self._smla_ragged_prefill(forward_batch.forward_mode)
+                 )
+-            ) or self.dsa_shards_index_k:
++            ):
+                 page_table_1_flattened = torch.cat(
+                     [
+                         page_table[i, :kv_len]
+@@ -3128,6 +3142,28 @@
+                 return dsa_backend_hip.forward_triton_dcp_partial(
+                     self, q_nope, q_rope, kv_cache, page_table_1, layer
+                 )
++            if (
++                topk_transform_method == TopkTransformMethod.RAGGED
++                and not dcp_gathered
++                and metadata.page_table_1_flattened is not None
++                and self._smla_ragged_prefill(forward_batch.forward_mode)
++            ):
++                # patches-smla: topk_indices index the batch's concatenated KV
++                # rows (fused top-k emits them so; the unfused branch above
++                # added topk_indices_offset).
++                from sglang.kernels.ops.attention.dsa.triton_sparse_mla import (
++                    triton_sparse_mla_fwd_ragged,
++                )
++
++                return triton_sparse_mla_fwd_ragged(
++                    q_nope=q_nope,
++                    q_rope=q_rope,
++                    kv=kv_cache,
++                    kv_rows=metadata.page_table_1_flattened,
++                    ragged_indices=topk_indices,
++                    sm_scale=layer.scaling,
++                    d_v=layer.v_head_dim,
++                ).squeeze(0)
+             from sglang.kernels.ops.attention.dsa.triton_sparse_mla import (
+                 triton_sparse_mla_fwd,
+             )
+@@ -5413,10 +5449,27 @@
+             topk_transform_method = TopkTransformMethod.RAGGED
+         elif self.dsa_shards_index_k and forward_mode == ForwardMode.EXTEND:
+             topk_transform_method = TopkTransformMethod.RAGGED
++        elif self._smla_ragged_prefill(forward_mode):
++            topk_transform_method = TopkTransformMethod.RAGGED
+         else:
+             topk_transform_method = TopkTransformMethod.PAGED
+         return topk_transform_method
+ 
++    def _smla_ragged_prefill(self, forward_mode: Optional[ForwardMode]) -> bool:
++        """patches-smla: plain (no DCP / sharded index-K / hisparse / kpool / KV
++        shard) EXTEND or MIXED batch on the ROCm triton prefill backend."""
++        return (
++            _SMLA_RAGGED_PREFILL
++            and _is_hip
++            and self.dsa_prefill_impl == "triton"
++            and forward_mode in (ForwardMode.EXTEND, ForwardMode.MIXED)
++            and self.attn_dcp_size == 1
++            and not self.dsa_shards_index_k
++            and self.hisparse_coordinator is None
++            and self.dsa_index_kpool <= 1
++            and getattr(self, "_kv_shard_pool", None) is None
++        )
++
+     def get_indexer_metadata(
+         self, layer_id: int, forward_batch: ForwardBatch
+     ) -> DSAIndexerMetadata:
+--- a/python/sglang/kernels/ops/attention/dsa/triton_sparse_mla.py
++++ b/python/sglang/kernels/ops/attention/dsa/triton_sparse_mla.py
+@@ -11,6 +11,7 @@
+ 
+ import contextlib
+ import functools
++import os
+ 
+ import torch
+ import triton
+@@ -471,6 +472,9 @@
+     BLOCK_N: tl.constexpr,
+     lse_out_ptr=None,
+     STORE_LSE: tl.constexpr = False,
++    # patches-smla: 32-bit row offsets, only for pools with rows * DIM < 2**31
++    # (the compact KV of triton_sparse_mla_fwd_ragged). Default keeps int64.
++    I32_PAGE: tl.constexpr = False,
+ ):
+     s_i = tl.program_id(0).to(tl.int64)
+ 
+@@ -511,7 +515,10 @@
+         kmask = (k0 + n) < topk
+         idx = tl.load(idx_ptr + s_i * topk + k0 + n, mask=kmask, other=-1)
+         valid = (idx >= 0) & kmask
+-        page = tl.where(valid, idx, 0).to(tl.int64)
++        if I32_PAGE:
++            page = tl.where(valid, idx, 0)
++        else:
++            page = tl.where(valid, idx, 0).to(tl.int64)
+         kbase = kv_ptr + page[:, None] * DIM
+ 
+         kv0 = _load_kv_group(kbase, valid, 0, D_V, KV_SCALED).to(input_type)
+@@ -594,6 +601,94 @@
+         )
+ 
+ 
++# ---------------------------------------------------------------------------
++# patches-smla: explicit split-dim configurations (env-overridable)
++#
++#   SGLANG_SMLA_SPLIT_DIM_CFG="BLOCK_N,num_warps,num_stages[,async_copy]"
++#       Pins the single-pass kernel for every caller of _triton_sparse_mla_fwd_single
++#       (bypasses autotune). async_copy is 0/1; omitted keeps the backend scope
++#       (no direct-to-LDS copies on gfx950). Unset: autotune, as upstream.
++#   SGLANG_SMLA_RAGGED_CFG  same format, for triton_sparse_mla_fwd_ragged only;
++#       "auto" autotunes it under its own key (SEQ_BUCKET=2). Unset: _RAGGED_DEFAULT_CFG.
++# ---------------------------------------------------------------------------
++
++_SPLIT_DIM_CFG_ENV = "SGLANG_SMLA_SPLIT_DIM_CFG"
++_RAGGED_CFG_ENV = "SGLANG_SMLA_RAGGED_CFG"
++# Best single-pass config on a < 2 GB FP8 pool at 8192 x 64 heads x top-k 2048
++# (Oct 2026 microbench: 3.72 ms vs 5.12 ms autotuned on a 6.2 GB pool).
++_RAGGED_DEFAULT_CFG = (64, 4, 2, None)
++_SEQ_BUCKET_RAGGED = 2
++
++
++@functools.lru_cache(maxsize=64)
++def parse_split_dim_cfg(text: str):
++    """'BN,W,S[,AC]' -> (BN, W, S, AC or None); '' / 'auto' -> None."""
++    text = (text or "").strip()
++    if not text or text == "auto":
++        return None
++    parts = [p.strip() for p in text.split(",")]
++    if len(parts) not in (3, 4):
++        raise ValueError(f"split-dim config must be 'BLOCK_N,num_warps,num_stages[,async_copy]', got {text!r}")
++    bn, w, s = (int(p) for p in parts[:3])
++    ac = bool(int(parts[3])) if len(parts) == 4 and parts[3] != "" else None
++    return bn, w, s, ac
++
++
++@contextlib.contextmanager
++def _async_copy_scope(async_copy):
++    """None: keep the caller's scope; True/False: force TRITON_HIP_USE_ASYNC_COPY."""
++    if async_copy is None:
++        yield
++        return
++    try:
++        from triton import knobs
++    except ImportError:
++        yield
++        return
++    amd_knobs = getattr(knobs, "amd", None)
++    if not hasattr(amd_knobs, "use_async_copy"):
++        yield
++        return
++    with knobs.amd.scope():
++        knobs.amd.use_async_copy = bool(async_copy)
++        yield
++
++
++def _launch_split_dim(
++    grid_seq, q_nope, q_rope, kv, idx_flat, out, qk_scale, topk, H, dim, d_v,
++    d_tail, num_groups, strides, use_fp8_dot, kv_scaled, seq_bucket, lse,
++    return_lse, cfg, i32_page,
++):
++    stride_qn_t, stride_qn_h, stride_qr_t, stride_qr_h = strides
++    args = (q_nope, q_rope, kv, idx_flat, out, qk_scale, _FP8_MAX, topk)
++    kwargs = dict(
++        H=H,
++        DIM=dim,
++        D_V=d_v,
++        D_TAIL=d_tail,
++        NUM_GROUPS=num_groups,
++        STRIDE_QN_T=stride_qn_t,
++        STRIDE_QN_H=stride_qn_h,
++        STRIDE_QR_T=stride_qr_t,
++        STRIDE_QR_H=stride_qr_h,
++        USE_FP8_DOT=use_fp8_dot,
++        KV_SCALED=kv_scaled,
++        SEQ_BUCKET=seq_bucket,
++        lse_out_ptr=lse,
++        STORE_LSE=return_lse,
++    )
++    if i32_page:
++        kwargs["I32_PAGE"] = True
++    if cfg is None:
++        _sparse_mla_fwd_split_dim_kernel[(grid_seq,)](*args, **kwargs)
++        return
++    bn, w, s, ac = cfg
++    with _async_copy_scope(ac):
++        _sparse_mla_fwd_split_dim_kernel.fn[(grid_seq,)](
++            *args, **kwargs, BLOCK_N=bn, num_warps=w, num_stages=s
++        )
++
++
+ @_no_async_copy()
+ def _triton_sparse_mla_fwd_single(
+     q_nope: torch.Tensor,
+@@ -604,8 +699,17 @@
+     d_v: int = 512,
+     return_lse: bool = False,
+     bf16_dot: bool = False,
++    cfg=None,
++    i32_page: bool = False,
++    seq_bucket: int | None = None,
+ ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
+-    """Single-pass prefill: grid=(seq,), loops over all topk per CTA."""
++    """Single-pass prefill: grid=(seq,), loops over all topk per CTA.
++
++    patches-smla: ``cfg`` = (BLOCK_N, num_warps, num_stages, async_copy|None) pins
++    the kernel (default: SGLANG_SMLA_SPLIT_DIM_CFG, else autotune); ``i32_page``
++    uses 32-bit row offsets (only honoured when they fit); ``seq_bucket``
++    overrides the autotune bucket. All default to the upstream behaviour.
++    """
+     kv, kv_scaled = _as_scaled_fp8_kv(kv, d_v, q_rope.shape[-1])
+     is_fp8 = _validate_input_dtypes(q_nope, q_rope, kv)
+     use_fp8_dot = is_fp8 and not kv_scaled and not bf16_dot
+@@ -624,9 +728,12 @@
+         "Use a tp_size that divides the model's head count to a power of two, or "
+         "pick another DSA prefill backend (--dsa-prefill-backend tilelang)."
+     )
++    if cfg is None:
++        cfg = parse_split_dim_cfg(os.environ.get(_SPLIT_DIM_CFG_ENV, ""))
+     d_tail = q_rope.shape[-1]
+     dim = kv.shape[-1]
+     topk = indices.shape[-1]
++    i32_page = bool(i32_page) and _page_offsets_fit_i32(kv.shape[0], dim)
+     q_nope, stride_qn_t, stride_qn_h = _row_strides(q_nope)
+     q_rope, stride_qr_t, stride_qr_h = _row_strides(q_rope)
+     idx_flat = indices.squeeze(1).contiguous() if indices.dim() == 3 else indices
+@@ -634,7 +741,8 @@
+     qk_scale = float(sm_scale) * _LOG2E
+     # Keep FP8 in one cache bucket while allowing the two target BF16 prefill
+     # regimes to retain different autotuned configurations.
+-    seq_bucket = int(not use_fp8_dot and seq >= _LONG_PREFILL_SEQ_THRESHOLD)
++    if seq_bucket is None:
++        seq_bucket = int(not use_fp8_dot and seq >= _LONG_PREFILL_SEQ_THRESHOLD)
+     if H < 16:
+         # Pad H to 16 so the FP8 dot path maps to native MFMA tiles on CDNA4.
+         # Without padding, M=H<16 FP8 dots fall back to a scalar path.
+@@ -658,29 +766,11 @@
+             if return_lse
+             else None
+         )
+-        _sparse_mla_fwd_split_dim_kernel[(seq,)](
+-            q_nope_pad,
+-            q_rope_pad,
+-            kv,
+-            idx_flat,
+-            out_pad,
+-            qk_scale,
+-            _FP8_MAX,
+-            topk,
+-            H=H_pad,
+-            DIM=dim,
+-            D_V=d_v,
+-            D_TAIL=d_tail,
+-            NUM_GROUPS=num_groups,
+-            STRIDE_QN_T=stride_qn_t,
+-            STRIDE_QN_H=stride_qn_h,
+-            STRIDE_QR_T=stride_qr_t,
+-            STRIDE_QR_H=stride_qr_h,
+-            USE_FP8_DOT=use_fp8_dot,
+-            KV_SCALED=kv_scaled,
+-            SEQ_BUCKET=seq_bucket,
+-            lse_out_ptr=lse,
+-            STORE_LSE=return_lse,
++        _launch_split_dim(
++            seq, q_nope_pad, q_rope_pad, kv, idx_flat, out_pad, qk_scale, topk,
++            H_pad, dim, d_v, d_tail, num_groups,
++            (stride_qn_t, stride_qn_h, stride_qr_t, stride_qr_h),
++            use_fp8_dot, kv_scaled, seq_bucket, lse, return_lse, cfg, i32_page,
+         )
+         out = out_pad[:, :H, :].contiguous()
+         if return_lse:
+@@ -691,29 +781,11 @@
+             if return_lse
+             else None
+         )
+-        _sparse_mla_fwd_split_dim_kernel[(seq,)](
+-            q_nope,
+-            q_rope,
+-            kv,
+-            idx_flat,
+-            out,
+-            qk_scale,
+-            _FP8_MAX,
+-            topk,
+-            H=H,
+-            DIM=dim,
+-            D_V=d_v,
+-            D_TAIL=d_tail,
+-            NUM_GROUPS=num_groups,
+-            STRIDE_QN_T=stride_qn_t,
+-            STRIDE_QN_H=stride_qn_h,
+-            STRIDE_QR_T=stride_qr_t,
+-            STRIDE_QR_H=stride_qr_h,
+-            USE_FP8_DOT=use_fp8_dot,
+-            KV_SCALED=kv_scaled,
+-            SEQ_BUCKET=seq_bucket,
+-            lse_out_ptr=lse,
+-            STORE_LSE=return_lse,
++        _launch_split_dim(
++            seq, q_nope, q_rope, kv, idx_flat, out, qk_scale, topk,
++            H, dim, d_v, d_tail, num_groups,
++            (stride_qn_t, stride_qn_h, stride_qr_t, stride_qr_h),
++            use_fp8_dot, kv_scaled, seq_bucket, lse, return_lse, cfg, i32_page,
+         )
+     return (out.unsqueeze(0), lse) if return_lse else out.unsqueeze(0)
+ 
+@@ -1891,3 +1963,134 @@
+         return_lse=return_lse,
+         bf16_dot=bf16_dot,
+     )
++
++
++# ---------------------------------------------------------------------------
++# patches-smla: ragged (compact-KV) prefill path
++#
++# Triton's AMD backend emits buffer loads (32-bit offsets off a scalar base) only
++# for tensor arguments whose storage is <= 2**31 - 1 bytes. A production KV pool
++# layer is ~6.2 GB (10.7M rows x 576 B), so the gather in the single-pass kernel
++# falls back to 64-bit global loads and runs ~1.4x slower (Oct 2026: 5.12 ms vs
++# 3.72 ms at 8192 x 64 x 2048). A prefill batch only reads the rows of its own
++# requests (sum(seq_lens) <= 3.7M rows fits in 2 GB), so copy those rows into a
++# compact buffer (in request order, as the RAGGED top-k transform already
++# addresses them) and run the kernel on it.
++# ---------------------------------------------------------------------------
++
++
++@triton.jit
++def _gather_kv_rows_kernel(
++    src_ptr,  # [num_pages, ROW_WORDS] int32 view of the KV pool
++    rows_ptr,  # [n] int32/int64 source row per destination row
++    dst_ptr,  # [n, ROW_WORDS] int32
++    n,
++    ROW_WORDS: tl.constexpr,
++    W_HI: tl.constexpr,
++    W_LO: tl.constexpr,
++    ROWS: tl.constexpr,
++):
++    r = tl.program_id(0) * ROWS + tl.arange(0, ROWS)
++    rmask = r < n
++    src_row = tl.load(rows_ptr + r, mask=rmask, other=0).to(tl.int64)
++    src = src_ptr + src_row[:, None] * ROW_WORDS
++    dst = dst_ptr + r.to(tl.int64)[:, None] * ROW_WORDS
++    w = tl.arange(0, W_HI)
++    v = tl.load(src + w[None, :], mask=rmask[:, None])
++    tl.store(dst + w[None, :], v, mask=rmask[:, None])
++    if W_LO > 0:
++        wl = W_HI + tl.arange(0, W_LO)
++        vl = tl.load(src + wl[None, :], mask=rmask[:, None])
++        tl.store(dst + wl[None, :], vl, mask=rmask[:, None])
++
++
++def sparse_mla_gather_kv_rows(
++    kv: torch.Tensor, rows: torch.Tensor, method: str = "triton"
++) -> torch.Tensor:
++    """Return ``kv[rows]`` as a fresh tensor (its own storage, so Triton sees its
++    true size). ``kv``: [num_pages, 1, dim] (any 1/2-byte dtype), ``rows``: [n]."""
++    n = rows.numel()
++    row_bytes = kv.shape[-1] * kv.element_size()
++    out = torch.empty((n,) + tuple(kv.shape[1:]), device=kv.device, dtype=kv.dtype)
++    if n == 0:
++        return out
++    flat_ok = kv.is_contiguous() and row_bytes % 4 == 0
++    if method == "torch" or not flat_ok:
++        if flat_ok:
++            src = kv.view(torch.uint8).reshape(kv.shape[0], row_bytes).view(torch.int32)
++            torch.index_select(
++                src, 0, rows.long(), out=out.view(torch.uint8).reshape(n, row_bytes).view(torch.int32)
++            )
++        else:
++            out.copy_(kv[rows.long()])
++        return out
++    words = row_bytes // 4
++    w_hi = _prev_pow2(words)
++    w_lo = words - w_hi
++    if w_lo and (w_lo & (w_lo - 1)):
++        out.copy_(kv[rows.long()])
++        return out
++    src = kv.view(torch.uint8).reshape(kv.shape[0], row_bytes).view(torch.int32)
++    dst = out.view(torch.uint8).reshape(n, row_bytes).view(torch.int32)
++    rows_per_prog = 8
++    _gather_kv_rows_kernel[(triton.cdiv(n, rows_per_prog),)](
++        src, rows, dst, n,
++        ROW_WORDS=words, W_HI=w_hi, W_LO=w_lo, ROWS=rows_per_prog,
++        num_warps=4,
++    )
++    return out
++
++
++def ragged_kv_fits_i32(n_rows: int, kv: torch.Tensor) -> bool:
++    return n_rows * kv.shape[-1] * kv.element_size() <= _I32_MAX
++
++
++def triton_sparse_mla_fwd_ragged(
++    q_nope: torch.Tensor,
++    q_rope: torch.Tensor,
++    kv: torch.Tensor,
++    kv_rows: torch.Tensor,
++    ragged_indices: torch.Tensor,
++    sm_scale: float,
++    d_v: int = 512,
++    return_lse: bool = False,
++    bf16_dot: bool = False,
++    cfg=None,
++    gather: str = "triton",
++) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
++    """Sparse MLA over a compact copy of the batch's KV rows.
++
++    kv_rows: [sum(seq_lens)] pool row of each logical token, requests concatenated
++    (DSA metadata ``page_table_1_flattened``). ragged_indices: [seq, topk] or
++    [seq, 1, topk] positions into that list (-1 = invalid), i.e. the RAGGED top-k
++    transform (logical index + the request's cu_seqlens_k offset).
++    Returns what ``triton_sparse_mla_fwd(q_nope, q_rope, kv[kv_rows], ...)`` returns.
++    """
++    kv_c = sparse_mla_gather_kv_rows(kv, kv_rows, method=gather)
++    seq, H = q_nope.shape[0], q_nope.shape[1]
++    if cfg is None:
++        env = os.environ.get(_RAGGED_CFG_ENV, "").strip()
++        cfg = "auto" if env == "auto" else (parse_split_dim_cfg(env) if env else _RAGGED_DEFAULT_CFG)
++    kv_dim = kv_c.shape[-1]
++    single_ok = (
++        H >= 32
++        and (H & (H - 1)) == 0
++        and seq * ((H + 15) // 16) > _cu_count(q_nope.device)
++        and kv_c.dtype != torch.bfloat16
++        and kv_dim == d_v + q_rope.shape[-1]
++        and not _is_gfx950_sparse_mla_fp8(kv_c.dtype, H, d_v, q_rope.shape[-1], kv_dim)
++    )
++    if not single_ok:
++        # Any other shape: the upstream dispatcher on the compact KV (correct, untuned).
++        idx3 = ragged_indices if ragged_indices.dim() == 3 else ragged_indices.unsqueeze(1)
++        return triton_sparse_mla_fwd(
++            q_nope, q_rope, kv_c, idx3, sm_scale, d_v,
++            return_lse=return_lse, bf16_dot=bf16_dot,
++        )
++    return _triton_sparse_mla_fwd_single(
++        q_nope, q_rope, kv_c, ragged_indices, sm_scale, d_v,
++        return_lse=return_lse, bf16_dot=bf16_dot,
++        cfg=None if cfg == "auto" else cfg,
++        i32_page=True,
++        seq_bucket=_SEQ_BUCKET_RAGGED,
++    )

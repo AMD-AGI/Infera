@@ -1,0 +1,97 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/gate-accept/fit-1124-1915.txt",
+      "source_sha256": "1ddce5e7584afb181b4a081c5aea2b1e89872e5e839834b56bfc6871d2583278",
+      "source_bytes": 2445,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-fit-1124-1915.txt",
+      "public_sha256": "1ddce5e7584afb181b4a081c5aea2b1e89872e5e839834b56bfc6871d2583278",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/scripts/gate_accept_fit.py",
+      "source_sha256": "3c6ad61fd50e32f184ace614f94ee15b778beb6d107fba2a478b8f6425c22144",
+      "source_bytes": 2940,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Portable environment-based path parameterization preserves script syntax and original filename suffixes. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-gate_accept_fit.py",
+      "public_sha256": "f224b6ff7ad8961745319557960164830ecf59d2a65b772d2a969774ff02ad17",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/scripts/gate_mix.py",
+      "source_sha256": "41679b8de99f733bf927a12e5b15bf0cdf088dddf038718115afe0c84463e01c",
+      "source_bytes": 2358,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-gate_mix.py",
+      "public_sha256": "41679b8de99f733bf927a12e5b15bf0cdf088dddf038718115afe0c84463e01c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/scripts/test_topk_shadow.py",
+      "source_sha256": "c3675dac0cf7a42837d3f0134f9634289c8c83eba6306c158c91c0854e5ce7e9",
+      "source_bytes": 4764,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-test_topk_shadow.py",
+      "public_sha256": "c3675dac0cf7a42837d3f0134f9634289c8c83eba6306c158c91c0854e5ce7e9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/S/shadow-lines.txt",
+      "source_sha256": "9b06bcb36ef0d2bdd8c39f06cb97ac86d17b8cef7765a0fc35d878cd73df63fa",
+      "source_bytes": 45532,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-shadow-lines.txt",
+      "public_sha256": "9b06bcb36ef0d2bdd8c39f06cb97ac86d17b8cef7765a0fc35d878cd73df63fa",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/S/gate.txt",
+      "source_sha256": "5f51ba4683659f338e481d1f5f0d488ef640b55f8e684e29f7c3af15d21ff637",
+      "source_bytes": 513,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-gate.txt",
+      "public_sha256": "5f51ba4683659f338e481d1f5f0d488ef640b55f8e684e29f7c3af15d21ff637",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/S/probe-stats.out",
+      "source_sha256": "0e1c64332888e8366df06b5764e3ec8ccc14654ce798f6cee6ffe1d9656833fd",
+      "source_bytes": 79,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-probe-stats.out",
+      "public_sha256": "0e1c64332888e8366df06b5764e3ec8ccc14654ce798f6cee6ffe1d9656833fd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "source_sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "source_bytes": 144313,
+      "projection": "Exact cited source report output lines with local details parameterized. Site identifiers and local scheduler details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-README.md",
+      "public_sha256": "e5aecd945fbcd8c329105a428fe3aa83b6511cfe950da61b87091f4a8fdb4599",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 1,
+    "hostnames": 3
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "98bd113287e089775e8bcf7d48cd509f8cb38a1b15c7d95334d8f4ae8c5ba809",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

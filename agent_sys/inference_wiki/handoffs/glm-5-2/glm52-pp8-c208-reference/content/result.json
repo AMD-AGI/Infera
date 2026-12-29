@@ -1,0 +1,100 @@
+{
+  "run_ids": [
+    "arm-C-1p1d-pp8-1105T2333",
+    "37-opt-pp8-score",
+    "11-16 P8D8 repeat"
+  ],
+  "result": "Qualified 1P(PP8)+1D(TP8/DP8) 16-GPU C208 historical reference, score 56,593 total tok/s/GPU, output 428.9, 5.036 req/s, 18,265 completed /47 boundary dropped, intvty p90 70.9, TTFT p90 14.47s, native gate probe 197/200 zero garbled. P queue present in 92% windows, fresh compute 20,453 tok/s. Independent reproduction 54,468 across cluster with gate 195/200, long context pass and true acceptance 3.62, showing actual P/D shape and node sensitivity.",
+  "context": "November 5–6 and 16 SGLang GLM-5.2 v0.5.22, 8×PP prefill and TP8/DPA8 decode across two MI355X nodes, C208 3600s scoring with K3 SIM 2.99 and separately verified native outputs.",
+  "comparator": "Use qualified final recipe as a reference and compare separately to other P/D shapes or cluster under controlled conditions. Existing source 1PP8 vs 2PP4 +4.6% is cross-node and noise later up to 6%; retain absolute validated operating point without claiming isolated topology gain.",
+  "quality_evidence": "Original PP8 gate gzip independently counted 197/200 and no garbles, original score-pp8.txt and config/launch scripts retained. Later reproduction source details native gate and complete processed result. Valid run supports reproducibility and measured bottleneck context.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L335-L337",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L484-L492",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L497-L499",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/README.zh-CN.md",
+      "lines": "L37",
+      "sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "bytes": 17247,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/README.zh-CN.md",
+      "lines": "L51-L62",
+      "sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "bytes": 17247,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/results/pp8-prefill-stages.txt",
+      "lines": "L1-L6",
+      "sha256": "23d9c9628774f4d079ec9afce114810145dd12e6809adc9013114f5d88da2fab",
+      "bytes": 1278,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L960-L966",
+      "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "bytes": 150167,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L448-L451",
+      "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "bytes": 150167,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/WEEKLY-20261103-20261110.md",
+      "lines": "L14",
+      "sha256": "5fe598dc9af7600d1c69eae55e58c07b2449c5c0e055fc7018ec1066e4f1d3b9",
+      "bytes": 5027,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/WEEKLY-20261103-20261110.md",
+      "lines": "L49",
+      "sha256": "5fe598dc9af7600d1c69eae55e58c07b2449c5c0e055fc7018ec1066e4f1d3b9",
+      "bytes": 5027,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The two measured deployments differed in node and placement. Their range is a reference for the whole stack.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

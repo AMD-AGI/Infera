@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "task": "kernel_profiling",
+  "boundary": {
+    "scope": "warmup",
+    "device_pids": [
+      "device0"
+    ],
+    "trace_windows": [
+      {
+        "id": "actual-early-decode-dp0-verify-step",
+        "start": 0.0,
+        "end": 16820.75293
+      }
+    ],
+    "timestamp_unit": "us",
+    "stream_field": "tid",
+    "main_streams": [
+      "8"
+    ]
+  },
+  "sources": [
+    "content/replay/actual-early-decode-dp0-verify-step.trace.json",
+    "content/replay/actual-early-decode-dp0-verify-step-config.json"
+  ],
+  "coverage": {
+    "selected_device_events": 1728
+  },
+  "observations": [
+    {
+      "signal": "profile.device_span_attribution",
+      "method": "sweep elementary device intervals; main stream and category precedence as declared",
+      "unit": "us",
+      "window": {
+        "id": "actual-early-decode-dp0-verify-step",
+        "start": 0.0,
+        "end": 16820.75293
+      },
+      "device_union_busy": 16598.51665999993,
+      "device_union_idle": 222.23627000007036,
+      "communication_only_elapsed": 1160.5888639999955,
+      "unknown_stream_elapsed": 0.0,
+      "summed_device_spans": {
+        "communication": 1160.5888659999998,
+        "compute": 15289.12410499995,
+        "memory-copy": 152.84179999999438,
+        "memory-set": 4.439453000000867
+      },
+      "category_union_spans": {
+        "communication": 1160.5888659999998,
+        "compute": 15289.12408399994,
+        "memory-copy": 152.84179799999552,
+        "memory-set": 4.439453000000867
+      },
+      "exclusive_attribution": {
+        "communication": 1160.5888639999955,
+        "compute": 15289.12408399994,
+        "idle": 222.23627000007062,
+        "memory-copy": 144.364258999996,
+        "memory-set": 4.439452999999048
+      },
+      "duration_closure_residual": 0.0
+    }
+  ],
+  "limitations": [
+    "A selected trace window may be a warmup capture, a graph step, or a steady serving interval. Its recorded boundary determines the supported claim.",
+    "Device events are attributed once for elapsed accounting. Summed kernel spans and per-category unions can overlap; the exclusive attribution closes to window length.",
+    "Communication-only elapsed time measures observed intervals with no selected noncommunication span. True dependency-critical exposure requires aligned host/device and synchronization evidence.",
+    "Stream fields may represent logical streams or hardware queues. Missing kernel events, profiler overhead, graph interception and capture-phase changes constrain the attribution."
+  ]
+}

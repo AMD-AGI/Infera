@@ -1,0 +1,131 @@
+{
+  "run_ids": [
+    "main-20260922 C80 profiling",
+    "main-20260922 C112 profiling"
+  ],
+  "result": "Paired P/D timing at C80 9,651 vs C112 9,321 requests. C80 mean P queue 5.5757s, D allocation wait 0.0341s; C112 22.4091s and 0.7932s. Independently rechecked cohort residence using 3600-second durations: P queue 14.948→58.021 vs summed gauges 14.966→58.433, D generation 35.206→32.399 vs gauges 35.420→32.616. D transfer-wait cohort demand 25.255→72.571. Miss≥32K subset 3.44%→4.83% requests carried 41.58%→57.03% of misses. Source input-token×stage-residence proxy 8.506M→13.288M vs actual D KV 8.636M→13.473M; overlap of P queue and D reserved KV explains capacity pressure.",
+  "context": "September 22 GLM-5.2 SGLang P8D8/DP8 MI355X, closed-loop AgentX C80/C112, 3600-second profiling windows. This diagnostic observation bundle measures queue stages and workload composition in the original benchmark contract; C112 is a diagnostic operating point, not a promoted optimization. The AgentX timing used simulated acceptance 3.61.",
+  "comparator": "Within each concurrency align client request IDs and P/D trace events, joined cohort stage demand versus independent sampled gauges. Compare same-size strata and separate heavy misses and KV residence stages; distinguish transfer waiting (includes upstream) from wire time.",
+  "quality_evidence": "Original summary.json provides stage counts/means, full join coverage (9651/9662 and 9321/9354 sent), per-rank totals, cache data and request processing. Runtime-summary.json provides phase windows, per-rank gauge samples and missing/error coverage. Smoke-validation.json confirms 8 traced P/D pairs. Arithmetic replay from retained actual outputs validates closure; raw complete trace data stays in original external source, not claimed available.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L9-L17",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L290-L295",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L18-L19",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L242-L250",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L254-L262",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L299-L327",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L331-L335",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c144-runtime-rca-20260922/analysis/full_run_rca.zh-CN.md",
+      "lines": "L259-L278",
+      "sha256": "6394a8f614266132c5012e7a8672109d45f5cf4e2cf88a238c56c31f692ee985",
+      "bytes": 13409,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c144-runtime-rca-20260922/analysis/first_run_partial_rca.zh-CN.md",
+      "lines": "L677-L691",
+      "sha256": "2b29e158a1550fa0dd3801b75f9c6f6512f9fa24b4c31912cca2378e5500fb6a",
+      "bytes": 33428,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/experiment-summary-20261008/ANALYSIS.zh-CN.md",
+      "lines": "L3-L7",
+      "sha256": "a5e0202cde995e2b8ad2ab66e88c8758823a30e5797dba2f38b9e368a647752e",
+      "bytes": 12385,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L732-L741",
+      "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "bytes": 117378,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/BOTTLENECK-PP8-20261109.zh-CN.md",
+      "lines": "L121-L135",
+      "sha256": "c5c87675922d4876a7f210c06cfe6d8f3a4b5b63f1ebfee005c35bec8cdcd9b9",
+      "bytes": 14588,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L17",
+      "sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "bytes": 63293,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L290-L327",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The KV proxy uses input tokens times residence. It approximates memory demand and does not replace actual allocator counters.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

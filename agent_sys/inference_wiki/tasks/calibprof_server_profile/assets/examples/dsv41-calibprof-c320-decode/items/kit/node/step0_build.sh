@@ -20,7 +20,7 @@ if [ ! -f "$LCP/$SUB/.extracted" ]; then
   mkdir -p "$LCP/$SUB" && tar -xzf "$CP/stage/rocprof-sdk-src.tar.gz" -C "$LCP/$SUB" && echo "$DIG" > "$LCP/$SUB/.extracted"
 fi
 docker run -d --rm --ulimit core=0 --name ${OWNER_TAG}-dsv41-calib-build --network host \
-  -v "$NFS:/yihou/runtime" -v "$DISK:/yihou/local" -e JOBS="$JOBS" -e SRC_SUB="$SUB" -e SRC_SHA256="$DIG" \
+  -v "$NFS:/maintainer/runtime" -v "$DISK:/maintainer/local" -e JOBS="$JOBS" -e SRC_SUB="$SUB" -e SRC_SHA256="$DIG" \
   "$IMG" bash "$C_CP/node/in_container_build.sh" > "$LCP/logs/build-container-id.txt"
 ( docker logs -f ${OWNER_TAG}-dsv41-calib-build > "$LCP/logs/build.log" 2>&1 & )
 echo "started; log $LCP/logs/build.log"

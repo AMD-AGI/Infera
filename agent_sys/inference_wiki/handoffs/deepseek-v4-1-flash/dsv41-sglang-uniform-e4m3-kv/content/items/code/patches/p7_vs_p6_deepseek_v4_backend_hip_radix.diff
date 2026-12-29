@@ -4,7 +4,7 @@
          )
  
      def init_forward_metadata_in_graph(self, forward_batch: ForwardBatch) -> None:
-+        # yihou P7: the generic in-place read's CSR cache is per forward. This runs at the start of every
++        # maintainer P7: the generic in-place read's CSR cache is per forward. This runs at the start of every
 +        # captured forward (warmups and the capture itself), so a CSR built by an eager warmup is never reused
 +        # by the capture: the capture records its own combined_to_csr launches, which replay re-runs on the
 +        # metadata buffers copy_()'d in place (same rule as _aiter_sparse_masked_indices below).
@@ -17,7 +17,7 @@
          indices, indptr = csr
          kw = dict(kv_scale=one, attn_sink=attn_sink, kv_splits=_P4_KV_SPLITS)
 +        if q.dtype == torch.float8_e4m3fn:
-+            # yihou P7: unit-scale e4m3 q (the DSpark draft's q_out on uniform pools): the kernel's fp8-q branch
++            # maintainer P7: unit-scale e4m3 q (the DSpark draft's q_out on uniform pools): the kernel's fp8-q branch
 +            kw["q_scale"] = one
          if extra_rows is not None:
              e_indices, e_indptr = extra_csr
@@ -26,12 +26,12 @@
          self, q, swa_k_cache, swa_page_indices, swa_topk_lengths, extra_k_cache, extra_indices,
          extra_topk_lengths, attn_sink, inv_rope, compress_ratio=0,
      ):
--        """yihou P6: the non-OPUS sparse read (late-layer tail, short extends, decode in eager mode) over the
+-        """maintainer P6: the non-OPUS sparse read (late-layer tail, short extends, decode in eager mode) over the
 -        uniform-FP8 pools in place: the -1-padded fixed-width index lists + lengths become CSR of global row ids
 -        (combined_to_csr keeps entries < length and in [0, rows)). Not graph-capturable (CSR sizes are host-side
 -        only via capacity; the kernel itself takes device indptr)."""
 -        assert q.ndim == 3 and q.dtype == torch.bfloat16, (q.shape, q.dtype)
-+        """yihou P6/P7: the non-OPUS sparse read (late-layer tail, short extends, decode / target verify / draft
++        """maintainer P6/P7: the non-OPUS sparse read (late-layer tail, short extends, decode / target verify / draft
 +        extend / DSpark draft block) over the uniform-FP8 pools in place: the -1-padded fixed-width index lists +
 +        lengths become CSR of global row ids (combined_to_csr keeps entries < length and in [0, rows), so -1 and
 +        out-of-range pads are dropped; an empty row reads nothing but the sink).

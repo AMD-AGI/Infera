@@ -1,0 +1,30 @@
+{
+  "run_ids": [
+    "pd1p1d-c512-1123T0954",
+    "pd1p1d-c576-1123T1148",
+    "pd1p1d-c640-1123T0714",
+    "pd1p1d-c768-hyper-1121T1745",
+    "pd1p1d-c892-1123T0458"
+  ],
+  "result": "Five-point same-recipe sweep C512/576/640/768/892: score 413765/445346/471698/459183/400567 tok/s/GPU; P crossing counts 47878/51098/54553/54056/47111 over 3640s (λ13.15/14.04/14.99/14.85/12.94/s). D per-rank running 162.4/187.3/201.7/210.5/151.3 vs Little closure 161.8/186.7/201.0/209.7/150.8 (<1%). P queue dominates C768 TTFT 15.40/18.51 s; C892 local GPU prefix hit 22% vs C512 82.3%, host tier 73.2% vs 13.9%, recompute 5.0% vs 3.8%. D becomes underfed after P cache cliff.",
+  "context": "1P1D P DP2+TP1/D DP2+TP1 on 4 MI355X, serial PD launch, P/D GEM 0.9, kv-aware fix, unchanged configuration across five points. Actual engine-metric window 3640s, nominal scored stage 3600s. The AgentX timing used simulated acceptance 3.51.",
+  "comparator": "Concurrency sweep with identical stack, different load. Distinguish C384 configuration (concurrent dispatch, dmabuf) from the controlled serial sweep; retain it only for background, not causal comparison.",
+  "quality_evidence": "All five original run roots retain actual benchmark score exports, original command, server metric CSV and GSM8K/needle files. Original analysis derives mean stage decomposition and rank histogram aggregation, with D closure <1% and P 1–6%.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-20261120/ANALYSIS.zh-CN.md",
+      "lines": "4-17,48-86,91-200",
+      "sha256": "774a5fb5d08fc7fdd2734d0f66c1a9b65f5da033c59fdf0ecf0491e636d77b4e",
+      "bytes": 17797,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "C384 used different dispatch and memory settings. Combining its counters with the serial sweep would confound the load comparison.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

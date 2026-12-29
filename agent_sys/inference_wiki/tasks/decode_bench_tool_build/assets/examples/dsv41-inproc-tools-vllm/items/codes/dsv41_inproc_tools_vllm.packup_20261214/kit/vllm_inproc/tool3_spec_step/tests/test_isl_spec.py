@@ -59,7 +59,7 @@ class ParseTests(unittest.TestCase):
                      "normal:1000", "normal:1000,50,16", "normal:1000,-1", "normal:abc,50",
                      "normal:1000,50,16,8", "normal:1000,50,1,2048", "normal:nan,50", "normal:inf,50",
                      "list:", "list:8192,,70000", "list:8192,abc", "list:1,70000", "list:@",
-                     "list:@/nonexistent/path/that/should/not/exist_yihou.txt"):
+                     "list:@/nonexistent/path/that/should/not/exist_maintainer.txt"):
             with self.subTest(spec=spec), self.assertRaises(ValueError):
                 parse_isl_spec(spec)
         with self.assertRaises(ValueError):

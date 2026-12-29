@@ -1,0 +1,39 @@
+{
+  "run_ids": [
+    "a21-A1",
+    "a21-A2",
+    "a25-S",
+    "gate-accept-fit"
+  ],
+  "result": "Identical same-node target-only top-k gates a21 A1/A2 real acceptance 3.392 vs 3.519 (3.7% variation) caused by random max-length runaway responses (1 vs 4). Across 13 gate repeats fitted non-runaway acceptance stock 3.352, all-layer Triton 3.356, runaway 3.970. Production shadow test then confirms exact selected values apart from ties. Corrected initial erroneous precision/acceptance attribution.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm, actual independent gate runs, Nov 24. Temperature 0 not sufficient for deterministic request lengths across different batch composition.",
+  "comparator": "Same configuration repeated and grouped by candidate/response cap; preserve actual unadjusted gate metric and use fit only to analyze cause. Actual qualification uses independent gate result and policy.",
+  "quality_evidence": "Original `gate-accept/fit-1124-1915.txt` and source 13 gate results; actual `a25/S/shadow-lines.txt` verifies selected value parity/tie differences. Source `gate_accept_fit.py` derives per-group acceptance; no fabricated score correction.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "454-503",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/gate-accept/fit-1124-1915.txt",
+      "lines": "1-20",
+      "sha256": "1ddce5e7584afb181b4a081c5aea2b1e89872e5e839834b56bfc6871d2583278",
+      "bytes": 2445,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Original complete per-request response lengths may be in other gate artifacts; retained fit output and tests retained."
+  ],
+  "scope": "Temperature zero did not eliminate length variation. The fitted groups explain the observed gate distribution only.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

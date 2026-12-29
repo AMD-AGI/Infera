@@ -1,0 +1,55 @@
+{
+  "run_ids": [
+    "cert-v3 all-pairs 64",
+    "fanin4-v3 16 cases",
+    "fanin8-v3 32 concurrent cases",
+    "fanin4-v2 control",
+    "repro-02 C80 control",
+    "fix-02 C80"
+  ],
+  "result": "Destination-pinned HCA (v3 image) transport matrices on cluster A: cert-v3 passed all 64 rank pairs with verified data, zero CQE12 and zero wave ACK timeouts; fanin4-v3 (four senders into one destination GPU) passed 16/16 and fanin8-v3 (eight senders) passed 32/32, both with zero wave ACK timeouts. In the matched fanin4-v2 control on the v2 image, auto HCA selection over the destination NUMA node's four NICs passed 0/16 (wave ACK timeouts 34,509 and 16,774, with receive-NIC drops), while destination-local selection through one NIC per GPU passed 16/16. Pinning lowered per-destination-GPU ingress from 51–55 GB/s to about 41 GB/s from a same-socket sender and 33 GB/s cross-socket. In production on the same node pair, fix-02 had 0 paired transfer failures against 51 in repro-02 (P8D8 C80, 1,200 s, one run each) and passed 21 of 22 certification gates; the failed gate counted 20 residual sender ACK timeouts.",
+  "context": "October 6 historical SGLang/Mooncake GLM-5.2 MI355X topology with receiver NUMA crossing and multi-rail fan-in. Exact per-case GPU ordering, pattern, destination affinity and wave counters in matrix data.",
+  "comparator": "Fan-in-4 matrices with the same geometry and node pair: fanin4-v2 auto HCA selection (control) and destination-local on the v2 image versus fanin4-v3 destination-pinned auto on the v3 image. cert-v3 covers all 64 rank pairs in eight permutation waves; fanin8-v3 drives eight senders into one destination GPU per wave. Production repro-02 (base image) versus fix-02 (v3) used the same P8D8 C80 1,200 s contract and node pair, one run each. Counter scope is per wave; do not multiply wave counters by each repeated case row.",
+  "quality_evidence": "Raw matrix summary JSON: cert-v3 64/64, fanin4-v3 16/16 and fanin8-v3 32/32 have passed=true and verified=true with zero CQE12 and zero wave ACK timeouts. The fanin4-v2 auto arm verified its data but failed the wave hard-counter gate in all 16 cases; the destination-local arm passed 16/16. certification.json combines cert-v3 with fix-02 and fails only agentx-hca-hard-counters-zero (tx_rdma_ack_timeout 20), so neither full serving certification nor a throughput rating is claimed. The rated experience is mooncake-destination-affinity-kv-transfer-02 (canonical Handoff cross-rank-fix); Handoff glm52-destination-hca-pinned-matrix retains these first-hand matrices, certification, scripts and patch.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L452-L478",
+      "sha256": "c88ac81148d765f6449afc03be6b9a19b5e0aa2cb3d4d6c14ec49f5eba58b184",
+      "bytes": 41592,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L480-L493",
+      "sha256": "c88ac81148d765f6449afc03be6b9a19b5e0aa2cb3d4d6c14ec49f5eba58b184",
+      "bytes": 41592,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "lines": "L621-L631",
+      "sha256": "c88ac81148d765f6449afc03be6b9a19b5e0aa2cb3d4d6c14ec49f5eba58b184",
+      "bytes": 41592,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "lines": "L78-L87",
+      "sha256": "c2cc1b990befb38b54873e2053eecd9769899b29c0cb66b37988de2232e08ccb",
+      "bytes": 17667,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "Production fix-02 still failed the ACK-timeout certification gate (20 residual sender ACK timeouts with no transfer errors). Pinning capped per-destination-GPU ingress at about 41 GB/s from a same-socket sender and 33 GB/s cross-socket on this topology; the source reports that the C80 KV rate stayed far below the cap. A dedicated-NIC topology can trade transfer bandwidth for the destination-local mapping.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

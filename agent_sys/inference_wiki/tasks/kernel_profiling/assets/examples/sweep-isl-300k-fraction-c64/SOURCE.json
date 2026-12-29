@@ -12,7 +12,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "d652f2db37e4e8822be2a2b1b2f8d7623345f7655415e79e7c4cfa5f3235f365"
+      "public_sha256": "027fc0da0d9b08c5a65b66c7a81fcd7dfc8e7ae95463a44121562fdcd34fad52",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

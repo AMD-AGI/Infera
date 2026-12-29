@@ -1,0 +1,40 @@
+{
+  "run_ids": [
+    "probe-driver619-a",
+    "probe-driver619-b",
+    "C1-full-a",
+    "C1-full-b",
+    "C1-peer-driver616"
+  ],
+  "result": "150 GiB registration on amdgpu 6.19.14: hipMalloc+DMA-BUF or peer memory each report after_reg 0 GiB although real_free 137.7 GiB; GEM DMA-BUF after_reg 137.0 GiB (real_free 0.55–0.56). Same complete C1 operating point GEM scores 70,672 and 70,209; peer on driver 6.16 score 70,647 (max difference 0.7%). Capacity/compatibility gain, no attributable score gain.",
+  "context": "MI355X GLM-5.2 vLLM C1 P4D4, different driver generations; 150 GiB controlled allocation/registration probe and successful C152/3600s actual serving. 2026-11-27–28. The AgentX timing used simulated acceptance 3.33.",
+  "comparator": "One-GPU before/after registration on driver 6.19, three transports and host-lib settings. C1 complete measured node comparison verifies practical compatible operating points, not isolated allocator throughput effect.",
+  "quality_evidence": "All actual probe rows show `mrs 150` and exit 0; C1 GSM8K 0.9682/0.9719 and AL 3.254/golden 3.33 pass; actual score/eval configs and raw probe summaries retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/LOG.zh-CN.md",
+      "lines": "94-101",
+      "sha256": "fc28f6ec9a0054fcb7b793820b968b55cb50d69e3c3af5fa82528923fdb4ec0f",
+      "bytes": 24576,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/results/C-C1/README.zh-CN.md",
+      "lines": "1-27",
+      "sha256": "af0d4c5b31c1b8dd195a2869e5584e42ae7f4557d3612911f3cac505ffee5f17",
+      "bytes": 1702,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Exact probe source launch script and all raw C1 comparison run identities may need cross-reference in holder scripts; actual per-method probe output and published complete C1 score/gate retained."
+  ],
+  "scope": "A reported free-memory counter is not a successful allocation test. Do not compare cross-driver scores as a GEM speedup.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

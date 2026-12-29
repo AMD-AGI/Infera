@@ -1,0 +1,21 @@
+whole run (11:06:19-12:53:50, 6451 s): 653 evictions >= 500 ms, 876.7 s in all; compact_stall 1197533, thp_fault_alloc 2209524, pgmigrate_success 45518943
+  pid 2927282: 113 evictions, 181.1 s (2.81% of the window), longest 8.2 s, first 11:08:12
+  pid 2927299: 107 evictions, 168.4 s (2.61% of the window), longest 6.5 s, first 11:08:12
+  pid 2927285: 110 evictions, 167.3 s (2.59% of the window), longest 6.4 s, first 11:08:12
+  pid 2927298: 114 evictions, 146.8 s (2.28% of the window), longest 6.4 s, first 11:08:12
+  pid 3526875: 18 evictions, 21.3 s (0.33% of the window), longest 2.1 s, first 12:32:30
+  pid 3526876: 18 evictions, 21.2 s (0.33% of the window), longest 2.6 s, first 12:32:30
+  pid 3577974: 15 evictions, 19.2 s (0.30% of the window), longest 3.0 s, first 12:42:53
+  pid 3577975: 14 evictions, 19.1 s (0.30% of the window), longest 2.6 s, first 12:42:53
+  pid 3204597: 14 evictions, 14.2 s (0.22% of the window), longest 2.1 s, first 11:45:02
+  pid 2958233: 16 evictions, 13.6 s (0.21% of the window), longest 1.1 s, first 11:13:00
+  pid 2963037: 16 evictions, 13.5 s (0.21% of the window), longest 1.1 s, first 11:13:00
+  pid 3204596: 13 evictions, 13.3 s (0.21% of the window), longest 2.1 s, first 11:45:02
+  pid 2958232: 16 evictions, 13.1 s (0.20% of the window), longest 1.2 s, first 11:13:00
+  pid 2963038: 15 evictions, 11.6 s (0.18% of the window), longest 1.0 s, first 11:13:00
+  pid 3382786: 13 evictions, 11.5 s (0.18% of the window), longest 1.3 s, first 12:13:54
+  pid 3382787: 12 evictions, 10.8 s (0.17% of the window), longest 1.3 s, first 12:13:54
+  pid 2834924: 8 evictions, 9.0 s (0.14% of the window), longest 2.0 s, first 11:08:12
+  pid 2834923: 8 evictions, 8.7 s (0.13% of the window), longest 1.5 s, first 11:08:12
+  pid 3171200: 7 evictions, 7.1 s (0.11% of the window), longest 2.4 s, first 11:45:02
+  pid 3171201: 6 evictions, 6.2 s (0.10% of the window), longest 2.4 s, first 11:45:37

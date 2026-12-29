@@ -6,8 +6,8 @@
       "source_sha256": "cf5579444912f6ef9538a32f170c4405102f20a7a191fa69ade9904916fc6cdf",
       "source_bytes": 82670,
       "public_path": "content/items/code/source/extend_attention.py",
-      "public_sha256": "fc96f5c098288c30da674c9b5bdf7d8db1596dd9a05e11c15754daf8b8215099",
-      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection).",
+      "public_sha256": "381df4f3618995cf559d2f50dbddf67e827ce23e7166f72406a525e16f3db540",
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection). Contributor, maintainer and site names are replaced with neutral aliases.",
       "upstream_repository": "https://github.com/sgl-project/sglang",
       "upstream_path": "python/sglang/kernels/ops/attention/extend_attention.py",
       "upstream_license": "Apache-2.0",
@@ -18,15 +18,16 @@
       "source_sha256": "16cbfe347bbfabd49c10c39d4c9faf3156a088d64553b05c681256706ccbe165",
       "source_bytes": 5343,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "b2ee2d21564c94458e32dba55f31ca3456f45f2e008182d1751b7a7b8d92f340",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "d20f0f7f8768278a26d4d711051d8bf4dc84663b6b85e2db168ffe4de0b309ee",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-draftattn-r1/launch.json",
       "source_sha256": "1187eac87009b40cade61fae348d2e03c2fd23b4a8f4bf69d34cf7306c4507e9",
       "source_bytes": 1139,
       "public_path": "content/items/code/source/launch.json",
-      "public_sha256": "5564af8625200ee75064ee75bc44ef6f6b104e856bfbe7fea89d1ef33274ddd4"
+      "public_sha256": "a8b30593921b036609ddb28607333aa7f0ec4c859f2a3060df0f6a5929f4a105",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/tasks/dflash_draft/bench.py",

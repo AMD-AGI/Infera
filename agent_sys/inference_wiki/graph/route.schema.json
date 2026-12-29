@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Inference Wiki cause and solution relationship",
-  "description": "Version 1. Shared structural format for relationships and experience-data records, including private review records and individual scores from -3 to 3. The Wiki release validator in utils/route_records.py additionally requires nonempty positive experiences, rejects unverified_by_experiment tags and nonpositive scores, and checks canonical references. Semantic evidence qualification follows MAINTENANCE.md.",
+  "description": "Version 1. Shared structural format for relationships and experience-data records, including private review records and individual scores from -3 to 3. The Wiki release validator requires nonempty positive experiences, rejects unverified_by_experiment tags and nonpositive scores, and checks canonical references. A qualified experience with unavailable original deployment or Handoff uses evidence:handoff-missing and the recovery inventory. Semantic evidence qualification follows MAINTENANCE.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "cause", "solution", "diagnostics", "tags", "sources", "experiences"],

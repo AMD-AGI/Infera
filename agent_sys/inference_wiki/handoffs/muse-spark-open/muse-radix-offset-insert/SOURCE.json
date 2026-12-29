@@ -6,27 +6,28 @@
       "source_sha256": "0ac3b1cecc59f3c9063735a0949a6daa4c4daa54c74a52fdde857cc66f3a0621",
       "source_bytes": 141555,
       "public_path": "content/items/code/source/unified_tree_core.py",
-      "public_sha256": "f7488c6fc5ed09e574a4f9c754695ea178703c9c7d0d0cc6c8bd4578b2fddaed",
+      "public_sha256": "9cb8c6a140f927eca026a24faef456dd7e22d412d45b22cbea702a9c6cfc0bd8",
       "upstream_repository": "https://github.com/sgl-project/sglang",
       "upstream_path": "python/sglang/srt/mem_cache/unified_cache/unified_tree_core.py",
       "upstream_license": "Apache-2.0",
       "upstream_revision_scope": "Exact historical upstream revision was not recorded; source_sha256 identifies the original experimental snapshot.",
-      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection)."
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection). Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/base.diff",
       "source_sha256": "4899d0d50c5e1d4a44e0ac451bb0f72c74fe4ba752ba2fa212ea67e8b2ace0c3",
       "source_bytes": 3995,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "4899d0d50c5e1d4a44e0ac451bb0f72c74fe4ba752ba2fa212ea67e8b2ace0c3"
+      "public_sha256": "7cea5085cc3aa52049721d2caecd0b6ef159e9bc15f36dd83a73f2c2653dcc1e",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/launch.json",
       "source_sha256": "523d964d31befff2ec807ea5e02e846d93b412668f6f2fd3f7322da43caa2180",
       "source_bytes": 544,
       "public_path": "content/items/code/source/launch.json",
-      "public_sha256": "cdff0922b1c82307990bd2ecc0ff2077a4f5031f036ce9161df2e48d63eafa42",
-      "disposition": "Pin the attributed module as published and retain the original experiment pin."
+      "public_sha256": "5b498a7e60a85c92df5eda8cd9b63ea937cd3bc8c9a74156f4981678bc21e0d1",
+      "disposition": "Pin the attributed module as published and retain the original experiment pin. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/ckpt_micro.py",
@@ -41,8 +42,8 @@
       "source_sha256": "9f5a711343453e350e0bd00bdd9a68bcb9c512d33dcf3b80ec3f2a9fc348b7a4",
       "source_bytes": 11047,
       "public_path": "content/items/code/source/equiv_test.py",
-      "public_sha256": "67a30a19164e4a4a99e06080324804b4141cbae55285e95a5b43519cf131f03e",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "a71f0b693633851d44e835a3ba80e2561a7200064efb0b801ac83a1abf4ae267",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-radixwalk-r1/results/ckpt-micro-off-20261103T0452Z/ckpt_micro.json",

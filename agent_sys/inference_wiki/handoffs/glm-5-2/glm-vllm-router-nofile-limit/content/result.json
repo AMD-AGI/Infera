@@ -1,0 +1,53 @@
+{
+  "run_ids": [
+    "s7-abort",
+    "s7b"
+  ],
+  "result": "Actual router gzip logs: 2,048 `Too many open files` (Errno 24) in s7 warmup with old soft limit 1024; 0 in s7b after docker ulimit increase, s7b completes 1800s at 30,091 tok/s/GPU (4593/5 requests). Source reports FD peak 1190, later 1150–1470, exceeding old limit; route prefill-leg-failure messages seven in s7-abort, zero in s7b.",
+  "context": "Infera Python router and vLLM v0.34 ROCm GLM-5.2 P4D4 C104, 1.25 TB CPU KV tier; Nov 18. Exact tested deployment workaround, FD resource stability rather than speed. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "s7 and s7b same 1.25 TB recipe, s7 fails at 18 minutes of warmup with 2,048 errno 24; s7b run after changing router container nofile limit. Other resource changes are not a claim of throughput improvement.",
+  "quality_evidence": "Original s7b score and actual router log, source describes stable completed run without FD cap failure; earlier model gate on underlying vLLM GLM configuration. OS FD limit is non-numerical. The Errno 24 and prefill-leg-failure counts were recounted from both router gzip logs, s7-abort and s7b, which are retained at source with digests in the Handoff's SOURCE.json; the source narrative reports four requests receiving 502. The proposed standalone Infera U14 PR (#248) was unit-tested only, so scope action to actual deployment workaround.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "421-449",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "196",
+      "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "bytes": 36772,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/results/s7-abort/vpd-router.log.gz",
+      "lines": "1-end",
+      "sha256": "60a4302f557562f78a77c4d171040f3d6ab6e077869c567a94317a0661225be5",
+      "bytes": 58647,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/results/s7b/vpd-router.log.gz",
+      "lines": "1-end",
+      "sha256": "4b095a0192013c99280c217906e5740812a2df48d7201ee4f59f4e7e394f92f6",
+      "bytes": 319654,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "The standalone router-fds.log is absent. The source report records the peak and the observed error counts."
+  ],
+  "scope": "The 1,024 limit was below the recorded peak. A successful launch alone does not exercise the busy connection set.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

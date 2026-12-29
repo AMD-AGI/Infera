@@ -1,7 +1,7 @@
 #!/bin/bash
 # CPU-only checks of the node-side logic (forge2, 2026-12-02): seal + verify, engine checkout (git + the skill's
 # prepare_forge_workspace.py), protected-file diff after a simulated Forge edit, kfkit anchor PASS/FAIL, kfkit compare,
-# kfkit status. Works in a fresh dir under kit/local_test/ (yihou path). Deletes nothing.
+# kfkit status. Works in a fresh dir under kit/local_test/ (maintainer path). Deletes nothing.
 # usage: bash tests/test_node_cpu.sh
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
@@ -70,6 +70,6 @@ grep -q '"shared_pair_M240"' "$T/dsv41_mxfp8_gemm_decode_anchor_ok.json"; ok $? 
 mkdir -p "$T/fr/runs/$OP" "$T/fr/remeasure/$OP/$sha" "$T/fr/state"
 cp "$T/${OP}_anchor_ok.json" "$T/fr/runs/$OP/anchor.json"; echo "2026-12-03 FORGE fresh" > "$T/fr/runs/$OP/phase.txt"
 cp "$T/${OP}_cmp.json" "$T/fr/remeasure/$OP/$sha/compare.json"
-python3 "$KIT/node/kfkit.py" status "$T/fr" "$T/ns_yihou" && grep -q "TARGET" "$T/ns_yihou/STATUS.md"; ok $? "status writes STATUS.md"
+python3 "$KIT/node/kfkit.py" status "$T/fr" "$T/ns_maintainer" && grep -q "TARGET" "$T/ns_maintainer/STATUS.md"; ok $? "status writes STATUS.md"
 echo; echo "$fails failure(s); scratch $T"
 exit $fails

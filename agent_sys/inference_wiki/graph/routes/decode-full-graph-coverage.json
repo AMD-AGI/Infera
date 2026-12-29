@@ -25,7 +25,8 @@
     "mechanism": "The verified bundle removed eager fallback at the measured load and reduced decode step time; the contribution of each constituent is bounded by the actual independent measurements.",
     "verification": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
     "pitfalls": [
-      "Capture consumes memory; confirm actual dispatch and post-graph useful KV before transferring settings. Attribute the measured whole-round gain to the validated bundle."
+      "Capture consumes memory; confirm actual dispatch and post-graph useful KV before transferring settings. Attribute the measured whole-round gain to the validated bundle.",
+      "Pure decode coverage differs from naturally mixed eager steps; capture increases memory. Prior R25 smaller operating point did not benefit. Respect later first-round rule; explicitly isolate k08 screen vs k10 bundle."
     ]
   },
   "diagnostics": [
@@ -36,7 +37,15 @@
         "22-75% of steps had no FULL graph descriptor.",
         "P8D8 C144 at 12.0-12.6k tok/s/chip"
       ],
-      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+      "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "calibprof_server_profile",
@@ -46,6 +55,16 @@
         "P8D8 C144 at 12.0-12.6k tok/s/chip"
       ],
       "discriminate": "Measure actual graph/eager dispatch over full scoring windows, graph size, step cost and usable KV, then do a matched serving comparison."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -53,6 +72,7 @@
     "attention:swa",
     "bottleneck:runtime",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -67,28 +87,42 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-D4",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-c30-frontier-controls/README.md",
+      "locator": "Results",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-decode-full-graph-k08",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr21-D4",
       "score": 2,
-      "description": "At the scored c928 operating point, the FULL-graph bundle reduced eager fallback from 75% to zero and D step by 7.5%, with +3.8% whole-round versus its control. Scope: the tested k05+k07+k08 bundle.",
+      "description": "At c928 the k08 screen D/045 (decode FULL-graph capture 1728 to 2304 tokens on c30) cut decode steps without a FULL graph from 75% to 0% and the mean D step from 105.7 to 97.8 ms (−7.5%, at 350 vs 339 requests per rank), raising throughput over D/010 by 3.8% whole-round and 4.4% in the 1200–2400 s window (+4.7% after drift correction with the D/050 tail). The k05+k07+k08 bundle (k10) scored 705,485 vs c30 A/020 at 680,089 (+3.7%, 15 h apart), and its D/060 screen window was 4.5% above the D/050 c30 tail. Scope: the k08 screen and the tested k10 bundle.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 3.26 was used for scored AgentX throughput; native correctness evidence is separate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-D4",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-full-graph-k08",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:runtime",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

@@ -25,14 +25,22 @@
         "vLLM #66705 related method; measured B/020 and A/050",
         "vLLM #73258 + #72396 + #72397",
         "shortest_prefill_first",
-        "lookup_prefetch_limit=8"
+        "lookup_prefetch_limit=8",
+        "Later #73258 Ordering + #72396 SPF + #72397 lookahead/UMBP pool-lookup prefetch, tested as a combined bundle in T4R.",
+        "Choose SGLang --schedule-policy shortest-prefill-first under heavy cached-continuation/cold-request head-of-line blocking; evaluate per-length queue delay and extreme tail constraints."
       ]
     },
     "mechanism": "Reordering prefill can reduce blocking by shorter work, but can starve long requests or shift the scored population.",
     "verification": "Check actual waiting-queue reordering, external prefix lookups, starvation bound, request phases, TTFT and closed-loop decode occupancy under the matched workload and quality contract.",
     "pitfalls": [
       "Validate effective cache lookahead at enqueue, workload fairness and long-input goodput. The admitted measurement is latency improvement.",
-      "Do not attribute the measured positive result to either PR alone. Source nodes differed and the FCFS arm had extra KFD evictions."
+      "Do not attribute the measured positive result to either PR alone. Source nodes differed and the FCFS arm had extra KFD evictions.",
+      "Scheduler must know external cache hit before ordering: without lookahead known=0 and no sort. Co-tenant evictions confound throughput. Do not make a throughput claim from this case.",
+      "Do not isolate policy vs lookup prefetch contributions. Prefetch only on admission-capable steps, bounded concurrent lookups, TTL, cancellation and fresh lookup if stale. Reverify active image/pipeline load order; T4 falsely reported three distinct arms due to overridden IMAGE. No extrapolation to unverified example 664,471 roll-forward.",
+      "The T4R/E18 comparison qualifies the combined scheduler and connector change with cross-node limitations. It does not establish the independent gain of either connector prefetch or SPF.",
+      "SPF can starve rare long cold prompts (old max 685 s; later >128k p99 1,017 s). Consider aging/alternative scheduler if tail gate matters; no independent HRRN result is asserted here.",
+      "Avoid comparing old benchmark score to corrected baseline.",
+      "SPF supports a measured queue improvement under this specific heavily skewed workload; re-evaluate shorter or cold-only workloads."
     ]
   },
   "diagnostics": [
@@ -45,9 +53,19 @@
         "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
         "TTFT max 685 s (C176), 1,182 s (C192)",
         "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up.",
-        "External connector hits may be unknown before admission; confirm the matching lookahead and actual waiting-queue ordering."
+        "External connector hits may be unknown before admission; confirm the matching lookahead and actual waiting-queue ordering.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts.",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
       ],
-      "discriminate": "Separate scheduling delay from compute time and PP stage waits.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement."
+      "discriminate": "Separate scheduling delay from compute time and PP stage waits.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change. Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "queue-residence",
@@ -57,23 +75,57 @@
         "Check cache-hit information available at enqueue and actual order of shorter jobs, with per-length waiting time.",
         "Prefill 56-69% busy but 10.9 s queue; 49% of busy time is single-request full chunks; 38% of time a rank idles while another queues >=5",
         "TTFT max 685 s (C176), 1,182 s (C192)",
-        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up."
+        "Inspect alternative scheduling policy's queue ordering and dependencies; a tested reordering stalled warm-up.",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy.",
+        "Short cache-reused continuation delayed behind long cold prefill",
+        "High fraction of busy time in single-request full chunks",
+        "Rank idle while another rank queues multiple requests",
+        "P queue residence feeds D transfer-wait and KV pressure",
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
       ],
-      "discriminate": "Quantify the affected population, including failures.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement."
+      "discriminate": "Quantify the affected population, including failures.\nAdditional reviewed discriminator: Trace enqueue to first scheduling events by miss length, quantify long-request starvation and TTFT distribution, compare throughput and verify policy engagement.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread.",
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes. Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
+    "attention:dsa",
     "attention:swa",
+    "bottleneck:capacity",
     "bottleneck:load-balance",
     "bottleneck:scheduling",
+    "engine:sglang",
     "engine:vllm",
+    "evidence:e2e-unverified",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
     "method:cache-aware-routing",
+    "method:measure-queue-wait",
+    "method:measure-ttft",
     "method:scheduling",
+    "method:spf",
     "model:deepseek-v4-1-flash",
+    "model:glm-5-2",
     "moe:routed",
     "parallel:tp4",
     "scope:di",
@@ -91,28 +143,73 @@
       "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-spf-ordering-connector-lookahead/README.md",
       "locator": "Results",
       "description": "Selected qualified source experiment, measured scope and applicable validation."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-spf-lookahead-b020/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-k39-trace-step-replay/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-pd-residence-c80-c112-closure/README.md",
+      "locator": "Results",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-mtp-seed/README.md",
+      "locator": "Results",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-k39-trace-step-replay",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-scheduler-lookahead-prefetch-t4r",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-spf-lookahead-b020",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-sglang-shortest-prefill-first",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr21-P32",
       "score": 1,
-      "description": "The correctly engaged lookahead SPF implementation measured TTFT p90 reduction of 33–48%. Scope: measured latency improvement.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "description": "In the A/050 same-node source comparison with A/040, the k01 lookahead path reduced TTFT p90 from 6.44 to 3.79 s (−41.1%). Detailed A-series run records are missing; the independently retained B-series result is separate.",
+      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. The k01 and c30 AgentX timings used synthetic DSpark acceptance 3.26. The B/020 replay reused the previously checked k01 gate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P32",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-spf-lookahead-b020",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:scheduling",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "method:scheduling",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     },
@@ -143,6 +240,70 @@
         "scope:di",
         "stage:p",
         "stage:router"
+      ]
+    },
+    {
+      "id": "dsv41-spf-b020-paired",
+      "score": 2,
+      "description": "B/020 k01 versus B/040 same-node comparison: TTFT p90 9.73→5.03 s (−48.3%), throughput 658,755→661,359 tok/s/GPU within noise. Scope: qualified latency benefit.",
+      "context": "DSv4.1 Flash, vLLM, MI355X. The k01 and c30 AgentX timings used synthetic DSpark acceptance 3.26. The B/020 replay reused the previously checked k01 gate.",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-spf-lookahead-b020",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:capacity",
+        "bottleneck:load-balance",
+        "bottleneck:scheduling",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:measure-queue-wait",
+        "method:measure-ttft",
+        "method:scheduling",
+        "method:spf",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
+      ],
+      "handoff": "dsv41-spf-lookahead-b020"
+    },
+    {
+      "id": "pr23-PF18",
+      "score": 1,
+      "description": "FCFS→shortest-prefill-first queue 10.9→3.25 s, single-request full-chunk busy time 49→23%, time with one rank idle and another queued≥5 requests 38→9%, per-rank D running 8.35→9.79, D transfer-wait 8.28→5.21. TTFT p90 40.3→15.0 s but max 280→685 s. Earlier +15.4% raw score is superseded and must not be claimed as valid E2E gain.",
+      "context": "GLM-5.2 SGLang v0.5.21 2P1D TP4/TP8, C176, long cold first turns plus frequent short cache-reusing continuations; early experiment lacked prefill MTP seeding. The corrected validated PP4 native recipe retained SPF. Admit measured queue and scheduling effect. The AgentX timing runs used simulated MTP acceptance 3.61. Native probes, where documented, are independent.",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-sglang-shortest-prefill-first",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:capacity",
+        "bottleneck:load-balance",
+        "bottleneck:scheduling",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:measure-queue-wait",
+        "method:measure-ttft",
+        "method:scheduling",
+        "method:spf",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:p",
+        "workload:agentic"
       ]
     }
   ]

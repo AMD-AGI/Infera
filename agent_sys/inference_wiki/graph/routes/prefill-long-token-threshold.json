@@ -27,7 +27,8 @@
       "Thresholds depend on model, engine and operating point.",
       "A short-window throughput improvement requires a formal repeat.",
       "Proposed per-context chunk cap judged ≤0.2% because >20 s legs had already fallen to 2.1% of prefill time; not done.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Measure actual full-window score and separate steady slice; TTFT reduction is relevant in closed-loop agentic serving.",
+      "Threshold protects short jobs at cost to longer cold requests. Measure uncached prompt lengths, queue and compute separately; when max batched tokens is also 4096, threshold 4096 becomes inert."
     ]
   },
   "diagnostics": [
@@ -38,7 +39,15 @@
         "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
         "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
       ],
-      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score."
+      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     },
     {
       "task": "trace-analysis",
@@ -47,7 +56,15 @@
         "Without threshold: 20-90 s prefill stalls, 300 s window -20-25%",
         "Distinguish queue wait from running prefill residence; the tests changed queue 1.15→0.70 s and compute+pipeline 0.82→0.58 s in separate comparisons."
       ],
-      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score."
+      "discriminate": "Verify the effective threshold, measure per-length cohort waits, TTFT p90, P step utilization and end-to-end score.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -57,6 +74,7 @@
     "attention:swa",
     "bottleneck:scheduling",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -78,6 +96,21 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-PF53",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-prefill-long-token-threshold/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-long-prefill-threshold-k50",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-prefill-long-token-threshold",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -87,19 +120,23 @@
       "description": "Test: J/030 and J/060 with drift interpolation.. Observed result: +1.2% / +1.7% (mean +1.45%), TTFT p90 -30%.. Source verdict: confirmed.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Synthetic MTP acceptance 2.43 was used for scored AgentX throughput; native correctness evidence is separate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P33",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-long-prefill-threshold-k50",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:scheduling",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     },
@@ -107,23 +144,28 @@
       "id": "pr23-PF53",
       "score": 2,
       "description": "Test: a19 same-node pair (historical-node). Observed result: +1.6%; prefill queue 1.15 -> 0.70 s; TTFT mean -0.54 s, p99 28.8 -> 17.0 s; >=64k reqs prefill 7.9 -> 9.3 s. Source verdict: confirmed.",
-      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope. AgentX scoring used synthetic acceptance (draft k=3, golden AL 2.99). Native quality checks are separate.",
+      "context": "GLM-5.2, VLLM 11-24, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope. AgentX scoring used synthetic acceptance (draft k=3, golden AL 2.99). Native quality checks are separate. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-PF53",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-prefill-long-token-threshold",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:scheduling",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "method:sweep",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-prefill-long-token-threshold"
     }
   ]
 }

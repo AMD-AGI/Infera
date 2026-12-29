@@ -1,0 +1,153 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/cert-v3-node-022-node-026-20261006/contract.json",
+      "source_path_redacted": true,
+      "source_sha256": "dc251dea4d7f625cd16fcbd2683769ba6d931ea3daa39c13f46398019857a43d",
+      "source_bytes": 3217,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/001-contract.json",
+      "public_sha256": "43078a94a3c7877f245d816d0268c9d7b3c342d286a9ddbf7f72ba145129ae20"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/cert-v3-node-022-node-026-20261006/summary.json",
+      "source_path_redacted": true,
+      "source_sha256": "8ee0ab7172e2dffe120f7ba4acf827a66bb3c891bce51108d7a7f1ddbde221a1",
+      "source_bytes": 82173,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-summary.json",
+      "public_sha256": "981d1042455a0fa9c76d17c51af875b3350826d1b9a305bce71adceadc0314d4"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/fanin8-v3-node-022-node-026-20261006/summary.json",
+      "source_path_redacted": true,
+      "source_sha256": "90292c7fc0da6625b715945c5ead8f2c25049522c2edf771de6b17949ba4f3fd",
+      "source_bytes": 41033,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-summary.json",
+      "public_sha256": "85b6a6b9242b8ddbd4c23e8aea468e32d48d133d6a1cf284d919710bc7ae9a35"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/fanin4-v2-node-022-node-026-20261006/summary.json",
+      "source_sha256": "2687f80111c70e162ada6d7af7a44829c817d136d5c8e41c58bc938897cbe145",
+      "source_bytes": 40049,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-summary.json",
+      "public_sha256": "4e4817754ad377e92e4126fad497f8a74fb576ddcafce3229b037f63c24b53a4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/cert-v3-node-022-node-026-20261006/auto/p0-d0/result.json",
+      "source_path_redacted": true,
+      "source_sha256": "46dd1d357724077e3399380b6c6b41c7bb003ceed9df4d8aa00fc28c39272cf1",
+      "source_bytes": 1194,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-result.json",
+      "public_sha256": "4d58086434e6388682cedf6a8be583f2e226b411acc07e4e446c7edd6d50ba9f"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/cert-v3-node-022-node-026-20261006/auto/p0-d0/verify.json",
+      "source_path_redacted": true,
+      "source_sha256": "ccc3fae10dd021df9f4db760bba8b17988093742d4ba13491d2243af9a38833a",
+      "source_bytes": 18,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-verify.json",
+      "public_sha256": "5bde941e80617baf8bc61be5a479bb561b8467ae5e4a7ef6fe7bd2ef6140e13b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/scripts/run_concurrent_matrix.py",
+      "source_sha256": "e4a9cd4148c58ba4530bd782ca29ec5004207a3e7ccadb7e2e1b90ce67b37401",
+      "source_bytes": 19394,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-run_concurrent_matrix.py",
+      "public_sha256": "e4a9cd4148c58ba4530bd782ca29ec5004207a3e7ccadb7e2e1b90ce67b37401",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/scripts/run_pair_matrix.py",
+      "source_sha256": "6bbe931c6b582db62e6abebf9ba03edec865397139e3f17d10537b382bd1d67d",
+      "source_bytes": 22458,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-run_pair_matrix.py",
+      "public_sha256": "6bbe931c6b582db62e6abebf9ba03edec865397139e3f17d10537b382bd1d67d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/scripts/certify_results.py",
+      "source_sha256": "0aaf1b14bd75df38078c96bb7cf7db7857d022a87f67c0170b75db03ecdfc7d2",
+      "source_bytes": 8824,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-certify_results.py",
+      "public_sha256": "0aaf1b14bd75df38078c96bb7cf7db7857d022a87f67c0170b75db03ecdfc7d2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/fix/mooncake-dest-pinned-hca.diff",
+      "source_sha256": "3ae4354c002177b5dd2cdf29a580ffb18aa8b3f90c167a5652138ecdc84b5e03",
+      "source_bytes": 4522,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-mooncake-dest-pinned-hca.diff",
+      "public_sha256": "3ae4354c002177b5dd2cdf29a580ffb18aa8b3f90c167a5652138ecdc84b5e03",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/runs/fix-02-node-022-node-026-20261006T1337Z/analysis/certification.json",
+      "source_sha256": "7839503d83a15e61709d8980148167b3c70b7965b06ddb36f44676adc7732e6c",
+      "source_bytes": 3510,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/011-certification.json",
+      "public_sha256": "44a555a0e97bd10a1b433ddd26d243eb7384aa1c7688468d767070a0ab836636",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/matrix/fanin4-v3-node-022-node-026-20261006/summary.json",
+      "source_sha256": "84e79836c3147495770d15fc0e5c68644959992a5aa2acdf056310559d676c7a",
+      "source_bytes": 20527,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-summary.json",
+      "public_sha256": "f20c314b59e692ea9887770e13fdb74d03adce1dfd09ace6bb8b0d1f0abfac22",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/cross-rank-rca-20260921/REPORT.zh-CN.md",
+      "source_sha256": "c88ac81148d765f6449afc03be6b9a19b5e0aa2cb3d4d6c14ec49f5eba58b184",
+      "source_bytes": 41592,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "source_sha256": "c2cc1b990befb38b54873e2053eecd9769899b29c0cb66b37988de2232e08ccb",
+      "source_bytes": 17667,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "hostnames": 442,
+    "paths": 2
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "111e049eda6602c0877debb103da99ff6f62bbafb987cfbd49879b36f792f262",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

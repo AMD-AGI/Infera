@@ -31,8 +31,7 @@
       "Result JSON mislabels the topology",
       "P and D GPU denominators must both be counted.",
       "Pipeline splits and capacity differ across model/engine, and some splits need unsupported relays.",
-      "One versus two P instances shifted hits GPU→host (96.6% vs 96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "One versus two P instances shifted hits GPU→host (96.6% vs 96.7% share); PP8 versus 2P1D comparison was observational and duplication delta was small."
     ]
   },
   "diagnostics": [
@@ -45,7 +44,13 @@
         "C88 instance busy 81% vs rank mean 57%.",
         "2P1D prefill-bound."
       ],
-      "discriminate": "Distinguish stage imbalance from transfer or host delay.\nAdditional reviewed discriminator: Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints."
+      "discriminate": "Distinguish stage imbalance from transfer or host delay.\nAdditional reviewed discriminator: Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "calibprof_server_profile",
@@ -62,7 +67,16 @@
         "C88 instance busy 81% vs rank mean 57%.",
         "2P1D prefill-bound."
       ],
-      "discriminate": "Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints."
+      "discriminate": "Measure effective KV per stage, rank service rate, bubbles and long-context TTFT; compare request/GPU throughput and tail constraints.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
     }
   ],
   "tags": [
@@ -87,6 +101,16 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "prefill-parallelism-02",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-pp8-c208-reference/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-pp8-c208-reference",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

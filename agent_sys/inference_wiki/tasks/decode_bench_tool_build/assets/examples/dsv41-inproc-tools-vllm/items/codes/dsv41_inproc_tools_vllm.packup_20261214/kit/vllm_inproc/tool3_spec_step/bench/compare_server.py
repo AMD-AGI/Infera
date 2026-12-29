@@ -127,7 +127,7 @@ def run_rank(rank, args, cli, port):
                        'summary': summarize_waves(merged), 'topology': topology.summary(),
                        'scheduler_used': False, 'note': 'decode_tpot_ms is the analogue of the client TPOT '
                        '(first token excluded under server-like); seconds = max over ranks per wave'}
-            (Path(args.result_dir) / 'compare_yihou.json').write_text(json.dumps(payload, indent=2) + '\n')
+            (Path(args.result_dir) / 'compare_maintainer.json').write_text(json.dumps(payload, indent=2) + '\n')
             base.log(rank, json.dumps(payload['summary']))
     torch.distributed.barrier(group=group)
     os._exit(0)
@@ -145,7 +145,7 @@ def main():
     result_dir = Path(args.result_dir).resolve()
     result_dir.mkdir(parents=True, exist_ok=True)
     args.result_dir = str(result_dir)
-    (result_dir / 'config_yihou.json').write_text(json.dumps(
+    (result_dir / 'config_maintainer.json').write_text(json.dumps(
         {'benchmark': {k: v for k, v in vars(args).items() if k != 'input_lens'}, 'engine_cli': cli},
         indent=2, sort_keys=True) + '\n')
     import torch.multiprocessing as mp

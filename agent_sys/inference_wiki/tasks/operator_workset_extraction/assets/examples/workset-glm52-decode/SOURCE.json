@@ -4,7 +4,8 @@
   "published_files": [
     {
       "public_path": "items/codes/POINTER.md",
-      "public_sha256": "75fed9d0cb2d908b2a358c01353baa78d7b02cf8a8fbd85aff88c72d27c7d24a"
+      "public_sha256": "0709a33c92eeebaf17a9b77e7812dcdcaa7ba4850dc2a3e84b1f78c323fa60f4",
+      "projection": "Informal branch names are removed."
     },
     {
       "public_path": "items/codes/analyze_sweep.py",
@@ -56,7 +57,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "c2faa3782ca2fdd5b21a9b8f55b99088e090149e56c194e4dd03432e46093c4a"
+      "public_sha256": "712c06db9ac9e72c769b8dbf7de81808d50d9d366a4799abd09e11c834965168",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

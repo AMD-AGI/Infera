@@ -1,0 +1,196 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/dispatch_floor.txt",
+      "source_sha256": "d70e8fb38cc5892dd89ba6131900b971a61eb7ffc9b7ffdbc6d196242099e58e",
+      "source_bytes": 3079,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-dispatch_floor.txt",
+      "public_sha256": "d70e8fb38cc5892dd89ba6131900b971a61eb7ffc9b7ffdbc6d196242099e58e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/hw_bytes_tp4.txt",
+      "source_sha256": "6fb2a234541421615a67dcff0cdbfdf5a70b14c0325ee4606a741ec7c0e3b712",
+      "source_bytes": 2022,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-hw_bytes_tp4.txt",
+      "public_sha256": "6fb2a234541421615a67dcff0cdbfdf5a70b14c0325ee4606a741ec7c0e3b712",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/hw_bytes_tp8.txt",
+      "source_sha256": "2fc1954056530a84024a09c913aceb25aa46f502ac41c801a0015651d710852e",
+      "source_bytes": 2020,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-hw_bytes_tp8.txt",
+      "public_sha256": "2fc1954056530a84024a09c913aceb25aa46f502ac41c801a0015651d710852e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/summary_all_captures.txt",
+      "source_sha256": "1f2304dd54ab4126dbcf296c0dffe191583185d8cf6a7cedb173903809f8d2c5",
+      "source_bytes": 9829,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-summary_all_captures.txt",
+      "public_sha256": "1f2304dd54ab4126dbcf296c0dffe191583185d8cf6a7cedb173903809f8d2c5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/prod_real_tp4_c104_ms.txt",
+      "source_sha256": "85c95ae2e866045773d9b3a54d537fdba64ab038721a04f0ce5b3fd8e0662098",
+      "source_bytes": 1749,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-prod_real_tp4_c104_ms.txt",
+      "public_sha256": "85c95ae2e866045773d9b3a54d537fdba64ab038721a04f0ce5b3fd8e0662098",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/prod_real_2p1d_c208_tp8_ms.txt",
+      "source_sha256": "a347b8de88ef5156e8c1f19a0485d6105c3d0a6d46d94fa6ddb5b8ff8b1430bd",
+      "source_bytes": 1258,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-prod_real_2p1d_c208_tp8_ms.txt",
+      "public_sha256": "a347b8de88ef5156e8c1f19a0485d6105c3d0a6d46d94fa6ddb5b8ff8b1430bd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/scripts/hw_model.py",
+      "source_sha256": "b9aa4384ac690cbc22ef4bd3c2e714f1611e21489a5401675fdc651f4dcda447",
+      "source_bytes": 3359,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Portable environment-based path parameterization preserves script syntax and original filename suffixes. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-hw_model.py",
+      "public_sha256": "c2fbd371189b8b1934bb4f58fd27244ceb7dcb607f309dbf6eed26142429518d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/scripts/ctx_fit.py",
+      "source_sha256": "ddfb7c5b67b564cf3325bc508faedb63a04b1278a402f31d11d4112e66944edd",
+      "source_bytes": 1344,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-ctx_fit.py",
+      "public_sha256": "ddfb7c5b67b564cf3325bc508faedb63a04b1278a402f31d11d4112e66944edd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/scripts/floor.py",
+      "source_sha256": "661e01af195f45d87c2df51608198f542ef97e8da78963b466907d86d4c42613",
+      "source_bytes": 1757,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-floor.py",
+      "public_sha256": "661e01af195f45d87c2df51608198f542ef97e8da78963b466907d86d4c42613",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/scripts/timeline.py",
+      "source_sha256": "0f605ab49254bf117813a93092a5ee41b9c23cf7e6017470b2b2ee15758e0269",
+      "source_bytes": 1779,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-timeline.py",
+      "public_sha256": "0f605ab49254bf117813a93092a5ee41b9c23cf7e6017470b2b2ee15758e0269",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/ana/kbybs_tp4_baseline.txt",
+      "source_sha256": "04b16e0eb82f07c0837ad0eb24830f14f8d6967b3ebfddbb3d6ff228a32ac0e5",
+      "source_bytes": 844,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/011-kbybs_tp4_baseline.txt",
+      "public_sha256": "04b16e0eb82f07c0837ad0eb24830f14f8d6967b3ebfddbb3d6ff228a32ac0e5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/ana/kbybs_tp4_kopt_tp4.txt",
+      "source_sha256": "e150f74fe50eb954ea383a69e4867f1bd234b381499e8a0a90bfe77e55d6e8f6",
+      "source_bytes": 1061,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-kbybs_tp4_kopt_tp4.txt",
+      "public_sha256": "e150f74fe50eb954ea383a69e4867f1bd234b381499e8a0a90bfe77e55d6e8f6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/WEEKLY-20261103-20261110.md",
+      "source_sha256": "5fe598dc9af7600d1c69eae55e58c07b2449c5c0e055fc7018ec1066e4f1d3b9",
+      "source_bytes": 5027,
+      "projection": "Exact cited source report output lines with local details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/013-WEEKLY-20261103-20261110.md",
+      "public_sha256": "8e76c3da3c2ce8251a86e88c81d68d8da0dc3543bed2fded1e60e00595c121c2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "source_sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "source_bytes": 150167,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/014-KERNEL-PROGRESS-20261109.md",
+      "public_sha256": "0ca6126fead467cdc365c881c490a102acf969ce09014a38a5f879f6ba9a5b7a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/REANALYSIS-20261112.zh-CN.md",
+      "source_sha256": "f5f32f5f1577ed0490dae3c4d0122628949895732c24fbe73d76abe2aa8b7630",
+      "source_bytes": 42458,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/015-REANALYSIS-20261112.md",
+      "public_sha256": "4a64b565728f12ae561468263eb59a7eaef9ad4b69fecda8d8d5fcc126bb5787",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "source_sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "source_bytes": 53979,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/016-RESULT.md",
+      "public_sha256": "5765190e8bdfd7a11d6dc2f0fa53d632967affa1b0bac74a80e7449e3a5cb63c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/BATCH-DIST.md",
+      "source_sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "source_bytes": 63293,
+      "projection": "Exact cited source report output lines with local details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/017-BATCH-DIST.md",
+      "public_sha256": "485f899832c5e8a9da6a635f214bdaad963da4c791b9954f6dbdd7ac6d46fa1c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "projection": "Exact cited source report output lines with local details parameterized. Container-internal and temporary paths keep their original values. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/018-README.md",
+      "public_sha256": "aa18f5ad0256dda6179b016d8babba91c5f8342a4714d48ef41d3602fa969ca9",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 1
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "ead40c15659064fa69061e6e0920dfa34f101f36cceced59d8991e1012239449",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

@@ -1,0 +1,295 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "source_sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "source_bytes": 144313,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/S/gate.txt",
+      "source_sha256": "5f51ba4683659f338e481d1f5f0d488ef640b55f8e684e29f7c3af15d21ff637",
+      "source_bytes": 513,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-gate.txt",
+      "public_sha256": "5f51ba4683659f338e481d1f5f0d488ef640b55f8e684e29f7c3af15d21ff637",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/B/score.txt",
+      "source_sha256": "674951351f3be23c2bfd98859f8791827f6fa58ea940ba055c2245ec1ffea3d4",
+      "source_bytes": 386,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-score.txt",
+      "public_sha256": "9b5ead710eb268a26616f112dd7af48ac6b6b204088b11644ab88a00f78aff4e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/B/decode-kv-size.txt",
+      "source_sha256": "dd47e44387d1523babbf3b360f9e6711107e865a91b01fb6b45fd22fcd880e72",
+      "source_bytes": 167,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-decode-kv-size.txt",
+      "public_sha256": "dd47e44387d1523babbf3b360f9e6711107e865a91b01fb6b45fd22fcd880e72",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a27/B/score-a27-B.env",
+      "source_sha256": "a6809fe947acc47d5df856e5c608304b141694ba2a4397fbcc68c311bdeb7dc6",
+      "source_bytes": 779,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-score-a27-B.env",
+      "public_sha256": "b84481f35e9b3f076a78d19a64663b34a51c1e6d9db8b7de4f6cd4ce3ea026bd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a27/B/score.txt",
+      "source_sha256": "28f4e3302e06829b7332eec16cf4c8101d8b0f293e1dce93c86d2836af390aaf",
+      "source_bytes": 394,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-score.txt",
+      "public_sha256": "48a5781f5d6d315fb0b0d2fd52914ded53b8cd0e68b6183c7e9f6baa9a99c247",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a27/B/decode-kv-size.txt",
+      "source_sha256": "82ce3f6c0bac5f31c3731d08bc0b371a673d36ae12f9e6b93dfb4c0f351c145b",
+      "source_bytes": 167,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-decode-kv-size.txt",
+      "public_sha256": "82ce3f6c0bac5f31c3731d08bc0b371a673d36ae12f9e6b93dfb4c0f351c145b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a27/B/health.txt",
+      "source_sha256": "331b6103327d4792b8cdd83d7c83f58305fb1a5f3ef75bc74ed669ebba1c5a12",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-health.txt",
+      "public_sha256": "331b6103327d4792b8cdd83d7c83f58305fb1a5f3ef75bc74ed669ebba1c5a12",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/A/score-a28-A.env",
+      "source_sha256": "cbee210b64fe5716404fa995c3a5a7081ece84733a36b3f1fa59162c35b55b79",
+      "source_bytes": 418,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-score-a28-A.env",
+      "public_sha256": "95421146cbd12ff3d9d3b156e5c1ab508ebc1bbdda08c4b8aeb6613d2efe3aac",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/A/score.txt",
+      "source_sha256": "055726eeec6ddfe07e51752a8e6e653c653a6cd51db1fd1302fa6b971f8d26e3",
+      "source_bytes": 385,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-score.txt",
+      "public_sha256": "4d4f7c093f6663029d9c6cded3b9d06f988a1985721caaaf8511cf3ba9fc25e6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/A/decode-kv-size.txt",
+      "source_sha256": "9525cc679bc48bd0fc4c09a9261affd2a841f28482c60669d28c9f3d9bce426b",
+      "source_bytes": 168,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/011-decode-kv-size.txt",
+      "public_sha256": "9525cc679bc48bd0fc4c09a9261affd2a841f28482c60669d28c9f3d9bce426b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/A/health.txt",
+      "source_sha256": "92b89e5d2f193f2629ae83142fcf34a3094e77673570a32ea529953b3981fb75",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-health.txt",
+      "public_sha256": "92b89e5d2f193f2629ae83142fcf34a3094e77673570a32ea529953b3981fb75",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/B/score-a28-B.env",
+      "source_sha256": "ee5dff61ceda61da3ada5131eb82a9609223766ca522a13940fb3cfa4d30ccc9",
+      "source_bytes": 441,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/013-score-a28-B.env",
+      "public_sha256": "5c0a060fc536b3116deeaed7f8d79f56009ccdbe6638acc9d6acc6dd0d869ed5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/B/score.txt",
+      "source_sha256": "ffee96a8ebc38cc54255a36404ec68370eafc6be9c1ce26f967c37dedb882c4d",
+      "source_bytes": 394,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/014-score.txt",
+      "public_sha256": "4f8e361f53858f1866af5458697b36206dc01a1808b9361e7a1ef85a9519b4c0",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/B/decode-kv-size.txt",
+      "source_sha256": "9ca06057443808e67ac3be0349d7ddd5a96d10b0ebff722f6793563102981e9f",
+      "source_bytes": 168,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/015-decode-kv-size.txt",
+      "public_sha256": "9ca06057443808e67ac3be0349d7ddd5a96d10b0ebff722f6793563102981e9f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/B/health.txt",
+      "source_sha256": "362f33492abc98d664fade589c52ff2230ac8651e80cf89a94cac811776418c5",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/016-health.txt",
+      "public_sha256": "362f33492abc98d664fade589c52ff2230ac8651e80cf89a94cac811776418c5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/once.sh",
+      "source_sha256": "6f62e6aa1f8f71d81f5318ebe2b6ce0fd9832940bb1a464a99d25af1bdeee925",
+      "source_bytes": 10449,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/017-once.sh",
+      "public_sha256": "97a9766897890d65c2a7c4768b74d45ccf5116e916c2674e3a77d691eccd7d1f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/decode-kv-size.txt",
+      "source_sha256": "5854116c29f814ec9a53de5018ae8bfc91d2a19cd058ae045d2a2cb089843f12",
+      "source_bytes": 168,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/018-decode-kv-size.txt",
+      "public_sha256": "5854116c29f814ec9a53de5018ae8bfc91d2a19cd058ae045d2a2cb089843f12",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/score.txt",
+      "source_sha256": "f2650b29e60fa153b50ffc29cda565af730cb780c6d0ffa76fb2b464d98806f8",
+      "source_bytes": 436,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/019-score.txt",
+      "public_sha256": "0d7c50c2f0a110937ce4db29675591ef57853d8a562d4b1124fc79e296a995d2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a53/B/score-a53-B.env",
+      "source_sha256": "5f90fd10b1770961476df58a19b2c69544d0f8423dbfd48a1d12cd763b34c924",
+      "source_bytes": 895,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/020-score-a53-B.env",
+      "public_sha256": "5f90fd10b1770961476df58a19b2c69544d0f8423dbfd48a1d12cd763b34c924",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a53/B/decode-kv-size.txt",
+      "source_sha256": "db8852acfeedbcf7337fcb91772ea9cb756c1dbaf17a75a8b3d7f7083a7d8a83",
+      "source_bytes": 168,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/021-decode-kv-size.txt",
+      "public_sha256": "db8852acfeedbcf7337fcb91772ea9cb756c1dbaf17a75a8b3d7f7083a7d8a83",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a53/B/score.txt",
+      "source_sha256": "2d8d4041703dedf15f71fbf5c4dd56c256ffe87e9022d56b598039f43f146fc1",
+      "source_bytes": 445,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/022-score.txt",
+      "public_sha256": "211c50d7f7320f13f157e126536e31d86114ded5736922fc1c8333f5cb70e9b3",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a53/B/health.txt",
+      "source_sha256": "22ca824fc80bc39e337f28673acc9f23e946de158f63742d6c20c2d3c8c2aeb9",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/023-health.txt",
+      "public_sha256": "22ca824fc80bc39e337f28673acc9f23e946de158f63742d6c20c2d3c8c2aeb9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a53/once.sh",
+      "source_sha256": "def53a6e07618a3381d4e0d15a8399a6600c9d41b4a897a8d9b0c113347dccf6",
+      "source_bytes": 26381,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Informal branch names are removed.",
+      "public_path": "content/items/artifacts/024-once.sh",
+      "public_sha256": "8e3a8e060df5605d036332b7fcc9c1935aeb63d6f0f800e24d639c744df92b73",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a25/B/ttft_breakdown.txt",
+      "source_sha256": "69d2ade4b9f74f8ae059ea787fb02ddffb1284dba334e1f64689ffb13ac3ad0d",
+      "source_bytes": 384,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/025-ttft_breakdown.txt",
+      "public_sha256": "69d2ade4b9f74f8ae059ea787fb02ddffb1284dba334e1f64689ffb13ac3ad0d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a27/B/ttft_breakdown.txt",
+      "source_sha256": "e2c0dbac826c4c602306e0949e7e14daf03ae8319cc3ae8959290fd4a543b944",
+      "source_bytes": 384,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/026-ttft_breakdown.txt",
+      "public_sha256": "e2c0dbac826c4c602306e0949e7e14daf03ae8319cc3ae8959290fd4a543b944",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/A/ttft_breakdown.txt",
+      "source_sha256": "8c6ec8dae4b3fcada0c63b19ed3f2943affc696e9b9fe04c1f8b3fc1adfd783b",
+      "source_bytes": 384,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/027-ttft_breakdown.txt",
+      "public_sha256": "8c6ec8dae4b3fcada0c63b19ed3f2943affc696e9b9fe04c1f8b3fc1adfd783b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a28/B/ttft_breakdown.txt",
+      "source_sha256": "fad43b062a54e9a4b9f98a8ed6968ec89a3272983b192fb11405f18187be40f8",
+      "source_bytes": 384,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/028-ttft_breakdown.txt",
+      "public_sha256": "fad43b062a54e9a4b9f98a8ed6968ec89a3272983b192fb11405f18187be40f8",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "hostnames": 3,
+    "paths": 6
+  },
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "f622f3882b451a64fb75a78ddf152215fe8c137b398c0eb73fbb6b0db9e090d1",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+--- a/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py
++++ b/python/sglang/kernels/ops/attention/dsa/fp4_index_hip.py
+@@ -28,6 +28,8 @@
+ SCALE_PAGE_BYTES = PAGE_KEYS * HEAD_DIM // 32
+ # a gathered key: 64 payload bytes, then its 4 exponents in chunk order
+ ROW_BYTES = HEAD_DIM // 2 + HEAD_DIM // 32
++# prefill logits row stride, in fp32 columns (see fp4_ragged_mqa_logits)
++LOGITS_ROW_ALIGN = 256
+ _Q_HEADS_PER_PROGRAM = 16
+ 
+ 
+@@ -336,16 +338,28 @@
+     ke: torch.Tensor,
+     plans: Optional[dict] = None,
+     ks_cpu: Optional[torch.Tensor] = None,
++    row_align: int = LOGITS_ROW_ALIGN,
+ ) -> torch.Tensor:
+     """Prefill logits [rows, num_keys] of each row over keys [ks, ke), as fp8_mqa_logits
+     lays them out; AITER writes only each row's window. weights: bf16 [rows, H], scaled
+     by weight_scale in the kernel. plans, a dict that lives as long as the batch whose
+     ks/ke these rows slice, keeps their schedules for the batch's other layers.
+-    ks_cpu: ks on the host, read back when None."""
++    ks_cpu: ks on the host, read back when None.
++
++    The result is a [rows, num_keys] view of a buffer whose row stride is num_keys
++    rounded up to row_align fp32 columns (256 = 1 KiB, as FlyDSL's fp8_mqa_logits and
++    DeepGEMM pad it). The DSA top-k dispatch (dsa_topk_backend.topk_transform) takes
++    the packed v2 kernel only when ``logits.stride(0) % 4 == 0``; with an unpadded
++    stride (num_keys is any integer) it falls to the legacy fast_topk_transform_fused,
++    whose chunked call first gathers ``page_table_1[batch_idx_list]``, a
++    [rows, max_len] int32 copy as large as the logits. row_align=1 reproduces that
++    (benchmarks only). The AITER kernel writes rows at out.stride(0)."""
+     rows = query.shape[0]
++    cols = keys.num_keys
++    stride = max(triton.cdiv(cols, row_align), 1) * row_align
+     logits = torch.empty(
+-        (rows, keys.num_keys), dtype=torch.float32, device=keys.payload.device
+-    )
++        (rows, stride), dtype=torch.float32, device=keys.payload.device
++    )[:, :cols]
+     if rows == 0:
+         return logits
+     # ks/ke rows of the batch's metadata, read the same by every layer

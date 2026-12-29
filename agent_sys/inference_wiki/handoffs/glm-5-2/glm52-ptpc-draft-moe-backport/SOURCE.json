@@ -1,0 +1,123 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/pr45800.diff",
+      "source_sha256": "8c5e59c20609f4b9fbb436b45fe5537917725fd9e6d3888fff21d338246ec863",
+      "source_bytes": 3156,
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_revision": "1c75d47874a36768bd378ea6d850f046bc2f7ba1",
+      "upstream_base_revision": "1776e2dcf8ec663054901e0e371eedd546cd00f3",
+      "upstream_paths": [
+        "python/sglang/srt/models/glm4_moe.py",
+        "test/registered/unit/models/test_glm_nextn_moe_ptpc.py"
+      ],
+      "disposition": "Not shipped: the unchanged diff of PR #45800, `git diff 1776e2dcf8ec663054901e0e371eedd546cd00f3 1c75d47874a36768bd378ea6d850f046bc2f7ba1` limited to upstream_paths. Its pre- and post-image blobs and hunks equal upstream; only the function labels after the hunk ranges differ. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/glm4_moe.pr45800.diff",
+      "source_sha256": "434db780e13869fbef99306650139f6d2f357c2880b2a2e31273be44e8b174c0",
+      "source_bytes": 1693,
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_revision": "1c75d47874a36768bd378ea6d850f046bc2f7ba1",
+      "upstream_base_revision": "1776e2dcf8ec663054901e0e371eedd546cd00f3",
+      "upstream_paths": [
+        "python/sglang/srt/models/glm4_moe.py"
+      ],
+      "disposition": "Not shipped: the unchanged diff of PR #45800, `git diff --relative=python/sglang/srt/models 1776e2dcf8ec663054901e0e371eedd546cd00f3 1c75d47874a36768bd378ea6d850f046bc2f7ba1` limited to upstream_paths. Its pre- and post-image blobs and hunks equal upstream; only the function labels after the hunk ranges differ. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/config/arm-C-prod-ptpcfix.env",
+      "source_sha256": "3532ff7173ce35561c9b37f782fd80353b03f84c17fddd29f46e214b591b3949",
+      "source_bytes": 522,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-arm-C-prod-ptpcfix.env",
+      "public_sha256": "3532ff7173ce35561c9b37f782fd80353b03f84c17fddd29f46e214b591b3949",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/items/32g-acc-ptpcfix.sh",
+      "source_sha256": "8a7ce5b8bca80340bdc1e614534c6aaa088bf7254474c480a195de70ae07f257",
+      "source_bytes": 279,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-32g-acc-ptpcfix.sh",
+      "public_sha256": "1e0a1d35f100abf0752f59edb3ac847a08b40530f054f207c8f8afdde712b811",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/items/32h-opt-Cptpcfix.sh",
+      "source_sha256": "a380b7738b6d69a6ee491bcffaa63d76f3587b908247e82a12cae1413c4d7084",
+      "source_bytes": 825,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-32h-opt-Cptpcfix.sh",
+      "public_sha256": "ace275c878c5ccdb5b36306ed1886b7987ce205b2e326aba847ca011ad34daa6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/arm-C-prod-ptpcfix-1104T0334.probe.jsonl.gz",
+      "source_sha256": "09fd92011f4b94ca0a4d43fa4ad02d70e14269bc5f5d50afc91b4ab1895634cd",
+      "source_bytes": 88213,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Numeric doc_id retained for per-question joins. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-arm-C-prod-ptpcfix-1104T0334.probe.jsonl.gz",
+      "public_sha256": "40cab08684ff269f25649e05b127fb111f9649bb3f74c8fecdaf99d409f3ef53",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/arm-C-prod-ptpcfix-1104T0334.longctx-1-16000.jsonl.gz",
+      "source_sha256": "da77819174b263861e1900c5344fa2e0626e41dcf83b01947b94a94be4a142b6",
+      "source_bytes": 19830,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-arm-C-prod-ptpcfix-1104T0334.longctx-1-16000.jsonl.gz",
+      "public_sha256": "97aea456b80fa88fb93ac52d00276e1bd4f61bd04bf821c272a02b0ae2241c70",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/score-Cptpcfix.txt",
+      "source_sha256": "1695a0496d34d7b32291fee24b39cf05e0e9a8263832d4c38e3128719308496b",
+      "source_bytes": 830,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-score-Cptpcfix.txt",
+      "public_sha256": "194f4e8ee7fbe6a8cd0414fb72f7e2a2959c0b51dcd3493fb34c9f230fbb20d8",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/arm-C-prod-ptpc0-1104T0134.probe.jsonl.gz",
+      "source_sha256": "2f6051dd51bf53279c75cad349b503ace33df0c2ff6426a8cd5daa2be8a906ed",
+      "source_bytes": 91240,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Numeric doc_id retained for per-question joins. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-arm-C-prod-ptpc0-1104T0134.probe.jsonl.gz",
+      "public_sha256": "8b2a05a509e767638eff09082ad90d34e28d898d2444d0ddc7dbc883c9c2e7b4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "source_sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "source_bytes": 53979,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 4
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "4518ce4b1221d16289bbe19a57cd4a6a604395cd3ef8b38030d8a72146f73bd1",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

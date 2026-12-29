@@ -14,19 +14,22 @@
   "solution": {
     "task": "serving-experiment",
     "title": "Apply the verified upstream prefill patch paths",
-    "action": "Apply and prove active dispatch of the validated #72394 and #72388 prefill patches and the confirmed combined auxiliary-stream path in the source comparison.",
+    "action": "Reproduce the tested stream creation and split MoE dispatch configuration. Check #72394 and #72388 separately on the matching build and workload, then remeasure under disaggregated serving.",
     "parameters": {
-      "controlled_change": "Apply and prove active dispatch of the validated #72394 and #72388 prefill patches and the confirmed combined auxiliary-stream path in the source comparison.",
+      "controlled_change": "Reproduce the tested stream creation and split MoE dispatch configuration. Check #72394 and #72388 separately on the matching build and workload, then remeasure under disaggregated serving.",
       "qualified_settings": [
-        "#72394",
-        " #72388",
-        "Confirmed combined #72381 + #72394 paired path from U9"
+        "#72394 with its communication-stream fix (a normal torch stream, not the hipExtStreamCreateWithCUMask stream, when the compute stream uses all CUs)",
+        " #72388"
       ]
     },
     "mechanism": "Apparent code similarity does not guarantee comparable stream behavior or implementation selection.",
     "verification": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack.",
     "pitfalls": [
-      "Use same-session warmed A/B and A/A controls to verify active execution and isolate timing drift. Do not infer another patch's benefit from this admitted pair."
+      "Use same-session warmed A/B and A/A controls to verify active execution and isolate timing drift. Without the stream fix, the #72381 + #72394 PR pair reproduced the ~20% P full-step regression; do not infer another patch's benefit from the #72394 or #72388 comparisons.",
+      "Preliminary A/A spread masks small gains; same-node controls, first-round warmup, load order, profile state and actual hardware queue determine applicability. #72381 no independent production speedup.",
+      "Model Runner V2 FULL capture sets batch_descriptor=None and old _can_use_aiter_ag_rs requires bd is not None and bd.uniform. Thus AITER custom AG/RS never opened in tested DS u12+ stack; D steps with aggregate M>=1024 used FP8 combine, other steps RCCL BF16. #71125 can change route selection; reconcile FP8/AITER priority before any port.",
+      "#72381 auxiliary stream high priority was closed 12/17 with no independent gain. Default HIP ignores requested priority in measured runtime. Earlier combined necessity/sufficiency direction remains valid for actual code path, but not attribution to priority. #72394 regular stream fix and queue/pipe placement are distinct.",
+      "The warmed static-queue serving comparison did not repeat the preliminary gain. Check profiler-off overlap, active queue assignment and first-round effects before attribution."
     ]
   },
   "diagnostics": [
@@ -36,9 +39,13 @@
         "Micro-experiment differs between new and old.",
         "Group swap: each half fast, all-PR slow.",
         "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
-        "Verify actual upstream patch engagement and matched step changes with same-session controls."
+        "Verify actual upstream patch engagement and matched step changes with same-session controls.",
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
       ],
-      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack."
+      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack. Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     },
     {
       "task": "kernel_profiling",
@@ -46,9 +53,13 @@
         "Micro-experiment differs between new and old.",
         "Group swap: each half fast, all-PR slow.",
         "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
-        "Verify actual upstream patch engagement and matched step changes with same-session controls."
+        "Verify actual upstream patch engagement and matched step changes with same-session controls.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack."
+      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "trace-analysis",
@@ -56,83 +67,105 @@
         "Micro-experiment differs between new and old.",
         "Group swap: each half fast, all-PR slow.",
         "Compare actual stream scheduling, shared-expert overlap and backend dispatch under necessity/sufficiency controls.",
-        "Verify actual upstream patch engagement and matched step changes with same-session controls."
+        "Verify actual upstream patch engagement and matched step changes with same-session controls.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack."
+      "discriminate": "Use same-session necessity/sufficiency controls, verify backend dispatch and compare full scores against the equivalent previous stack. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
     "attention:csa2",
     "attention:swa",
+    "bottleneck:communication",
     "bottleneck:runtime",
     "engine:vllm",
     "evidence:e2e-unverified",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
-    "layout:pd-disaggregated",
+    "layout:aggregated",
     "model:deepseek-v4-1-flash",
     "moe:routed",
-    "scope:di",
+    "scope:aggregated",
     "stage:p",
-    "workload:agentic"
+    "workload:random"
   ],
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-U9",
-      "description": "Qualified positive source observation; see the retained source locator and scope."
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
     },
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-U16",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-prefill-critical-path-k92/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-same-config-aa-control/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-prefill-critical-path-k92",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-same-config-aa-control",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-upstream-paired-necessity",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-upstream-preliminary-pr-ab",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
-      "id": "pr21-U9",
-      "score": 1,
-      "description": "The necessity and sufficiency comparisons verified the successful paired upstream prefill patch path, measuring 447/452 vs 539 ms. Scope: the tested combined patch path.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
-      "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-U9",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
-      },
-      "tags": [
-        "attention:csa2",
-        "attention:swa",
-        "engine:vllm",
-        "evidence:e2e-unverified",
-        "hardware:mi355x",
-        "layout:pd-disaggregated",
-        "model:deepseek-v4-1-flash",
-        "moe:routed",
-        "scope:di",
-        "workload:agentic"
-      ]
-    },
-    {
       "id": "pr21-U16",
       "score": 1,
-      "description": "Under the A/B versus A/A controlled measurements, #72394 improved the targeted prefill timing by 16–20% and #72388 by 16.8–18.5%. Scope: the admitted patch comparisons.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "description": "Under the A/B versus A/A controlled measurements, #72394 with its communication-stream fix improved prefill total throughput by 16–20% and #72388 by 16.8–18.5%. The first same-GPU A/B/A of #72394 on a later nightly measured −5.1% (A-arm drift +0.3%); it did not reproduce on another node (+19.9% on a clean prefill-only load, +16.1% in a strict repeat of the same load order), and the source found no cause. Scope: the admitted patch comparisons.",
+      "context": "Preliminary single-engine vLLM A/B and A/A on DeepSeek-V4.1 Flash, MI355X, aggregated random requests. The later E20 component test and native A/B/A are separate comparisons. No full P/D gain was isolated.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-U16",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-upstream-preliminary-pr-ab",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:communication",
         "engine:vllm",
         "evidence:e2e-unverified",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
-        "layout:pd-disaggregated",
+        "layout:aggregated",
         "model:deepseek-v4-1-flash",
         "moe:routed",
-        "scope:di",
-        "workload:agentic"
+        "scope:aggregated",
+        "stage:p",
+        "workload:random"
       ]
     }
   ]

@@ -1,0 +1,7 @@
+stalls > 5 s after a real step; telemetry samples: 3168
+leg/rank            start     end        gap_s  prev_step(reqs,toks,mode,ctx_max)   pgmigrate  compact_stall  thp_collapse  kfd_evict(max,n)  gpu_busy_max
+p:r0-518            21:46:52  21:46:59     7.7     1,     2,NONE     ,      0                  0              0             0               0            58
+p:r1-519            21:46:52  21:46:59     7.7     1,     2,NONE     ,      0                  0              0             0               0            58
+p:r1-519            23:26:53  23:27:30    37.1     2,   774,NONE     , 370432                  0              0             0               0           100
+total stalled p:r0-518: 8 s
+total stalled p:r1-519: 45 s

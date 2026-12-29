@@ -16,39 +16,62 @@
       "controlled_change": "Apply the validated #69540/#68845 LRU heap-maintenance and contiguous-hit-range coalescing changes on the measured CPU tier.",
       "qualified_settings": [
         "a41 overlay: CPU-tier LRU maintenance and range coalescing",
-        "Measured 1 TiB host tier"
+        "Tested 1.9 TB prefill CPU KV tier"
       ]
     },
     "mechanism": "Reducing heap rebuild and uncoalesced range processing removes host-side stalls that delay prefill admission.",
     "verification": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs.",
     "pitfalls": [
-      "Validate exact cache metadata and measure exposed scheduler stalls, queue residence and latency. The admitted effect is latency, rather than independently measured throughput attribution."
+      "Validate exact cache metadata and measure exposed scheduler stalls, queue residence and latency. The admitted effect is latency, rather than independently measured throughput attribution.",
+      "Use observed scheduler stalls and metadata operation counts rather than attributing host-page/KFD stalls to LRU maintenance. These patches change bookkeeping, not allocation tier.",
+      "The 54 scheduler stalls per hour (110 s in total) are the upstream #69540 author's measurement on a 1 TiB tier. The GLM a41 run used a 1.9 TB tier and recorded no stall counts, and its a39-D control ran on another node without an engine queue metric; measure stall counts against a same-node control before attributing a latency gain to stall removal."
     ]
   },
   "diagnostics": [
     {
       "task": "trace-analysis",
       "observations": [
-        "Prefill queue stalls"
+        "Prefill queue stalls",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "queue-residence",
       "observations": [
-        "Prefill queue stalls"
+        "Prefill queue stalls",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
       ],
-      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs."
+      "discriminate": "Compare host-side scheduler gaps, measured P queues, TTFT p90 and actual serving score on matched runs. Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:cpu",
+    "bottleneck:scheduling",
     "engine:vllm",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "main-kernel:kv-cache",
     "method:scheduler",
     "model:glm-5-2",
     "moe:routed",
@@ -61,30 +84,47 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA70",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-cpu-cache-lru-coalesce/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-cpu-cache-lru-coalesce",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr23-CA70",
       "score": 1,
-      "description": "The validated LRU maintenance path removed the 54 observed stalls per hour, reduced queue residence from 0.56–0.70 to 0.34 s and TTFT p90 from 4.07 to 3.73 s. Scope: measured host scheduler latency reduction.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "description": "Tentative latency observation from one cross-node single-run pair, a39-D control versus a41-B with #69540 and #68845: TTFT p90 4.07→3.73 s (mean 2.26→2.13 s) and prefill queue non-empty share 37%→30% (waiting p90 4→3). a41-B's prefill engine queue time was 0.34 s; a39-D recorded no engine queue metric, so the source's earlier 0.56–0.70 s is not a paired control. Score 58,901→59,070 (+0.3%) is within node noise. No scheduler stall counts were recorded on the tested 1.9 TB tier. Scope: tentative prefill latency observation, not a throughput gain.",
+      "context": "GLM-5.2 vLLM v0.34 MI355X PP4/DPA4 P4D4 C104, Nov 26, 1.9 TB prefill CPU KV tier; control and candidate ran on different nodes. Two CPU-tier metadata optimizations; distinct from host pin allocator fixes. These historical AgentX timings used synthetic MTP acceptance 2.99; native quality evidence is separate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA70",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-cpu-cache-lru-coalesce",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:cpu",
+        "bottleneck:scheduling",
         "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:kv-cache",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-cpu-cache-lru-coalesce"
     }
   ]
 }

@@ -1,0 +1,62 @@
+{
+  "run_ids": [
+    "B0-hc-small-cold",
+    "B0-hc100-cold",
+    "B0-hc150-cold",
+    "B0-hc200-cold",
+    "B0-hc200-cold-rep",
+    "B0-hc225-cold-r2"
+  ],
+  "result": "Six independent cold-prefix stacks at host HiCache per-worker pool sizes 40,100,150,200,200,225 GB: each 48/48, total 288/288 correct under measured cgroup+KV-event conditions. Five 250 GB stacks under the same cap and KV events had errors: the baseline 38/48, three that also changed one HiCache setting (write_through 40/48, direct IO 33/48, layer_first 38/48) and a same-node control for the 225 GB stack 45/48 (194/240 correct, 46 failures; the source's '34 of 194' contradicts its per-stack counts). Same-node 225 vs 250 GB supports the size boundary under the cap; on the baseline's node the 250 GB stack without the per-role caps passed 48/48.",
+  "context": "GLM-5.2 SGLang 1.0 main MI355X P4D4 PP4 prefill, GEM/custom Mooncake path on tested image, KV events on, December 5; local test with a per-role docker memory cap of 1,539,698 MiB applied. The cap is not an InferenceX evaluation constraint: the InferenceX PR 5138 recipe runs 250 GB per stage with no worker memory cap, and the author kept 250 GB (D28).",
+  "comparator": "Each passing stack changed only the host pool size from the 250 GB baseline; three of the five 250 GB stacks with errors also changed one HiCache setting. Same-node contrasts: 225 GB 48/48 against 250 GB 45/48, and 250 GB with the caps 38/48 against 48/48 without them. The 250 GB baseline, the same-node 250 GB control and the uncapped 250 GB stack are retained as control files; the three 250 GB stacks that also changed a HiCache setting are summarized from the source run log. No KFD-corruption mechanism is claimed.",
+  "quality_evidence": "Actual cold sequential 24/24 and cold 4-way parallel 24/24 per run, across 16k/66k/130k prompts. Source reports no errors total 288. Previous attempts on layout/io/write-policy did not explain; KFD migration attribution explicitly retracted.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "44,394-405,423-430,436-437",
+      "sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "bytes": 145484,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc225-cold-r2/summary.txt",
+      "lines": "1-8",
+      "sha256": "23c8b2ddba2f3438dc7eef121c48093499df9869bbfc2c78b7800f7e25463af7",
+      "bytes": 1065,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/results/summary.txt",
+      "lines": "476,480-481,487,539,543-544,568,599,607",
+      "sha256": "2cb66d6bf5c280a475add460f7fe0bd020615ac495c4da10924425d74b0cede7",
+      "bytes": 178752,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Individual raw request response files absent; actual per-stack gate results and effective engine configs retained.",
+    "Not shipped, so the runs cannot be rebuilt from the Wiki alone: the files that 021-item_v2.sh and 019-B0.env use for a cold item, listed below as source revision:path:SHA-256.",
+    "kit/env.sh (deployment settings sourced by every kit script): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/kit/env.sh:2e640cada0e6c705c557153bcecf55759be53f83f7b8faaa61bbb5f99d2d5b6d",
+    "kit/engine/common.sh (kit helpers; cold.sh calls its load_run): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/kit/engine/common.sh:2547f624abe69dfe631da5431b62afe58a0b36ba02a69d187c2ea7906625bb41",
+    "kit/engine/up.sh (starts the PD stack): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/kit/engine/up.sh:8ffc30aa218e3cd7363bb685dfb25d31b6b6735a1154e2c4942cdd78f9b02b21",
+    "kit/engine/worker.sh (engine worker launcher used by up.sh): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/kit/engine/worker.sh:444dc426945293f7bfebb9448b732cf80cfddfdb25b9a1bf02c8c1a01dffdab5",
+    "kit/engine/down.sh (stops the stack and saves its logs): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/kit/engine/down.sh:4518a71b0cf1641e71e7dd552b43ca96122918144881745712e7111a173c0cd3",
+    "scripts/stage_model.sh (model staging): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/scripts/stage_model.sh:092510deaded74e026c7fc003dcc80557f0c8fa4852fe39c8dc5beb614ed632a",
+    "scripts/host_telemetry.sh (host telemetry sampler): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/scripts/host_telemetry.sh:013d36e103915497b2671e5cdcb351ad1d84aaad84d0d65601a4a68d4aa0e4d7",
+    "scripts/kfd_evict_summary.py (writes kfd_evictions.txt): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/scripts/kfd_evict_summary.py:5777d12bb3469db3bd323e0a6f185885801cabdfb80e77ab93040c40f7d2b8b1",
+    "config/site.env (site settings that item_v2.sh sources): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/config/site.env:9e70d6685a80e30f02f01cf9f5042a2bfb5dedc57e510e93c3af35ce5e2f1f32",
+    "image/Dockerfile.main (tested image build): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/image/Dockerfile.main:4da30fd70a53aa84ed02a9636d188cefb5d84562d5e12fb7385e30aee30f141d",
+    "image/build_image_main.sh (tested image build): 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/sglang-main-rebaseline-20261203/image/build_image_main.sh:18aa7fbec7883bcadeb51ba18884bb18b7b90a6ec619372030a2d58c8ab328f9",
+    "Patched Infera wrapper files worker.py and __main__.py that 019-B0.env mounts (lines 17-21; a separate Infera wrapper patch): not in source revision 2c533079afd3052fae4b667cfc9515dcbc9cdd44."
+  ],
+  "scope": "The 225 GB result applies to the measured worker layout with the cap and KV events on. No causal link from KFD migration to corruption was established. The cap was a local test setting: the InferenceX PR 5138 recipe runs 250 GB per stage with no worker memory cap, and the author kept 250 GB and stopped this line (D28). The 200 GB pool scored 46,461 against 46,337 tok/s/GPU for 250 GB at C104 on the same node, both with the caps (+0.3%, within the source's ±1% baseline drift); it was a reference run, not a target configuration.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

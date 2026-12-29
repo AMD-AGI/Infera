@@ -31,9 +31,16 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "Evictions per step, PP stage cadence and prefill queue residence"
+        "Evictions per step, PP stage cadence and prefill queue residence",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Distinguish frequent fixed eviction fences from slow bulk copy."
+      "discriminate": "Distinguish frequent fixed eviction fences from slow bulk copy. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "kernel_profiling",
@@ -45,9 +52,39 @@
     {
       "task": "serving-smoke",
       "observations": [
-        "Deliberately constrained pool native eviction gate"
+        "Deliberately constrained pool native eviction gate",
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
       ],
-      "discriminate": "Verify affected path, including shared control boundary."
+      "discriminate": "Verify affected path, including shared control boundary. Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "High write-back evictions per prefill step and host scheduler blocked in writing_check/hipEventSynchronize",
+        "GPU idle between otherwise stable kernels",
+        "Host cache room sufficient for extra victims; hit ratio stable",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -76,6 +113,21 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA39",
       "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-prefill-writeback-fence-diagnosis/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-hicache-eviction-headroom",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-prefill-writeback-fence-diagnosis",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

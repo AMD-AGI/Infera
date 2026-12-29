@@ -29,8 +29,8 @@ All branches are linear supersets of each other [F: same commit prefix lists].
 
 ### 2.2 Authors and commits [F: `git log a52dc9e73c..HEAD`]
 
-- 4 commits by **Jiawei Chen** (2026-10-24/25) = upstream PRs **#14204** and **#14211** (both OPEN), feature request issue **#14200** (OPEN): "attribute HIP graph replays to the context they were captured in". They add to `rocprofiler_kernel_dispatch_info_t` (taken from reserved padding, struct stays 128 B): `graph_exec_id`, `graph_node_id`, `capture_correlation_id`. Multi-stream captures are matched in the runtime's depth-first enqueue order. The commit message says MI350X, ROCm 7.2.3 was where multi-stream replays broke the naive capture-order matching.
-- 13 commits by **Jiejing Zhang** (2026-11-03 .. 11-11). The commits document the following ROCm graph-tracing changes.
+- 4 commits by **an upstream contributor** (2026-10-24/25) = upstream PRs **#14204** and **#14211** (both OPEN), feature request issue **#14200** (OPEN): "attribute HIP graph replays to the context they were captured in". They add to `rocprofiler_kernel_dispatch_info_t` (taken from reserved padding, struct stays 128 B): `graph_exec_id`, `graph_node_id`, `capture_correlation_id`. Multi-stream captures are matched in the runtime's depth-first enqueue order. The commit message says MI350X, ROCm 7.2.3 was where multi-stream replays broke the naive capture-order matching.
+- 13 commits by **the fork owner** (2026-11-03 .. 11-11). The commits document the following ROCm graph-tracing changes.
   1. `62392bc462` / `8bc27cb00a` / `fc7f2bcdc5`: invalidate stale graph-exec plans after mutations, resolve **module-launched** kernel names, opt-in **copyBuffer** attribution (`ROCPROFILER_EXPERIMENTAL_GRAPH_COPYBUFFER=1`), refuse attribution on mixed graphs.
   2. `ffd992f6bc` / `f940c0ca26`: opt-in **fillBuffer (memset)** attribution (`ROCPROFILER_EXPERIMENTAL_GRAPH_FILLBUFFER=1`).
   3. `be5ac8dea6` "Add opt-in ROCm 7.2 profiler clock diagnostics": strict-window API, per-buffer drop counters in JSON metadata, `ROCPROFILER_EXPERIMENTAL_SINGLE_SIGNAL_WAIT=1` (code comment: "ROCr builds whose wait_any corrupts the satisfying-value array when a nonzero signal index completes").
@@ -72,7 +72,7 @@ Recommendation [I]: **A** for graph-attributed decode traces (it is the only pat
 
 ### 4.2 Build (option A/B) [F commands from upstream README + experiments README; not executed]
 
-Build inside a throwaway container from the 1106 image so headers/libs match ROCm 7.2.0; write the build to an ${OWNER_TAG} dir on node-local disk (the historical cluster: `${NODE_SCRATCH}/...`, not NFS - see memory "crusoe docker runtime dirs not on NFS").
+Build inside a throwaway container from the 1106 image so headers/libs match ROCm 7.2.0; write the build to an ${OWNER_TAG} dir on node-local disk (cluster A: `${NODE_SCRATCH}/...`, not NFS - see memory "cluster A docker runtime dirs not on NFS").
 
 ```bash
 # on this host (network clone; small):
@@ -81,10 +81,10 @@ git sparse-checkout init --cone
 git sparse-checkout set projects/rocprofiler-sdk shared/sha256
 git checkout diag/rocm72-capture-node-map-v35        # or fix/rocprofiler-rocm72-scoped-strict (minimal 7.2 set; 10 us catch-up)
 # copy repo/ to the node's ${OWNER_TAG} dir, then inside a container of the 1106 image:
-cmake -B /yihou/sdk-build -DCMAKE_PREFIX_PATH=/opt/rocm -DCMAKE_INSTALL_PREFIX=/yihou/sdk-install \
+cmake -B /maintainer/sdk-build -DCMAKE_PREFIX_PATH=/opt/rocm -DCMAKE_INSTALL_PREFIX=/maintainer/sdk-install \
       -DROCPROFILER_BUILD_TESTS=ON -DGPU_TARGETS=gfx950 projects/rocprofiler-sdk
-cmake --build /yihou/sdk-build --target all --parallel $(nproc)
-python3 projects/rocprofiler-sdk/tests/graph-attribution-experiments/validate_scoped_strict.py /yihou/sdk-build/lib/librocprofiler-sdk.so   # no GPU needed
+cmake --build /maintainer/sdk-build --target all --parallel $(nproc)
+python3 projects/rocprofiler-sdk/tests/graph-attribution-experiments/validate_scoped_strict.py /maintainer/sdk-build/lib/librocprofiler-sdk.so   # no GPU needed
 ```
 Unknowns: whether the 1106 image has cmake >= 3.24 [F: `cmake_minimum_required(VERSION 3.24)`] and all `-devel` headers; whether `-DGPU_TARGETS` is the right variable for the test apps. SDK version reported should be 1.5.0 [F: `VERSION`].
 
@@ -110,9 +110,9 @@ Output: one `trace-<pid>.json` per process (`ROCPROFILER_TOOL_OUTPUT_FILE`, set 
 ### 5a. Validate the profiler on a tiny program (one GPU, minutes)
 
 1. `validate_scoped_strict.py` on the built `.so` (no GPU) - must print `"status": "PASS"` [F script].
-2. Team native probes on gfx950: `SDK_BUILD=... GRAPH_TEST_ARCH=gfx950 bash .../run_native.sh /yihou/out/native` (module probe: 18 exact capture ids; memcpy probe: 30 dispatches) [F README]. These were validated by the team on ROCm 10; on ROCm 7.2.0 a pass is new evidence.
+2. Team native probes on gfx950: `SDK_BUILD=... GRAPH_TEST_ARCH=gfx950 bash .../run_native.sh /maintainer/out/native` (module probe: 18 exact capture ids; memcpy probe: 30 dispatches) [F README]. These were validated by the team on ROCm 10; on ROCm 7.2.0 a pass is new evidence.
 3. Torch CUDA-graph probe (ours, to write in an ${OWNER_TAG} dir): capture a graph of ~5 ops (matmul, add, `copy_`) on one stream, replay 20x, `torch.cuda.synchronize()`. Run under
-   `rocprofv3 --kernel-trace --hip-trace --memory-copy-trace --stats --output-format csv json -d /yihou/out/torchprobe -- python3 probe.py`
+   `rocprofv3 --kernel-trace --hip-trace --memory-copy-trace --stats --output-format csv json -d /maintainer/out/torchprobe -- python3 probe.py`
    (fork rocprofv3 from `$SDK_BUILD/bin`, with `ROCPROFILER_REGISTER_LIBRARY` set as in `run_memset_native.sh`). Pass criteria: kernel rows for the replays = 20 x kernel nodes; every replayed dispatch has non-zero `graph_exec_id` and `capture_correlation_id`; sum of kernel durations within a replay <= hipEvent-measured replay time; `dropped_records == 0`. Repeat with stock `/opt/rocm/bin/rocprofv3` to see the difference (stock: no capture ids).
 
 ### 5b. Profile the running Muse TP4 server for ~20 decode steps (not executed; design)
@@ -126,7 +126,7 @@ Constraints: 4 scheduler ranks, CUDA graphs, DFlash; torch-profiler windows of 5
    - Open risk: whether capture plans survive a stop/start of the contexts (the team never stopped between capture and requests) - validate in 5a first with the torch probe (capture, stop, start, replay).
 2. `WINDOW_MS` = 20 x the decode step time measured from the server log at the same load [A once measured]. Drive load with our client, wait for steady running requests (as in `load_profile_trigger.sh`), then `touch start_window` on the trace dir.
 3. Wait for 4 `finalized-<pid>` files, then summarize per rank. Stop the server with the normal drain path; do not reuse the trace dir (`finalize` marker) [F README].
-4. Alternative cheap path (option C): start the server with `ROCP_TOOL_ATTACH=1`; then inside the container `rocprofv3 --attach <scheduler_pid> --attach-duration-msec <WINDOW_MS> --kernel-trace --output-format csv -d /yihou/...` per rank (or parent PID with `--attach-children`). Kernel names + durations only.
+4. Alternative cheap path (option C): start the server with `ROCP_TOOL_ATTACH=1`; then inside the container `rocprofv3 --attach <scheduler_pid> --attach-duration-msec <WINDOW_MS> --kernel-trace --output-format csv -d /maintainer/...` per rank (or parent PID with `--attach-children`). Kernel names + durations only.
 
 ## 6. Risks
 
@@ -144,5 +144,5 @@ Constraints: 4 scheduler ranks, CUDA graphs, DFlash; torch-profiler windows of 5
 1. Which rocprofiler-sdk / rocprofv3 version ships in the 1106 image, and does it support `--attach`? Check: `ls /opt/rocm/lib/librocprofiler-sdk.so*; /opt/rocm/bin/rocprofv3 --help | grep -i attach` inside the image.
 2. Does the fork build against the image's ROCm 7.2.0 headers (cmake >= 3.24, devel packages)?
 3. Do capture-attribution plans survive `json_tool_stop()`/`json_tool_start()` between capture and the window?
-4. Is "calibrated" in the user's sense this fork's timestamp audit, or an internal calibration doc not in the repo? Ask Jiejing Zhang (author; works on this host).
+4. Is "calibrated" in the user's sense this fork's timestamp audit, or an internal calibration doc not in the repo? Ask the fork owner.
 5. Which branch does the team consider current? v35 (newest diag) vs `fix/rocprofiler-rocm72-scoped-strict` (minimal) vs PR #14887 branch.

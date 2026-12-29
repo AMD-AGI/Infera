@@ -2,12 +2,12 @@
   "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
   "source_files": [
     {
-      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "source_path": "infera.glm52.pd/contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
       "source_sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
       "source_bytes": 150167,
       "public_path": "content/items/result/source/split-buffer-comparison.txt",
-      "public_sha256": "36f9ed74bd3a2d70737215c8c90b4d976557ae935110e73d632d730919925e46",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "232da0de8d065585e6f574062944949dcf801facaec11c136dfc324c33a520b3",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias."
     }
   ],
   "published_files": [

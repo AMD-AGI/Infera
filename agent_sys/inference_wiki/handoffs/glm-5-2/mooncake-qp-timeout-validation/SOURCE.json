@@ -2,19 +2,20 @@
   "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
   "source_files": [
     {
-      "source_path": "infera.glm52.pd/llying/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
+      "source_path": "infera.glm52.pd/contributor/mooncake-4540-4541-review-20261111/PROGRESS-20261111.zh-CN.md",
       "source_sha256": "c2cc1b990befb38b54873e2053eecd9769899b29c0cb66b37988de2232e08ccb",
       "source_bytes": 17667,
       "public_path": "content/items/result/source/qp-readback.txt",
-      "public_sha256": "a5996cdb16c67c6c6e1a3ba1820029c8115f3a54ae05c1245fd047b66a0dc84c",
-      "disposition": "Selected original report lines 39–69, 71–87 and 121–133; site details removed (node names as historical-node, cluster names as historical-cluster-a/-b, scheduler job numbers as <allocation>). Original language and measured values preserved."
+      "public_sha256": "40a9c5f2fe66a79868e02d3bdf5b269d6ffb6c53eb4d7c487794aec4ae343cea",
+      "disposition": "Selected original report lines 39–69, 71–87 and 121–133; site details removed (node names as historical-node, cluster names as cluster A/B, scheduler job numbers as <allocation>). Original language and measured values preserved. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ],
   "published_files": [
     {
       "public_path": "content/README.md",
-      "public_sha256": "3f7cb3759dcd6b295f2fda5cafc88a5b23012585d5f5397f4adaa297ab566ece",
-      "description": "Authored evidence projection or portability notes."
+      "public_sha256": "aa67798906c343bce54c5b1dff06a9db38a3b8b907c21b8309d64aa6ad57e909",
+      "description": "Authored evidence projection or portability notes.",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "public_path": "content/items/command",
@@ -23,13 +24,15 @@
     },
     {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "59f3032b19b1ab3eb2d1022ed23ad0836f7c211327d912d5c841a6b2b413d23e",
-      "description": "Authored evidence projection or portability notes."
+      "public_sha256": "8e6d867aff9ed33785f6f303c98378d2fb8746929aa4087ab8dc9dd96a812f9e",
+      "description": "Authored evidence projection or portability notes.",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "public_path": "content/items/result/summary.json",
-      "public_sha256": "bedf05236ca871e7686b1cd084ebd7618b1787a9cc8a9202932322fb473028c4",
-      "description": "Authored evidence projection or portability notes."
+      "public_sha256": "24e660e00c555e1f9e0126b7dfcb948265bdb51c402cea7590afed7c5aa592df",
+      "description": "Authored evidence projection or portability notes.",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

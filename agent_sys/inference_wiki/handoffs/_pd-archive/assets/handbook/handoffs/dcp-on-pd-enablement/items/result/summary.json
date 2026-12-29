@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "dcp-on-pd-enablement",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/dcp-on-pd-enablement/items/result/summary.json",
-    "source_sha256": "e4d0c973002f397dd131c5f1a5ccb22e9dd5ce1de6a10e74886593753b9fdcad"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/dcp-on-pd-enablement/items/result/summary.json",
+    "source_sha256": "e4d0c973002f397dd131c5f1a5ccb22e9dd5ce1de6a10e74886593753b9fdcad",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

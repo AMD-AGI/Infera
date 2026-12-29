@@ -1,0 +1,47 @@
+{
+  "run_ids": [
+    "a32-A",
+    "a35-B",
+    "a37-A1",
+    "a37-C1"
+  ],
+  "result": "Target-only MXFP4 indexer K-cache reduced storage from 132 to 68 bytes/token and measured usable KV capacity increased approximately 2.9%. Independent a37 A/C gates preserved the documented tested target/draft scope. The measured single-run score difference remains uncertain; scope: verified capacity and tested precision boundary.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4, target DSA indexer K-cache MXFP4, MTP draft cache FP8; a25 base, Nov 25. Operator/capacity and validated 86k-context scope only; independent extreme-context correctness not established. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "Same source a35 on prior a32 control node, no stalls or send failures, different run time; base a37-A vs target-only MXFP4 C across independent quality gates. Later a37-C exact precision mapping and source fork#12 (#61985 target only).",
+  "quality_evidence": "Actual a37 A/C full GSM8K 1273 vs 1282/1319 (96.5% vs 97.2%), needle 32/32 both, long filler 31/32 vs 30/32, adjusted real AL 3.414 vs 3.406 (−0.2% within noise), zero garble. Source explicitly notes >86k independent precision risk; do not transfer SGLang FP4 synthetic-failing result to this vLLM route. Both retained a37 gate files end with `gate clean: no` because the source `scripts/gate_ok.py` reads only a 200-question probe count (`correct=N/200`, at least 190); these full 1319-question gates meet its other criteria: smoke 6/6, garbled 0, bad_start 1 and 0 (at most 1), acceptance 3.513 and 3.481 (at least 3.0).",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "131-147",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "35-52",
+      "sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "bytes": 59661,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/ITEMS-STATUS.zh-CN.md",
+      "lines": "135,157",
+      "sha256": "7b7836d954f717e5dbddcf1c5ea09d0d89ac11128befbecfeb9aeb3ec3fbebbb",
+      "bytes": 32001,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "No dedicated correctness tests above 86k; source a35 serving measured long sessions but cannot prove extreme-context quality. Actual gate and capacity/config results retained."
+  ],
+  "scope": "The long sessions in a35 do not validate output correctness above the dedicated 86k probe range.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

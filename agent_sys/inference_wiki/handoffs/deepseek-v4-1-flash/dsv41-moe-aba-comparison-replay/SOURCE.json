@@ -1,0 +1,39 @@
+{
+  "source_scope": "Diagnostic replay of an actual original measurement",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/pr-bodies/72388-after-1217.md",
+      "source_sha256": "b788e02a2bd9c26af53a5eba06390a51f8f36d5373694575548353fd6564d0a0",
+      "source_bytes": 12872,
+      "projection": "Projected exact ordered source-reported A1/B/A2 throughputs and correctness values. Shared output: content/items/comparisons.json. Check its digest in published_files. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/pr-bodies/72385-after-1215.md",
+      "source_sha256": "441b469fc72b04794a3559e620397bc8e67a0dd3b3fab091cf2f763ff261490b",
+      "source_bytes": 13280,
+      "projection": "Projected exact ordered source-reported A1/B/A2 throughputs and correctness values. Shared output: content/items/comparisons.json. Check its digest in published_files. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "source_sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "source_bytes": 205080,
+      "projection": "Source report confirms prior warmed same-job comparisons, control ordering and valid measured scope. Shared output: content/items/comparisons.json. Check its digest in published_files. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/comparisons.json",
+      "public_sha256": "9ac742ba1ca95c1cd41486fab42fc64f775db80aacc086a28755e3ca009cd7ec"
+    },
+    {
+      "public_path": "content/observations.json",
+      "public_sha256": "d9ebb88e747aa76772cec5b93eaeb098f1a0eccd027be222a6eb2bb871f2ebd6"
+    }
+  ]
+}

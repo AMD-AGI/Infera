@@ -1,0 +1,90 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/bench/moe_bench.py",
+      "source_sha256": "2f6bc28b26540004a852cd7d914ce10a844135d36298d1f58e33e95ef84927ad",
+      "source_bytes": 7379,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/001-moe_bench.py",
+      "public_sha256": "891d24d9dd1050667e4c17ec6f564097d55f90c3a2bf1de865fc1b7f7ea6d941",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/bench/out/moe_i256_keys.json",
+      "source_sha256": "a852832884143bfdb49c6a4a06ae022b1404a57b867b9f3e40c7868b6768e54d",
+      "source_bytes": 66921,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-moe_i256_keys.json",
+      "public_sha256": "5321d1cbe737469e7e8e3f671ecb4041348e705e53b6f7aa19e8aa053e06fab7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/configs/glm5_fp4_tuned_fmoe.csv",
+      "source_sha256": "66dda054101dd8945c52eb279c359454009c70e966a162cc528c3b53d77d9cdc",
+      "source_bytes": 20836,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-glm5_fp4_tuned_fmoe.csv",
+      "public_sha256": "66dda054101dd8945c52eb279c359454009c70e966a162cc528c3b53d77d9cdc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/bench/tune/tune_top.txt",
+      "source_sha256": "6c91609fa280830341d4e4fb97c864feb0d33ad34a35a757ca7997b469f23ad5",
+      "source_bytes": 789,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-tune_top.txt",
+      "public_sha256": "6c91609fa280830341d4e4fb97c864feb0d33ad34a35a757ca7997b469f23ad5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/ana/kbybs_tp8_baseline.txt",
+      "source_sha256": "b3a27a1db7a63e32297b289428e86174f1662511cd2347c9d251a67008b8e50c",
+      "source_bytes": 476,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-kbybs_tp8_baseline.txt",
+      "public_sha256": "b3a27a1db7a63e32297b289428e86174f1662511cd2347c9d251a67008b8e50c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/kernel-20261109/ana/kbybs_tp8_kopt_pp8.txt",
+      "source_sha256": "0a47b5100a815e702cbe7608df62feafcc2c6aa9b900f8751aeeeb81944fde38",
+      "source_bytes": 1028,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-kbybs_tp8_kopt_pp8.txt",
+      "public_sha256": "0a47b5100a815e702cbe7608df62feafcc2c6aa9b900f8751aeeeb81944fde38",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "source_sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "source_bytes": 150167,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/REVIEW-20261112.zh-CN.md",
+      "source_sha256": "f0c37979db1c930760ca3339dca68b670fda7443e008f4570c461e213ce82a28",
+      "source_bytes": 10362,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {},
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "4241676d0193c05d7a98d5d165b6a32bba130e2c0777e78cc7584e371c7b0ae0",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

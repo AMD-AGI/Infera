@@ -6,9 +6,9 @@ No model, no SGLang. Runs in seconds on one GPU. The point is to settle the
 core uncertainty of the profiling design before paying a GLM-5.2 startup.
 
 Usage:
-    python3 graph_visibility_probe_yihou.py --mode eager
-    python3 graph_visibility_probe_yihou.py --mode graph
-    DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 python3 graph_visibility_probe_yihou.py --mode graph
+    python3 graph_visibility_probe_maintainer.py --mode eager
+    python3 graph_visibility_probe_maintainer.py --mode graph
+    DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 python3 graph_visibility_probe_maintainer.py --mode graph
 
 We build a body out of THREE kernels with deliberately distinct signatures so
 they are individually identifiable in the trace:

@@ -1,0 +1,141 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/offline-tests.txt",
+      "source_sha256": "b7c7a563ccb2104a1b7ed7fb3664f9a880ac001b79eb0b6fad0896dcd56e9bd5",
+      "source_bytes": 26292,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized; Rust tiktoken test namespace separators are rendered with spaces to avoid credential-scanner false positives (test names and outcomes retained). Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-offline-tests.txt",
+      "public_sha256": "460566fe757723ff221325b6bbd877fcd9aa108c6e3509f6f51bbce4b909fa44",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/smoke-results/prefill-3600-105085e0-result.json",
+      "source_sha256": "def682535ec19b46a3efff62c3cb193c926f685e5161d59af9f704e7344de89f",
+      "source_bytes": 3218,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-prefill-3600-105085e0-result.json",
+      "public_sha256": "1ef152e09414010524b577b6cbeeb52ea4b21ebb2d11c082a68f0b1c1a11e0ad",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/smoke-results/both-3600-c376fd7d-result.json",
+      "source_sha256": "bf519e24c260af66ad3b10c92571bdae6f63954a285b3645e38d8f98216525fb",
+      "source_bytes": 3159,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-both-3600-c376fd7d-result.json",
+      "public_sha256": "35c543277400999c95d26b23c88445d3a565b794234132e315d82bdcd3e86c2f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/smoke-results/both-2-293d1c42-result.json",
+      "source_sha256": "46357aea4ec91260bd22c6ca9db4a220b499bbac3d306d9da90f4f2d2ea3515e",
+      "source_bytes": 3174,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-both-2-293d1c42-result.json",
+      "public_sha256": "66092585f97c2459ea1956ead1ee453c73a85e096bfeffc1fa5fb9d3a82bfe05",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/smoke-results/off-3600-85730ada-result.json",
+      "source_sha256": "2a8a62c6a1ec989a398b063a65f14eee26396bd4667f973a94f686bc20f2157f",
+      "source_bytes": 3137,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-off-3600-85730ada-result.json",
+      "public_sha256": "804a21b9e8b41baa66c933c971e11fc9658f2ec08b03efd1fef3a15d6d430378",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/performance/session-affinity.json",
+      "source_sha256": "83ccedc6e274e4da88e0c87664b0095b4280ec104db7b6b4f78a74d9dc06371d",
+      "source_bytes": 757,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-session-affinity.json",
+      "public_sha256": "83ccedc6e274e4da88e0c87664b0095b4280ec104db7b6b4f78a74d9dc06371d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/performance/matched-requests.json",
+      "source_sha256": "fa3c24a09edbd4160bac87d89c3b696b5d1daabda5a097fa6956c0a00f51cec8",
+      "source_bytes": 79638,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-matched-requests.json",
+      "public_sha256": "1a6415146e2cc88ef557f62736f3af60f4ccba65e30f5e63e309b48ef4fed9f2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/performance/case-audit.json",
+      "source_sha256": "c0ed5da25cc7828a94549256f7bb97d897a0699b137bfe01f475536c4163f038",
+      "source_bytes": 1472,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-case-audit.json",
+      "public_sha256": "3da3ee023f5689340200524ad2f1353f3d38ca531cf14cefcebd80ebd413803f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/performance/agentx_conc80.json",
+      "source_sha256": "96ebd020d90fa52f1d3808bcdf0e5a38b18bfa2b39502e222876f7994bb7e656",
+      "source_bytes": 5775,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/009-agentx_conc80.json",
+      "public_sha256": "6103ffd2332e85e3f68e51dd32cced4d21457899276895210a8a69f09deb79f2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/performance/analyze_sessions.py",
+      "source_sha256": "fa2f7a9585bd540af462947f3c03e5483566f0d1c23445c5db1697f886ec22b4",
+      "source_bytes": 2442,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-analyze_sessions.py",
+      "public_sha256": "fa2f7a9585bd540af462947f3c03e5483566f0d1c23445c5db1697f886ec22b4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "source_sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
+      "source_bytes": 56134,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/PERFORMANCE.zh-CN.md",
+      "source_sha256": "8a27bed1d86a90b1125b7b285e37d22161a6cfd8322944317b68dcfb3bc0f0d9",
+      "source_bytes": 7496,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/session-affinity-20260928/followup-analysis/REPORT.zh-CN.md",
+      "source_sha256": "a89641bf838f48b3ac0e0520ad8c7183fca29455b07ebb0c4fc7b51b77fbed5b",
+      "source_bytes": 10495,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 10,
+    "test_namespace_rendering": 3
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "8a49b3793137c3ba249824be0da1eaadbe31f896111b1c9c37814683965d374f",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

@@ -34,7 +34,7 @@ v3_check_container
 mkdir -p "$OUT"
 [[ -n "${MKDIR_EXTRA:-}" ]] && mkdir -p "$OUT/$MKDIR_EXTRA"
 v3_snapshot "$OUT" "$CTR_OUT" "$INNER_CMD"
-[[ -n "${KNOBS_JSON:-}" ]] && printf '%s\n' "$KNOBS_JSON" > "$OUT/profile_run_knobs_yihou.json"
+[[ -n "${KNOBS_JSON:-}" ]] && printf '%s\n' "$KNOBS_JSON" > "$OUT/profile_run_knobs_maintainer.json"
 START=$(date +%s)
 # Positive start marker: "no news" is then unambiguous between still running and never started.
 printf '{"started_at":"%s","started_epoch":%s,"pid":%s,"iteration":"%s"}\n' \
@@ -45,7 +45,7 @@ STATUS=$?
 set -e
 printf '{"exit_code":%s,"launch_wall_seconds":%s%s}\n' "$STATUS" "$(( $(date +%s) - START ))" "${STATUS_EXTRA:-}" \
     > "$OUT/launch_status.json"
-# GLM-5.2 handoff trap #10: arguments silently lost on the way in. Read them back from config_yihou.json.
+# GLM-5.2 handoff trap #10: arguments silently lost on the way in. Read them back from config_maintainer.json.
 if ! python3 "$HERE/arg_check.py" "$OUT" "${PRESET_ARGS[@]}" "$@"; then
     [[ "$STATUS" == 0 ]] && STATUS=3
 fi

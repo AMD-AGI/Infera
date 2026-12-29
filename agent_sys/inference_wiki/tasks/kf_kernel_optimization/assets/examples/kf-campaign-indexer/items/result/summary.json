@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "kf-campaign-indexer",
     "source_description": "Infera Knowledge handoff `kf-campaign-indexer` from the original `kf_kernel_optimization` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-kf-campaign-indexer/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-kf-campaign-indexer/content/items/result/summary.json",
     "source_sha256": "b2e50808287262333602852fa320e834e6fe493fa2bfa682883a5f8de0c45a7e",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

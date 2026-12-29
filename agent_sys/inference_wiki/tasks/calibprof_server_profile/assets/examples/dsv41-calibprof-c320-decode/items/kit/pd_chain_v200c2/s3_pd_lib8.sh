@@ -2,7 +2,7 @@
 # lib4 (2026-11-30 10:40Z) = lib3 779501bd + PD_RT_PPOL: router prefill policy (default cache_aware). Reason: router prefill load = request lifetime (pd_router.rs:1307), cache_aware fallback blind to P backlog.
 # lib5 (20:20Z) = lib4 74247a48 + PD_RT_DPOL: router decode policy (default round_robin). power_of_two balances D dp ranks by polled tokens.
 # lib6 (2026-12-01 00:15Z) = lib5 e031d951 + PD_RT_ENV: env prefix for the router process (e.g. SGLANG_ROUTER_P2C_LOAD_METRIC=least_requests).
-# Shared helpers for the single-node SGLang PD launchers s3_pd_<name>.sh (DeepSeek-V4.1-Flash, AgentX, crusoe MI355X).
+# Shared helpers for the single-node SGLang PD launchers s3_pd_<name>.sh (DeepSeek-V4.1-Flash, AgentX, cluster A MI355X).
 # Sourced, not run. Derived from s2_ix5034_c256.sh (InferenceX #5034 TP4 DPA4 EP4 c256 colocated, 249,096 tok/s/GPU).
 # NOT RUN YET (written 2026-11-24, bash -n only). Plan + citations: research/sglang_pd_single_node_plan.md.
 #
@@ -11,10 +11,10 @@
 #
 # Knobs (env, all optional):
 #   PD_XFER      mooncake (default) | mori | mooncake_tcp (bring-up only, never a perf config)
-#   PD_IB        RDMA device for BOTH roles (default ionic_2, = a teammate's working vLLM P2D2 choice). crusoe rails are
+#   PD_IB        RDMA device for BOTH roles (default ionic_2, = a teammate's working vLLM P2D2 choice). cluster A rails are
 #                isolated (ionic_i reaches only ionic_i), so P and D must name the SAME device(s).
 #   PD_MC_DISABLE_HIP  1 (default) forces Mooncake RDMA loopback instead of the same-host HIP IPC transport
-#                (vLLM on the historical cluster: intermittent hipIpcOpenMemHandle 201 with HIP allowed; a teammate ran MC_DISABLE_HIP=1).
+#                (vLLM on cluster A: intermittent hipIpcOpenMemHandle 201 with HIP allowed; a teammate ran MC_DISABLE_HIP=1).
 #   PD_MOUNT_HOST_IONIC 1 (default) = bind-mount the host ionic verbs provider (as sglang CI does on scheduler).
 #   PD_BOUNDED_REPLAY 1 = pass --enable-decoder-swa-bounded-replay to both roles (accepted by the validator, but
 #                "PD on ROCm has not been run with it" per the image source); default 0 (auto -> False under PD on ROCm).
@@ -53,11 +53,11 @@ PD_RT_PORT=${PD_RT_PORT:-8000}; PD_RT_PROM=${PD_RT_PROM:-29000}
 pd_init() {  # pd_init <tag>
   TAG=$1
   [[ "$TAG" =~ ^[a-z0-9][a-z0-9._-]{0,40}$ ]] || { echo "bad tag $TAG" >&2; exit 2; }
-  if [ -d ${NFS_ROOT} ]; then   # historical cluster
-    source ${NFS_ROOT}/dsv41_vllm_pd_20261119/ws/scripts/kit/cru_env.sh; KIT=$DSV41_NFS_ROOT/ws/scripts/kit
+  if [ -d ${NFS_ROOT} ]; then   # cluster A
+    source ${NFS_ROOT}/dsv41_vllm_pd_20261119/ws/scripts/kit/cluster_a_env.sh; KIT=$DSV41_NFS_ROOT/ws/scripts/kit
     M=${SGL_MODEL:-${NODE_SCRATCH}/dsv41_ref_repro/models/DeepSeek-V4.1-Flash}
     LBASE=${SGL_LOCAL:-${NODE_SCRATCH}/dsv41_sgl}/$TAG
-  else                                # openai (DCCS)
+  else                                # cluster B
     export DSV41_NFS_ROOT=${NFS_ROOT_B}/dsv41_vllm_pd_20261119 DSV41_LOCAL_ROOT=${LOCAL_ROOT_B}/dsv41_vllm_pd_20261119
     KIT=${HOME_REPO}/${OWNER_DIR}/dsv41_vllm_pd_20261119/scripts/kit
     M=${SGL_MODEL:-${LOCAL_ROOT_B}/dsv41_vllm_pd_20261119/models/DeepSeek-V4.1-Flash}
@@ -117,11 +117,11 @@ pd_envs() {  # pd_envs <gpus>
   case "$PD_XFER" in
     mooncake|mooncake_tcp)
       # MC_RDMA_NOTIFY_ENABLED=0 / MC_HIP_KFD_PIN_FIX=0: as in a teammate's vLLM PD cmd; IX #5138 (notify exhausts ionic QP/MR tables);
-      # KFD pin fix needs peer-mem which crusoe lacks (audit/AUDIT.md FIX NOW 1, 2026-11-27).
+      # KFD pin fix needs peer-mem which cluster A lacks (audit/AUDIT.md FIX NOW 1, 2026-11-27).
       ENVS+=(MC_GID_INDEX=1 MC_MAX_MR_SIZE=1073741824 MC_IB_TIMEOUT=18 MC_RDMA_NOTIFY_ENABLED=0 MC_HIP_KFD_PIN_FIX=0)
       [ "$PD_MC_DISABLE_HIP" = 1 ] && ENVS+=(MC_DISABLE_HIP=1)
       # PD_MC_TE_FILTERS=no_such_rdma_device -> Mooncake installs 0 HCAs (tcp + hip only): same-node KV goes over HIP IPC and is
-      # not NIC-pinned, avoiding the KFD double count of registered VRAM seen on crusoe (debug/mooncake_mem_fix_options.md, option 1a).
+      # not NIC-pinned, avoiding the KFD double count of registered VRAM seen on cluster A (debug/mooncake_mem_fix_options.md, option 1a).
       [ -n "${PD_MC_TE_FILTERS:-}" ] && ENVS+=(MC_TE_FILTERS=$PD_MC_TE_FILTERS)
       # PD_GEM=1 (option 1b): env required by hip_gem_alloc.c check_env (MOONCAKE_DISABLE_HIP_DMABUF 0, MC_HIP_KFD_PIN_FIX=0,
       # MC_DISABLE_HIP=1, the last two set above) + the overlay's AMD_GEM pool; one-page pin on the transfer NIC.
@@ -151,7 +151,7 @@ pd_start() {
   [ "$role" = decode ] && [ -n "${PD_D_ENV:-}" ] && ENVS+=($PD_D_ENV)   # per-role env override for debugging (later -e wins)
   # shellcheck disable=SC2206
   [ "$role" = prefill ] && [ -n "${PD_P_ENV:-}" ] && ENVS+=($PD_P_ENV)  # prefill-only env (e.g. -e SGLANG_USE_AITER_MOE_GU_ITLV=0)
-  # PD_PIDHOST=0 (the historical cluster: docker-authz denies --pid=host): per-container PID namespaces; then PD_PID_OFFSET_<name> (e.g.
+  # PD_PIDHOST=0 (cluster A: docker-authz denies --pid=host): per-container PID namespaces; then PD_PID_OFFSET_<name> (e.g.
   # PD_PID_OFFSET_d0=30000) forks that many subshells before exec so rank PIDs do not collide across containers (KB handoff
   # samenode-pid-collision; verified on GPU node D 2026-11-27: s2p-<node D>-1127-g47pid ranks PID30436-9 passed RCCL init
   # beside a container with ranks PID434-437, where s2b with colliding PIDs died in ncclCommInitRank).
@@ -161,7 +161,7 @@ pd_start() {
   local D=(docker run -d --rm --name "$cname" --network host --ipc host $pidflag --device /dev/kfd --device /dev/dri --device /dev/infiniband
     --group-add video --cap-add SYS_PTRACE --cap-add IPC_LOCK --security-opt seccomp=unconfined --shm-size 64g
     --ulimit nofile=1048576:1048576 --ulimit memlock=-1 --label ${OWNER_TAG}.dsv41.tag=$TAG --label ${OWNER_TAG}.dsv41.role=$name
-    -v "$M:/models/DeepSeek-V4.1-Flash:ro" -v "$L/root:/root" -v "$L/tmp:/tmp" -v "$L/cache:/cache" -v "$R:/yihou/run")
+    -v "$M:/models/DeepSeek-V4.1-Flash:ro" -v "$L/root:/root" -v "$L/tmp:/tmp" -v "$L/cache:/cache" -v "$R:/maintainer/run")
   [ -n "${PD_TRITON_CACHE:-}" ] && { mkdir -p "$PD_TRITON_CACHE"; D+=(-v "$PD_TRITON_CACHE:/tcache"); }
   [ -n "${ALLOCATION_ID:-}" ] && D+=(--label "allocation_id=$ALLOCATION_ID")   # sglang CI: scheduler reaps untagged containers (2nd-hand);
   # variable and label key were renamed for publication from the original scheduler-specific names, so this
@@ -195,9 +195,9 @@ pd_start() {
   # --kv-events-config zmq tcp://*:<base> + --load-publish-endpoint auto; base 5557 + 2*ranks*index (ranks 2 here -> p0 5557, p1 5561).
   local kev=""; if [ -n "${PD_SGL10:-}" ] && [ "$role" = prefill ]; then local kidx=${PD_KEV_IDX:-0}; local kport=$((5557 + 2 * ${PD_KEV_RANKS:-2} * kidx)); PD_KEV_IDX=$((kidx + 1))
     kev="--kv-events-config '{\"publisher\":\"zmq\",\"topic\":\"kv-events\",\"endpoint\":\"tcp://*:$kport\"}' --load-publish-endpoint auto"; fi
-  local CMD="${pidpre}ibv_devices > /yihou/run/ibv_devices.txt 2>&1; python3 -m sglang.launch_server $common --port $port --nccl-port $nccl \
+  local CMD="${pidpre}ibv_devices > /maintainer/run/ibv_devices.txt 2>&1; python3 -m sglang.launch_server $common --port $port --nccl-port $nccl \
  --engine-info-bootstrap-port $einfo --disaggregation-mode $role --disaggregation-transfer-backend $PD_XFER $ib \
- --disaggregation-bootstrap-port $boot $replay ${PD_SGL10:+--engram-config '$ecfg'} $kev $* 2>&1 | (ulimit -f ${PD_LOG_CAP_KB:-4194304}; exec cat > /yihou/run/server.log)"
+ --disaggregation-bootstrap-port $boot $replay ${PD_SGL10:+--engram-config '$ecfg'} $kev $* 2>&1 | (ulimit -f ${PD_LOG_CAP_KB:-4194304}; exec cat > /maintainer/run/server.log)"
   echo "$CMD" > "$R/cmd.txt"
   say "start $cname role=$role gpus=$gpus port=$port boot=$boot args: $*"
   "${D[@]}" --entrypoint bash "$PD_IMG" -c "$CMD" >> "$RUN/s3.log" || { say "docker run $cname failed"; pd_stop; exit 3; }
@@ -239,10 +239,10 @@ pd_router() {  # sglang-router PD mode (router_args.py @6be0d75: --pd-disaggrega
   echo "${PD_RT_ENV:+env $PD_RT_ENV }python3 -m sglang_router.launch_router $args" > "$RUN/router_cmd.txt"
   # --ulimit nofile: image default soft limit is 1024; at c512/c768 the router holds >1024 sockets (client + P + D) - suspected
   # cause of the 502 "error sending request" to P that aborted s3h/s3h2/s3k warmups (2026-11-27; EMFILE not logged, hypothesis).
-  local D=(docker run -d --rm --name "$cname" --network host --ulimit nofile=1048576:1048576 --label ${OWNER_TAG}.dsv41.tag=$TAG --label ${OWNER_TAG}.dsv41.role=rt -v "$RUN:/yihou/run")
+  local D=(docker run -d --rm --name "$cname" --network host --ulimit nofile=1048576:1048576 --label ${OWNER_TAG}.dsv41.tag=$TAG --label ${OWNER_TAG}.dsv41.role=rt -v "$RUN:/maintainer/run")
   [ -n "${ALLOCATION_ID:-}" ] && D+=(--label "allocation_id=$ALLOCATION_ID")
   say "router: $args"
-  "${D[@]}" --entrypoint bash "$PD_IMG" -c "${PD_RT_ENV:+env $PD_RT_ENV }python3 -m sglang_router.launch_router $args > /yihou/run/router.log 2>&1" >> "$RUN/s3.log" \
+  "${D[@]}" --entrypoint bash "$PD_IMG" -c "${PD_RT_ENV:+env $PD_RT_ENV }python3 -m sglang_router.launch_router $args > /maintainer/run/router.log 2>&1" >> "$RUN/s3.log" \
     || { say "router start failed"; pd_stop; exit 5; }
   PD_NAMES+=("$cname")
   for i in $(seq 1 120); do curl -s -o /dev/null -f -m 5 http://127.0.0.1:$PD_RT_PORT/v1/models && break; sleep 5; done
@@ -293,10 +293,10 @@ pd_router() {
   PD_RT_ENV="SGLANG_DEFAULT_THINKING=1 SGLANG_DSV41_REASONING_EFFORT=high ${PD_RT_ENV:-}"
   local cname=${OWNER_TAG}-dsv41-$TAG-rt
   echo "${PD_RT_ENV:+env $PD_RT_ENV }sgl-router $args" > "$RUN/router_cmd.txt"
-  local D=(docker run -d --rm --name "$cname" --network host --ulimit nofile=1048576:1048576 --label ${OWNER_TAG}.dsv41.tag=$TAG --label ${OWNER_TAG}.dsv41.role=rt -v "$RUN:/yihou/run" -v "$M:/models:ro")
+  local D=(docker run -d --rm --name "$cname" --network host --ulimit nofile=1048576:1048576 --label ${OWNER_TAG}.dsv41.tag=$TAG --label ${OWNER_TAG}.dsv41.role=rt -v "$RUN:/maintainer/run" -v "$M:/models:ro")
   [ -n "${ALLOCATION_ID:-}" ] && D+=(--label "allocation_id=$ALLOCATION_ID")
   say "router (sgl-router): $args"
-  "${D[@]}" --entrypoint bash "$PD_IMG" -c "${PD_RT_ENV:+env $PD_RT_ENV }sgl-router $args > /yihou/run/router.log 2>&1" >> "$RUN/s3.log" \
+  "${D[@]}" --entrypoint bash "$PD_IMG" -c "${PD_RT_ENV:+env $PD_RT_ENV }sgl-router $args > /maintainer/run/router.log 2>&1" >> "$RUN/s3.log" \
     || { say "router start failed"; pd_stop; exit 5; }
   PD_NAMES+=("$cname")
   for i in $(seq 1 120); do curl -s -o /dev/null -f -m 5 http://127.0.0.1:$PD_RT_PORT/v1/models && break; sleep 5; done

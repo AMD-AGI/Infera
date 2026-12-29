@@ -1,4 +1,4 @@
-"""Equivalence test of the KF2 tree-core overlay (SGLANG_YIHOU_KF2_RADIX_OFFSET): two UnifiedRadixCaches (FULL + SWA,
+"""Equivalence test of the KF2 tree-core overlay (SGLANG_MAINTAINER_KF2_RADIX_OFFSET): two UnifiedRadixCaches (FULL + SWA,
 real CPU pools) run the same seeded op sequence in lockstep, A with the switch off, B with it on (module global
 toggled around B's calls). Ops: new conversation (fresh or branching from another one's page-aligned prefix, with the
 shared prefix passed as protected), extend a conversation (new pages, prev_prefix_len = what it inserted before),

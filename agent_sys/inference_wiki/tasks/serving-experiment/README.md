@@ -63,6 +63,16 @@ following under the specified budget and request.
    change. Retain client request exports, queue/log/profile and device
    evidence where applicable. Use actual active devices in the
    denominator and retain the observed errors and goodput.
+   Treat a new job's first run or the first run after a preemption as a
+   warmup when source or baseline evidence shows first-round bias. Use a
+   confirmed same-node reference before and after small-effect candidates;
+   preserve order, cache state, warmup duration and actual phase windows.
+   For a combined change, prepare the intermediate arms so the effect of
+   each change can be distinguished. Verify the resolved image, loaded
+   overlay digest, final arguments and actual dispatch counters before
+   starting a scored arm. For focused P/D diagnosis, use the matching
+   real-engine stage-only fixed load and confirm relevant graph, MTP and
+   workload shapes before connecting the result to DI serving.
 5. Publish the actual experiment result, including unsuccessful or
    incomparable arms, with conditions, exact commands, observed values
    and evidence references. The caller decides which causes are relevant
@@ -129,6 +139,61 @@ for a new live run. The remaining Handoffs are operational references.
 - [Kimi-K3 ReplaySSM and state-pool capacity bundle](../../handoffs/kimi-k3/kimi-k3-replayssm-capacity/README.md)
 - [Kimi-K3 scratch policy completed constrained load window](../../handoffs/kimi-k3/kimi-k3-scratch-reclaim/README.md)
 - [Verified fixed-length workload with controlled actual cache hits](../../handoffs/glm-5-2/fixlen-cache-workload-control/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash vLLM c30 control rounds at C896 and C928: serving scores and decode FULL-graph coverage](../../handoffs/deepseek-v4-1-flash/dsv41-c30-frontier-controls/README.md)
+- [DeepSeek-V4.1 Flash vLLM decode workspace cap and usable KV capacity](../../handoffs/deepseek-v4-1-flash/dsv41-decode-workspace-e06b/README.md)
+- [DeepSeek-V4.1 Flash vLLM Engram tables shared across prefill and decode](../../handoffs/deepseek-v4-1-flash/dsv41-engram-cross-leg-capacity/README.md)
+- [DeepSeek-V4.1 Flash vLLM Engram HIP VMM placement and worker stalls](../../handoffs/deepseek-v4-1-flash/dsv41-engram-vmm-stall-repro/README.md)
+- [DeepSeek-V4.1 Flash vLLM prefill host KV pool size, evictions and recompute](../../handoffs/deepseek-v4-1-flash/dsv41-host-kv-pool-expansion/README.md)
+- [DeepSeek-V4.1 Flash vLLM process-local THP suppression with the VMM pool](../../handoffs/deepseek-v4-1-flash/dsv41-host-process-thp-suppression/README.md)
+- [DeepSeek-V4.1 Flash vLLM K39 C1152 serving score and native output checks](../../handoffs/deepseek-v4-1-flash/dsv41-k39-f05-serving/README.md)
+- [DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay](../../handoffs/deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md)
+- [DeepSeek-V4.1 Flash vLLM same-node MTP draft length 4 versus 5](../../handoffs/deepseek-v4-1-flash/dsv41-mtp-k4-k5-controlled/README.md)
+- [DeepSeek-V4.1 Flash vLLM prefill A4W4 step time at a matched 128k needle load](../../handoffs/deepseek-v4-1-flash/dsv41-prefill-a4w4-r1-r4/README.md)
+- [DeepSeek-V4.1 Flash vLLM prefill KV headroom with graph capture disabled](../../handoffs/deepseek-v4-1-flash/dsv41-prefill-graph-kv-headroom/README.md)
+- [DeepSeek-V4.1 Flash vLLM prefill shared-expert overlap on an auxiliary stream](../../handoffs/deepseek-v4-1-flash/dsv41-prefill-shared-expert-aux/README.md)
+- [DeepSeek-V4.1 Flash vLLM decode stability with profiler registration disabled](../../handoffs/deepseek-v4-1-flash/dsv41-profiling-intercept-disabled-e01/README.md)
+- [DeepSeek-V4.1 Flash vLLM listener backlog and warmup connection resets](../../handoffs/deepseek-v4-1-flash/dsv41-router-backlog-r9b/README.md)
+- [DeepSeek-V4.1 Flash vLLM shortest-prefill-first and connector lookahead at C896](../../handoffs/deepseek-v4-1-flash/dsv41-spf-lookahead-b020/README.md)
+- [DeepSeek-V4.1 Flash vLLM worker UVA buffer in HIP VMM and userptr registration](../../handoffs/deepseek-v4-1-flash/dsv41-uva-vmm-r14/README.md)
+- [GLM-5.2 SGLang-main compact KV gather for prefill sparse MLA at C136](../../handoffs/glm-5-2/glm-sglmain-compact-kv-c136/README.md)
+- [GLM-5.2 SGLang-main FP4 indexer prefill logits row-stride alignment](../../handoffs/glm-5-2/glm-sglmain-fp4-prefill-row-stride/README.md)
+- [GLM-5.2 SGLang-main HiCache host pool size under a per-role container memory cap](../../handoffs/glm-5-2/glm-sglmain-host-pool-cgroup-correctness/README.md)
+- [GLM-5.2 SGLang-main target dense-layer online FP8 kernel cost and KV capacity](../../handoffs/glm-5-2/glm-sglmain-target-dense-online-fp8/README.md)
+- [GLM-5.2 vLLM decode batched-token cap 2048 and KV headroom](../../handoffs/glm-5-2/glm-vllm-activation-cap-2048/README.md)
+- [GLM-5.2 vLLM AITER custom all-gather and reduce-scatter in aggregate decode](../../handoffs/glm-5-2/glm-vllm-agrs-full-capture/README.md)
+- [GLM-5.2 vLLM combined prefill scheduling and sorted top-k deployment](../../handoffs/glm-5-2/glm-vllm-composed-threshold-topk-deployment/README.md)
+- [GLM-5.2 vLLM concurrency sweep bracketing the C152 operating point](../../handoffs/glm-5-2/glm-vllm-concurrency-sweep-a49/README.md)
+- [GLM-5.2 vLLM CPU KV tier LRU heap and hit-range coalescing](../../handoffs/glm-5-2/glm-vllm-cpu-cache-lru-coalesce/README.md)
+- [GLM-5.2 vLLM decode GPU memory utilization 0.97 and KV budget](../../handoffs/glm-5-2/glm-vllm-decode-kv-budget-097/README.md)
+- [GLM-5.2 vLLM KV-weighted decode engine rank selection](../../handoffs/glm-5-2/glm-vllm-decode-kv-weighted-engine-lb/README.md)
+- [GLM-5.2 vLLM decode prefix cache reuse after preemption](../../handoffs/glm-5-2/glm-vllm-decode-prefix-cache-preemption/README.md)
+- [GLM-5.2 vLLM engine-side decode DP rank selection versus router selection](../../handoffs/glm-5-2/glm-vllm-engine-dp-rank-selection/README.md)
+- [GLM-5.2 vLLM EP fused shared-expert row localization](../../handoffs/glm-5-2/glm-vllm-ep-shared-expert-row-localization/README.md)
+- [GLM-5.2 vLLM exact-size host pinning for the CPU KV tier](../../handoffs/glm-5-2/glm-vllm-exact-size-host-pinning/README.md)
+- [GLM-5.2 vLLM non-EP shared-expert fusion and decode step cost](../../handoffs/glm-5-2/glm-vllm-fused-shared-expert-non-ep/README.md)
+- [GLM-5.2 vLLM MXFP4 quantization before expert dispatch](../../handoffs/glm-5-2/glm-vllm-mxfp4-dispatch-historical-a7/README.md)
+- [GLM-5.2 vLLM target non-expert dense online FP8 with a BF16 draft](../../handoffs/glm-5-2/glm-vllm-nonexpert-dense-fp8/README.md)
+- [GLM-5.2 vLLM prefill CPU KV tier expansion and recomputation](../../handoffs/glm-5-2/glm-vllm-prefill-host-tier-capacity/README.md)
+- [GLM-5.2 vLLM prefill long-request token threshold and queue latency](../../handoffs/glm-5-2/glm-vllm-prefill-long-token-threshold/README.md)
+- [GLM-5.2 vLLM smaller prefill batch and PP pipeline residence](../../handoffs/glm-5-2/glm-vllm-prefill-smaller-microbatch/README.md)
+- [GLM-5.2 vLLM router file-descriptor limit through warmup](../../handoffs/glm-5-2/glm-vllm-router-nofile-limit/README.md)
+- [GLM-5.2 vLLM ordered PD dispatch under cache-aware prefill admission](../../handoffs/glm-5-2/glm-vllm-serial-mooncake-admission/README.md)
+- [GLM-5.2 vLLM shared offload region slot width across uneven PP stages](../../handoffs/glm-5-2/glm-vllm-shared-offload-pp-slot-width/README.md)
+- [GLM-5.2 vLLM sparse metadata sync skip and decode idle gaps](../../handoffs/glm-5-2/glm-vllm-sparse-metadata-syncskip/README.md)
+- [GLM-5.2 vLLM target-only MXFP4 indexer K-cache capacity](../../handoffs/glm-5-2/glm-vllm-target-indexer-mxfp4/README.md)
+- [GLM-5.2 SGLang DCP4 decode runtime stability bundle at C80](../../handoffs/glm-5-2/glm52-dcp4-runtime-stability-bundle/README.md)
+- [GLM-5.2 SGLang DP graph-bound synchronization and output correctness](../../handoffs/glm-5-2/glm52-dp-graph-bound-consistency/README.md)
+- [GLM-5.2 SGLang Triton versus TileLang DSA backend in PD serving](../../handoffs/glm-5-2/glm52-dsa-backend-triton-pd/README.md)
+- [GLM-5.2 SGLang same-node KV transfer over RDMA loopback versus HIP](../../handoffs/glm-5-2/glm52-mooncake-same-node-rdma-loopback/README.md)
+- [GLM-5.2 SGLang P8D4 decode KV headroom and prefill-only session pinning](../../handoffs/glm-5-2/glm52-p8d4-headroom-and-unpin/README.md)
+- [GLM-5.2 SGLang PP8 prefill and TP8 decode C208 serving reference](../../handoffs/glm-5-2/glm52-pp8-c208-reference/README.md)
+- [GLM-5.2 SGLang PTPC FP8 draft MoE backport and native acceptance](../../handoffs/glm-5-2/glm52-ptpc-draft-moe-backport/README.md)
+- [GLM-5.2 SGLang scratch reclaim after warmup out-of-resources aborts](../../handoffs/glm-5-2/glm52-runtime-scratch-reclaim-recovery/README.md)
+- [GLM-5.2 SGLang native top-k V2 on the corrected aggregated stack](../../handoffs/glm-5-2/glm52-topk-v2-stock-path/README.md)
+- [GLM-5.2 SGLang TP8 versus TP4 decode KV capacity per rank](../../handoffs/glm-5-2/glm52-tp8-decode-kv-headroom/README.md)
 
 ## Similar tasks
 

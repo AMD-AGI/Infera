@@ -16,7 +16,7 @@
 #   FORK_URL     git URL of the team-calibrated rocm-systems fork (ask the profiler owner; branch/commit below)
 #   OWNER_TAG    your own name tag (container prefix, scratch-dir guard); default below
 # Prerequisites not made by this script (README "How to run"): the PD launch chain on NFS
-#   ${NFS_ROOT}/dsv41_vllm_pd_20261119/runs/chain (go_cru_nightly.sh family, run_point.sh, s3_pd_2p1d4_8.sh, s3_pd_lib8.sh;
+#   ${NFS_ROOT}/dsv41_vllm_pd_20261119/runs/chain (go_cluster_a_nightly.sh family, run_point.sh, s3_pd_2p1d4_8.sh, s3_pd_lib8.sh;
 #   reference copies of the last two in KIT/pd_chain_v200c2/), the AgentX client venv, the model staged to node disk,
 #   the image pulled on the node. Access needed (names only): cluster login + job exec, GitHub read access to the fork.
 set -euo pipefail

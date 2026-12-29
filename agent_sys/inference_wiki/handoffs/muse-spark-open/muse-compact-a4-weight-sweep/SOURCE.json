@@ -6,8 +6,8 @@
       "source_sha256": "65ed7508bf39b66e74ad688d036c109af4f0540ced1da4b4fc9310fd5e97fcb5",
       "source_bytes": 18715,
       "public_path": "content/items/code/source/mxfp4_compact_a4_moe.py",
-      "public_sha256": "e67146ef429d96228eddb0eafdc58bcb68c7550d9efde55f939bbf9d71926a5f",
-      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection).",
+      "public_sha256": "9636e1dca40e755b1df8b952f67c9fb293d4972a0c314e9ce4cdd61adcff7f4f",
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection). Contributor, maintainer and site names are replaced with neutral aliases. The internal repository name is replaced with its public counterpart or a neutral description.",
       "upstream_repository": "https://github.com/sgl-project/sglang",
       "upstream_path": "python/sglang/kernels/ops/moe/mxfp4_compact_a4_moe.py",
       "upstream_license": "Apache-2.0",
@@ -18,15 +18,16 @@
       "source_sha256": "31dceeb2315064e1b2a20cbd4ac63e91438f36bbd364a1fe513f84ecc93282d0",
       "source_bytes": 10619,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "af8a1fef78cba6fc10104bf59b6741d0dab778873754f6be14cdc94b4bceb720",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "3168ae63252201ccd2be99d35a25e56e173e8c7c19bb4f346bba48323547f647",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases. The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-a4g-r1/launch.json",
       "source_sha256": "7a67c3aac4ca030e1d3327987af05ae2c7b847d0db4543958833c33f6a2f4f13",
       "source_bytes": 709,
       "public_path": "content/items/code/source/launch.json",
-      "public_sha256": "c547594fb921ec3437266609188f4e093189ce6a6a862facb7baabb3156a597c"
+      "public_sha256": "6713cc8148106efc932d313e6a7e1cd8975524a149fbfff56b413649fa681147",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/gemm/handoff/gemm-a4g-r1/kernel_ab.csv",

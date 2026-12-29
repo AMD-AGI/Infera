@@ -2,9 +2,11 @@
 
 The measured P7 build replaced three SGLang files with full overlay copies that also
 contain the P5 fused prefill epilogue, which no Handoff ships as a step of its own. The
-Handoff therefore retains those three files byte-identically and keeps its P6/P7 diffs as
-change records. These checks use the standard library only: no GPU, no network, no SGLang
-checkout and no ``patch`` binary.
+Handoff therefore retains those three files, identical to the measured ones apart from the
+documented replacement of contributor, maintainer and site names in comments and docstrings, and
+keeps its P6/P7 diffs as change records. The md5 values below are those of the published files.
+These checks use the standard library only: no GPU, no network, no SGLang checkout and no
+``patch`` binary.
 """
 
 import ast
@@ -22,33 +24,36 @@ WIKI = Path(__file__).resolve().parents[2] / "inference_wiki"
 HANDOFFS = WIKI / "handoffs/deepseek-v4-1-flash"
 HANDOFF = HANDOFFS / "dsv41-sglang-uniform-e4m3-kv"
 CODE = HANDOFF / "content/items/code"
+ALIASED = "Contributor, maintainer and site names are replaced with neutral aliases."
 P4_PACKAGE = HANDOFFS / "dsv41-sglang-p4-vllm-sparse-prefill/content/items/code/p4_vsmla"
 
-# md5 of the measured P7 overlay files, as the source overlays/README.md (P7 row) and
-# MD5SUMS.txt record them. The P4 package files are the unchanged P7 copies.
+# md5 of the published P7 overlay files. They differ from the measured files, whose md5 the
+# source overlays/README.md (P7 row) and MD5SUMS.txt record, only by the name replacements in
+# comments and docstrings. The P4 package files are the P7 copies, with the same replacements.
 MEASURED = {
-    "overlay/deepseek_v4_backend_hip_radix.py": "58bf5fb00d2e0aedcb0ef7a38e5ec97c",
-    "overlay/deepseek_v4.py": "259bb07e8fcb3af58c9963a36d0b14b4",
-    "overlay/p4_vsmla/driver.py": "377257e66e9b27aaa5dc18c97b526450",
+    "overlay/deepseek_v4_backend_hip_radix.py": "bea3bdb18a5916ded83b5053c5e8ab27",
+    "overlay/deepseek_v4.py": "0400f39c5283b913d37dd5129f89c558",
+    "overlay/p4_vsmla/driver.py": "6ff6d71867c8af31b032a98c9e38819c",
 }
 P4_UNCHANGED = {
-    "__init__.py": "4bdff66dffbbf060628e1ae875c00cb1",
-    "sparse_mla_fp8_gluon.py": "3cdda146f79c15d80e6d510eca945b73",
-    "sparse_mla_gluon.py": "9d2cad75e8d81075954889c794f2c4f6",
+    "__init__.py": "0f6e2c5877386d4fa1ec11be2c78462c",
+    "sparse_mla_fp8_gluon.py": "f18dcb07cdcf5c12131ef0cf4fea9806",
+    "sparse_mla_gluon.py": "15109e3099a59cccabecacc1ecfff6e4",
 }
 # Reverse-applying each change record in turn gives the P6 and then the P5 file the source
-# recorded (overlays/MD5SUMS_p6.txt, overlays/MD5SUMS_p4_p5_gemm.txt). The model did not
-# change from P6 to P7.
+# recorded (overlays/MD5SUMS_p6.txt, overlays/MD5SUMS_p4_p5_gemm.txt), with the same name
+# replacements; the md5 values are those of the replaced files. The model did not change from
+# P6 to P7.
 CHANGE_RECORDS = {
     "overlay/deepseek_v4_backend_hip_radix.py": [
-        ("p7_vs_p6_deepseek_v4_backend_hip_radix.diff", "b74190102b36bd144c25550199a272f8"),
-        ("p6_vs_p5_backend.diff", "73e6a7cc273ad910ba3aa08730908785"),
+        ("p7_vs_p6_deepseek_v4_backend_hip_radix.diff", "16acf10d56e23863e9e1c50a75a1ae2f"),
+        ("p6_vs_p5_backend.diff", "b841698c7622cd75aa7a471c46046094"),
     ],
     "overlay/p4_vsmla/driver.py": [
-        ("p7_vs_p6_driver.diff", "2adcafd4edf5f5e63d221c1813554470"),
-        ("p6_vs_p5_driver.diff", "8536d455db7f6216eb5ba3e8c75d9cee"),
+        ("p7_vs_p6_driver.diff", "7ce6ae8b73a2986e9628de69b199369b"),
+        ("p6_vs_p5_driver.diff", "59b9d273bf50051b4d74e6cbb68e4ac1"),
     ],
-    "overlay/deepseek_v4.py": [("p6_vs_p5_model.diff", "8e6ddcd7808fdf7f808d59a4fff7204e")],
+    "overlay/deepseek_v4.py": [("p6_vs_p5_model.diff", "7d3a864f40dc82c71af03a95b4eecabb")],
 }
 HUNK = re.compile(rb"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 MODULE_NAMES = frozenset(dir(builtins)) | {
@@ -180,7 +185,10 @@ def test_retained_p7_files_match_their_source_digests_and_the_documented_steps()
         data = (CODE / retained).read_bytes()
         row = by_public[f"content/items/code/{retained}"]
         digest = hashlib.sha256(data).hexdigest()
-        assert row["source_sha256"] == row["public_sha256"] == digest, retained
+        assert row["public_sha256"] == digest, retained
+        assert row["source_sha256"] == digest or ALIASED in row.get("projection", "") + row.get(
+            "disposition", ""
+        ), retained
         assert row["source_path"].endswith(
             "/overlays/p7_vllm_kvfmt_decode/" + retained.removeprefix("overlay/")
         )

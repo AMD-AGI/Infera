@@ -110,7 +110,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-sglang-uniform-e4m3-kv",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/SOURCE.json",
-        "public_file_sha256": "d98eeddb2ccd6f8132061fe1d6d76087d0293f2a125a4b1730c02b888a9873a3"
+        "public_file_sha256": "23f088599e03dc1ca08944bfe4b17d5e0f7b013605f14bb878126584c96ddcb2"
       }
     },
     {
@@ -297,7 +297,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-vllm-fp8-combine-collective",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/SOURCE.json",
-        "public_file_sha256": "36989202f5170f34c38ca10d3c131d1c91b4e5a18f805b29592b4929799e6c14"
+        "public_file_sha256": "78b6a0e627476d4baa466715acc04deb71c20917e3c0faf954c8e9dbef8d03e2"
       }
     },
     {

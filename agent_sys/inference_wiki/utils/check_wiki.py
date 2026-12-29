@@ -4,10 +4,14 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
+import gzip
 import hashlib
 import json
 import re
+import subprocess
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -591,8 +595,30 @@ def validate_versions(wiki: Path = WIKI) -> None:
         raise ValueError("versions.json must contain a nonempty revision history")
     previous_time = None
     for entry in versions:
-        if not isinstance(entry, dict) or set(entry) != {"timestamp", "knowledge_prs"}:
+        if (
+            not isinstance(entry, dict)
+            or not {"timestamp", "knowledge_prs"} <= set(entry)
+            or not set(entry) <= {"timestamp", "knowledge_prs", "original_sources"}
+        ):
             raise ValueError("revision entry requires timestamp and knowledge_prs")
+        # Original experiment records adopted at this cutoff, pinned at their reviewed revision.
+        pins = entry.get("original_sources")
+        if pins is not None and (
+            not isinstance(pins, list)
+            or not pins
+            or any(
+                not isinstance(pin, dict)
+                or set(pin) != {"source", "revision"}
+                or not isinstance(pin["source"], str)
+                or not pin["source"].strip()
+                or not isinstance(pin["revision"], str)
+                or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", pin["revision"])
+                for pin in pins
+            )
+            or len({pin["source"] for pin in pins}) != len(pins)
+            or len({pin["revision"] for pin in pins}) != len(pins)
+        ):
+            raise ValueError("original_sources requires unique source and revision pins")
         timestamp = entry["timestamp"]
         if not isinstance(timestamp, str) or not re.fullmatch(
             r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", timestamp
@@ -616,6 +642,8 @@ def validate_versions(wiki: Path = WIKI) -> None:
 
     # Keep snapshots minimal. Explicit withdrawals belong to source review.
     adopted = set(versions[0]["knowledge_prs"])
+    pinned = {pin["revision"] for pin in versions[0].get("original_sources", [])}
+    originals = set()
     reviewed = set()
     retired = {}
     cited = {}
@@ -630,6 +658,20 @@ def validate_versions(wiki: Path = WIKI) -> None:
         prs.extend(
             row["provenance"]["pr"] for row in data["records"] if "pr" in row.get("provenance", {})
         )
+        for row in data["records"]:
+            provenance = row.get("provenance", {})
+            # A Knowledge alias such as pr23-DC9 names an adopted Knowledge PR.
+            prs.extend(
+                int(match.group(1))
+                for alias in provenance.get("source_records", [])
+                if isinstance(alias, str)
+                and (match := re.fullmatch(r"pr([1-9][0-9]*)-[A-Z]+[0-9]+[a-z]?", alias))
+            )
+            originals.update(
+                item["revision"]
+                for item in provenance.get("source_files", [])
+                if isinstance(item, dict) and isinstance(item.get("revision"), str)
+            )
         if any(type(pr) is not int or pr <= 0 for pr in prs):
             raise ValueError(f"{ledger.name}: invalid source PR number")
         reviewed.update(prs)
@@ -673,6 +715,12 @@ def validate_versions(wiki: Path = WIKI) -> None:
 
     if reviewed and adopted - reviewed:
         raise ValueError(f"adopted PRs missing source review: {sorted(adopted - reviewed)}")
+    if pinned != originals:
+        raise ValueError(
+            "original_sources of the current versions.json entry must pin exactly the "
+            f"revisions cited by ledger source_files: unpinned {sorted(originals - pinned)}, "
+            f"uncited {sorted(pinned - originals)}"
+        )
     dropped = {
         (new["timestamp"], pr)
         for new, old in zip(versions, versions[1:])
@@ -915,6 +963,67 @@ def check_archive_commands(archive: Path) -> None:
             raise ValueError("\n".join(findings))
 
 
+def _verify_gzip_streams(manifest: Path, rows: list[dict], declared: set[Path]) -> None:
+    """Check the logical projection after its physical member hashes and paths pass."""
+    names = {path.relative_to(manifest.parent).as_posix() for path in declared}
+    numbered = {name for name in names if re.search(r"\.part\d{3,}-of-\d{3,}\.gz$", name)}
+    streams = set()
+    for row in rows:
+        if "gzip_parts" in row or "logical_path" in row:
+            logical = row.get("logical_path")
+            parts = row.get("gzip_parts")
+            if (
+                not isinstance(logical, str)
+                or not logical.endswith(".gz")
+                or Path(logical).is_absolute()
+                or ".." in Path(logical).parts
+                or logical in streams
+                or logical in names
+                or "public_path" in row
+            ):
+                raise ValueError(f"{manifest}: invalid or duplicate logical_path {logical!r}")
+            streams.add(logical)
+            if (
+                not isinstance(parts, list)
+                or len(parts) < 2
+                or parts
+                != [
+                    f"{logical[:-3]}.part{i:03d}-of-{len(parts):03d}.gz"
+                    for i in range(1, len(parts) + 1)
+                ]
+            ):
+                raise ValueError(f"{manifest}: missing or unordered gzip_parts for {logical}")
+            numbered.difference_update(parts)
+        elif "uncompressed_sha256" in row:
+            logical = row.get("public_path")
+            if not isinstance(logical, str) or not logical.endswith(".gz"):
+                raise ValueError(f"{manifest}: expected gzip public_path for uncompressed digest")
+            parts = [logical]
+        else:
+            continue
+
+        digest = row.get("uncompressed_sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"{manifest}: invalid uncompressed_sha256 for {logical}")
+        actual = hashlib.sha256()
+        for name in parts:
+            if name not in names:
+                raise ValueError(f"{manifest}: undeclared gzip member {name}")
+            path = manifest.parent / name
+            try:
+                if not path.stat().st_size:
+                    raise ValueError(f"{manifest}: empty gzip member {name}")
+                with gzip.open(path, "rb") as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b""):
+                        actual.update(block)
+            except (OSError, EOFError, zlib.error) as exc:
+                raise ValueError(f"{manifest}: invalid gzip member {name}") from exc
+        if actual.hexdigest() != digest:
+            raise ValueError(f"{manifest}: uncompressed SHA-256 mismatch for {logical}")
+    if numbered:
+        raise ValueError(f"{manifest}: gzip members without a logical stream: {sorted(numbered)}")
+
+
 def validate_published_artifacts(wiki: Path = WIKI) -> int:
     """Verify public payload inventories and hashes without accessing original sources."""
     wiki = wiki.resolve()
@@ -952,7 +1061,8 @@ def validate_published_artifacts(wiki: Path = WIKI) -> int:
             raise ValueError(f"{manifest}: missing published payload manifest")
         data = read_manifest(manifest)
         declared = set()
-        for row in data.get("source_files", []) + data.get("published_files", []):
+        rows = data.get("source_files", []) + data.get("published_files", [])
+        for row in rows:
             if not {"public_path", "public_sha256", "published_sha256"} & row.keys():
                 continue
             digest = row.get("public_sha256", row.get("published_sha256"))
@@ -964,6 +1074,7 @@ def validate_published_artifacts(wiki: Path = WIKI) -> int:
                 raise ValueError(f"{manifest}: duplicate published artifact: {target}")
             declared.add(target)
             count += 1
+        _verify_gzip_streams(manifest, rows, declared)
         # Payloads in a manifest-backed Handoff must remain covered even if
         # someone drops a checksum declaration. Authored/derived payloads
         # can use published_files without claiming an original source hash.
@@ -1013,7 +1124,335 @@ def validate_published_artifacts(wiki: Path = WIKI) -> int:
     return count
 
 
-def main() -> int:
+REVISION = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+DIGEST = re.compile(r"[0-9a-f]{64}")
+LINE_SPAN = re.compile(r"L?(\d+)(?:-(?:L?(\d+)|end))?")
+
+
+def repository_path(value) -> bool:
+    """Return whether a source locator is a normalized repository-relative path."""
+    if not isinstance(value, str) or not value or "\\" in value:
+        return False
+    path = Path(value)
+    return not path.is_absolute() and ".." not in path.parts and path.as_posix() == value
+
+
+def line_spans(selector: str) -> list[tuple[int, int | None]] | None:
+    """Parse a line selector such as ``L10-L15,20,30-end``; return None for a field selector."""
+    matches = [LINE_SPAN.fullmatch(part.strip()) for part in selector.split(",")]
+    if not all(matches):
+        if re.fullmatch(r"[L0-9,\s-]+", selector):
+            raise ValueError(f"invalid line selector {selector!r}")
+        return None
+    spans = []
+    for match in matches:
+        start = int(match.group(1))
+        end = None if match.group(0).endswith("end") else int(match.group(2) or start)
+        if start < 1 or (end is not None and end < start):
+            raise ValueError(f"invalid line selector {selector!r}")
+        spans.append((start, end))
+    return spans
+
+
+def _original_rows(wiki: Path):
+    """Yield every original locator in the source ledgers, manifests and result records.
+
+    Each item is (label, revision, path, sha256, size, lines, redacted, handoff); unknown
+    fields are None. A manifest row without a Git revision is a digest-only record.
+    """
+    for ledger in sorted((wiki / "graph/source-coverage").glob("*.json")):
+        label = ledger.relative_to(wiki).as_posix()
+        for row in json.loads(ledger.read_text(encoding="utf-8"))["records"]:
+            for item in row.get("provenance", {}).get("source_files", []):
+                yield (
+                    f"{label}#{row.get('id')}",
+                    item.get("revision"),
+                    item.get("path"),
+                    item.get("sha256"),
+                    item.get("bytes"),
+                    item.get("lines"),
+                    item.get("path_redacted", False),
+                    None,
+                )
+    for manifest in sorted(wiki.rglob("SOURCE.json")):
+        label = manifest.relative_to(wiki).as_posix()
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        for row in data.get("source_files", []):
+            if "source_revision" in row:
+                yield (
+                    label,
+                    row["source_revision"],
+                    row.get("source_path"),
+                    row.get("source_sha256"),
+                    row.get("source_bytes"),
+                    None,
+                    row.get("source_path_redacted", False),
+                    manifest.parent,
+                )
+        result = manifest.parent / "content/result.json"
+        record = json.loads(result.read_text(encoding="utf-8")) if result.is_file() else {}
+        for locator in record.get("source_locators", []) if isinstance(record, dict) else []:
+            yield (
+                result.relative_to(wiki).as_posix(),
+                locator.get("revision"),
+                locator.get("path"),
+                locator.get("sha256"),
+                locator.get("bytes"),
+                locator.get("lines"),
+                locator.get("path_redacted", False),
+                manifest.parent,
+            )
+
+
+def validate_source_manifests(wiki: Path = WIKI) -> int:
+    """Check original locators in Handoff manifests and result records, without the sources.
+
+    A Git-pinned manifest row or result locator needs a full revision, a repository-relative
+    path and a valid line selector. An alias carries an explicit redaction flag and no path
+    digest; otherwise a recorded path digest must hash the published path.
+    """
+    count = 0
+    for manifest in sorted(wiki.rglob("SOURCE.json")):
+        label = manifest.relative_to(wiki).as_posix()
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        redacted, known = set(), set()
+        for row in data.get("source_files", []):
+            if "source_revision" not in row:
+                if "source_path_sha256" in row or "source_path_redacted" in row:
+                    raise ValueError(f"{label}: path digest or redaction without a revision")
+                continue
+            path = row.get("source_path")
+            if (
+                not isinstance(row["source_revision"], str)
+                or not REVISION.fullmatch(row["source_revision"])
+                or not repository_path(path)
+                or not isinstance(row.get("source_sha256"), str)
+                or not DIGEST.fullmatch(row["source_sha256"])
+                or ("source_bytes" in row and type(row["source_bytes"]) is not int)
+                or row.get("source_bytes", 0) < 0
+            ):
+                raise ValueError(f"{label}: invalid original source identity for {path!r}")
+            flag = row.get("source_path_redacted", False)
+            digest = hashlib.sha256(path.encode()).hexdigest()
+            if type(flag) is not bool or (
+                "source_path_sha256" in row
+                if flag
+                else row.get("source_path_sha256", digest) != digest
+            ):
+                raise ValueError(
+                    f"{label}: source path digest mismatch for {path}; an alias sets "
+                    "source_path_redacted and omits source_path_sha256"
+                )
+            if flag:
+                redacted.add((row["source_revision"], path))
+            known.add((row["source_revision"], path))
+            count += 1
+        result = manifest.parent / "content/result.json"
+        record = json.loads(result.read_text(encoding="utf-8")) if result.is_file() else {}
+        locators = record.get("source_locators", []) if isinstance(record, dict) else []
+        label = result.relative_to(wiki).as_posix() if result.is_file() else label
+        for locator in locators if isinstance(locators, list) else [None]:
+            if not isinstance(locator, dict):
+                raise ValueError(f"{label}: invalid source locator {locator!r}")
+            revision, path, lines = (locator.get(key) for key in ("revision", "path", "lines"))
+            flag = locator.get("path_redacted", False)
+            if (
+                not isinstance(revision, str)
+                or not REVISION.fullmatch(revision)
+                or not repository_path(path)
+                or not isinstance(lines, str)
+                or not lines.strip()
+                or type(flag) is not bool
+            ):
+                raise ValueError(f"{label}: invalid source locator {path!r}")
+            try:
+                line_spans(lines)
+            except ValueError as exc:
+                raise ValueError(f"{label}: {path}: {exc}") from exc
+            own_digest = isinstance(locator.get("sha256"), str) and DIGEST.fullmatch(
+                locator["sha256"]
+            )
+            if (revision, path) in known:
+                mismatch = flag != ((revision, path) in redacted)
+            else:
+                mismatch = flag and not own_digest
+            if mismatch:
+                raise ValueError(
+                    f"{label}: locator {path} must set path_redacted exactly when its "
+                    "SOURCE.json row redacts the same path; without such a row, an alias "
+                    "carries its own sha256"
+                )
+            count += 1
+    return count
+
+
+class _GitObjects:
+    """Read files of pinned revisions from a local repository with one batch process."""
+
+    def __init__(self, repository: Path | str):
+        self.repository = str(repository)
+        self.trees = {}
+        self.folders = {}
+        self.facts = {}
+        self.sizes = {}
+        self.batch = None
+
+    def tree(self, revision: str) -> dict[str, tuple[str, int]] | None:
+        """Return path -> (blob ID, size) at a revision, or None when it is unavailable."""
+        if revision not in self.trees:
+            listing = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    self.repository,
+                    "ls-tree",
+                    "--full-tree",
+                    "-r",
+                    "-l",
+                    "-z",
+                    revision,
+                ],
+                capture_output=True,
+            )
+            entries = None
+            if listing.returncode == 0:
+                entries = {}
+                for record in filter(None, listing.stdout.split(b"\0")):
+                    meta, name = record.split(b"\t", 1)
+                    _, kind, blob, size = meta.split()
+                    if kind == b"blob":
+                        path = name.decode("utf-8", "surrogateescape")
+                        entries[path] = (blob.decode(), int(size))
+                self.folders[revision] = {
+                    parent.as_posix() for path in entries for parent in Path(path).parents
+                }
+            self.trees[revision] = entries
+        return self.trees[revision]
+
+    def by_size(self, revision: str) -> dict[int, list[tuple[str, tuple[str, int]]]]:
+        """Index a revision's files by byte size, so that an alias is matched without a full scan."""
+        if revision not in self.sizes:
+            index: dict[int, list[tuple[str, tuple[str, int]]]] = {}
+            for name, (blob, length) in (self.tree(revision) or {}).items():
+                index.setdefault(length, []).append((name, (blob, length)))
+            self.sizes[revision] = index
+        return self.sizes[revision]
+
+    def nearest_folder(self, revision: str, path: str) -> str:
+        """Return the closest existing ancestor folder of a path at a revision."""
+        folder = Path(path).parent
+        while folder.parts and folder.as_posix() not in self.folders[revision]:
+            folder = folder.parent
+        return f"{folder.as_posix()}/" if folder.parts else ""
+
+    def facts_of(self, blob: str) -> tuple[str, int]:
+        """Return the SHA-256 and the gzip-aware line count of a blob."""
+        if blob not in self.facts:
+            if self.batch is None:
+                self.batch = subprocess.Popen(
+                    ["git", "-C", self.repository, "cat-file", "--batch"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                )
+            self.batch.stdin.write(blob.encode() + b"\n")
+            self.batch.stdin.flush()
+            size = int(self.batch.stdout.readline().split()[2])
+            data = self.batch.stdout.read(size)
+            self.batch.stdout.read(1)
+            text = data
+            if data[:2] == b"\x1f\x8b":
+                try:
+                    text = gzip.decompress(data)
+                except (OSError, EOFError, zlib.error):
+                    text = data
+            self.facts[blob] = (
+                hashlib.sha256(data).hexdigest(),
+                len(text.decode("utf-8", "replace").splitlines()),
+            )
+        return self.facts[blob]
+
+    def close(self) -> None:
+        if self.batch is not None:
+            self.batch.stdin.close()
+            self.batch.wait()
+
+
+def verify_original_sources(wiki: Path, repository: Path | str) -> tuple[list[str], int, int]:
+    """Verify original locators against a local checkout that holds the pinned revisions.
+
+    An unredacted path must exist at its revision with the recorded content digest and
+    size, and its line selector must end within the file (gzip members decompressed). A
+    redacted alias must resolve, by its recorded content digest, to a file at its revision.
+    Return the findings, the verified locator count and the count of locators whose
+    revision the repository lacks.
+    """
+    git = _GitObjects(repository)
+    sizes = {}
+    rows = list(_original_rows(wiki))
+    aliases = {}
+    for label, revision, path, digest, size, _, flag, handoff in rows:
+        if digest and size is not None:
+            sizes.setdefault(digest, size)
+        if flag and handoff is not None and digest:
+            aliases[(handoff, revision, path)] = digest
+    findings, verified, skipped = [], 0, 0
+    try:
+        for label, revision, path, digest, size, lines, flag, handoff in rows:
+            if not isinstance(revision, str) or not isinstance(path, str):
+                findings.append(f"{label}: incomplete original locator {path!r}")
+                continue
+            entries = git.tree(revision)
+            if entries is None:
+                skipped += 1
+                continue
+            if flag:
+                digest = digest or aliases.get((handoff, revision, path))
+                size = size if size is not None else sizes.get(digest)
+                prefix = git.nearest_folder(revision, path)
+                candidates = (
+                    git.by_size(revision).get(size, ()) if size is not None else entries.items()
+                )
+                blobs = {
+                    blob
+                    for name, (blob, length) in candidates
+                    if name.startswith(prefix) and (size is None or length == size)
+                }
+                found = [blob for blob in sorted(blobs) if git.facts_of(blob)[0] == digest]
+                if not digest or not found:
+                    findings.append(
+                        f"{label}: redacted alias {path} does not resolve at {revision}"
+                    )
+                    continue
+                blob = found[0]
+            elif path not in entries:
+                findings.append(
+                    f"{label}: {path} is absent at {revision}; mark an alias as redacted"
+                )
+                continue
+            else:
+                blob, length = entries[path]
+                if digest and git.facts_of(blob)[0] != digest:
+                    findings.append(f"{label}: content digest mismatch for {path}")
+                if size is not None and length != size:
+                    findings.append(f"{label}: byte count mismatch for {path}")
+            spans = line_spans(lines) if isinstance(lines, str) else None
+            total = git.facts_of(blob)[1] if spans else 0
+            if spans and any(start > total or (end or start) > total for start, end in spans):
+                findings.append(f"{label}: lines {lines} exceed the {total} lines of {path}")
+            verified += 1
+    finally:
+        git.close()
+    return findings, verified, skipped
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--sources",
+        metavar="REPOSITORY",
+        help="also verify original locators against a checkout holding the pinned revisions",
+    )
+    args = parser.parse_args(argv)
     findings = check()
     if findings:
         for finding in findings:
@@ -1039,6 +1478,7 @@ def main() -> int:
         count = validate_coverage(routes, WIKI)
         validate_versions(WIKI)
         published = validate_published_artifacts(WIKI)
+        locators = validate_source_manifests(WIKI)
         index = WIKI / "graph/index.json"
         if not index.is_file() or index.read_text(encoding="utf-8") != index_text(routes):
             raise ValueError("graph/index.json is stale; run utils/route.py build-index")
@@ -1055,6 +1495,14 @@ def main() -> int:
         return 1
     print(f"Validated {len(routes)} cause/solution relationships and {count} source dispositions")
     print(f"Validated {published} published artifact checksums")
+    print(f"Validated {locators} original source locators in Handoff manifests and results")
+    if args.sources:
+        problems, verified, skipped = verify_original_sources(WIKI, args.sources)
+        for problem in problems:
+            print(problem)
+        print(f"Verified {verified} original locators; {skipped} cite revisions absent from it")
+        if problems:
+            return 1
     return 0
 
 

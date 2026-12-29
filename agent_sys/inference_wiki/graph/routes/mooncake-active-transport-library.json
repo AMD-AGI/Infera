@@ -22,16 +22,18 @@
     "mechanism": "Resolving the required shared-library load allows the intended RDMA transfer implementation to engage.",
     "verification": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput.",
     "pitfalls": [
-      "Use the runtime-specific validated provider/library pairing. Independently check HCA discovery and actual transport before applying RDMA performance knobs."
+      "Use the runtime-specific validated provider/library pairing. Independently check HCA discovery and actual transport before applying RDMA performance knobs.",
+      "Do not prescribe always injecting or always using the in-image libionic. Validate ABI and actual HCA/transport. A previous HiCache tuning +16% result disappeared after correcting TCP fallback."
     ]
   },
   "diagnostics": [
     {
       "task": "rdma-mooncake",
       "observations": [
-        "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle"
+        "Same-node 3.5-9 GB/s independent of knobs, NIC counters idle",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput."
+      "discriminate": "Inspect active libraries and transfer backend logs, compare per-rail counters, validate transfer data and serving throughput. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "tooling-preflight",
@@ -49,6 +51,7 @@
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "method:rdma",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -60,30 +63,45 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV46",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-mooncake-libionic-abi/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-mooncake-libionic-abi",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr23-KV46",
       "score": 2,
-      "description": "The live transport diagnosis verified that the matching userspace libionic/driver ABI is required for HCA discovery. In the observed historical environment, the validated library injection setting restored the intended RDMA transport. Scope: verified active transport compatibility.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "The live transport diagnosis verified that the matching userspace libionic/driver ABI is required for HCA discovery. In the November 16 environment, disabling host-libionic injection (KIT_NO_HOST_LIBIONIC=1) so that the image's own provider loaded restored the intended RDMA transport; on a different cluster with a nightly image the fix was the opposite, injecting the compatible host libionic. Scope: verified active transport compatibility.",
+      "context": "November 16 GLM-5.2 SGLang MI355X reproduction, stock image and GEM-backed allocation. Specific loopback microbench and active transport validation.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV46",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm52-mooncake-libionic-abi",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:kv-transfer",
         "engine:sglang",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "method:rdma",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm52-mooncake-libionic-abi"
     }
   ]
 }

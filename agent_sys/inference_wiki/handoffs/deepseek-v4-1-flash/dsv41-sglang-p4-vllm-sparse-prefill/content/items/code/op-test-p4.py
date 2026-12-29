@@ -1,6 +1,6 @@
 """Op-level check of the P4 prefill sparse-MLA path (vLLM's gfx950 fp8 kernel, vendored) vs SGLang's current paths.
 
-yihou, dsv41 SGLang PD, 2026-11-30. Run inside the SGLang container with the P4 overlay mounted:
+maintainer, dsv41 SGLang PD, 2026-11-30. Run inside the SGLang container with the P4 overlay mounted:
   python /attn/op_test_p4.py [--tokens 16384] [--iters 20]
 
 Arms (all called exactly as _forward_prefill_opus calls them; inputs = the bf16 workspaces it builds):

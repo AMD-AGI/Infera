@@ -16,14 +16,14 @@
 +
 +
 +# ---------------------------------------------------------------------------------------------------------------
-+# KF2 candidate (SGLANG_YIHOU_KF2_SWA_VERIFY=1): sliding-window verify (window > 0), both KV heads per program and
++# KF2 candidate (SGLANG_MAINTAINER_KF2_SWA_VERIFY=1): sliding-window verify (window > 0), both KV heads per program and
 +# the step's window tiles split evenly over NPROG persistent programs.
 +#
 +# The incumbent above runs one program per (KV head, request, split): each program reads only its head's 64 B of
 +# every 128 B KV line (the other half is read by another program), and every split writes a [64 rows, 64] fp32
 +# partial for 8 splits. Here one program owns both KV heads (8 tokens x 16 Q heads; the structure of
 +# gqa_verify_splitkv_2kv), and the window tiles of all requests, request after request, are cut into NPROG equal
-+# contiguous ranges (the exact-split plan of KF1's kf-v2wl-r2 `_wle_partials`, SIKL attention/decode_split_kv 4);
++# contiguous ranges (the exact-split plan of KF1's kf-v2wl-r2 `_wle_partials`, AKLR@9a296161 attention/decode_split_kv 4);
 +# program i writes one partial per request segment into slot i + request, `_swa2_reduce` merges a request's slots.
 +# Per tile: BF16 QK on the upcast FP8 K, exp2 online softmax, BF16 PV - the incumbent's precision; only the split
 +# boundaries and the merge order change (not bitwise). Only tiles inside [low, kvlen) are loaded; interior tiles
@@ -35,15 +35,15 @@
 +import os
 +
 +_logger = logging.getLogger(__name__)
-+_KF2_SWA = os.environ.get("SGLANG_YIHOU_KF2_SWA_VERIFY", "0") == "1"
++_KF2_SWA = os.environ.get("SGLANG_MAINTAINER_KF2_SWA_VERIFY", "0") == "1"
 +# (NPROG, BN, num_warps, num_stages, matrix_instr_nonkdim, PF, KT, PROBE). 2 warps: 4-warp builds with
 +# num_stages 2 gave run-to-run different outputs at bs 24/32 in this image's Triton (runs/swa-debug2-*); every
 +# 2-warp config was deterministic over 30 repeats on bs 16-128 (runs/swa-det-*).
 +_KF2_SWA_CONFIG = (512, 64, 2, 2, 32, 1, 0, 0)
 +# below this many requests a call stays on the incumbent (host decision on the captured batch size, graph-safe):
 +# the candidate is slower there (bs 16-32) or equal (bs 48)
-+_KF2_SWA_MIN_SEQS = int(os.environ.get("SGLANG_YIHOU_KF2_SWA_MIN_SEQS", "64"))
-+_KF2_SWA_POISON = os.environ.get("SGLANG_YIHOU_KF2_SWA_POISON", "0") == "1"
++_KF2_SWA_MIN_SEQS = int(os.environ.get("SGLANG_MAINTAINER_KF2_SWA_MIN_SEQS", "64"))
++_KF2_SWA_POISON = os.environ.get("SGLANG_MAINTAINER_KF2_SWA_POISON", "0") == "1"
 +_kf2_swa_logged: set = set()
 +_kf2_swa_failed = False
 +
@@ -386,7 +386,7 @@
 +def gqa_verify_splitkv(q, k, v, out, cu_seqlens_q, seqused_k, block_table, softmax_scale, window, k_descale,
 +                       v_descale, **kwargs):
 +    """Verify attention, 8 tokens x GQA 8 per (request, KV head) program; ``window`` 0 = full attention.
-+    KF2: with SGLANG_YIHOU_KF2_SWA_VERIFY=1, sliding-window calls go to kf2_swa_verify."""
++    KF2: with SGLANG_MAINTAINER_KF2_SWA_VERIFY=1, sliding-window calls go to kf2_swa_verify."""
 +    global _kf2_swa_failed
 +    if not _KF2_SWA or _kf2_swa_failed or int(window) <= 0:
 +        return _gqa_verify_splitkv_incumbent(

@@ -160,7 +160,7 @@ _OPUS_PREFILL_MAX_ROWS_PER_TOKEN = {1: 256, 2: 128}
 _OPUS_PREFILL_MAX_WORKSPACE_ROWS = 1 << 20
 
 
-# yihou overlay (dsv41 PD P4, 2026-11-30): vendored vLLM-image aiter 0.1.29 gfx950 fp8 sparse MLA (p4_vsmla/,
+# maintainer overlay (dsv41 PD P4, 2026-11-30): vendored vLLM-image aiter 0.1.29 gfx950 fp8 sparse MLA (p4_vsmla/,
 # bind-mounted next to this file). SGLANG_DSV4_P4_KV_SPLITS forces the split count (default: the kernel's plan).
 _P4_KV_SPLITS = int(os.environ["SGLANG_DSV4_P4_KV_SPLITS"]) if os.environ.get("SGLANG_DSV4_P4_KV_SPLITS") else None
 _P4_UNIT_SCALE: dict = {}
@@ -207,14 +207,14 @@ class _OpusPrefillState:
     # ratio -> CSR of the top-k into compressed_kv[ratio]; dropped when the indexer
     # rewrites that ratio's top-k
     topk_csr: Dict[int, Csr] = field(default_factory=dict)
-    # yihou P6: the SWA CSR with global SWA-pool row ids, and per ratio (topk CSR object, CSR with global
+    # maintainer P6: the SWA CSR with global SWA-pool row ids, and per ratio (topk CSR object, CSR with global
     # compressed-pool row ids)
     p6_swa_csr: Optional[Csr] = None
     p6_topk_csr: Dict[int, Tuple[Csr, Csr]] = field(default_factory=dict)
 
 
 def _p6_enabled(pool) -> bool:
-    """yihou P6 (2026-11-30): SGLANG_DSV4_VLLM_KV_LAYOUT=1 and the pool really is the uniform-FP8
+    """maintainer P6 (2026-11-30): SGLANG_DSV4_VLLM_KV_LAYOUT=1 and the pool really is the uniform-FP8
     (vLLM fp8_e4m3, 512 B/token, unit scale) pool: the sparse attention reads the caches in place."""
     return os.environ.get("SGLANG_DSV4_VLLM_KV_LAYOUT", "0") == "1" and bool(
         getattr(pool, "uniform_fp8", False)
@@ -1729,7 +1729,7 @@ class DeepseekV4HipRadixBackend(
         )
 
     def init_forward_metadata_in_graph(self, forward_batch: ForwardBatch) -> None:
-        # yihou P7: the generic in-place read's CSR cache is per forward. This runs at the start of every
+        # maintainer P7: the generic in-place read's CSR cache is per forward. This runs at the start of every
         # captured forward (warmups and the capture itself), so a CSR built by an eager warmup is never reused
         # by the capture: the capture records its own combined_to_csr launches, which replay re-runs on the
         # metadata buffers copy_()'d in place (same rule as _aiter_sparse_masked_indices below).
@@ -2250,7 +2250,7 @@ class DeepseekV4HipRadixBackend(
             return
 
         self._opus_prefill_state = None
-        self._p6_csr = {}  # yihou P6: per-forward CSR cache of the generic in-place read
+        self._p6_csr = {}  # maintainer P6: per-forward CSR cache of the generic in-place read
         self.forward_metadata = self._build_forward_metadata(forward_batch)
         self.init_forward_metadata_in_graph(forward_batch)
         self._refresh_fp4_prefill_workspace(forward_batch)
@@ -2450,7 +2450,7 @@ class DeepseekV4HipRadixBackend(
         self, forward_batch: ForwardBatch
     ) -> DSV4Metadata:
         self._opus_prefill_state = None
-        self._p6_csr = {}  # yihou P6: per-forward CSR cache of the generic in-place read
+        self._p6_csr = {}  # maintainer P6: per-forward CSR cache of the generic in-place read
         if not self.low_ratios:
             self.forward_metadata = self._build_forward_metadata(
                 forward_batch,
@@ -2498,7 +2498,7 @@ class DeepseekV4HipRadixBackend(
         static_forward_batch: Optional[ForwardBatch] = None,
     ) -> None:
         self._opus_prefill_state = None
-        self._p6_csr = {}  # yihou P6: per-forward CSR cache of the generic in-place read
+        self._p6_csr = {}  # maintainer P6: per-forward CSR cache of the generic in-place read
         if not self.low_ratios:
             replay_batch = (
                 static_forward_batch
@@ -3237,7 +3237,7 @@ class DeepseekV4HipRadixBackend(
 
     @staticmethod
     def _p3_fp8_sparse_prefill(q, kv, csr, attn_sink, softmax_scale, extend_kv=None, extend_csr=None):
-        """yihou overlay (dsv41 PD P3, 2026-11-29): the OPUS call's inputs through aiter sparse_mla_fwd with
+        """maintainer overlay (dsv41 PD P3, 2026-11-29): the OPUS call's inputs through aiter sparse_mla_fwd with
         dot_precision="fp8" on unit-scale e4m3 copies of the bf16 workspaces (vLLM's argument set). Opt-in via
         SGLANG_DSV4_P3_FP8_SPARSE_PREFILL=1. Inverse RoPE stays with the caller."""
         from aiter.ops.triton.attention.sparse_mla import sparse_mla_fwd
@@ -3259,7 +3259,7 @@ class DeepseekV4HipRadixBackend(
 
     @staticmethod
     def _p4_vllm_sparse_prefill(q, kv, csr, attn_sink, softmax_scale, extend_kv=None, extend_csr=None, p5=None):
-        """yihou overlay (dsv41 PD P4, 2026-11-30): the P3 inputs through vLLM's gfx950 per-tensor fp8 sparse MLA
+        """maintainer overlay (dsv41 PD P4, 2026-11-30): the P3 inputs through vLLM's gfx950 per-tensor fp8 sparse MLA
         kernel (_sparse_mla_fp8, vendored from the vLLM image's aiter 0.1.29 into p4_vsmla/). Both bf16 workspaces
         are cast (clamp to +-448, unit scale, like P3) into ONE e4m3 buffer so the kernel reads main + extra as one
         list in one loop (vLLM's layout: SWA and compressed caches share one allocation and one scale). q stays bf16:
@@ -3286,7 +3286,7 @@ class DeepseekV4HipRadixBackend(
             kw.update(extra_kv=buf[nk:].view(ne, 1, 512), extra_indptr=e_indptr, extra_indices=e_indices,
                       extra_kv_scale=one)
         if p5 is not None:
-            # yihou P5 (2026-11-30): vLLM's prefill store epilogue - inverse RoPE of the last 64 lanes per head +
+            # maintainer P5 (2026-11-30): vLLM's prefill store epilogue - inverse RoPE of the last 64 lanes per head +
             # MXFP8 (E8M0 per 32 lanes) of the bf16-rounded rows, i.e. the operands of the wo_a mxscale BMM that
             # aiter inverse_rope_group_quant would otherwise produce from a bf16 [T, H, 512] output.
             T, H = q.shape[0], q.shape[1]
@@ -3307,7 +3307,7 @@ class DeepseekV4HipRadixBackend(
     @staticmethod
     def _p6_inplace_sparse(q, kv_rows, csr, attn_sink, softmax_scale, extra_rows=None, extra_csr=None, p5=None,
                            allow_p5=True):
-        """yihou P6 (2026-11-30): vLLM's read - the vendored _sparse_mla_fp8 over the uniform-FP8 pools in place
+        """maintainer P6 (2026-11-30): vLLM's read - the vendored _sparse_mla_fp8 over the uniform-FP8 pools in place
         (kv_rows / extra_rows = [rows, 1, 512] e4m3 views of the pool buffers, csr indices = global row ids,
         unit per-tensor scale), no dequant and no re-cast. q bf16 [T, H, 512]. With p5 returns the wo_a MXFP8
         operands (codes, scales) like P5. Returns None if the kernel cannot address the call."""
@@ -3318,7 +3318,7 @@ class DeepseekV4HipRadixBackend(
         indices, indptr = csr
         kw = dict(kv_scale=one, attn_sink=attn_sink, kv_splits=_P4_KV_SPLITS)
         if q.dtype == torch.float8_e4m3fn:
-            # yihou P7: unit-scale e4m3 q (the DSpark draft's q_out on uniform pools): the kernel's fp8-q branch
+            # maintainer P7: unit-scale e4m3 q (the DSpark draft's q_out on uniform pools): the kernel's fp8-q branch
             kw["q_scale"] = one
         if extra_rows is not None:
             e_indices, e_indptr = extra_csr
@@ -3351,7 +3351,7 @@ class DeepseekV4HipRadixBackend(
         p5_wo_a_mxfp8: Optional[dict] = None,
     ) -> Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]:
         """Sparse prefill through OPUS over the layer's SWA rows and, for ratios 1 / 2,
-        the compressed history its top-k selects. yihou P5: with p5_wo_a_mxfp8 (model-side request, only when the
+        the compressed history its top-k selects. maintainer P5: with p5_wo_a_mxfp8 (model-side request, only when the
         wo_a front end would apply the inverse RoPE) and the P4 kernel, returns the wo_a MXFP8 operands
         (codes [T, H*512] e4m3, scales [T, H*16] E8M0) instead of the bf16 output."""
         pool = self.token_to_kv_pool
@@ -3425,7 +3425,7 @@ class DeepseekV4HipRadixBackend(
     def _p6_forward_prefill_opus(
         self, q, layer_id, compress_ratio, core_attn_metadata, attn_sink, inv_rope, p5_wo_a_mxfp8, state
     ):
-        """yihou P6: _forward_prefill_opus over the uniform-FP8 pools read in place (vLLM's layout and read)."""
+        """maintainer P6: _forward_prefill_opus over the uniform-FP8 pools read in place (vLLM's layout and read)."""
         pool = self.token_to_kv_pool
         cache = state.cache
         if state.p6_swa_csr is None:
@@ -3475,7 +3475,7 @@ class DeepseekV4HipRadixBackend(
         self, q, swa_k_cache, swa_page_indices, swa_topk_lengths, extra_k_cache, extra_indices,
         extra_topk_lengths, attn_sink, inv_rope, compress_ratio=0,
     ):
-        """yihou P6/P7: the non-OPUS sparse read (late-layer tail, short extends, decode / target verify / draft
+        """maintainer P6/P7: the non-OPUS sparse read (late-layer tail, short extends, decode / target verify / draft
         extend / DSpark draft block) over the uniform-FP8 pools in place: the -1-padded fixed-width index lists +
         lengths become CSR of global row ids (combined_to_csr keeps entries < length and in [0, rows), so -1 and
         out-of-range pads are dropped; an empty row reads nothing but the sink).
@@ -3566,7 +3566,7 @@ class DeepseekV4HipRadixBackend(
         return compressed_kv, topk_csr
 
     def _drop_opus_topk_csr(self, compress_ratio: int) -> None:
-        # yihou P6: the ratio's top-k lists are rewritten in place -> its cached generic CSRs are stale
+        # maintainer P6: the ratio's top-k lists are rewritten in place -> its cached generic CSRs are stale
         p6 = getattr(self, "_p6_csr", None)
         if p6:
             for k in [k for k in p6 if k[0] == "extra" and k[1] == compress_ratio]:

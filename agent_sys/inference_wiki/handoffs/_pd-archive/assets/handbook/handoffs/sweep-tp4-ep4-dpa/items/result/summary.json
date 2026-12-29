@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "sweep-tp4-ep4-dpa",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sweep-tp4-ep4-dpa/items/result/summary.json",
-    "source_sha256": "bcceaed90cbefbe2a7ba86efea2bf8b2918adad5b7fb99f7d6c17bc8bf63094e"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sweep-tp4-ep4-dpa/items/result/summary.json",
+    "source_sha256": "bcceaed90cbefbe2a7ba86efea2bf8b2918adad5b7fb99f7d6c17bc8bf63094e",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -1,0 +1,81 @@
+{
+  "run_ids": [
+    "a2",
+    "a3",
+    "f1",
+    "f2",
+    "m14",
+    "J3"
+  ],
+  "result": "a2→a3 same-node C104: busiest/mean rank running p50 1.28→1.13, busiest running p50 18→16, FULL step median 48→47ms, ITL p50 16.2→15.6ms (−3.7%), p90 17.9→17.0ms. Fitted busiest-rank imbalance 2.95→1.86ms/step. Whole score 51,572→52,144 (+1.1%) within noise. Costs in the same pair: the share of samples with a decode rank above 95% KV rose from 42% to 53%, decode waiting rose slightly and TTFT p90 rose from 7.59 to 9.27 s. U28 additional f1 measured request-balance improvement (1.19/1.40) but net score −0.8% with 4% less KV.",
+  "context": "GLM-5.2 vLLM v0.34, MI355X P4D4 DP4 decode, Nov 23, C104, 3600s. Original route-based rank selection vs vLLM local engine rank balancing. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "Exact a3 = a2 + INFERA_VLLM_DP_ENGINE_LB=1, same node and unchanged arithmetic; no new numeric gate per original policy. f1/f2/J3 confirm rank-balance effect on earlier configs; full score results mixed and m14 cross-node.",
+  "quality_evidence": "a2 independent real gate smoke 6/6 GSM8K 197/200 needle 32/32 long 31/32 AL 3.455. U28 Python 3058/3054 passed and vLLM 0.34 in-container DP identity tests 4/4, verified routing header behavior. a3 3600s full score, 12,590 completed /11 dropped, original routing-only gate inheritance. Source explicitly defaults knob off for mixed E2E behavior.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "880-891,917-935",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/once/p4d4-a3-dplb.sh",
+      "lines": "2-4,42-51",
+      "sha256": "51a304696c3a68b8c53e89ca27b08e23c56adcdfafaaf9b9c32aa0a6921f62c9",
+      "bytes": 3680,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/PR-U28-infera-vllm-dp-engine-lb.md",
+      "lines": "4-6,17-27,41-68",
+      "sha256": "2e7b1d81e3d09caacaa5f2fd632360387a9562af98534e795c6449f37597bc4e",
+      "bytes": 5779,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/LOG.zh-CN.md",
+      "lines": "10",
+      "sha256": "fc28f6ec9a0054fcb7b793820b968b55cb50d69e3c3af5fa82528923fdb4ec0f",
+      "bytes": 24576,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/SUMMARY.zh-CN.md",
+      "lines": "34-35",
+      "sha256": "7e90761819eaf5c43dad9918aae078f69393fb6db7c92252531f5208f98bf45b",
+      "bytes": 6463,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/DP-RANK-SELECTION.zh-CN.md",
+      "lines": "15-19",
+      "sha256": "2ca3152ef4b6988278013159918eff0aa4e6453f50d1654fe197776a44ad8953",
+      "bytes": 5294,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/results/F/README.zh-CN.md",
+      "lines": "3-21",
+      "sha256": "5fcd5d49740c025ae81c0846aaae5ea5ae1b6114407b4eaa9c0799d46c09f82b",
+      "bytes": 2468,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Infera #250 switch patch, closed unmerged and not retained: 4885756d587ffcb384640b54dc090b5662cdd60c:infera/engine/vllm/args.py:8d8248748c03686814006af3adbc69659455909c130a139f89b67753e7b4fb21 and 4885756d587ffcb384640b54dc090b5662cdd60c:tests/unit/engine/test_vllm_dp_identity.py:422a6f469fcd74432dcf4b7bbb65c4db35bf19ed4a5ebfd0dfcd7cc9a2c1c31d."
+  ],
+  "scope": "The later U28 runs had different KV capacity. Treat them as separate routing checks. Infera #250 (U28) was closed unmerged on 11-30 and its commit was reverted in the experiment records; current Infera has no INFERA_VLLM_DP_ENGINE_LB. In the source's later C152 stage F, router rank selection by booked input tokens plus --decode-request-weight matched engine selection.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

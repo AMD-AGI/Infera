@@ -130,9 +130,9 @@ def rank_main(rank, gpu_id, server_args, port_args, args):
         for i, size in enumerate(sizes):
             summary, steps = run_wave(engine, args, size, args.output_len, rank, i, buffers, sync)
             waves.append(summary)
-            (out / f'wave_{i:02d}_rank_{rank}_yihou.json').write_text(json.dumps(summary, indent=2) + '\n')
+            (out / f'wave_{i:02d}_rank_{rank}_maintainer.json').write_text(json.dumps(summary, indent=2) + '\n')
             if rank == 0:
-                (out / f'wave_{i:02d}_steps_yihou.jsonl').write_text(''.join(json.dumps(s) + '\n' for s in steps))
+                (out / f'wave_{i:02d}_steps_maintainer.jsonl').write_text(''.join(json.dumps(s) + '\n' for s in steps))
                 base.log(rank, f'wave {i + 1}/{len(sizes)} complete: {summary["seconds"]:.6f}s')
         result = summarize_waves(waves)
         result.update(initial_state=args.initial_state, batch_size=args.batch_size,
@@ -146,9 +146,9 @@ def rank_main(rank, gpu_id, server_args, port_args, args):
                       scheduler_used=False, overlap_schedule=False,
                       reset_policy='fresh real prefill per wave (release_kv_cache between waves); no server recycled-KV equivalence claim',
                       timing_boundary='sum of complete decode loops; wave prefill and file writes excluded')
-        (out / f'comparison_rank_{rank}_yihou.json').write_text(json.dumps(result, indent=2) + '\n')
+        (out / f'comparison_rank_{rank}_maintainer.json').write_text(json.dumps(result, indent=2) + '\n')
         if rank == 0:
-            (out / 'comparison_yihou.json').write_text(json.dumps(result, indent=2) + '\n')
+            (out / 'comparison_maintainer.json').write_text(json.dumps(result, indent=2) + '\n')
             base.log(rank, json.dumps(result))
     dist.barrier()
 
@@ -199,7 +199,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     args.result_dir = str(out)
     redact_argv = base.import_redact_argv()
-    (out / 'config_yihou.json').write_text(json.dumps({'benchmark': vars(args), 'server_cli': redact_argv(cli)},
+    (out / 'config_maintainer.json').write_text(json.dumps({'benchmark': vars(args), 'server_cli': redact_argv(cli)},
                                                       indent=2, default=str) + '\n')
     _set_envs_and_config(server_args)
     port_args = PortArgs.init_new(server_args)

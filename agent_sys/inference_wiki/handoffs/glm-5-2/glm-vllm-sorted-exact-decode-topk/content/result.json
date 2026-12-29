@@ -1,0 +1,68 @@
+{
+  "run_ids": [
+    "a18-A",
+    "a18-B",
+    "a21-gate",
+    "a25-S-shadow",
+    "topk-prod3"
+  ],
+  "result": "Sorted-output v3 Triton exact top-k a18 matched same-node 53,730→54,484 tok/s/GPU (+1.40%); production-shape long-tail ~70 us/call. Earlier v1 slow whole-row path and v2 unordered indices worsened downstream sparse MLA; valid v3 sorts indices. The a18 pair is one run per arm, which the author later placed within single-run noise. A later AgentX C152 2×2 of the nightly port (switch only, same node, simulated acceptance 3.33) measured 68,925 / 67,731 tok/s/GPU off and 69,507 / 70,108 on, +2.2% on average.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4 C104, target/draft tested exact top-k; Nov 24. Actual long-tail rows can extend to 500–800k. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "a18 matched same node vLLM native top-k vs v3 sorted top-k. a25/S shadow compare uses production actual logits and separate gate; same selected values up to ties. Synthetic and later-nightly throughput are separate scopes; the later switch-only nightly-port A/B on synthetic loads is recorded under the limitations. The author's later noise note cites 3.5% between two same-config AgentX runs of the later C152 setup; three a8-configuration runs at C104 on v0.34 spread 0.5%.",
+  "quality_evidence": "a18 initially AL 3.407 appeared lower; a21 repeated gates and fit showed runaway max-length answers distort AL; all-layer Triton 3.356 vs stock 3.352 excluding runaway tokens. a25/S production shadow exact values, only tie-set differences; gate real AL 3.481. Source actual shadow and probe logs retained.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "243,454-503,522-543,709-746",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a25/S/shadow-lines.txt",
+      "lines": "1-20",
+      "sha256": "9b06bcb36ef0d2bdd8c39f06cb97ac86d17b8cef7765a0fc35d878cd73df63fa",
+      "bytes": 45532,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "216",
+      "sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "bytes": 59661,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/LOG.zh-CN.md",
+      "lines": "129-140",
+      "sha256": "fc28f6ec9a0054fcb7b793820b968b55cb50d69e3c3af5fa82528923fdb4ec0f",
+      "bytes": 24576,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/results/F-B0-full-11272212/score/engine-config.txt",
+      "lines": "1,4-5",
+      "sha256": "901da75ca1a12c04a7dccc5a601a1484d27be296652a15cf1a806090ce9b6d6e",
+      "bytes": 5203,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Full per-request logits and trace raw not retained; actual shadow aggregates, gate and scored configs/results are committed.",
+    "Deployment kit not shipped: 059-p4d4-pair2.sh runs the run directory's `p4d4_run.sh`, `scripts/snap.sh`, `scripts/gate_p4d4.sh`, `scripts/memguard.sh` and `scripts/finish_round.sh`. The source keeps copies of that directory's scripts, not tied to these runs, under 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-pd-tools-20261117/scripts/ and contributor/vllm-pd-opt-20261123/deploy/; `scripts/trace_cat.py` is 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-pd-tools-20261117/scripts/trace_cat.py:4d09fe42da3841e12c092b2d5f3d9d85cfb5cb582b4b732e7050a6697847ab9d.",
+    "Not repeated here, published in other Handoffs: `scripts/make_syncskip_overlay.py`, `scripts/test_syncskip.py` and `scripts/trace_gaps.py` in handoffs/glm-5-2/glm-vllm-sparse-metadata-syncskip; `scripts/make_dplb_kv_overlay.py` and `scripts/test_dplb_kv.py` in handoffs/glm-5-2/glm-vllm-decode-kv-weighted-engine-lb; `scripts/make_fp4dispatch_overlay.py` and `scripts/test_fp4dispatch.py` in handoffs/glm-5-2/glm-vllm-mxfp4-dispatch-historical-a7; `scripts/dp_imbalance.py` in handoffs/glm-5-2/glm-vllm-engine-dp-rank-selection. `scripts/steplog_summary.py` (2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-pd-opt-20261123/scripts/steplog_summary.py:a5718f985ee1afea6fb95034651c73234e017972f5a8670eeab384ddf6e2c374) is not shipped; its a18 outputs are not retained.",
+    "Inputs shared by both arms not shipped: the run directory's `overlay-v3comm` copies of `ops/rocm_aiter_mla_sparse.py` (the input of `make_tritontopk_overlay.py`), `ops/rocm_gluon_paged_mqa_logits.py` and `cuda_communicator.py`; the source keeps the corresponding files at 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-decode-trackA-20261118/overlay-v3/rocm_aiter_mla_sparse.py:b4c3a99a2e14da0e2d8565f2d1b9790a7b47f77c063ef80a226c4850a7d83bbe, 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-kf-port-20261117/overlay/vllm/v1/attention/ops/rocm_gluon_paged_mqa_logits.py:f229955defe719869aba06e7fed2f95ec09da0985c1ce9b1846cd18c9d91b59f and 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-decode-trackA-20261118/overlay-comm/cuda_communicator.py:6b3c844eba2ea8d9df3029c5554ad60902161ca7ec76ffaca21bb5eb6cc1281a. Also the prefill CPU-tier overlay 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-p4d4-cluster-a-20261117/overlay-cpupin/vllm/v1/kv_offload/cpu/gpu_worker.py:46c9519fbfa7edcb4ed9fa6aaff7d7e5b64df60c68ea3dbafdf5ac9fea651108; the decode BF16 GEMM table, taken from the run directory's a4 tuning when present and otherwise from 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-pd-opt-20261123/gemm-tune/glm52_decode_bf16_tuned_gemm.csv:ab62f6cd8a4d98d48701038da9fc64ad9d002f1719875a3ff347865759f2dcf4; and `INFERA_VLLM_DP_ENGINE_LB=1`, an Infera engine switch from commit 4885756d5, which is not part of Infera main.",
+    "The topk-prod3 benchmark outputs (2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-pd-opt-20261123/results/topk-prod3/) are not retained. That run's `triton_v` candidate was an earlier revision of vpd_triton_topk_decode.py and failed to compile, so the shipped final module does not rebuild it."
+  ],
+  "scope": "An unordered set can select equivalent values yet slow the downstream sparse attention path. Retain the sort in timing. A later switch-only A/B of the nightly port on one image was slower on synthetic loads: decode step p50 +0.9% to +2.8% on equal-length 64K and 3K–125K inputs, and 1k/1k ITL +3.8% at c16. Each call has a fixed cost of about 52 us, and the Triton path won only for one 400K row among 8K rows at 64 or more rows. The source keeps the switch default-off and enables it in the AgentX recipe. The serving runs are a historical record that cannot be rebuilt from the Wiki alone.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "A2-r6-agrs5",
+    "A2-r8-final",
+    "A2-r8-stock"
+  ],
+  "result": "r6 active AITER custom AG/RS measured 51.49 ms vs historical 52.9 ms step (-2.7%), comm 6.10 vs 7.8–10.2 ms/step. r8 v3 Gluon + AITER AG/RS vs stock 49.77 vs 53.12 ms (C104, −6.3%), 41.29 vs 43.62 (C64), 34.45 vs 36.38 (C32); combined result, not single-change gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X DP4 MTP3 synthetic 64k/4k aggregate decode windows; U13 pre-main patch. Nov 18 tests on opposite GPU halves.",
+  "comparator": "r6 proves actual active path with observed earlier controls; r8 simultaneous recommended combined config versus stock, three load points. No attribution to batch-gather optimization (earlier r7 packing itself gave no gain).",
+  "quality_evidence": "r6 196/200 (agrs5), 197/200 v3 comparison; r8 196/200 vs 195/200, needle and filler 32/32 for recommended. `agrs5-aiter-log.txt` confirms AITER, trace-cat confirms collective kernels.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-decode-trackA-20261118/README.zh-CN.md",
+      "lines": "115-168",
+      "sha256": "1661ae0abc330e03cb45a46638ba08957133ec2333ff2297a8570f3c893a13fb",
+      "bytes": 31668,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "151-162",
+      "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "bytes": 36772,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Raw trace/candidate source images outside packup; actual comparison, launch scripts, patch and gate/step outputs present."
+  ],
+  "scope": "r8 also changes the Gluon kernel. The step reduction cannot all be attributed to the collective.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

@@ -1,0 +1,110 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/results/test_e10_backup_patch-1029T0701.txt",
+      "source_sha256": "9b8212aad59cf7ad7a436f452125c7f801712954b7990c94c6eb6fba91a9e401",
+      "source_bytes": 5784,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-test_e10_backup_patch-1029T0701.txt",
+      "public_sha256": "9b8212aad59cf7ad7a436f452125c7f801712954b7990c94c6eb6fba91a9e401",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/config/hicache-backup-quota.patch",
+      "source_sha256": "b08468615b329d9f84f6dfe274c4c78753b763e79a71b00a1ca95c8d17d47d08",
+      "source_bytes": 1865,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-hicache-backup-quota.patch",
+      "public_sha256": "b08468615b329d9f84f6dfe274c4c78753b763e79a71b00a1ca95c8d17d47d08",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/config/site-llr35-v3-evict512k-bq16.env",
+      "source_sha256": "a5ade7c8369665d913c25a1294aef9c9343e068fbda63c25abe0bfdb245a13db",
+      "source_bytes": 897,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Scheduler job and host identifiers are replaced with neutral tokens.",
+      "public_path": "content/items/artifacts/003-site-llr35-v3-evict512k-bq16.env",
+      "public_sha256": "7c2090d82774fea21475502e596d8d48a9075f0f965f45b41dca148b5f780650",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/config/site-llr35-v3-evict512k.env",
+      "source_sha256": "6ec0283389723cdf5b02e23a4b15213338c8caffef7d57149b8d2bb70679bc5b",
+      "source_bytes": 786,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-site-llr35-v3-evict512k.env",
+      "public_sha256": "52ad7b687d2443a30ba39210eb4d3cfe43b82ff63b437487e2d6c160b1e825d6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/results/run-llr37-v3-evict512k-bq16-c104.txt",
+      "source_sha256": "2d6e2cd4d228ed0f098a0c215fca5c24fb54f99f0e7d3e5c115ebf602e33048c",
+      "source_bytes": 2818,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-run-llr37-v3-evict512k-bq16-c104.txt",
+      "public_sha256": "e91a8d28ded10aee97de9c4e3c2c084f3e5eda5196d39ef82e586c759379d54a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/results/run-llr37-v3-evict512k-c104.txt",
+      "source_sha256": "c4d71471af8ddaa9b4c41cbe175c17868a6935e9353d4e8684621bcedb2de03e",
+      "source_bytes": 2800,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-run-llr37-v3-evict512k-c104.txt",
+      "public_sha256": "70863701874b485697985279536442a2fed65fc9bb612f37f7a24c45dc3cbeaa",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/upstream-prs-20261102/PR-hicache-backup-quota.md",
+      "source_sha256": "23b1a41bda047ba27573a84874a6c655d15729bf27d660cf5b3ca96e4e2ed580",
+      "source_bytes": 1827,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/upstream-prs-20261102/hicache-backup-quota.diff",
+      "source_sha256": "2ec29de1b90d9673bde58bd99a917372fc5636c4705459c1f45c81d4f5d520fe",
+      "source_bytes": 1871,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-hicache-backup-quota.diff",
+      "public_sha256": "2ec29de1b90d9673bde58bd99a917372fc5636c4705459c1f45c81d4f5d520fe",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/REVIEW-srt-slurm-630-20261110.zh-CN.md",
+      "source_sha256": "868298b82ff2b5377a8614dc3b37ebc784f3c19d8e300f1987e4bbc741f434f0",
+      "source_bytes": 14668,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "source_sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "source_bytes": 155044,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 6
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "525d60497bb278f28f3295f77168129f438057035567e3d7298afe0d7055e5ef",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

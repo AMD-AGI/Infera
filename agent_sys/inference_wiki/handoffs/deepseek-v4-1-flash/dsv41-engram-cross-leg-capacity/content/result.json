@@ -1,0 +1,39 @@
+{
+  "run_ids": [
+    "h02-a08b-xleg800-c1152",
+    "h03-a05-base-c1152",
+    "h04-a08-xleg1000-rep-c1152"
+  ],
+  "result": "Same UMBP 800GB C1152 h02 vs h03: D attached the two 94.42GiB immutable P tables instead of creating duplicate allocation. Original telemetry modal GTT on first enumerated GPU 945/946 GiB (h02 3331 samples) vs 1134/1135 GiB (h03 3327 samples), measured about 189GiB relief. Score 820,621 (author report; raw score rounding 820,622) vs 829,392, so no throughput benefit claimed. h04 shared table +1000GB pool GTT 1132 GiB (3343 samples), score 831,215 near h03 baseline; capacity/robustness scope only.",
+  "context": "1P1D P/D DP2+TP1, four MI355X, same node and C1152; UMBP 800GB h02/h03 controlled sharing change. h04 demonstrates additional host pool capacity, but no isolated throughput gain attributable to sharing. The AgentX timing used simulated acceptance 2.43.",
+  "comparator": "h02 shared with same pool vs h03 nonshared warm reference; h04 larger pool corroborates resource headroom. Time drift invalidated earlier +1.2/+0.6 throughput comparison; no throughput ranking.",
+  "quality_evidence": "Raw h02/h03 GSM8K 196/200 each, needles each 32/32 at 16k/64k/128k, score error_summary empty. Unit 20/20 on true table size 2x94.42GiB, CPU/GPU readback, create-attach restart, no import leak observed on amdgpu 6.16.13. h02 source actual P creates both, D attach 0.3s and checkpoint compares each (64rows×2params), no fallback. h04 raw GSM8K 195/200, needles pass and historical invalid request entry; resource result isolated from score.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG-CLUSTER-B-1202.zh-CN.md",
+      "lines": "213-253",
+      "sha256": "79b84042f6253e76e09a6ef5790ef0df28ecae6c1df5372dd7965acd6b16fea9",
+      "bytes": 42146,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/analysis/engram-cross-leg-share.zh-CN.md",
+      "lines": "10-13,26-60,239-253,390-414",
+      "sha256": "e4c3834e1b549edccbc9e64bbe2aec994d2fdc2cbc832150a644514976e4b88d",
+      "bytes": 33587,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Original GPU standalone unit output not in the source records; measured live allocation/attach, host telemetry, actual commands and quality files retained.",
+    "The decode leg's AITER_CONFIG_FMOE table, tune/dmoe/a4map4096to2048s/tuned_fmoe.csv, was generated on cluster B with make_dmoe_csv.py --act fp4 --map 4096=2048,512=256,8=2 (LOG-CLUSTER-B-1202.zh-CN.md:54) and is not in the source tree. Generator at the pinned revision: 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-b-20261129/scripts/make_dmoe_csv.py:68275b5370aa4169c2379266d5ae47ca84f4cd362f9e08f8877155868fa30869. A table of the same name generated on cluster A (1,178,144 bytes, not verified identical): 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-a-20261202/w/tune/dmoe/a4map4096to2048s/tuned_fmoe.csv:44061dcb3c9e2417cd6fc8424ffc572ed2d6f54cd36002ec93d2b76401b65514."
+  ],
+  "scope": "The follow-up baseline changed the throughput ordering. The measured relief is approximately 189 GiB of host-backed allocation.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

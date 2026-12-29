@@ -1,0 +1,5 @@
+ROCm/aiter PR #8366 head 468965bd36ff68d9f5a9860c7fa9bf6d318be671 ("[FlyDSL] gfx950 sparse MLA decode for per-tensor fp8 KV,
+64 heads x 512, with the inverse-RoPE MXFP8 store"; closed unmerged by its author 2026-11-21), fetched 2026-12-01 from
+https://raw.githubusercontent.com/ROCm/aiter/468965bd36ff68d9f5a9860c7fa9bf6d318be671/<path>. Files unchanged.
+Its aiter base requires FlyDSL >= 0.5.0; the engine image has flydsl 0.4.2 (see analysis/decode-kernel-backports.zh-CN.md).
+Mounted by arms/c33-dsmla-flydsl.sh (EXTRA_MOUNTS) at /usr/local/lib/python3.12/dist-packages/aiter/ops/flydsl/.

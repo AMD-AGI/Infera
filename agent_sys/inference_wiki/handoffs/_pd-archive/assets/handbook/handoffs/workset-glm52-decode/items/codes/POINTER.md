@@ -1,7 +1,7 @@
 # POINTER — where the GLM-5.2 decode workset and its code live
 
 ## Original location (team repo)
-- Repository: AMD-AGI/Infera, branch `dev/pd_opt/glm_5.2_agentx`, commit `9701acfa`
+- Repository: AMD-AGI/Infera, commit `9701acfa`
   ("GLM-5.2 decode-leg operator workset (flashinfer-bench) + handoff").
 - Path: `<owner-dir>/glm52.decode-side-prefill-shapes.<owner>_20261008/phase2-workset/` (a per-owner workspace
   directory in that repo), containing:
@@ -19,7 +19,7 @@
   `scripts/run_references`, `batch/batch-job`, `batch/verify_point` are not copied here; REPRODUCE commands are
   summarized in `../command`.
 ## The bench that produced the profiles
-The in-process (scheduler-free) GLM-5.2 decode bench, repo `infera.dev.<owner>.sglang.bench.fast.script`,
+The in-process (scheduler-free) GLM-5.2 decode bench, in an internal SGLang bench-script repository,
 directory `sglang_decode_internal_bench_and_profiling` @ `bce29162`, forked for phase 2 (see handoff:tool-inprocess-step-bench).
 Phase-2 fork changes: (a) no-arg `initialize_*_config()`; (b) `get_model().is_startup_weight_load_overlap`;
 (c) `can_run_decode_cuda_graph` set in `topology.prepare_dp_metadata` (without it graphs are captured but never

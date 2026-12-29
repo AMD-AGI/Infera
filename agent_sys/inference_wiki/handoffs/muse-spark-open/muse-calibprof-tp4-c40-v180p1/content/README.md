@@ -6,7 +6,7 @@ Show that the team-calibrated rocprofiler-sdk fork (github.com/jiejingzhangamd/r
 `diag/rocm72-capture-node-map-v35` @ ae7c95f4aa) builds and runs on our serving stack (1106 image, ROCm 7.2.0,
 MI355X gfx950), and use it to produce a per-rank, per-phase (VERIFY / DRAFT / EXTEND), per-kernel table of the
 Muse base stack (1106 TP4/EP4 C40 + scratch-reclaim off + FOOWW) under AgentX load. Requested by the user on
-2026-11-13 ("学习分析这个校准后的profiler，然后在muse模型上profile一下"). What "calibrated" means is in
+2026-11-13 ("study and analyze this calibrated profiler, then profile the Muse model with it"). What "calibrated" means is in
 `items/kit/STUDY.md` §1-3: graph-replay attribution + ROCm 7.2 workarounds + opt-in strict timestamps; it is
 not a numeric clock factor.
 
@@ -68,4 +68,4 @@ external artefact paths, secrets by name). Server log and 496 MB of traces are o
 
 ## Feed back
 
-Window mode provided a reusable C40 VERIFY profile. The follow-up capture-mode run v180p3 resolved all observed capture sites after fixing finalize behavior. That evidence is archived in the separate capture packup and knowledge PR #9 (merged into branch `historical-archive/source-path` at commit 961cb6e, not into `main`). Profile the eventual higher-concurrency stack again because the binding phase can move.
+Window mode provided a reusable C40 VERIFY profile. The follow-up capture-mode run v180p3 resolved all observed capture sites after fixing finalize behavior. That evidence is archived in the separate capture packup and knowledge PR #9 (merged at commit 961cb6e, not into `main`). Profile the eventual higher-concurrency stack again because the binding phase can move.

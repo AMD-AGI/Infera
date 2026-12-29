@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "storage-host-limits",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/storage-host-limits/items/result/summary.json",
-    "source_sha256": "e9428d3b938cd269b34286b0542938c4f4b372c7bb20d02c82e6a38545fb6137"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/storage-host-limits/items/result/summary.json",
+    "source_sha256": "e9428d3b938cd269b34286b0542938c4f4b372c7bb20d02c82e6a38545fb6137",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

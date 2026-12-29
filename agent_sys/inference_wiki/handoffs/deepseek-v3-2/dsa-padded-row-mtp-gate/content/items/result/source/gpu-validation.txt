@@ -5,7 +5,7 @@ Image rocm/sgl-dev:v0.5.23-rocm10-mi35x-20261101 (aiter amd-aiter 0.1.26.dev144+
 installed `pip install --no-deps -e` from the tree; CI env (SGLANG_IS_IN_CI=1, SGLANG_IS_IN_CI_AMD=1,
 SGLANG_USE_AITER=1, SGLANG_ENABLE_ASYNC_ASSERT=0, GPU_ARCHS=gfx950, PYTHONPATH=/opt/tilelang). Weights: local copy of
 deepseek-ai/DeepSeek-V3.2 (163 shards, sizes match the shared copy) via an offline HF cache.
-Trees: head = ab4407a57c (PR), base = 23c6442cde (its main base). *-instr = + local trace (scratch/instr.yihou.py).
+Trees: head = ab4407a57c (PR), base = 23c6442cde (its main base). *-instr = + local trace (scratch/instr.maintainer.py).
 Logs on historical-node: <historical-path><tag>.log
 
 | tag | tree | test | result |

@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "e01-c20-dfix-c832-n01",
+    "e02-c22-noprof-c832-n01"
+  ],
+  "result": "Original after-fix e01 service completed 654,623 tok/s/GPU; e02 with P registration also disabled completed 658,305 tok/s/GPU, a distinct successful serving observation. Source reports no decode hang through e01–e06b. Use these actual runs as stability confirmation, not the missing standalone ~59k step repro.",
+  "context": "C832 on 1P1D four MI355X; segmented graph executor retained, decode ROCPROFILER_REGISTER_ENABLED=0, e02 also disables prefill registration. The AgentX timing used simulated acceptance 3.26.",
+  "comparator": "Successful post-intervention operation; predecessor d05/d06 deadlock failure family described in source diagnosis, not an admitted score.",
+  "quality_evidence": "Raw e01 GSM8K 197/200, all needles 32/32, final score error_summary empty; e02 export also error_summary empty. Source no deaths/hangs.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "198-203,211-239",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/analysis/decode-deadlock.zh-CN.md",
+      "lines": "33,64,83",
+      "sha256": "b853166669491898dbab95922529be632ea2a98c0568d2367621a975e2e5ec77",
+      "bytes": 15644,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "These completed windows corroborate stability only. The original isolated long-step hang reproduction is unavailable.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

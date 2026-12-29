@@ -51,7 +51,7 @@
     "requires": {
       "triton": ">=3.8"
     },
-    "author": "yihou (KernelForge)",
+    "author": "maintainer (KernelForge)",
     "entry_point": "kernel.py::run",
     "sources": [
       {

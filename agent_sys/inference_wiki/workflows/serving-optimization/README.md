@@ -69,7 +69,10 @@ python3 "$wiki/utils/route.py" show "$RELATIONSHIP_ID"
 ```
 
 Choose one or more candidate experiments using the linked evidence,
-diagnostic uncertainty, compatibility and cost. Use the shortest valid
+diagnostic uncertainty, compatibility and cost. Select, repeat or combine
+diagnostic methods as the evidence warrants, and include independently
+derived hypotheses and candidate actions in the same experiment loop.
+Use the shortest valid
 test to prove dispatch and compare against a matched control. Re-sweep
 after meaningful layout or capacity changes and return to diagnosis when
 the bottleneck moves. The
@@ -101,6 +104,16 @@ Review the source scope before reusing the measurements.
 
 - [Muse public sweep](../../handoffs/muse-spark-open/pdx-muse-tp4-c58-public-sweep/README.md)
   shows a bounded operating-point comparison and its replayable result.
+- [vLLM P4D4 C152 repeated deployment reproduction](../../handoffs/glm-5-2/vllm-p4d4-c152-reproduction/README.md)
+  preserves the original effective GLM-5.2 recipe (variant C1) and its quality boundary.
+- [GLM-5.2 SGLang PD stage residence closure at C80 and C112](../../handoffs/glm-5-2/glm52-pd-residence-c80-c112-closure/README.md)
+  and [GLM-5.2 vLLM per-role queue and residence closure with Little's law](../../handoffs/glm-5-2/glm-vllm-rank-queue-little-law/README.md)
+  demonstrate reusable PD localization.
+- [DeepSeek-V4.1 Flash vLLM PD concurrency sweep with queue and cache accounting](../../handoffs/deepseek-v4-1-flash/dsv41-original-pd-queue-sweep/README.md)
+  and [DeepSeek-V4.1 Flash vLLM K39 score, queue and step replay](../../handoffs/deepseek-v4-1-flash/dsv41-k39-trace-step-replay/README.md)
+  demonstrate score, queue and component analysis.
+- [DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay](../../handoffs/deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md)
+  demonstrates a small-component comparison with actual control drift.
 
 ## Similar workflows
 

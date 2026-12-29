@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "rail-pinning",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/rail-pinning/items/result/summary.json",
-    "source_sha256": "83865725466111ceb8931b3898f7978e94f9bc006cdfe12f45a5cec8c2537b10"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/rail-pinning/items/result/summary.json",
+    "source_sha256": "83865725466111ceb8931b3898f7978e94f9bc006cdfe12f45a5cec8c2537b10",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

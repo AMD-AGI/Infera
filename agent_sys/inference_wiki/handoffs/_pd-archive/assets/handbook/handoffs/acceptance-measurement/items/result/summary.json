@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "acceptance-measurement",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/acceptance-measurement/items/result/summary.json",
-    "source_sha256": "82abb6b1b57de7e59a0a40c0dd0e6322cfc6de8cf6b91f922d5c337904067dcc"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/acceptance-measurement/items/result/summary.json",
+    "source_sha256": "82abb6b1b57de7e59a0a40c0dd0e6322cfc6de8cf6b91f922d5c337904067dcc",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

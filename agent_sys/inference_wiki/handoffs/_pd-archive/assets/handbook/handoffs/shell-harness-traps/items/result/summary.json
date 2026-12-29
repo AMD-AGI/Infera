@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "shell-harness-traps",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/shell-harness-traps/items/result/summary.json",
-    "source_sha256": "84687533e489a8499fc27e87a7fec9651074db194df0df45ba82303416f49ebe"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/shell-harness-traps/items/result/summary.json",
+    "source_sha256": "84687533e489a8499fc27e87a7fec9651074db194df0df45ba82303416f49ebe",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -37,13 +37,13 @@ Engine facts the adaptations rest on (code read of the pinned image source, sgla
 | GLM-5.2 flag | status | port | evidence |
 |---|---|---|---|
 | `--model-path` (required) | implemented | same | all |
-| `--batch-size` (global C, default 16) | implemented | same | t3_g1_graph (16), tp4_ep4_dpa_on_c64_yihou (64) |
+| `--batch-size` (global C, default 16) | implemented | same | t3_g1_graph (16), tp4_ep4_dpa_on_c64_maintainer (64) |
 | `--input-len` (default 70000) | adapted | default 8192 (this port's reference ISL; GLM's 70000 was its own sweep point); mutually exclusive with spec | all uniform points |
 | `--input-len-spec` uniform/bimodal/normal/list/@file | implemented | `bench/isl_spec.py` copied verbatim | t3_h1_hetero |
 | `--output-len` (default 10000) | adapted | default 1024 (reference OSL of this port) | c64 point |
 | `--accept-length` (default 3.61, bound [1,6]) | adapted | default 3.51 (#5034 `SGLANG_SIMULATE_ACC_LEN`), bound [1, verify window 6] (E2) | c64 point |
 | `--accept-method` match-expected / multinomial | implemented | sets `SGLANG_SIMULATE_ACC_METHOD` (used by DSPARK via `sample_simulated_acc_len`, E3) | c64 (match-expected) |
-| `--accept-token-mode` real-draft-token / fixed | implemented | sets `SGLANG_SIMULATE_ACC_TOKEN_MODE`; recorded. Code read: DSPARK's accept path does not read it (only EAGLE's `eagle_utils.py` does) | config_yihou.json of every point |
+| `--accept-token-mode` real-draft-token / fixed | implemented | sets `SGLANG_SIMULATE_ACC_TOKEN_MODE`; recorded. Code read: DSPARK's accept path does not read it (only EAGLE's `eagle_utils.py` does) | config_maintainer.json of every point |
 | (new) `--accept-greedy` | added | DSPARK-only `SGLANG_SIMULATE_ACC_GREEDY` (environ.py:543-549), off as in #5034 | config |
 | `--tp-size` (default 8) | adapted | default 4 (#5034 shape) | all |
 | `--ep-size` (default 1) | implemented | same | c64 (4) |
@@ -54,7 +54,7 @@ Engine facts the adaptations rest on (code read of the pinned image source, sgla
 | `--warmup-steps` (default 3) | implemented | same, followed by release + re-prefill (see bootstrap) | all |
 | `--seed` | implemented | prompt ids, ISL generator, `--random-seed` of the engine, acceptance generator re-seed | all |
 | `--log-interval` | implemented | same | all |
-| profiling flags (`--profile --profile-start-step --profile-num-steps --profile-activities --profile-ranks --profile-dir --profile-with-stack --[no-]profile-record-shapes --[no-]device-timer --profile-top-n --profile-graph-capture-trace`) | implemented | `bench/profiling_yihou.py` (GLM copy; categories list updated, E9) | t3_p1_profile |
+| profiling flags (`--profile --profile-start-step --profile-num-steps --profile-activities --profile-ranks --profile-dir --profile-with-stack --[no-]profile-record-shapes --[no-]device-timer --profile-top-n --profile-graph-capture-trace`) | implemented | `bench/profiling_maintainer.py` (GLM copy; categories list updated, E9) | t3_p1_profile |
 | pass-through ServerArgs (`--enable-profile-cuda-graph`, `--mem-fraction-static`, ...) | implemented | `parse_known_args` -> ServerArgs; `presets/dsv41_ix5034.args` carries the #5034 engine flags | all |
 | (new) `--prefill-tokens` | added | max prompt tokens per bootstrap prefill forward (bootstrap is a real prefill here) | all |
 | (new) `--dp-metadata gather|static` | added | gather = engine's MLP-sync (E6, default); static = GLM-style hand-set fields | all (gather) |
@@ -67,7 +67,7 @@ Engine facts the adaptations rest on (code read of the pinned image source, sgla
 | `validate_args` (topology, positivity, accept bound, exclusive ISL flags, profile args) | implemented / adapted | accept bound = verify window 6 (E2) | CPU tests |
 | `resolve_input_lens` once in parent, shipped to ranks (Plan 1) | implemented | same | t3_h1_hetero |
 | `server_cli`: bench owns topology + graph flags, raises otherwise | adapted | also owns the 6be0d75ae aliases `--tensor/--data/--expert-parallel-size` | `tests/test_topology.py::test_cli_rejects_conflicting_forwarded_topology` |
-| injected defaults EAGLE 5/6/1, fp8 kv, flydsl DSA backends, graph bs = local batch, random seed, radix off, skip tokenizer, no overlap, trust-remote-code | adapted | DSPARK + block 5 (#5034); kv dtype / attention backends left to the engine's DSv4.1 resolution (`kv_cache_dtype fp8_e4m3`, `attention_backend dsv4`, E8 probe); graph bs = max bs = local batch (resolved `cuda_graph_config.decode.bs=[16]` at C64, captured_decode_bs in every result); other defaults same | config_yihou.json, result `captured_decode_bs` |
+| injected defaults EAGLE 5/6/1, fp8 kv, flydsl DSA backends, graph bs = local batch, random seed, radix off, skip tokenizer, no overlap, trust-remote-code | adapted | DSPARK + block 5 (#5034); kv dtype / attention backends left to the engine's DSv4.1 resolution (`kv_cache_dtype fp8_e4m3`, `attention_backend dsv4`, E8 probe); graph bs = max bs = local batch (resolved `cuda_graph_config.decode.bs=[16]` at C64, captured_decode_bs in every result); other defaults same | config_maintainer.json, result `captured_decode_bs` |
 | `configure_acceptance` before spec_utils import, in parent and every rank | implemented | env set before any sglang import + `envs.*.set`, in parent and ranks | config `simulated_acceptance_env` |
 | `create_workers` in scheduler order | adapted | `Engine` follows E4 verbatim (incl. `account_preloaded_weights`, `resolve_decode_retraction_backup`, `init_hicache_draft_plan`, `prewarm_sampling`, `post_capture_resize_kv_pool`, `agree_on_stage_request_capacity`, startup weight-load overlap); spec worker from `SpeculativeAlgorithm.create_worker` | all GPU points |
 | ParallelState from the topology | adapted | built by `bootstrap.init_parallel_runtime` (E4); the bench compares `get_parallel()` with `topology.parallel_state_kwargs(rank)` field by field and raises on mismatch | every point (no mismatch raised), `tests/test_topology.py::test_resolved_parallel_state_comparison` |
@@ -85,10 +85,10 @@ Engine facts the adaptations rest on (code read of the pinned image source, sgla
 | `target_graph` per step, `target_graph_iterations` | implemented | `result.can_run_cuda_graph` | all |
 | terminal policy (pay terminal compute, count only useful) | implemented | same | all complete points (`terminal_extra_tokens`) |
 | per-rank JSON, steps JSONL, all_gather aggregate, rank-0 result + steps | implemented | same file names | all |
-| result fields (`expected_accept_length ... draft_extend_graph_available`) | implemented / adapted | all GLM fields kept; `pinned_sglang` = 6be0d75ae; `draft_extend_graph_available` = null; added `prefix_kv_source`, `speculative_algorithm`, `dspark_gamma`, `verify_num_draft_tokens`, `dspark_verify_mode`, `captured_decode_bs`, `accept_greedy`, `dp_metadata` | result_yihou.json |
+| result fields (`expected_accept_length ... draft_extend_graph_available`) | implemented / adapted | all GLM fields kept; `pinned_sglang` = 6be0d75ae; `draft_extend_graph_available` = null; added `prefix_kv_source`, `speculative_algorithm`, `dspark_gamma`, `verify_num_draft_tokens`, `dspark_verify_mode`, `captured_decode_bs`, `accept_greedy`, `dp_metadata` | result_maintainer.json |
 | `module_source_paths` provenance | adapted | server_args, dspark_worker_v2, tp_worker (was eagle_worker_v2) | all |
 | `main()` asserts: resolved topology, PP1/CP1/DCP1/MoEDP1/one node, moe-a2a none, spec config, no dummy weights | adapted | topology checked on the resolved view's `attn_dp_size` (E8); spec check = (DSPARK, 6) | all |
-| config_yihou.json byte-compatible when features off (profile / ISL-spec keys omitted) | implemented | same rule; server_cli passed through `common/redact.py` | all |
+| config_maintainer.json byte-compatible when features off (profile / ISL-spec keys omitted) | implemented | same rule; server_cli passed through `common/redact.py` | all |
 | `--profile` env set in parent before spawn | implemented | same | t3_p1_profile |
 | rank spawning `mp.spawn` | adapted | `multiprocessing.Process` per rank with `maybe_reindex_device_id` (the pinned bench_one_batch pattern); parent stops waiting as soon as one rank fails (otherwise peers hang in a collective) | t3_e1_eager (failure path exercised) |
 
@@ -105,7 +105,7 @@ Engine facts the adaptations rest on (code read of the pinned image source, sgla
 | `lens_digest`, `rank_progress_signature`, `validate_rank_progress`, `aggregate_rank_summaries` | implemented | accept bound parameter |
 | `isl_spec.py` (all modes, private RNG, exact Fraction bimodal, list file, describe) | implemented | verbatim copy |
 
-## bench/profiling_yihou.py
+## bench/profiling_maintainer.py
 
 | GLM-5.2 feature | status | note / evidence |
 |---|---|---|
@@ -146,10 +146,10 @@ Engine facts the adaptations rest on (code read of the pinned image source, sgla
 
 | GLM-5.2 test file | status | port |
 |---|---|---|
-| `test_isl_spec_yihou.py` | implemented | `tests/test_isl_spec.py` verbatim |
-| `test_batch_state_yihou.py` | implemented / adapted | layout test -> pool inventory test; ParallelState import test -> bootstrap + comparison test; added accept-bound test |
-| `test_topology_yihou.py` | implemented / adapted | renamed graph fields; gathered-metadata check; parallel-state comparison; default TP4; DSPARK defaults; alias flags rejected |
-| `test_comparison_yihou.py` | adapted | `fake-server` budget -> `server-like` |
+| `test_isl_spec_maintainer.py` | implemented | `tests/test_isl_spec.py` verbatim |
+| `test_batch_state_maintainer.py` | implemented / adapted | layout test -> pool inventory test; ParallelState import test -> bootstrap + comparison test; added accept-bound test |
+| `test_topology_maintainer.py` | implemented / adapted | renamed graph fields; gathered-metadata check; parallel-state comparison; default TP4; DSPARK defaults; alias flags rejected |
+| `test_comparison_maintainer.py` | adapted | `fake-server` budget -> `server-like` |
 | (new) `tests/test_scripts.py` | added | verify_point gates, collect_sweep import (trap #17), ARG CHECK, run_profile MAX_STEPS=0 guard (trap #6) |
 
 ## README sections

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Real-server side of the equivalence check: `vllm serve` with llying's decode-leg engine flags (presets/
-# dsv41_llying_decode.args + presets/dsv41_decode.env, same DSpark synthetic-acceptance config the bench builds,
+# Real-server side of the equivalence check: `vllm serve` with contributor's decode-leg engine flags (presets/
+# dsv41_contributor_decode.args + presets/dsv41_decode.env, same DSpark synthetic-acceptance config the bench builds,
 # DP2 TP1) on the bench GPUs, with vLLM's own DecodeBenchConnector instead of Mooncake: a new request's first ISL-1
 # tokens of KV are filled with dummy values and its last prompt token is decoded, i.e. the PD decode-leg path without
 # a prefill node (the vLLM analogue of the GLM-5.2 fake-input decode server). Then a fixed-length, ignore_eos client
@@ -41,7 +41,7 @@ D=(docker run -d --rm --name "$SRV" --label owner=wiki-artifact --label kit=inpr
    -v "$MODEL_DIR:/models/DeepSeek-V4.1-Flash:ro" -v "$CACHE_DIR:/cache" -v "$WORK_DIR:/out" -v "$KIT_DIR:/kit:ro"
    -e PYTHONPATH=/kit/vllm_inproc/tool3_spec_step/connector)
 for e in "${ENVS[@]}"; do D+=(-e "$e"); done
-mapfile -t PRESET < <(v3_expand_args "$KIT_DIR/vllm_inproc/tool3_spec_step/presets/dsv41_llying_decode.args")
+mapfile -t PRESET < <(v3_expand_args "$KIT_DIR/vllm_inproc/tool3_spec_step/presets/dsv41_contributor_decode.args")
 SPEC=$(printf '{"method":"dspark","num_speculative_tokens":5,"draft_sample_method":"probabilistic","rejection_sample_method":"synthetic","enable_adaptive_verification":false,"synthetic_acceptance_length":%s}' "$ACCEPT")
 case "$CONNECTOR" in
   canonical-decode-bench) KVT=$(printf '{"kv_connector":"CanonicalDecodeBenchConnector","kv_connector_module_path":"canonical_decode_bench","kv_role":"kv_both","kv_connector_extra_config":%s}' "$FILL");;

@@ -2,11 +2,11 @@
   "proposed_config_stanza": {
     "tree_core_override": {
       "relative_path": "source/candidates/kf2-radixwalk-r1/unified_tree_core.py",
-      "sha256": "f7488c6fc5ed09e574a4f9c754695ea178703c9c7d0d0cc6c8bd4578b2fddaed",
+      "sha256": "9cb8c6a140f927eca026a24faef456dd7e22d412d45b22cbea702a9c6cfc0bd8",
       "original_source_sha256": "0ac3b1cecc59f3c9063735a0949a6daa4c4daa54c74a52fdde857cc66f3a0621"
     },
     "env": {
-      "SGLANG_YIHOU_KF2_RADIX_OFFSET": "1"
+      "SGLANG_MAINTAINER_KF2_RADIX_OFFSET": "1"
     }
   },
   "in_image_target": "/sgl-workspace/sglang/python/sglang/srt/mem_cache/unified_cache/unified_tree_core.py",

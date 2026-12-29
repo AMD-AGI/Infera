@@ -1,7 +1,7 @@
 160a161,190
 > 
 > 
-> # yihou overlay (dsv41 PD P4, 2026-11-30): vendored vLLM-image aiter 0.1.29 gfx950 fp8 sparse MLA (p4_vsmla/,
+> # maintainer overlay (dsv41 PD P4, 2026-11-30): vendored vLLM-image aiter 0.1.29 gfx950 fp8 sparse MLA (p4_vsmla/,
 > # bind-mounted next to this file). SGLANG_DSV4_P4_KV_SPLITS forces the split count (default: the kernel's plan).
 > _P4_KV_SPLITS = int(os.environ["SGLANG_DSV4_P4_KV_SPLITS"]) if os.environ.get("SGLANG_DSV4_P4_KV_SPLITS") else None
 > _P4_UNIT_SCALE: dict = {}
@@ -32,7 +32,7 @@
 3189a3220,3255
 >     @staticmethod
 >     def _p4_vllm_sparse_prefill(q, kv, csr, attn_sink, softmax_scale, extend_kv=None, extend_csr=None):
->         """yihou overlay (dsv41 PD P4, 2026-11-30): the P3 inputs through vLLM's gfx950 per-tensor fp8 sparse MLA
+>         """maintainer overlay (dsv41 PD P4, 2026-11-30): the P3 inputs through vLLM's gfx950 per-tensor fp8 sparse MLA
 >         kernel (_sparse_mla_fp8, vendored from the vLLM image's aiter 0.1.29 into p4_vsmla/). Both bf16 workspaces
 >         are cast (clamp to +-448, unit scale, like P3) into ONE e4m3 buffer so the kernel reads main + extra as one
 >         list in one loop (vLLM's layout: SWA and compressed caches share one allocation and one scale). q stays bf16:

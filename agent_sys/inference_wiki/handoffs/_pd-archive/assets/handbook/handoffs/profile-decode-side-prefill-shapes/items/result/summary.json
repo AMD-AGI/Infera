@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "profile-decode-side-prefill-shapes",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-decode-side-prefill-shapes/items/result/summary.json",
-    "source_sha256": "57abaf3028971400ceed88cd1f32db240f0b1b6b8d540ca62cfd537253fd9fd4"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-decode-side-prefill-shapes/items/result/summary.json",
+    "source_sha256": "57abaf3028971400ceed88cd1f32db240f0b1b6b8d540ca62cfd537253fd9fd4",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

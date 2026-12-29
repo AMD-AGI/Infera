@@ -12,10 +12,10 @@ mkdir -p "$LCP/out/smoke-$TS" "$LCP/home"
 timeout 900 docker run --rm --ulimit core=0 --name "${OWNER_TAG}-dsv41-calib-smoke-$TS" --network host --ipc host \
   --device /dev/kfd --device /dev/dri --group-add video --group-add render \
   --cap-add SYS_PTRACE --security-opt seccomp=unconfined \
-  -v "$NFS:/yihou/runtime" -v "$DISK:/yihou/local" -v "$LCP/home:/root" \
+  -v "$NFS:/maintainer/runtime" -v "$DISK:/maintainer/local" -v "$LCP/home:/root" \
   -v "$LCP/build/lib/librocprofiler-sdk.so.1.5.0:$WHEEL_CORE/librocprofiler-sdk.so.1:ro" \
   -v "$LCP/build/lib/librocprofiler-sdk.so.1.5.0:$WHEEL_DEVEL/librocprofiler-sdk.so.1:ro" \
-  -e HIP_VISIBLE_DEVICES="$G" -e OUT="/yihou/local/calib_profiler/out/smoke-$TS" -e PYTHONNOUSERSITE=1 \
-  -e TMPDIR=/yihou/local/calib_profiler/out/smoke-$TS \
+  -e HIP_VISIBLE_DEVICES="$G" -e OUT="/maintainer/local/calib_profiler/out/smoke-$TS" -e PYTHONNOUSERSITE=1 \
+  -e TMPDIR=/maintainer/local/calib_profiler/out/smoke-$TS \
   "$IMG" bash "$C_CP/node/in_container_smoke.sh" 2>&1 | tee "$LCP/out/smoke-$TS/smoke.log"
 echo "smoke dir $LCP/out/smoke-$TS"

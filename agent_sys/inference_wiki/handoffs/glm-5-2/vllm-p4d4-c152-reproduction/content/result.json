@@ -1,0 +1,36 @@
+{
+  "run_ids": [
+    "C1-full-11271954",
+    "a49-replay",
+    "C1-GEM-multiple-nodes"
+  ],
+  "result": "Successful qualified deployment C1 nightly de7cf7f8 + exact PR diffs, GLM5.2 P4D4 C152: 70,672 tok/s/GPU, full GSM8K 0.9682, AL 3.254/golden 3.33 pass (17/18,105 historical invalid responses reported); cross-node a49 replay 69,682, two further C1 complete scores 70,209 and 70,647 (parity). Existing source final recipe (UP56) demonstrates reproducible stack; no isolated new optimization score.",
+  "context": "MI355X vLLM ROCm final November 27 InferenceX-compatible recipe test, PP4 prefill and DP4 decode, actual 3600 s AgentX, real separate gate, published nightly patch list source. The AgentX timing used simulated acceptance 3.33.",
+  "comparator": "Actual full C1 run and a49 replay at same config family but different client version/node; comparisons indicate reproducibility, not one patch attribution. Actual C1 recipe/gate can be golden serving Handoff for qualified model configuration.",
+  "quality_evidence": "Original benchmark command, aggregate AgentX JSON, effective engine config and full InferenceX GSM8K/AL output retained. The source notes historical error count; keep real quality scope and recognize final recipes have multiple patches.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/results/C-C1/README.zh-CN.md",
+      "lines": "1-27",
+      "sha256": "af0d4c5b31c1b8dd195a2869e5584e42ae7f4557d3612911f3cac505ffee5f17",
+      "bytes": 1702,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "20-35",
+      "sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "bytes": 59661,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The client version and nodes varied across historical recipes. Treat C1 as a stack-level reproduction.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

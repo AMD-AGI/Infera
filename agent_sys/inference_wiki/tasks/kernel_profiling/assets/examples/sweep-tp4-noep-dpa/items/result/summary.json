@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "sweep-tp4-noep-dpa",
     "source_description": "Infera Knowledge handoff `sweep-tp4-noep-dpa` from the original `kernel_profiling` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-sweep-tp4-noep-dpa/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-sweep-tp4-noep-dpa/content/items/result/summary.json",
     "source_sha256": "578cf01027e422d4bbd7ffb41580bcf9be0acfb6c7b7e098179b34c95b867027",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

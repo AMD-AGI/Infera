@@ -1,0 +1,133 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/patches/router-prefill-guard.patch",
+      "source_sha256": "d8e928dfd955b760817220a86b25f7c8fe5a1c21ab64dad5463cefc747e9dafe",
+      "source_bytes": 8833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-router-prefill-guard.patch",
+      "public_sha256": "d8e928dfd955b760817220a86b25f7c8fe5a1c21ab64dad5463cefc747e9dafe",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/scripts/analyze_guard_lifecycle.py",
+      "source_sha256": "9128c0f727d479b60947eb1d7458c944233d9567fdb202f4cde06c779e2700d9",
+      "source_bytes": 3154,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-analyze_guard_lifecycle.py",
+      "public_sha256": "9128c0f727d479b60947eb1d7458c944233d9567fdb202f4cde06c779e2700d9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/g0-final/guard-lifecycle-summary.json",
+      "source_sha256": "3c1f75963463ce3da5b3b87725741b6516ced33a88df58f522129eda0b94e321",
+      "source_bytes": 1174,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-guard-lifecycle-summary.json",
+      "public_sha256": "3c1f75963463ce3da5b3b87725741b6516ced33a88df58f522129eda0b94e321",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/g0-final/case-validation.json",
+      "source_sha256": "f6cffd40b907730e6f04e8bd41d06a014564c2d676e684acab5c325d2001a9f7",
+      "source_bytes": 943596,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. The published projection is gzip-compressed. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Scheduler job and host identifiers are replaced with neutral tokens.",
+      "public_path": "content/items/artifacts/004-case-validation.json.gz",
+      "public_sha256": "e63bf3646b57f77664d318f56d6786b31bde0c43ac5397f0330c5e1178ced4bb",
+      "uncompressed_sha256": "0767dc44b101510d9ffd1dc73c0945ea7c73df3a093502f2bd74f3d24a7bef14",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/g0-final/case-audit.json",
+      "source_sha256": "a9541c28cddbc212a0238d27d89a45ba0e239d46b1b3dd93b16e5aa69514f205",
+      "source_bytes": 11809,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-case-audit.json",
+      "public_sha256": "a9541c28cddbc212a0238d27d89a45ba0e239d46b1b3dd93b16e5aa69514f205",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/g0-final/agentx_conc80.json",
+      "source_sha256": "81fa8741f9ba38105c62d1aab4956d7128f679d0c08dda9770db152d058b67c3",
+      "source_bytes": 5772,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/006-agentx_conc80.json",
+      "public_sha256": "d85cb61a591931717ac60ec77d9861562292771d4ec10f898f4616e0b8ec8696",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/g0-vs-a0/comparison.json",
+      "source_sha256": "4f6b5d9942588ca41d5c81a26485e1e7f4aa43e263556a5534707b1aefb5b654",
+      "source_bytes": 127702,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-comparison.json",
+      "public_sha256": "b04b26d36fefc5bd9450bc84b8d1d6daf075a0de5475571cbc7f3ea4f7fc96ca",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/g0-vs-a0-matched-tolerance8/matched-requests.json",
+      "source_sha256": "07e3260f2787cc76cb2e020cb9b18e3578646c3b038e5cb1b07fd8ead962ddc2",
+      "source_bytes": 79623,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-matched-requests.json",
+      "public_sha256": "819c7541035219e28bfe7f1b57078d73625632daad5cb25bd9d769c6b6d392da",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/rb-gate/placement-answer-probe.json",
+      "source_sha256": "63bc793ad53b0483fd6ec4543eb9b5b016faa3672a8682a42dfffa9b44c0a025",
+      "source_bytes": 20840,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-placement-answer-probe.json",
+      "public_sha256": "281f4865c9dd91aeb120e99624cb6d454a1327c7cae74394f4078214e3b4b6f6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "source_sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
+      "source_bytes": 56134,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/RESULTS.zh-CN.md",
+      "source_sha256": "c5625e62ce3f4ae367795f2acfa9e365245ebf7441a748c6032dd1e282308c70",
+      "source_bytes": 12855,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/p8d8-adaptive-job1-20260923/analysis/c1g1-job2/comparison/COMPARISON.zh-CN.md",
+      "source_sha256": "1a40e55df1a8f5c2aca71d7b8e8e433d184ca3581e9e85fd6e80f361a4fdc2d8",
+      "source_bytes": 2212,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 124,
+    "addresses": 84,
+    "hostnames": 20
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "391cb129f97d9b05d46ecc2dd82dc72e05da1adf8d61bfaa7185fa709041bcd5",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases. Scheduler job and host identifiers are replaced with neutral tokens."
+    }
+  ]
+}

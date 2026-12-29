@@ -149,6 +149,8 @@ def new_contribution(tmp_path):
                 "handoff": "measured-run",
                 "description": "A scoped simulated fixture result.",
                 "context": "Synthetic protocol test fixture.",
+                # A route-level scope tag must be carried by a rated experience.
+                "tags": ["scope:di"],
                 "source": source,
             }
             for i in (1, 2)

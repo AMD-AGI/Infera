@@ -15,7 +15,7 @@ ROCm). They sit at three depths of the same SGLang stack and answer different qu
 | tool | depth | answers | example |
 |---|---|---|---|
 | 1. fake-input decode server (`--disaggregation-transfer-backend fake` + client `--fake-prefill`) | whole serving stack, no prefill | decode throughput / TPOT / capacity of the real decode server at an exactly controlled ISL / OSL / concurrency | `handoff:tool-fake-input-decode` |
-| 2. per-operator micro-bench with module pre-hook op capture (a teammate's tool, AKLR (formerly SIKL) repo; we only read it) | one module at a time | per-operator cost inside a layer with cold weights; operator shapes for kernel authors | `handoff:tool-perop-microbench` |
+| 2. per-operator micro-bench with module pre-hook op capture (a teammate's tool, AKLR repo; we only read it) | one module at a time | per-operator cost inside a layer with cold weights; operator shapes for kernel authors | `handoff:tool-perop-microbench` |
 | 3. in-process whole-step bench (`TpModelWorker` + speculative worker, synthetic KV, simulated acceptance) | whole engine step, no scheduler | cost of one full speculative iteration at batch C and context L, and which kernels make it up | `handoff:tool-inprocess-step-bench` |
 
 `handoff:decode-bench-tools-overview` is the decision guide and the side-by-side comparison; read it first.

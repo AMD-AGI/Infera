@@ -2,11 +2,11 @@
   "proposed_config_stanza": {
     "extend_attention_override": {
       "relative_path": "source/candidates/kf2-draftattn-r1/extend_attention.py",
-      "sha256": "fc96f5c098288c30da674c9b5bdf7d8db1596dd9a05e11c15754daf8b8215099",
+      "sha256": "381df4f3618995cf559d2f50dbddf67e827ce23e7166f72406a525e16f3db540",
       "original_source_sha256": "cf5579444912f6ef9538a32f170c4405102f20a7a191fa69ade9904916fc6cdf"
     },
     "env": {
-      "SGLANG_YIHOU_KF2_DFLASH_DRAFT": "1"
+      "SGLANG_MAINTAINER_KF2_DFLASH_DRAFT": "1"
     }
   },
   "control_arm": "same mount with the env var absent or 0 (switch-off is bitwise == production), or no mount",

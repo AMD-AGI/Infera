@@ -6,52 +6,56 @@
       "source_sha256": "3f04db8e3bcc373a16b56cba1e50239828657433578652a70d16fb0be51fa94b",
       "source_bytes": 8972,
       "public_path": "content/items/code/source/0001-ROCm-Perf-Skip-chunked-context-metadata-in-ROCM_AITE.patch",
-      "public_sha256": "3f04db8e3bcc373a16b56cba1e50239828657433578652a70d16fb0be51fa94b",
-      "disposition": "Verbatim patch associated with public vLLM PR #69541."
+      "public_sha256": "fc7d5465e84ef2dedc0b8b540e1af182991dfea76de46a039da2f7a3865bc296",
+      "disposition": "Patch associated with public vLLM PR #69541. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/upstream.patch",
       "source_sha256": "69aa7d64a54135632ab46b37d9848c3083a9b23d993c7b4811e08f79d0da63cb",
       "source_bytes": 9034,
       "public_path": "content/items/code/source/upstream.patch",
-      "public_sha256": "69aa7d64a54135632ab46b37d9848c3083a9b23d993c7b4811e08f79d0da63cb",
-      "disposition": "Verbatim patch associated with public vLLM PR #69541."
+      "public_sha256": "0e47b545dbcae6cc754f1fda67a8ffe40ab82bf980a15bf12e8dc4310d73a37d",
+      "disposition": "Patch associated with public vLLM PR #69541. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-base-g03.json",
       "source_sha256": "bcd3e77be89f375bc1439e62352e8768b1bd6b60cc791de7704e6176662598d1",
       "source_bytes": 2644,
       "public_path": "content/items/code/source/prval-base-g03.json",
-      "public_sha256": "7e508b1531ee7ba0463228e1f9a9b3a850457b7e9856a077742e0666b6820dc7"
+      "public_sha256": "0cc44942246fd3b8c74f54aacb0de1a88a8c3120292d88575188010acbaafdbe",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-base-g47.json",
       "source_sha256": "a198fff76cee830775201afbb73cc32c5988746096a34df79b48ced0d9464977",
       "source_bytes": 2644,
       "public_path": "content/items/code/source/prval-base-g47.json",
-      "public_sha256": "cdecc622a6345e96c5eb85f1c3b49be2e6094d18b721882ee36f278e67b10dd9"
+      "public_sha256": "d5e316c4c1f092b92ad1731fd17c76eb4245082c8de744d1b80c373376f53b05",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-p2-g03.json",
       "source_sha256": "deb3a952f0ead46d83b0d854e637b770eb2d33828e8143954202d2bb30dc793f",
       "source_bytes": 2691,
       "public_path": "content/items/code/source/prval-p2-g03.json",
-      "public_sha256": "dfdead3ad871cada84380209b37a73260113b470d68a8f7cf817c31f5556cf7b"
+      "public_sha256": "4814374101a76b103a1e91a542cdd1854c99e47fdae676ee25b4a3636a20b37a",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/configs/prval-p2-g47.json",
       "source_sha256": "886fce22baa2bf6597ad3d4904215ba780ed97871c977c2b264f8d133b56c4da",
       "source_bytes": 2691,
       "public_path": "content/items/code/source/prval-p2-g47.json",
-      "public_sha256": "fb9d754ddcde9fdd22d05734c1f556493188799762eb226170d02c409bab7c43"
+      "public_sha256": "5f4a7f1ae01134fc2f799d09a5f6494178ac0fd9825c1178b4dc79c4f3380fd7",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/prval_kit/prval/prval_session.sh",
       "source_sha256": "8ba95af83f250dc8a2c98827e8e82ffd729326155a31b83d82988aad6655f9a3",
       "source_bytes": 17600,
       "public_path": "content/items/code/source/prval_session.sh",
-      "public_sha256": "fb251402b9da851f3c2ad05c7d8529781d9a9a8145a80a358e93b09b246a7b7c",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "2eff19de17b090b579e5cf52a7785dc4420717cd2d691da63c555a59408047ec",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/exthost_part_2__skip_BF16_chunked-context_metadata_in_ROCM_AITER_FA_builder_when_all_layers_of_the_builder_are_sliding-window/pr_body.md",

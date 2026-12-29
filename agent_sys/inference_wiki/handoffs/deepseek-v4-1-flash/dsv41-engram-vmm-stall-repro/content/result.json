@@ -1,0 +1,30 @@
+{
+  "run_ids": [
+    "hangB0 hang-r4-a4w4p-1124T1351",
+    "hangC0 hang2-r4-a4w4p-1124T1658",
+    "hangC2 hang2-r4-hipvmm-1124T1840"
+  ],
+  "result": "Moving Engram host tables into HIP VMM: startup 617 s vs 1,517/2,168, >5s stalls 0 vs 11/3; C2 worker evictions .01–1.7s despite 16.2M page migrations over 20 min. Four worker logs verified VMM host tables shared across DP replicas.",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X. The B0, C0 and C2 startup and burst tests used four workers and independent host event logs.",
+  "comparator": "Original repeated burst reproduction before and after VMM; different nodes/co-tenant jobs, identical issue-triggering workload, direct event alignment.",
+  "quality_evidence": "No numerical model changes, source R9 later gate passed .960/needles/kv-aware; stability probe C2 completed startup+4 cycles. Original actual source logs and summaries survive.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "235-240,275-298,477-480",
+      "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "bytes": 105606,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Step recorder: VPD_STEPLOG_DIR loaded instr/vpd_steplog.py. The pinned revision's version, which adds VPD_STEPLOG_FLUSH_S and VPD_STEPLOG_BEGIN, was committed on 2026-11-25, after these runs. The version committed before them is 301c5686ae6b5e6b0724aed2692e548690ba819c:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.py:441f98863f2f050b7d91697d807e0a0893c7070e80aafc41407e99da6d30febf, loaded by 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.pth:e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343."
+  ],
+  "scope": "Node and co-tenant pressure varied. Count affected worker time separately from elapsed time and retain the later R9 quality check as a separate run. hangC2 did not protect the UMBP host pool: the process that, by start order, was the UMBP server (418 GiB pool) was evicted once for 209 s (18:54:43–18:58:12). The prefill's UMBP client then marked UMBP unavailable and recomputed, so the prefill GPUs did not stall but the UMBP cache was lost for that time. The stall counts above cover the engine workers only. The later UMBP pool in HIP VMM host memory (hangE) brought the UMBP server's total eviction time to 0 s, with 11 sub-second evictions.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

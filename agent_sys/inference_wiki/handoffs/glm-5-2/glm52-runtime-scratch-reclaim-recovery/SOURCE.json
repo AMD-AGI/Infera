@@ -1,0 +1,135 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/config/round.a7.sh",
+      "source_sha256": "7c87ccd56f5f8299dc5b40d52a10fafba1308c3549ec28b657b040a30ac86436",
+      "source_bytes": 937,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-round.a7.sh",
+      "public_sha256": "7c87ccd56f5f8299dc5b40d52a10fafba1308c3549ec28b657b040a30ac86436",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/config/round.a7b.sh",
+      "source_sha256": "e822c9409561d8e1c1ef170b512d20998b8633edde8f823eb4a979b5196f1f9a",
+      "source_bytes": 663,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-round.a7b.sh",
+      "public_sha256": "e822c9409561d8e1c1ef170b512d20998b8633edde8f823eb4a979b5196f1f9a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/config/round.a7c.sh",
+      "source_sha256": "05ec4af19ee79c7003c575fe4870aaf6f6479abd593a255c00fbac497b166728",
+      "source_bytes": 779,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-round.a7c.sh",
+      "public_sha256": "05ec4af19ee79c7003c575fe4870aaf6f6479abd593a255c00fbac497b166728",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/operations/a7b.steps",
+      "source_sha256": "25f07b070c0a81862805b15b965c5293ea4f59210d1fefbffd1ab3f507a824f2",
+      "source_bytes": 249,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-a7b.steps",
+      "public_sha256": "25f07b070c0a81862805b15b965c5293ea4f59210d1fefbffd1ab3f507a824f2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/operations/a7c.steps",
+      "source_sha256": "28fb7b33401b7247cf8043f72bea18137f7cc81650d13bf1ed1f1232d2ebbf29",
+      "source_bytes": 220,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-a7c.steps",
+      "public_sha256": "28fb7b33401b7247cf8043f72bea18137f7cc81650d13bf1ed1f1232d2ebbf29",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/results/a7c-coord-ck2k-m085-nsr0/c64/benchmark_command.txt",
+      "source_sha256": "8afe947bb6e137aff2ec15869c59aae96dc4163e7b29ada43dc65a4b21dd94ed",
+      "source_bytes": 942,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-benchmark_command.txt",
+      "public_sha256": "9e6f1be75102a08f370911ecc1648a70e98e623d2985ae9e90e0a081df067625",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/results/a7c-coord-ck2k-m085-nsr0/c64/profile_export_aiperf.json",
+      "source_sha256": "4a8873b8158ea159c094e111a7fa08f857a4d599636e4ec6b1561c70da477e74",
+      "source_bytes": 45073,
+      "projection": "official numeric and error-count score fields; input configuration and private runtime metadata omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-profile_export_aiperf.json",
+      "public_sha256": "0f132c66553ead1865ba9920e090f62a2b73ac66cfdfcf43887f41539710d39a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/results/a7c-coord-ck2k-m085-nsr0/c64/summary.txt",
+      "source_sha256": "94df8e09338c97c3c504cd2172538642d33f3996b17c09dafc58154968662284",
+      "source_bytes": 1627,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-summary.txt",
+      "public_sha256": "94df8e09338c97c3c504cd2172538642d33f3996b17c09dafc58154968662284",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/results/a7c-coord-ck2k-m085-nsr0/c64/mem.before.txt",
+      "source_sha256": "ba81847a8bdd175130bc29fe86d75cbe2e742a5cdc8af31a8bf0eee50bb9ef52",
+      "source_bytes": 411,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-mem.before.txt",
+      "public_sha256": "ba81847a8bdd175130bc29fe86d75cbe2e742a5cdc8af31a8bf0eee50bb9ef52",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/results/a7c-coord-ck2k-m085-nsr0/c64/mem.after.txt",
+      "source_sha256": "6f93827db7efa0e2fe7067628ce3cf0ce65bfa84fa3bf12d1e0d1e3812a2e7d8",
+      "source_bytes": 411,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-mem.after.txt",
+      "public_sha256": "6f93827db7efa0e2fe7067628ce3cf0ce65bfa84fa3bf12d1e0d1e3812a2e7d8",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/results/a7c-coord-ck2k-m085-nsr0/c64/round.env",
+      "source_sha256": "f1f764285e842384002d9f443f7850dca00fbd4bc9b817216749c0ed2c363f42",
+      "source_bytes": 770,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/011-round.env",
+      "public_sha256": "f1f764285e842384002d9f443f7850dca00fbd4bc9b817216749c0ed2c363f42",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/agg-tp4dpa-node-024-v0521-20261015/README.zh-CN.md",
+      "source_sha256": "a4637f3529cac6ba18029553e707f2641973f738d04f89fb42958ae06e738847",
+      "source_bytes": 43566,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "transformations": {
+    "paths": 3,
+    "addresses": 3
+  },
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "784881683100bc2da1eb2c142a08f6ca1a5ef5025ac710f5f01ab6bcf887e24d",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases. Scheduler job and host identifiers are replaced with neutral tokens."
+    }
+  ]
+}

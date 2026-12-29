@@ -1,0 +1,121 @@
+{
+  "id": "decode-tokenizer-worker-scaling",
+  "cause": {
+    "id": "decode-tokenizer-frontend-saturation",
+    "title": "Single-process decode frontend saturates a CPU core",
+    "description": "JSON parsing, tokenizer/chat-template work and incremental stream serialization contend in the one async frontend/GIL domain; multiple processes distribute connections and output-event load.",
+    "signals": [
+      "One D frontend process near 100% CPU",
+      "D client TTFT greatly exceeds P service latency with GPU capacity available",
+      "Streaming event backlog grows",
+      "D scheduler running occupancy lower than expected"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Scale decode tokenizer frontend processes",
+    "action": "Increase --tokenizer-worker-num (4 in the measured case) if the decode HTTP/TokenizerManager process saturates one core while GPU/DP service is underloaded.",
+    "parameters": {
+      "qualified_settings": [
+        "Increase --tokenizer-worker-num (4 in the measured case) if the decode HTTP/TokenizerManager process saturates one core while GPU/DP service is underloaded."
+      ]
+    },
+    "mechanism": "JSON parsing, tokenizer/chat-template work and incremental stream serialization contend in the one async frontend/GIL domain; multiple processes distribute connections and output-event load.",
+    "verification": "Capture per-process CPU and stage latency at identical offered load; check each worker actually starts and busy-core distribution. Compare output quality after process fanout and run a matched E2E sweep to establish any score gain.",
+    "pitfalls": [
+      "Do not multiply workers solely because TTFT is high; verify the frontend process saturates.",
+      "Original pre/post sampler TTFT used different C; early raw throughput is superseded.",
+      "Later validated production setup establishes compatibility of the knob, not causal score gain at every workload."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "One D frontend process near 100% CPU",
+        "D client TTFT greatly exceeds P service latency with GPU capacity available",
+        "Streaming event backlog grows",
+        "D scheduler running occupancy lower than expected",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
+      ],
+      "discriminate": "Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance. Capture per-process CPU and stage latency at identical offered load; check each worker actually starts and busy-core distribution. Compare output quality after process fanout and run a matched E2E sweep to establish any score gain."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "bottleneck:cpu",
+    "engine:sglang",
+    "evidence:e2e-unverified",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "method:measure-frontend-cpu",
+    "method:measure-ttft",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/glm52-tokenizer-process-saturation-diagnosis/README.md",
+      "locator": "Results",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/prefill-mtp-seed/README.md",
+      "locator": "Results",
+      "description": "Related actual operation or control. See the source record for the exact comparison and evidence boundary."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-tokenizer-process-saturation-diagnosis",
+      "description": "Original measurements, controls, qualification and limitations."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-DC9",
+      "score": 2,
+      "description": "At C176 the busiest decode HTTP/tokenizer process fell from 101% of one CPU core to 36% with four workers (125% combined). The 34.4 s and 2.9 s TTFT observations were taken at different concurrency and do not form a matched latency comparison.",
+      "context": "GLM-5.2 SGLang v0.5.21 on MI355X, 3P1D streaming. The early t4d test lacked prefill MTP seeding. The later four-worker PP4/TP8 bundle separately passed 6/6 smoke, GSM8K 0.9666 strict and 0.9674 flexible, with median native acceptance 4.62. The AgentX timing runs used simulated MTP acceptance 3.61. Native probes, where documented, are independent.",
+      "handoff": "glm52-tokenizer-process-saturation-diagnosis",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm52-tokenizer-process-saturation-diagnosis",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:cpu",
+        "engine:sglang",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:measure-frontend-cpu",
+        "method:measure-ttft",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

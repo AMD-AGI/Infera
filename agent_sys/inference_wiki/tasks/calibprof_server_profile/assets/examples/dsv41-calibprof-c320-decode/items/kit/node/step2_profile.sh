@@ -1,11 +1,11 @@
 #!/bin/bash
 # Step 2 (node host side, run under nohup): Muse TP4 server under the fork json-tool (mode window) + unscored
 # C40 AgentX load; one 20-VERIFY-step window per rank at running >= THR; then drain, finalize, stop.
-# Modeled on scripts/prof_cru.sh (same server_launch.py / wait_then_client.py / stop_owned.py chain).
+# Modeled on scripts/prof_cluster_a.sh (same server_launch.py / wait_then_client.py / stop_owned.py chain).
 # Usage: nohup bash step2_profile.sh <grant.json> <tag> [conc=40] [thr=20] > $NFS/profiles/<tag>-calib.driver.log 2>&1 &
 set -u
 source "$(dirname "$0")/env.sh"
-export YIHOU_MUSE_MODELS=${NODE_SCRATCH}/muse_agentx_opt_20261027/models YIHOU_MUSE_GRANT=$1
+export MAINTAINER_MUSE_MODELS=${NODE_SCRATCH}/muse_agentx_opt_20261027/models MAINTAINER_MUSE_GRANT=$1
 tag=$2; conc=${3:-40}; thr=${4:-20}
 ctag=${tag%-*}-load-${tag##*-}
 T=$NFS/profiles/$tag-calib                      # = CALIB_TRACE_DIR in the container
