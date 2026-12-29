@@ -73,7 +73,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fp8-qsa-indexer/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md",
       "locator": "Results",
       "description": "Historical evidence projection: boot capacity pair, ROCm enablement and real-acceptance gates of the precision change; no throughput delta."
     }
@@ -85,11 +85,11 @@
       "description": "The FP8 e4m3 QSA indexer cache raised boot device KV from 19,882,368 to 20,485,888 tokens (+3.035 %, predicted 20,485,696) on one tree and knob set; the per-token cell shrinks from 14,144 to 13,728 bytes. Real-acceptance gates passed: GSM8K chat 0.9803 without and 0.9788 with the flag, needle 40/40 in both arms; on the full candidate stack GSM8K 0.9765 and needle 40/40; on a later config GSM8K 0.9780 and needle 50/50 up to 200k tokens. Scope: capacity and a gated precision change; the gates sit at their ceiling for indexer precision and no throughput gain is qualified.",
       "context": "Qwen3.8-Flash-Next MXFP4 on the SGLang team fork head 318e07c8 with the HC threshold patch and the FP8 indexer enablement (merged form fork PR #75), one aggregated TP1 instance on one MI455X GPU (gfx1250), admission 192; capacity pair at device Mamba pool 768 and HiCache 40. Serving runs of the stack used InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32; correctness from real-acceptance InferenceX lm-eval GSM8K chat and multi-needle gates that cover the candidate stack. The MTP draft index cache is FP8 too.",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fp8-qsa-indexer/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md",
         "locator": "Results",
         "description": "Historical evidence projection: boot capacity pair, ROCm enablement and real-acceptance gates of the precision change; no throughput delta."
       },
-      "handoff": "pdx-qwen38-fp8-qsa-indexer",
+      "handoff": "qwen38-fp8-qsa-indexer",
       "tags": [
         "attention:gated-deltanet",
         "attention:qsa",

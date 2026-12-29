@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-spf-rank-reuse",
+  "title": "Qwen3.8-Flash-Next SGLang shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse on MI455X",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "Shortest-prefill-first scheduling with a deep waiting queue of long, mostly cached prompts, where a device-timer split shows get_next_batch_to_run time with no forward in flight. The per-pass ranking cost grows with the number of waiting requests, so measure the exposed scheduler time on the target stack first. Reuse also needs a prefix cache that accepts the replay: RadixCache when not disabled and not in EAGLE mode, or UnifiedRadixCache when not disabled and without a session radix cache.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Historical InferenceX AgentX FAST runs (1,200 s window, one warmup per lane, simulated MTP acceptance 2.32) on one GPU of a shared node: one same-tree control and a replicated candidate with identical server commands, a device-timer A/B on the same GPU (control and both-parts arms), CPU tests of the change and a real-acceptance gate on the candidate stack (GSM8K chat 5-shot 0.9788 strict and flexible, needles 50/50 at 16k-200k tokens). Equivalence of the measured tree and fork PR #83 is by file hashes; the PR head itself was not run on a GPU.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "optab-e2e-matched",
+    "value": 935098.99,
+    "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU (HiCache 450 GB, client concurrency 384)"
+  },
+  "runs": [
+    {
+      "id": "pr80-base",
+      "label": "r61c_pr80_recipe_c384: fork fd490bb5 without the ranking change (control)",
+      "value": 913035.62347,
+      "source": "source-1",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "pr80-rank-reuse-a",
+      "label": "r69a_pr80_optAB_c384: fd490bb5 + in-place prompt match + ranking-match reuse, flag on",
+      "value": 928738.46882,
+      "source": "source-2",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "pr80-rank-reuse-b",
+      "label": "r69b_pr80_optAB_c384_rep: replicate of r69a",
+      "value": 941459.5189,
+      "source": "source-3",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "optab-e2e-matched",
+      "control": [
+        "pr80-base"
+      ],
+      "candidate": [
+        "pr80-rank-reuse-a",
+        "pr80-rank-reuse-b"
+      ],
+      "delta_pct": 2.42,
+      "note": "Same GPU, protocol, point and server command; only the sglang tree (fd490bb5 vs fd490bb5 plus the change) and the reuse flag differ. Decode token rate +1.70 % / +1.81 %; prefill-plus-decode cycle 281.12 -> 274.64 / 275.74 ms. One control run; the two candidate runs differ by 1.37 %.",
+      "class": "matched"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/agentx_fast_c384/agentx_r61c_pr80_recipe_c384_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "ed088a3b9462306827bc4326c349083172b0c05f570f3c66ecb07b04043b0fd2"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/agentx_fast_c384/agentx_r69a_pr80_optAB_c384_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "e1f8b849d4ef18f479f334c69faee15b7d9e61285391f17a1efcb989d6b30b6e"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/agentx_fast_c384/agentx_r69b_pr80_optAB_c384_rep_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "1179a1c5c51f051dbdeaf6b573450dee059c7c56dcf47820e0d5c8362f4ee20d"
+    },
+    {
+      "id": "readout-r69a",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/readout_r61c_pr80_recipe_c384_r69a_pr80_optAB_c384.txt",
+      "locator": "Lines 17-20 and 25-39: decode token rate +1.70 % (eviction-free +1.15 %), cycle 281.12 -> 274.64 ms, eviction shares 0.075 % / 0.252 %",
+      "sha256": "0ac93a8c3e48a69dcb5ed35d0acc1cafb35e29d0201970b1811794c40df9c9a7"
+    },
+    {
+      "id": "readout-r69b",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/readout_r61c_pr80_recipe_c384_r69b_pr80_optAB_c384_rep.txt",
+      "locator": "Lines 17-20 and 25-39: decode token rate +1.81 % (eviction-free +1.23 %), cycle 281.12 -> 275.74 ms, eviction share 0.5 %",
+      "sha256": "f9380fdf76201253e38e897fccc02222de9ac2628de7db238887ad1b00c1fa16"
+    },
+    {
+      "id": "devtimer-ab",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/devtimer_r64cef/readout_r64cef.txt",
+      "locator": "Lines 1-34: device-timer arms r64c (none) and r64f (both changes, flag on); block-mean differences with Welch 95 % CIs, c_wait slice OLS, waiting-depth bins",
+      "sha256": "115e79e4882beb0fa1bf77bd9f2ab3876f5253985ca5efe52c54f7f2c9449775"
+    },
+    {
+      "id": "gate-gsm8k",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/ixeval_c192/results_2026-12-25T01-43-09.324183.json",
+      "locator": "results.gsm8k exact_match strict and flexible 0.978772 (stderr 0.003970); n-shot 5; n-samples 1319",
+      "sha256": "2ff2a605e1d3c9e32c9416ff6b70b8a39b6fabba9eb2f6dc564657fb562d39bd"
+    },
+    {
+      "id": "gate-needle",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/needle.json",
+      "locator": "summary: 50/50 correct, 10/10 at each of 16k, 48k, 96k, 160k and 200k tokens",
+      "sha256": "da05e5418d8e1de7bc46822025e1ad0311b769ab1ee794ca754ca02e7b08cde1"
+    },
+    {
+      "id": "gate-env",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/server_env.txt",
+      "locator": "Whole file: identical to r69a's server_env.txt without its three SGLANG_SIMULATE_ACC_* lines",
+      "sha256": "d63e2b32a23751bef59ee7766d89026bd6fa56e3aa2efb83b783e9ec09f59118"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-24",
+    "end": "2026-12-25"
+  }
+}

@@ -72,7 +72,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md",
       "locator": "Results",
       "description": "Matched same-GPU A/B, replicate pair, op-level and in-model timings and the real-acceptance gate on the candidate stack."
     }
@@ -81,11 +81,11 @@
     {
       "id": "qwen38-hc-mix-row-threshold",
       "score": 2,
-      "handoff": "pdx-qwen38-hc-mix-threshold",
+      "handoff": "qwen38-hc-mix-threshold",
       "description": "Matched same-GPU pair: 385,127.39 to 402,807.70 AgentX tok/s/GPU (+4.59 %); replicate pairs on different GPU sets (directional) 384,895.44 to 402,925.15 (+4.68 %, within-pair spreads 0.12 % and 0.06 %); ITL p50 36.64 to 33.35 ms and server decode throughput +5.96 % (derived); in-model VERIFY step 2.7 ms shorter. Scope: decode-row hyper-connection dispatch of the 5dbbffb024-era tree, measured against the container's slowest observed compiled module (inferred); FAST 1,200 s, one warmup per lane, simulated acceptance 2.32 for timing. KFD queue-eviction shares were not recorded for these runs; the second signal (ITL and decode throughput) is the guard against an eviction artifact.",
       "context": "Qwen3.8-Flash-Next MXFP4, one SGLang aggregated TP1 instance per MI455X GPU (gfx1250), checkpoint level 3 with per-path cap 2, HiCache 450 GB, NEXTN MTP 3/1/4; InferenceX AgentX FAST (1,200 s window, one warmup per lane) at client concurrency 192 and admission 192 with simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. Real-acceptance InferenceX lm-eval GSM8K chat gate on the exact candidate stack: 0.9818 ± 0.0037 (pass mark 0.90); no long-context gate ran on this exact stack.",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md",
         "locator": "Results",
         "description": "Matched same-GPU A/B, replicate pair, op-level and in-model timings and the real-acceptance gate on the candidate stack."
       },

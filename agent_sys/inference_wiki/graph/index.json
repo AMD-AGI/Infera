@@ -1708,36 +1708,6 @@
     "pdx-muse-vllm-host-tier-stalls": [
       "muse-vllm-split-lru"
     ],
-    "pdx-qwen38-checkpoint-level3": [
-      "hybrid-checkpoint-level-three"
-    ],
-    "pdx-qwen38-forge-kernels": [
-      "qwen38-forge-decode-kernels"
-    ],
-    "pdx-qwen38-fork-stack-adoption": [
-      "qwen38-fork-round3-kernels"
-    ],
-    "pdx-qwen38-fp8-qsa-indexer": [
-      "qsa-fp8-indexer-cache"
-    ],
-    "pdx-qwen38-hc-mix-threshold": [
-      "hc-mix-row-threshold"
-    ],
-    "pdx-qwen38-hicache-host-register-chunk": [
-      "hicache-host-register-chunks"
-    ],
-    "pdx-qwen38-host-only-mamba-ckpt": [
-      "mamba-host-only-checkpoints"
-    ],
-    "pdx-qwen38-qsa-cut-alignment-fix": [
-      "qsa-continuation-cut-page-alignment"
-    ],
-    "pdx-qwen38-spf-pdi-scheduling": [
-      "aggregated-prefill-decode-interval"
-    ],
-    "pdx-qwen38-spf-rank-reuse": [
-      "scheduler-spf-rank-match-reuse"
-    ],
     "pp-chunk-wait-native-gate": [
       "pp-prefill-chunk-wait-event"
     ],
@@ -1753,6 +1723,36 @@
     ],
     "prefill-pp4-tp1": [
       "prefill-pipeline-parallelism"
+    ],
+    "qwen38-checkpoint-level3": [
+      "hybrid-checkpoint-level-three"
+    ],
+    "qwen38-forge-kernels": [
+      "qwen38-forge-decode-kernels"
+    ],
+    "qwen38-fork-stack-adoption": [
+      "qwen38-fork-round3-kernels"
+    ],
+    "qwen38-fp8-qsa-indexer": [
+      "qsa-fp8-indexer-cache"
+    ],
+    "qwen38-hc-mix-threshold": [
+      "hc-mix-row-threshold"
+    ],
+    "qwen38-hicache-host-register-chunk": [
+      "hicache-host-register-chunks"
+    ],
+    "qwen38-host-only-mamba-ckpt": [
+      "mamba-host-only-checkpoints"
+    ],
+    "qwen38-qsa-cut-alignment-fix": [
+      "qsa-continuation-cut-page-alignment"
+    ],
+    "qwen38-spf-pdi-scheduling": [
+      "aggregated-prefill-decode-interval"
+    ],
+    "qwen38-spf-rank-reuse": [
+      "scheduler-spf-rank-match-reuse"
     ],
     "rail-pinning": [
       "mooncake-rail-pinning"

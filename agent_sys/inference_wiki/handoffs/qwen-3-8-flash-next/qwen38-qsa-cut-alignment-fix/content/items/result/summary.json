@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-qsa-cut-alignment-fix",
+  "title": "Qwen3.8-Flash-Next SGLang admission-192 GPU fault and the QSA continuation-cut alignment fix on MI455X",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "Transfers to SGLang chunked prefill when memory-limited continuation cuts occur at the KV-full edge and the model needs an aligned extend prefix (QSA compress ratio 4) or shares hybrid Mamba checkpoints; port the merged fork PR #63 rule rather than the first local page-grid patch, and re-measure throughput per stack and node.",
+  "status": "fixed",
+  "evidence": "mixed",
+  "evidence_note": "Experiment: three faulting admission-192 FAST windows on the base tree (the third with an assert-site probe), six non-faulting windows on the fixed trees, two admitted throughput comparisons and three real-acceptance GSM8K gates. Code read: the cut mechanism at the pinned 5dbbffb024 tree. Throughput values are simulated-acceptance FAST scores; limits are in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "pr63-head-vs-page-grid-same-gpu",
+    "value": 354837.39863,
+    "shape": "SGLang fork 5dbbffb024 + merged PR #63 head 2d26c7e962, one aggregated TP1 instance on one MI455X GPU, client concurrency 192, admission 192, HiCache 298"
+  },
+  "runs": [
+    {
+      "id": "adm128-r1",
+      "label": "Base tree 5dbbffb024, admission 128 (client aggregate produced offline by the harness from the run's own artifacts)",
+      "value": 354805.24451,
+      "source": "source-1",
+      "node": "node-a/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "adm128-r2",
+      "label": "Base tree, admission 128 replicate (a profile request was refused, so the run is unprofiled)",
+      "value": 353951.47454,
+      "source": "source-2",
+      "node": "node-a/gpu0",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "fix1-adm192-r1",
+      "label": "Base + first local page-grid patch (fix1), admission 192; no fault, two cuts realigned",
+      "value": 390903.51437,
+      "source": "source-3",
+      "node": "node-a/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "fix1-adm192-r2",
+      "label": "Base + fix1, admission 192, replicate",
+      "value": 369296.466,
+      "source": "source-4",
+      "node": "node-a/gpu0",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "fix1-adm192-r3",
+      "label": "Base + fix1, admission 192, third replicate",
+      "value": 371785.14007,
+      "source": "source-5",
+      "node": "node-a/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "fix1-adm192-nodec",
+      "label": "Base + fix1, admission 192; control arm of the same-GPU check of the merged PR",
+      "value": 350052.55361,
+      "source": "source-6",
+      "node": "node-c/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "pr63-adm192-nodec",
+      "label": "Base + fork PR xiaobochen-amd/sglang#63 head 2d26c7e962 (merged form), admission 192",
+      "value": 354837.39863,
+      "source": "source-7",
+      "node": "node-c/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "pr63-head-vs-page-grid-same-gpu",
+      "control": [
+        "fix1-adm192-nodec"
+      ],
+      "candidate": [
+        "pr63-adm192-nodec"
+      ],
+      "delta_pct": 1.37,
+      "note": "Same GPU, 57 min apart; only the fix variant differs (first local page-grid patch vs merged PR head 2d26c7e962); single runs inside the KV-edge spread, read as no measured throughput loss from the merged rule.",
+      "class": "matched"
+    },
+    {
+      "id": "adm128-to-adm192-fix1",
+      "control": [
+        "adm128-r1",
+        "adm128-r2"
+      ],
+      "candidate": [
+        "fix1-adm192-r1",
+        "fix1-adm192-r2",
+        "fix1-adm192-r3"
+      ],
+      "delta_pct": 6.48,
+      "note": "Context only. Same node, regime and c192; admission 128 to 192 and the fix1 tree change together (admission 192 faults without a fix); runs on gpu0, gpu1 and gpu3; every candidate run is above both controls.",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/results/runs/sw2_c192/agentx_fast_c192/agentx_sw2_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "b3879363e9f0f0debe93d4f2e503c24d13c60c6900e9aa2caa929715f7d5770a"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/prof1_c192_m128/agentx_fast_c192/agentx_prof1_c192_m128_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "359697a102c83d472259b4f3eb4ff785568d3136e98d0c23d443180c0066808d"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/agentx_fast_c192/agentx_fix1_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "8139ca43eb5529aafe5628f5c6d4726a72ce635aebeab5dc04035142313b6887"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/agentx_fast_c192/agentx_fix1r_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "fce98134d8375678b2c4805866bb58ada4c944c7c63d1a69dd19a9eddb2b4cd8"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/agentx_fast_c192/agentx_fix1r2_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "923aeafabdcf8ee578d000e94b22dfd1f1d3518d4389b53c5e789e13a276cd38"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/fix1-node-c_c192_m192/agentx_fix1-node-c_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "b5640aa527fea96e4aec16b98be35bb61141c0670b5e56391597ec428fcf2bbc"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/pr63v2_c192_m192/agentx_pr63v2_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "6f43434ce7231e90d8cdbe35411721bb94e82fcf6cea6ed76a46a92b0601d086"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/README.md",
+      "locator": "Lines 23-38 (results table, gate), 51-76 (binding stage at admission 128, the fault, the probe site)",
+      "sha256": "1c6a46bacec7c77bf7ff7e4406d41b055f05091e1c6711dad17058b1c9909b38"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/notes.md",
+      "locator": "Lines 3-44 (two faults, nine assert sites, mechanism, budget class, probe localization), 46-62 (debug agent, assert-site probe), 96-99 (validity checks)",
+      "sha256": "d3d56ebc02aaa116c975e71fcc6e70cb9c12256649a7105dcea6c4c226b1aa9f"
+    },
+    {
+      "id": "source-10",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/patches/README.md",
+      "locator": "Lines 3-37 (fix1 validation, rule and acceptance), 38-59 (upstream issue and PR, fork PR #63, review follow-up)",
+      "sha256": "e7df6abd2aa7b2fbefc4e367da6aa1e83a498fbd1c45379bd62e67fcd8aa5f67"
+    },
+    {
+      "id": "source-11",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/dbg2_c192_m192_probe/server_probe_excerpt.log",
+      "locator": "Lines 2-3 (probe armed, device assert skipped), 47-50 (1-token prefill at KV 0.99, two failures at site 805), 67 (qsa_index_k_compress_kernel memory aperture fault)",
+      "sha256": "e03654b77492ac98a9c6a4b0e67a5b946e6b99f789c34692bac2dcd1d8850d7f"
+    },
+    {
+      "id": "source-12",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/dbg1_c192_m192/server_fault_excerpt.log",
+      "locator": "Line 57 (faulting kernel _assert_async_cuda_kernel<bool>), line 160 (host stack at fla/index.py:29 prepare_chunk_indices)",
+      "sha256": "293c39b3295c36d3a909a9732452a4bec40998642bce51368dd8fc8a57d657f3"
+    },
+    {
+      "id": "source-13",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/server_fix1_lines.log",
+      "locator": "Lines 1-2 (memory cuts 7992 to 7936 and 92 to 64, budget=PrefillBudget)",
+      "sha256": "1fc18237875e1c3eec1f2df398529609a917f3eac492783abb68d3647196573f"
+    },
+    {
+      "id": "source-14",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/ixeval_c192/results_2026-12-21T16-23-54.439489.json",
+      "locator": "results.gsm8k exact_match strict-match and flexible-extract; n-samples.gsm8k",
+      "sha256": "94ff87f68c5b6af95e99497b0b419afd75df0e7c0a052bc8244c2ce082af6551"
+    },
+    {
+      "id": "source-15",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192.summary.json",
+      "locator": "server.kv_token_usage_max, server.accept_len_mean, server.prefill_cached_frac",
+      "sha256": "a304dabd4e9421677e147e3fc7dfd28eb7aed0b313f7959ac44c85e5e4171ff1"
+    },
+    {
+      "id": "source-16",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192.summary.json",
+      "locator": "server.kv_token_usage_max",
+      "sha256": "5448904cc6612600619d1d35bf6cdc9ef561281ccd3ea68a1bcb97ab7281a2da"
+    },
+    {
+      "id": "source-17",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192.summary.json",
+      "locator": "server.kv_token_usage_max",
+      "sha256": "1e8301404a5662f15b84259893ed6dc982c2986e3f2a0d28b1c00231b1645089"
+    },
+    {
+      "id": "source-18",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192.summary.json",
+      "locator": "server.kv_token_usage_max",
+      "sha256": "ddc59ef82c1dfd4b1b3e7dce4945fc5e9c0a8592362dc2250f9b62e1987ae724"
+    },
+    {
+      "id": "source-19",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/fix1-node-c_c192_m192/summary.json",
+      "locator": "server.kv_token_usage_max",
+      "sha256": "6f9260591274380d32c9c4d1ca28ff9dd83061625d76b9cd73c5c9f72c64951b"
+    },
+    {
+      "id": "source-20",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate3_pr60307_c192/driver.log",
+      "locator": "Lines 20-21 (GSM8K 0.978 +- 0.004 on PR head acf2c71cf4)",
+      "sha256": "804241e3bd0d52beedfe4a8dc36e049874fa4fbc453d4c383f407f68ccb22767"
+    },
+    {
+      "id": "source-21",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate4_pr63v2_c192/driver.log",
+      "locator": "Lines 20-21 (GSM8K 0.9795 +- 0.0039 on PR head 2d26c7e962)",
+      "sha256": "8fa7f5c72d04a80f549b1767668015eea4b8d4c31131df7ee1669fde0df19d6d"
+    },
+    {
+      "id": "source-22",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/pr63_comment1_confirmation.md",
+      "locator": "Lines 3-12 (PR head acf2c71cf4 and the page-grid tree on one node, no fault, 284 scheduler lines at KV >= 0.99)",
+      "sha256": "c725010e2848089e7ef127b9ae8a8d18b06892f6046ceefffe543894ab965ec0"
+    },
+    {
+      "id": "source-23",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/pr63_comment2_confirmation.md",
+      "locator": "Lines 3-13 (PR head 2d26c7e962, no fault, 305 scheduler lines at KV >= 0.99)",
+      "sha256": "37335f0a9c574df43197fd41f1a482adf10fb59d6ec0374e3bff1066520ede07"
+    },
+    {
+      "id": "source-24",
+      "path": "historical-archive/qwen38-mi455x-agentx/side-reports/pr_fix1/review1_triage.md",
+      "locator": "Lines 9-14 (review triage and replay of the measured cuts), 16-29 (CPU validation by tree)",
+      "sha256": "71c24b83276bf04826687941905ae1d6af8709542805a73507551500078f6a44"
+    },
+    {
+      "id": "source-25",
+      "path": "historical-archive/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "locator": "Lines 101 (admission-cap finding with Little's law), 108 and 124 (fault mechanism and budget class), 137 (adoption into the reference stack), 429 (PR shape and the 54-test PrefillAdder suite), 517 (independent probe sweep of the follow-up)",
+      "sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa"
+    },
+    {
+      "id": "source-26",
+      "path": "historical-archive/qwen38-mi455x-agentx/task-book/mission.md",
+      "locator": "Line 1050 (PR #63 merged at 11:09 UTC)",
+      "sha256": "1e435f457c0411877e663b9cbc38a5ac5e5c2c074a6105cf3cd8d4a8dfaccb43"
+    },
+    {
+      "id": "source-27",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw2_c192.txt",
+      "locator": "Line 28 (min 6-19 steady row)",
+      "sha256": "18295db0aff275d128d38058aa891cd7000f5a4f085a3b83fcc538e5b7b420f6"
+    },
+    {
+      "id": "source-28",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_prof1_c192_m128.txt",
+      "locator": "Line 28 (min 6-19 steady row)",
+      "sha256": "2b1b4dd1e49e2d3aaae0016000359fe191bf4862f8c03745dd312594b3bea20b"
+    },
+    {
+      "id": "source-29",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1_c192_m192.txt",
+      "locator": "Line 28 (min 6-19 steady row)",
+      "sha256": "8878f7f0513afd31940f0187f30b29816a78a068f023248e44f9f883973712b1"
+    },
+    {
+      "id": "source-30",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1r_c192_m192.txt",
+      "locator": "Line 28 (min 6-19 steady row)",
+      "sha256": "cb2d8c5389a7ee08b8867787179ada4a8ee3afff548629099bbf1b4d11546685"
+    },
+    {
+      "id": "source-31",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1r2_c192_m192.txt",
+      "locator": "Line 28 (min 6-19 steady row)",
+      "sha256": "244e43c60808d5e102e81e43f67d82a2101c01958eae0d57eb0de4bef40c0e2c"
+    },
+    {
+      "id": "source-32",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/README.md",
+      "locator": "Lines 36-42 (replicates and means), 50-56 (noise at admission 128 vs 192)",
+      "sha256": "31eee6ef7bafde207a29f7cb03fdcd7115d1358f89902192c5c423c79735fa70"
+    },
+    {
+      "id": "source-33",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/README.md",
+      "locator": "Lines 40-42 and 49 (node and GPU of the PR-check runs)",
+      "sha256": "269b29ffe27d332fe1ecfe7e4f3e939b0d893c9ee3c6a700b5983bb377c84aa6"
+    },
+    {
+      "id": "source-34",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/environment.md",
+      "locator": "Lines 7-28 (pins and server memory at admission 192)",
+      "sha256": "4e128d65d71e6f84f28ee80461ecc6d5652fc58ed48ca63f8fc3aa9b5737e85f"
+    },
+    {
+      "id": "source-35",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/REPRODUCE.md",
+      "locator": "Lines 25-62 (FAST points, probe run, fix tree, gate, probe self-test)",
+      "sha256": "a74dec2bc892364d768cf42b9496d73a3fba65e5c037c6a585c425ef67dfe607"
+    },
+    {
+      "id": "source-36",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+      "locator": "Line 5 (core dump of the first faulting run, 42.9 GB; notes line 13 gives 48.7 GB)",
+      "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+    },
+    {
+      "id": "source-37",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/pr63v2_c192_m192/server_cmd.txt",
+      "locator": "Whole file (server command of the candidate run)",
+      "sha256": "993ae7a26243c361954035b4bcf06e7670aaa84baeeeceead078294f07006ac4"
+    },
+    {
+      "id": "source-38",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/scripts/repro_pr63_c192.sh",
+      "locator": "Lines 28-33 (server environment for this configuration)",
+      "sha256": "e789a8ee75cd80b0c7d63331895fb391184fbcd25f4146f0aa1599cb2740f085"
+    },
+    {
+      "id": "source-39",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/notes.md",
+      "locator": "Line 6 (early runs aggregated offline from their own artifacts)",
+      "sha256": "e3ff89b3a43c63e8c867ac6747d6574cb5d78e19063db0137cda3bba80371c54"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-21",
+    "end": "2026-12-22"
+  }
+}

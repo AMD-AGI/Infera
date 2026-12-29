@@ -8,7 +8,7 @@
         "qsa-continuation-cut-page-alignment"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -24,9 +24,9 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-qsa-cut-alignment-fix",
-        "public_file_sha256": "7b8071cc30f2fcaecd9be08b83e016707f13af6f3502710c2c9dce91a38e0003"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/SOURCE.json",
+        "original_handoff_id": "qwen38-qsa-cut-alignment-fix",
+        "public_file_sha256": "cf0338a3380a64f6c9df4cc12500b08e4e9709945eff6f2e969a64af89d1746e"
       }
     },
     {
@@ -36,7 +36,7 @@
         "hicache-host-register-chunks"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hicache-host-register-chunk/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -52,9 +52,9 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hicache-host-register-chunk/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-hicache-host-register-chunk",
-        "public_file_sha256": "9a7b7d12bb6b3b82e4b3479991c36a1f764bed912469cde850fc6d0fb52e6c50"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/SOURCE.json",
+        "original_handoff_id": "qwen38-hicache-host-register-chunk",
+        "public_file_sha256": "9b37aa94b8c239322b42fb9d4da7885c926a0da700908c7fb9d53916757b295d"
       }
     },
     {
@@ -64,7 +64,7 @@
         "hc-mix-row-threshold"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -80,8 +80,8 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-hc-mix-threshold",
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/SOURCE.json",
+        "original_handoff_id": "qwen38-hc-mix-threshold",
         "public_file_sha256": "0ad752e59592167927b51014ba2652f5ee99a1201b2d51bfc9c3e01d2e744ad2"
       }
     },
@@ -92,7 +92,7 @@
         "hybrid-checkpoint-level-three"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-checkpoint-level3/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -108,8 +108,8 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-checkpoint-level3/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-checkpoint-level3",
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/SOURCE.json",
+        "original_handoff_id": "qwen38-checkpoint-level3",
         "public_file_sha256": "5479a0ba56d8ea144c6d52f4bf074f7cfc40c91bc1fdba2aaefc5e3244eb0e32"
       }
     },
@@ -120,7 +120,7 @@
         "aggregated-prefill-decode-interval"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-pdi-scheduling/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -136,9 +136,9 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-pdi-scheduling/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-spf-pdi-scheduling",
-        "public_file_sha256": "6779f4be78fe712e0821ee2b82d56f93650ebcaadb1b8c4c3685825a94a595ab"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/SOURCE.json",
+        "original_handoff_id": "qwen38-spf-pdi-scheduling",
+        "public_file_sha256": "8e8a9708de221b31af7ddcbdf9228c4129462d367ae71879cc5e0eedd0506d86"
       }
     },
     {
@@ -148,7 +148,7 @@
         "mamba-host-only-checkpoints"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-host-only-mamba-ckpt/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -164,9 +164,9 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-host-only-mamba-ckpt/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-host-only-mamba-ckpt",
-        "public_file_sha256": "19570a85a89f57affa67abfdfeb6c196c1635f85d2bdf4382e19f7fd4652ce0b"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/SOURCE.json",
+        "original_handoff_id": "qwen38-host-only-mamba-ckpt",
+        "public_file_sha256": "a413cbb7e6f59a32e4c00867ae09c68db68d9ca838a17bd96ec8c496766f5273"
       }
     },
     {
@@ -176,7 +176,7 @@
         "qsa-fp8-indexer-cache"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fp8-qsa-indexer/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -192,9 +192,9 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fp8-qsa-indexer/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-fp8-qsa-indexer",
-        "public_file_sha256": "9c10246ca4c63f06cebcb69aa2294a29ad4473f01ecfe5fffcefea65669f0c8b"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/SOURCE.json",
+        "original_handoff_id": "qwen38-fp8-qsa-indexer",
+        "public_file_sha256": "f0f8586c82b47938c72405b4ffb81340bf11414e5a2f68aa46ad3a7f57041582"
       }
     },
     {
@@ -204,7 +204,7 @@
         "qwen38-forge-decode-kernels"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-forge-kernels/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -220,8 +220,8 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-forge-kernels/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-forge-kernels",
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/SOURCE.json",
+        "original_handoff_id": "qwen38-forge-kernels",
         "public_file_sha256": "23edaa2c9a2fdae89cf3e72a0efc22f83938de7872fb1b11609703861ce71187"
       }
     },
@@ -232,7 +232,7 @@
         "qwen38-fork-round3-kernels"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fork-stack-adoption/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -244,13 +244,13 @@
         {
           "experience": "qwen38-fork-round3-s8ng",
           "result": "Fork round 3 (xiaobochen-amd/sglang#79 with xiaobochen-amd/aiter#28, by the fork owner, plus the campaign's two GEMM-row files) against the previous best stack: 839,722.24 to 916,846.54 AgentX total tok/s/GPU (+9.18 %), two runs per arm on the same GPU with a byte-identical server command (control 839,650.72 / 839,793.76, candidate 916,075.85 / 917,617.23), client concurrency 384, InferenceX AgentX FAST 1,200 s with one warmup per lane, MTP acceptance simulated at 2.32. qps 9.765 to 10.663 at equal mean input length (one run per arm), decode token rate +9.09 %, fixed-batch decode iteration -11.1 % / -12.3 % at batch 136 / 160. Scope: this bundle on one MI455X; its parts are not attributed.",
-          "context": "SGLang fork mi455_qwen38 with aiter fork overlays; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 3 of node-b; --max-running-requests 192, --prefill-decode-interval 10, HiCache 450 GB with host-only Mamba checkpoints; KFD eviction shares 0.465 % / 0.002 % (control) and 0.650 % / 0.006 % (candidate). The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the adopted code without the two GEMM-row files: GSM8K chat 5-shot 0.9803 / 0.9803, multi-needle 50/50 (16k-200k); later superset gate with the rows in-tree: 0.9788 / 0.9788, 50/50."
+          "context": "SGLang fork mi455_qwen38 with aiter fork overlays; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 3 of node-b; --max-running-requests 192, --prefill-decode-interval 10, HiCache 450 GB with host-only Mamba checkpoints; KFD eviction shares of benchmark wall time (AgentX start to end, warmup included in both terms) 0.465 % / 0.002 % (control) and 0.650 % / 0.006 % (candidate). The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the adopted code without the two GEMM-row files: GSM8K chat 5-shot 0.9803 / 0.9803, multi-needle 50/50 (16k-200k); later superset gate with the rows in-tree: 0.9788 / 0.9788, 50/50."
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fork-stack-adoption/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-fork-stack-adoption",
-        "public_file_sha256": "1b9a82be08f31dfae22c37999fecfdb65632362f7a1cae9ccab538a63cb13155"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/SOURCE.json",
+        "original_handoff_id": "qwen38-fork-stack-adoption",
+        "public_file_sha256": "a3d40889c2024f1e10ab2f5b9bca443f0982f1c9c4ea90909fee5947b1b7ab43"
       }
     },
     {
@@ -260,7 +260,7 @@
         "scheduler-spf-rank-match-reuse"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md",
         "locator": "Results",
         "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
       },
@@ -276,9 +276,9 @@
         }
       ],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-spf-rank-reuse",
-        "public_file_sha256": "c291131b936807e067b1e061eda61fc3a0ca7dab0bb4549ed6ca0958cb900bc6"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/SOURCE.json",
+        "original_handoff_id": "qwen38-spf-rank-reuse",
+        "public_file_sha256": "5d8063f02e6d77c179fe5b086bbd5a13c272cf8ecf398fde63582c45f98158e7"
       }
     },
     {
@@ -286,17 +286,17 @@
       "disposition": "observation",
       "routes": [],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-ab-readout-protocol/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-ab-readout-protocol/README.md",
         "locator": "Results",
         "description": "Accepted diagnostic observation; no optimization claim."
       },
-      "description": "Native evidence projection of the FAST AgentX A/B readout procedure used for Qwen3.8-Flash-Next on one aggregated SGLang TP1 instance per MI455X GPU (1,200 s window, one warmup per lane, simulated acceptance 2.32). Four same-GPU A/A pairs moved by 0.17-1.82 % in score and -0.81 to +0.11 % in decode token rate; three cross-GPU replicates at the KV-full edge had sd ~3.1 %; a same-day control after a node reboot read +0.03 %; a pair whose score and decode rate disagreed (-0.45 % / +0.53 %) was read as no slowdown; an eviction-free decode-rate overshoot (+1.69 % against +0.23 % plain) showed that this signal is only a check; and four pairs whose KFD eviction shares differed by 1.14-7.90 points were not judged. Measurement-procedure evidence only; no lever or correctness claim.",
+      "description": "Native evidence projection of the FAST AgentX A/B readout procedure used for Qwen3.8-Flash-Next on one aggregated SGLang TP1 instance per MI455X GPU (1,200 s window, one warmup per lane, simulated acceptance 2.32). Four same-GPU A/A pairs moved by 0.17-1.82 % in score and -0.81 to +0.11 % in decode token rate; three cross-GPU replicates at the KV-full edge had sd ~3.1 %; a same-day control after a node reboot read +0.03 %; a pair whose score and decode rate disagreed (-0.45 % / +0.53 %) was read as no slowdown; an eviction-free decode-rate overshoot (+1.69 % against +0.23 % plain) showed that this signal is only a check; and three pairs whose KFD eviction shares differed by 1.41-7.65 points (of benchmark wall time for one pair, of the scored window for two) were not judged. Measurement-procedure evidence only; no lever or correctness claim.",
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-ab-readout-protocol/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-ab-readout-protocol",
-        "public_file_sha256": "4fd6f2ed9d16afc5f3b5dded4bbc7aad5647f669f5b6a2e434eec59bad209b56"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-ab-readout-protocol/SOURCE.json",
+        "original_handoff_id": "qwen38-ab-readout-protocol",
+        "public_file_sha256": "fb9033a8676878027c18fc3a6b598ed01017891319032523d0c2c1bdefd46bee"
       }
     },
     {
@@ -304,7 +304,7 @@
       "disposition": "observation",
       "routes": [],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-baseline-sweep/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-baseline-sweep/README.md",
         "locator": "Results",
         "description": "Accepted diagnostic observation; no optimization claim."
       },
@@ -312,9 +312,9 @@
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-baseline-sweep/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-baseline-sweep",
-        "public_file_sha256": "afdf618e235f344647ef1ef552b23aaed72d3031d9ce2e3ade92663efc5e26f9"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-baseline-sweep/SOURCE.json",
+        "original_handoff_id": "qwen38-baseline-sweep",
+        "public_file_sha256": "1e3e34814263e01619b38d00bcb0fdda141a55b08def47d72596c670d13be810"
       }
     },
     {
@@ -324,7 +324,7 @@
         "serving-concurrency-bracket"
       ],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-concurrency-c384/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-concurrency-c384/README.md",
         "locator": "Results",
         "description": "Accepted diagnostic observation; no optimization claim."
       },
@@ -332,17 +332,17 @@
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-concurrency-c384/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-concurrency-c384",
-        "public_file_sha256": "5ae090969b90f348f8c1ea71b6529ca345ef02d8ffadc26899723cf06f89e97d"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-concurrency-c384/SOURCE.json",
+        "original_handoff_id": "qwen38-concurrency-c384",
+        "public_file_sha256": "4d33d431e98a24de7659d7316ae30f9804f4d42ac5977293035af09fca1e24dc"
       }
     },
     {
-      "id": "qwen38-mi455x-host-pool-split-dram-cap-original-proof",
+      "id": "qwen38-mi455x-host-pool-memory-budget-original-proof",
       "disposition": "observation",
       "routes": [],
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-host-pool-split-dram-cap/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-host-pool-memory-budget/README.md",
         "locator": "Results",
         "description": "Accepted diagnostic observation; no optimization claim."
       },
@@ -350,9 +350,9 @@
       "experiences": [],
       "accepted_observations": [],
       "provenance": {
-        "source_manifest": "handoffs/qwen-3-8-flash-next/pdx-qwen38-host-pool-split-dram-cap/SOURCE.json",
-        "original_handoff_id": "pdx-qwen38-host-pool-split-dram-cap",
-        "public_file_sha256": "56dd6357da5f8fa57c41b9462af0e936f0d6224aa4af4ee7ca67acf8a1553f58"
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-host-pool-memory-budget/SOURCE.json",
+        "original_handoff_id": "qwen38-host-pool-memory-budget",
+        "public_file_sha256": "7f3fdfc9d745f4d036d874952365d1f9d402b273d9d1c36ba5c021fe6e3d68df"
       }
     }
   ],
@@ -363,12 +363,12 @@
   "source_reviews": [
     {
       "pr": 24,
-      "revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
       "source_files": [
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/README.md",
-          "sha256": "3f9c8a591ae82526d4bab7d3d9164a8004ec0435be55203faca341f4af3fc6ee",
-          "bytes": 16950
+          "sha256": "4c21a44062d546bdc130cf35092105b489afc64d6af495ee47e91917940572d9",
+          "bytes": 19522
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/items/env/environment.md",
@@ -377,8 +377,8 @@
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/items/result/summary.json",
-          "sha256": "ec6f5a404fb29a86ff979cfa01455692dc1cf6a069b8753113258b8b701703fe",
-          "bytes": 30101
+          "sha256": "155c33803ec48abf39266eebd2823d78fc464e337bd589169f2df031668fb191",
+          "bytes": 30466
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-baseline-sweep/content/README.md",
@@ -412,8 +412,8 @@
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-concurrency-c384/content/README.md",
-          "sha256": "919fc2642b8b2e96aaa788ec30f0396d4873946bdc0ab96ccbdbc39da1c23a6f",
-          "bytes": 19575
+          "sha256": "622efe6511f3e52929fdb962176916fdf0379ba5d9817cfa104768851c80365d",
+          "bytes": 19826
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-concurrency-c384/content/items/env/environment.md",
@@ -437,8 +437,8 @@
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-fork-stack-adoption/content/README.md",
-          "sha256": "c1f375f8e46ed3f1fdef44c7d29d24bda087d4b33c68474819b99536f72e8afc",
-          "bytes": 20092
+          "sha256": "0345e3283f45fdf7b50f8b512a02be6aa3ffb1698c443d97604070e35a27451e",
+          "bytes": 20420
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-fork-stack-adoption/content/items/env/environment.md",
@@ -447,8 +447,8 @@
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-fork-stack-adoption/content/items/result/summary.json",
-          "sha256": "b8bd681599174fd8aa83b05cc5d03b32ba4975e17dc1b936365a9173f5dc97f6",
-          "bytes": 33093
+          "sha256": "214057df13f1decfc286466678015bc97d7ad806d1f5c8e013623d1c4168d120",
+          "bytes": 33412
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/README.md",
@@ -522,8 +522,8 @@
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/README.md",
-          "sha256": "9ec74f8972a482a199d1bb5d1979aa4e7729af4321fc3fab90f5f84802a7121b",
-          "bytes": 17864
+          "sha256": "9de0add7defc4d42c239d04ab9c2f0066094de060ed83a2b065421c63d0db929",
+          "bytes": 18173
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/items/env/environment.md",
@@ -532,13 +532,13 @@
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/items/result/summary.json",
-          "sha256": "81b69050f8ec2008a1d01f42a6b0b7772244ee6551cd91137c57c315038bb56d",
-          "bytes": 27034
+          "sha256": "a45a73e9e9bba7400d7f59ed9e1c12e15e141cf225c25fe44f2aac5d7ea3736e",
+          "bytes": 27351
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-spf-rank-reuse/content/README.md",
-          "sha256": "f196d1e509e50f9da54a7fc46e0b1d96b63fdb2221219b730819e9d6658eaba9",
-          "bytes": 21076
+          "sha256": "e7e8b97ccd2f2f899b981cf94c92ab99b26dc80042625658f982371640825083",
+          "bytes": 21097
         },
         {
           "path": "maintainer/draft/handoffs/pdx-qwen38-spf-rank-reuse/content/items/env/environment.md",
@@ -551,9 +551,24 @@
           "bytes": 32255
         },
         {
+          "path": "maintainer/draft/handoffs/qwen38-host-pool-memory-budget/content/README.md",
+          "sha256": "118aa7b31d581efb92e8a0d1009312f45da329b012dac55ae11ec9de00029217",
+          "bytes": 19245
+        },
+        {
+          "path": "maintainer/draft/handoffs/qwen38-host-pool-memory-budget/content/items/env/environment.md",
+          "sha256": "ed4564a189f6eb14ff85f110a1922da30cefc731735f184f30610b2d7931ff8a",
+          "bytes": 3543
+        },
+        {
+          "path": "maintainer/draft/handoffs/qwen38-host-pool-memory-budget/content/items/result/summary.json",
+          "sha256": "c84cf133a1e9fe415aca750bbf08cc1fbd388b6ed0678c19029d14c238ef64ea",
+          "bytes": 32228
+        },
+        {
           "path": "maintainer/draft/others/qwen38-mi455x-agentx/findings.md",
-          "sha256": "bfac7860c8e81eba0464633c0c68efa45cd9360717db2cfb87711940defb0f0d",
-          "bytes": 82465
+          "sha256": "ad2a2c4d13192830fa16357bd82426084f8cb93bf6555d99593699fee5fb9cac",
+          "bytes": 84225
         },
         {
           "path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/ledger_findings.md",
@@ -1731,16 +1746,6 @@
           "bytes": 6992
         },
         {
-          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61_pr80_recipe_c384_b/agentx_fast_c384/agentx_r61_pr80_recipe_c384_b_c384.json",
-          "sha256": "0d58c570f4691adb7f551cc0e8d598a21f485e57530b1fdcc4eda534f0bdac0a",
-          "bytes": 3999
-        },
-        {
-          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61_pr80_recipe_c384_b/readout_r58_s8ng_c384_pdi10_rep_r61_pr80_recipe_c384_b.txt",
-          "sha256": "31ac455ecf822b4fd39e8110658027308251c652008f7b3363b5055ec781b654",
-          "bytes": 7025
-        },
-        {
           "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/agentx_fast_c384/agentx_r61c_pr80_recipe_c384_c384.json",
           "sha256": "ed088a3b9462306827bc4326c349083172b0c05f570f3c66ecb07b04043b0fd2",
           "bytes": 3998
@@ -2144,6 +2149,11 @@
           "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/results/runs/sw2_c192/server_env.txt",
           "sha256": "f22478c705744de45e490916381dc4fe84ca984303890b7421800e0adf2dd596",
           "bytes": 983
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/recount-20261229/kfd_scored_recount.md",
+          "sha256": "132185d9e325f8464937d41c48abdeb72145ced92f7fa0b7882b849f1375991c",
+          "bytes": 16427
         },
         {
           "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/forge_vs_colleague/REPORT.md",

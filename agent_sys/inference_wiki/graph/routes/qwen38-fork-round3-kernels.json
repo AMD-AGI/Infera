@@ -28,7 +28,7 @@
       "The adopted code's own gate ran without the two GEMM-row files; the rows are covered only by a later superset gate on fork head fd490bb5.",
       "GEMM table rows merge silently: all CSV files of a table concatenate in sorted path order and the first in-tree row per key wins, so after #79 the fork's own rows took 15 of the campaign's 21 bf16 keys; replay the merge after each rebase.",
       "A code swap changes which requests finish inside the 1,200 s FAST window; judge it by decode token rate and per-bucket decode pass time next to the score.",
-      "On a shared node, give no verdict when the two arms' KFD eviction shares differ by more than 1 point.",
+      "On a shared node, give no verdict when the two arms' KFD eviction shares differ by more than 1 point; count evictions over the same interval as the time they are divided by (the scored window, or the whole benchmark wall as in this pair), never warmup evictions over the scored window.",
       "Confirm the aiter overlay a run actually loaded before comparing aiter revisions; an older copy of the campaign's runner, found before use, would have dropped it silently.",
       "The pair used HiCache 450 GB, about 1.7 times a per-GPU host-memory budget of 264.98 GB on the measured four-GPU node; size the host pool against the node's budget before reuse."
     ]
@@ -72,7 +72,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fork-stack-adoption/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md",
       "locator": "Results",
       "description": "Qualified source experiment with its measured target, protocol boundary and real-acceptance gates."
     }
@@ -81,11 +81,11 @@
     {
       "id": "qwen38-fork-round3-s8ng",
       "score": 2,
-      "handoff": "pdx-qwen38-fork-stack-adoption",
+      "handoff": "qwen38-fork-stack-adoption",
       "description": "Fork round 3 (xiaobochen-amd/sglang#79 with xiaobochen-amd/aiter#28, by the fork owner, plus the campaign's two GEMM-row files) against the previous best stack: 839,722.24 to 916,846.54 AgentX total tok/s/GPU (+9.18 %), two runs per arm on the same GPU with a byte-identical server command (control 839,650.72 / 839,793.76, candidate 916,075.85 / 917,617.23), client concurrency 384, InferenceX AgentX FAST 1,200 s with one warmup per lane, MTP acceptance simulated at 2.32. qps 9.765 to 10.663 at equal mean input length (one run per arm), decode token rate +9.09 %, fixed-batch decode iteration -11.1 % / -12.3 % at batch 136 / 160. Scope: this bundle on one MI455X; its parts are not attributed.",
-      "context": "SGLang fork mi455_qwen38 with aiter fork overlays; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 3 of node-b; --max-running-requests 192, --prefill-decode-interval 10, HiCache 450 GB with host-only Mamba checkpoints; KFD eviction shares 0.465 % / 0.002 % (control) and 0.650 % / 0.006 % (candidate). The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the adopted code without the two GEMM-row files: GSM8K chat 5-shot 0.9803 / 0.9803, multi-needle 50/50 (16k-200k); later superset gate with the rows in-tree: 0.9788 / 0.9788, 50/50.",
+      "context": "SGLang fork mi455_qwen38 with aiter fork overlays; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 3 of node-b; --max-running-requests 192, --prefill-decode-interval 10, HiCache 450 GB with host-only Mamba checkpoints; KFD eviction shares of benchmark wall time (AgentX start to end, warmup included in both terms) 0.465 % / 0.002 % (control) and 0.650 % / 0.006 % (candidate). The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the adopted code without the two GEMM-row files: GSM8K chat 5-shot 0.9803 / 0.9803, multi-needle 50/50 (16k-200k); later superset gate with the rows in-tree: 0.9788 / 0.9788, 50/50.",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-fork-stack-adoption/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md",
         "locator": "Results",
         "description": "Qualified source experiment with its measured target, protocol boundary and real-acceptance gates."
       },

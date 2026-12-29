@@ -75,7 +75,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md",
       "locator": "Results",
       "description": "Matched, gated end-to-end comparison with the device-timer split, FAST protocol and real-acceptance boundary."
     }
@@ -84,11 +84,11 @@
     {
       "id": "qwen38-spf-rank-reuse-c384",
       "score": 2,
-      "handoff": "pdx-qwen38-spf-rank-reuse",
+      "handoff": "qwen38-spf-rank-reuse",
       "description": "Same GPU and point at client concurrency 384: xiaobochen-amd/sglang#83 with `SGLANG_OPT_SPF_RANK_REUSE=1` scored 928,738 and 941,460 AgentX total tok/s/GPU against 913,036 for the same tree without the change (+2.42 % on the pair mean); decode token rate +1.70 % / +1.81 %, prefill-plus-decode cycle 281.1 -> 274.6 / 275.7 ms. Device-timer A/B: `get_next_batch_to_run` time with no forward in flight at one or both ends -3.91 points [-5.67, -2.14], forward occupancy +2.57 points [1.11, 4.03]. InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32 for timing, not comparable with 3,600 s results. The candidate stack passed a real-acceptance gate: GSM8K chat 5-shot 0.9788 strict and flexible at concurrency 192, needles 50/50 at 16k-200k tokens. Scope: HiCache 450 GB (about 1.7 times a per-GPU host-memory budget of 264.98 GB on the measured four-GPU node) and about 120 waiting requests; one control run. Rated 2 because the score and the decode token rate moved together and the device-timer intervals exclude 0.",
       "context": "SGLang (xiaobochen-amd/sglang mi455_qwen38 at fd490bb5 plus the PR #83 change, measured under a pre-rename flag name; aiter fork 7c7a32bb), Qwen3.8-Flash-Next MXFP4, one aggregated TP1 instance on one MI455X GPU, admission 192, shortest-prefill-first with prefill-decode interval 10 and min-bs 44, HiCache 450 GB with a 110 GB host Mamba share, host-only Mamba checkpoints with a 480-slot device Mamba pool, the FP8 QSA indexer cache, checkpoint level 3 with per-path cap 2 and a 512 GB host registration chunk, MTP 3/1/4. InferenceX AgentX FAST at client concurrency 384 with simulated acceptance 2.32; real-acceptance gate on the candidate stack.",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md",
         "locator": "Results",
         "description": "Matched, gated end-to-end comparison with the device-timer split, FAST protocol and real-acceptance boundary."
       },

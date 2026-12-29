@@ -83,7 +83,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-host-only-mamba-ckpt/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md",
       "locator": "Results",
       "description": "Historical evidence projection: boot capacity, mechanism readouts, producer-fence repro and real-acceptance gates; no throughput delta."
     }
@@ -95,11 +95,11 @@
       "description": "Host-only radix Mamba checkpoints with fenced, parked copies raised boot device KV from 19,086,400 to 21,083,072 tokens (+10.46 %) against device checkpoints (device Mamba pool 960 to 480; host KV 25,048,256 to 23,921,216, -4.50 %, at a 110 GB host Mamba share). In one FAST c256 run per arm, device Mamba slots per running request fell from 3.01 to 2.01 and evictable device checkpoint slots from 275.9 to 0, with 12,137 host-only copies, 0 host waits and 0 forced reaps. A standalone GPU repro passed 200 of 200 iterations bitwise with the producer fence; the unfenced control copied stale bytes in 6 of 6 trials. Scope: capacity, copy correctness and gates; no throughput delta is qualified.",
       "context": "Qwen3.8-Flash-Next MXFP4 on the SGLang team fork (5dbbffb024 with the page-alignment fix and the HC threshold patch; merged form fork PR #74), one aggregated TP1 instance on one MI455X GPU, admission 192, client concurrency 256, HiCache 450, checkpoint level 3. Readouts from InferenceX AgentX FAST runs (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32, not comparable with 3,600 s results. Real-acceptance gates: prefix-reuse GSM8K with the candidate flags (turn-1 0.9875 vs 0.9875, 0/0 discordant, 799 host Mamba loads) and lm-eval GSM8K 0.9773 to 0.9826 on host-only stacks.",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-host-only-mamba-ckpt/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md",
         "locator": "Results",
         "description": "Historical evidence projection: boot capacity, mechanism readouts, producer-fence repro and real-acceptance gates; no throughput delta."
       },
-      "handoff": "pdx-qwen38-host-only-mamba-ckpt",
+      "handoff": "qwen38-host-only-mamba-ckpt",
       "tags": [
         "attention:gated-deltanet",
         "attention:qsa",

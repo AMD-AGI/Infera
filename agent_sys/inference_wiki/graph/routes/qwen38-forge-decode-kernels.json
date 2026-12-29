@@ -75,7 +75,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-forge-kernels/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md",
       "locator": "Results",
       "description": "Qualified source experiment with its measured target, protocol boundary and real-acceptance gate."
     }
@@ -84,11 +84,11 @@
     {
       "id": "qwen38-forge-decode-kernels-pr70-head",
       "score": 1,
-      "handoff": "pdx-qwen38-forge-kernels",
+      "handoff": "qwen38-forge-kernels",
       "description": "Three KernelForge decode kernels (GDN ReplaySSM row commit, QSA sparse decode, HC decode mix for rows 640-768) switched on together over SGLang fork commit 0c57aa3e62: 674,814.40 to 698,963.08 AgentX total tok/s/GPU (+3.58 %), two runs per arm on the same GPU and server command (control 671,267.06 / 678,361.74, candidate 693,094.82 / 704,831.34), client concurrency 288, InferenceX AgentX FAST 1,200 s with one warmup per lane, MTP acceptance simulated at 2.32. A step-cost fit gives a decode cost per request-step of x0.921 [0.904, 0.940] at batch 128 with the EXTEND cost unchanged. Scope: the three-kernel bundle on this fork head; no per-kernel end-to-end attribution; directional class: the control pair mixes the fork-commit tree and its PR-tree form (renamed switches; the PR-tree form has no gate of its own). KFD queue-eviction shares were not recorded for these runs; the second signal (the step-cost fit) is the guard against an eviction artifact.",
       "context": "SGLang fork mi455_qwen38 at 0c57aa3e62 with host-only Mamba checkpoints and the FP8 QSA indexer, aiter fork overlay 52d40d10; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 1 of node-c; --max-running-requests 192, --prefill-decode-interval 8, HiCache 450 GB. The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the candidate's exact configuration: GSM8K chat 5-shot 0.9765 / 0.9765, multi-needle 40/40 (16k-160k).",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-forge-kernels/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md",
         "locator": "Results",
         "description": "Qualified source experiment with its measured target, protocol boundary and real-acceptance gate."
       },

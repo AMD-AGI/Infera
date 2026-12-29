@@ -122,6 +122,12 @@ Use matched-control and graph-on/graph-off scope for causal claims.
 - [GLM-5.2 SGLang decode kernel visibility and roofline cost review](../../handoffs/glm-5-2/glm52-kernel-cost-roofline-review/README.md)
 - [GLM-5.2 SGLang prefill PP idle time and write-back synchronization](../../handoffs/glm-5-2/glm52-prefill-writeback-fence-diagnosis/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next SGLang hyper-connection mix threshold 256 for decode rows on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md)
+- [Qwen3.8-Flash-Next SGLang shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md)
+- [Qwen3.8-Flash-Next SGLang and aiter fork round-3 kernels adopted on one MI455X (AgentX FAST)](../../handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md)
+
 ## Similar tasks
 
 - [calibprof server profile](../calibprof_server_profile/README.md). Use calibrated capture when graph replay requires attribution to the capture callsite.

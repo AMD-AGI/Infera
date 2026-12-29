@@ -1,0 +1,1035 @@
+{
+  "schema_version": 1,
+  "id": "qwen38-host-pool-memory-budget",
+  "title": "Qwen3.8-Flash-Next SGLang HiCache sizing on MI455X: per-GPU host-memory budget and the host pool that binds",
+  "evidence_scope": "historical",
+  "status": "observation",
+  "claim_scope": "Sizing procedure only: budget derivation, whole-tree peak memory check and the binding host pool read through pool gauges and host-hit counters. No throughput claim.",
+  "protocol": {
+    "benchmark": "InferenceX AgentX FAST (InferenceX 125c038b, agentx-harness 1.0.14)",
+    "trace": "semianalysisai/cc-traces-weka-062126-256k@8fecd2fc",
+    "scored_window_s": 1200,
+    "warmup_requests_per_lane": 1,
+    "server_per_point": "fresh server per point, one MI455X GPU of a shared four-GPU node",
+    "acceptance": "simulated MTP acceptance length 2.32 (NEXTN 3 steps, top-k 1, 4 draft tokens) for timing",
+    "comparability": "Not comparable with official 3,600 s results; correctness comes only from the separate real-acceptance gates listed here."
+  },
+  "node": "node-b/gpu3 for every run; four-GPU host shared with other users' jobs on the other GPUs",
+  "budget": {
+    "formula": "(floor(MemTotal_kB / 1024) - 16,384) // GPUs per node, in MiB",
+    "memtotal_kB": 1051866584,
+    "gpus_per_node": 4,
+    "budget_MiB": 252707,
+    "budget_GB": 264.98,
+    "covers": "everything the server process tree holds in host memory: the HiCache pools, the host-resident PLE embedding table, tokenizer and detokenizer workers and the runtime",
+    "sizes": "--hicache-size is decimal GB per rank; the Mamba share (SGLANG_HICACHE_MAMBA_SIZE_GB) is carved out of it and the QSA indexer share comes out of the KV part",
+    "sources": [
+      "source-15",
+      "source-16"
+    ],
+    "client_declaration": "The client declared KV_OFFLOADING=dram with KV_OFFLOAD_DRAM_SIZE equal to --hicache-size (recorded kv_offload_dram_gb 170, 140 and 450 in the cited client results).",
+    "client_declaration_sources": [
+      "source-54",
+      "source-55",
+      "source-56",
+      "source-57"
+    ]
+  },
+  "server_tree_memory": {
+    "method": "sum of VmRSS, RssAnon, RssFile and RssShmem from /proc/<pid>/status over the server's process group (plus descendants of the main process) every 5 s; peak of the RSS sum against the budget",
+    "runs": [
+      {
+        "label": "t170-m42-c384",
+        "hicache_size_GB": 170,
+        "mamba_share_GB": 42,
+        "client_concurrency": 384,
+        "tree": "fork head",
+        "samples": 406,
+        "peak_rss_sum_MiB": 271102,
+        "budget_MiB": 252707,
+        "margin_MiB": -18395,
+        "share_of_budget_pct": 107.3,
+        "peak_above_declared_pools_GiB": 106.4,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-1",
+          "source-39"
+        ]
+      },
+      {
+        "label": "t140-m34-c384",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 384,
+        "tree": "fork head",
+        "samples": 381,
+        "peak_rss_sum_MiB": 242581,
+        "budget_MiB": 252707,
+        "margin_MiB": 10126,
+        "share_of_budget_pct": 96.0,
+        "peak_above_declared_pools_GiB": 106.5,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-3",
+          "source-40"
+        ]
+      },
+      {
+        "label": "t140-m34-c192",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 192,
+        "tree": "fork head",
+        "samples": 322,
+        "peak_rss_sum_MiB": 238390,
+        "budget_MiB": 252707,
+        "margin_MiB": 14317,
+        "share_of_budget_pct": 94.3,
+        "peak_above_declared_pools_GiB": 102.4,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-4",
+          "source-41"
+        ]
+      },
+      {
+        "label": "t140-m34-c224",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 224,
+        "tree": "fork head",
+        "samples": 328,
+        "peak_rss_sum_MiB": 239121,
+        "budget_MiB": 252707,
+        "margin_MiB": 13586,
+        "share_of_budget_pct": 94.6,
+        "peak_above_declared_pools_GiB": 103.1,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-5",
+          "source-42"
+        ]
+      },
+      {
+        "label": "t140-m34-c256-a",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 256,
+        "tree": "fork head",
+        "samples": 337,
+        "peak_rss_sum_MiB": 239981,
+        "budget_MiB": 252707,
+        "margin_MiB": 12726,
+        "share_of_budget_pct": 95.0,
+        "peak_above_declared_pools_GiB": 104.0,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-6",
+          "source-43"
+        ]
+      },
+      {
+        "label": "t140-m34-c256-b",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 256,
+        "tree": "fork head",
+        "samples": 338,
+        "peak_rss_sum_MiB": 239652,
+        "budget_MiB": 252707,
+        "margin_MiB": 13055,
+        "share_of_budget_pct": 94.8,
+        "peak_above_declared_pools_GiB": 103.6,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-7",
+          "source-44"
+        ]
+      },
+      {
+        "label": "t140-m34-c288",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 288,
+        "tree": "fork head",
+        "samples": 347,
+        "peak_rss_sum_MiB": 240422,
+        "budget_MiB": 252707,
+        "margin_MiB": 12285,
+        "share_of_budget_pct": 95.1,
+        "peak_above_declared_pools_GiB": 104.4,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-8",
+          "source-45"
+        ]
+      },
+      {
+        "label": "t140-m34-c320",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 320,
+        "tree": "fork head",
+        "samples": 358,
+        "peak_rss_sum_MiB": 241129,
+        "budget_MiB": 252707,
+        "margin_MiB": 11578,
+        "share_of_budget_pct": 95.4,
+        "peak_above_declared_pools_GiB": 105.1,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-9",
+          "source-46"
+        ]
+      },
+      {
+        "label": "t140-m34-c256-opt",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 256,
+        "tree": "fork head + scheduler options",
+        "samples": 340,
+        "peak_rss_sum_MiB": 241535,
+        "budget_MiB": 252707,
+        "margin_MiB": 11172,
+        "share_of_budget_pct": 95.6,
+        "peak_above_declared_pools_GiB": 105.5,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-10",
+          "source-47"
+        ]
+      },
+      {
+        "label": "t140-m70-c256",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 70,
+        "client_concurrency": 256,
+        "tree": "fork head",
+        "samples": 340,
+        "peak_rss_sum_MiB": 239901,
+        "budget_MiB": 252707,
+        "margin_MiB": 12806,
+        "share_of_budget_pct": 94.9,
+        "peak_above_declared_pools_GiB": 103.9,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-11",
+          "source-48"
+        ]
+      },
+      {
+        "label": "t140-m70-c256-opt",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 70,
+        "client_concurrency": 256,
+        "tree": "fork head + scheduler options",
+        "samples": 342,
+        "peak_rss_sum_MiB": 240330,
+        "budget_MiB": 252707,
+        "margin_MiB": 12377,
+        "share_of_budget_pct": 95.1,
+        "peak_above_declared_pools_GiB": 104.3,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-12",
+          "source-49"
+        ]
+      },
+      {
+        "label": "t140-m70-c288-opt",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 70,
+        "client_concurrency": 288,
+        "tree": "fork head + scheduler options",
+        "samples": 352,
+        "peak_rss_sum_MiB": 239962,
+        "budget_MiB": 252707,
+        "margin_MiB": 12745,
+        "share_of_budget_pct": 95.0,
+        "peak_above_declared_pools_GiB": 104.0,
+        "derived": [
+          "peak_above_declared_pools_GiB"
+        ],
+        "sources": [
+          "source-13",
+          "source-50"
+        ]
+      }
+    ],
+    "peak_sample_breakdown": {
+      "point": "t170-m42-c384",
+      "sample_utc": "2026-12-24T17:33:09Z",
+      "processes": 46,
+      "scheduler_vmrss_GiB": 227.7,
+      "scheduler_rssshmem_GiB": 222.5,
+      "scheduler_above_declared_pools_GiB": 69.4,
+      "tokenizer_workers": 6,
+      "tokenizer_vmrss_GiB_range": [
+        2.9,
+        3.85
+      ],
+      "tokenizer_vmrss_GiB_sum": 21.0,
+      "detokenizer_vmrss_GiB": 1.45,
+      "other_python_processes": 38,
+      "other_python_vmrss_GiB_sum": 14.6,
+      "non_scheduler_vmrss_GiB_sum": 37.0,
+      "derived": "all GiB values are sums or differences of the per-process kB values at the peak sample",
+      "sources": [
+        "source-2"
+      ]
+    },
+    "sizing_estimate_checked": {
+      "setting": "170 GB with a 42 GB Mamba share",
+      "basis": "budget - about 68.7 GiB for the scheduler outside its pools (measured at 450 GB) - X for the other server processes (unmeasured; about 10 GiB assumed, giving 169.8) - a fixed 10 GiB engine host reserve",
+      "measured": "non-scheduler processes held 37.0 GiB at the 170 GB peak sample (derived), against the assumed X of about 10 GiB",
+      "sources": [
+        "source-14"
+      ]
+    }
+  },
+  "host_pools": {
+    "runs": [
+      {
+        "label": "t140-m34-c224",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 224,
+        "tree": "fork head",
+        "host_mamba_states_used": 576,
+        "host_mamba_states_total": 577,
+        "host_kv_tokens_used": 7695680,
+        "host_kv_tokens_total": 7702016,
+        "host_cached_prompt_tokens": 6469184,
+        "prompt_tokens_streaming": 782863994,
+        "uncached_prompt_tokens": 105338070,
+        "host_hit_pct_of_prompt_tokens": 0.83,
+        "uncached_pct_of_prompt_tokens": 13.46,
+        "mamba_pool_used_pct": 99.8,
+        "host_mamba_bytes_per_state_MB": 58.93,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-17",
+          "source-42"
+        ]
+      },
+      {
+        "label": "t140-m34-c320",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 320,
+        "tree": "fork head",
+        "host_mamba_states_used": 577,
+        "host_mamba_states_total": 577,
+        "host_kv_tokens_used": 7693632,
+        "host_kv_tokens_total": 7702016,
+        "host_cached_prompt_tokens": 7795520,
+        "prompt_tokens_streaming": 792838084,
+        "uncached_prompt_tokens": 127150560,
+        "host_hit_pct_of_prompt_tokens": 0.98,
+        "uncached_pct_of_prompt_tokens": 16.04,
+        "mamba_pool_used_pct": 100.0,
+        "host_mamba_bytes_per_state_MB": 58.93,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-18",
+          "source-46"
+        ]
+      },
+      {
+        "label": "t140-m34-c256-opt",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 34,
+        "client_concurrency": 256,
+        "tree": "fork head + scheduler options",
+        "host_mamba_states_used": 577,
+        "host_mamba_states_total": 577,
+        "host_kv_tokens_used": 7691008,
+        "host_kv_tokens_total": 7702016,
+        "host_cached_prompt_tokens": 8198400,
+        "prompt_tokens_streaming": 847468071,
+        "uncached_prompt_tokens": 116076675,
+        "host_hit_pct_of_prompt_tokens": 0.97,
+        "uncached_pct_of_prompt_tokens": 13.7,
+        "mamba_pool_used_pct": 100.0,
+        "host_mamba_bytes_per_state_MB": 58.93,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-19",
+          "source-47"
+        ]
+      },
+      {
+        "label": "t140-m70-c256",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 70,
+        "client_concurrency": 256,
+        "tree": "fork head",
+        "host_mamba_states_used": 809,
+        "host_mamba_states_total": 1187,
+        "host_kv_tokens_used": 5068608,
+        "host_kv_tokens_total": 5086272,
+        "host_cached_prompt_tokens": 25834624,
+        "prompt_tokens_streaming": 934759373,
+        "uncached_prompt_tokens": 114004585,
+        "host_hit_pct_of_prompt_tokens": 2.76,
+        "uncached_pct_of_prompt_tokens": 12.2,
+        "mamba_pool_used_pct": 68.2,
+        "host_mamba_bytes_per_state_MB": 58.97,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-20",
+          "source-48"
+        ]
+      },
+      {
+        "label": "t140-m70-c256-opt",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 70,
+        "client_concurrency": 256,
+        "tree": "fork head + scheduler options",
+        "host_mamba_states_used": 788,
+        "host_mamba_states_total": 1187,
+        "host_kv_tokens_used": 5085696,
+        "host_kv_tokens_total": 5086272,
+        "host_cached_prompt_tokens": 27009408,
+        "prompt_tokens_streaming": 937446369,
+        "uncached_prompt_tokens": 115819453,
+        "host_hit_pct_of_prompt_tokens": 2.88,
+        "uncached_pct_of_prompt_tokens": 12.35,
+        "mamba_pool_used_pct": 66.4,
+        "host_mamba_bytes_per_state_MB": 58.97,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-21",
+          "source-49"
+        ]
+      },
+      {
+        "label": "t140-m70-c288-opt",
+        "hicache_size_GB": 140,
+        "mamba_share_GB": 70,
+        "client_concurrency": 288,
+        "tree": "fork head + scheduler options",
+        "host_mamba_states_used": 775,
+        "host_mamba_states_total": 1187,
+        "host_kv_tokens_used": 5085952,
+        "host_kv_tokens_total": 5086272,
+        "host_cached_prompt_tokens": 29305408,
+        "prompt_tokens_streaming": 891968291,
+        "uncached_prompt_tokens": 116671679,
+        "host_hit_pct_of_prompt_tokens": 3.29,
+        "uncached_pct_of_prompt_tokens": 13.08,
+        "mamba_pool_used_pct": 65.3,
+        "host_mamba_bytes_per_state_MB": 58.97,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-22",
+          "source-50"
+        ]
+      },
+      {
+        "label": "t450-m110-c384-opt-a",
+        "hicache_size_GB": 450,
+        "mamba_share_GB": 110,
+        "client_concurrency": 384,
+        "tree": "fork head + scheduler options",
+        "host_mamba_states_used": 1818,
+        "host_mamba_states_total": 1864,
+        "host_kv_tokens_used": 24703488,
+        "host_kv_tokens_total": 24704576,
+        "host_cached_prompt_tokens": 127720960,
+        "prompt_tokens_streaming": 1225354472,
+        "uncached_prompt_tokens": 123357636,
+        "host_hit_pct_of_prompt_tokens": 10.42,
+        "uncached_pct_of_prompt_tokens": 10.07,
+        "mamba_pool_used_pct": 97.5,
+        "host_mamba_bytes_per_state_MB": 59.01,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-23",
+          "source-51"
+        ]
+      },
+      {
+        "label": "t450-m110-c384-opt-b",
+        "hicache_size_GB": 450,
+        "mamba_share_GB": 110,
+        "client_concurrency": 384,
+        "tree": "fork head + scheduler options",
+        "host_mamba_states_used": 1789,
+        "host_mamba_states_total": 1864,
+        "host_kv_tokens_used": 24695616,
+        "host_kv_tokens_total": 24704576,
+        "host_cached_prompt_tokens": 134844544,
+        "prompt_tokens_streaming": 1240592643,
+        "uncached_prompt_tokens": 123700255,
+        "host_hit_pct_of_prompt_tokens": 10.87,
+        "uncached_pct_of_prompt_tokens": 9.97,
+        "mamba_pool_used_pct": 96.0,
+        "host_mamba_bytes_per_state_MB": 59.01,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-24",
+          "source-52"
+        ]
+      },
+      {
+        "label": "t450-m150-c384-opt",
+        "hicache_size_GB": 450,
+        "mamba_share_GB": 150,
+        "client_concurrency": 384,
+        "tree": "fork head + scheduler options",
+        "host_mamba_states_used": 1644,
+        "host_mamba_states_total": 2542,
+        "host_kv_tokens_used": 21796800,
+        "host_kv_tokens_total": 21798144,
+        "host_cached_prompt_tokens": 111154496,
+        "prompt_tokens_streaming": 1188560981,
+        "uncached_prompt_tokens": 124456945,
+        "host_hit_pct_of_prompt_tokens": 9.35,
+        "uncached_pct_of_prompt_tokens": 10.47,
+        "mamba_pool_used_pct": 64.7,
+        "host_mamba_bytes_per_state_MB": 59.01,
+        "host_kv_bytes_per_token_kB": 13.76,
+        "derived": [
+          "host_hit_pct_of_prompt_tokens",
+          "uncached_pct_of_prompt_tokens",
+          "mamba_pool_used_pct",
+          "host_mamba_bytes_per_state_MB",
+          "host_kv_bytes_per_token_kB"
+        ],
+        "counter_scope": "end-of-run /metrics, cumulative since server start (warmup included)",
+        "sources": [
+          "source-25",
+          "source-53"
+        ]
+      }
+    ],
+    "matched_split_moves": [
+      {
+        "id": "split-move-140",
+        "total_GB": 140,
+        "control": "t140-m34-c256-opt",
+        "candidate": "t140-m70-c256-opt",
+        "change": "SGLANG_HICACHE_MAMBA_SIZE_GB 34 -> 70 (host KV part 106 -> 70 GB); server command identical, one environment line differs; both on node-b/gpu3",
+        "reading": "The state pool went from full (577 of 577) to 66 % used (788 of 1,187) while the smaller KV pool stayed full, and host hits rose from 0.97 % to 2.88 % of prompt tokens (uncached 13.70 % -> 12.35 %): host Mamba states limited host prefix hits at 140 GB.",
+        "sources": [
+          "source-26",
+          "source-27",
+          "source-28",
+          "source-29"
+        ]
+      },
+      {
+        "id": "split-move-140-fork-head",
+        "total_GB": 140,
+        "control": "t140-m34-c256-a / t140-m34-c256-b (counter files not archived)",
+        "candidate": "t140-m70-c256",
+        "change": "SGLANG_HICACHE_MAMBA_SIZE_GB 34 -> 70 on the fork-head tree; server command identical, one environment line differs",
+        "reading": "Second reading of the same move: 809 of 1,187 states used, KV pool full, host hits 2.76 % against 0.96 % and 576 of 577 states quoted for the control in the campaign README.",
+        "sources": [
+          "source-30",
+          "source-31",
+          "source-32",
+          "source-33",
+          "source-34"
+        ]
+      },
+      {
+        "id": "split-move-450",
+        "total_GB": 450,
+        "control": "t450-m110-c384-opt-a / t450-m110-c384-opt-b",
+        "candidate": "t450-m150-c384-opt",
+        "change": "SGLANG_HICACHE_MAMBA_SIZE_GB 110 -> 150 (host KV part 340 -> 300 GB); server command identical, one environment line differs",
+        "reading": "The state pool ended 65 % used (1,644 of 2,542) while the KV pool was full, and host hits fell from 10.42 % / 10.87 % to 9.35 % of prompt tokens: host KV limited host prefix hits at 450 GB.",
+        "sources": [
+          "source-35",
+          "source-36",
+          "source-37",
+          "source-38"
+        ]
+      }
+    ],
+    "code_read": {
+      "text": "With SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1 every radix Mamba checkpoint lives in the host Mamba pool, also for device-resident KV; a full pool evicts host states (fork fd490bb5).",
+      "basis": "code read recorded in the campaign README",
+      "sources": [
+        "source-34"
+      ]
+    }
+  },
+  "correctness": "No real-acceptance gate ran at HiCache 170 GB, at 140 GB (Mamba 34 or 70) or with a 150 GB Mamba share. Of the runs published here, only the 450 / 110 runs with the scheduler options have a real-acceptance gate on their exact tree and server command (without the simulated-acceptance variables): InferenceX lm-eval GSM8K chat 5-shot 0.9788 strict and flexible and a multi-needle test 50/50, at client concurrency 192. The observations here are pool, memory and cache counters, not quality results.",
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/hostonly/r66_pr80_hc170_c384.srvmem_summary.txt",
+      "sha256": "975dd6fb80d60b3fa4684b8155a2fa2da6e6ada1f80c9b074e393822c200797b",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/hostonly/r66_pr80_hc170_c384.srvmem_summary.txt",
+      "sha256": "975dd6fb80d60b3fa4684b8155a2fa2da6e6ada1f80c9b074e393822c200797b",
+      "locator": "Lines 4-50: per-process VmRSS, RssAnon, RssFile and RssShmem at the peak sample"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66b_pr80_hc140_c384/hostonly/r66b_pr80_hc140_c384.srvmem_summary.txt",
+      "sha256": "8b09b30cb2e9df6b601d7950915f00660e9bd9b149804094bbef35ee85a8d183",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68b_pr80_hc140_c192/hostonly/r68b_pr80_hc140_c192.srvmem_summary.txt",
+      "sha256": "977490009160318540a245bfedcf2d62dd37dd54a7780f78d06d5e487c230142",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68f_pr80_hc140_c224/hostonly/r68f_pr80_hc140_c224.srvmem_summary.txt",
+      "sha256": "29320e05ad657623e24f5026c97d8336a8b7ae2c79cd87d2eecaeb4fd0ca4773",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/hostonly/r68a_pr80_hc140_c256.srvmem_summary.txt",
+      "sha256": "e4bb4e8605df6298284879b695d945b299ab1737937203559e8e102877b86429",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/hostonly/r68d_pr80_hc140_c256_rep.srvmem_summary.txt",
+      "sha256": "cbae6f2e2c9584faf8a04aba9f1840602471a68b3a0011d09f7e92d72f770188",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68e_pr80_hc140_c288/hostonly/r68e_pr80_hc140_c288.srvmem_summary.txt",
+      "sha256": "4e5798f88296303261a54d154de2f509459e554890680fd26b009b83a36f57d4",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68c_pr80_hc140_c320/hostonly/r68c_pr80_hc140_c320.srvmem_summary.txt",
+      "sha256": "cd43bfb443fb9f52c77a07dde51e8ba89271e2bff127a10c945b35f2d65695c3",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-10",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/hostonly/r70_pr80_optAB_hc140_c256.srvmem_summary.txt",
+      "sha256": "cedf6adfd3b5130d652f71c69b60d44ca3bb131565fcf4b44815af8913799578",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-11",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/hostonly/r71_pr80_hc140_m70_c256.srvmem_summary.txt",
+      "sha256": "1b58068b7f5dd2fa33d4cf3eddb3593fc856e8f15473fc3b72fec79627b1e810",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-12",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/hostonly/r72_pr80_optAB_hc140_m70_c256.srvmem_summary.txt",
+      "sha256": "13de46aa36d25629bb18e801a0be3475bc9559374e898a2b6383f8407c01a21f",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-13",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/hostonly/r73_pr80_optAB_hc140_m70_c288.srvmem_summary.txt",
+      "sha256": "e002ca1f69f3ac59fb0f22cdb4a31ca3e45f6c7033c887ee872425b3f8bd5487",
+      "locator": "Line 2: peak RSS sum, limit, margin and share of the limit"
+    },
+    {
+      "id": "source-14",
+      "path": "historical-archive/qwen38-mi455x-agentx/side-reports/host-memory/report.md",
+      "sha256": "df23f7bc0d880e779af6875c774f90387242230400f3a31d3cccdf281be85b30",
+      "locator": "Lines 134-140 (scheduler memory outside the pools, engine reserve, ceiling formula) and line 145 (about 170 at X = 10 GiB)"
+    },
+    {
+      "id": "source-15",
+      "path": "historical-archive/qwen38-mi455x-agentx/side-reports/host-memory/report.md",
+      "sha256": "df23f7bc0d880e779af6875c774f90387242230400f3a31d3cccdf281be85b30",
+      "locator": "Line 12 (decimal GB), line 69 (MemTotal), line 131 (budget arithmetic), lines 115-119 (pool sizing at fork fd490bb5)"
+    },
+    {
+      "id": "source-16",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/host_mem_before.txt",
+      "sha256": "2fddb7e54d01b8b54e52a9bdd6d950f53d2e36f84d63cbd9212114585a9b886b",
+      "locator": "free -g total 1003 GiB before the run"
+    },
+    {
+      "id": "source-17",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68f_pr80_hc140_c224/metrics_end.txt",
+      "sha256": "ccf67d5b9619f46f6440fbd0834af8c8776d472d2f8049076ff3a1109968284a",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-18",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68c_pr80_hc140_c320/metrics_end.txt",
+      "sha256": "d8397232af6974a5075c54d0e6ede9849e24171bb08596d36beb54f4bca9f4d8",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-19",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/metrics_end.txt",
+      "sha256": "962003a6c43b6f3500e9e8d20c390b03e9f5f12bfe8943893184da0e4f80b292",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-20",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/metrics_end.txt",
+      "sha256": "75d8e43f98168412d832f83002ee3d6d59a4e5ead57f5f71fb17e6921716a21f",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-21",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/metrics_end.txt",
+      "sha256": "1e59618e78e58f8f271abcda6735895446757e2e0624cbc0c5d7d67cc1cf833e",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-22",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/metrics_end.txt",
+      "sha256": "93854a80d976d91910870c778ec5e03031ea7d81e3f1f32c6346fa204dfe4205",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-23",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/metrics_end.txt",
+      "sha256": "fe0cb22470cd49c781a99fd2903a5847b2fbb6d3d3f10c0df1555876fa86cf47",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-24",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/metrics_end.txt",
+      "sha256": "a79161a8d467f3aac46877d4891f9a8a128cdb3e245052a5c0eaa5f8f641997a",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-25",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/metrics_end.txt",
+      "sha256": "50e00c4751be04bad5b51a9650770d50433f70de2d98a88cc281d65acef49156",
+      "locator": "sglang:hicache_host_mamba_used_states / _total_states, sglang:hicache_host_used_tokens / _total_tokens, sglang:cached_tokens_total{cache_source=host}, sglang:prompt_tokens_total{is_streaming=true}, sglang:uncached_prompt_tokens_histogram_sum"
+    },
+    {
+      "id": "source-26",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/server_cmd.txt",
+      "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-27",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/server_env.txt",
+      "sha256": "0ba2395580ead5bb1c159ea1de7646b14550f54bb094eb8d93da3364cab766d4",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-28",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/server_cmd.txt",
+      "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-29",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/server_env.txt",
+      "sha256": "eea366dd066332e7c2ae775415d6aa87fcf309900bca7aafbe9ddf8a3901d4cc",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-30",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/server_cmd.txt",
+      "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-31",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/server_env.txt",
+      "sha256": "48fc033700c231596ebaa1b7a8c27b4e0ef5240b382680466330767d177a23bc",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-32",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/server_cmd.txt",
+      "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-33",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/server_env.txt",
+      "sha256": "4cf1af0711c88265fb62b38fc58392a3dd21c83402631a2adcaa8decee6c9eec",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-34",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/README.md",
+      "sha256": "dd741c5badca2a48d8bd300de39f11d1a873116dc545582a26c1eaa1b60c58a3",
+      "locator": "Lines 164-171: fork-head control at 140 / 34, c256 (0.96 % host hits, 576 of 577 states) and the host-only checkpoint code read"
+    },
+    {
+      "id": "source-35",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/server_cmd.txt",
+      "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-36",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/server_env.txt",
+      "sha256": "37bf78f156a511f7fa008fc8cde9e911fe88996682cb4d6ed807fb63b0006dcf",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-37",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/server_cmd.txt",
+      "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-38",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/server_env.txt",
+      "sha256": "5cb627354f9511d2f6f939240457ccd6aaf2f8e22fa9cb922329b21a86e403f2",
+      "locator": "whole file"
+    },
+    {
+      "id": "source-39",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/meta.txt",
+      "sha256": "1a520636c83cadf7136c71f32f97d223c501272183bcb4aaa37c2b02f65b1886",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-40",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66b_pr80_hc140_c384/meta.txt",
+      "sha256": "9542c2ac9e8ab2ae344f937191673c29d9ab5b35a437fc4e8a7a1d444a393b7e",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-41",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68b_pr80_hc140_c192/meta.txt",
+      "sha256": "c70bafff8638d6b89b46e46edd5661586525dc2a213fd0a885ad25651bbd68d5",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-42",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68f_pr80_hc140_c224/meta.txt",
+      "sha256": "c6a0b6c18a573f67f99af1f2648154971b00cc32733c700df63244b557d525cc",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-43",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/meta.txt",
+      "sha256": "ef1464736bceb8b2cab957e6ce04928668388f677f519f23b3f3b8f9c737da45",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-44",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/meta.txt",
+      "sha256": "06e94c7ce0d4ad8f24fb740686572f5554ccfec71cb45584f727daf190666bd9",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-45",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68e_pr80_hc140_c288/meta.txt",
+      "sha256": "2b91b089788144b462c854d3390a103f4c9bf7104b18a4e6d6dcf7e114e19e9a",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-46",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68c_pr80_hc140_c320/meta.txt",
+      "sha256": "ea0e37ee566f1541d0dc92922a14bc22c62acd8e75b47bb61ff44ba1c66f5bef",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-47",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/meta.txt",
+      "sha256": "9500f6dadc10e9d84604d020945a6a5d19e31db25fcac7db87a13622d24753f5",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-48",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/meta.txt",
+      "sha256": "e037dbcbe83d2ea3e39cc3a3ad2f31d2412afa280fd6205fbb7b511063256159",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-49",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/meta.txt",
+      "sha256": "726a5c1583f737a6d1bed4d71d900dfe91768d446adb662a6ff66fafd0814891",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-50",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/meta.txt",
+      "sha256": "69301a344d8695b451ea26fe6b3a89635fcbcf10a1af03d73c2cdeab22cb8334",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-51",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/meta.txt",
+      "sha256": "c91f270b9892845e4bec4e3b57073c59188bf3a4a46757ec0e2fa3ae55d7a7dd",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-52",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/meta.txt",
+      "sha256": "885d97120954b1f751baaf1998df82beca12e818d602a974eb6fff6707288735",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-53",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/meta.txt",
+      "sha256": "13a37410c846e7bd58a03c5c084f7bc5c26ba3fdd0a11efb88407c303098391e",
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC); line 2: HiCache size, Mamba share and served tree; line 4: image package versions"
+    },
+    {
+      "id": "source-54",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/agentx_fast_c384/agentx_r66_pr80_hc170_c384_c384.json",
+      "sha256": "855614c8e1c7d4833e53e08e4afc2a0c011b2a5b45b2409a93e64e7fa2996094",
+      "locator": "JSON keys kv_offloading (dram) and kv_offload_dram_gb"
+    },
+    {
+      "id": "source-55",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66b_pr80_hc140_c384/agentx_fast_c384/agentx_r66b_pr80_hc140_c384_c384.json",
+      "sha256": "cfd2c6ab692d6c512433223173a36b219ec60374ee7742df7b291ccced3a2773",
+      "locator": "JSON keys kv_offloading (dram) and kv_offload_dram_gb"
+    },
+    {
+      "id": "source-56",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/agentx_fast_c384/agentx_r69a_pr80_optAB_c384_c384.json",
+      "sha256": "e1f8b849d4ef18f479f334c69faee15b7d9e61285391f17a1efcb989d6b30b6e",
+      "locator": "JSON keys kv_offloading (dram) and kv_offload_dram_gb"
+    },
+    {
+      "id": "source-57",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/REPRODUCE.md",
+      "sha256": "cd4929b3b14285d250a81fa6eced760fee1c1eb75b9d6b1b66502a36e48bd968",
+      "locator": "Lines 48-49: the point keys set the server --hicache-size, the client KV_OFFLOAD_DRAM_SIZE and the Mamba share together"
+    },
+    {
+      "id": "source-58",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/ixeval_c192/results_2026-12-25T01-43-09.324183.json",
+      "sha256": "2ff2a605e1d3c9e32c9416ff6b70b8a39b6fabba9eb2f6dc564657fb562d39bd",
+      "locator": "results.gsm8k exact_match strict-match and flexible-extract (0.9788); n-shot 5; 1,319 samples",
+      "path_redacted": true
+    },
+    {
+      "id": "source-59",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/needle.json",
+      "sha256": "da05e5418d8e1de7bc46822025e1ad0311b769ab1ee794ca754ca02e7b08cde1",
+      "locator": "summary: 50 of 50 correct at 16k-200k tokens",
+      "path_redacted": true
+    },
+    {
+      "id": "source-60",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/server_cmd.txt",
+      "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+      "locator": "whole file (byte-identical to the 450 / 110 throughput runs)",
+      "path_redacted": true
+    },
+    {
+      "id": "source-61",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/server_env.txt",
+      "sha256": "d63e2b32a23751bef59ee7766d89026bd6fa56e3aa2efb83b783e9ec09f59118",
+      "locator": "whole file (the 450 / 110 runs' environment without the three simulated-acceptance lines)",
+      "path_redacted": true
+    },
+    {
+      "id": "source-62",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/meta.txt",
+      "sha256": "a31bf37759a89d1103a33e666cb6de37442aa8897f35ccb30632d0172ffe7d35",
+      "locator": "Line 1: mode gate, client concurrency 192, GPU index; line 2: served tree and knobs",
+      "path_redacted": true
+    }
+  ],
+  "correctness_sources": [
+    "source-58",
+    "source-59",
+    "source-60",
+    "source-61",
+    "source-62"
+  ]
+}

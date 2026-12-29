@@ -1,0 +1,543 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "paths": 28,
+    "run_ids": 16,
+    "local_knobs": 19,
+    "internal_tool_names": 4
+  },
+  "publication_note": "Absolute FAST scores are timing evidence under simulated acceptance 2.32 and a 1,200 s window with one warmup per lane; they are not comparable with official 3,600 s results. The record makes no lever or correctness claim. Run directories whose names carry a contributor prefix are cited under neutral labels with source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/README.md",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/README.md",
+      "source_sha256": "4c21a44062d546bdc130cf35092105b489afc64d6af495ee47e91917940572d9",
+      "source_bytes": 19522,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Sealed evidence record re-scoped to the 11 admitted comparisons. Withheld comparisons appear only as boundary notes; campaign run ids, stack labels, internal agent names, local env-gate names and ledger ids are replaced by neutral labels or removed; node aliases kept. The campaign eviction shares are labelled as such and the scored-interval recount of the source's Watch out 10 is given in public labels.",
+      "public_sha256": "d51c39f3736ee27e7272415921b2122868fb076e17225f6e950a201a273fdf33"
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/items/result/summary.json",
+      "source_sha256": "155c33803ec48abf39266eebd2823d78fc464e337bd589169f2df031668fb191",
+      "source_bytes": 30466,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Re-scoped to the 11 admitted comparisons and their 20 runs; run, comparison and source ids renamed to neutral labels; run values taken unrounded from the archived client results or run summaries; parent and edges re-scoped to the public tree; source paths re-rooted at historical-archive/qwen38-mi455x-agentx/ with the original digests and locators; the eviction-share notes name the metric, and the scored-interval recount is added as a source.",
+      "public_sha256": "fd8663cad96ede5bf3b96050afa3a09017d59e4d92631761da9e26af51af5ae5"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/items/env/environment.md",
+      "source_sha256": "f22eaa58044163bfe2e425680d33f789585e82d40eb1564ee860d6b576f36a1a",
+      "source_bytes": 3743,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Re-scoped to the admitted runs; host names, host hardware and driver details, local paths, env-gate names and local commit ids replaced by node aliases, descriptions or the public fork PR numbers; KFD sampler definition added from the archived sampler script; the option of the eviction-origin pair's second arm and the two kernel patches of stack B3 are described without their names.",
+      "public_sha256": "427e6f81d1faa6b3fd3a6010ea657ba96bbab02740b66a9fd0bbbbb965088ff7"
+    },
+    {
+      "public_path": "content/items/code/dtr_evfree.py",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/readout/dtr_evfree.py",
+      "source_sha256": "b875440339438845c692f081de9118debf7137930dd9a3d2bedbafddc29f750b",
+      "source_bytes": 3823,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Campaign readout tool. Provenance docstring and comment lines rewritten (internal agent and directory names removed; the eviction-share comment states that the share counts warmup evictions over the scored slices) and an SPDX line added; the code is unchanged (equal syntax tree without docstrings).",
+      "public_sha256": "73505265545bed1326ae57285525227d4a799e4fc04101a1e8563468f65705b8"
+    },
+    {
+      "public_path": "content/items/result/raw/run-1.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/agentx_fast_c192/agentx_fix1_c192_m192_c192.json",
+      "source_sha256": "8139ca43eb5529aafe5628f5c6d4726a72ce635aebeab5dc04035142313b6887",
+      "source_bytes": 3979,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "8139ca43eb5529aafe5628f5c6d4726a72ce635aebeab5dc04035142313b6887"
+    },
+    {
+      "public_path": "content/items/result/raw/run-2.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/agentx_fast_c192/agentx_fix1r_c192_m192_c192.json",
+      "source_sha256": "fce98134d8375678b2c4805866bb58ada4c944c7c63d1a69dd19a9eddb2b4cd8",
+      "source_bytes": 3988,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "fce98134d8375678b2c4805866bb58ada4c944c7c63d1a69dd19a9eddb2b4cd8"
+    },
+    {
+      "public_path": "content/items/result/raw/run-3.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/agentx_fast_c192/agentx_fix1r2_c192_m192_c192.json",
+      "source_sha256": "923aeafabdcf8ee578d000e94b22dfd1f1d3518d4389b53c5e789e13a276cd38",
+      "source_bytes": 3977,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "923aeafabdcf8ee578d000e94b22dfd1f1d3518d4389b53c5e789e13a276cd38"
+    },
+    {
+      "public_path": "content/items/result/raw/run-4.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r42x_c288_s7mgx2_pdi10/summary.json",
+      "source_sha256": "8fe504be7a29d5f9f110f9cc4384d1d5abfe5978bde6e9a96bc6a1662d881668",
+      "source_bytes": 2523,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary (no client result archived for this run); campaign run id replaced by the public run label, run directory, source tree, model mirror and image paths replaced by $RUN_DIR, $SGLANG_SRC, $MODEL_DIR, $AITER_SRC and $IMAGE_WORKSPACE, local env-gate names replaced by '<local knob: description>', lock-tool name generalized; values unchanged.",
+      "public_sha256": "14d1eaf64190a99c7f12bcae6fd10789b2f1e2e6903a40f98b2942061203b6b6"
+    },
+    {
+      "public_path": "content/items/result/raw/run-5.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r43xo_c288_s7mgx2o_pdi10/summary.json",
+      "source_sha256": "3e9faf082b6769c2810b36daf44216a927dbc0f92b2446536a70dd3673ef9062",
+      "source_bytes": 2565,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary (no client result archived for this run); campaign run id replaced by the public run label, run directory, source tree, model mirror and image paths replaced by $RUN_DIR, $SGLANG_SRC, $MODEL_DIR, $AITER_SRC and $IMAGE_WORKSPACE, local env-gate names replaced by '<local knob: description>'; the option under test in this arm is named only as such, lock-tool name generalized; values unchanged.",
+      "public_sha256": "30e9a962166736400b53a3c7c9589507d2ecf9c74cd3f91b6ca7cbe88a1bda6d"
+    },
+    {
+      "public_path": "content/items/result/raw/run-6.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r47x_c352_s7mgx2_pdi10/summary.json",
+      "source_sha256": "092920f9fd38dd08e4bba8b5e7f2c9c1031680ab1bbc5ac1494c30f1247d6a5b",
+      "source_bytes": 2524,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary (no client result archived for this run); campaign run id replaced by the public run label, run directory, source tree, model mirror and image paths replaced by $RUN_DIR, $SGLANG_SRC, $MODEL_DIR, $AITER_SRC and $IMAGE_WORKSPACE, local env-gate names replaced by '<local knob: description>', lock-tool name generalized; values unchanged.",
+      "public_sha256": "2bd67f4fa8ca0c31471e92524d82c38116d1c5e31c456a000ac36b813fbb3cf8"
+    },
+    {
+      "public_path": "content/items/result/raw/run-7.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r49x3_c352_s7mgx3_pdi10/summary.json",
+      "source_sha256": "e4f48a275fe2326d5b99b48006f93927fc3114a251841a7a6573ca5352dfe9b5",
+      "source_bytes": 2594,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary (no client result archived for this run); campaign run id replaced by the public run label, run directory, source tree, model mirror and image paths replaced by $RUN_DIR, $SGLANG_SRC, $MODEL_DIR, $AITER_SRC and $IMAGE_WORKSPACE, local env-gate names replaced by '<local knob: description>'; the two kernel patches under test in this arm are named only as such, lock-tool name generalized; values unchanged.",
+      "public_sha256": "cdaae14e2d6d52d3e0e49a2488693586ad965c20f0e9514f71d3b9e112135f1b"
+    },
+    {
+      "public_path": "content/items/result/raw/run-8.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57_s8ng_c384_pdi10_c384.json",
+      "source_sha256": "983831f7e6bcb304c7e86c3f0c094c2cb94f8e3200497807a29d7aae795ebbe8",
+      "source_bytes": 3986,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "983831f7e6bcb304c7e86c3f0c094c2cb94f8e3200497807a29d7aae795ebbe8"
+    },
+    {
+      "public_path": "content/items/result/raw/run-9.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r58_s8ng_c384_pdi10_rep/agentx_fast_c384/agentx_r58_s8ng_c384_pdi10_rep_c384.json",
+      "source_sha256": "1d0b8e30422d5821329710d054676bc4735cfb6a8cda54172dba549152fb35a6",
+      "source_bytes": 4001,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "1d0b8e30422d5821329710d054676bc4735cfb6a8cda54172dba549152fb35a6"
+    },
+    {
+      "public_path": "content/items/result/raw/run-10.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/r59c_s8ng_c416_pdi10/agentx_fast_c416/agentx_r59c_s8ng_c416_pdi10_c416.json",
+      "source_sha256": "23fb5c0945175ae50f89afbc0c9ec99bbd43968332a7590f9e9ae9ff9aa202d6",
+      "source_bytes": 4005,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "23fb5c0945175ae50f89afbc0c9ec99bbd43968332a7590f9e9ae9ff9aa202d6"
+    },
+    {
+      "public_path": "content/items/result/raw/run-12.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/agentx_fast_c384/agentx_r61c_pr80_recipe_c384_c384.json",
+      "source_sha256": "ed088a3b9462306827bc4326c349083172b0c05f570f3c66ecb07b04043b0fd2",
+      "source_bytes": 3998,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "ed088a3b9462306827bc4326c349083172b0c05f570f3c66ecb07b04043b0fd2"
+    },
+    {
+      "public_path": "content/items/result/raw/run-13.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65_pr80_optA_c384/agentx_fast_c384/agentx_r65_pr80_optA_c384_c384.json",
+      "source_sha256": "4f2eb2c6f6390d7e6bc8c9e04f44e4402b60f06c43ff656563bdd4f2439e61eb",
+      "source_bytes": 3994,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "4f2eb2c6f6390d7e6bc8c9e04f44e4402b60f06c43ff656563bdd4f2439e61eb"
+    },
+    {
+      "public_path": "content/items/result/raw/run-14.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57ctl_s8ng_c384_pdi10_c384.json",
+      "source_sha256": "25a85046b06a0baff572006058cdbcf263382caca7305bce6922495f6e09bc24",
+      "source_bytes": 3998,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "25a85046b06a0baff572006058cdbcf263382caca7305bce6922495f6e09bc24"
+    },
+    {
+      "public_path": "content/items/result/raw/run-15.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65b_pr80_optA_c384/agentx_fast_c384/agentx_r65b_pr80_optA_c384_c384.json",
+      "source_sha256": "4a1435b9f36cec13b2c5bb2acbb2593d34aa394c8790717ca3121261f4e7af5a",
+      "source_bytes": 3997,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "4a1435b9f36cec13b2c5bb2acbb2593d34aa394c8790717ca3121261f4e7af5a"
+    },
+    {
+      "public_path": "content/items/result/raw/run-16.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/agentx_fast_c256/agentx_r68a_pr80_hc140_c256_c256.json",
+      "source_sha256": "6744e2265d6aeb8514430c2d019d63d40234bbba0fdcc1901a232a538d834f16",
+      "source_bytes": 4003,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "6744e2265d6aeb8514430c2d019d63d40234bbba0fdcc1901a232a538d834f16"
+    },
+    {
+      "public_path": "content/items/result/raw/run-17.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/agentx_fast_c256/agentx_r68d_pr80_hc140_c256_rep_c256.json",
+      "source_sha256": "f9c93ed7461de8cb8b9d2d980535825bd2067ec6b1ac1e365a980eacc9d69021",
+      "source_bytes": 3998,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "f9c93ed7461de8cb8b9d2d980535825bd2067ec6b1ac1e365a980eacc9d69021"
+    },
+    {
+      "public_path": "content/items/result/raw/run-18.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/agentx_fast_c384/agentx_r69a_pr80_optAB_c384_c384.json",
+      "source_sha256": "e1f8b849d4ef18f479f334c69faee15b7d9e61285391f17a1efcb989d6b30b6e",
+      "source_bytes": 4004,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "e1f8b849d4ef18f479f334c69faee15b7d9e61285391f17a1efcb989d6b30b6e"
+    },
+    {
+      "public_path": "content/items/result/raw/run-19.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/agentx_fast_c384/agentx_r69b_pr80_optAB_c384_rep_c384.json",
+      "source_sha256": "1179a1c5c51f051dbdeaf6b573450dee059c7c56dcf47820e0d5c8362f4ee20d",
+      "source_bytes": 3996,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "1179a1c5c51f051dbdeaf6b573450dee059c7c56dcf47820e0d5c8362f4ee20d"
+    },
+    {
+      "public_path": "content/items/result/raw/run-20.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/agentx_fast_c256/agentx_r72_pr80_optAB_hc140_m70_c256_c256.json",
+      "source_sha256": "84468572e905be71549ca95ee0d6126f0656e3e47f2935150e65bc61614c4912",
+      "source_bytes": 3995,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "84468572e905be71549ca95ee0d6126f0656e3e47f2935150e65bc61614c4912"
+    },
+    {
+      "public_path": "content/items/result/raw/run-21.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/agentx_fast_c288/agentx_r73_pr80_optAB_hc140_m70_c288_c288.json",
+      "source_sha256": "a608b6f66f6dc95a781d1697879513385e57549ab03ba0b2d6b8220f9af17835",
+      "source_bytes": 3983,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original AgentX client result, copied unchanged.",
+      "public_sha256": "a608b6f66f6dc95a781d1697879513385e57549ab03ba0b2d6b8220f9af17835"
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/readouts/readout_r57_s8ng_c384_pdi10_r58_s8ng_c384_pdi10_rep.txt",
+      "source_sha256": "6f123e5f87f250a69c23d97cbed13321fc7796d92601801c1c71710a52b5423b",
+      "source_bytes": 7092,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 5-6, 11-12 and 18-20: morning A/A scores, eviction ms, dtr and eviction shares",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/readout_r58_s8ng_c384_pdi10_rep_r57ctl_s8ng_c384_pdi10.txt",
+      "source_sha256": "bada5a093a7b9512d1ef8952ef93347df0c9d09077c497dd0de291ce7f298326",
+      "source_bytes": 6992,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 18-20: same-day control dtr and eviction share",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/readout_r57ctl_s8ng_c384_pdi10_r61c_pr80_recipe_c384.txt",
+      "source_sha256": "8f840c91a1ae21862908a95bf00f54d61c6369b5a127014d3257c4651a37b92e",
+      "source_bytes": 7096,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 5, 11 and 18-20: qps, dtr and eviction shares of the two-signal pair",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65b_pr80_optA_c384/readout_r65_pr80_optA_c384_r65b_pr80_optA_c384.txt",
+      "source_sha256": "d5e780a782a612007260eef8b01a92b0280bb4b74d2724ca18bb878b2d343dbe",
+      "source_bytes": 7004,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 18-20: evening A/A dtr and eviction shares",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/readout_r68a_pr80_hc140_c256_r68d_pr80_hc140_c256_rep.txt",
+      "source_sha256": "03574d7226e5581ea29661122e832948f17dacb1df8140f453c269db59ad241a",
+      "source_bytes": 6607,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 18-20: c256 A/A dtr and eviction shares",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/readout_r61c_pr80_recipe_c384_r69a_pr80_optAB_c384.txt",
+      "source_sha256": "0ac93a8c3e48a69dcb5ed35d0acc1cafb35e29d0201970b1811794c40df9c9a7",
+      "source_bytes": 7169,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 19: dtr and eviction share of night A/A run 1",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/readout_r61c_pr80_recipe_c384_r69b_pr80_optAB_c384_rep.txt",
+      "source_sha256": "f9380fdf76201253e38e897fccc02222de9ac2628de7db238887ad1b00c1fa16",
+      "source_bytes": 6996,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 19: dtr and eviction share of night A/A run 2",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/r59c_s8ng_c416_pdi10/readout_r58_s8ng_c384_pdi10_rep_r59c_s8ng_c416_pdi10.txt",
+      "source_sha256": "c546ab47b1750e73aea66c961384d8e774d8c10844424acb9e506fe1cfd2e1c2",
+      "source_bytes": 7112,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 12 and 18-20: eviction share of benchmark wall and of the window, dtr and eviction-free dtr",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/readout_r72_pr80_optAB_hc140_m70_c256_r73_pr80_optAB_hc140_m70_c288.txt",
+      "source_sha256": "3cb355375e1234b03884df525da465a7d7a8d985e69765bd29b7b81778e22bdb",
+      "source_bytes": 6620,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 11-12 and 18-20: evicted ms, dtr, eviction-free dtr and eviction shares",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/recount-20261229/kfd_scored_recount.md",
+      "source_sha256": "132185d9e325f8464937d41c48abdeb72145ced92f7fa0b7882b849f1375991c",
+      "source_bytes": 16427,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 30-37 (per-run recount records) and 89-106: scored-interval eviction shares of the morning A/A runs, the c416 run, the cold-start recipe run and the c256 / c288 pair, with the exact gaps from the counts",
+      "disposition": "Referenced source; only the cited shares and gaps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/readouts/report_r47x_r49x3.txt",
+      "source_sha256": "8163d733a813e4a555f829e78718ab2db58fccfdd79ffa3f603c3fc33ce1a060",
+      "source_bytes": 6844,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 2-3, 9-10, 16-18 and 103-105: scores, dtr and eviction filter of the overshoot pair",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/notes.md",
+      "source_sha256": "1b619c96402a104e0ac1aa2ce5880a49ea7374b72f46106226375cca3fcef834",
+      "source_bytes": 85556,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 393-397 (completed-request composition, decode token rate as the internal second signal), 512-517 (1-point eviction rule) and 630-641 (two-signal rule after the eviction-free overshoot)",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/README.md",
+      "source_sha256": "dfb8ccb8c31307ae82e8dbc8a56639044043418cb4a8946af6d5bf7685c03206",
+      "source_bytes": 32861,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 104-105 (clean c320 repeat of the eviction-origin pair) and 120-121 (eviction-origin pair rows)",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/notes.md",
+      "source_sha256": "132163a6d1ed3b642683abdcd4303508608f87e90c9d6a8795ca5c0c3b4d39a1",
+      "source_bytes": 3938,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 3-18: c416 verdict, the 1-point eviction rule, co-tenant timing check and mitigation",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/README.md",
+      "source_sha256": "dd741c5badca2a48d8bd300de39f11d1a873116dc545582a26c1eaa1b60c58a3",
+      "source_bytes": 20527,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 16 (node reboot), 97-109 (warm recipe and same-day control), 119-121 (evening A/A), 153-154 (c256 A/A), 174-184 (night A/A), 201-202 (real-acceptance gate of the stack with both scheduler options) and 215-218 (c288 pair)",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "source_sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa",
+      "source_bytes": 1584067,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1172 (dtr definition and validity), 1293 (eviction-origin pair), 1319 (20:16 UTC start of the first run with the 1 Hz eviction series), 1412 (two-signal lane rule), 1473 (single-run best record), 1598 (record corrected after the evening replicate) and 1691 (c288 rejection corrected to inconclusive)",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/task-book/mission.md",
+      "source_sha256": "1e435f457c0411877e663b9cbc38a5ac5e5c2c074a6105cf3cd8d4a8dfaccb43",
+      "source_bytes": 130478,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 19 (stop rule), 224-225 and 289 (no best before a replicate)",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/README.md",
+      "source_sha256": "31eee6ef7bafde207a29f7cb03fdcd7115d1358f89902192c5c423c79735fa70",
+      "source_bytes": 9869,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 37 and 42: KV-edge replicates, n=3 mean 377,328, sd ~3.1 %",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/readout/dtr_evfree.py",
+      "source_sha256": "b875440339438845c692f081de9118debf7137930dd9a3d2bedbafddc29f750b",
+      "source_bytes": 3823,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1-10: dtr and eviction-free dtr definitions",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/r62_decide.sh",
+      "source_sha256": "20c7747b336e6d487ea95f5ce89a06392b4bc049fa3b9c06856270bd22f900bf",
+      "source_bytes": 5855,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 2-7: pre-registered 'beat by both signals' rule",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/scripts/lane/ho_kfd_evict3.sh",
+      "source_sha256": "22f465d3652e7f2219e220f88bb23f68820c58fc049faae92298e26e4261ff7c",
+      "source_bytes": 4451,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 2-9 and 18-19: per-process KFD evicted_ms sampler and its 1 Hz series",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/REPRODUCE.md",
+      "source_sha256": "cd4929b3b14285d250a81fa6eced760fee1c1eb75b9d6b1b66502a36e48bd968",
+      "source_bytes": 6975,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1-6 and 41-44: lane procedure, score and second-signal tools",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/environment.md",
+      "source_sha256": "731009ddd7a26f0df7305c422c66a5b719724269e7f65e7915b6a7ce35eb8203",
+      "source_bytes": 8066,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 40-56: image, SGLang and aiter pins, InferenceX, client packages, trace and model",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/environment.md",
+      "source_sha256": "8e5cc4556f9452b81fa27ab57b723e7577094f562a5d2eb390dbd8a16486433d",
+      "source_bytes": 2258,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 10-29: node state after the reboot and the plain aiter fork checkout",
+      "disposition": "Referenced source; only the cited readout values, rules and timestamps are transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/needle.json",
+      "source_sha256": "da05e5418d8e1de7bc46822025e1ad0311b769ab1ee794ca754ca02e7b08cde1",
+      "source_bytes": 9838,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "summary: 50/50 correct at 16000, 48000, 96000, 160000 and 200000 tokens; args: concurrency 4",
+      "disposition": "Needle part of the real-acceptance gate of the stack with both scheduler options; only the scoped gate result transcribed; run directory name replaced by a neutral label."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "f5e4f24b19320a3dbc62c417bfcbc74e7c1b01961b54ee5a2dc177f8bcdbc9c0",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/code/summary.schema.json",
+      "public_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "8ac29650412859a06a5b34434df5bb96f93b9c34d5df1404fbd7ed171ae1d9f1",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    }
+  ]
+}

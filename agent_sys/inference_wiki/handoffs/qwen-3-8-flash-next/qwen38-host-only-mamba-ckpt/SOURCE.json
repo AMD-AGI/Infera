@@ -1,0 +1,294 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "addresses": 1,
+    "colleague_labels": 1,
+    "container_names": 1,
+    "hostnames": 13,
+    "internal_tool_names": 2,
+    "ledger_ids": 2,
+    "local_flags_renamed_to_public_names": 10,
+    "local_knob_placeholders": 9,
+    "paths": 15,
+    "redacted_clauses": 4,
+    "run_id_labels": 2,
+    "trailing_whitespace": 1,
+    "firmware_log_references": 6,
+    "worker_labels": 1
+  },
+  "publication_note": "Historical projection of the admitted parts of a sealed evidence record: boot capacity, mechanism readouts, the ROCm producer-fence repro, the guarded gate order and the real-acceptance gates. AgentX score comparisons are withheld. Fork PR merge data were checked against the public fork repository on 2026-12-28. Run directories whose names carry a contributor prefix are cited under neutral labels with source_path_redacted set and the original file digest. Run directory names that carry part of an internal host name are cited with the node aliases used in the text (node-b, node-c), source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/items/artifacts/001-gate2-repro-log.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g2a/repro.log",
+      "source_sha256": "8bec39b78c56c1a3f3e26c121af836ae2049dc94f0bc8b8884c877ac78c3158e",
+      "source_bytes": 1853,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-6, verbatim.",
+      "public_sha256": "acebffebac6868af61bdb50281cdd4376de794ea3b15bb9a2a95d3912f19578d"
+    },
+    {
+      "public_path": "content/items/artifacts/002-hostonly-notes.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md",
+      "source_sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d",
+      "source_bytes": 53751,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 29-36, 43-44, 55-59, 74-88, 104-109, 111-113, 137-142, 173-176, 372-389, 425-453; local flag names replaced by their public fork PR #74 names; host names and host-derived run-id suffixes replaced by node aliases; a ledger finding id replaced by <ledger finding id>; colleague-prefixed run ids replaced by neutral labels; colleague-derived labels replaced by role descriptions; clauses outside the admitted scope replaced by [...]; GPU firmware log references reworded generically. Original wording and measured values preserved.",
+      "public_sha256": "538c3b4d08eb4e7ec4c25b09a906177cefdee9ca3004d8a343f8528910e38b4b"
+    },
+    {
+      "public_path": "content/items/artifacts/003-gate-plan.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/BRIEF.md",
+      "source_sha256": "5ef43b0c02869877c957a417477da54afd9387e09ebfdc5cc6e4485d51ad2f8e",
+      "source_bytes": 6235,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 32-45; internal tool names replaced by generic descriptions; container name replaced by <container>; a worker directory replaced by <worker dir>; the launcher's script name replaced by a description; GPU firmware log references reworded generically; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved.",
+      "public_sha256": "d930907287aae8ddec630ddb31b3f8d88394fb072f56aecf360d253c69c41d41"
+    },
+    {
+      "public_path": "content/items/artifacts/004-readout-hostonly.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json",
+      "source_sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc",
+      "source_bytes": 7579,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 3-50, 65-69, 257-258; local flag names replaced by their public fork PR #74 names; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved.",
+      "public_sha256": "3840ebbc540a8e32ffb7a1e7e6a676a3dd6cfe7f663645064b338d0c436e1699"
+    },
+    {
+      "public_path": "content/items/artifacts/005-readout-reference.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json",
+      "source_sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec",
+      "source_bytes": 13873,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 3-27, 42-46, 245-246; local knob names replaced by descriptive <local-knob:...> placeholders; host names and host-derived run-id suffixes replaced by node aliases; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved.",
+      "public_sha256": "18ba3969c084cc00c8e32c65fa59f87a43153175dcb6985fb57f3bb732ac218f"
+    },
+    {
+      "public_path": "content/items/artifacts/006-prefix-reuse-gate.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/prefix_compare_ho_px.json",
+      "source_sha256": "764c95c709dc7e96a97e6710cf619491f53fe00ad4a0c3f6cee89b364f103d7e",
+      "source_bytes": 607,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-37, verbatim.",
+      "public_sha256": "d77feeb735b0116fe82fff6344a5b2cd42648ea9faf850003f6200306eed2b61"
+    },
+    {
+      "public_path": "content/items/artifacts/007-gate3b-gsm8k.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g3b/driver.log",
+      "source_sha256": "0c04152f766b6057992d4f6d6e883660e3de76841a9309bcc07c699798f316b6",
+      "source_bytes": 3658,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 10-11, 20-21; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved.",
+      "public_sha256": "491eac46a317340efb1724753bd70515f86e527cc1fd577995db3a5935fdeb2b"
+    },
+    {
+      "public_path": "content/items/artifacts/008-gate3b-knobs.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g3b/meta.txt",
+      "source_sha256": "951cb426177c6a97022992a31433b4d70040513c42fc8a16e9f862009997cf34",
+      "source_bytes": 1279,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-2; local flag names replaced by their public fork PR #74 names; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved.",
+      "public_sha256": "18e6393f5ad7c054275ddc6a08c8fbd7977c0b677b9642036124410cb9e2ef1a"
+    },
+    {
+      "public_path": "content/items/artifacts/009-kernel-stack-gsm8k.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/ho_s5_ix192/driver.log",
+      "source_sha256": "b2e2d87fafc37a1295b1668ff2be7226640d8e88c7691fcfc0710609d86fc0fb",
+      "source_bytes": 3843,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 10-11, 20-21; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved.",
+      "public_sha256": "3658cd8b20908a15d5c0bf3198f50474abcd359c2506a2366222b21fc054f557"
+    },
+    {
+      "public_path": "content/items/artifacts/010-later-stack-gsm8k.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/gsm8k_results.json",
+      "source_sha256": "4d849335d7b8b4147f9f4f43fb3f56076a6afb6504118ae60d4b10ebca1d8deb",
+      "source_bytes": 11242,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-10, verbatim. Source path: run directory name replaced by a neutral label.",
+      "public_sha256": "e2fe9c57fe5efc2feabc09a23a4df823c14e01951a439392d5b01d5b9b379ad6"
+    },
+    {
+      "public_path": "content/items/artifacts/011-later-stack-needle.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/needle.json",
+      "source_sha256": "f9ab78fd125870000ad531c4bbec9a414f037a5eda48433d4e2d29d62f5b0d44",
+      "source_bytes": 9843,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-24; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved. Source path: run directory name replaced by a neutral label.",
+      "public_sha256": "c1b62701988fa273e1becbf5341bf21406f0a85e00b0714636ceb02547105348"
+    },
+    {
+      "public_path": "content/items/artifacts/012-later-stack-knobs.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/meta.txt",
+      "source_sha256": "fcf0b80f7425c1f66255a1a5e203424bf448e077e48e8b7b42da81629350c062",
+      "source_bytes": 1547,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-2; local flag names replaced by their public fork PR #74 names; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR); colleague-prefixed run ids replaced by neutral labels. Original wording and measured values preserved. Source path: run directory name replaced by a neutral label.",
+      "public_sha256": "2dde6219ca4f902c23114d3e9087e8046460f41d92b56eec49dbba33f7557570"
+    },
+    {
+      "public_path": "content/items/artifacts/013-stock-mode-stall.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/notes.md",
+      "source_sha256": "c6cdfadeb5c6b8c8cbe37cdd8e4fcd0197c50a056d1829b35aea950f770590ab",
+      "source_bytes": 11147,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 89-92; clauses outside the admitted scope replaced by [...]. Original wording and measured values preserved.",
+      "public_sha256": "48ac2d2158bef6925cad8d0e964315b32fbdfc8aca9068288a150cbbebf4906b"
+    },
+    {
+      "public_path": "content/items/artifacts/014-kv-binding-diagnosis.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w5_c256/sweep/README.md",
+      "source_sha256": "0e1ff0297eb3d265e34d68a64af641ad88d0083dd4b7e615dc3b90d6f40270d3",
+      "source_bytes": 1929,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 7-15, 17-22; host names and host-derived run-id suffixes replaced by node aliases. Original wording and measured values preserved.",
+      "public_sha256": "b408f7c2bb4aaa4b87a2f68a80dc30fa1e4681b657b4f37cd30610a58d665fe9"
+    },
+    {
+      "public_path": "content/items/artifacts/015-candidate-server-command.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/ho_g4a/server_cmd.txt",
+      "source_sha256": "9d962d3652f62135eba5d5e622abe2c5de532bdcdb1019b079a63a5ce68adc14",
+      "source_bytes": 1573,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-1; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR); bind address replaced by $HOST; trailing whitespace removed. Original wording and measured values preserved.",
+      "public_sha256": "f1ef9ce452144b9e2c3d3f2657662d6b819f429480ac4a7a6d530de140463bb9"
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-host-only-mamba-ckpt/content/README.md",
+      "source_sha256": "93cafd9209c16aca669cc2b7bab3fb90c0968d6181009aafe70dd9a5f484af2c",
+      "source_bytes": 15850,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Sealed evidence record; the authored projection keeps only its admitted parts and restates no withheld comparison."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-host-only-mamba-ckpt/content/items/result/summary.json",
+      "source_sha256": "2057e4e7dc3b62015801955f636e554980449a877cc4d6ad04ecdd2df404b417",
+      "source_bytes": 17376,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Sealed evidence record; the authored projection keeps only its admitted parts and restates no withheld comparison."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-host-only-mamba-ckpt/content/items/env/environment.md",
+      "source_sha256": "7442b749511cf5b4da8cf28a31210595ab2cc105883074491dabaa559b0ebad3",
+      "source_bytes": 3353,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Sealed evidence record; the authored projection keeps only its admitted parts and restates no withheld comparison."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g2a/summary.json",
+      "source_sha256": "6dbddf173a6426fcc017ecb05a75fb1ee7413a3669666379d68bb8eccd575d56",
+      "source_bytes": 3113,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "unit, nofence_control, repro",
+      "disposition": "Standalone repro summary; same values as the published repro log, local paths not reproduced."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c256_node-b/server_cmd.txt",
+      "source_sha256": "64e4d60580bb00e3cb2ce859074f85b9e0c87b333f7d76f3e94f5cfd84aa9012",
+      "source_bytes": 1573,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole command",
+      "disposition": "Reference server command; differs from the published candidate command only in --max-mamba-cache-size and the port; host part of the run directory name replaced by a node alias."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/ho_g4a/meta.txt",
+      "source_sha256": "9102622079a17432e249eefc167f00b317b1075c95d0cde9eb8d0213f3ecf41f",
+      "source_bytes": 1317,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "lines 1-2",
+      "disposition": "Candidate knob line; the same line is published in the candidate readout excerpt."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/mhc1_c192_m192_m576/meta.txt",
+      "source_sha256": "61f06d6020e557b602e0aa90ae7393150e4285316220164542c844081d7d4d3b",
+      "source_bytes": 815,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "lines 1-2 and 6",
+      "disposition": "Stock-mode stall configuration (tree, device Mamba pool 576, HiCache 298, upstream host-only flag, concurrency 192) and its non-zero exit; summarized in the environment record, not reproduced."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/hostonly_final_vs_fix1hc.patch",
+      "source_sha256": "ca91ec84099df2acfe0d3e10c8a85d1229d95f511e60ac6042c4d6f2c773449b",
+      "source_bytes": 37230,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (6 files)",
+      "disposition": "Host-only patch with local flag names; not reproduced. The public code is fork PR #74."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/hostonly_vs_fix1hc.gate4.diff",
+      "source_sha256": "d368bc11796a96a3e095865bae0dba6e2f0ca672f7d8fcb5c80de45f388b062e",
+      "source_bytes": 34773,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Raw diff of the GPU-tested tree; not reproduced."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "77f16561db8b9a31b278bd1c51e8c1a7fbe4f61e66c2700167fdd09c1a101917",
+      "description": "Authored historical evidence projection of the admitted parts."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "e41e95035db044fa4e89f2d6f67e2f9b33cac3eb66b2b14f709943bb781dcbde",
+      "description": "Authored environment record; site details omitted."
+    },
+    {
+      "public_path": "content/items/result/observations.json",
+      "public_sha256": "6e9db2439b78ceb6a78f152241c58fd82607a98d9e72aead6a770b9fdef6c7f3",
+      "description": "Authored structured observations transcribed from the cited sources; each entry names the source path, original SHA-256 and locator."
+    }
+  ]
+}

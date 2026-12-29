@@ -67,7 +67,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-checkpoint-level3/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md",
       "locator": "Results",
       "description": "Concurrent same-node A/B with a replicate, the evicted/stranded split of the prefix-cache shortfall and the real-acceptance gates on stacks that contain the change."
     }
@@ -76,11 +76,11 @@
     {
       "id": "qwen38-checkpoint-level3",
       "score": 1,
-      "handoff": "pdx-qwen38-checkpoint-level3",
+      "handoff": "qwen38-checkpoint-level3",
       "description": "Concurrent same-node pair on different GPUs: 367,074.16 to 384,663.49 AgentX tok/s/GPU (+4.79 %); with a non-concurrent level-3 replicate on a third GPU (385,127.39) the level-3 pair mean is 384,895.44 (+4.85 %, pair spread 0.12 %); stranded tokens 2.81 % to 1.80 % of input (-36 %), server prefill new tokens -11.8 % (derived), TTFT p50 1.116 to 0.707 s. Scope: directional class (no same-GPU pair, level-2 control not replicated), explicit per-path cap 2, stranded-dominated shortfall; FAST 1,200 s, one warmup per lane, simulated acceptance 2.32 for timing. KFD queue-eviction shares were not recorded for these runs; the second signal (stranded tokens per input token) is the guard against an eviction artifact.",
       "context": "Qwen3.8-Flash-Next MXFP4, one SGLang aggregated TP1 instance per MI455X GPU (gfx1250), HiCache 450 GB, 960 device recurrent-state slots, page 64, prefill chunk 16,384, NEXTN MTP 3/1/4; InferenceX AgentX FAST (1,200 s window, one warmup per lane) at client concurrency 192 and admission 192 with simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. No gate isolates level 3; real-acceptance gates on stacks that contain it with cap 2: GSM8K chat 0.9818 ± 0.0037 (level 3 plus the hyper-connection threshold change) and, on a later stack, GSM8K 0.9780 / 0.9773 with needle 50/50 to 200k tokens (pass mark 0.90).",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-checkpoint-level3/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md",
         "locator": "Results",
         "description": "Concurrent same-node A/B with a replicate, the evicted/stranded split of the prefix-cache shortfall and the real-acceptance gates on stacks that contain the change."
       },

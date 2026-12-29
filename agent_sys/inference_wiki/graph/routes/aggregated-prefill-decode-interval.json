@@ -71,7 +71,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-pdi-scheduling/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md",
       "locator": "Results",
       "description": "Matched, gated scheduler comparison with its FAST protocol and real-acceptance boundary."
     }
@@ -80,11 +80,11 @@
     {
       "id": "qwen38-spf-pdi8-c288",
       "score": 2,
-      "handoff": "pdx-qwen38-spf-pdi-scheduling",
+      "handoff": "qwen38-spf-pdi-scheduling",
       "description": "Same GPU at client concurrency 288: prefill-decode interval 8 scored 757,332 and 756,805 AgentX total tok/s/GPU against 731,018 at interval 6 (+3.56 % on the pair mean); qps 8.627 / 8.592 against 8.345 and ITL p50 17.6-17.7 against 22.1 ms. InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32 for timing, not comparable with 3,600 s results. The exact interval-8 command passed a real-acceptance gate: GSM8K chat 5-shot 0.9750 strict / 0.9742 flexible at concurrency 192, multi-needle 40/40 at 16k-160k tokens. Scope: the interval value under shortest-prefill-first; one control run. KFD queue-eviction shares were not recorded for the control and the reference interval-8 run; the second signals (qps, ITL and running batch) are the guard against an eviction artifact.",
       "context": "SGLang (xiaobochen-amd/sglang mi455_qwen38 at 8fcc2229a5 with the PR heads #77 and #78, aiter fork f0324c5c), Qwen3.8-Flash-Next MXFP4, one aggregated TP1 instance on one MI455X GPU, admission 192, chunked prefill 16,384, HiCache 450 GB with a 110 GB host Mamba share, host-only Mamba checkpoints with a 480-slot device Mamba pool, the FP8 QSA indexer cache, checkpoint level 3 with per-path cap 2 and a 512 GB host registration chunk, MTP 3/1/4, shortest-prefill-first with min-bs 44 and receive interval 1. InferenceX AgentX FAST at client concurrency 288 with simulated acceptance 2.32; real-acceptance gate on the exact candidate command.",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-pdi-scheduling/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md",
         "locator": "Results",
         "description": "Matched, gated scheduler comparison with its FAST protocol and real-acceptance boundary."
       },

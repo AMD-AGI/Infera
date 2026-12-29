@@ -84,7 +84,7 @@
   ],
   "sources": [
     {
-      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/README.md",
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md",
       "locator": "Results",
       "description": "Native evidence record: fault localization, the merged cut rule, stability counts, the admitted comparisons and the real-acceptance gates."
     }
@@ -93,11 +93,11 @@
     {
       "id": "qwen38-qsa-cut-alignment-pr63",
       "score": 3,
-      "handoff": "pdx-qwen38-qsa-cut-alignment-fix",
+      "handoff": "qwen38-qsa-cut-alignment-fix",
       "description": "At c192 with admission 192 the unpatched tree faulted in 3 of 3 InferenceX AgentX FAST windows (QSA write-plan assert prefix_lens % 4 == 0, then a memory aperture fault in qsa_index_k_compress_kernel); with continuation-cut alignment 0 of 6 windows faulted (four with the tested page-grid patch, each reaching device KV usage 1.00; two with fork PR #63 heads, 284 and 305 scheduler lines at KV usage >= 0.99). Matched same-GPU check: merged PR head 2d26c7e962 354,837.40 vs page-grid patch 350,052.55 AgentX total tok/s/GPU (+1.37 %, single runs, inside the KV-edge spread). Directional context: admission 192 with the patch 377,328.37 (n=3) vs admission 128 354,378.36 (n=2) tok/s/GPU on one node, different GPUs (+6.48 %, directional: admission and fix changed together; admission-192 replicates spread 5.5 %). FAST 1,200 s window, one warmup per lane, simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. Scope: stability at the KV-full edge on one MI455X.",
       "context": "Qwen3.8-Flash-Next MXFP4 on one MI455X, one aggregated SGLang TP1 instance (fork branch mi455_qwen38 at 5dbbffb024), NEXTN MTP with 3 steps, page 64, HiCache 298 GB, client concurrency 192, InferenceX AgentX FAST with simulated MTP acceptance 2.32 for timing. Real-acceptance GSM8K 5-shot chat at c192 / admission 192: 0.9788 ± 0.0040 on the page-grid patch stack, 0.978 ± 0.004 and 0.9795 ± 0.0039 on the two PR heads; the gate on the page-grid patch stack peaked at device KV usage 0.02 (not archived for the PR-head gates), so the realigned-cut path was not exercised under real acceptance (inferred for the PR-head gates).",
       "source": {
-        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/README.md",
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md",
         "locator": "Results",
         "description": "Native evidence record: fault localization, the merged cut rule, stability counts, the admitted comparisons and the real-acceptance gates."
       },

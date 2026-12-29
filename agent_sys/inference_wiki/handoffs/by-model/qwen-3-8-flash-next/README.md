@@ -16,32 +16,32 @@ Handoffs make no correctness claim.
 
 ## Stability and admission
 
-- [Admission-192 GPU fault and the QSA continuation-cut alignment fix](../../qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/README.md)
-- [HiCache 450 GB crash at a host-registration chunk boundary](../../qwen-3-8-flash-next/pdx-qwen38-hicache-host-register-chunk/README.md)
-- [Admission-cap binding diagnosis at c192](../../qwen-3-8-flash-next/pdx-qwen38-baseline-sweep/README.md)
-- [SGLang serving binding stage per client-concurrency regime](../../qwen-3-8-flash-next/pdx-qwen38-concurrency-c384/README.md)
+- [Admission-192 GPU fault and the QSA continuation-cut alignment fix](../../qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md)
+- [HiCache 450 GB crash at a host-registration chunk boundary](../../qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md)
+- [Admission-cap binding diagnosis at c192](../../qwen-3-8-flash-next/qwen38-baseline-sweep/README.md)
+- [SGLang serving binding stage per client-concurrency regime](../../qwen-3-8-flash-next/qwen38-concurrency-c384/README.md)
 
 ## Cache and memory
 
-- [Hybrid cache checkpoint level 3 against stranded prefix KV](../../qwen-3-8-flash-next/pdx-qwen38-checkpoint-level3/README.md)
-- [Host-only Mamba radix checkpoints with a ROCm producer fence](../../qwen-3-8-flash-next/pdx-qwen38-host-only-mamba-ckpt/README.md)
-- [FP8 QSA indexer cache adds 3.0 % device KV](../../qwen-3-8-flash-next/pdx-qwen38-fp8-qsa-indexer/README.md)
-- [Per-GPU host-memory budget and the host pool that binds](../../qwen-3-8-flash-next/pdx-qwen38-host-pool-split-dram-cap/README.md)
+- [Hybrid cache checkpoint level 3 against stranded prefix KV](../../qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md)
+- [Host-only Mamba radix checkpoints with a ROCm producer fence](../../qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md)
+- [FP8 QSA indexer cache adds 3.0 % device KV](../../qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md)
+- [Per-GPU host-memory budget and the host pool that binds](../../qwen-3-8-flash-next/qwen38-host-pool-memory-budget/README.md)
 
 ## Scheduling
 
-- [Prefill-decode interval 8 against 6 under shortest-prefill-first](../../qwen-3-8-flash-next/pdx-qwen38-spf-pdi-scheduling/README.md)
-- [Shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse](../../qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/README.md)
+- [Prefill-decode interval 8 against 6 under shortest-prefill-first](../../qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md)
+- [Shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse](../../qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md)
 
 ## Kernels and fork stacks
 
-- [Hyper-connection mix threshold 256 for decode rows](../../qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/README.md)
-- [KernelForge decode kernels on the SGLang fork head](../../qwen-3-8-flash-next/pdx-qwen38-forge-kernels/README.md)
-- [SGLang and aiter fork round-3 kernels adopted on one MI455X](../../qwen-3-8-flash-next/pdx-qwen38-fork-stack-adoption/README.md)
+- [Hyper-connection mix threshold 256 for decode rows](../../qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md)
+- [KernelForge decode kernels on the SGLang fork head](../../qwen-3-8-flash-next/qwen38-forge-kernels/README.md)
+- [SGLang and aiter fork round-3 kernels adopted on one MI455X](../../qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md)
 
 ## Measurement
 
-- [AgentX FAST A/B readout protocol with noise, two-signal and KFD-eviction controls](../../qwen-3-8-flash-next/pdx-qwen38-ab-readout-protocol/README.md)
+- [AgentX FAST A/B readout protocol with noise, two-signal and KFD-eviction controls](../../qwen-3-8-flash-next/qwen38-ab-readout-protocol/README.md)
 
 ## Graph lookup
 

@@ -19,9 +19,11 @@ measurements.
 The source main branch was checked at revision
 `c38dd47afad7525dd14956b0181523c95e7a507a`. The 2026-12-21 source audit
 checked all 23 Knowledge PR heads and remote branches at their recorded
-revisions. The current main and active PR sources include 136 unique
+revisions. At that audit, main and the active PR sources included 136 unique
 formal Handoff names and 15 formal Tasks (including the calibration
-capture that PR 9 merged outside main). The additional source review recovered
+capture that PR 9 merged outside main). The 2026-12-29 review of Knowledge
+PR 24 re-checked main (unchanged at that revision since 2026-12-04) and
+the heads of PRs 3-23 (none updated after 2026-12-14). The additional source review recovered
 selected payloads and successful experiments from earlier source packups
 and subsequent local project work.
 
@@ -31,6 +33,7 @@ and subsequent local project work.
 | Knowledge PR 23 | `304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4` | 654 GLM-5.2 vLLM and SGLang PD hypothesis and observation rows. |
 | Knowledge PR 9 | `961cb6e629f5218720495052e93ced7fed6fca3d` | Calibrated profiling capture-mode Handoff at the PR 9 merge commit. |
 | Knowledge PR 22 | `3a34d35b9e25c3e924d498ea5180d4f61a4cc046` | DeepSeek-V4.1 C320 worked example for the decode kernel optimization workflow and operator evidence. |
+| Knowledge PR 24 | `17691c0ae1e811694a8d2896c1c839937d2bb378` | Qwen3.8-Flash-Next MI455X sealed evidence records and the campaign archive files they cite; see the [source increment](#qwen38-flash-next-mi455x-source-increment). |
 | Original Muse experiment packups | Recorded source file digests and run identifiers | 219 distinct SGLang and 87 distinct vLLM serving run records reviewed from the original experiment collection. |
 | Original GLM-5.2 experiments | Recorded source file digests and run identifiers | Reviewed 42 named packups and 61 teammate study directories; 224 distinct scored payloads after exact digest deduplication. |
 | Original DeepSeek-V4.1 experiments | Recorded source file digests and run identifiers | Reviewed 13 named and one rolling packup, 73 distinct November/December SGLang ledger observations, 129 early vLLM observations, and later vLLM study evidence through December 18. |
@@ -136,12 +139,12 @@ records make no correctness claim.
 
 | Source | Revision | Reviewed scope |
 | --- | --- | --- |
-| Knowledge PR 24 | `61833fa5f2101db4a5e6a146f00f41de271a100e` | 16 sealed evidence records (one case record and 15 experiment records) and the campaign archive files they cite; the PR's A/B readout Task package and its serving-handbook update are held for a later review. |
+| Knowledge PR 24 | `17691c0ae1e811694a8d2896c1c839937d2bb378` | 16 sealed evidence records (one case record and 15 experiment records) and the campaign archive files they cite; the PR's A/B readout Task package and its serving-handbook update are held for a later review. |
 
 The review read each record's comparisons, runs, controls and
 real-acceptance gates together with the archive files they cite. The
 [Qwen3.8-Flash-Next MI455X ledger](../../graph/source-coverage/qwen38-mi455x.json)
-pins the 399 distinct private files named by the published source
+pins the 401 distinct private files named by the published source
 manifests with their digests and sizes; identifying paths use portable
 aliases. The manifests pin the locators of these files at the same
 revision, with the maintainer's directory published as `maintainer`, and
