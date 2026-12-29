@@ -1,0 +1,9 @@
+Original lines 164-171:
+  - At HiCache 140 / Mamba 34 the host tier adds almost nothing. Host KV hits are 0.96 % of prompt tokens at c256 (<140/34 c256 run>) and
+    0.29 % at c192 (<140/34 c192 run>), against 10.9 % at HiCache 450 / c384 (<450/110 c384 reference run>).
+  - Both host pools are full at the end: KV 7.70M/7.70M tokens (smaller than the 21.7M-token device pool; the server warns),
+    Mamba 576/577 states.
+  - Uncached share of prompt tokens: 13.7 % (<140/34 c256 run>) and 13.5 % (<140/34 c192 run>), against 10.1 % (<450/110 c384 reference run>).
+  - Code read (fork fd490bb5, `kv_cache_configurator.host_only_mamba_checkpoint`, `unified_cache/components/mamba.py`): with
+    `SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1` every radix Mamba checkpoint lives in the host Mamba pool, also for device-resident
+    KV; a full pool evicts host states.

@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-hc-mix-threshold",
+  "title": "Hyper-connection mix threshold 256 for decode rows on MI455X",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "Applies to SGLang builds on gfx1250 whose hyper-connection mix sends 65-2047 rows to an autotuned torch.compile region (the 5dbbffb024-era dispatch). The gain is relative to the compiled module the container holds, and later fork heads replaced this path; re-measure before porting.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Historical experiment evidence: client results of the four admitted AgentX runs, the server summaries, an in-process microbenchmark of the mix implementations, a served-profile and compiled-module analysis, an in-model step timing and a real-acceptance GSM8K gate on the candidate stack. Dispatch facts come from a code read of the pinned tree. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "hc256-same-gpu",
+    "value": 402807.69628,
+    "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU"
+  },
+  "runs": [
+    {
+      "id": "run-1",
+      "label": "Control A: checkpoint-level-3 reference without the threshold change",
+      "value": 384663.48662,
+      "source": "source-1",
+      "node": "node-c/gpu1",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    },
+    {
+      "id": "run-2",
+      "label": "Control B: checkpoint-level-3 reference without the threshold change",
+      "value": 385127.38949,
+      "source": "source-2",
+      "node": "node-c/gpu3",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    },
+    {
+      "id": "run-3",
+      "label": "Candidate A: reference plus hyper-connection mix threshold 256",
+      "value": 402807.69628,
+      "source": "source-3",
+      "node": "node-c/gpu3",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    },
+    {
+      "id": "run-4",
+      "label": "Candidate B: reference plus hyper-connection mix threshold 256",
+      "value": 403042.59801,
+      "source": "source-4",
+      "node": "node-c/gpu0",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "hc256-same-gpu",
+      "control": [
+        "run-2"
+      ],
+      "candidate": [
+        "run-3"
+      ],
+      "delta_pct": 4.59,
+      "note": "Same GPU (node-c/gpu3), sequential runs; the server command is byte-identical, the server environment differs only by the threshold variable and the engine tree only by the two-line change that reads it. Below 256 rows both arms use the container's dynamic-shape compiled module (inferred from the inductor cache entries and their write times). One run per arm.",
+      "class": "matched"
+    },
+    {
+      "id": "hc256-pair-vs-lv3-pair",
+      "control": [
+        "run-1",
+        "run-2"
+      ],
+      "candidate": [
+        "run-3",
+        "run-4"
+      ],
+      "delta_pct": 4.68,
+      "note": "Same node, different GPU sets (1+3 vs 3+0); within-pair spreads 0.12 % (control) and 0.06 % (candidate).",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/agentx_lv3_node-c_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "d08d2b7907c0cb210b14652ffe574cf003c1dcea76fc0d6193de07a9f2275d58"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/agentx_lv3r_node-c_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "ea56deb5a502ae23ad558a027ffeb176b55bef4e303c678764078eaa6b20be50"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256b_node-c_c192/agentx_hc256b_node-c_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "fbeb93acd08311f28ae596b0d3a86c201a1cb927b38a584f6c19611b5b98c094"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256br_node-c_c192/agentx_hc256br_node-c_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "722b5e74ba80f2af6adc99e28031db2b1366d50a7a389f3440dcd18398592b1e"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate2b_hc256_c192/driver.log",
+      "locator": "Lines 6 and 10-21 (real acceptance; GSM8K strict and flexible 0.9818 +- 0.0037)",
+      "sha256": "bc0a9172c424227b552b1f0200190ecdf63d1666c32a85638c7a0e0e512cf140"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-22",
+    "end": "2026-12-23"
+  }
+}

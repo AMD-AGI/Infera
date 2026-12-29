@@ -1,0 +1,28 @@
+Original lines 105-108:
+# HELP sglang:prompt_tokens_total Number of prefill tokens processed.
+# TYPE sglang:prompt_tokens_total counter
+sglang:prompt_tokens_total{engine_type="unified",is_streaming="false",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8"} 732.0
+sglang:prompt_tokens_total{engine_type="unified",is_streaming="true",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8"} 1.225354472e+09
+
+Original lines 124-127:
+# HELP sglang:cached_tokens_total Number of cached prompt tokens by source (device/host/storage).
+# TYPE sglang:cached_tokens_total counter
+sglang:cached_tokens_total{cache_source="device",engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8"} 9.74276608e+08
+sglang:cached_tokens_total{cache_source="host",engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8"} 1.2772096e+08
+
+Original lines 341-341:
+sglang:uncached_prompt_tokens_histogram_sum{engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8"} 1.23357636e+08
+
+Original lines 846-857:
+# HELP sglang:hicache_host_used_tokens Number of tokens currently used in the host KV cache.
+# TYPE sglang:hicache_host_used_tokens gauge
+sglang:hicache_host_used_tokens{engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 2.4703488e+07
+# HELP sglang:hicache_host_total_tokens Total capacity of the host KV cache in tokens.
+# TYPE sglang:hicache_host_total_tokens gauge
+sglang:hicache_host_total_tokens{engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 2.4704576e+07
+# HELP sglang:hicache_host_mamba_used_states Number of state slots currently used in the host Mamba cache (hybrid-SSM models only).
+# TYPE sglang:hicache_host_mamba_used_states gauge
+sglang:hicache_host_mamba_used_states{engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1818.0
+# HELP sglang:hicache_host_mamba_total_states Total capacity of the host Mamba cache in state slots (hybrid-SSM models only).
+# TYPE sglang:hicache_host_mamba_total_states gauge
+sglang:hicache_host_mamba_total_states{engine_type="unified",model_name="amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8",moe_ep_rank="0",pp_rank="0",tp_rank="0"} 1864.0

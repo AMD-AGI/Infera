@@ -1,0 +1,44 @@
+{
+ "run": "r28n_c288_s7prq",
+ "meta": [
+  "run_id=r28n_c288_s7prq mode=fast conc=288 gpu=1 port=31100 start=2026-12-23T12:57:22Z",
+  "knobs: MAXRUN=192 GRAPHBS=192 MAMBA=480 MEMFRAC=0.88 HICACHE_GB=450 STRIP_THINK=1 MAMBA_PER_PATH=2 SIM_AL=2.32 MTP_STEPS=3 EXTRA_ARGS=--hybrid-cache-checkpoints-level 3 --schedule-policy shortest-prefill-first --prefill-decode-interval 8 --prefill-decode-interval-min-bs 44 --scheduler-recv-interval 1 --qsa-indexer-dtype fp8_e4m3 NO_MTP=0 NO_REPLAYSSM=0 SPEC_V2=1 ASSERT_PROBE=0 ASSERT_PROBE_KEEP=0 DEBUG_AGENT=0 INVARIANT_CHECK= PROFILE_AT= PROFILE_STEPS= PROFILE_BY_STAGE= SGL_PY=$SGLANG_SRC/python EXTRA_ENV=SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512;SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1;SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL=1;SGLANG_LOG_MAMBA_HOST_ONLY_STATS=1;SGLANG_HICACHE_MAMBA_SIZE_GB=110;SGLANG_OPT_MAMBA_HOST_LRU_REFRESH=1;<local knob: aiter overlay path>=$AITER_OVERLAY SRV_MODEL_DIR=$MODEL_DIR",
+  "image sglang repo HEAD (python/ is the host mount, see the GPU lock log for its commit): 8ab5cee51a",
+  "image pip: amd-aiter 0.1.31.dev467+ge279372e3.d20261220 /sgl-workspace/aiter;flydsl 0.5.5;sglang 1.0.1.dev20261220+g8ab5cee51a /sgl-workspace/sglang/python;torch 2.12.0+rocm10.1.0;triton 3.9.0+gitb7ddcf86 /sgl-workspace/triton-custom",
+  "ready_s=221",
+  "end=2026-12-23T13:28:09Z rc=0"
+ ],
+ "agentx_fast_c288": {
+  "tput_per_gpu": 757332.49394,
+  "input_tput_per_gpu": 750350.43286,
+  "output_tput_per_gpu": 6982.06108,
+  "qps_mean": 8.62724,
+  "isl_mean": 87223.25808,
+  "osl_mean": 811.61826,
+  "p90_full_response_intvty": 52.54786,
+  "median_full_response_intvty": 56.70607,
+  "ttft_p50_s": 0.46662,
+  "ttft_p90_s": 1.19669,
+  "ttft_mean_s": 3.65874,
+  "itl_p50_s": 0.01763,
+  "cache_hit_theoretical": 0.94828,
+  "duration_s": 1229.6223,
+  "n_ok": 10578,
+  "n_total": 11131,
+  "file": "$RUN_DIR/agentx_fast_c288/agentx_r28n_c288_s7prq_c288.json"
+ },
+ "server": {
+  "decode_lines": 817,
+  "running_req_mean": 117.244,
+  "running_req_max": 175,
+  "kv_token_usage_mean": 0.548,
+  "kv_token_usage_max": 0.83,
+  "accept_len_mean": 2.32,
+  "gen_tput_mean": 7192.26,
+  "queue_req_mean": 50.968,
+  "queue_req_max": 125,
+  "prefill_new_tokens": 97034903,
+  "prefill_cached_tokens": 899119360,
+  "prefill_cached_frac": 0.9026
+ }
+}

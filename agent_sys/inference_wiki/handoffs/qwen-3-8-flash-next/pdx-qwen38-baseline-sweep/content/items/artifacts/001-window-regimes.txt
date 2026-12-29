@@ -1,0 +1,2 @@
+Original lines 7-7:
+**1. The scored window has two regimes.** In all 5 runs, 35–48% of traces (about 56–59% of lanes) send their first profiling request at +290–310 s. The aiperf log says "rootless/gated-parent lanes dispatch no root credit at start", and `trace_idle_gap_cap_seconds` is 300. Minutes 0–4 therefore run at low in-flight. Server input tok/s, minutes 0–4 vs 6–19:

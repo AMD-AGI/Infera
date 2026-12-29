@@ -1,0 +1,3 @@
+Original lines 1-2:
+[2026-12-21 16:03:24 PID164242] [fix1] continuation cut aligned: rid=68e088db2a8a4ccf9a7c06a165c5ff6d budget=PrefillBudget prefix=2944 cut=7992 -> 7936 remaining=31352
+[2026-12-21 16:16:55 PID164242] [fix1] continuation cut aligned: rid=9b42061f49464c839940d633e3ddce7e budget=PrefillBudget prefix=132672 cut=92 -> 64 remaining=109

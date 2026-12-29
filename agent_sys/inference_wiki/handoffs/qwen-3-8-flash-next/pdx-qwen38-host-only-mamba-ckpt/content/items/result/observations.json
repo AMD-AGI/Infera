@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-host-only-mamba-ckpt",
+  "title": "Host-only Mamba radix checkpoints with a ROCm producer fence on MI455X",
+  "status": "kept",
+  "evidence_scope": "historical",
+  "model": "qwen-3-8-flash-next",
+  "engine": "sglang",
+  "hardware": "mi455x",
+  "layout": "aggregated",
+  "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU, client concurrency 256, admission 192",
+  "protocol": {
+    "readout_runs": "InferenceX AgentX FAST, 1,200 s window, one warmup per lane, simulated MTP acceptance 2.32; one run per arm; not comparable with official 3,600 s results",
+    "correctness": "Real-acceptance gates: standalone GPU copy repro, InferenceX lm-eval GSM8K chat 5-shot, prefix-reuse GSM8K, multi-needle"
+  },
+  "admitted": [
+    "Capacity at boot: device KV tokens with host-only checkpoints and a halved device Mamba pool versus the device-checkpoint reference",
+    "Mechanism readouts: device Mamba slots per running request, evictable device checkpoint slots, host waits and forced reaps on the host-only copy path",
+    "ROCm producer fence: standalone GPU repro with an unfenced control",
+    "Guarded gate order and the real-acceptance gates on host-only stacks, including the prefix-reuse GSM8K gate"
+  ],
+  "observations": [
+    {
+      "id": "boot-device-kv",
+      "what": "Device KV tokens at boot",
+      "unit": "tokens",
+      "control": {"label": "reference, device Mamba pool 960 slots, checkpoints on device", "value": 19086400},
+      "candidate": {"label": "host-only checkpoints, device Mamba pool 480 slots, host Mamba share 110 GB", "value": 21083072},
+      "delta": 1996672,
+      "delta_pct": 10.46,
+      "scope": "Boot readouts of one FAST c256 run per arm on node-b, different GPUs; a sizing result of the configuration, not a throughput comparison.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json", "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc", "locator": "boot.device_kv_tokens"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json", "sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec", "locator": "first object, boot.device_kv_tokens"}
+      ],
+      "artifacts": ["content/items/artifacts/004-readout-hostonly.txt", "content/items/artifacts/005-readout-reference.txt"]
+    },
+    {
+      "id": "boot-host-pools",
+      "what": "Host KV tokens and host Mamba share at boot",
+      "unit": "tokens; GB; states",
+      "control": {"label": "reference", "host_kv_tokens": 25048256, "host_mamba_gb": 94.02, "host_mamba_states": 1593},
+      "candidate": {"label": "host-only checkpoints", "host_kv_tokens": 23921216, "host_mamba_gb": 110.01, "host_mamba_states": 1864},
+      "host_kv_delta_pct": -4.5,
+      "scope": "Same boots, HiCache 450 GB in both arms; the larger explicit host Mamba share takes host KV.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json", "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc", "locator": "boot.host_kv_tokens, boot.host_mamba_gb, boot.host_mamba_states"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json", "sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec", "locator": "first object, boot"}
+      ],
+      "artifacts": ["content/items/artifacts/004-readout-hostonly.txt", "content/items/artifacts/005-readout-reference.txt"]
+    },
+    {
+      "id": "boot-device-mamba-pool",
+      "what": "Device Mamba pool at boot",
+      "unit": "slots; GB",
+      "control": {"label": "reference", "slots": 960, "conv_gb": 1.98, "ssm_gb": 50.68},
+      "candidate": {"label": "host-only checkpoints", "slots": 480, "conv_gb": 0.99, "ssm_gb": 25.37},
+      "scope": "Same boots.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json", "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc", "locator": "boot.mamba_slots, boot.mamba_conv_gb, boot.mamba_ssm_gb"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json", "sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec", "locator": "first object, boot"}
+      ],
+      "artifacts": ["content/items/artifacts/004-readout-hostonly.txt", "content/items/artifacts/005-readout-reference.txt"]
+    },
+    {
+      "id": "device-mamba-slots-per-running-request",
+      "what": "Device Mamba slots per running request, decode-line mean (readout key decode.mamba_per_running_mean), and the largest number of device Mamba slots in use",
+      "unit": "slots per running request; slots",
+      "control": {"label": "reference", "mean": 3.01, "max_in_use": 576},
+      "candidate": {"label": "host-only checkpoints", "mean": 2.01, "max_in_use": 384, "pool": 480},
+      "scope": "Decode log lines of one FAST c256 run per arm.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json", "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc", "locator": "decode.mamba_per_running_mean, decode.max_mamba_num"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json", "sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec", "locator": "first object, decode"}
+      ],
+      "artifacts": ["content/items/artifacts/004-readout-hostonly.txt", "content/items/artifacts/005-readout-reference.txt"]
+    },
+    {
+      "id": "evictable-device-checkpoint-slots",
+      "what": "Evictable device Mamba slots (radix checkpoints held on device), mean over the benchmark window",
+      "unit": "slots",
+      "control": {"label": "reference", "mean": 275.9, "max": 558},
+      "candidate": {"label": "host-only checkpoints", "mean": 0, "max": 0},
+      "scope": "Server metrics over the client's benchmark window of the same runs.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json", "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc", "locator": "aiperf.mamba_evictable"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json", "sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec", "locator": "first object, aiperf.mamba_evictable"}
+      ],
+      "artifacts": ["content/items/artifacts/004-readout-hostonly.txt", "content/items/artifacts/005-readout-reference.txt"]
+    },
+    {
+      "id": "host-only-copy-path",
+      "what": "Host-only checkpoint copy counters of the candidate run",
+      "unit": "count",
+      "candidate": {"copies": 12137, "host_waits": 0, "forced_reaps": 0, "finished_copies": 499, "parked_max": 28},
+      "scope": "Once-a-minute statistics lines over 1,861 s of the candidate run. All 499 finished-request copies fell in warmup (requests with output length 1); decode-end states are not checkpointed in either mode.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json", "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc", "locator": "hostonly"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md", "sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d", "locator": "lines 74-88"}
+      ],
+      "artifacts": ["content/items/artifacts/004-readout-hostonly.txt", "content/items/artifacts/002-hostonly-notes.txt"]
+    },
+    {
+      "id": "producer-fence-repro",
+      "what": "Standalone GPU repro of host-only backup and load-back under a GEMM load (real transfer engine and host Mamba pool, 120 s bound)",
+      "unit": "iterations; trials; ms per GEMM chunk",
+      "candidate": {"label": "producer-fenced copy", "iterations": 200, "bitwise_failures": 0, "forward_ms_per_gemm_chunk": 101.01},
+      "control": {"label": "unfenced copy as the pre-patch tree submits it", "trials": 6, "stale_copies": 6, "forward_ms_per_gemm_chunk_alone": 101.76},
+      "scope": "One node-b GPU; copy ordering and load-back bytes only. The unit check also found the blocking and kernel backup paths byte-equal.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g2a/repro.log", "sha256": "8bec39b78c56c1a3f3e26c121af836ae2049dc94f0bc8b8884c877ac78c3158e", "locator": "lines 1-6"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g2a/summary.json", "sha256": "6dbddf173a6426fcc017ecb05a75fb1ee7413a3669666379d68bb8eccd575d56", "locator": "unit, nofence_control, repro"}
+      ],
+      "artifacts": ["content/items/artifacts/001-gate2-repro-log.txt", "content/items/artifacts/002-hostonly-notes.txt"]
+    },
+    {
+      "id": "gate-order",
+      "what": "Guarded gate order, each gate passing before the next",
+      "steps": [
+        "Gate 1: code behind default-off flags; CPU tests 73 passed with flags off and on (76 after the LRU-refresh port); code read of every remaining host wait",
+        "Gate 2: standalone GPU repro with a 120 s hard timeout and an unfenced control: PASS",
+        "Gate 3a: low-concurrency smoke with an external no-progress watchdog: clean, no trigger",
+        "Gate 3b: InferenceX lm-eval GSM8K chat 5-shot with real acceptance: PASS",
+        "FAST c256 readout run against a same-node reference",
+        "Prefix-reuse GSM8K gate against the device-checkpoint reference: PASS"
+      ],
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/BRIEF.md", "sha256": "5ef43b0c02869877c957a417477da54afd9387e09ebfdc5cc6e4485d51ad2f8e", "locator": "lines 32-45"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md", "sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d", "locator": "lines 104-113 (gate index; the FAST row is not reproduced)"}
+      ],
+      "artifacts": ["content/items/artifacts/003-gate-plan.txt", "content/items/artifacts/002-hostonly-notes.txt"]
+    },
+    {
+      "id": "gate-prefix-reuse-gsm8k",
+      "what": "Prefix-reuse GSM8K: 400 questions x 2 turns sharing a 25,082-token preamble, real acceptance, concurrency 16, HiCache 200",
+      "unit": "accuracy; count",
+      "control": {"label": "reference tree, device Mamba pool 960", "turn1_strict": 0.9875, "turn2_consistency": 0.9925, "invalid_turn1": 2, "host_mamba_loads": 0},
+      "candidate": {"label": "candidate flags, device Mamba pool 480, 110 GB host Mamba share", "turn1_strict": 0.9875, "turn2_consistency": 0.995, "invalid_turn1": 1, "host_mamba_loads": 799},
+      "paired": {"discordant_ref_only": 0, "discordant_candidate_only": 0, "mcnemar_p": 1.0, "turn1_answer_agreement": 0.9975},
+      "scope": "Gate PASS on every criterion (coverage, accuracy, pairing, invalid answers, turn-2 consistency). Completion lengths were equal for 79 of 400 turn-1 answers, so outputs were not token-identical across arms.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/prefix_compare_ho_px.json", "sha256": "764c95c709dc7e96a97e6710cf619491f53fe00ad4a0c3f6cee89b364f103d7e", "locator": "whole file"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md", "sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d", "locator": "lines 372-389"}
+      ],
+      "artifacts": ["content/items/artifacts/006-prefix-reuse-gate.txt", "content/items/artifacts/002-hostonly-notes.txt"]
+    },
+    {
+      "id": "gate-lm-eval-host-only-tree",
+      "what": "InferenceX lm-eval GSM8K chat 5-shot, real acceptance, concurrency 32",
+      "unit": "exact match",
+      "candidate": {"label": "host-only tree before the LRU-refresh port, device Mamba pool 640, 96 GB host Mamba share of HiCache 200", "strict": 0.9773, "flexible": 0.9773, "stderr": 0.0041, "host_mamba_loads": 8},
+      "scope": "PASS; only 8 host Mamba states were loaded, so this gate barely exercises host load-back.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g3b/driver.log", "sha256": "0c04152f766b6057992d4f6d6e883660e3de76841a9309bcc07c699798f316b6", "locator": "lines 10-11, 20-21"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g3b/meta.txt", "sha256": "951cb426177c6a97022992a31433b4d70040513c42fc8a16e9f862009997cf34", "locator": "lines 1-2"}
+      ],
+      "artifacts": ["content/items/artifacts/007-gate3b-gsm8k.txt", "content/items/artifacts/008-gate3b-knobs.txt", "content/items/artifacts/002-hostonly-notes.txt"]
+    },
+    {
+      "id": "gate-lm-eval-kernel-stack",
+      "what": "InferenceX lm-eval GSM8K chat 5-shot, real acceptance, concurrency 192, on a later kernel stack with the host-only flags",
+      "unit": "exact match",
+      "candidate": {"label": "fork head 318e07c8 + HC threshold + host-only patch + KernelForge GDN/QSA/HC ports, device Mamba pool 480, 110 GB share of HiCache 200", "strict": 0.9826, "flexible": 0.9826, "stderr": 0.0036, "host_mamba_loads": 7},
+      "scope": "PASS; watchdog clean; 1,418 host-only copies, 0 host waits, 0 forced reaps.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/ho_s5_ix192/driver.log", "sha256": "b2e2d87fafc37a1295b1668ff2be7226640d8e88c7691fcfc0710609d86fc0fb", "locator": "lines 10-11, 20-21"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md", "sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d", "locator": "lines 137-142"}
+      ],
+      "artifacts": ["content/items/artifacts/009-kernel-stack-gsm8k.txt", "content/items/artifacts/002-hostonly-notes.txt"]
+    },
+    {
+      "id": "gate-later-stack",
+      "what": "InferenceX lm-eval GSM8K chat 5-shot (concurrency 192) and multi-needle (16k-200k tokens), real acceptance, on a later deployable stack with host-only checkpoints and the FP8 QSA indexer",
+      "unit": "exact match; correct/total",
+      "candidate": {"label": "host-only + FP8 indexer stack, device Mamba pool 480, 110 GB share of HiCache 450, prefill-decode interval 10", "strict": 0.978, "flexible": 0.9773, "needle_correct": 50, "needle_total": 50},
+      "scope": "PASS; node-c.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/gsm8k_results.json", "sha256": "4d849335d7b8b4147f9f4f43fb3f56076a6afb6504118ae60d4b10ebca1d8deb", "locator": "results.gsm8k"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/needle.json", "sha256": "f9ab78fd125870000ad531c4bbec9a414f037a5eda48433d4e2d29d62f5b0d44", "locator": "summary"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/meta.txt", "sha256": "fcf0b80f7425c1f66255a1a5e203424bf448e077e48e8b7b42da81629350c062", "locator": "lines 1-2"}
+      ],
+      "artifacts": ["content/items/artifacts/010-later-stack-gsm8k.txt", "content/items/artifacts/011-later-stack-needle.txt", "content/items/artifacts/012-later-stack-knobs.txt"]
+    },
+    {
+      "id": "kv-binding-diagnosis",
+      "what": "Binding-stage readout of the reference configuration at c256, steady-state window",
+      "unit": "share of prefill passes; usage; requests",
+      "control": {"label": "reference, node-b", "passes_cut_by_device_kv": "23.7 %", "passes_at_admission_cap": "4.6 %", "decode_kv_usage_p50": 0.93, "decode_lines_kv_ge_0_95": "44 %", "queue_mean_at_prefill_lines": 68},
+      "scope": "Diagnosis only: device KV, not the admission cap, stopped most prefill passes that still had chunk budget and a queue.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w5_c256/sweep/README.md", "sha256": "0e1ff0297eb3d265e34d68a64af641ad88d0083dd4b7e615dc3b90d6f40270d3", "locator": "lines 7-22"}
+      ],
+      "artifacts": ["content/items/artifacts/014-kv-binding-diagnosis.txt"]
+    },
+    {
+      "id": "stock-mode-stall",
+      "what": "Stock host-only mode (upstream flag only, blocking copies) at concurrency 192, device Mamba pool 576",
+      "unit": "observation",
+      "candidate": {"label": "stock mode", "outcome": "scheduler stopped in a synchronous device-to-host copy and never resumed; GPU read gfx 100 % / UMC 0 %; mechanism unknown"},
+      "scope": "Failure observation on node-a that motivated the guarded gate order; no comparison.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/notes.md", "sha256": "c6cdfadeb5c6b8c8cbe37cdd8e4fcd0197c50a056d1829b35aea950f770590ab", "locator": "lines 89-92"}
+      ],
+      "artifacts": ["content/items/artifacts/013-stock-mode-stall.txt"]
+    }
+  ],
+  "boundary": [
+    "The recorded AgentX score comparisons are single-run directional pairs across GPUs or days with the bundled change; no score delta is published.",
+    "The bundle (host-only mode, device pool 960 to 480, host Mamba share 94 to 110 GB, side-state transfer kernel, LRU refresh) was measured only as a whole."
+  ],
+  "limitations": [
+    "Readouts come from one FAST run per arm on different GPUs of node-b.",
+    "The lm-eval gate loaded only 8 host Mamba states; the prefix-reuse gate ran at HiCache 200 and concurrency 16, not at the readout point.",
+    "With host-only checkpoints every radix Mamba checkpoint lives in the host Mamba pool; host KV fell 4.5 % at the larger share."
+  ]
+}

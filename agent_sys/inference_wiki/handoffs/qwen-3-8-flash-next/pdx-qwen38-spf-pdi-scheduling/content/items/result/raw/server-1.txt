@@ -1,0 +1,53 @@
+# Sanitized server command and environment of the prefill-decode interval 8 arm (r28n_c288_s7prq).
+# The replicate r33n_c288_s7prq_rep used the identical command and environment; the interval-6 control
+# r32n_c288_s7prq_pdi6 differs only in `--prefill-decode-interval 6`. The real-acceptance gate ran this exact command
+# with the three SGLANG_SIMULATE_ACC_* variables absent.
+# Placeholders: $MODEL_DIR = local mirror of the model directory (small files copied, weights linked);
+# $HOST / $PORT = local listen address; <gpu index> = the selected GPU (1 on node-c for all three runs);
+# $HF_HOME = local Hugging Face cache; $AITER_SRC = checkout of xiaobochen-amd/aiter mi455_qwen38 at f0324c5c;
+# <local knob> = a launcher variable whose value is prepended to the server's PYTHONPATH so that $AITER_SRC
+# wins over the image's aiter. The sglang tree (fork 8fcc2229a5 with the PR heads #77 and #78) was mounted over
+# the image's sglang python/ directory.
+# The command passes --scheduler-recv-interval twice (10 from the base launcher, then 1); the last value wins.
+
+python3 -m sglang.launch_server --model-path $MODEL_DIR --served-model-name amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8 --trust-remote-code --tp-size 1 --dp-size 1 --ep-size 1 --quantization quark --attention-backend aiter --page-size 64 --kv-cache-dtype fp8_e4m3 --speculative-draft-kv-cache-dtype fp8_e4m3 --mamba-ssm-dtype bfloat16 --ple-offload-embedding --json-model-override-args \{\"text_config\":\ \{\"ple_embedding_dtype\":\ \"float8_e4m3fn\"\}\} --speculative-algorithm NEXTN --speculative-num-steps 3 --speculative-eagle-topk 1 --speculative-num-draft-tokens 4 --enable-linear-replayssm-spec --mem-fraction-static 0.88 --chunked-prefill-size 16384 --max-running-requests 192 --cuda-graph-max-bs-decode 192 --max-mamba-cache-size 480 --mamba-radix-cache-strategy extra_buffer_lazy --mamba-track-interval 262144 --cuda-graph-backend-prefill breakable --scheduler-recv-interval 10 --stream-interval 50 --tokenizer-worker-num 6 --reasoning-parser qwen3 --tool-call-parser qwen3_coder --model-loader-extra-config \{\"enable_multithread_load\":\ true\} --watchdog-timeout 1200 --enable-metrics --enable-cache-report --host $HOST --port $PORT --enable-hierarchical-cache --hicache-size 450 --hicache-io-backend kernel --hicache-mem-layout page_first --hicache-write-policy write_back --strip-thinking-cache --mamba-max-states-per-path 2 --hybrid-cache-checkpoints-level 3 --schedule-policy shortest-prefill-first --prefill-decode-interval 8 --prefill-decode-interval-min-bs 44 --scheduler-recv-interval 1 --qsa-indexer-dtype fp8_e4m3
+
+# Server environment as recorded (original order; replaced values as listed above)
+AITER_COMMIT=e279372e3fbc85aec5c56224e53faf5168d0bb5e
+AITER_COMMIT_DEFAULT=e279372e3fbc85aec5c56224e53faf5168d0bb5e
+AITER_GDR_FLYDSL=1
+AITER_USE_SYSTEM_TRITON=1
+<local knob>=$AITER_SRC
+HF_HOME=$HF_HOME
+HIP_FORCE_DEV_KERNARG=1
+HIP_VISIBLE_DEVICES=<gpu index>
+HSA_DISABLE_COREDUMP_ON_EXCEPTION=1
+HSA_NO_SCRATCH_RECLAIM=1
+PYTHONDONTWRITEBYTECODE=1
+PYTHONNOUSERSITE=1
+ROCM_HOME=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel
+ROCM_PATH=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel
+ROCM_QUICK_REDUCE_QUANTIZATION=NONE
+SGLANG_AITER_HONOR_EXPLICIT_MEM_FRACTION=1
+SGLANG_AITER_K3_OPT=1
+SGLANG_ALLOW_OVERWRITE_LONGER_CONTEXT_LEN=1
+SGLANG_DISABLE_CUDNN_CHECK=1
+SGLANG_ENABLE_SPEC_V2=1
+SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512
+SGLANG_HICACHE_MAMBA_SIZE_GB=110
+SGLANG_INT4_WEIGHT=0
+SGLANG_LOG_MAMBA_HOST_ONLY_STATS=1
+SGLANG_MOE_PADDING=1
+SGLANG_OPT_MAMBA_HOST_LRU_REFRESH=1
+SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1
+SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL=1
+SGLANG_ROCM_DISABLE_LINEARQUANT=0
+SGLANG_ROCM_FUSED_DECODE_MLA=1
+SGLANG_SET_CPU_AFFINITY=1
+SGLANG_SIMULATE_ACC_LEN=2.32
+SGLANG_SIMULATE_ACC_METHOD=match-expected
+SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token
+SGLANG_TIMEOUT_KEEP_ALIVE=1800
+SGLANG_USE_AITER=1
+SGLANG_USE_AITER_UNIFIED_ATTN=1
+SGLANG_USE_ROCM700A=1

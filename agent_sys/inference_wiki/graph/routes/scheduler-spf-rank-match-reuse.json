@@ -1,0 +1,117 @@
+{
+  "id": "scheduler-spf-rank-match-reuse",
+  "cause": {
+    "id": "scheduler-cpu-prepare-gap",
+    "title": "Scheduler CPU work between forward passes leaves the GPU idle",
+    "description": "The scheduler prepares each next batch on the CPU between forward passes. When that work is not hidden under an in-flight forward, the GPU waits. Under shortest-prefill-first with a deep waiting queue, the ranking pass matches every waiting request against the prefix cache on every prefill-scheduling pass, so its cost grows with the number of waiting requests and the prompt length.",
+    "signals": [
+      "A profiler trace without Python stacks showed 81.44 ms of a 1,555.7 ms forward span GPU-idle while `get_next_batch_to_run` ran on the CPU, about 5.2 % (one MI455X at client concurrency 384; about 120 requests waited on average at this configuration, with prompts of about 86k tokens).",
+      "With the device timer on, `get_next_batch_to_run` time with no forward in flight at one or both ends of the call was 8.21 % of wall time and forward occupancy 87.25 %.",
+      "Scheduler time per prefill pass grows with the waiting queue: 13.76 ms at 0-50 waiting requests against 34.99 ms at 150-200."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Rank shortest-prefill-first on the prompt in place and reuse ranking matches",
+    "action": "Apply xiaobochen-amd/sglang#83 and set `SGLANG_OPT_SPF_RANK_REUSE=1`. A request that has not decoded is ranked on its prompt array without a copy, and a waiting request keeps its last ranking match with the match's LRU refresh replayed; it is matched again when it has no stamp, its prompt or output changed, it was among the first W requests of the last order, every K passes, or when its match node left the tree.",
+    "parameters": {
+      "qualified_settings": [
+        "xiaobochen-amd/sglang#83 (squashed head 52f29f3b) on fork `mi455_qwen38` at fd490bb5, with aiter fork `mi455_qwen38` at 7c7a32bb.",
+        "`SGLANG_OPT_SPF_RANK_REUSE=1` with the defaults `SGLANG_OPT_SPF_RANK_REUSE_W=32` and `SGLANG_OPT_SPF_RANK_REUSE_K=8`.",
+        "`--schedule-policy shortest-prefill-first --prefill-decode-interval 10 --prefill-decode-interval-min-bs 44 --scheduler-recv-interval 1`.",
+        "One MI455X GPU, TP1, `--max-running-requests 192`, HiCache 450 GB with a 110 GB host Mamba share, MTP 3/1/4, client concurrency 384.",
+        "Host-only Mamba checkpoints (`SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1`, `SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL=1`, `SGLANG_OPT_MAMBA_HOST_LRU_REFRESH=1`) with `--max-mamba-cache-size 480` and `SGLANG_HICACHE_MAMBA_SIZE_GB=110`, `--qsa-indexer-dtype fp8_e4m3`, `--hybrid-cache-checkpoints-level 3 --mamba-max-states-per-path 2` and `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`."
+      ]
+    },
+    "mechanism": "The ranking pass no longer copies each not-yet-decoded prompt and walks the prefix tree only for the requests whose match may have changed, so `get_next_batch_to_run` spends less CPU time per prefill pass. In the device-timer A/B the time it spent with no forward in flight at one or both ends fell from 8.21 % to 4.26 % of wall time and forward occupancy rose from 87.25 % to 89.83 %; decode token rate rose 1.70-1.81 % in the matched pair.",
+    "verification": "Run control and candidate with `SGLANG_ENABLE_METRICS_DEVICE_TIMER=1` on one GPU and split `get_next_batch_to_run` time by forward overlap over 60 s blocks: the exposed share must fall and forward occupancy rise with intervals excluding 0. Then run a matched end-to-end pair with a replicated candidate, judged on score and decode token rate together, and gate the exact candidate stack with real acceptance.",
+    "pitfalls": [
+      "The measured runs used an internal pre-rename name of the flag; PR #83 reads `SGLANG_OPT_SPF_RANK_REUSE`. Equivalence with the measured tree is by sha256 of the six server files after renaming the flag back, not by a GPU run of the PR head.",
+      "Reuse is active only under shortest-prefill-first, without an external-store probe, and for caches that implement the replay: `RadixCache` (not disabled, not EAGLE) and `UnifiedRadixCache` (not disabled, no session radix cache). Elsewhere every request is matched on every pass.",
+      "Admission still re-matches each candidate, but requests outside the first 32 of the last order can be ranked on matches up to 8 passes old, which the ranking and the prefill delayer then see.",
+      "The end-to-end gain (+2.42 %) is about one same-configuration FAST spread (the candidate pair differs by 1.37 %) and has one control run; it was accepted on score and decode token rate moving together and on the device-timer split.",
+      "The scheduler time per prefill pass was 13.5-13.8 ms in both arms at 0-50 waiting requests and fell from 32.2 to 22.0 ms at 100-150 and from 35.0 to 22.7 ms at 150-200 waiting; configurations with smaller host pools and shorter queues are not qualified. Measure the exposed scheduler time first.",
+      "The in-place prompt match alone did not replicate end to end; use the PR with the flag, as measured."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Device-timer split of `get_next_batch_to_run` time by forward overlap (none, partial, full) and forward occupancy over 60 s blocks with Welch 95 % intervals, control against candidate on the same GPU.",
+        "Scheduler time per prefill pass in bins of waiting depth and its slope per waiting request (1 s slice regression).",
+        "Torch profiler trace without Python stacks: GPU-idle gaps in the forward span attributed to scheduler annotations."
+      ],
+      "discriminate": "Distinguish scheduler CPU time that is exposed (no forward in flight) from time hidden under in-flight forwards; only the exposed part can move throughput. A trace with Python stacks inflates the CPU share."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Matched same-GPU control and replicated candidate with identical server commands, read on score and decode token rate together.",
+        "Same-configuration FAST spread and the KFD queue-eviction share of each run."
+      ],
+      "discriminate": "Separate a real work-rate gain from FAST score noise, from eviction stalls and from a change of delivery form between control and candidate."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:cpu",
+    "bottleneck:scheduling",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "method:profiling",
+    "method:scheduling",
+    "method:spf",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/README.md",
+      "locator": "Results",
+      "description": "Matched, gated end-to-end comparison with the device-timer split, FAST protocol and real-acceptance boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-spf-rank-reuse-c384",
+      "score": 2,
+      "handoff": "pdx-qwen38-spf-rank-reuse",
+      "description": "Same GPU and point at client concurrency 384: xiaobochen-amd/sglang#83 with `SGLANG_OPT_SPF_RANK_REUSE=1` scored 928,738 and 941,460 AgentX total tok/s/GPU against 913,036 for the same tree without the change (+2.42 % on the pair mean); decode token rate +1.70 % / +1.81 %, prefill-plus-decode cycle 281.1 -> 274.6 / 275.7 ms. Device-timer A/B: `get_next_batch_to_run` time with no forward in flight at one or both ends -3.91 points [-5.67, -2.14], forward occupancy +2.57 points [1.11, 4.03]. InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32 for timing, not comparable with 3,600 s results. The candidate stack passed a real-acceptance gate: GSM8K chat 5-shot 0.9788 strict and flexible at concurrency 192, needles 50/50 at 16k-200k tokens. Scope: HiCache 450 GB (about 1.7 times a per-GPU host-memory budget of 264.98 GB on the measured four-GPU node) and about 120 waiting requests; one control run. Rated 2 because the score and the decode token rate moved together and the device-timer intervals exclude 0.",
+      "context": "SGLang (xiaobochen-amd/sglang mi455_qwen38 at fd490bb5 plus the PR #83 change, measured under a pre-rename flag name; aiter fork 7c7a32bb), Qwen3.8-Flash-Next MXFP4, one aggregated TP1 instance on one MI455X GPU, admission 192, shortest-prefill-first with prefill-decode interval 10 and min-bs 44, HiCache 450 GB with a 110 GB host Mamba share, host-only Mamba checkpoints with a 480-slot device Mamba pool, the FP8 QSA indexer cache, checkpoint level 3 with per-path cap 2 and a 512 GB host registration chunk, MTP 3/1/4. InferenceX AgentX FAST at client concurrency 384 with simulated acceptance 2.32; real-acceptance gate on the candidate stack.",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-spf-rank-reuse/README.md",
+        "locator": "Results",
+        "description": "Matched, gated end-to-end comparison with the device-timer split, FAST protocol and real-acceptance boundary."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:cpu",
+        "bottleneck:scheduling",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "method:profiling",
+        "method:scheduling",
+        "method:spf",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

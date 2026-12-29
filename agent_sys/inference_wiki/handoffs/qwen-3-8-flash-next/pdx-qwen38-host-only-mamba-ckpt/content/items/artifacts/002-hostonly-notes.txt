@@ -1,0 +1,115 @@
+Original lines 29-36:
+  - Bitwise unit (Gate 1 GPU half): the PLE short-conv and N-gram rows take the transfer kernel on gfx1250
+    (`side_state_kernel_B` [True, True], host buffers `is_pinned` True); backup through the blocking path (pool A) and
+    the kernel path (pool B) gives equal host bytes, equal to the device source; both load-backs restore the source.
+  - Repro (real `L2TransferEngine` + `MambaPoolHost`, producer fence, running sources fence the forward stream, parked
+    sources reaped two iterations later, H2D load-back after the copy): 200 iterations, 0 bitwise failures, forward
+    stream 101.0 ms per GEMM chunk vs 101.8 ms alone.
+  - **Control: the copy as fix1hc submits it (no fence) copied stale bytes in 6 of 6 trials** (finding
+    <ledger finding id>).
+
+Original lines 43-44:
+  - amd-smi (1 Hz): gfx 100 % / UMC 1 % for most of this healthy compute-bound load (16 consecutive samples), so the
+    gfx/UMC signature alone does not identify a hang (supports the watchdog's no-progress condition).
+
+Original lines 55-59:
+- **Gate 3b (InferenceX lm-eval GSM8K chat 5-shot, conc 32, real acceptance, `ho_g3b`, gpu1, 14:10:21-14:20:37 UTC):
+  PASS, 0.9773 +- 0.0041** (strict = flexible) vs REF 0.9818 (hc256, conc 192): -0.45 pt. Watchdog clean, no new GPU firmware log
+  files. Coverage caveat: only 8 Mamba states were loaded from host (lm-eval samples the few-shot examples per question,
+  so prompts share little prefix); 1,138 host-only copies, host_waits 0. `results/ho_g3b/`, readouts
+  `results/readout_g3a_g3b.json`.
+
+Original lines 74-88:
+  - **Finished-request copies stop at the end of warmup (resolved 15:50 UTC; expected, no stranding;** finding
+    <ledger finding id>). Only requests that finish in their prefill step take the finished path
+    (`managers/batch_result_processor.py` ~660-676 -> `request_retirer.release(checkpoint=True)`): in `ho_g4a` the 494
+    aiperf warmup requests (14:54:57-15:03:36) all have OSL 1; profiling requests OSL p50 364, OSL <= 1 in 0.014 %.
+    All 499 finished copies fall in the warmup windows (499 vs ~495 expected: 4 open). A decoding request's
+    prompt-end state is copied by the running checkpoint after prefill, which clears `mamba_last_track_seqlen`; at
+    finish `_select_finished_checkpoint` (`components/mamba.py:1243`) finds no tracked state (track interval 262144:
+    no decode checkpoints) and no device value on `last_node`, returns 0, and `_checkpoint_into_tree` returns early
+    (`unified_radix_cache.py:1970`). REF takes the same branch with `cache_protected_len` (re-insert of the existing
+    prefix: a re-touch, no new state). Neither mode keeps a decode-end state; the next turn matches the same prompt-end
+    checkpoint. `release_kv_cache` (`mem_cache/common.py:462`) still frees `[cache_protected_len, owned)` and unlocks
+    the request after the early return; the Mamba cleanup releases the request's slots (`keep=None`). Measured: device
+    Mamba max 384 = 2 x 192 running, available min 96 of 480, parked max 28 (warmup only). Only difference vs REF: no
+    finish-time LRU re-touch of the session path (recency stays at prefill end); LRU_REFRESH refreshes the host Mamba
+    entry at the next match.
+
+Original lines 104-109:
+| gate | what | run | node / GPU, UTC (2026-12-22) | result | evidence (under `results/` unless noted) |
+|---|---|---|---|---|---|
+| 1 | code behind flags, CPU tests, host-wait code read | - | local CPU, ~13:15 | 73 passed flags off/on (76 after the LRU port) | `gate1_cpu_tests.txt`, `gate4prep_cpu_tests.txt`; sections "What changed", "Host waits left" |
+| 2 | standalone GPU repro, 120 s bound | `ho_g2a` | node-b gpu1, 13:35:08-13:35:55 | PASS: 200 iterations, 0 bitwise failures; unfenced control stale in 6/6 | `ho_g2a/` (`summary.json`, `repro.log`, firmware log directory before/after) |
+| 3a | low-concurrency smoke + external watchdog | `ho_g3a` | node-b gpu1, 13:38:59-13:46:58 | CLEAN (no trigger/warning, no new GPU firmware log files) | `ho_g3a/`, `readout_g3a_g3b.json` |
+| 3b | InferenceX lm-eval GSM8K chat 5-shot, c32, real acceptance | `ho_g3b` | node-b gpu1, 14:10:21-14:20:37 | PASS 0.9773 +- 0.0041 vs REF 0.9818 | `ho_g3b/`, `readout_g3a_g3b.json` |
+
+Original lines 111-113:
+| prefix | prefix-reuse GSM8K, 400 questions x 2 turns, real acceptance, vs REF | `ho_px_ref`, `ho_px_ho` | node-b gpu1, 16:19-16:30 | PASS: 0/0 discordant, 799 Mamba host loads | `prefix_compare_ho_px.json`, `ho_px_ref/`, `ho_px_ho/` |
+| port | same patch on the new head 318e07c8 + HC lever | - | local CPU, 15:40 | 76 passed flags off/on | `port_main38_cpu_tests.txt` |
+| final patch | clean patch vs the current fix1hc | - | local CPU, 16:43 | applies exactly; AST = tested tree; 76 passed on both bases | `patches/hostonly_final_vs_fix1hc.patch`, `cleanpatch_verify.txt`, `cleanpatch_cpu_tests.txt` |
+
+Original lines 137-142:
+- **Correctness smoke `ho_s5_ix192`: PASS** (node-b gpu0, 03:01:27-03:10:00 UTC; ixeval conc 192, real acceptance,
+  HiCache 200 with 110 GB Mamba share, MAMBA 480, 4 kernel switches + HC 640:768 + host-only set, watchdog on): InferenceX lm-eval
+  GSM8K chat 5-shot **strict 0.9826 +- 0.0036, flexible 0.9826** (reference `gate-kernel-head`, main38hc + 5 switches,
+  0.9810; fix1 gate 0.9788). Chat known answer correct; boot 434 s; rc 0; no Traceback / fault lines; watchdog clean, no
+  new GPU firmware log files; host-only copies 1,418, host_waits 0, forced 0; 7 Mamba host loads (lm-eval prompts share little
+  prefix); accept length 2.35-2.80. Marker `runs/s5_smoke_PASS` written on node-c 03:10:31 for chain r5.
+
+Original lines 173-176:
+cherry-picked), python/ manifest `122b9729...`. Versus s6/python 7 files differ: env renames (SLOT_STATE ->
+SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL, STATS -> SGLANG_LOG_MAMBA_HOST_ONLY_STATS, LRU -> SGLANG_OPT_MAMBA_HOST_LRU_REFRESH),
+PARK switch removed (parking always on with host-only checkpoints), FP8 indexer env replaced by the gfx1250 platform check,
+fence skipped only when the WAR barrier is on (off on ROCm here), comments / log tag; qsa_indexer.cuh/.py identical.
+
+Original lines 372-389:
+**Result (node-b gpu1, sequential, both rc 0, watchdogs clean, no new GPU firmware log files; `results/prefix_compare_ho_px.json`,
+`results/ho_px_ref/`, `results/ho_px_ho/`):**
+
+| | REF `ho_px_ref` (fix1hc, MAMBA 960) | host-only `ho_px_ho` (Gate 4 flags, MAMBA 480, share 110 of 200 GB) |
+|---|---|---|
+| t1 strict accuracy (400) | 0.9875 (invalid 2, length cap 8192) | 0.9875 (invalid 1) |
+| t2 strict accuracy | 0.985 | 0.985 |
+| t2 consistent with t1 | 0.9925 | 0.995 |
+| t1 answers with cached >= 90 % of preamble | 398 (q0, q1 cached 0) | 398 (q0, q1 cached 0) |
+| Mamba host loads (`load_back_tokens_total{pool="mamba"}`) | 0 (all hits served from device) | 799 (399 t1 preamble hits + 400 t2 hits) |
+| host-only copies / host waits / forced reaps | - | >= 520 (running path, finished 0) / 0 / 0; submit p50 0.16 ms, D2H p50 2.1 ms |
+| VRAM peak (watchdog) | 403.0 GB | 402.5 GB |
+
+Gate: t1 accuracy delta 0.0; discordant 0/0 (exact McNemar p 1.0); 399/400 identical t1 answers (q234: both wrong,
+host-only "14", REF hit the length cap; gold 21); coverage 398/400 >= 95 %; loads 799 >= 0.9 x 400; invalid 1 <= REF + 2;
+t2 consistency 0.995 >= REF - 2 pt. Not gated: t2 discordant 1/1 (q13 host-only right, q195 REF right); equal completion
+lengths for only 79/400 t1 answers, so outputs are not token-identical across the arms (scheduling differs [I]). Wall:
+client 130 s (REF) and 118 s (host-only) for 400 x 2 turns; boot 165 s / 137 s.
+
+Original lines 425-453:
+### Why the producer fence (code read, first-hand; GPU confirmation = the repro's `nofence_control`)
+
+- `submit_device_to_host` orders the copy only behind an event recorded on the caller's current stream
+  (`l2_transfer.py` `_submission`: `start_event` -> index stream -> `prepared_event` -> D2H stream).
+- The scheduler's current stream is `schedule_stream`; it follows the forward stream only through the WAR barrier
+  (`managers/scheduler.py` `_apply_war_barrier`), which is on for CUDA only (`managers/utils.py:82`
+  `is_war_barrier_enabled`: `is_cuda() or enable_unified_memory or SGLANG_ENABLE_WAR_BARRIER`). On our ROCm stack it
+  is off.
+- A running request's checkpoint is taken in `get_next_batch_to_run` -> `stash_chunked_request` ->
+  `checkpoint_kv_cache` (`managers/scheduler.py:5175`, `mem_cache/common.py:286`) for the chunk launched in the
+  previous iteration, i.e. while that chunk's forward (which writes the tracked state into the slot) may still be
+  queued. The code comment at `prepare_for_caching_req` ("The host flag, not .item() behind the in-flight forward")
+  says the same. So on ROCm, fix1hc's host-only copy (and #51060 as written) can read the source slot before its
+  producer has written it. [...]
+  [...] The port fences every host-only copy behind the forward stream
+  (`after_stream`); the host does not wait for it.
+- Not established: whether this race played any part in the mhc1 GPU hang (mechanism of that hang is unknown).
+- GPU confirmation (run `ho_g2a`): the copy submitted as fix1hc does (no fence) copied stale bytes in 6/6 trials; fenced
+  200/200 correct.
+- **REF (non-host-only write-back) is not exposed** (code read): every REF backup goes `HybridCacheController.write()`
+  (`hybrid_cache/hybrid_cache_controller.py:808-839`) -> inherited `HiCacheController.start_writing()`
+  (`managers/cache_controller.py:1188-1209`), which runs `device_to_host_stream.wait_stream(self.write_fence_stream)`
+  before `submit_device_to_host` ("The copy may read KV a forward is still writing ..."); `write_fence_stream` =
+  `load_fence_stream` = forward stream with HiCache (`managers/scheduler.py:778-787`). The Mamba side-state rows ride
+  inside that submission. Loads follow write-backs through `_fence_write_back_on_streams` (forward waits on write acks)
+  and `start_loading` (H2D waits on the forward). The only direct submits are the host-only `_backup_mamba_slot`
+  (fixed here) and `_submit_backup_copy` (decode retraction backup, off for Mamba trees). On ROCm the REF write-back's
+  blocking side-state `.to(cpu)` sits behind that fence, so each REF Mamba write-back makes the scheduler wait for the
+  in-flight forward (a cost, not a correctness risk; `SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL` removes it on REF too).

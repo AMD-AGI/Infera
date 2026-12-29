@@ -1,0 +1,60 @@
+Original lines 3-50:
+ "boot": {
+  "max_running_requests": 192,
+  "capped_by_mamba_line": [],
+  "tree_core": [
+   "Using the Python TreeCore: this installation contains neither the Rust TreeCore extension nor its sources"
+  ],
+  "side_state_kernel": [
+   "SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL: Mamba side states via the transfer kernel: [((481, 10240, 9), 'torch.bfloat16', 184320, True, True), ((481, 2), 'torch.int64', 16, True, True)]"
+  ],
+  "mamba_slots": 480,
+  "mamba_conv_gb": 0.99,
+  "mamba_ssm_gb": 25.37,
+  "device_kv_tokens": 21083072,
+  "host_kv_tokens": 23921216,
+  "host_kv_gb": 318.44,
+  "host_mamba_gb": 110.01,
+  "host_mamba_states": 1864
+ },
+ "decode": {
+  "lines_running_ge_100": 289,
+  "mamba_per_running_mean": 2.0115711701929824,
+  "p50": 2.0106382978723403,
+  "p90": 2.0425531914893615,
+  "max": 2.0919540229885056,
+  "max_mamba_num": 384
+ },
+ "hostonly": {
+  "windows": 31,
+  "seconds": 1861,
+  "copies": 12137,
+  "finished": 499,
+  "parked": 499,
+  "parked_max": 28,
+  "host_waits": 0,
+  "wait_reasons": {},
+  "host_wait_ms_sum": 0.0,
+  "reaps": 499,
+  "forced": 0,
+  "reap_waits": 3,
+  "reap_wait_ms": 1.0,
+  "copies_per_s": 6.521762493283181,
+  "submit_ms_p50_median": 0.1745,
+  "submit_ms_max": 7.96,
+  "copy_gpu_ms_p50_median": 2.2365,
+  "copy_gpu_ms_max": 11.044,
+  "running_copies_per_s": 6.253627082213863,
+  "forward_wait_ms_per_s_est": 13.986236969371305
+ },
+
+Original lines 65-69:
+  "mamba_evictable": {
+   "avg": 0.0,
+   "max": 0.0,
+   "min": 0.0
+  },
+
+Original lines 257-258:
+   "run_id=ho_g4a mode=fast conc=256 gpu=1 port=31100 start=2026-12-22T14:48:44Z",
+   "knobs: MAXRUN=192 GRAPHBS=192 MAMBA=480 MEMFRAC=0.88 HICACHE_GB=450 STRIP_THINK=1 MAMBA_PER_PATH=2 SIM_AL=2.32 MTP_STEPS=3 EXTRA_ARGS=--hybrid-cache-checkpoints-level 3 --schedule-policy shortest-prefill-first --prefill-decode-interval 6 --prefill-decode-interval-min-bs 44 --scheduler-recv-interval 1 NO_MTP=0 NO_REPLAYSSM=0 SPEC_V2=1 ASSERT_PROBE=0 ASSERT_PROBE_KEEP=0 DEBUG_AGENT=0 INVARIANT_CHECK= PROFILE_AT= PROFILE_STEPS= PROFILE_BY_STAGE= SGL_PY=$SGLANG_SRC EXTRA_ENV=SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512;<local-knob:hc-mix-prefill-row-threshold>=256;SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1;<local-knob:host-only-parking>=1;SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL=1;SGLANG_LOG_MAMBA_HOST_ONLY_STATS=1;SGLANG_HICACHE_MAMBA_SIZE_GB=110;SGLANG_OPT_MAMBA_HOST_LRU_REFRESH=1 SRV_MODEL_DIR=$MODEL_DIR

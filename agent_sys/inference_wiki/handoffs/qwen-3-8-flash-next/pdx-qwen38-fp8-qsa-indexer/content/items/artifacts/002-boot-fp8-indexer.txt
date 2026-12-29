@@ -1,0 +1,7 @@
+Original lines 1-6:
+[2026-12-23 03:16:14 PID175551] KV Cache is allocated. dtype: torch.float8_e4m3fn, #tokens: 20485888, K size: 117.22 GB, V size: 117.22 GB
+[2026-12-23 03:16:14 PID175551] QSA compressed indexer cache dtype: torch.float8_e4m3fn (pending ring torch.bfloat16)
+[2026-12-23 03:16:14 PID175551] Memory pool end. avail mem=71.01 GB
+[2026-12-23 03:16:14 PID175551] KV Cache is allocated. dtype: torch.float8_e4m3fn, #tokens: 20485888, K size: 9.77 GB, V size: 9.77 GB
+[2026-12-23 03:16:14 PID175551] QSA compressed indexer cache dtype: torch.float8_e4m3fn (pending ring torch.bfloat16)
+[2026-12-23 03:16:14 PID175551] Memory pool end. avail mem=50.86 GB

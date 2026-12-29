@@ -1,0 +1,353 @@
+{
+  "title": "Qwen3.8-Flash-Next admission-cap binding diagnosis at c192 (FAST, admission 128)",
+  "scope": "One aggregated SGLang TP1 instance on one MI455X GPU (gfx1250), sglang fork 5dbbffb024 with config hc, InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32, node-a, 2026-12-21. Diagnostic observations only; no throughput claim and no output-quality claim.",
+  "steady_window": "minutes 6-19 of the scored window",
+  "verdict": "At c192 with admission 128 the requests wait at the admission cap: the cap is at its limit and Little's law closes at the queue; an unchanged replicate reproduces the steady occupancy; raising the cap to 160 on the same GPU halves the steady queue and TTFT p50. GPU saturation is not excluded (not measured).",
+  "observations": [
+    {
+      "id": "window-regimes",
+      "measure": "First scored request of each trace",
+      "value": {
+        "traces_first_request_at_290_310_s_pct": "35-48",
+        "lanes_pct": "about 56-59",
+        "trace_idle_gap_cap_s": 300
+      },
+      "unit": "% of traces / lanes; s",
+      "condition": "All five research runs of the sweep; gated lanes start near +300 s, so steady readouts use minutes 6-19 of the scored window",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 7",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "running-at-cap-c192",
+      "measure": "Running requests in steady prefill log lines",
+      "value": {
+        "mean": 126.8,
+        "p10": 126,
+        "cap": 128
+      },
+      "unit": "requests",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 21",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "cap-at-limit-share-c192",
+      "measure": "Share of steady prefill batches with running + new requests = cap",
+      "value": {
+        "value": 94.5
+      },
+      "unit": "%",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 21",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "queue-in-prefill-batches-c192",
+      "measure": "Queue length in steady prefill batches",
+      "value": {
+        "p10": 55,
+        "p50": 68,
+        "p90": 79
+      },
+      "unit": "requests",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 22",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "single-request-admissions-c192",
+      "measure": "Steady prefill batches that admit a single request",
+      "value": {
+        "share_pct": 85.5,
+        "mean_new_tokens": 5900
+      },
+      "unit": "%; tokens",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 22",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "queue-positive-slices-c192",
+      "measure": "1 s slices with a queue above 0",
+      "value": {
+        "value": 81
+      },
+      "unit": "% of slices",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC; whole scored window",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/wiki-method.md",
+        "locator": "Line 90 (H2 row) and line 102",
+        "sha256": "1d87fab194408f70ef16b093050d1f65e136a35baa735be11d7b1b6f3a0422a0"
+      }
+    },
+    {
+      "id": "cap-reached-slices-c128",
+      "measure": "1 s slices with the running batch at the cap",
+      "value": {
+        "value": 5.5
+      },
+      "unit": "% of slices",
+      "condition": "c128, admission 128, node-a GPU 2; whole scored window",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/wiki-method.md",
+        "locator": "Line 90 (H2 row)",
+        "sha256": "1d87fab194408f70ef16b093050d1f65e136a35baa735be11d7b1b6f3a0422a0"
+      }
+    },
+    {
+      "id": "littles-law-c192",
+      "measure": "Little's law for the queue",
+      "value": {
+        "queue_time_weighted": 50.26,
+        "completions_per_s": 4.284,
+        "queue_over_rate_s": 11.73,
+        "server_queue_time_mean_s": 11.55,
+        "client_ttft_mean_s": 11.93
+      },
+      "unit": "requests; 1/s; s",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC; whole scored window",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/wiki-method.md",
+        "locator": "Lines 20 and 102-105",
+        "sha256": "1d87fab194408f70ef16b093050d1f65e136a35baa735be11d7b1b6f3a0422a0"
+      }
+    },
+    {
+      "id": "littles-law-c128",
+      "measure": "Little's law for the queue",
+      "value": {
+        "queue_over_rate_s": 0.97,
+        "server_queue_time_mean_s": 0.96
+      },
+      "unit": "s",
+      "condition": "c128, admission 128, node-a GPU 2; whole scored window",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/wiki-method.md",
+        "locator": "Lines 22 and 103",
+        "sha256": "1d87fab194408f70ef16b093050d1f65e136a35baa735be11d7b1b6f3a0422a0"
+      }
+    },
+    {
+      "id": "queue-share-of-ttft-c192",
+      "measure": "Server queue time within server TTFT",
+      "value": {
+        "queue_time_mean_s": 11.55,
+        "server_ttft_mean_s": 11.96,
+        "share_pct": 96.6,
+        "prefill_forward_mean_s": 0.21
+      },
+      "unit": "s; %",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 23",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "ttft-vs-uncached-tokens-c192",
+      "measure": "Dependence of TTFT on uncached tokens per request",
+      "value": {
+        "spearman": 0.05,
+        "ttft_p50_per_bin_s": "13.5-14.8"
+      },
+      "unit": "rank correlation; s",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 24",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "inflight-reconciliation-c192",
+      "measure": "Client in-flight requests against scheduler queue + running",
+      "value": {
+        "client_in_flight": 186.8,
+        "client_waiting_first_token": 68.2,
+        "client_decoding": 118.6,
+        "scheduler_queue": 67.7,
+        "scheduler_running": 126.9
+      },
+      "unit": "requests",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC; steady window",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 25",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "steady-occupancy-c192-adm128",
+      "measure": "Steady-window running, queue and TTFT p50 (minutes 6-19)",
+      "value": {
+        "running": 126.9,
+        "queue": 67.7,
+        "ttft_p50_s": 15.25
+      },
+      "unit": "requests; s",
+      "condition": "c192, admission 128, node-a GPU 3, scored window 13:52:45-14:13:25 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw2_c192.txt",
+        "locator": "Line 28 (min 6-19 row; columns run, queue, TTFTp50)",
+        "sha256": "18295db0aff275d128d38058aa891cd7000f5a4f085a3b83fcc538e5b7b420f6"
+      }
+    },
+    {
+      "id": "steady-occupancy-c192-adm128-replicate",
+      "measure": "Steady-window running, queue and TTFT p50 (minutes 6-19)",
+      "value": {
+        "running": 126.9,
+        "queue": 67.75,
+        "ttft_p50_s": 15.17
+      },
+      "unit": "requests; s",
+      "condition": "Unchanged replicate of the c192 / admission 128 point on node-a GPU 0, 2.3 h later; server command identical except the port; scored window 16:09:07-16:29:47 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_prof1_c192_m128.txt",
+        "locator": "Line 28 (min 6-19 row; columns run, queue, TTFTp50)",
+        "sha256": "2b1b4dd1e49e2d3aaae0016000359fe191bf4862f8c03745dd312594b3bea20b"
+      }
+    },
+    {
+      "id": "steady-occupancy-c192-adm160",
+      "measure": "Steady-window running, queue and TTFT p50 (minutes 6-19)",
+      "value": {
+        "running": 158.8,
+        "queue": 34.75,
+        "ttft_p50_s": 7.505
+      },
+      "unit": "requests; s",
+      "condition": "Move test: c192 with admission 160 on node-a GPU 3 (same GPU as the admission-128 point); server command identical except --max-running-requests 160 --cuda-graph-max-bs-decode 160; scored window 15:36:48-15:57:28 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw4_c192_m160.txt",
+        "locator": "Line 28 (min 6-19 row; columns run, queue, TTFTp50)",
+        "sha256": "c129300983be76959cf6946a6e88cc4986ea162464addc470016f224d16b4867"
+      }
+    },
+    {
+      "id": "decode-side-move-test",
+      "measure": "Steady-window decode output and decode passes, admission 128 then 160",
+      "value": {
+        "decode_output_tok_s": [
+          4084,
+          4108
+        ],
+        "decode_passes_per_s": [
+          13.78,
+          11.07
+        ]
+      },
+      "unit": "tok/s; passes/s",
+      "condition": "c192 on node-a GPU 3, minutes 6-19; admission 128 then admission 160",
+      "source": [
+        {
+          "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw2_c192.txt",
+          "locator": "Line 28 (min 6-19 row; columns dec_tok/s, Dpass/s)",
+          "sha256": "18295db0aff275d128d38058aa891cd7000f5a4f085a3b83fcc538e5b7b420f6"
+        },
+        {
+          "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw4_c192_m160.txt",
+          "locator": "Line 28 (min 6-19 row; columns dec_tok/s, Dpass/s)",
+          "sha256": "c129300983be76959cf6946a6e88cc4986ea162464addc470016f224d16b4867"
+        }
+      ]
+    },
+    {
+      "id": "steady-occupancy-c128",
+      "measure": "Steady-window running, queue and TTFT p50 (minutes 6-19)",
+      "value": {
+        "running": 116.3,
+        "queue": 5.157,
+        "ttft_p50_s": 1.139
+      },
+      "unit": "requests; s",
+      "condition": "c128, admission 128, node-a GPU 2, scored window 13:57:24-14:17:54 UTC",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw2_c128.txt",
+        "locator": "Line 28 (min 6-19 row; columns run, queue, TTFTp50)",
+        "sha256": "d3abc7a07fbd8385f2c6a1130ab3e0315dfac2d66f3631873c3a1714fd4d9e51"
+      }
+    },
+    {
+      "id": "scheduler-idle",
+      "measure": "Scheduler idle time in the steady state",
+      "value": {
+        "c128_s": 0.0,
+        "c192_s": 0.0
+      },
+      "unit": "s",
+      "condition": "c128 and c192, admission 128",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 27",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "utilization-gauge",
+      "measure": "Definition of sglang:utilization (code read)",
+      "value": {
+        "definition": "max(running/max_running, token_usage/0.9)"
+      },
+      "unit": "dimensionless",
+      "condition": "SGLang fork 5dbbffb024; slot and KV occupancy, not GPU busy time",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+        "locator": "Line 27",
+        "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13"
+      }
+    },
+    {
+      "id": "admission-code-read",
+      "measure": "Admission rule of the scheduler step loop (code read)",
+      "value": {
+        "admissions": "min(cap - running_bs, free request rows); 0 => batch_is_full",
+        "batch_policy": "one batch per iteration; a prefill batch wins; chunk continuations bypass the cap"
+      },
+      "unit": "rule",
+      "condition": "SGLang fork 5dbbffb024, config hc (fcfs, mixed chunk off, prefill-decode interval 0)",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/sglang-sched.md",
+        "locator": "Line 7",
+        "sha256": "4c1092e7d61038b6c255fde5c4083665248b08cdbd17eeb86ca21229b0f46165"
+      }
+    }
+  ],
+  "not_measured": [
+    {
+      "what": "GPU busy time or occupancy",
+      "why": "No device timer ran and amd-smi took only start and end snapshots.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/wiki-method.md",
+        "locator": "Line 25",
+        "sha256": "1d87fab194408f70ef16b093050d1f65e136a35baa735be11d7b1b6f3a0422a0"
+      }
+    },
+    {
+      "what": "Per-step cost above 128 running requests",
+      "why": "The step-cost fit has data only up to the cap of 128.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/sglang-sched.md",
+        "locator": "Line 9",
+        "sha256": "4c1092e7d61038b6c255fde5c4083665248b08cdbd17eeb86ca21229b0f46165"
+      }
+    }
+  ],
+  "source_root": "Paths are relative to the private campaign archive qwen38-mi455x-agentx/ in the private Infera Knowledge repository (Knowledge PR #24); digests are of the original files."
+}

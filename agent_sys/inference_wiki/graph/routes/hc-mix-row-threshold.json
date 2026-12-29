@@ -1,0 +1,114 @@
+{
+  "id": "hc-mix-row-threshold",
+  "cause": {
+    "id": "kernel-dispatch-gate",
+    "title": "Backend or shape gate selects a slow or unintended kernel",
+    "description": "A row-count threshold set from another accelerator's timings sends Qwen3.8-Flash-Next hyper-connection mixes at decode row counts (65-2047 rows, including every VERIFY and draft-extend step) to an autotuned torch.compile region on gfx1250, whose speed depends on the compiled module the container holds.",
+    "signals": [
+      "Hyper-connection kernels take about a fifth of served GPU time, and an inductor mix-down template is among the largest single kernels of a served decode profile (7.6 % of compute)",
+      "The same hyper-connection kernel names run at different per-call times in different processes or containers",
+      "At served decode row counts another mix path replays faster with equal error against an fp32 reference"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Route decode-size hyper-connection mixes to hc_mix_prefill from 256 rows",
+    "action": "On the gfx1250 build, lower _HIP_PREFILL_MIX_MIN_ROWS in python/sglang/srt/layers/hyperconnection.py from 2048 to 256 so that VERIFY and draft-extend mixes (672-768 rows at decode buckets 168-192) use hc_mix_prefill; rows 65-255 keep the compiled path.",
+    "parameters": {
+      "qualified_settings": [
+        "_HIP_PREFILL_MIX_MIN_ROWS = 256 in python/sglang/srt/layers/hyperconnection.py (read from a local environment variable in the experiment; default 2048)",
+        "SGLang mi455_qwen38 fork branch at 5dbbffb024 with page-grid QSA continuation cuts; MI455X (gfx1250), TP1, one instance per GPU",
+        "--hybrid-cache-checkpoints-level 3 --mamba-max-states-per-path 2, HiCache 450 GB with SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512",
+        "NEXTN MTP 3 steps, top-k 1, 4 draft tokens; client concurrency 192 with --max-running-requests 192"
+      ]
+    },
+    "mechanism": "On gfx1250, hc_mix_prefill (a hipBLASLt mix-down plus one fused Triton kernel for mix-up, sigmoid, multiply and mean) took 25-36 us per mix at 256-1024 rows against 37-78 us for the autotuned compiled region, with equal error against fp32; at 768 rows the compiled path runs the mix-up GEMM and the reduction as separate kernels that hc_mix_prefill fuses. Moving the VERIFY and draft-extend rows saved 2.7 ms per VERIFY step in-model.",
+    "verification": "Confirm the served dispatch in a decode profile (hipBLASLt mix-down and _hc_mix_up_branches_kernel instead of the inductor templates at VERIFY rows), record which compiled module serves rows below 256, run the two arms one after the other on one GPU in one container plus a replicate pair, read the score together with ITL and server decode throughput, and gate the candidate with real-acceptance GSM8K.",
+    "pitfalls": [
+      "The +4.59 % was measured in a container whose compiled mix module was the slowest observed (76.5 us per mix at 768 rows, inferred from the cache entries); against faster modules (about 54 us) the replay estimate of the VERIFY saving falls from 3.91 to about 1.7 ms per step, and no end-to-end A/B ran there.",
+      "The first process that compiles the dynamic-shape mix graph in a container fixes the module through its autotune hint, and later processes load it from the inductor cache; kernel names stay the same, so record the per-call mix time or the cache entry before comparing nodes or containers.",
+      "hc_mix_prefill is 0.9-3.0 us slower than the best compiled module at 184-192 rows, and its hipBLASLt solution at 168 rows varied between runs (29.1 vs 47.4 us), so a threshold below 256 is not qualified.",
+      "The experiment read the threshold from an environment variable; confirm the value in each server process's environment, because the campaign's launcher rejected an unrecognized variable name and those runs exited before server start.",
+      "Later fork heads (from 0c57aa3e62) replaced this dispatch and supersede the change; re-measure before porting the threshold."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Served torch-profiler share of the hyper-connection family (19.9 % of served GPU time at c192) and of a VERIFY step (9.06 of 32.7 ms at decode bucket 192)",
+        "Per-call device time of the inductor mix-down template and of hc_mix_prefill at the same rows; identical kernel names across compiled modules"
+      ],
+      "discriminate": "Establish which mix path and which compiled module run on the served rows before attributing the cost to the operator itself."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Served row counts per step kind: VERIFY and draft-extend at 4 x bucket (672-768 rows), draft decode at 168-192 rows",
+        "In-process replays of every mix implementation and of each compiled module found in the container's inductor cache, with error against an fp32 reference"
+      ],
+      "discriminate": "Separate a mis-set dispatch threshold (the alternative path beats every compiled module) from one unlucky autotune outcome (a better module closes most of the gap)."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:kernel",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "main-kernel:hyper-connection",
+    "method:ab",
+    "method:per-operator",
+    "method:profiling",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/README.md",
+      "locator": "Results",
+      "description": "Matched same-GPU A/B, replicate pair, op-level and in-model timings and the real-acceptance gate on the candidate stack."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-hc-mix-row-threshold",
+      "score": 2,
+      "handoff": "pdx-qwen38-hc-mix-threshold",
+      "description": "Matched same-GPU pair: 385,127.39 to 402,807.70 AgentX tok/s/GPU (+4.59 %); replicate pairs on different GPU sets (directional) 384,895.44 to 402,925.15 (+4.68 %, within-pair spreads 0.12 % and 0.06 %); ITL p50 36.64 to 33.35 ms and server decode throughput +5.96 % (derived); in-model VERIFY step 2.7 ms shorter. Scope: decode-row hyper-connection dispatch of the 5dbbffb024-era tree, measured against the container's slowest observed compiled module (inferred); FAST 1,200 s, one warmup per lane, simulated acceptance 2.32 for timing. KFD queue-eviction shares were not recorded for these runs; the second signal (ITL and decode throughput) is the guard against an eviction artifact.",
+      "context": "Qwen3.8-Flash-Next MXFP4, one SGLang aggregated TP1 instance per MI455X GPU (gfx1250), checkpoint level 3 with per-path cap 2, HiCache 450 GB, NEXTN MTP 3/1/4; InferenceX AgentX FAST (1,200 s window, one warmup per lane) at client concurrency 192 and admission 192 with simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. Real-acceptance InferenceX lm-eval GSM8K chat gate on the exact candidate stack: 0.9818 ± 0.0037 (pass mark 0.90); no long-context gate ran on this exact stack.",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-hc-mix-threshold/README.md",
+        "locator": "Results",
+        "description": "Matched same-GPU A/B, replicate pair, op-level and in-model timings and the real-acceptance gate on the candidate stack."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:kernel",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "main-kernel:hyper-connection",
+        "method:ab",
+        "method:per-operator",
+        "method:profiling",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

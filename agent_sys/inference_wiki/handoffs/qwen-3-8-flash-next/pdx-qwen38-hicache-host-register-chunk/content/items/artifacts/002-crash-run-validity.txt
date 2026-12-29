@@ -1,0 +1,9 @@
+Original lines 5-5:
+[2026-12-21T17:05:12Z] server ready after 176 s
+Original lines 8-8:
+[2026-12-21T17:16:45Z] AgentX rc=1
+Original lines 12-12:
+  Requests: 672 successful / 1124 total (377 warmup, 80 error dropped)
+Original lines 15-16:
+ERROR: aiperf request error rate exceeded the benchmark limit: 75/747 = 10.040% > 10.000%
+ERROR: agentic trace replay exited with code 1 after writing results

@@ -1,0 +1,30 @@
+Original lines 2-5:
+[2026-12-21 17:03:48 PID256422] Allocating kv hierarchical KV host pool: 25046336 tokens, 333.42 GB host memory, packed MTP KV layers: target_layers=12, draft_layers=1, total_layers=13.
+[2026-12-21 17:04:40 PID256422] Allocating 20.84 GB host memory for V4 paged pool 'qsa_indexer' (layers=13, pages=391349, item_bytes=4096, layout=page_first).
+[2026-12-21 17:04:40 PID256422] Allocating 94.02 GB host memory for hierarchical Mamba cache (1593 state slots, layout=page_first).
+[2026-12-21 17:16:38 PID256422] Prefill batch, #new-seq: 1, #new-token: 1351, #cached-token: 107648, full token usage: 0.27, mamba usage: 0.16, #running-req: 52, #queue-req: 0, #pending-token: 0, cuda graph: True, input throughput (token/s): 2823.08
+Original lines 7-28:
+[2026-12-21 17:16:38 PID256422] Scheduler hit an exception: Traceback (most recent call last):
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/unified_radix_cache.py", line 1591, in _evict_device_walk
+    demote_queued()
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/unified_radix_cache.py", line 1521, in demote_queued
+    self._demote_backed_up(pending, tracker)
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/unified_radix_cache.py", line 1607, in _demote_backed_up
+    self._fence_write_back_on_streams()
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/unified_radix_cache.py", line 5293, in _fence_write_back_on_streams
+    cc.start_writing()
+  File "$SGLANG_SRC/python/sglang/srt/managers/cache_controller.py", line 1206, in start_writing
+    completion = self.l2_transfer_engine.submit_device_to_host(transfers)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/l2_transfer.py", line 227, in submit_device_to_host
+    transfer.host_pool.backup_from_device_all_layer_physical(
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/pool_host/base.py", line 816, in backup_from_device_all_layer_physical
+    self.backup_from_device_all_layer(
+  File "$SGLANG_SRC/python/sglang/srt/mem_cache/pool_host/mha.py", line 774, in backup_from_device_all_layer
+    jit_transfer_hicache_all_layer_staged_lf_pf(
+  File "$SGLANG_SRC/python/sglang/kernels/ops/kvcache/hicache.py", line 468, in transfer_hicache_all_layer_staged_lf_pf
+    module.launch_all_lf_pf_staged(
+  File "python/tvm_ffi/cython/function.pxi", line 968, in tvm_ffi.core.Function.__call__
+tvm.error.InternalError: Failed at $SGLANG_SRC/python/sglang/kernels/jit/csrc/kvcacheio/staged_write_back.cuh:181: hipMemcpyBatchAsync failed. failIdx=18446744073709551615 error=invalid argument
+Original lines 135-135:
+AssertionError: a device-eviction walk ended with queued write-back victims not demoted

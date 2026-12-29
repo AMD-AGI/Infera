@@ -1,0 +1,25 @@
+Original lines 149-162:
+  - `srt/arg_groups/model_overrides/qwen4_exp.py`: the CUDA-only guard also accepts HIP when
+    `<local-knob:hip-fp8-indexer-opt-in>=1`. Without the env it raises as before; the message names the env.
+  - `kernels/ops/attention/qsa_indexer.py`: fp8 tensors reach the fused indexer-prep JIT kernels as uint8 views on ROCm.
+  - `kernels/jit/csrc/attention/qsa_indexer.cuh`: the ROCm fp8 store encodes OCP e4m3 with `v_cvt_pk_fp8_f32` (RNE),
+    clamped to +-448, NaN kept.
+- **Why the kernel part** [F, measured]: on ROCm `fp8_e4m3_t` is a plain `uint8_t` (`sgl_kernel/utils.cuh:104`), and the
+  fp8 `DTypeTrait` is CUDA-only (`type.cuh:186-213`). Unpatched, the JIT tensor check rejects fp8 ("Dtype value
+  [float8_e4m3fn] not in the allowed options: [uint8]"), so the flag fails loudly at the first indexer call. Even past that
+  check, the generic store cast would be an integer conversion.
+- **Tests** (`tests/`; GPU runs under a GPU lock with `<hang watchdog script>`; logs in `results/fp8_indexer/kc_*.log`):
+  - CPU guard tests 10/10 on the patched tree. The unpatched tree fails exactly the 3 opt-in tests (negative control).
+  - fused fp8 store vs torch's e4m3 cast of the fused bf16 output: **0 mismatches** in 669,824 elements.
+  - upstream fp8 fused-compress (9 cases) and q-prep tests: pass. Triton QSA MQA fp8 and bf16, including CUDA-graph
+    verify rows: pass.
+
+Original lines 171-173:
+- **GSM8K** (InferenceX lm-eval chat, conc 192, real acceptance): flag on 0.9788, flag off 0.9803 (2 of 1,319, within
+  +-0.004). GSM8K cannot show indexer precision: its ~1k-token prompts are below the indexer's 2,048-token selection budget,
+  so every block is selected.
+
+Original lines 176-178:
+  - 8 planted facts per prompt, 16k / 48k / 96k / 160k tokens, target at 5 depths, 2 seeds.
+  - Flag on 40/40, flag off 40/40 (ceiling).
+  - The offline top-k agreement test (a planned offline test) was not run: it needs a new capture of compressed K + index Q.

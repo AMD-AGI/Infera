@@ -1,0 +1,37 @@
+Original lines 3-27:
+ "boot": {
+  "max_running_requests": 192,
+  "capped_by_mamba_line": [],
+  "tree_core": [
+   "Using the Python TreeCore: this installation contains neither the Rust TreeCore extension nor its sources"
+  ],
+  "side_state_kernel": [],
+  "mamba_slots": 960,
+  "mamba_conv_gb": 1.98,
+  "mamba_ssm_gb": 50.68,
+  "device_kv_tokens": 19086400,
+  "host_kv_tokens": 25048256,
+  "host_kv_gb": 333.44,
+  "host_mamba_gb": 94.02,
+  "host_mamba_states": 1593
+ },
+ "decode": {
+  "lines_running_ge_100": 290,
+  "mamba_per_running_mean": 3.010195410092332,
+  "p50": 3.0,
+  "p90": 3.0275229357798166,
+  "max": 3.1538461538461537,
+  "max_mamba_num": 576
+ },
+ "hostonly": null,
+
+Original lines 42-46:
+  "mamba_evictable": {
+   "avg": 275.9067955949503,
+   "max": 558.0,
+   "min": 159.0
+  },
+
+Original lines 245-246:
+   "run_id=s2_c256_node-b mode=fast conc=256 gpu=2 port=31200 start=2026-12-22T12:59:03Z",
+   "knobs: MAXRUN=192 GRAPHBS=192 MAMBA=960 MEMFRAC=0.88 HICACHE_GB=450 STRIP_THINK=1 MAMBA_PER_PATH=2 SIM_AL=2.32 MTP_STEPS=3 EXTRA_ARGS=--hybrid-cache-checkpoints-level 3 --schedule-policy shortest-prefill-first --prefill-decode-interval 6 --prefill-decode-interval-min-bs 44 --scheduler-recv-interval 1 NO_MTP=0 NO_REPLAYSSM=0 SPEC_V2=1 ASSERT_PROBE=0 ASSERT_PROBE_KEEP=0 DEBUG_AGENT=0 INVARIANT_CHECK= PROFILE_AT= PROFILE_STEPS= PROFILE_BY_STAGE= SGL_PY=$SGLANG_SRC EXTRA_ENV=SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512;<local-knob:hc-mix-prefill-row-threshold>=256 SRV_MODEL_DIR=$MODEL_DIR

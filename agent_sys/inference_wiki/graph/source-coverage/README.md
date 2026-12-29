@@ -56,6 +56,10 @@ It records the available evidence and exact gaps for subsequent source review.
   additional qualified results and diagnostic replays. Where a second
   source documents an existing experiment, both ledgers cite the same
   experience ID. Count the rating once in its Graph relationship.
+- [Qwen3.8-Flash-Next MI455X evidence](qwen38-mi455x.json) qualifies the
+  admitted aggregated SGLang TP1 results of Knowledge PR 24 through their
+  canonical Handoff manifests and records four successful diagnostic and
+  measurement procedures.
 
 Consult the [source inventory](../../workflows/reference/reviewed-evidence.md)
 for the acquisition boundaries and the [adoption ledger](../../versions.json)

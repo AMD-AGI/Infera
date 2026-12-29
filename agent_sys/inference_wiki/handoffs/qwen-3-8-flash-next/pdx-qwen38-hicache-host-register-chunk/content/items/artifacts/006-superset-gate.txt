@@ -1,0 +1,3 @@
+Original lines 20-21:
+|gsm8k|      3|flexible-extract|     5|exact_match|↑  |0.9818|±  |0.0037|
+|     |       |strict-match    |     5|exact_match|↑  |0.9818|±  |0.0037|

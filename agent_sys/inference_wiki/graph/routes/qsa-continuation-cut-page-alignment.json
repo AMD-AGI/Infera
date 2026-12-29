@@ -1,0 +1,126 @@
+{
+  "id": "qsa-continuation-cut-page-alignment",
+  "cause": {
+    "id": "runtime-stability-failure",
+    "title": "Runtime configuration or compatibility fault disrupts measured serving",
+    "description": "At the KV-full edge a memory-limited chunked-prefill continuation is cut without alignment, so the next extend prefix of a Qwen Sparse Attention (QSA) model falls off the 4-token compress grid; the QSA write-plan device assert fails and, without it, the indexer K-compress kernel accesses memory out of bounds.",
+    "signals": [
+      "HSA hardware exception inside a prefill batch at locked device KV usage 0.96-0.99 after the admission cap is raised",
+      "The faulting kernel is the generic device-assert kernel and the host stack points at the next host sync, not the assert site",
+      "FAST windows at the raised cap fail InferenceX coverage or error-rate validity"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Align chunked-prefill continuation cuts to the QSA and page grid",
+    "action": "Apply the merged fork rule xiaobochen-amd/sglang#63: register the QSA compress ratio in truncation_align_size, floor memory cuts to that grid relative to the cached prefix, and end every non-final continuation cut on a page when Mamba checkpoints are shared; then raise the admission cap to the KV-full edge.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLang fork branch mi455_qwen38 at 5dbbffb024 plus xiaobochen-amd/sglang#63 (merged; heads acf2c71cf4 and 2d26c7e962).",
+        "`--max-running-requests 192 --cuda-graph-max-bs-decode 192` at client concurrency 192.",
+        "`--page-size 64 --chunked-prefill-size 16384 --mamba-radix-cache-strategy extra_buffer_lazy --mamba-max-states-per-path 2`, QSA compress ratio 4, no mixed chunk.",
+        "`--enable-hierarchical-cache --hicache-size 298`, NEXTN MTP with 3 steps, one MI455X."
+      ]
+    },
+    "mechanism": "Continuation cuts that end on the compress grid, and on a page when Mamba checkpoints are shared, keep every later extend prefix aligned to whole QSA groups, so the write plan never addresses a partly written group and no Mamba state is published deeper than its radix key.",
+    "verification": "Run FAST windows at the raised cap that reach device KV usage of at least 0.99; require cut or realignment log lines near the edge, no extend prefix off the grid and no fault. Compare the merged rule with the tested patch on the same GPU and gate correctness under real acceptance.",
+    "pitfalls": [
+      "The measured realigned cuts (7,992 and 92 tokens) were already multiples of 4; stability rests on construction and on 3 of 3 faulting windows before the fix against 0 of 6 after it.",
+      "The GSM8K gate on the page-grid patch stack peaked at device KV usage 0.02 (not archived for the PR-head gates), so the realigned-cut path was not exercised under real acceptance (inferred for the PR-head gates).",
+      "A 4-token grid alone is not enough with shared Mamba checkpoints: an off-page cut can publish a Mamba state deeper than its page-floored radix key; keep the follow-up rule of 2d26c7e962.",
+      "The first local page-grid patch on every continuation cut fails two existing PrefillAdder CPU tests (SWA window-limited continuation, sharded sub-page budget); port the merged rule instead.",
+      "QSA with --disable-radix-cache plus --enable-mixed-chunk remains uncovered.",
+      "A faulting server wrote a GPU core dump of more than 40 GB into its run directory; disable core dumps before runs that can reach the KV edge.",
+      "Upstream had moved the cut logic into PrefillCuts and still had the gap on 2026-12-22; re-check the cut path on newer engines."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Running requests at 127.9 of the 128 admission cap with about 67 queued at c192",
+        "Little's law closes: queue over arrival rate 11.7 s, server queue time 11.55 s, client TTFT 11.9 s"
+      ],
+      "discriminate": "Establish that the admission cap, not device KV or compute, binds before raising the cap into the KV-full edge."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Fault timing in the server log: a prefill batch at locked device KV usage 0.96-0.99 with 177-189 running",
+        "Assert-site probe failure at the QSA write-plan alignment check, followed by a memory aperture fault in the indexer K-compress kernel",
+        "Fix log lines with the budget class and cut lengths, and no extend prefix off the grid"
+      ],
+      "discriminate": "Separate a real guarded out-of-bounds access from a false-positive assert or plain memory exhaustion."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Fault count and InferenceX validity per tree over FAST windows at the raised cap",
+        "Same-GPU comparison of the merged rule against the tested patch",
+        "Real-acceptance gate on each candidate stack"
+      ],
+      "discriminate": "Confirm stability and no throughput loss within the KV-edge replicate spread before adopting the merged rule."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:scheduling",
+    "bottleneck:stability",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "main-kernel:indexer",
+    "method:diagnosis",
+    "method:scheduler",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/README.md",
+      "locator": "Results",
+      "description": "Native evidence record: fault localization, the merged cut rule, stability counts, the admitted comparisons and the real-acceptance gates."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-qsa-cut-alignment-pr63",
+      "score": 3,
+      "handoff": "pdx-qwen38-qsa-cut-alignment-fix",
+      "description": "At c192 with admission 192 the unpatched tree faulted in 3 of 3 InferenceX AgentX FAST windows (QSA write-plan assert prefix_lens % 4 == 0, then a memory aperture fault in qsa_index_k_compress_kernel); with continuation-cut alignment 0 of 6 windows faulted (four with the tested page-grid patch, each reaching device KV usage 1.00; two with fork PR #63 heads, 284 and 305 scheduler lines at KV usage >= 0.99). Matched same-GPU check: merged PR head 2d26c7e962 354,837.40 vs page-grid patch 350,052.55 AgentX total tok/s/GPU (+1.37 %, single runs, inside the KV-edge spread). Directional context: admission 192 with the patch 377,328.37 (n=3) vs admission 128 354,378.36 (n=2) tok/s/GPU on one node, different GPUs (+6.48 %, directional: admission and fix changed together; admission-192 replicates spread 5.5 %). FAST 1,200 s window, one warmup per lane, simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. Scope: stability at the KV-full edge on one MI455X.",
+      "context": "Qwen3.8-Flash-Next MXFP4 on one MI455X, one aggregated SGLang TP1 instance (fork branch mi455_qwen38 at 5dbbffb024), NEXTN MTP with 3 steps, page 64, HiCache 298 GB, client concurrency 192, InferenceX AgentX FAST with simulated MTP acceptance 2.32 for timing. Real-acceptance GSM8K 5-shot chat at c192 / admission 192: 0.9788 ± 0.0040 on the page-grid patch stack, 0.978 ± 0.004 and 0.9795 ± 0.0039 on the two PR heads; the gate on the page-grid patch stack peaked at device KV usage 0.02 (not archived for the PR-head gates), so the realigned-cut path was not exercised under real acceptance (inferred for the PR-head gates).",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/pdx-qwen38-qsa-cut-alignment-fix/README.md",
+        "locator": "Results",
+        "description": "Native evidence record: fault localization, the merged cut rule, stability counts, the admitted comparisons and the real-acceptance gates."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:scheduling",
+        "bottleneck:stability",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "main-kernel:indexer",
+        "method:diagnosis",
+        "method:scheduler",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

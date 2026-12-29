@@ -1,0 +1,4 @@
+Original lines 24-26:
+- **`sglang:utilization` is not GPU busy.** In code it is max(running/max_running, token_usage/0.9).
+- **No GPU-busy measurement exists for these runs.** The device timer was off and amd-smi only took start/end snapshots.
+- **Scheduler counters.** Idle is about 0 (0.02% and 0.75% of wall); the scheduler process uses 2.0 cores in both runs. Per the wiki, this is not decisive on its own.

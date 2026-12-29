@@ -1,0 +1,330 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "paths": 19,
+    "addresses": 1,
+    "local_knob_names": 38,
+    "internal_tool_names": 4,
+    "gpu_indices": 1
+  },
+  "publication_note": "Re-scoped to the admitted comparison decode-kernels-on-pr70-head; withheld comparisons appear only as boundary notes. Sealed evidence records are cited as maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/...; gate run directories whose names carry a contributor prefix are cited under neutral labels with source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/items/result/raw/run-1.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r18_c288_s6h/summary.json",
+      "source_sha256": "710029d6fe6c4bcb48a72226fe87f71bf7dc894de5d74d892bc2c50ec84242fa",
+      "source_bytes": 2461,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary of the control s6 (no client result JSON was archived for this run). Host paths replaced by $RUN_DIR, $SGLANG_SRC, $MODEL_DIR and $AITER_OVERLAY; private switch names replaced by <local knob: ...> descriptions, with the public PR name where one exists; the internal lock tool name generalized. Values unchanged; re-serialized with indent 1.",
+      "public_sha256": "9ccfa8288171c42ed29821c57f916f471630675407649e2fc095f0c49d77cda3"
+    },
+    {
+      "public_path": "content/items/result/raw/run-2.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r21_c288_s6pr/summary.json",
+      "source_sha256": "1bb87dfd7fd1b4b19563f1b1379642f76ac81049ac169ee223dc08411720988c",
+      "source_bytes": 2372,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary of the control s6pr (no client result JSON was archived). Same substitutions as run-1.json; values unchanged.",
+      "public_sha256": "f4f87bccc9ae7bab2a4564d0dd21af5f69b828dfa5cf443fad93ecececb60523"
+    },
+    {
+      "public_path": "content/items/result/raw/run-3.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/summary.json",
+      "source_sha256": "b81156755fbef58fab773b0bb2656314f0e994413eef5381a195b4c76362841d",
+      "source_bytes": 2587,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary of the candidate s6k (no client result JSON was archived). Same substitutions as run-1.json; the three Forge kernel gates appear as <local knob: ...> descriptions; values unchanged.",
+      "public_sha256": "fb2a1383b2d88428db1aecef66541f89c4da4d7bca8c7c4494eda19357b46d4e"
+    },
+    {
+      "public_path": "content/items/result/raw/run-4.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r22_c288_s6k_rep/summary.json",
+      "source_sha256": "db5bf1c188fd8cc92966b6ff8d00def65789b81a68f15864c5ebca0913cb9ecc",
+      "source_bytes": 2584,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original run summary of the candidate replicate (no client result JSON was archived). Same substitutions as run-3.json; values unchanged.",
+      "public_sha256": "c5e4ffe32d06da5588c1592112ab9222cffac5d0c29a8c75c51d55a38544f122"
+    },
+    {
+      "public_path": "content/items/result/raw/server-1.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/server_cmd.txt",
+      "source_sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+      "source_bytes": 1602,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Candidate server command, followed by its environment (next row) under section headings. Model path, host address, port, GPU index, cache and overlay paths replaced by placeholders; private switch names replaced by <local knob: ...> descriptions, with the public PR name where one exists.",
+      "public_sha256": "89c00bf1b9dc315ad59fdb048029051154b57a2589a584a4e8187b5a25dfc094"
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/server_env.txt",
+      "source_sha256": "bc3b167f8906ab4f2826a73a0c29397d585689c8fddb80e681136e342100f192",
+      "source_bytes": 1500,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "All lines; sanitized and appended to content/items/result/raw/server-1.txt",
+      "disposition": "Candidate server environment; r22 used the same environment. Site values and private switch names replaced as stated for server-1.txt."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/README.md",
+      "source_sha256": "a428db44c59970abcca4017e06480aafabf67257f97b93268b2851cfe8f5d866",
+      "source_bytes": 20579,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Purpose, Propose reason, Result, Watch out, Feed back",
+      "disposition": "Sealed evidence record; content/README.md is re-scoped to the admitted comparison, with names, timelines and competitor references removed."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/items/result/summary.json",
+      "source_sha256": "b1494fa9dba0b17980348449f61e08e1ba07f3609ec05287001897bd0290ef5f",
+      "source_bytes": 31357,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "runs r18-s6, r21-s6pr, r19-s6k, r22-s6k-rep; comparison decode-kernels-on-pr70-head",
+      "disposition": "Sealed structured result; content/items/result/summary.json keeps only these runs and this comparison."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/items/env/environment.md",
+      "source_sha256": "d4d8408f0b6cd922737c78e2a4477335f1b9a4b1fe20a227106e182afe17469e",
+      "source_bytes": 4219,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Whole file",
+      "disposition": "Sealed environment record; content/items/env/environment.md is re-scoped to the four runs and their gates."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r19/gsm8k_results.json",
+      "source_sha256": "98d0a0a917aac369f931876add104c78b3a87184d4460373621adfded36aa005",
+      "source_bytes": 11239,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "results.gsm8k: strict 0.9765, flexible 0.9765 (5-shot, 1,319 questions)",
+      "disposition": "Real-acceptance gate on the candidate's exact configuration; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r19/needle.json",
+      "source_sha256": "50ff1210e9a33716046fe58c009ced7d364429f9071d4bad3266c8d14bbc5354",
+      "source_bytes": 7938,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "summary: 40/40 at 16k, 48k, 96k and 160k tokens",
+      "disposition": "Multi-needle part of the same gate; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r18/gsm8k_results.json",
+      "source_sha256": "9a1516192cffccdaad3a2c627b067e11e314e723ff2c74d8b7f692c584cd7d26",
+      "source_bytes": 11242,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "results.gsm8k: strict 0.9795, flexible 0.9788",
+      "disposition": "Real-acceptance gate on the control s6 configuration (r18); run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r18/needle.json",
+      "source_sha256": "4480285e2b77b187bb00c215167578c6e4c0a25e053e124bad7e1e1df4b0aa43",
+      "source_bytes": 7939,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "summary: 40/40",
+      "disposition": "Multi-needle part of the control gate; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/gsm8k_results.json",
+      "source_sha256": "57394406298aee3998d28718a9ab5be3f69dc438fe7e20cd4a853f8ecee27265",
+      "source_bytes": 11241,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "results.gsm8k: strict 0.9750, flexible 0.9742",
+      "disposition": "Real-acceptance gate on the exact PR code of fork PRs #77 and #78 (r28n configuration); run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/needle.json",
+      "source_sha256": "05adc1db056bcbe880138ecfdae63c699afeb6b7eb464018eac4958f5bf8315e",
+      "source_bytes": 7940,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "summary: 40/40",
+      "disposition": "Multi-needle part of the same gate; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w9_recap/r18_vs_r14_fit.md",
+      "source_sha256": "557dac2c8dddb4e2bf24a4b5e2128464c5e7ce6ef7c1a1317a92b79405c7200e",
+      "source_bytes": 16595,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Section 'A/B on the fit: r19 (decode kernels) and r20 (prefill kernels) vs r18': (D) shared-d decode per-step ratio 0.921 [0.904, 0.940]; d 10.85 vs 10.94 us; decode log lines with running >= 160",
+      "disposition": "Step-cost fit used as the second signal; only the r19 column is transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/README.md",
+      "source_sha256": "dfb8ccb8c31307ae82e8dbc8a56639044043418cb4a8946af6d5bf7685c03206",
+      "source_bytes": 32861,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Run-table rows r18, r19, r21, r22, the r18 / r19 gate rows and row r34m (the merged fork head carries the #77/#78 review fixes)",
+      "disposition": "Run table cross-check; host names and external percentages not transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md",
+      "source_sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d",
+      "source_bytes": 53751,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Sections s6pr, s6k and s6: tree builds, gate semantics and switch renames",
+      "disposition": "Tree composition of the four runs and the mapping of private switch names to their PR names."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/profile/README.md",
+      "source_sha256": "86eca866aee0cdda844a94454794844016963b9c334ed3040e02140e5ca133ba",
+      "source_bytes": 31144,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Summary table (family shares of served GPU time at c192) and the GDN family row (commit 8.0 %, 7,289 us per decode iteration)",
+      "disposition": "Served profile quoted as the observed symptom."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/ops/gdn/README.md",
+      "source_sha256": "d7f63c2d0104d82e12026751f37cf54a2ed315f000d6294a5c890d7a38e4a227",
+      "source_bytes": 24855,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Biggest operator row: 8.0 % of served compute, 7.29 ms per decode iteration, 0 % overlap",
+      "disposition": "Workset record quoted as the observed symptom."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/gdn_replayssm_compact_commit/README.md",
+      "source_sha256": "236246f89e92bce3088d5e753ad5b64789020692f0b46912abe39cad5aabd4ea",
+      "source_bytes": 9541,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Result table (23 correctness cases, worst 55.27 / 55.43 dB), in-model A/B table with its cross-GPU control, round 1 change",
+      "disposition": "Operator-level and in-process context; contributor names omitted."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/gdn_replayssm_compact_commit/ab_vs_pr70/README.md",
+      "source_sha256": "80380807cb52b7ee90501de997e9ee905eb67520536ac60ce692d71532d0cf64",
+      "source_bytes": 13392,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Answer table (row vs tiled commit, B 96-192), section 'Row vs stock, re-measured with the fixed method' (4.20x), incident and harness-bug notes",
+      "disposition": "Operator-level context and the graph-timer pitfall; host names omitted."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/qsa_sparse_decode/README.md",
+      "source_sha256": "15110e5511e16ae2a3bea45d1cefbe737ad7c0e7a674eaabf7b80d102665823f",
+      "source_bytes": 13166,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Section 1 (delivered kernel against iteration 4, DRAFT_EXTEND regression and its derived fallback share) and section 2 (correctness)",
+      "disposition": "Operator-level context and the unscored-path pitfall."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/qsa_sparse_decode/ab_vs_head/README.md",
+      "source_sha256": "67d49ca7b9cf7e3e1655abbc118153ed4c84b81741dd3d4bebc4a35cc371278e",
+      "source_bytes": 6336,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Answer table: 0.562-0.574x per call; -0.69 / -0.97 / -1.11 ms per decode iteration",
+      "disposition": "Head-to-head context on the #70 head."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/hc_mix_decode/README.md",
+      "source_sha256": "ce7035a5950d9d56e185ec7f74916616261e836fe738b86778389455334d09f0",
+      "source_bytes": 11324,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Result table (1.336-1.386x), kept rounds, in-model A/B section (VERIFY -0.19 / -0.37 ms)",
+      "disposition": "Operator-level and in-process context."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/hc_mix_decode/ab_vs_pr70/README.md",
+      "source_sha256": "cf4690217038e8c1f5f3ffdd60fdbbf7ed0afbbe3c27e605675d7f38e8f91771",
+      "source_bytes": 10407,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Answer table: 0.915-0.977 per site at 388-768 rows",
+      "disposition": "Head-to-head context on the #70 head."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/hc_mix_decode/ab_vs_pr76/README.md",
+      "source_sha256": "778e86923cc98d6e07dd646bf75d87870aaab67df36792b28e1955393c30ad98",
+      "source_bytes": 4151,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Answer table (1.084-1.458 per site) and the per-kernel table at 768 rows (up kernel 11.8 vs 13.7 us)",
+      "disposition": "Operator-boundary pitfall."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/forge_vs_colleague/REPORT.md",
+      "source_sha256": "9165980b0bfff859d16ce3f10006cf0887444ecb3e991e0df06bc0cd299ad06f",
+      "source_bytes": 66148,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Sections 0.1 and 0.3: #77 bypassed by #79 and #78 still served; combine and next norm outside the operator (15-19 us per site); #79 runs the convolution inside the GDN verify",
+      "disposition": "Post-mortem; only measured method lessons are transcribed, without names or timelines."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "f59784cee24412d00fdacf587d0fc76f67bfd3f5557e75ed5372f20e7ce7b32b",
+      "description": "Authored native evidence projection re-scoped to the admitted comparison."
+    },
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "f5e4f24b19320a3dbc62c417bfcbc74e7c1b01961b54ee5a2dc177f8bcdbc9c0",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/code/summary.schema.json",
+      "public_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "8ac29650412859a06a5b34434df5bb96f93b9c34d5df1404fbd7ed171ae1d9f1",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "f952432a6b359fb0a2ea28240ae8a12c321630163bfb917122e69504e67e86bb",
+      "description": "Authored environment record for the four runs and their gates."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "dedf4511731cfc01c020de6538eb9e77be7b643922c7567344b017687c3b0ff9",
+      "description": "Derived structured result re-scoped to the admitted comparison; run sources keep the original archive paths and SHA-256."
+    }
+  ]
+}

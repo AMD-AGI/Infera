@@ -35,9 +35,9 @@ prefill outbound queue.
 | `stage` | Leg or control boundary | `stage:p`, `stage:d`, `stage:kv`, `stage:router`, `stage:all` |
 | `bottleneck` | Resource or behavior suggested by evidence | `bottleneck:capacity`, `bottleneck:cpu`, `bottleneck:kernel`, `bottleneck:load-balance`, `bottleneck:kv-transfer`, `bottleneck:communication`, `bottleneck:scheduling`, `bottleneck:correctness` |
 | `method` | Intervention or analysis technique | `method:tp`, `method:ep`, `method:dpa`, `method:dcp`, `method:pp`, `method:profiling` |
-| `deployment`, `engine`, `model`, `arch`, `hardware` | Applicable setup, implementation, checkpoint family, model architecture or platform | `deployment:cross-node`, `engine:sglang`, `model:glm-5-2`, `arch:moe`, `hardware:mi355x` |
+| `deployment`, `engine`, `model`, `arch`, `hardware` | Applicable setup, implementation, checkpoint family, model architecture or platform | `deployment:cross-node`, `engine:sglang`, `model:glm-5-2`, `arch:moe`, `hardware:mi355x`, `hardware:mi455x` |
 | `layout`, `parallel` | Worker arrangement and applicable parallel settings | `layout:pd-disaggregated`, `layout:aggregated`, `layout:dcp`, `parallel:tp4`, `parallel:tp8` |
-| `attention` | Attention mechanism supported by the example's model or examined path | `attention:dsa`, `attention:mla`, `attention:swa`, `attention:csa2`, `attention:gated-deltanet` |
+| `attention` | Attention mechanism supported by the example's model or examined path | `attention:dsa`, `attention:mla`, `attention:swa`, `attention:csa2`, `attention:gated-deltanet`, `attention:qsa` |
 | `moe` | Expert structure of the model used in the example | `moe:routed`, `moe:none` for a dense model |
 | `main-kernel` | Major kernel named in a trace, targeted ablation or workset | `main-kernel:sparse-mla`, `main-kernel:dsa-indexer`, `main-kernel:vocab-softmax` |
 

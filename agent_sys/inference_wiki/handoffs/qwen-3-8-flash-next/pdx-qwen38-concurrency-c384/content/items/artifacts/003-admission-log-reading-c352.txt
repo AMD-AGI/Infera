@@ -1,0 +1,5 @@
+Original lines 676-679:
+    - Admission (the c352 run's [admit] log, 1,203 s window): 86.2 % of 41,647 steps deferred by PDI 10; tried passes admitted
+      4.12 requests each and ended on the 16k chunk budget (add_other 61.2 %, pass_budget 2.6 %); batch_full,
+      no_allocatable and add_no_token never fired. The 192 cap and KV did not limit admission; the device KV pool stayed
+      full and was served by eviction (9.4 M tokens evictable).

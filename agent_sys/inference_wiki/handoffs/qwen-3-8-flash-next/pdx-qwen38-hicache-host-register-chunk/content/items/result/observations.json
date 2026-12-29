@@ -1,0 +1,206 @@
+{
+  "node_id": "qwen38-hicache-host-register-chunk",
+  "title": "Qwen3.8-Flash-Next HiCache 450 GB crash at a host-registration chunk boundary and the single-registration setting",
+  "status": "fixed",
+  "evidence_scope": "historical",
+  "model": "qwen-3-8-flash-next",
+  "engine": "sglang",
+  "hardware": "mi455x",
+  "scope": "aggregated",
+  "protocol": "InferenceX AgentX FAST (1,200 s window, one warmup per lane), fresh server per point, client concurrency 192, admission 192, simulated MTP acceptance 2.32 for timing; correctness from a separate real-acceptance GSM8K gate.",
+  "observations": [
+    {
+      "id": "host-pools-at-450",
+      "measurement": "Host pools allocated at --hicache-size 450 (crash run startup log)",
+      "value": {
+        "kv_gb": 333.42,
+        "kv_tokens": 25046336,
+        "kv_gib_derived": 310.5,
+        "qsa_indexer_gb": 20.84,
+        "mamba_gb": 94.02,
+        "mamba_slots": 1593
+      },
+      "unit": "GB (10^9 bytes), GiB, tokens, slots",
+      "scope": "Both the crash run and the retry used the same pool sizes.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/server_crash_excerpt.log",
+        "locator": "Lines 2-4",
+        "sha256": "3178dececce0e59a1e58d130ed76b9e96a7fbfa5408b34c6371b21dfe2d20a8c",
+        "public_excerpt": "content/items/artifacts/001-host-pools-and-crash.txt"
+      }
+    },
+    {
+      "id": "kv-pool-at-298",
+      "measurement": "KV host pool at --hicache-size 298",
+      "value": 220.8,
+      "unit": "GB",
+      "scope": "A single registration under the default chunk; no batch-copy failure was recorded at this size in the campaign.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/notes.md",
+        "locator": "Line 33",
+        "sha256": "c6cdfadeb5c6b8c8cbe37cdd8e4fcd0197c50a056d1829b35aea950f770590ab"
+      }
+    },
+    {
+      "id": "registration-split",
+      "measurement": "Registrations of the KV host pool",
+      "value": {
+        "default_chunk_gib": 256,
+        "registrations_at_default": 2,
+        "registrations_at_512": 1
+      },
+      "unit": "GiB, count",
+      "scope": "Code read of the pinned tree (chunked hipHostRegister in pool_host/common.py; page-run merge in the staged write-back), not a runtime count.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/notes.md",
+        "locator": "Lines 25-35",
+        "sha256": "c6cdfadeb5c6b8c8cbe37cdd8e4fcd0197c50a056d1829b35aea950f770590ab"
+      }
+    },
+    {
+      "id": "crash-signature",
+      "measurement": "Failure in the crash run (setting unset)",
+      "value": "staged_write_back.cuh:181 hipMemcpyBatchAsync failed ... error=invalid argument inside a device-eviction write-back; cleanup then raised AssertionError: a device-eviction walk ended with queued write-back victims not demoted",
+      "unit": null,
+      "scope": "One crash.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/server_crash_excerpt.log",
+        "locator": "Lines 7-28 and 135",
+        "sha256": "3178dececce0e59a1e58d130ed76b9e96a7fbfa5408b34c6371b21dfe2d20a8c",
+        "public_excerpt": "content/items/artifacts/001-host-pools-and-crash.txt"
+      }
+    },
+    {
+      "id": "crash-conditions",
+      "measurement": "Conditions at the crash",
+      "value": {
+        "minutes_after_ready": 11,
+        "device_kv_usage": 0.27,
+        "host_kv_pool_used_fraction": 0.63,
+        "running_requests": 52,
+        "queued_requests": 0
+      },
+      "unit": "minutes, fraction, requests",
+      "scope": "Server ready 17:05:12 UTC (crash-run driver log line 5), crash 17:16:38 UTC; the device KV usage and the host-pool fraction are the campaign's reading at the crash (this source line); running and queued requests are from the last scheduler line before the crash (crash excerpt line 5, public excerpt 001).",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+        "locator": "Line 174 (run end of the crash run)",
+        "sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa"
+      }
+    },
+    {
+      "id": "crash-validity",
+      "measurement": "InferenceX validity of the crash run",
+      "value": {
+        "request_errors": 75,
+        "requests_counted": 747,
+        "error_rate_pct": 10.04,
+        "limit_pct": 10.0,
+        "valid": false
+      },
+      "unit": "requests, percent",
+      "scope": "The window is not scored.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/driver.log",
+        "locator": "Lines 5, 8, 12, 15-16",
+        "sha256": "f87dc6f1f9470e3b42b9a4c6570394d46d27d15dd8e534d9a05d176016013d99",
+        "public_excerpt": "content/items/artifacts/002-crash-run-validity.txt"
+      }
+    },
+    {
+      "id": "retry-run",
+      "measurement": "One-variable retry with SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512",
+      "value": {
+        "ready_s": 176,
+        "harness_rc": 0,
+        "successful": 5763,
+        "total": 6140,
+        "warmup": 377,
+        "error_dropped": 3,
+        "batch_copy_errors": 0,
+        "faults": 0,
+        "valid": true
+      },
+      "unit": "seconds, requests, count",
+      "scope": "Full FAST window on the same node as the crash run, a different GPU; server flags identical, only the environment variable added. The zero batch-copy-error and fault counts are from the retry's run-end record (the source of retry-host-pressure).",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/driver.log",
+        "locator": "Lines 5, 7, 9",
+        "sha256": "3733bbe401ba357b7d5909bc9506e77c835be04887062bcf38a4adc9f1b869a9",
+        "public_excerpt": "content/items/artifacts/003-retry-run-validity.txt"
+      }
+    },
+    {
+      "id": "retry-host-pressure",
+      "measurement": "Host pool occupancy and dropped write-backs in the retry",
+      "value": {
+        "host_pool_full_pct": 99.9,
+        "write_back_drops": 0
+      },
+      "unit": "percent, count",
+      "scope": "The whole registered host range was in use during the window (inferred from the 99.9 % occupancy).",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+        "locator": "Line 188 (run end of the retry)",
+        "sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa"
+      }
+    },
+    {
+      "id": "threshold-derived",
+      "measurement": "Total --hicache-size above which the KV host pool exceeds the default 256 GiB chunk for this model",
+      "value": 371,
+      "unit": "GB",
+      "derived": true,
+      "scope": "Derived: 256 GiB = 274.88 GB divided by the KV share of the pool (333.42 / 450 = 0.741, the same share at 298 GB); the campaign recorded more than about 370 GB.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/task-book/campaign-notes-final.md",
+        "locator": "Line 24",
+        "sha256": "92bb881bc20e3a93074eb21afdc3804f165bb0a17db23a916a174a136150f101"
+      }
+    },
+    {
+      "id": "later-stacks",
+      "measurement": "Later reference stacks",
+      "value": "HiCache 450 with SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 in the reference configuration from 2026-12-22 and in the final reproduction kit of 2026-12-24",
+      "unit": null,
+      "scope": "Carried setting; no separate measurement of the setting.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/REPRODUCE.md",
+        "locator": "Lines 254 and 298",
+        "sha256": "9c6bec61f0b54cae978d55d6636a3134f414764e6b6f63c3ce8affaa5f33e931",
+        "public_excerpt": "content/items/artifacts/007-later-stack-setting.txt"
+      }
+    },
+    {
+      "id": "superset-gate",
+      "measurement": "Real-acceptance InferenceX lm-eval GSM8K 5-shot chat at c192 on a later superset stack",
+      "value": {
+        "strict_match": 0.9818,
+        "flexible_extract": 0.9818,
+        "stderr": 0.0037,
+        "floor": 0.9
+      },
+      "unit": "exact-match fraction",
+      "scope": "Stack: the same flags with HiCache 450 and this setting plus a log-only admission diagnostic, --hybrid-cache-checkpoints-level 3 and a hyper-connection mix row threshold; no gate ran on the exact retry stack.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate2b_hc256_c192/driver.log",
+        "locator": "Lines 20-21",
+        "sha256": "bc0a9172c424227b552b1f0200190ecdf63d1666c32a85638c7a0e0e512cf140",
+        "public_excerpt": "content/items/artifacts/006-superset-gate.txt"
+      }
+    },
+    {
+      "id": "gate-kv-usage",
+      "measurement": "Peak device KV usage during a GSM8K gate on the predecessor stack (HiCache 298)",
+      "value": 0.02,
+      "unit": "fraction",
+      "scope": "Basis for the inference that a GSM8K gate does not exercise host write-back or load-back; the superset gate's own KV usage is not archived.",
+      "source": {
+        "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192.summary.json",
+        "locator": "server.kv_token_usage_max",
+        "sha256": "a304dabd4e9421677e147e3fc7dfd28eb7aed0b313f7959ac44c85e5e4171ff1"
+      }
+    }
+  ],
+  "limitations": "Stability workaround supported by one crash and one clean one-variable retry plus later reference runs; no throughput claim; the code fix (split merged page runs at registration boundaries) was not written; correctness comes from a superset stack whose gate does not exercise host write-back (inferred)."
+}

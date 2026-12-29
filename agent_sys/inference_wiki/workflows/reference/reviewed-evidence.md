@@ -125,6 +125,43 @@ or Handoff remains unavailable. Later Knowledge contributions may contain
 the same experiments. Resolve their source identities and digests before
 adding a new experience rating.
 
+## Qwen3.8-Flash-Next MI455X source increment
+
+Knowledge PR 24 archives one Qwen3.8-Flash-Next AgentX campaign on AMD
+Instinct MI455X. Each server was one aggregated SGLang TP1 instance on one
+GPU. Throughput runs used the InferenceX AgentX FAST protocol with
+simulated MTP acceptance for timing; real-acceptance gates supply the
+correctness evidence for the qualified experiences, and the diagnostic
+records make no correctness claim.
+
+| Source | Revision | Reviewed scope |
+| --- | --- | --- |
+| Knowledge PR 24 | `61833fa5f2101db4a5e6a146f00f41de271a100e` | 16 sealed evidence records (one case record and 15 experiment records) and the campaign archive files they cite; the PR's A/B readout Task package and its serving-handbook update are held for a later review. |
+
+The review read each record's comparisons, runs, controls and
+real-acceptance gates together with the archive files they cite. The
+[Qwen3.8-Flash-Next MI455X ledger](../../graph/source-coverage/qwen38-mi455x.json)
+pins the 399 distinct private files named by the published source
+manifests with their digests and sizes; identifying paths use portable
+aliases. The manifests pin the locators of these files at the same
+revision, with the maintainer's directory published as `maintainer`, and
+`check_wiki.py --sources` resolves each one by its content digest in a
+Knowledge checkout that holds the revision.
+
+| Disposition | Count |
+| --- | ---: |
+| Handoffs with a qualified experience | 10 |
+| Handoffs with a diagnostic or measurement procedure | 4 |
+| Records withheld in full | 2 |
+| Withheld comparisons, claims and files of the published records | 206 |
+| Other PR material held for a later review (Task package, handbook update) | 2 |
+
+The ten experiences belong to nine new relationships and to the existing
+`hicache-host-register-chunks` relationship. The two withheld records are
+the campaign case record, whose only comparison is historical, and a
+collection of negative, neutral and operator-only lever results. Withheld
+items are counted per comparison, claim or file, not per run.
+
 ## Find new source material
 
 Start with the first entry in [versions.json](../../versions.json). Its

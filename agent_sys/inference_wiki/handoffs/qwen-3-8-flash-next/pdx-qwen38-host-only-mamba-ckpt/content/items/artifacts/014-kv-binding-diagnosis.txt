@@ -1,0 +1,18 @@
+Original lines 7-15:
+| steady | S2 c256 node-c | S2 c256 node-b | S2 c288 node-b | S3 c288 node-c | S3 c320 node-c |
+|---|---:|---:|---:|---:|---:|
+| prefill passes/s | 1.99 | 2.02 | 2.05 | 2.02 | 2.06 |
+| computed prefill tok/s | 25.9k | 27.4k | 26.8k | 26.1k | 26.7k |
+| passes cut by KV (budget left, below cap, queue) | 28.6 % | 23.7 % | 30.0 % | 27.9 % | 19.0 % |
+| passes at the admission cap 192 | 5.7 % | 4.6 % | 2.3 % | 6.4 % | 15.7 % |
+| decode KV usage p50 / lines >= 0.95 | 0.93 / 45 % | 0.93 / 44 % | 0.92 / 46 % | 0.88 / 40 % | 0.85 / 19 % |
+| queue mean (at prefill lines) | 69 | 68 | 115 | 116 | 157 |
+| pending tokens mean | 7.2M | 7.3M | 10.9M | 11.2M | 16.1M |
+
+Original lines 17-22:
+Reading [F unless marked]:
+- Prefill throughput is flat (~26-27k computed tok/s, ~2 passes/s) at every point: the shared GPU timeline is saturated and PDI 6
+  fixes the prefill share; extra lanes only add queue (69 -> 157) and pending tokens.
+- Up to c288 the device KV cuts ~24-30 % of prefill passes (headroom p50 0.19M tokens on cut passes). At c320 (S3) KV cuts fall to 19 %
+  while admission-cap stops rise to 15.7 %: both bind. More device KV (host-only, KV format) helps up to c288; at c320 it would also
+  need a higher admission cap, which in turn needs KV [I].

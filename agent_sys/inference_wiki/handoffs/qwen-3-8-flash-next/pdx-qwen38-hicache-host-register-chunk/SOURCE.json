@@ -1,0 +1,258 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "paths": 12,
+    "addresses": 1,
+    "ports": 1,
+    "gpu_indices": 1
+  },
+  "publication_note": "Archive paths are under maintainer/draft/others/qwen38-mi455x-agentx/, the private campaign archive; paths under maintainer/draft/handoffs/ name the sealed private evidence record. Run directory names in source paths are campaign labels. No score comparison is published. Archive file names that describe an internal study or instruction file are cited under neutral labels with source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/README.md",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-hicache-host-register-chunk/content/README.md",
+      "source_sha256": "9e6583a0e07e254e14f40775d677dae2926a313afaf4c12b942835da60fd36e5",
+      "source_bytes": 13993,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Historical projection of the sealed evidence record: crash diagnosis, the one-variable setting, the clean full window, the later-stack carry and the superset gate; score and prefix-retention comparisons withheld; host, path, user and ledger identifiers removed.",
+      "public_sha256": "3570e944b869bf21078eb183a03f3027f2c5e7ef7a3cbefbd6ba74f43471ccaa"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-hicache-host-register-chunk/content/items/env/environment.md",
+      "source_sha256": "e253cf836868ff7c989f02abe81df51c44b47645dd3a0e1239336ab2a6286125",
+      "source_bytes": 3083,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Desensitized projection: node aliases kept; kit paths and host-sharing details removed; the private knob name of the superset stack replaced by <local knob>; device facts limited to the public product description.",
+      "public_sha256": "d7664804a14b8afba30f6b47d80388ef03b825a9d32bcc0364a83b79c9acddbc"
+    },
+    {
+      "public_path": "content/items/artifacts/001-host-pools-and-crash.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/server_crash_excerpt.log",
+      "source_sha256": "3178dececce0e59a1e58d130ed76b9e96a7fbfa5408b34c6371b21dfe2d20a8c",
+      "source_bytes": 9881,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 2-5, 7-28 and 135; source-tree paths replaced by $SGLANG_SRC; measured values preserved.",
+      "public_sha256": "3a9b5a37d67ccc0d603e589f369dc2a1f082ea93cbd21ce39f4a7076f7fc28a2"
+    },
+    {
+      "public_path": "content/items/artifacts/002-crash-run-validity.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/driver.log",
+      "source_sha256": "f87dc6f1f9470e3b42b9a4c6570394d46d27d15dd8e534d9a05d176016013d99",
+      "source_bytes": 2004,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 5, 8, 12 and 15-16; values preserved; the invalid run's throughput line not selected.",
+      "public_sha256": "ac024ab3229de49c3d70c719b0b5ff90bb2f353ed6d16b50940a1d0957eed186"
+    },
+    {
+      "public_path": "content/items/artifacts/003-retry-run-validity.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/driver.log",
+      "source_sha256": "3733bbe401ba357b7d5909bc9506e77c835be04887062bcf38a4adc9f1b869a9",
+      "source_bytes": 945,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 5, 7 and 9; values preserved; the throughput line not selected (no score claim).",
+      "public_sha256": "9bffec562c2e0607599c44fa2033f330132d8713fa5694e34d4b3726b2b30aad"
+    },
+    {
+      "public_path": "content/items/artifacts/004-retry-server-command.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/server_cmd.txt",
+      "source_sha256": "dadeaf1cfe17baf07cce357616152015b3dde7f4fdb34a0af4396028f65ecfaf",
+      "source_bytes": 1395,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original line 1; model path, listen address and port replaced by $MODEL_DIR, $SERVER_HOST and $PORT.",
+      "public_sha256": "2004c261e0f9573bc170896cc06b3ec5725012e54784bf8ce1fa9eb34ea5882a"
+    },
+    {
+      "public_path": "content/items/artifacts/005-retry-server-environment.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/server_env.txt",
+      "source_sha256": "5606cc73f5c333d549d6da1a79d61567671fc92209b2365cb3dd34df8733b058",
+      "source_bytes": 1061,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original lines 1-32; the HF_HOME path and the GPU index replaced by $HF_HOME and <gpu index>.",
+      "public_sha256": "7d42847ba2e66af084617c73c47d9ead96f921490c1a09cbe0cdb201ae6dd923"
+    },
+    {
+      "public_path": "content/items/artifacts/006-superset-gate.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate2b_hc256_c192/driver.log",
+      "source_sha256": "bc0a9172c424227b552b1f0200190ecdf63d1666c32a85638c7a0e0e512cf140",
+      "source_bytes": 3683,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Original lines 20-21 (lm-eval result rows); values preserved.",
+      "public_sha256": "c9736e427baa6ce721bac604a5b2a6ccaad7cdcfc1fb0e964ce206f0b0d7ab54"
+    },
+    {
+      "public_path": "content/items/artifacts/007-later-stack-setting.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/REPRODUCE.md",
+      "source_sha256": "9c6bec61f0b54cae978d55d6636a3134f414764e6b6f63c3ce8affaa5f33e931",
+      "source_bytes": 21481,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 254 and 298 of the final reproduction kit; nothing else of that kit is published here.",
+      "public_sha256": "2a067883e747e86d2aa39315fdab6b13519e0f4a173ab35947edf10cbf5e3533"
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/server_cmd.txt",
+      "source_sha256": "504d6af94b908486ac5542758e6421d6d1b3c921379529719d006138430875a8",
+      "source_bytes": 1395,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Whole file (flags identical to the retry except the port)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450.summary.json",
+      "source_sha256": "7001d06f5b4d4c289f968ef4d178366b1e06c3fd7af90692f6efb0ef50158cd0",
+      "source_bytes": 1846,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "meta (ready_s=176) and agentx_fast_c192 request counts",
+      "disposition": "Referenced source; the score field is not published."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/notes.md",
+      "source_sha256": "c6cdfadeb5c6b8c8cbe37cdd8e4fcd0197c50a056d1829b35aea950f770590ab",
+      "source_bytes": 11147,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 25-35 (registration chunking and page-run merge, 220.8 GB single registration at 298), 50-51 (host pool 99.9 % full, no write-back drop, +152 GB host RAM)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/README.md",
+      "source_sha256": "31eee6ef7bafde207a29f7cb03fdcd7115d1358f89902192c5c423c79735fa70",
+      "source_bytes": 9869,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 103-110 (HiCache 450 crash mechanism)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/REPRODUCE.md",
+      "source_sha256": "d744ba70c83f7ad8b4ddd5b1a9bbf0cc04b3775f2615b2c1573a0915442a0e7f",
+      "source_bytes": 6254,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 21-24 (crash point and one-variable retry point)",
+      "disposition": "Historical source procedure; summarized with site placeholders, not copied."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/patches/README.md",
+      "source_sha256": "0ea0d830cb8e662e5ea1288883db01d001b11dfd9c6490920f9adee340a1c818",
+      "source_bytes": 2466,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 24 (configuration workaround; code fix not written)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/environment.md",
+      "source_sha256": "22138de5531ce5c14f32172f3dd62482f8acc7122434eca4f25785aaed2b1497",
+      "source_bytes": 1376,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 5-15 (reference stack and run placement)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/REPRODUCE.md",
+      "source_sha256": "debc793b802118cbeae14f2b2c7c0fa4341c0241fd4355cf33f897a58ccf0a2c",
+      "source_bytes": 4724,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 3-7 (reference configuration from 2026-12-22 with the setting), 44-61 (superset gate stack: tree, knobs and the gate)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "source_sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa",
+      "source_bytes": 1584067,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 174, 175, 177, 188 and 280 (crash run end, incident, retry hypothesis and falsifiers, retry run end, adoption into the reference configuration)",
+      "disposition": "Source-backed conclusion; record identifiers, session metadata and the score are not published."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/task-book/mission.md",
+      "source_sha256": "1e435f457c0411877e663b9cbc38a5ac5e5c2c074a6105cf3cd8d4a8dfaccb43",
+      "source_bytes": 130478,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1140-1142 (reference configuration from 2026-12-22)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/task-book/campaign-notes-final.md",
+      "source_sha256": "92bb881bc20e3a93074eb21afdc3804f165bb0a17db23a916a174a136150f101",
+      "source_bytes": 16354,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 24 and 46 (HiCache above about 370 GB needs the setting; reference configuration)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed; file name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192.summary.json",
+      "source_sha256": "a304dabd4e9421677e147e3fc7dfd28eb7aed0b313f7959ac44c85e5e4171ff1",
+      "source_bytes": 1193,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "server.kv_token_usage_max (0.02 during a GSM8K gate on the predecessor stack)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/environment.md",
+      "source_sha256": "4e128d65d71e6f84f28ee80461ecc6d5652fc58ed48ca63f8fc3aa9b5737e85f",
+      "source_bytes": 1933,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 7-15 (image, fork commit, harness, trace and model pins)",
+      "disposition": "Source-backed conclusion; only scoped successful observations transcribed."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/host-memory/report.md",
+      "source_sha256": "df23f7bc0d880e779af6875c774f90387242230400f3a31d3cccdf281be85b30",
+      "source_bytes": 18774,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 69 (MemTotal of node-b) and line 131 (per-GPU budget arithmetic: 252,707 MiB = 264.98 GB)",
+      "disposition": "Referenced source for the per-GPU host-memory budget that the Limitations compare with the 450 GB pool; file name replaced by a neutral label."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/result/observations.json",
+      "public_sha256": "44e3d8358619318977f2de58e6e0b84c179ec177b6806bf76d5f6078449c091d",
+      "description": "Authored observation record derived from the sealed record; every observation carries its original archive path, locator and SHA-256."
+    }
+  ]
+}

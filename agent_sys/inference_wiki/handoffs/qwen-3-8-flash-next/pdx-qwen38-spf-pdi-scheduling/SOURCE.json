@@ -1,0 +1,299 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "paths": 24,
+    "addresses": 1,
+    "local_knob_names": 4,
+    "local_values": 2,
+    "tool_names": 3
+  },
+  "publication_note": "Projection of the sealed evidence record handoffs/pdx-qwen38-spf-pdi-scheduling to its admitted comparison pdi8-vs-pdi6-s7prq-c288 (three runs on one GPU) and the real-acceptance gate of the exact interval-8 command. The record's other comparisons are withheld and appear only as boundary notes. No experiment was run during publication. Run directories whose names carry a contributor prefix are cited under neutral labels with source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/items/result/raw/run-1.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/summary.json",
+      "source_sha256": "4939fa866b86243971ab9918b8388f78fc7e167eeabc14ba5d0541a38d4dac78",
+      "source_bytes": 2408,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Run summary of the interval-6 arm (no client result JSON was archived); re-serialized with one-space indent. Local paths replaced by $RUN_DIR, $SGLANG_SRC, $AITER_SRC, $MODEL_DIR and $IMAGE_SRC; the private launcher knob name replaced by <local knob>; the GPU-lock tool name replaced by 'GPU lock'. Measured values unchanged.",
+      "public_sha256": "8f0d86fd49af09b94b750c6f11d96295459e2a47d9b126dadecb88ce1e5a1742"
+    },
+    {
+      "public_path": "content/items/result/raw/run-2.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/summary.json",
+      "source_sha256": "819b29258367c56507e83c44166fa43fa1da3686af60418f99e7dc1e3158a573",
+      "source_bytes": 2386,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Run summary of the interval-8 reference (no client result JSON was archived); re-serialized with one-space indent. Local paths replaced by $RUN_DIR, $SGLANG_SRC, $AITER_SRC, $MODEL_DIR and $IMAGE_SRC; the private launcher knob name replaced by <local knob>; the GPU-lock tool name replaced by 'GPU lock'. Measured values unchanged.",
+      "public_sha256": "87b4f0ccbd90ada903a8d5190b82542456120ec68dd4ebb5b3cfd192c69eb634"
+    },
+    {
+      "public_path": "content/items/result/raw/run-3.json",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/summary.json",
+      "source_sha256": "bb188752ade299464e9170d9eac56605ba3a07685fbd81bc48264094420e6691",
+      "source_bytes": 2403,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Run summary of the interval-8 replicate (no client result JSON was archived); re-serialized with one-space indent. Local paths replaced by $RUN_DIR, $SGLANG_SRC, $AITER_SRC, $MODEL_DIR and $IMAGE_SRC; the private launcher knob name replaced by <local knob>; the GPU-lock tool name replaced by 'GPU lock'. Measured values unchanged.",
+      "public_sha256": "699629337ef8a5e9151a4ab8608568dc44848c0c6072fdf614029a5709d3fcbc"
+    },
+    {
+      "public_path": "content/items/result/raw/server-1.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/server_cmd.txt",
+      "source_sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+      "source_bytes": 1602,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Server command of the interval-8 reference followed by its recorded server environment (server_env.txt, sha256 4b9d5e36e2d06e4fab4b2b51e2fe3b6c96ad65966e2ba60d83a5e34efef05535), with an authored header. Model path, listen address and port, Hugging Face cache path and GPU index replaced by placeholders; the private aiter overlay knob line replaced by '<local knob>=$AITER_SRC'. All flags and other variables unchanged.",
+      "public_sha256": "a5a5166f93e8c02df30cc0f29fb61f52eb252f6174cf26e484aad1cfac528e0f"
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/server_env.txt",
+      "source_sha256": "4b9d5e36e2d06e4fab4b2b51e2fe3b6c96ad65966e2ba60d83a5e34efef05535",
+      "source_bytes": 1304,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Whole file (38 variables); identical to the server_env.txt of r32n and r33n",
+      "disposition": "Projected into content/items/result/raw/server-1.txt with placeholders."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/server_cmd.txt",
+      "source_sha256": "a72316a21aad007377d7e478d434182980e1ff4563cdae42531857868ce8bf31",
+      "source_bytes": 1602,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Whole file: r28n's command with --prefill-decode-interval 6",
+      "disposition": "Source-only; the control command is described in the server-1.txt header and the README."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/server_cmd.txt",
+      "source_sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+      "source_bytes": 1602,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Whole file: byte-identical to r28n's",
+      "disposition": "Source-only identity check of the replicate."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/meta.txt",
+      "source_sha256": "b6c0bdd46d216f491b3be08fc741f8146fa484260985f09b934dad9af714dc52",
+      "source_bytes": 1343,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1-2 and 6: GPU 1, start 2026-12-23T12:57:22Z, knobs, end 13:28:09Z rc=0",
+      "disposition": "Source-only run identity; the same lines are inside the sanitized run summary."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/meta.txt",
+      "source_sha256": "a3855c96fe4869f437c63a61c0c30bf56d58e29ee6c8994340bb26ffd86b0cb2",
+      "source_bytes": 1348,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1-2 and 6: GPU 1, start 2026-12-23T13:46:19Z, knobs with interval 6, end 14:16:37Z rc=0",
+      "disposition": "Source-only run identity; the same lines are inside the sanitized run summary."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/meta.txt",
+      "source_sha256": "4122fb9ef369c15d207a09ae45e531b0eb80cb5ebf5100f4522b27d360cc1dbb",
+      "source_bytes": 1347,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1-2 and 6: GPU 1, start 2026-12-23T14:19:43Z, knobs with interval 8, end 14:50:16Z rc=0",
+      "disposition": "Source-only run identity; the same lines are inside the sanitized run summary."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/gsm8k_results.json",
+      "source_sha256": "57394406298aee3998d28718a9ab5be3f69dc438fe7e20cd4a853f8ecee27265",
+      "source_bytes": 11241,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "results.gsm8k: exact_match strict 0.974981 (stderr 0.004302), flexible 0.974223 (stderr 0.004365); n-shot 5; n-samples 1319; num_concurrent 192",
+      "disposition": "Referenced source; only the scoped gate result transcribed (run label gate-s7prq in the public text); run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/needle.json",
+      "source_sha256": "05adc1db056bcbe880138ecfdae63c699afeb6b7eb464018eac4958f5bf8315e",
+      "source_bytes": 7940,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "summary: 40/40 correct (10/10 at 16000, 48000, 96000 and 160000 tokens); args concurrency 4",
+      "disposition": "Referenced source; only the scoped gate result transcribed; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/chat_pct.json",
+      "source_sha256": "15f1eab7918b311c8c5e219f861ff8ee74cb47a8f8303a286bf74b6863e1894d",
+      "source_bytes": 707,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "choices.0.message.content: '15% of 240 is **36**.'",
+      "disposition": "Referenced source; chat check transcribed; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/server_cmd.txt",
+      "source_sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+      "source_bytes": 1602,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Whole file: byte-identical to r28n_c288_s7prq/server_cmd.txt",
+      "disposition": "Source-only identity check of the gated command; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/meta.txt",
+      "source_sha256": "adad92335f4082fadf80821a8918607b22a56156d336b42a63ee141393b94e8d",
+      "source_bytes": 1342,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1 and 6: mode gate, client concurrency 192, GPU 1, start 2026-12-23T13:38:29Z, end 13:43:31Z rc=0",
+      "disposition": "Source-only gate identity; run directory name replaced by a neutral label."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "source_sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa",
+      "source_bytes": 1584067,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 1093 and 1207: gate run end and gate finding (server command identical minus port; server environment identical minus the GPU selection and the simulated-acceptance variables; real acceptance; GSM8K, needles, chat)",
+      "disposition": "Referenced source; first-hand gate record transcribed as the acceptance-mode evidence."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "source_sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa",
+      "source_bytes": 1584067,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1172: finding on FAST score composition (PDI pairs need qps and score; interval 6 -3.3 % qps, rejected)",
+      "disposition": "Referenced source; the qps second signal is recomputed from the run summaries."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/README.md",
+      "source_sha256": "dfb8ccb8c31307ae82e8dbc8a56639044043418cb4a8946af6d5bf7685c03206",
+      "source_bytes": 32861,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 88, 91 and 92: r28n (exact PR heads #77/#78), the gate row and r32n (-3.5 % vs r28n, same GPU, rejected)",
+      "disposition": "Referenced source; scoped rows only."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/REPRODUCE.md",
+      "source_sha256": "59348a58be0a8f249d3444dfe5c61cfa6c22c80c7ec7d07bc301aeb19d336ad3",
+      "source_bytes": 14770,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 90-107: tree s7prq = fork 8fcc2229a5 with PR heads #77 c6002cb2 and #78 f699278751, served path equal to fork head 7a7f5ca1cd, aiter fork f0324c5c, environment, server flags",
+      "disposition": "Referenced source procedure; pins transcribed, local paths omitted."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/notes.md",
+      "source_sha256": "1b619c96402a104e0ac1aa2ce5880a49ea7374b72f46106226375cca3fcef834",
+      "source_bytes": 85556,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 362-368 (note 54): PDI re-sweep on the deployable stack; interval 6 rejected; the exact PR code gate",
+      "disposition": "Referenced source; scoped conclusion only."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/environment.md",
+      "source_sha256": "731009ddd7a26f0df7305c422c66a5b719724269e7f65e7915b6a7ce35eb8203",
+      "source_bytes": 8066,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Software (pinned) table: image digest, InferenceX 125c038b, agentx-harness 1.0.14, pyarrow 26.0.1 pin, trace revision 8fecd2fc, model revision bd6e49d9",
+      "disposition": "Referenced source; public pins transcribed, local paths and tool names omitted."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/README.md",
+      "source_sha256": "9ec74f8972a482a199d1bb5d1979aa4e7729af4321fc3fab90f5f84802a7121b",
+      "source_bytes": 17864,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Sections Result (pdi8-vs-pdi6-s7prq-c288 row and the s7prq gate), Watch out 1, 3, 4 and Feed back",
+      "disposition": "Sealed evidence record; projected to the admitted comparison, withheld comparisons reduced to boundary notes."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/items/result/summary.json",
+      "source_sha256": "81b69050f8ec2008a1d01f42a6b0b7772244ee6551cd91137c57c315038bb56d",
+      "source_bytes": 27034,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "runs s7prq-pdi6, s7prq-pdi8-a, s7prq-pdi8-b; comparison pdi8-vs-pdi6-s7prq-c288",
+      "disposition": "Sealed evidence summary; the public summary keeps only these runs and this comparison."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/items/env/environment.md",
+      "source_sha256": "91ca41ef04cbee54f19778e7e2a73f5ada3281ef9832d56afe324ac4027076dd",
+      "source_bytes": 3537,
+      "source_revision": "61833fa5f2101db4a5e6a146f00f41de271a100e",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Model, image, workload, speculative decoding, shared serving settings and the s7prq code line",
+      "disposition": "Sealed environment record; scoped to the s7prq arms."
+    },
+    {
+      "source_url": "https://github.com/xiaobochen-amd/sglang/blob/8fcc2229a5/python/sglang/srt/managers/scheduler.py",
+      "locator": "Scheduler._should_defer_prefill and _arm_prefill_decode_interval; the same logic at 5dbbffb024",
+      "disposition": "Public code read during publication (interval semantics)."
+    },
+    {
+      "source_url": "https://github.com/xiaobochen-amd/sglang/blob/8fcc2229a5/python/sglang/srt/managers/scheduler_components/recv_skipper.py",
+      "locator": "SchedulerRecvSkipper.maybe_create and handle; weights in srt/environ.py lines 801-804 (default 1000, decode 1, target verify 1, none 1); file identical at 5dbbffb024 and fd490bb5",
+      "disposition": "Public code read during publication (receive-interval behavior)."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "bf7fd1f037104ea9a7b134b11a9847b06e4d6dcd9b9df9f516a13b8e31044c87",
+      "description": "Authored native evidence record re-scoped to the admitted comparison."
+    },
+    {
+      "public_path": "content/items/code/check.py",
+      "public_sha256": "f5e4f24b19320a3dbc62c417bfcbc74e7c1b01961b54ee5a2dc177f8bcdbc9c0",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/code/summary.schema.json",
+      "public_sha256": "60a4d1f5fbe6727fba571b0de9c940645ef99643be5b241edcbe92dfa02fe5e4",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/command",
+      "public_sha256": "8ac29650412859a06a5b34434df5bb96f93b9c34d5df1404fbd7ed171ae1d9f1",
+      "description": "Replay kit copied from the agentx_experiment_review validator."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "a25e84d8892be0c4767a8ae787bf7f1e806c089f27050f8449e2402bdefcd3d9",
+      "description": "Authored environment record; public pins only."
+    },
+    {
+      "public_path": "content/items/result/summary.json",
+      "public_sha256": "98cd8d1dc630120967b96f54bc02295fdd183fc7193c6aa59bdcf56742a52bbe",
+      "description": "Derived native AgentX experiment-evidence summary of the admitted comparison; run values transcribed from the sanitized run summaries."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "routes": {
+    "aggregated-prefill-decode-interval": "graph/routes/aggregated-prefill-decode-interval.json",
     "aiter-moe-tuning-row-override": "graph/routes/aiter-moe-tuning-row-override.json",
     "allocator-empty-cache": "graph/routes/allocator-empty-cache.json",
     "dcp-decode-bounded-runtime-memory": "graph/routes/dcp-decode-bounded-runtime-memory.json",
@@ -67,6 +68,7 @@
     "glm-dsa-indexer-kernel": "graph/routes/glm-dsa-indexer-kernel.json",
     "glm-mxfp4-moe-kernel": "graph/routes/glm-mxfp4-moe-kernel.json",
     "glm-sparse-mla-kernel": "graph/routes/glm-sparse-mla-kernel.json",
+    "hc-mix-row-threshold": "graph/routes/hc-mix-row-threshold.json",
     "hicache-eviction-headroom": "graph/routes/hicache-eviction-headroom.json",
     "hicache-host-register-chunks": "graph/routes/hicache-host-register-chunks.json",
     "hicache-writeback-copy-quota": "graph/routes/hicache-writeback-copy-quota.json",
@@ -82,8 +84,10 @@
     "host-memory-pool-sizing-under-cgroup": "graph/routes/host-memory-pool-sizing-under-cgroup.json",
     "host-umbp-pool-longterm-pin": "graph/routes/host-umbp-pool-longterm-pin.json",
     "host-vmm-kfd-eviction": "graph/routes/host-vmm-kfd-eviction.json",
+    "hybrid-checkpoint-level-three": "graph/routes/hybrid-checkpoint-level-three.json",
     "kimi-k3-hicache-kernel-io": "graph/routes/kimi-k3-hicache-kernel-io.json",
     "kimi-k3-replayssm-state-capacity": "graph/routes/kimi-k3-replayssm-state-capacity.json",
+    "mamba-host-only-checkpoints": "graph/routes/mamba-host-only-checkpoints.json",
     "mla-absorbed-bmm-table": "graph/routes/mla-absorbed-bmm-table.json",
     "moe-custom-allgather-reduce-scatter": "graph/routes/moe-custom-allgather-reduce-scatter.json",
     "moe-decode-fp4-dispatch": "graph/routes/moe-decode-fp4-dispatch.json",
@@ -145,6 +149,10 @@
     "prefill-shortest-first": "graph/routes/prefill-shortest-first.json",
     "prefill-sparse-mla-compact-kv": "graph/routes/prefill-sparse-mla-compact-kv.json",
     "prefill-upstream-patch-active-path-check": "graph/routes/prefill-upstream-patch-active-path-check.json",
+    "qsa-continuation-cut-page-alignment": "graph/routes/qsa-continuation-cut-page-alignment.json",
+    "qsa-fp8-indexer-cache": "graph/routes/qsa-fp8-indexer-cache.json",
+    "qwen38-forge-decode-kernels": "graph/routes/qwen38-forge-decode-kernels.json",
+    "qwen38-fork-round3-kernels": "graph/routes/qwen38-fork-round3-kernels.json",
     "rdma-traffic-class-diagnostic": "graph/routes/rdma-traffic-class-diagnostic.json",
     "router-bypass-sync-tokenization": "graph/routes/router-bypass-sync-tokenization.json",
     "router-container-nofile-limit": "graph/routes/router-container-nofile-limit.json",
@@ -160,6 +168,7 @@
     "runtime-sdma-off-for-affected-driver": "graph/routes/runtime-sdma-off-for-affected-driver.json",
     "same-node-launch-isolation": "graph/routes/same-node-launch-isolation.json",
     "same-node-pid-isolation": "graph/routes/same-node-pid-isolation.json",
+    "scheduler-spf-rank-match-reuse": "graph/routes/scheduler-spf-rank-match-reuse.json",
     "seed-role-jit-cache": "graph/routes/seed-role-jit-cache.json",
     "serving-concurrency-bracket": "graph/routes/serving-concurrency-bracket.json",
     "sglang-kv-metrics-nonblocking": "graph/routes/sglang-kv-metrics-nonblocking.json",
@@ -169,6 +178,9 @@
     "vllm-worker-arg-parser-compatibility": "graph/routes/vllm-worker-arg-parser-compatibility.json"
   },
   "by_cause": {
+    "aggregated-prefill-decode-interleave": [
+      "aggregated-prefill-decode-interval"
+    ],
     "allocator-reserved-memory-pressure": [
       "allocator-empty-cache",
       "runtime-scratch-policy"
@@ -216,7 +228,9 @@
       "decode-tp-degree-kv-headroom",
       "dsv41-sglang-uniform-e4m3-kv",
       "kimi-k3-replayssm-state-capacity",
-      "nonexpert-fp8-weights"
+      "mamba-host-only-checkpoints",
+      "nonexpert-fp8-weights",
+      "qsa-fp8-indexer-cache"
     ],
     "decode-moe-collective-traffic": [
       "decode-moe-mxfp8-dispatch",
@@ -320,12 +334,16 @@
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction"
     ],
+    "hybrid-state-checkpoint-gap": [
+      "hybrid-checkpoint-level-three"
+    ],
     "incorrect-output-path": [
       "decode-allreduce-capture-copy-in",
       "decode-disable-custom-allreduce"
     ],
     "kernel-dispatch-gate": [
-      "dsa-topk-v2-gate"
+      "dsa-topk-v2-gate",
+      "hc-mix-row-threshold"
     ],
     "kernel-hotspot-cost": [
       "dcp-sparse-mla",
@@ -355,6 +373,8 @@
       "muse-length-aware-verify-worklist",
       "muse-speculative-fused-topk",
       "muse-swa-verify-equal-split",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "sparse-mla-large-pool-split"
     ],
     "kv-metadata-pack-cost": [
@@ -475,6 +495,7 @@
       "muse-runtime-async-reclaim",
       "muse-tp8-sdma",
       "prefill-quickreduce-off",
+      "qsa-continuation-cut-page-alignment",
       "runtime-jit-tmpfs",
       "runtime-sdma-off-for-affected-driver",
       "same-node-launch-isolation",
@@ -484,6 +505,9 @@
     ],
     "runtime-worker-import-incompatibility": [
       "vllm-worker-arg-parser-compatibility"
+    ],
+    "scheduler-cpu-prepare-gap": [
+      "scheduler-spf-rank-match-reuse"
     ],
     "serving-operating-point-underutilization": [
       "muse-public-c58-bundle"
@@ -563,6 +587,8 @@
       "prefill-quickreduce-off",
       "prefill-shortest-first",
       "prefill-upstream-patch-active-path-check",
+      "qsa-continuation-cut-page-alignment",
+      "qwen38-fork-round3-kernels",
       "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
       "router-decode-request-token-weight",
@@ -574,6 +600,7 @@
       "runtime-sdma-off-for-affected-driver",
       "same-node-launch-isolation",
       "same-node-pid-isolation",
+      "scheduler-spf-rank-match-reuse",
       "seed-role-jit-cache",
       "serving-concurrency-bracket",
       "sglang-kv-metrics-nonblocking",
@@ -650,6 +677,7 @@
       "glm-dsa-indexer-kernel",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "hicache-eviction-headroom",
       "hicache-writeback-copy-quota",
       "hip-graph-intercept-queue",
@@ -684,6 +712,9 @@
       "prefill-shared-expert-hw-queue-overlap",
       "prefill-sparse-mla-compact-kv",
       "prefill-upstream-patch-active-path-check",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse",
       "sglang-rocm700a-maxlen-gather",
       "sglang-triton-dsa-backend",
       "sparse-mla-large-pool-split"
@@ -721,6 +752,7 @@
       "glm-dsa-indexer-kernel",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
       "moe-gemm2-tile-retune",
@@ -740,11 +772,13 @@
       "prefill-indexer-fp4-aligned-logits-stride",
       "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv",
+      "qwen38-forge-decode-kernels",
       "sglang-rocm700a-maxlen-gather",
       "sglang-triton-dsa-backend",
       "sparse-mla-large-pool-split"
     ],
     "queue-residence": [
+      "aggregated-prefill-decode-interval",
       "dcp-decode-bounded-runtime-memory",
       "decode-activation-workspace-cap",
       "decode-engine-kv-aware-lb",
@@ -781,6 +815,7 @@
       "prefill-pipeline-microbatch-reduction",
       "prefill-pipeline-parallelism",
       "prefill-shortest-first",
+      "qsa-continuation-cut-page-alignment",
       "router-bypass-sync-tokenization",
       "router-decode-request-token-weight",
       "router-decode-session-affinity",
@@ -838,6 +873,7 @@
       "host-memory-pool-sizing-under-cgroup",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
@@ -850,6 +886,7 @@
       "pp-prefill-chunk-wait-event",
       "prefill-disable-unused-graphs",
       "prefill-pipeline-microbatch-reduction",
+      "qsa-fp8-indexer-cache",
       "router-bypass-sync-tokenization",
       "router-decode-token-demand",
       "router-prefill-session-affinity",
@@ -887,6 +924,7 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "trace-analysis": [
+      "aggregated-prefill-decode-interval",
       "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
@@ -941,7 +979,9 @@
       "host-memory-pool-sizing-under-cgroup",
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-gemm2-tile-retune",
@@ -989,6 +1029,8 @@
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-upstream-patch-active-path-check",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
       "rdma-traffic-class-diagnostic",
       "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
@@ -1055,9 +1097,11 @@
       "prefill-fused-q-rope",
       "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv",
+      "qwen38-forge-decode-kernels",
       "sparse-mla-large-pool-split"
     ],
     "serving-experiment": [
+      "aggregated-prefill-decode-interval",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
@@ -1095,6 +1139,7 @@
       "dsv41-vllm-prefill-split-moe-overlap",
       "gem-kv-registration",
       "gem-vmm-import-batch-copy",
+      "hc-mix-row-threshold",
       "hicache-eviction-headroom",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
@@ -1110,8 +1155,10 @@
       "host-memory-pool-sizing-under-cgroup",
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
@@ -1158,6 +1205,9 @@
       "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-upstream-patch-active-path-check",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-fork-round3-kernels",
       "rdma-traffic-class-diagnostic",
       "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
@@ -1173,6 +1223,7 @@
       "runtime-sdma-off-for-affected-driver",
       "same-node-launch-isolation",
       "same-node-pid-isolation",
+      "scheduler-spf-rank-match-reuse",
       "seed-role-jit-cache",
       "serving-concurrency-bracket",
       "sglang-kv-metrics-nonblocking",
@@ -1657,6 +1708,36 @@
     "pdx-muse-vllm-host-tier-stalls": [
       "muse-vllm-split-lru"
     ],
+    "pdx-qwen38-checkpoint-level3": [
+      "hybrid-checkpoint-level-three"
+    ],
+    "pdx-qwen38-forge-kernels": [
+      "qwen38-forge-decode-kernels"
+    ],
+    "pdx-qwen38-fork-stack-adoption": [
+      "qwen38-fork-round3-kernels"
+    ],
+    "pdx-qwen38-fp8-qsa-indexer": [
+      "qsa-fp8-indexer-cache"
+    ],
+    "pdx-qwen38-hc-mix-threshold": [
+      "hc-mix-row-threshold"
+    ],
+    "pdx-qwen38-hicache-host-register-chunk": [
+      "hicache-host-register-chunks"
+    ],
+    "pdx-qwen38-host-only-mamba-ckpt": [
+      "mamba-host-only-checkpoints"
+    ],
+    "pdx-qwen38-qsa-cut-alignment-fix": [
+      "qsa-continuation-cut-page-alignment"
+    ],
+    "pdx-qwen38-spf-pdi-scheduling": [
+      "aggregated-prefill-decode-interval"
+    ],
+    "pdx-qwen38-spf-rank-reuse": [
+      "scheduler-spf-rank-match-reuse"
+    ],
     "pp-chunk-wait-native-gate": [
       "pp-prefill-chunk-wait-event"
     ],
@@ -1893,6 +1974,18 @@
       "muse-vllm-exthost-part2",
       "muse-vllm-split-lru"
     ],
+    "attention:gated-deltanet": [
+      "aggregated-prefill-decode-interval",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse"
+    ],
     "attention:kda": [
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity"
@@ -1980,6 +2073,18 @@
       "sparse-mla-large-pool-split",
       "vllm-worker-arg-parser-compatibility"
     ],
+    "attention:qsa": [
+      "aggregated-prefill-decode-interval",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse"
+    ],
     "attention:swa": [
       "decode-activation-workspace-cap",
       "decode-dep8-fused-megamoe-recipe",
@@ -2059,6 +2164,7 @@
       "hicache-eviction-headroom",
       "hicache-writeback-copy-quota",
       "host-kv-expand-capacity-with-headroom",
+      "hybrid-checkpoint-level-three",
       "router-decode-session-affinity",
       "router-prefill-session-affinity"
     ],
@@ -2086,6 +2192,7 @@
       "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "mooncake-mr-chunk-limit",
       "mtp-draft-online-precision",
       "muse-public-c58-bundle",
@@ -2095,6 +2202,7 @@
       "prefill-disable-unused-graphs",
       "prefill-hicache-writeback-policy",
       "prefill-shortest-first",
+      "qsa-fp8-indexer-cache",
       "router-container-nofile-limit",
       "runtime-scratch-policy",
       "serving-concurrency-bracket",
@@ -2146,7 +2254,8 @@
       "muse-vllm-exthost-part2",
       "muse-vllm-split-lru",
       "prefill-mxfp4-quant-runtime-shape",
-      "router-bypass-sync-tokenization"
+      "router-bypass-sync-tokenization",
+      "scheduler-spf-rank-match-reuse"
     ],
     "bottleneck:kernel": [
       "aiter-moe-tuning-row-override",
@@ -2177,6 +2286,7 @@
       "glm-dsa-indexer-kernel",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "moe-gemm2-tile-retune",
       "moe-graph-bucket-remap",
       "moe-megamoetp-tuning",
@@ -2199,6 +2309,8 @@
       "prefill-mtp-kv-seed",
       "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "sglang-triton-dsa-backend",
       "sparse-mla-large-pool-split"
     ],
@@ -2265,6 +2377,7 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "bottleneck:scheduling": [
+      "aggregated-prefill-decode-interval",
       "decode-prefix-cache-reuse-after-preemption",
       "decode-shared-expert-aux-overlap",
       "host-cache-lru-maintenance",
@@ -2273,13 +2386,30 @@
       "prefill-pipeline-microbatch-reduction",
       "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
-      "router-prefill-guard-early-release"
+      "qsa-continuation-cut-page-alignment",
+      "router-prefill-guard-early-release",
+      "scheduler-spf-rank-match-reuse"
     ],
     "bottleneck:stability": [
       "dcp-decode-bounded-runtime-memory",
-      "mooncake-serial-pull-prefill-reordering"
+      "hicache-host-register-chunks",
+      "mooncake-serial-pull-prefill-reordering",
+      "qsa-continuation-cut-page-alignment"
+    ],
+    "deployment:single-node": [
+      "aggregated-prefill-decode-interval",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse"
     ],
     "engine:sglang": [
+      "aggregated-prefill-decode-interval",
       "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
@@ -2321,12 +2451,15 @@
       "glm-dsa-indexer-kernel",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "hicache-eviction-headroom",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
       "host-memory-pool-sizing-under-cgroup",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
       "moe-megamoetp-tuning",
@@ -2366,6 +2499,10 @@
       "prefill-quickreduce-off",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "router-decode-request-token-weight",
       "router-decode-session-affinity",
       "router-decode-token-demand",
@@ -2377,6 +2514,7 @@
       "runtime-sdma-off-for-affected-driver",
       "same-node-launch-isolation",
       "same-node-pid-isolation",
+      "scheduler-spf-rank-match-reuse",
       "seed-role-jit-cache",
       "sglang-kv-metrics-nonblocking",
       "sglang-rocm700a-maxlen-gather",
@@ -2599,6 +2737,7 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "goal:max-tput": [
+      "aggregated-prefill-decode-interval",
       "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
@@ -2655,6 +2794,7 @@
       "gem-vmm-import-batch-copy",
       "gemm-live-shape-retune",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "hicache-eviction-headroom",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
@@ -2670,8 +2810,10 @@
       "host-memory-pool-sizing-under-cgroup",
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -2722,6 +2864,10 @@
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-upstream-patch-active-path-check",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "rdma-traffic-class-diagnostic",
       "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
@@ -2737,6 +2883,7 @@
       "runtime-sdma-off-for-affected-driver",
       "same-node-launch-isolation",
       "same-node-pid-isolation",
+      "scheduler-spf-rank-match-reuse",
       "seed-role-jit-cache",
       "serving-concurrency-bracket",
       "sglang-kv-metrics-nonblocking",
@@ -2921,7 +3068,20 @@
       "sparse-mla-large-pool-split",
       "vllm-worker-arg-parser-compatibility"
     ],
+    "hardware:mi455x": [
+      "aggregated-prefill-decode-interval",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse"
+    ],
     "layout:aggregated": [
+      "aggregated-prefill-decode-interval",
       "decode-allreduce-capture-copy-in",
       "decode-disable-custom-allreduce",
       "decode-indexer-gluon-logits",
@@ -2929,9 +3089,13 @@
       "dsa-padded-row-mtp-guard",
       "dsa-topk-v2-gate",
       "dsv41-vllm-fp8-combine-collective",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
       "host-cache-unified-slot-size",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
@@ -2954,7 +3118,12 @@
       "muse-vllm-split-lru",
       "prefill-moe-fp8-combine",
       "prefill-upstream-patch-active-path-check",
-      "runtime-scratch-policy"
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "runtime-scratch-policy",
+      "scheduler-spf-rank-match-reuse"
     ],
     "layout:dcp": [
       "dcp-decode-bounded-runtime-memory",
@@ -3145,15 +3314,24 @@
     "main-kernel:full-attention": [
       "muse-length-aware-verify-worklist"
     ],
+    "main-kernel:gated-deltanet": [
+      "qwen38-forge-decode-kernels"
+    ],
     "main-kernel:gemm": [
       "decode-merge-same-input-gemms",
       "gemm-live-shape-retune",
       "nonexpert-fp8-weights"
     ],
+    "main-kernel:hyper-connection": [
+      "hc-mix-row-threshold",
+      "qwen38-forge-decode-kernels"
+    ],
     "main-kernel:indexer": [
       "decode-indexer-grouping-by-spec-depth",
       "decode-merge-same-input-gemms",
-      "prefill-fp4-indexer-cta-budget"
+      "prefill-fp4-indexer-cta-budget",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache"
     ],
     "main-kernel:kda": [
       "kimi-k3-replayssm-state-capacity"
@@ -3217,6 +3395,9 @@
     "main-kernel:q-rope": [
       "prefill-fused-q-rope"
     ],
+    "main-kernel:qsa-sparse-attention": [
+      "qwen38-forge-decode-kernels"
+    ],
     "main-kernel:reduce-scatter": [
       "dsv41-vllm-fp8-combine-collective",
       "moe-custom-allgather-reduce-scatter",
@@ -3263,6 +3444,11 @@
       "muse-speculative-fused-topk",
       "prefill-indexer-fp4-aligned-logits-stride"
     ],
+    "method:ab": [
+      "hc-mix-row-threshold",
+      "hybrid-checkpoint-level-three",
+      "qwen38-fork-round3-kernels"
+    ],
     "method:allreduce": [
       "decode-disable-custom-allreduce"
     ],
@@ -3274,8 +3460,10 @@
       "hicache-writeback-copy-quota",
       "host-cache-shared-pool",
       "host-kv-expand-capacity-with-headroom",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "prefill-disable-unused-graphs",
       "sparse-mla-large-pool-split"
     ],
@@ -3285,6 +3473,9 @@
     "method:chunk-size": [
       "prefill-chunk-size-increase"
     ],
+    "method:correctness": [
+      "mamba-host-only-checkpoints"
+    ],
     "method:dcp": [
       "allocator-empty-cache",
       "dcp-fanout-rails",
@@ -3293,6 +3484,9 @@
       "dcp-pd-enablement",
       "dcp-sparse-mla",
       "dcp-split-indexer-merge"
+    ],
+    "method:diagnosis": [
+      "qsa-continuation-cut-page-alignment"
     ],
     "method:dpa": [
       "decode-pd-rank-unpin-headroom"
@@ -3305,7 +3499,8 @@
       "offloaderv2-preshuffle-metadata"
     ],
     "method:fp8": [
-      "nonexpert-fp8-weights"
+      "nonexpert-fp8-weights",
+      "qsa-fp8-indexer-cache"
     ],
     "method:gem": [
       "gem-kv-registration"
@@ -3318,10 +3513,17 @@
     "method:gemm-tuning": [
       "aiter-moe-tuning-row-override"
     ],
+    "method:hicache": [
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints"
+    ],
     "method:host-memory": [
+      "hicache-host-register-chunks",
       "host-engine-process-thp-compaction",
       "host-engram-cross-leg-shared-table",
-      "host-umbp-pool-longterm-pin"
+      "host-umbp-pool-longterm-pin",
+      "mamba-host-only-checkpoints"
     ],
     "method:in-process": [
       "dsv41-vllm-indexer-sparse-mla-ab3"
@@ -3353,9 +3555,11 @@
       "prefill-fp4-activation-passthrough",
       "prefill-fused-q-rope",
       "prefill-indexer-fp4-aligned-logits-stride",
-      "prefill-sparse-mla-compact-kv"
+      "prefill-sparse-mla-compact-kv",
+      "qwen38-forge-decode-kernels"
     ],
     "method:measure-cache-hit": [
+      "hybrid-checkpoint-level-three",
       "prefill-hicache-writeback-policy",
       "router-decode-session-affinity"
     ],
@@ -3414,6 +3618,9 @@
       "dsv41-vllm-decode-combine-overlap",
       "dsv41-vllm-prefill-split-moe-overlap"
     ],
+    "method:per-operator": [
+      "hc-mix-row-threshold"
+    ],
     "method:pp": [
       "host-cache-pin-own-slot",
       "host-cache-unified-slot-size",
@@ -3431,7 +3638,12 @@
       "mtp-draft-online-precision",
       "nonexpert-fp8-weights",
       "prefill-fp4-activation-passthrough",
-      "prefill-moe-fp8-combine"
+      "prefill-moe-fp8-combine",
+      "qsa-fp8-indexer-cache"
+    ],
+    "method:profiling": [
+      "hc-mix-row-threshold",
+      "scheduler-spf-rank-match-reuse"
     ],
     "method:quantization": [
       "nonexpert-fp8-weights"
@@ -3450,7 +3662,9 @@
       "router-dp-rank-affinity"
     ],
     "method:rocm": [
-      "decode-disable-custom-allreduce"
+      "decode-disable-custom-allreduce",
+      "mamba-host-only-checkpoints",
+      "qsa-fp8-indexer-cache"
     ],
     "method:router": [
       "dsv41-aiter-router-topk",
@@ -3460,16 +3674,21 @@
     ],
     "method:scheduler": [
       "host-cache-lru-maintenance",
-      "prefill-chunk-size-increase"
+      "prefill-chunk-size-increase",
+      "qsa-continuation-cut-page-alignment"
     ],
     "method:scheduling": [
-      "prefill-shortest-first"
+      "aggregated-prefill-decode-interval",
+      "prefill-shortest-first",
+      "scheduler-spf-rank-match-reuse"
     ],
     "method:session-affinity": [
       "router-decode-session-affinity"
     ],
     "method:spf": [
-      "prefill-shortest-first"
+      "aggregated-prefill-decode-interval",
+      "prefill-shortest-first",
+      "scheduler-spf-rank-match-reuse"
     ],
     "method:sweep": [
       "muse-public-c58-bundle",
@@ -3668,7 +3887,20 @@
       "muse-vllm-exthost-part2",
       "muse-vllm-split-lru"
     ],
+    "model:qwen-3-8-flash-next": [
+      "aggregated-prefill-decode-interval",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse"
+    ],
     "moe:routed": [
+      "aggregated-prefill-decode-interval",
       "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
@@ -3732,6 +3964,7 @@
       "gemm-live-shape-retune",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "hicache-eviction-headroom",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
@@ -3747,8 +3980,10 @@
       "host-memory-pool-sizing-under-cgroup",
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -3810,6 +4045,10 @@
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-upstream-patch-active-path-check",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "rdma-traffic-class-diagnostic",
       "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
@@ -3825,6 +4064,7 @@
       "runtime-sdma-off-for-affected-driver",
       "same-node-launch-isolation",
       "same-node-pid-isolation",
+      "scheduler-spf-rank-match-reuse",
       "seed-role-jit-cache",
       "serving-concurrency-bracket",
       "sglang-kv-metrics-nonblocking",
@@ -3836,6 +4076,18 @@
     "parallel:dp": [
       "decode-engine-kv-aware-lb",
       "delegate-decode-dp-rank-to-engine"
+    ],
+    "parallel:tp1": [
+      "aggregated-prefill-decode-interval",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
+      "hybrid-checkpoint-level-three",
+      "mamba-host-only-checkpoints",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "scheduler-spf-rank-match-reuse"
     ],
     "parallel:tp4": [
       "gemm-live-shape-retune",
@@ -3889,9 +4141,11 @@
       "prefill-fused-q-rope",
       "prefill-mxfp4-quant-runtime-shape",
       "prefill-sparse-mla-compact-kv",
+      "qwen38-forge-decode-kernels",
       "sparse-mla-large-pool-split"
     ],
     "scope:aggregated": [
+      "aggregated-prefill-decode-interval",
       "decode-allreduce-capture-copy-in",
       "decode-disable-custom-allreduce",
       "decode-indexer-gluon-logits",
@@ -3899,9 +4153,13 @@
       "dsa-padded-row-mtp-guard",
       "dsa-topk-v2-gate",
       "dsv41-vllm-fp8-combine-collective",
+      "hc-mix-row-threshold",
+      "hicache-host-register-chunks",
       "host-cache-unified-slot-size",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
       "moe-dp-ep-shared-expert-localization",
@@ -3924,7 +4182,12 @@
       "muse-vllm-split-lru",
       "prefill-moe-fp8-combine",
       "prefill-upstream-patch-active-path-check",
-      "runtime-scratch-policy"
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
+      "runtime-scratch-policy",
+      "scheduler-spf-rank-match-reuse"
     ],
     "scope:di": [
       "aiter-moe-tuning-row-override",
@@ -4083,6 +4346,7 @@
       "vllm-worker-arg-parser-compatibility"
     ],
     "stage:d": [
+      "aggregated-prefill-decode-interval",
       "aiter-moe-tuning-row-override",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
@@ -4143,10 +4407,12 @@
       "glm-dsa-indexer-kernel",
       "glm-mxfp4-moe-kernel",
       "glm-sparse-mla-kernel",
+      "hc-mix-row-threshold",
       "hicache-host-register-chunks",
       "hip-graph-intercept-queue",
       "host-engram-cross-leg-shared-table",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -4175,6 +4441,9 @@
       "prefill-mtp-kv-seed",
       "prefill-pipeline-parallelism",
       "prefill-quickreduce-off",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "router-decode-request-token-weight",
       "router-decode-session-affinity",
       "router-decode-token-demand",
@@ -4202,6 +4471,7 @@
       "host-kv-expand-capacity-with-headroom",
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "mooncake-active-transport-library",
       "mooncake-destination-affinity",
@@ -4221,6 +4491,7 @@
       "router-dp-rank-affinity"
     ],
     "stage:p": [
+      "aggregated-prefill-decode-interval",
       "allocator-empty-cache",
       "dcp-fanout-rails",
       "dcp-pack-fix",
@@ -4243,6 +4514,7 @@
       "host-kv-expand-capacity-with-headroom",
       "host-memory-pool-sizing-under-cgroup",
       "host-umbp-pool-longterm-pin",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "mla-absorbed-bmm-table",
       "moe-gemm2-tile-retune",
@@ -4282,10 +4554,13 @@
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
       "prefill-upstream-patch-active-path-check",
+      "qsa-continuation-cut-page-alignment",
+      "qwen38-fork-round3-kernels",
       "router-dp-rank-affinity",
       "router-prefill-guard-early-release",
       "router-prefill-session-affinity",
       "runtime-scratch-policy",
+      "scheduler-spf-rank-match-reuse",
       "seed-role-jit-cache",
       "serving-concurrency-bracket",
       "sglang-triton-dsa-backend"
@@ -4302,6 +4577,7 @@
       "router-prefill-session-affinity"
     ],
     "workload:agentic": [
+      "aggregated-prefill-decode-interval",
       "allocator-empty-cache",
       "dcp-decode-bounded-runtime-memory",
       "dcp-fanout-rails",
@@ -4332,6 +4608,7 @@
       "gem-kv-registration",
       "gem-vmm-import-batch-copy",
       "gemm-live-shape-retune",
+      "hc-mix-row-threshold",
       "hicache-eviction-headroom",
       "hicache-host-register-chunks",
       "hicache-writeback-copy-quota",
@@ -4347,8 +4624,10 @@
       "host-memory-pool-sizing-under-cgroup",
       "host-umbp-pool-longterm-pin",
       "host-vmm-kfd-eviction",
+      "hybrid-checkpoint-level-three",
       "kimi-k3-hicache-kernel-io",
       "kimi-k3-replayssm-state-capacity",
+      "mamba-host-only-checkpoints",
       "mla-absorbed-bmm-table",
       "moe-custom-allgather-reduce-scatter",
       "moe-decode-fp4-dispatch",
@@ -4384,6 +4663,10 @@
       "prefill-shared-expert-hw-queue-overlap",
       "prefill-shortest-first",
       "prefill-sparse-mla-compact-kv",
+      "qsa-continuation-cut-page-alignment",
+      "qsa-fp8-indexer-cache",
+      "qwen38-forge-decode-kernels",
+      "qwen38-fork-round3-kernels",
       "rdma-traffic-class-diagnostic",
       "router-bypass-sync-tokenization",
       "router-container-nofile-limit",
@@ -4392,6 +4675,7 @@
       "router-dp-rank-affinity",
       "router-listen-backlog",
       "runtime-scratch-policy",
+      "scheduler-spf-rank-match-reuse",
       "serving-concurrency-bracket",
       "sglang-rocm700a-maxlen-gather",
       "vllm-worker-arg-parser-compatibility"

@@ -1,0 +1,9 @@
+Original lines 20-27:
+**3. c192/cap128 in steady state sits at the admission cap.**
+- In prefill lines, #running-req averages 126.8 (p10 126). running + new = 128 in 94.5% of prefill batches.
+- Queue p10/p50/p90 is 55/68/79. 85.5% of prefill batches admit a single request (mean 5.9k new tokens).
+- Server queue_time averages 11.55 s out of a server TTFT of 11.96 s (96.6%); prefill_forward is 0.21 s.
+- TTFT does not depend on uncached tokens (Spearman 0.05; p50 13.5–14.8 s in every bin).
+- Little's law balances. Client in-flight is 186.8 (68.2 waiting for first token + 118.6 decoding); the scheduler shows queue 67.7 + running 126.9.
+
+**4. The scheduler is never idle in steady state.** scheduler_idle is 0.0 s at both c128 and c192; c96 is also about 0 apart from the end drain. Idle time therefore cannot separate H1 from H2. `sglang:utilization` = max(running/max_running, token_usage/0.9) (metrics_reporter.py:1291–1300). It measures slot and KV occupancy, not GPU busy time.

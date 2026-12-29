@@ -1,0 +1,643 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-ab-readout-protocol",
+  "title": "Qwen3.8-Flash-Next AgentX FAST A/B readout protocol with noise, two-signal and KFD-eviction controls",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "The rules transfer to shared-node FAST AgentX A/B pairs on engines that export a realtime decode-token counter and on hosts that expose the scheduler process's KFD evicted_ms; re-measure the same-configuration spread at the target operating point before reusing a threshold.",
+  "status": "method",
+  "evidence": "experiment",
+  "evidence_note": "Historical FAST AgentX runs and pair readouts from the archived Qwen3.8-Flash-Next MI455X campaign. Only A/A, same-day control and confound-guard comparisons are projected, each with its readout verdict and no lever conclusion.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "simulation-only",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "aa-c384-evening",
+    "value": 917814.05718,
+    "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU (gfx1250), FAST AgentX (1,200 s window, one warmup per lane) with simulated acceptance 2.32"
+  },
+  "runs": [
+    {
+      "id": "run-1",
+      "label": "Stack A, admission 192, HiCache 298 GB, KV-full edge",
+      "value": 390903.51437,
+      "source": "source-1",
+      "node": "node-a/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "run-2",
+      "label": "Stack A replicate on a second GPU",
+      "value": 369296.466,
+      "source": "source-2",
+      "node": "node-a/gpu0",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "run-3",
+      "label": "Stack A replicate on a third GPU",
+      "value": 371785.14007,
+      "source": "source-3",
+      "node": "node-a/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 192
+    },
+    {
+      "id": "run-4",
+      "label": "Stack B, checkpoint-copy overlap gate off",
+      "value": 793546.84572,
+      "source": "source-4",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "run-5",
+      "label": "Stack B with the local checkpoint-copy overlap gate on",
+      "value": 787594.0856,
+      "source": "source-5",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "run-6",
+      "label": "Stack B",
+      "value": 831607.83294,
+      "source": "source-6",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 352
+    },
+    {
+      "id": "run-7",
+      "label": "Stack B3 (stack B plus two gated kernel patches)",
+      "value": 833106.17325,
+      "source": "source-7",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 352
+    },
+    {
+      "id": "run-8",
+      "label": "Stack C, morning A/A run 1",
+      "value": 916075.8545,
+      "source": "source-8",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-9",
+      "label": "Stack C, morning A/A run 2",
+      "value": 917617.2333,
+      "source": "source-9",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-10",
+      "label": "Stack C at client concurrency 416",
+      "value": 897809.88743,
+      "source": "source-10",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 416
+    },
+    {
+      "id": "run-11",
+      "label": "Stack D (fork-head recipe), cold aiter JIT",
+      "value": 909621.17062,
+      "source": "source-11",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-12",
+      "label": "Stack D (fork-head recipe), warm",
+      "value": 913035.62347,
+      "source": "source-12",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-13",
+      "label": "Stack D+a, evening A/A run 1",
+      "value": 934829.07026,
+      "source": "source-13",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-14",
+      "label": "Stack C, same-day control after the node reboot",
+      "value": 917145.70124,
+      "source": "source-14",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-15",
+      "label": "Stack D+a, evening A/A run 2",
+      "value": 917814.05718,
+      "source": "source-15",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-16",
+      "label": "Stack D, HiCache 140 GB with 34 GB host Mamba states, A/A run 1",
+      "value": 634503.32277,
+      "source": "source-16",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 256
+    },
+    {
+      "id": "run-17",
+      "label": "Stack D, HiCache 140 GB with 34 GB host Mamba states, A/A run 2",
+      "value": 629658.45343,
+      "source": "source-17",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 256
+    },
+    {
+      "id": "run-18",
+      "label": "Stack D+ab, night A/A run 1",
+      "value": 928738.46882,
+      "source": "source-18",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-19",
+      "label": "Stack D+ab, night A/A run 2",
+      "value": 941459.5189,
+      "source": "source-19",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "run-20",
+      "label": "Stack D+ab, HiCache 140 GB split 70 GB Mamba / 70 GB KV",
+      "value": 715235.88233,
+      "source": "source-20",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 256
+    },
+    {
+      "id": "run-21",
+      "label": "Stack D+ab, HiCache 140 GB split 70 GB Mamba / 70 GB KV",
+      "value": 673279.74304,
+      "source": "source-21",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "aa-c384-morning",
+      "control": [
+        "run-8"
+      ],
+      "candidate": [
+        "run-9"
+      ],
+      "delta_pct": 0.17,
+      "note": "Noise: A/A of stack C 32 min apart on the morning of 2026-12-24; dtr -0.04 %; eviction share 0.883 % vs 0.009 %.",
+      "class": "matched"
+    },
+    {
+      "id": "same-day-control-c384",
+      "control": [
+        "run-8",
+        "run-9"
+      ],
+      "candidate": [
+        "run-14"
+      ],
+      "delta_pct": 0.03,
+      "note": "No drift: the morning reference point re-run 13 h later, after a node reboot; dtr -0.18 % against morning run 2.",
+      "class": "matched"
+    },
+    {
+      "id": "aa-c384-evening",
+      "control": [
+        "run-13"
+      ],
+      "candidate": [
+        "run-15"
+      ],
+      "delta_pct": -1.82,
+      "note": "Noise: A/A of stack D+a on the evening of 2026-12-24; dtr -0.81 %; eviction share 0.208 % vs 0.007 %.",
+      "class": "matched"
+    },
+    {
+      "id": "aa-c384-night",
+      "control": [
+        "run-18"
+      ],
+      "candidate": [
+        "run-19"
+      ],
+      "delta_pct": 1.37,
+      "note": "Noise: A/A of stack D+ab, the replicate required before a best was declared; dtr 8,965.7 vs 8,976.0 tok/s (+0.11 %, derived).",
+      "class": "matched"
+    },
+    {
+      "id": "aa-c256-host-budget",
+      "control": [
+        "run-16"
+      ],
+      "candidate": [
+        "run-17"
+      ],
+      "delta_pct": -0.76,
+      "note": "Noise: A/A of stack D at HiCache 140 GB (per-GPU host-memory budget), c256; dtr -0.64 %; eviction shares 0.007 % and 0.004 %.",
+      "class": "matched"
+    },
+    {
+      "id": "kv-edge-three-gpus",
+      "control": [
+        "run-1"
+      ],
+      "candidate": [
+        "run-2",
+        "run-3"
+      ],
+      "delta_pct": -5.21,
+      "note": "Noise at the KV-full edge: three replicates of stack A on three GPUs of node-a; n=3 sd ~3.1 %; GPU offset and window noise are mixed.",
+      "class": "directional"
+    },
+    {
+      "id": "two-signal-disagree",
+      "control": [
+        "run-14"
+      ],
+      "candidate": [
+        "run-12"
+      ],
+      "delta_pct": -0.45,
+      "note": "No slowdown shown: stack D against the same-day stack C control read score -0.45 % but dtr +0.53 % (qps 10.564 against the control's 10.65); the signals disagree, so no verdict.",
+      "class": "matched"
+    },
+    {
+      "id": "evfree-overshoot",
+      "control": [
+        "run-6"
+      ],
+      "candidate": [
+        "run-7"
+      ],
+      "delta_pct": 0.18,
+      "note": "Noise in score; plain dtr +0.23 % but eviction-free dtr +1.69 %, because the candidate's 49 eviction-overlapping slices were slow; the eviction-free dtr is a check, not a verdict.",
+      "class": "directional"
+    },
+    {
+      "id": "evict-origin-pair",
+      "control": [
+        "run-4"
+      ],
+      "candidate": [
+        "run-5"
+      ],
+      "delta_pct": -0.75,
+      "note": "Not judged: eviction 2.556 % vs 1.145 % of benchmark wall (start/end sampler only), 1.41 points apart; origin of the 1-point rule.",
+      "class": "directional"
+    },
+    {
+      "id": "evict-c416-vs-c384",
+      "control": [
+        "run-9"
+      ],
+      "candidate": [
+        "run-10"
+      ],
+      "delta_pct": -2.16,
+      "note": "Not judged: eviction share 0.009 % vs 2.441 % of the window; plain dtr -0.53 %, eviction-free dtr +1.31 %.",
+      "class": "operating-point"
+    },
+    {
+      "id": "evict-cold-start-recipe",
+      "control": [
+        "run-9"
+      ],
+      "candidate": [
+        "run-11"
+      ],
+      "delta_pct": -0.87,
+      "note": "Not judged: eviction share 0.009 % vs 1.151 %; dtr -0.58 %, eviction-free dtr -0.44 %.",
+      "class": "directional"
+    },
+    {
+      "id": "evict-c288-vs-c256",
+      "control": [
+        "run-20"
+      ],
+      "candidate": [
+        "run-21"
+      ],
+      "delta_pct": -5.87,
+      "note": "Not judged: eviction share 0.004 % vs 7.899 %; plain dtr -0.32 %, eviction-free dtr +5.22 %; an initial rejection was corrected to inconclusive.",
+      "class": "operating-point"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/agentx_fast_c192/agentx_fix1_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "8139ca43eb5529aafe5628f5c6d4726a72ce635aebeab5dc04035142313b6887"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/agentx_fast_c192/agentx_fix1r_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "fce98134d8375678b2c4805866bb58ada4c944c7c63d1a69dd19a9eddb2b4cd8"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/agentx_fast_c192/agentx_fix1r2_c192_m192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "923aeafabdcf8ee578d000e94b22dfd1f1d3518d4389b53c5e789e13a276cd38"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r42x_c288_s7mgx2_pdi10/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "8fe504be7a29d5f9f110f9cc4384d1d5abfe5978bde6e9a96bc6a1662d881668"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r43xo_c288_s7mgx2o_pdi10/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "3e9faf082b6769c2810b36daf44216a927dbc0f92b2446536a70dd3673ef9062"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r47x_c352_s7mgx2_pdi10/summary.json",
+      "locator": "agentx_fast_c352.tput_per_gpu",
+      "sha256": "092920f9fd38dd08e4bba8b5e7f2c9c1031680ab1bbc5ac1494c30f1247d6a5b"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r49x3_c352_s7mgx3_pdi10/summary.json",
+      "locator": "agentx_fast_c352.tput_per_gpu",
+      "sha256": "e4f48a275fe2326d5b99b48006f93927fc3114a251841a7a6573ca5352dfe9b5"
+    },
+    {
+      "id": "source-8",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57_s8ng_c384_pdi10_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "983831f7e6bcb304c7e86c3f0c094c2cb94f8e3200497807a29d7aae795ebbe8"
+    },
+    {
+      "id": "source-9",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r58_s8ng_c384_pdi10_rep/agentx_fast_c384/agentx_r58_s8ng_c384_pdi10_rep_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "1d0b8e30422d5821329710d054676bc4735cfb6a8cda54172dba549152fb35a6"
+    },
+    {
+      "id": "source-10",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/r59c_s8ng_c416_pdi10/agentx_fast_c416/agentx_r59c_s8ng_c416_pdi10_c416.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "23fb5c0945175ae50f89afbc0c9ec99bbd43968332a7590f9e9ae9ff9aa202d6"
+    },
+    {
+      "id": "source-11",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61_pr80_recipe_c384_b/agentx_fast_c384/agentx_r61_pr80_recipe_c384_b_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "0d58c570f4691adb7f551cc0e8d598a21f485e57530b1fdcc4eda534f0bdac0a"
+    },
+    {
+      "id": "source-12",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/agentx_fast_c384/agentx_r61c_pr80_recipe_c384_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "ed088a3b9462306827bc4326c349083172b0c05f570f3c66ecb07b04043b0fd2"
+    },
+    {
+      "id": "source-13",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65_pr80_optA_c384/agentx_fast_c384/agentx_r65_pr80_optA_c384_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "4f2eb2c6f6390d7e6bc8c9e04f44e4402b60f06c43ff656563bdd4f2439e61eb"
+    },
+    {
+      "id": "source-14",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57ctl_s8ng_c384_pdi10_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "25a85046b06a0baff572006058cdbcf263382caca7305bce6922495f6e09bc24"
+    },
+    {
+      "id": "source-15",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65b_pr80_optA_c384/agentx_fast_c384/agentx_r65b_pr80_optA_c384_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "4a1435b9f36cec13b2c5bb2acbb2593d34aa394c8790717ca3121261f4e7af5a"
+    },
+    {
+      "id": "source-16",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/agentx_fast_c256/agentx_r68a_pr80_hc140_c256_c256.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "6744e2265d6aeb8514430c2d019d63d40234bbba0fdcc1901a232a538d834f16"
+    },
+    {
+      "id": "source-17",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/agentx_fast_c256/agentx_r68d_pr80_hc140_c256_rep_c256.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "f9c93ed7461de8cb8b9d2d980535825bd2067ec6b1ac1e365a980eacc9d69021"
+    },
+    {
+      "id": "source-18",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/agentx_fast_c384/agentx_r69a_pr80_optAB_c384_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "e1f8b849d4ef18f479f334c69faee15b7d9e61285391f17a1efcb989d6b30b6e"
+    },
+    {
+      "id": "source-19",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/agentx_fast_c384/agentx_r69b_pr80_optAB_c384_rep_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "1179a1c5c51f051dbdeaf6b573450dee059c7c56dcf47820e0d5c8362f4ee20d"
+    },
+    {
+      "id": "source-20",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/agentx_fast_c256/agentx_r72_pr80_optAB_hc140_m70_c256_c256.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "84468572e905be71549ca95ee0d6126f0656e3e47f2935150e65bc61614c4912"
+    },
+    {
+      "id": "source-21",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/agentx_fast_c288/agentx_r73_pr80_optAB_hc140_m70_c288_c288.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "a608b6f66f6dc95a781d1697879513385e57549ab03ba0b2d6b8220f9af17835"
+    },
+    {
+      "id": "doc-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/readouts/readout_r57_s8ng_c384_pdi10_r58_s8ng_c384_pdi10_rep.txt",
+      "locator": "Lines 5-6, 11-12 and 18-20: morning A/A scores, eviction ms, dtr and eviction shares",
+      "sha256": "6f123e5f87f250a69c23d97cbed13321fc7796d92601801c1c71710a52b5423b"
+    },
+    {
+      "id": "doc-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/readout_r58_s8ng_c384_pdi10_rep_r57ctl_s8ng_c384_pdi10.txt",
+      "locator": "Lines 18-20: same-day control dtr and eviction share",
+      "sha256": "bada5a093a7b9512d1ef8952ef93347df0c9d09077c497dd0de291ce7f298326"
+    },
+    {
+      "id": "doc-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/readout_r57ctl_s8ng_c384_pdi10_r61c_pr80_recipe_c384.txt",
+      "locator": "Lines 5, 11 and 18-20: qps, dtr and eviction shares of the two-signal pair",
+      "sha256": "8f840c91a1ae21862908a95bf00f54d61c6369b5a127014d3257c4651a37b92e"
+    },
+    {
+      "id": "doc-4",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65b_pr80_optA_c384/readout_r65_pr80_optA_c384_r65b_pr80_optA_c384.txt",
+      "locator": "Lines 18-20: evening A/A dtr and eviction shares",
+      "sha256": "d5e780a782a612007260eef8b01a92b0280bb4b74d2724ca18bb878b2d343dbe"
+    },
+    {
+      "id": "doc-5",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/readout_r68a_pr80_hc140_c256_r68d_pr80_hc140_c256_rep.txt",
+      "locator": "Lines 18-20: c256 A/A dtr and eviction shares",
+      "sha256": "03574d7226e5581ea29661122e832948f17dacb1df8140f453c269db59ad241a"
+    },
+    {
+      "id": "doc-6",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/readout_r61c_pr80_recipe_c384_r69a_pr80_optAB_c384.txt",
+      "locator": "Line 19: dtr and eviction share of night A/A run 1",
+      "sha256": "0ac93a8c3e48a69dcb5ed35d0acc1cafb35e29d0201970b1811794c40df9c9a7"
+    },
+    {
+      "id": "doc-7",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/readout_r61c_pr80_recipe_c384_r69b_pr80_optAB_c384_rep.txt",
+      "locator": "Line 19: dtr and eviction share of night A/A run 2",
+      "sha256": "f9380fdf76201253e38e897fccc02222de9ac2628de7db238887ad1b00c1fa16"
+    },
+    {
+      "id": "doc-8",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/r59c_s8ng_c416_pdi10/readout_r58_s8ng_c384_pdi10_rep_r59c_s8ng_c416_pdi10.txt",
+      "locator": "Lines 12 and 18-20: eviction share of benchmark wall and of the window, dtr and eviction-free dtr",
+      "sha256": "c546ab47b1750e73aea66c961384d8e774d8c10844424acb9e506fe1cfd2e1c2"
+    },
+    {
+      "id": "doc-9",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61_pr80_recipe_c384_b/readout_r58_s8ng_c384_pdi10_rep_r61_pr80_recipe_c384_b.txt",
+      "locator": "Lines 18-20: dtr, eviction-free dtr and eviction shares",
+      "sha256": "31ac455ecf822b4fd39e8110658027308251c652008f7b3363b5055ec781b654"
+    },
+    {
+      "id": "doc-10",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/readout_r72_pr80_optAB_hc140_m70_c256_r73_pr80_optAB_hc140_m70_c288.txt",
+      "locator": "Lines 11-12 and 18-20: evicted ms, dtr, eviction-free dtr and eviction shares",
+      "sha256": "3cb355375e1234b03884df525da465a7d7a8d985e69765bd29b7b81778e22bdb"
+    },
+    {
+      "id": "doc-11",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/readouts/report_r47x_r49x3.txt",
+      "locator": "Lines 2-3, 9-10, 16-18 and 103-105: scores, dtr and eviction filter of the overshoot pair",
+      "sha256": "8163d733a813e4a555f829e78718ab2db58fccfdd79ffa3f603c3fc33ce1a060"
+    },
+    {
+      "id": "doc-12",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/notes.md",
+      "locator": "Lines 393-397 (completed-request composition, decode token rate as the internal second signal), 512-517 (1-point eviction rule) and 630-641 (two-signal rule after the eviction-free overshoot)",
+      "sha256": "1b619c96402a104e0ac1aa2ce5880a49ea7374b72f46106226375cca3fcef834"
+    },
+    {
+      "id": "doc-13",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/README.md",
+      "locator": "Lines 104-105 (clean c320 repeat of the eviction-origin pair) and 120-121 (eviction-origin pair rows)",
+      "sha256": "dfb8ccb8c31307ae82e8dbc8a56639044043418cb4a8946af6d5bf7685c03206"
+    },
+    {
+      "id": "doc-14",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/notes.md",
+      "locator": "Lines 3-18: c416 verdict, the 1-point eviction rule, co-tenant timing check and mitigation",
+      "sha256": "132163a6d1ed3b642683abdcd4303508608f87e90c9d6a8795ca5c0c3b4d39a1"
+    },
+    {
+      "id": "doc-15",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/README.md",
+      "locator": "Lines 16 (node reboot), 64-67 (cold-start recipe pair), 97-109 (warm recipe and same-day control), 119-121 (evening A/A), 153-154 (c256 A/A), 174-184 (night A/A), 201-202 (real-acceptance gate of the stack with both scheduler options) and 215-218 (c288 pair)",
+      "sha256": "dd741c5badca2a48d8bd300de39f11d1a873116dc545582a26c1eaa1b60c58a3"
+    },
+    {
+      "id": "doc-16",
+      "path": "historical-archive/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "locator": "Lines 1172 (dtr definition and validity), 1293 (eviction-origin pair), 1319 (20:16 UTC start of the first run with the 1 Hz eviction series), 1412 (two-signal lane rule), 1473 (single-run best record), 1598 (record corrected after the evening replicate) and 1691 (c288 rejection corrected to inconclusive)",
+      "sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa"
+    },
+    {
+      "id": "doc-17",
+      "path": "historical-archive/qwen38-mi455x-agentx/task-book/mission.md",
+      "locator": "Lines 19 (stop rule), 224-225 and 289 (no best before a replicate)",
+      "sha256": "1e435f457c0411877e663b9cbc38a5ac5e5c2c074a6105cf3cd8d4a8dfaccb43"
+    },
+    {
+      "id": "doc-18",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt1.packup_20261221/README.md",
+      "locator": "Lines 37 and 42: KV-edge replicates, n=3 mean 377,328, sd ~3.1 %",
+      "sha256": "31eee6ef7bafde207a29f7cb03fdcd7115d1358f89902192c5c423c79735fa70"
+    },
+    {
+      "id": "doc-19",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/readout/dtr_evfree.py",
+      "locator": "Lines 1-10: dtr and eviction-free dtr definitions",
+      "sha256": "b875440339438845c692f081de9118debf7137930dd9a3d2bedbafddc29f750b"
+    },
+    {
+      "id": "doc-20",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/r62_decide.sh",
+      "locator": "Lines 2-7: pre-registered 'beat by both signals' rule",
+      "sha256": "20c7747b336e6d487ea95f5ce89a06392b4bc049fa3b9c06856270bd22f900bf"
+    },
+    {
+      "id": "doc-21",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/scripts/lane/ho_kfd_evict3.sh",
+      "locator": "Lines 2-9 and 18-19: per-process KFD evicted_ms sampler and its 1 Hz series",
+      "sha256": "22f465d3652e7f2219e220f88bb23f68820c58fc049faae92298e26e4261ff7c"
+    },
+    {
+      "id": "doc-22",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/REPRODUCE.md",
+      "locator": "Lines 1-6 and 41-44: lane procedure, score and second-signal tools",
+      "sha256": "cd4929b3b14285d250a81fa6eced760fee1c1eb75b9d6b1b66502a36e48bd968"
+    },
+    {
+      "id": "doc-23",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/environment.md",
+      "locator": "Lines 40-56: image, SGLang and aiter pins, InferenceX, client packages, trace and model",
+      "sha256": "731009ddd7a26f0df7305c422c66a5b719724269e7f65e7915b6a7ce35eb8203"
+    },
+    {
+      "id": "doc-24",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/environment.md",
+      "locator": "Lines 10-29: node state after the reboot and the plain aiter fork checkout",
+      "sha256": "8e5cc4556f9452b81fa27ab57b723e7577094f562a5d2eb390dbd8a16486433d"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-21",
+    "end": "2026-12-25"
+  }
+}

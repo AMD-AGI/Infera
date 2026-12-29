@@ -1,0 +1,5 @@
+Original lines 19-22:
+- **The wait is at admission at c192, on two signals.**
+  - Little's law for the queue (50.26/4.284) gives 11.7 s, which matches the server queue time (11.55 s) and client mean TTFT (11.9 s).
+  - The running batch sits at its cap: about 127.9 of 128 in the steady window.
+  - The same check at c128 also closes (0.97 s vs 0.96 s).
