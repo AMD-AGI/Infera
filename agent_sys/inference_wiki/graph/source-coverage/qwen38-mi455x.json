@@ -1,0 +1,2376 @@
+{
+  "description": "Qualified Qwen3.8-Flash-Next evidence on AMD Instinct MI455X from Knowledge PR 24: one aggregated SGLang TP1 instance per GPU, InferenceX AgentX FAST timing runs (1,200 s window, one warmup per lane, simulated MTP acceptance 2.32) and real-acceptance gates for correctness. Route rows qualify the admitted experience of each canonical Handoff through its source manifest; observation rows record successful diagnostic and measurement procedures without an optimization claim. Source review paths are repository-relative paths of the private Knowledge repository at the reviewed revision, with the maintainer's directory published as the neutral alias `maintainer`: campaign archive files under `maintainer/draft/others/qwen38-mi455x-agentx/` and sealed evidence records under `maintainer/draft/handoffs/`. Host and contributor segments of run directory names are replaced by portable aliases; every file resolves by its content digest and size.",
+  "records": [
+    {
+      "id": "qwen38-mi455x-qsa-cut-alignment-fix-original-proof",
+      "disposition": "route",
+      "routes": [
+        "qsa-continuation-cut-page-alignment"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "With continuation-cut page alignment 0 of 6 FAST windows faulted at admission 192, against 3 of 3 on the base tree; merged form fork PR #63, matched same-GPU check and real-acceptance gates. Stability scope at the KV-full edge.",
+      "experiences": [
+        "qwen38-qsa-cut-alignment-pr63"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-qsa-cut-alignment-pr63",
+          "result": "At c192 with admission 192 the unpatched tree faulted in 3 of 3 InferenceX AgentX FAST windows (QSA write-plan assert prefix_lens % 4 == 0, then a memory aperture fault in qsa_index_k_compress_kernel); with continuation-cut alignment 0 of 6 windows faulted (four with the tested page-grid patch, each reaching device KV usage 1.00; two with fork PR #63 heads, 284 and 305 scheduler lines at KV usage >= 0.99). Matched same-GPU check: merged PR head 2d26c7e962 354,837.40 vs page-grid patch 350,052.55 AgentX total tok/s/GPU (+1.37 %, single runs, inside the KV-edge spread). Directional context: admission 192 with the patch 377,328.37 (n=3) vs admission 128 354,378.36 (n=2) tok/s/GPU on one node, different GPUs (+6.48 %, directional: admission and fix changed together; admission-192 replicates spread 5.5 %). FAST 1,200 s window, one warmup per lane, simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. Scope: stability at the KV-full edge on one MI455X.",
+          "context": "Qwen3.8-Flash-Next MXFP4 on one MI455X, one aggregated SGLang TP1 instance (fork branch mi455_qwen38 at 5dbbffb024), NEXTN MTP with 3 steps, page 64, HiCache 298 GB, client concurrency 192, InferenceX AgentX FAST with simulated MTP acceptance 2.32 for timing. Real-acceptance GSM8K 5-shot chat at c192 / admission 192: 0.9788 ± 0.0040 on the page-grid patch stack, 0.978 ± 0.004 and 0.9795 ± 0.0039 on the two PR heads; the gate on the page-grid patch stack peaked at device KV usage 0.02 (not archived for the PR-head gates), so the realigned-cut path was not exercised under real acceptance (inferred for the PR-head gates)."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/SOURCE.json",
+        "original_handoff_id": "qwen38-qsa-cut-alignment-fix",
+        "public_file_sha256": "cf0338a3380a64f6c9df4cc12500b08e4e9709945eff6f2e969a64af89d1746e"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-hicache-host-register-chunk-original-proof",
+      "disposition": "route",
+      "routes": [
+        "hicache-host-register-chunks"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "With a one-variable host registration chunk setting the staged write-back completed a full FAST window without the chunk-boundary failure; real-acceptance gate on a superset stack. Stability scope; no throughput claim.",
+      "experiences": [
+        "qwen38-hicache-register-chunk-512"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-hicache-register-chunk-512",
+          "result": "With --hicache-size 450 the 333.42 GB KV host pool exceeded the default 256 GiB registration chunk and was registered in two ranges; about 11 minutes after ready (device KV usage 0.27, host KV pool about 63 % used) a staged write-back failed with hipMemcpyBatchAsync invalid argument, and the window failed InferenceX's error-rate check (75 of 747 requests, 10.04 %). The one-variable retry with SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 (one registration; ready after 176 s) completed the full InferenceX AgentX FAST window (1,200 s, one warmup per lane, simulated MTP acceptance 2.32) clean and valid with no batch-copy error or fault, while the host pool filled to 99.9 % with no write-back dropped; later reference stacks kept the setting. Scope: stability of host-tier write-back with a KV host pool above the chunk; no throughput claim.",
+          "context": "Qwen3.8-Flash-Next MXFP4 on one MI455X, one aggregated SGLang TP1 instance (fork branch mi455_qwen38 at 5dbbffb024 with a continuation-cut alignment patch), HiCache kernel IO backend, page_first layout, write_back policy, client concurrency 192 with admission 192. Correctness: real-acceptance GSM8K 5-shot chat 0.9818 ± 0.0037 on a later superset stack that carries HiCache 450 with this setting; no gate on the exact stack, and GSM8K does not exercise host write-back or load-back (inferred)."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/SOURCE.json",
+        "original_handoff_id": "qwen38-hicache-host-register-chunk",
+        "public_file_sha256": "9b37aa94b8c239322b42fb9d4da7885c926a0da700908c7fb9d53916757b295d"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-hc-mix-threshold-original-proof",
+      "disposition": "route",
+      "routes": [
+        "hc-mix-row-threshold"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Matched same-GPU hyper-connection mix row threshold comparison with replicate pairs and a real-acceptance gate on the exact candidate stack. Decode-row dispatch scope.",
+      "experiences": [
+        "qwen38-hc-mix-row-threshold"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-hc-mix-row-threshold",
+          "result": "Matched same-GPU pair: 385,127.39 to 402,807.70 AgentX tok/s/GPU (+4.59 %); replicate pairs on different GPU sets (directional) 384,895.44 to 402,925.15 (+4.68 %, within-pair spreads 0.12 % and 0.06 %); ITL p50 36.64 to 33.35 ms and server decode throughput +5.96 % (derived); in-model VERIFY step 2.7 ms shorter. Scope: decode-row hyper-connection dispatch of the 5dbbffb024-era tree, measured against the container's slowest observed compiled module (inferred); FAST 1,200 s, one warmup per lane, simulated acceptance 2.32 for timing. KFD queue-eviction shares were not recorded for these runs; the second signal (ITL and decode throughput) is the guard against an eviction artifact.",
+          "context": "Qwen3.8-Flash-Next MXFP4, one SGLang aggregated TP1 instance per MI455X GPU (gfx1250), checkpoint level 3 with per-path cap 2, HiCache 450 GB, NEXTN MTP 3/1/4; InferenceX AgentX FAST (1,200 s window, one warmup per lane) at client concurrency 192 and admission 192 with simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. Real-acceptance InferenceX lm-eval GSM8K chat gate on the exact candidate stack: 0.9818 ± 0.0037 (pass mark 0.90); no long-context gate ran on this exact stack."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/SOURCE.json",
+        "original_handoff_id": "qwen38-hc-mix-threshold",
+        "public_file_sha256": "0ad752e59592167927b51014ba2652f5ee99a1201b2d51bfc9c3e01d2e744ad2"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-checkpoint-level3-original-proof",
+      "disposition": "route",
+      "routes": [
+        "hybrid-checkpoint-level-three"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Directional concurrent pair for hybrid cache checkpoint level 3 with per-path cap 2 against stranded prefix KV, with real-acceptance gates on stacks that contain it. Tentative scope.",
+      "experiences": [
+        "qwen38-checkpoint-level3"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-checkpoint-level3",
+          "result": "Concurrent same-node pair on different GPUs: 367,074.16 to 384,663.49 AgentX tok/s/GPU (+4.79 %); with a non-concurrent level-3 replicate on a third GPU (385,127.39) the level-3 pair mean is 384,895.44 (+4.85 %, pair spread 0.12 %); stranded tokens 2.81 % to 1.80 % of input (-36 %), server prefill new tokens -11.8 % (derived), TTFT p50 1.116 to 0.707 s. Scope: directional class (no same-GPU pair, level-2 control not replicated), explicit per-path cap 2, stranded-dominated shortfall; FAST 1,200 s, one warmup per lane, simulated acceptance 2.32 for timing. KFD queue-eviction shares were not recorded for these runs; the second signal (stranded tokens per input token) is the guard against an eviction artifact.",
+          "context": "Qwen3.8-Flash-Next MXFP4, one SGLang aggregated TP1 instance per MI455X GPU (gfx1250), HiCache 450 GB, 960 device recurrent-state slots, page 64, prefill chunk 16,384, NEXTN MTP 3/1/4; InferenceX AgentX FAST (1,200 s window, one warmup per lane) at client concurrency 192 and admission 192 with simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. No gate isolates level 3; real-acceptance gates on stacks that contain it with cap 2: GSM8K chat 0.9818 ± 0.0037 (level 3 plus the hyper-connection threshold change) and, on a later stack, GSM8K 0.9780 / 0.9773 with needle 50/50 to 200k tokens (pass mark 0.90)."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/SOURCE.json",
+        "original_handoff_id": "qwen38-checkpoint-level3",
+        "public_file_sha256": "5479a0ba56d8ea144c6d52f4bf074f7cfc40c91bc1fdba2aaefc5e3244eb0e32"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-spf-pdi-scheduling-original-proof",
+      "disposition": "route",
+      "routes": [
+        "aggregated-prefill-decode-interval"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Same-GPU prefill-decode interval 8 against 6 under shortest-prefill-first at client concurrency 288, with a real-acceptance gate on the exact interval-8 command; one control run.",
+      "experiences": [
+        "qwen38-spf-pdi8-c288"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-spf-pdi8-c288",
+          "result": "Same GPU at client concurrency 288: prefill-decode interval 8 scored 757,332 and 756,805 AgentX total tok/s/GPU against 731,018 at interval 6 (+3.56 % on the pair mean); qps 8.627 / 8.592 against 8.345 and ITL p50 17.6-17.7 against 22.1 ms. InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32 for timing, not comparable with 3,600 s results. The exact interval-8 command passed a real-acceptance gate: GSM8K chat 5-shot 0.9750 strict / 0.9742 flexible at concurrency 192, multi-needle 40/40 at 16k-160k tokens. Scope: the interval value under shortest-prefill-first; one control run. KFD queue-eviction shares were not recorded for the control and the reference interval-8 run; the second signals (qps, ITL and running batch) are the guard against an eviction artifact.",
+          "context": "SGLang (xiaobochen-amd/sglang mi455_qwen38 at 8fcc2229a5 with the PR heads #77 and #78, aiter fork f0324c5c), Qwen3.8-Flash-Next MXFP4, one aggregated TP1 instance on one MI455X GPU, admission 192, chunked prefill 16,384, HiCache 450 GB with a 110 GB host Mamba share, host-only Mamba checkpoints with a 480-slot device Mamba pool, the FP8 QSA indexer cache, checkpoint level 3 with per-path cap 2 and a 512 GB host registration chunk, MTP 3/1/4, shortest-prefill-first with min-bs 44 and receive interval 1. InferenceX AgentX FAST at client concurrency 288 with simulated acceptance 2.32; real-acceptance gate on the exact candidate command."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/SOURCE.json",
+        "original_handoff_id": "qwen38-spf-pdi-scheduling",
+        "public_file_sha256": "8e8a9708de221b31af7ddcbdf9228c4129462d367ae71879cc5e0eedd0506d86"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-host-only-mamba-ckpt-original-proof",
+      "disposition": "route",
+      "routes": [
+        "mamba-host-only-checkpoints"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Boot device KV capacity gain of host-only Mamba radix checkpoints, a producer-fence copy correctness repro and real-acceptance gates. Capacity and copy-correctness scope; no throughput delta qualified.",
+      "experiences": [
+        "qwen38-mamba-host-only-checkpoints"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-mamba-host-only-checkpoints",
+          "result": "Host-only radix Mamba checkpoints with fenced, parked copies raised boot device KV from 19,086,400 to 21,083,072 tokens (+10.46 %) against device checkpoints (device Mamba pool 960 to 480; host KV 25,048,256 to 23,921,216, -4.50 %, at a 110 GB host Mamba share). In one FAST c256 run per arm, device Mamba slots per running request fell from 3.01 to 2.01 and evictable device checkpoint slots from 275.9 to 0, with 12,137 host-only copies, 0 host waits and 0 forced reaps. A standalone GPU repro passed 200 of 200 iterations bitwise with the producer fence; the unfenced control copied stale bytes in 6 of 6 trials. Scope: capacity, copy correctness and gates; no throughput delta is qualified.",
+          "context": "Qwen3.8-Flash-Next MXFP4 on the SGLang team fork (5dbbffb024 with the page-alignment fix and the HC threshold patch; merged form fork PR #74), one aggregated TP1 instance on one MI455X GPU, admission 192, client concurrency 256, HiCache 450, checkpoint level 3. Readouts from InferenceX AgentX FAST runs (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32, not comparable with 3,600 s results. Real-acceptance gates: prefix-reuse GSM8K with the candidate flags (turn-1 0.9875 vs 0.9875, 0/0 discordant, 799 host Mamba loads) and lm-eval GSM8K 0.9773 to 0.9826 on host-only stacks."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/SOURCE.json",
+        "original_handoff_id": "qwen38-host-only-mamba-ckpt",
+        "public_file_sha256": "a413cbb7e6f59a32e4c00867ae09c68db68d9ca838a17bd96ec8c496766f5273"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-fp8-qsa-indexer-original-proof",
+      "disposition": "route",
+      "routes": [
+        "qsa-fp8-indexer-cache"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Boot device KV capacity gain of the FP8 QSA indexer cache on one tree and knob set, with real-acceptance gates. Capacity and gated precision scope; no throughput gain qualified.",
+      "experiences": [
+        "qwen38-qsa-fp8-indexer-cache"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-qsa-fp8-indexer-cache",
+          "result": "The FP8 e4m3 QSA indexer cache raised boot device KV from 19,882,368 to 20,485,888 tokens (+3.035 %, predicted 20,485,696) on one tree and knob set; the per-token cell shrinks from 14,144 to 13,728 bytes. Real-acceptance gates passed: GSM8K chat 0.9803 without and 0.9788 with the flag, needle 40/40 in both arms; on the full candidate stack GSM8K 0.9765 and needle 40/40; on a later config GSM8K 0.9780 and needle 50/50 up to 200k tokens. Scope: capacity and a gated precision change; the gates sit at their ceiling for indexer precision and no throughput gain is qualified.",
+          "context": "Qwen3.8-Flash-Next MXFP4 on the SGLang team fork head 318e07c8 with the HC threshold patch and the FP8 indexer enablement (merged form fork PR #75), one aggregated TP1 instance on one MI455X GPU (gfx1250), admission 192; capacity pair at device Mamba pool 768 and HiCache 40. Serving runs of the stack used InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32; correctness from real-acceptance InferenceX lm-eval GSM8K chat and multi-needle gates that cover the candidate stack. The MTP draft index cache is FP8 too."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/SOURCE.json",
+        "original_handoff_id": "qwen38-fp8-qsa-indexer",
+        "public_file_sha256": "f0f8586c82b47938c72405b4ffb81340bf11414e5a2f68aa46ad3a7f57041582"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-forge-kernels-original-proof",
+      "disposition": "route",
+      "routes": [
+        "qwen38-forge-decode-kernels"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Three KernelForge decode kernels switched on together over one fork head, two runs per arm on the same GPU and server command (directional: the control pair mixes two forms of the tree), real-acceptance gate on the exact configuration. Bundle scope.",
+      "experiences": [
+        "qwen38-forge-decode-kernels-pr70-head"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-forge-decode-kernels-pr70-head",
+          "result": "Three KernelForge decode kernels (GDN ReplaySSM row commit, QSA sparse decode, HC decode mix for rows 640-768) switched on together over SGLang fork commit 0c57aa3e62: 674,814.40 to 698,963.08 AgentX total tok/s/GPU (+3.58 %), two runs per arm on the same GPU and server command (control 671,267.06 / 678,361.74, candidate 693,094.82 / 704,831.34), client concurrency 288, InferenceX AgentX FAST 1,200 s with one warmup per lane, MTP acceptance simulated at 2.32. A step-cost fit gives a decode cost per request-step of x0.921 [0.904, 0.940] at batch 128 with the EXTEND cost unchanged. Scope: the three-kernel bundle on this fork head; no per-kernel end-to-end attribution; directional class: the control pair mixes the fork-commit tree and its PR-tree form (renamed switches; the PR-tree form has no gate of its own). KFD queue-eviction shares were not recorded for these runs; the second signal (the step-cost fit) is the guard against an eviction artifact.",
+          "context": "SGLang fork mi455_qwen38 at 0c57aa3e62 with host-only Mamba checkpoints and the FP8 QSA indexer, aiter fork overlay 52d40d10; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 1 of node-c; --max-running-requests 192, --prefill-decode-interval 8, HiCache 450 GB. The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the candidate's exact configuration: GSM8K chat 5-shot 0.9765 / 0.9765, multi-needle 40/40 (16k-160k)."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/SOURCE.json",
+        "original_handoff_id": "qwen38-forge-kernels",
+        "public_file_sha256": "23edaa2c9a2fdae89cf3e72a0efc22f83938de7872fb1b11609703861ce71187"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-fork-stack-adoption-original-proof",
+      "disposition": "route",
+      "routes": [
+        "qwen38-fork-round3-kernels"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Fork round-3 kernels of the fork owner adopted on one MI455X, two runs per arm with a byte-identical server command and real-acceptance gates. Bundle scope; the exact-PR-code reproduction check is context, not a speed claim.",
+      "experiences": [
+        "qwen38-fork-round3-s8ng"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-fork-round3-s8ng",
+          "result": "Fork round 3 (xiaobochen-amd/sglang#79 with xiaobochen-amd/aiter#28, by the fork owner, plus the campaign's two GEMM-row files) against the previous best stack: 839,722.24 to 916,846.54 AgentX total tok/s/GPU (+9.18 %), two runs per arm on the same GPU with a byte-identical server command (control 839,650.72 / 839,793.76, candidate 916,075.85 / 917,617.23), client concurrency 384, InferenceX AgentX FAST 1,200 s with one warmup per lane, MTP acceptance simulated at 2.32. qps 9.765 to 10.663 at equal mean input length (one run per arm), decode token rate +9.09 %, fixed-batch decode iteration -11.1 % / -12.3 % at batch 136 / 160. Scope: this bundle on one MI455X; its parts are not attributed.",
+          "context": "SGLang fork mi455_qwen38 with aiter fork overlays; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 3 of node-b; --max-running-requests 192, --prefill-decode-interval 10, HiCache 450 GB with host-only Mamba checkpoints; KFD eviction shares of benchmark wall time (AgentX start to end, warmup included in both terms) 0.465 % / 0.002 % (control) and 0.650 % / 0.006 % (candidate). The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the adopted code without the two GEMM-row files: GSM8K chat 5-shot 0.9803 / 0.9803, multi-needle 50/50 (16k-200k); later superset gate with the rows in-tree: 0.9788 / 0.9788, 50/50."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/SOURCE.json",
+        "original_handoff_id": "qwen38-fork-stack-adoption",
+        "public_file_sha256": "a3d40889c2024f1e10ab2f5b9bca443f0982f1c9c4ea90909fee5947b1b7ab43"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-spf-rank-reuse-original-proof",
+      "disposition": "route",
+      "routes": [
+        "scheduler-spf-rank-match-reuse"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md",
+        "locator": "Results",
+        "description": "Canonical Handoff with the admitted comparison, its necessary controls, real-acceptance gates and source artifact manifest."
+      },
+      "description": "Shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse (fork PR #83), matched on the same GPU, with a device-timer A/B as diagnostic context and a real-acceptance gate on the candidate stack; one control run.",
+      "experiences": [
+        "qwen38-spf-rank-reuse-c384"
+      ],
+      "accepted_observations": [
+        {
+          "experience": "qwen38-spf-rank-reuse-c384",
+          "result": "Same GPU and point at client concurrency 384: xiaobochen-amd/sglang#83 with `SGLANG_OPT_SPF_RANK_REUSE=1` scored 928,738 and 941,460 AgentX total tok/s/GPU against 913,036 for the same tree without the change (+2.42 % on the pair mean); decode token rate +1.70 % / +1.81 %, prefill-plus-decode cycle 281.1 -> 274.6 / 275.7 ms. Device-timer A/B: `get_next_batch_to_run` time with no forward in flight at one or both ends -3.91 points [-5.67, -2.14], forward occupancy +2.57 points [1.11, 4.03]. InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32 for timing, not comparable with 3,600 s results. The candidate stack passed a real-acceptance gate: GSM8K chat 5-shot 0.9788 strict and flexible at concurrency 192, needles 50/50 at 16k-200k tokens. Scope: HiCache 450 GB (about 1.7 times a per-GPU host-memory budget of 264.98 GB on the measured four-GPU node) and about 120 waiting requests; one control run. Rated 2 because the score and the decode token rate moved together and the device-timer intervals exclude 0.",
+          "context": "SGLang (xiaobochen-amd/sglang mi455_qwen38 at fd490bb5 plus the PR #83 change, measured under a pre-rename flag name; aiter fork 7c7a32bb), Qwen3.8-Flash-Next MXFP4, one aggregated TP1 instance on one MI455X GPU, admission 192, shortest-prefill-first with prefill-decode interval 10 and min-bs 44, HiCache 450 GB with a 110 GB host Mamba share, host-only Mamba checkpoints with a 480-slot device Mamba pool, the FP8 QSA indexer cache, checkpoint level 3 with per-path cap 2 and a 512 GB host registration chunk, MTP 3/1/4. InferenceX AgentX FAST at client concurrency 384 with simulated acceptance 2.32; real-acceptance gate on the candidate stack."
+        }
+      ],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/SOURCE.json",
+        "original_handoff_id": "qwen38-spf-rank-reuse",
+        "public_file_sha256": "5d8063f02e6d77c179fe5b086bbd5a13c272cf8ecf398fde63582c45f98158e7"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-ab-readout-protocol-original-proof",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-ab-readout-protocol/README.md",
+        "locator": "Results",
+        "description": "Accepted diagnostic observation; no optimization claim."
+      },
+      "description": "Native evidence projection of the FAST AgentX A/B readout procedure used for Qwen3.8-Flash-Next on one aggregated SGLang TP1 instance per MI455X GPU (1,200 s window, one warmup per lane, simulated acceptance 2.32). Four same-GPU A/A pairs moved by 0.17-1.82 % in score and -0.81 to +0.11 % in decode token rate; three cross-GPU replicates at the KV-full edge had sd ~3.1 %; a same-day control after a node reboot read +0.03 %; a pair whose score and decode rate disagreed (-0.45 % / +0.53 %) was read as no slowdown; an eviction-free decode-rate overshoot (+1.69 % against +0.23 % plain) showed that this signal is only a check; and three pairs whose KFD eviction shares differed by 1.41-7.65 points (of benchmark wall time for one pair, of the scored window for two) were not judged. Measurement-procedure evidence only; no lever or correctness claim.",
+      "experiences": [],
+      "accepted_observations": [],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-ab-readout-protocol/SOURCE.json",
+        "original_handoff_id": "qwen38-ab-readout-protocol",
+        "public_file_sha256": "fb9033a8676878027c18fc3a6b598ed01017891319032523d0c2c1bdefd46bee"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-baseline-sweep-original-proof",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-baseline-sweep/README.md",
+        "locator": "Results",
+        "description": "Accepted diagnostic observation; no optimization claim."
+      },
+      "description": "Historical projection of a binding-stage diagnosis for Qwen3.8-Flash-Next on one aggregated SGLang TP1 instance per MI455X GPU (FAST AgentX, 1,200 s window, simulated acceptance 2.32, client concurrency 192, admission 128). Two direct signals placed the wait at the admission cap: running plus new requests equalled the cap in 94.5 % of steady prefill batches, and Little's law closed at the queue (50.26 queued / 4.284 completions per s = 11.73 s, against a server queue time of 11.55 s and a client mean TTFT of 11.93 s). An unchanged replicate on another GPU reproduced the steady occupancy, and raising the cap to 160 on the same GPU halved the steady queue (67.7 to 34.75) and the steady TTFT p50 (15.25 s to 7.5 s) while decode output stayed flat. GPU busy time was not measured. Diagnostic procedure only; no throughput claim.",
+      "experiences": [],
+      "accepted_observations": [],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-baseline-sweep/SOURCE.json",
+        "original_handoff_id": "qwen38-baseline-sweep",
+        "public_file_sha256": "1e3e34814263e01619b38d00bcb0fdda141a55b08def47d72596c670d13be810"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-concurrency-c384-original-proof",
+      "disposition": "observation",
+      "routes": [
+        "serving-concurrency-bracket"
+      ],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-concurrency-c384/README.md",
+        "locator": "Results",
+        "description": "Accepted diagnostic observation; no optimization claim."
+      },
+      "description": "Diagnostic procedure from a Qwen3.8-Flash-Next AgentX campaign on one MI455X GPU (aggregated SGLang TP1; InferenceX AgentX FAST, 1,200 s window, one warmup per lane, simulated acceptance 2.32): within each stack the server command was held fixed while the client lanes changed, except that regime 1 raised the admission cap (--max-running-requests and --cuda-graph-max-bs-decode) together with the lanes; server-side signals located the binding stage in three regimes. Raising admission with the lanes (fix1, c224 / admission 224) collapsed device-hit input from 230.7-281.0k to 36.52k tok/s while host load-back rose from 1.697-2.102 to 4.254 GB/s (device KV bound). Under a fixed admission cap of 192 (S2/S3, interval 6) device KV cut 23.7-30.0 % of prefill passes up to c288, and at c320 KV cuts fell to 19.0 % while cap stops rose to 15.7 %. At c352 (s7mgx4b, interval 10) an admission-stop log showed 86.2 % of 41,647 steps deferred by the prefill-decode interval and in steady state every tried pass ending on the 16k chunk budget, with no cap or KV stops, while the running mean stayed at 114-117 as the queue grew from 103 to 128 between c352 and c384. No optimization claim; score comparisons withheld. Related route: serving-concurrency-bracket.",
+      "experiences": [],
+      "accepted_observations": [],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-concurrency-c384/SOURCE.json",
+        "original_handoff_id": "qwen38-concurrency-c384",
+        "public_file_sha256": "4d33d431e98a24de7659d7316ae30f9804f4d42ac5977293035af09fca1e24dc"
+      }
+    },
+    {
+      "id": "qwen38-mi455x-host-pool-memory-budget-original-proof",
+      "disposition": "observation",
+      "routes": [],
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-host-pool-memory-budget/README.md",
+        "locator": "Results",
+        "description": "Accepted diagnostic observation; no optimization claim."
+      },
+      "description": "HiCache sizing procedure for Qwen3.8-Flash-Next (hybrid GDN / QSA, host-only Mamba checkpoints) on one MI455X GPU of a four-GPU node (aggregated SGLang TP1; InferenceX AgentX FAST, simulated acceptance 2.32): a per-GPU host-memory budget of (floor(1,051,866,584 kB / 1024) - 16,384) // 4 = 252,707 MiB; a whole-server-tree peak RSS check (170 GB pools with a 42 GB Mamba share peaked at 271,102 MiB, 107.3 % of the budget, while the processes outside the scheduler held 37.0 GiB (derived) against an assumed 10 GiB; 140 GB peaked at 94.3-96.0 %, 102.4-106.5 GiB above the declared pools); and a matched Mamba / KV split move read through end-of-run pool gauges and host-hit counters. At 140 GB, moving Mamba 34 -> 70 GB left the state pool 66 % used with KV full and raised host hits from 0.97 % to 2.88 % of prompt tokens (states bound); at 450 GB, Mamba 110 -> 150 GB left states 65 % used with KV full and lowered host hits from 10.42-10.87 % to 9.35 % (KV bound). Both pools were full before each move, so the gauges alone did not identify the binding pool. No throughput claim; no real-acceptance gate at 170 or 140 GB or with a 150 GB Mamba share (only the 450 / 110 scheduler-options runs are gated: GSM8K 0.9788, needles 50/50).",
+      "experiences": [],
+      "accepted_observations": [],
+      "provenance": {
+        "source_manifest": "handoffs/qwen-3-8-flash-next/qwen38-host-pool-memory-budget/SOURCE.json",
+        "original_handoff_id": "qwen38-host-pool-memory-budget",
+        "public_file_sha256": "7f3fdfc9d745f4d036d874952365d1f9d402b273d9d1c36ba5c021fe6e3d68df"
+      }
+    }
+  ],
+  "disposition_counts": {
+    "route": 10,
+    "observation": 4
+  },
+  "source_reviews": [
+    {
+      "pr": 24,
+      "revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_files": [
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/README.md",
+          "sha256": "4c21a44062d546bdc130cf35092105b489afc64d6af495ee47e91917940572d9",
+          "bytes": 19522
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/items/env/environment.md",
+          "sha256": "f22eaa58044163bfe2e425680d33f789585e82d40eb1564ee860d6b576f36a1a",
+          "bytes": 3743
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-ab-readout-protocol/content/items/result/summary.json",
+          "sha256": "155c33803ec48abf39266eebd2823d78fc464e337bd589169f2df031668fb191",
+          "bytes": 30466
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-baseline-sweep/content/README.md",
+          "sha256": "1b0a784e82ab8288a64e1cdf72af770c574728a90fa86386c1ad093e1cffe2f2",
+          "bytes": 15603
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-baseline-sweep/content/items/env/environment.md",
+          "sha256": "9c9df763bac7e4c622986f357fa613e4b895b795ecb453073d0f96ca0a95ce8a",
+          "bytes": 3545
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-baseline-sweep/content/items/result/summary.json",
+          "sha256": "89503eeac1010fc2fb4f375761af99a8b950599287c396d5fba254aa75a08da0",
+          "bytes": 25729
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-checkpoint-level3/content/README.md",
+          "sha256": "0e60fb457b4bcd6faac33154ed3bb51fcfe7f74583b1a806701ff5aae7bb6f74",
+          "bytes": 16139
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-checkpoint-level3/content/items/env/environment.md",
+          "sha256": "117d194c15c826e248fbea4b5d4e6b6fd621a4900cecb3d1dd1ef304823353dc",
+          "bytes": 3818
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-checkpoint-level3/content/items/result/summary.json",
+          "sha256": "3b67cca47c8e600008cfc025f091be0842acc3516ff63b91e02b2ccec54424aa",
+          "bytes": 21202
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-concurrency-c384/content/README.md",
+          "sha256": "622efe6511f3e52929fdb962176916fdf0379ba5d9817cfa104768851c80365d",
+          "bytes": 19826
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-concurrency-c384/content/items/env/environment.md",
+          "sha256": "acd32324c4c15ac2f4bbb7f4618930097bae8a07caf36752c866fd33ce5ac174",
+          "bytes": 3590
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/README.md",
+          "sha256": "a428db44c59970abcca4017e06480aafabf67257f97b93268b2851cfe8f5d866",
+          "bytes": 20579
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/items/env/environment.md",
+          "sha256": "d4d8408f0b6cd922737c78e2a4477335f1b9a4b1fe20a227106e182afe17469e",
+          "bytes": 4219
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-forge-kernels/content/items/result/summary.json",
+          "sha256": "b1494fa9dba0b17980348449f61e08e1ba07f3609ec05287001897bd0290ef5f",
+          "bytes": 31357
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-fork-stack-adoption/content/README.md",
+          "sha256": "0345e3283f45fdf7b50f8b512a02be6aa3ffb1698c443d97604070e35a27451e",
+          "bytes": 20420
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-fork-stack-adoption/content/items/env/environment.md",
+          "sha256": "cc430572687451e5657cabc30c98429b60180639f4084681be52b51f78a73f4f",
+          "bytes": 3761
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-fork-stack-adoption/content/items/result/summary.json",
+          "sha256": "214057df13f1decfc286466678015bc97d7ad806d1f5c8e013623d1c4168d120",
+          "bytes": 33412
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/README.md",
+          "sha256": "7ca48c877e30e18515a98c74e23bd64df5e3436c14b62925154693de1b93ed0e",
+          "bytes": 11484
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/items/env/environment.md",
+          "sha256": "ca2dd10a23583d604a7ecbd7876d9ed7bceb2ee8cc193c150fc48a50bcd82897",
+          "bytes": 3228
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/items/result/summary.json",
+          "sha256": "2d84fb816adc800be3f55d41077143c3a77798e33ac2458ea4f0f9a690767be1",
+          "bytes": 15498
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-hc-mix-threshold/content/README.md",
+          "sha256": "251199947cf62dc6f37d7cdd3e27629bc55d5b6246e0eb4ea0f10755cf92a5bc",
+          "bytes": 17709
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-hc-mix-threshold/content/items/env/environment.md",
+          "sha256": "18f60364959b8b83e24b90719876c23903addd57684c6347ba8bf73484594021",
+          "bytes": 3473
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-hc-mix-threshold/content/items/result/summary.json",
+          "sha256": "9c09d373d512aca40d346dc5b61653098fc7477373ece47cd94a9f4ff266c2df",
+          "bytes": 17509
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-hicache-host-register-chunk/content/README.md",
+          "sha256": "9e6583a0e07e254e14f40775d677dae2926a313afaf4c12b942835da60fd36e5",
+          "bytes": 13993
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-hicache-host-register-chunk/content/items/env/environment.md",
+          "sha256": "e253cf836868ff7c989f02abe81df51c44b47645dd3a0e1239336ab2a6286125",
+          "bytes": 3083
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-host-only-mamba-ckpt/content/README.md",
+          "sha256": "93cafd9209c16aca669cc2b7bab3fb90c0968d6181009aafe70dd9a5f484af2c",
+          "bytes": 15850
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-host-only-mamba-ckpt/content/items/env/environment.md",
+          "sha256": "7442b749511cf5b4da8cf28a31210595ab2cc105883074491dabaa559b0ebad3",
+          "bytes": 3353
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-host-only-mamba-ckpt/content/items/result/summary.json",
+          "sha256": "2057e4e7dc3b62015801955f636e554980449a877cc4d6ad04ecdd2df404b417",
+          "bytes": 17376
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-qsa-cut-alignment-fix/content/README.md",
+          "sha256": "762c972c336fd15b4d8fe9f7dbe72666874946328df162a4c7e657bea6f829e2",
+          "bytes": 17384
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-qsa-cut-alignment-fix/content/items/env/environment.md",
+          "sha256": "8e7841703a3ad6086b60d0fcbaaebba3bb65bf118589ab051db8eec848806955",
+          "bytes": 3603
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-qsa-cut-alignment-fix/content/items/result/summary.json",
+          "sha256": "bcd4f3c759be506b125a803baa80a0645f842639a8eee52da51a6065f8956429",
+          "bytes": 19162
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/README.md",
+          "sha256": "9de0add7defc4d42c239d04ab9c2f0066094de060ed83a2b065421c63d0db929",
+          "bytes": 18173
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/items/env/environment.md",
+          "sha256": "91ca41ef04cbee54f19778e7e2a73f5ada3281ef9832d56afe324ac4027076dd",
+          "bytes": 3537
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-spf-pdi-scheduling/content/items/result/summary.json",
+          "sha256": "a45a73e9e9bba7400d7f59ed9e1c12e15e141cf225c25fe44f2aac5d7ea3736e",
+          "bytes": 27351
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-spf-rank-reuse/content/README.md",
+          "sha256": "e7e8b97ccd2f2f899b981cf94c92ab99b26dc80042625658f982371640825083",
+          "bytes": 21097
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-spf-rank-reuse/content/items/env/environment.md",
+          "sha256": "e955c41c5c28948b4dc916a67e056ebeccd032ce16f66b8008c6c43a33e9bdd6",
+          "bytes": 4565
+        },
+        {
+          "path": "maintainer/draft/handoffs/pdx-qwen38-spf-rank-reuse/content/items/result/summary.json",
+          "sha256": "fc10b9c3c7e87ad2647607a1cf9da6420110d669845733cc9c75c0dead24a08b",
+          "bytes": 32255
+        },
+        {
+          "path": "maintainer/draft/handoffs/qwen38-host-pool-memory-budget/content/README.md",
+          "sha256": "118aa7b31d581efb92e8a0d1009312f45da329b012dac55ae11ec9de00029217",
+          "bytes": 19245
+        },
+        {
+          "path": "maintainer/draft/handoffs/qwen38-host-pool-memory-budget/content/items/env/environment.md",
+          "sha256": "ed4564a189f6eb14ff85f110a1922da30cefc731735f184f30610b2d7931ff8a",
+          "bytes": 3543
+        },
+        {
+          "path": "maintainer/draft/handoffs/qwen38-host-pool-memory-budget/content/items/result/summary.json",
+          "sha256": "c84cf133a1e9fe415aca750bbf08cc1fbd388b6ed0678c19029d14c238ef64ea",
+          "bytes": 32228
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/findings.md",
+          "sha256": "ad2a2c4d13192830fa16357bd82426084f8cb93bf6555d99593699fee5fb9cac",
+          "bytes": 84225
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/ledger_findings.md",
+          "sha256": "dde66a27fcf6383c1b700eba31985533fbd6eca0abef7b7457415899d00f7c0d",
+          "bytes": 293760
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+          "sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa",
+          "bytes": 1584067
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/bringup.packup_20261221/environment.md",
+          "sha256": "36cdf5e4c112cb89a0e163628438dc2a1620cb3dac89074506de5539c9928806",
+          "bytes": 2973
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/README.md",
+          "sha256": "1c6a46bacec7c77bf7ff7e4406d41b055f05091e1c6711dad17058b1c9909b38",
+          "bytes": 6675
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/REPRODUCE.md",
+          "sha256": "a74dec2bc892364d768cf42b9496d73a3fba65e5c037c6a585c425ef67dfe607",
+          "bytes": 6497
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/environment.md",
+          "sha256": "4e128d65d71e6f84f28ee80461ecc6d5652fc58ed48ca63f8fc3aa9b5737e85f",
+          "bytes": 1933
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/notes.md",
+          "sha256": "d3d56ebc02aaa116c975e71fcc6e70cb9c12256649a7105dcea6c4c226b1aa9f",
+          "bytes": 7879
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/patches/README.md",
+          "sha256": "e7df6abd2aa7b2fbefc4e367da6aa1e83a498fbd1c45379bd62e67fcd8aa5f67",
+          "bytes": 4677
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/run-logs.md",
+          "sha256": "5488f0bbc5a74246bd3b0707d058cc635f284b988108e82371da336818b87e13",
+          "bytes": 35691
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/sglang-sched.md",
+          "sha256": "4c1092e7d61038b6c255fde5c4083665248b08cdbd17eeb86ca21229b0f46165",
+          "bytes": 38927
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/research/wiki-method.md",
+          "sha256": "1d87fab194408f70ef16b093050d1f65e136a35baa735be11d7b1b6f3a0422a0",
+          "bytes": 38482
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/dbg1_c192_m192/server_fault_excerpt.log",
+          "sha256": "293c39b3295c36d3a909a9732452a4bec40998642bce51368dd8fc8a57d657f3",
+          "bytes": 22892
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/dbg2_c192_m192_probe/server_probe_excerpt.log",
+          "sha256": "e03654b77492ac98a9c6a4b0e67a5b946e6b99f789c34692bac2dcd1d8850d7f",
+          "bytes": 15594
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192.summary.json",
+          "sha256": "5448904cc6612600619d1d35bf6cdc9ef561281ccd3ea68a1bcb97ab7281a2da",
+          "bytes": 1797
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/agentx_fast_c192/agentx_fix1_c192_m192_c192.json",
+          "sha256": "8139ca43eb5529aafe5628f5c6d4726a72ce635aebeab5dc04035142313b6887",
+          "bytes": 3979
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/meta.txt",
+          "sha256": "ea8f011a3cc6445d4d117d6fff7ca10d9128e01a13c9c803d6353bca34fe1069",
+          "bytes": 760
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/server_cmd.txt",
+          "sha256": "edeb1fb3359f5c857bf1786e72152ad14d04b8edb3b5f9e86f3f2e8f6d810a7b",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/server_fix1_lines.log",
+          "sha256": "1fc18237875e1c3eec1f2df398529609a917f3eac492783abb68d3647196573f",
+          "bytes": 344
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192.summary.json",
+          "sha256": "a304dabd4e9421677e147e3fc7dfd28eb7aed0b313f7959ac44c85e5e4171ff1",
+          "bytes": 1193
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/ixeval_c192/results_2026-12-21T16-23-54.439489.json",
+          "sha256": "94ff87f68c5b6af95e99497b0b419afd75df0e7c0a052bc8244c2ce082af6551",
+          "bytes": 11250
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/server_cmd.txt",
+          "sha256": "edeb1fb3359f5c857bf1786e72152ad14d04b8edb3b5f9e86f3f2e8f6d810a7b",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/server_env.txt",
+          "sha256": "920ef67b6d0f50d070a32700a1a9f0a994ac7ee761b3a4693752b020b86a6371",
+          "bytes": 900
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/sw4_c192_m160/server_cmd.txt",
+          "sha256": "66c61dc6f03009ebcbce3b4dc27913d62c0abb38383aadce058dc6c12e8b2a7c",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/sw4_c192_m160/server_env.txt",
+          "sha256": "3250eff09d739097cc6ce977897b916331136a4942ea393fd3ee09428d9c6358",
+          "bytes": 1019
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/scripts/run_point.sh",
+          "sha256": "373fec9fb56f1e2752d2da4c8de68a0960ff76b865d615aa27958e9e083d0c06",
+          "bytes": 17353
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/README.md",
+          "sha256": "31eee6ef7bafde207a29f7cb03fdcd7115d1358f89902192c5c423c79735fa70",
+          "bytes": 9869
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/REPRODUCE.md",
+          "sha256": "d744ba70c83f7ad8b4ddd5b1a9bbf0cc04b3775f2615b2c1573a0915442a0e7f",
+          "bytes": 6254
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/environment.md",
+          "sha256": "22138de5531ce5c14f32172f3dd62482f8acc7122434eca4f25785aaed2b1497",
+          "bytes": 1376
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/notes.md",
+          "sha256": "c6cdfadeb5c6b8c8cbe37cdd8e4fcd0197c50a056d1829b35aea950f770590ab",
+          "bytes": 11147
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/patches/README.md",
+          "sha256": "0ea0d830cb8e662e5ea1288883db01d001b11dfd9c6490920f9adee340a1c818",
+          "bytes": 2466
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/patches/fix1mm_req_diag.diff",
+          "sha256": "0465ddf0413237193099fea5868c617b2166bd7930ef6d789eae92306f85b6e5",
+          "bytes": 1476
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/driver.log",
+          "sha256": "f87dc6f1f9470e3b42b9a4c6570394d46d27d15dd8e534d9a05d176016013d99",
+          "bytes": 2004
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/server_cmd.txt",
+          "sha256": "504d6af94b908486ac5542758e6421d6d1b3c921379529719d006138430875a8",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap1_c192_m192_h450/server_crash_excerpt.log",
+          "sha256": "3178dececce0e59a1e58d130ed76b9e96a7fbfa5408b34c6371b21dfe2d20a8c",
+          "bytes": 9881
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450.summary.json",
+          "sha256": "7001d06f5b4d4c289f968ef4d178366b1e06c3fd7af90692f6efb0ef50158cd0",
+          "bytes": 1846
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/driver.log",
+          "sha256": "3733bbe401ba357b7d5909bc9506e77c835be04887062bcf38a4adc9f1b869a9",
+          "bytes": 945
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/server_cmd.txt",
+          "sha256": "dadeaf1cfe17baf07cce357616152015b3dde7f4fdb34a0af4396028f65ecfaf",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/cap2_c192_m192_h450/server_env.txt",
+          "sha256": "5606cc73f5c333d549d6da1a79d61567671fc92209b2365cb3dd34df8733b058",
+          "bytes": 1061
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192.summary.json",
+          "sha256": "ddc59ef82c1dfd4b1b3e7dce4945fc5e9c0a8592362dc2250f9b62e1987ae724",
+          "bytes": 1785
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/agentx_fast_c192/agentx_fix1r2_c192_m192_c192.json",
+          "sha256": "923aeafabdcf8ee578d000e94b22dfd1f1d3518d4389b53c5e789e13a276cd38",
+          "bytes": 3977
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/meta.txt",
+          "sha256": "32ff25e41aed902e20cd6435367e179a6e3b96fef5e46ff45bde5f3cfbd3a950",
+          "bytes": 773
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/server_cmd.txt",
+          "sha256": "93db90154898d3303c94617004447f342ce42966d4c009fee045204e361e99a0",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192.summary.json",
+          "sha256": "1e8301404a5662f15b84259893ed6dc982c2986e3f2a0d28b1c00231b1645089",
+          "bytes": 1800
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/agentx_fast_c192/agentx_fix1r_c192_m192_c192.json",
+          "sha256": "fce98134d8375678b2c4805866bb58ada4c944c7c63d1a69dd19a9eddb2b4cd8",
+          "bytes": 3988
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/meta.txt",
+          "sha256": "8c15c64cfcc665cd42f69ae9cff8d5516b02ffe308058395b30521ec30cee5b7",
+          "bytes": 761
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/server_cmd.txt",
+          "sha256": "4064e5cad93c9bfd52aebba30092613652b0a7c2d2df9cdc528d74250ccd83b6",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/mhc1_c192_m192_m576/meta.txt",
+          "sha256": "61f06d6020e557b602e0aa90ae7393150e4285316220164542c844081d7d4d3b",
+          "bytes": 815
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/prof1_c192_m128/agentx_fast_c192/agentx_prof1_c192_m128_c192.json",
+          "sha256": "359697a102c83d472259b4f3eb4ff785568d3136e98d0c23d443180c0066808d",
+          "bytes": 3997
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/prof1_c192_m128/server_cmd.txt",
+          "sha256": "35fa4021ea2221946a574152f68ad1d1604c2931c7a313f800895d658c0b4a57",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/sw5_c224_m224.summary.json",
+          "sha256": "11fb24a5f8801fd84d75c4ee3bb7d67e5bb3d4aa8f3dca550548558dd0739ee8",
+          "bytes": 1794
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/sw5_c224_m224/meta.txt",
+          "sha256": "598ddad1b04cd9413d6baa1b9d0010af2f0b09f290cb57c6c3831649ba29c9fd",
+          "bytes": 759
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/sw5_c224_m224/server_cmd.txt",
+          "sha256": "7b6bdd610cdb3cc7e118dc80d48add9b0c19642c1426e4521851b9fbe21d87d8",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1_c192_m192.txt",
+          "sha256": "8878f7f0513afd31940f0187f30b29816a78a068f023248e44f9f883973712b1",
+          "bytes": 6083
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1r2_c192_m192.txt",
+          "sha256": "244e43c60808d5e102e81e43f67d82a2101c01958eae0d57eb0de4bef40c0e2c",
+          "bytes": 6085
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1r_c192_m192.txt",
+          "sha256": "cb2d8c5389a7ee08b8867787179ada4a8ee3afff548629099bbf1b4d11546685",
+          "bytes": 6084
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_prof1_c192_m128.txt",
+          "sha256": "2b1b4dd1e49e2d3aaae0016000359fe191bf4862f8c03745dd312594b3bea20b",
+          "bytes": 6083
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw2_c128.txt",
+          "sha256": "d3abc7a07fbd8385f2c6a1130ab3e0315dfac2d66f3631873c3a1714fd4d9e51",
+          "bytes": 6078
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw2_c192.txt",
+          "sha256": "18295db0aff275d128d38058aa891cd7000f5a4f085a3b83fcc538e5b7b420f6",
+          "bytes": 6076
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw4_c192_m160.txt",
+          "sha256": "c129300983be76959cf6946a6e88cc4986ea162464addc470016f224d16b4867",
+          "bytes": 6081
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw5_c224_m224.txt",
+          "sha256": "37e7a60f4f6d594abef6faab8bd89b91848ebbb59b366c0f6833d01a70accfce",
+          "bytes": 6082
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/README.md",
+          "sha256": "269b29ffe27d332fe1ecfe7e4f3e939b0d893c9ee3c6a700b5983bb377c84aa6",
+          "bytes": 12617
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/REPRODUCE.md",
+          "sha256": "debc793b802118cbeae14f2b2c7c0fa4341c0241fd4355cf33f897a58ccf0a2c",
+          "bytes": 4724
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/notes.md",
+          "sha256": "d6d20baa4a44bb0c8daa2038a57a44bce19025162544b1472dcc7a37470de1b3",
+          "bytes": 8031
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/patches/README.md",
+          "sha256": "5744cb0a9f42d308b7705122bf67b9fa68ad98f2f75d1f5e8cd51937e2d36495",
+          "bytes": 2185
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/patches/fix1hc_hyperconnection.diff",
+          "sha256": "f3396feb760f1132774806f6c9eb9c55be2475d073bddf7047044ddcb70de70e",
+          "bytes": 818
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/hc_mix_bench/bench1/arm_auto.json",
+          "sha256": "15dc35a3d796c1c125026339bf9fa0e2491c173ee279678e28bec482c60d67c2",
+          "bytes": 5959
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/hc_mix_bench/bench1/arm_prefill.json",
+          "sha256": "d3296e3b9742bf1a11695e52eeea932ba3e44104ac10756de497957934215ed3",
+          "bytes": 5642
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/hc_mix_bench/bench1/driver.log",
+          "sha256": "eb76f29f9c56a4700b7d993025009cf11523fee4607dbc627266974c3a191421",
+          "bytes": 890
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/hc_mix_bench/bench2/arm_auto.json",
+          "sha256": "6560d0ea79b682e9678777cc2cbef13961fc47210363bb426c187b721fc05430",
+          "bytes": 4046
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/hc_mix_bench/bench2/arm_prefill.json",
+          "sha256": "87330256d8c3e2e988a8ada98e0046ce8e329dd7608e095b368f000f106fcb5d",
+          "bytes": 3909
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/hc_mix_bench/bench2/driver.log",
+          "sha256": "65ead06fbec64e26303a8416810dae4ada19c86713bce2e5a407e688061f2273",
+          "bytes": 672
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/pr63_comment1_confirmation.md",
+          "sha256": "c725010e2848089e7ef127b9ae8a8d18b06892f6046ceefffe543894ab965ec0",
+          "bytes": 1422
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/pr63_comment2_confirmation.md",
+          "sha256": "37335f0a9c574df43197fd41f1a482adf10fb59d6ec0374e3bff1066520ede07",
+          "bytes": 824
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/fix1-node-c_c192_m192/agentx_fix1-node-c_c192_m192_c192.json",
+          "sha256": "b5640aa527fea96e4aec16b98be35bb61141c0670b5e56391597ec428fcf2bbc",
+          "bytes": 3987
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/fix1-node-c_c192_m192/summary.json",
+          "sha256": "6f9260591274380d32c9c4d1ca28ff9dd83061625d76b9cd73c5c9f72c64951b",
+          "bytes": 1909
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate2b_hc256_c192/driver.log",
+          "sha256": "bc0a9172c424227b552b1f0200190ecdf63d1666c32a85638c7a0e0e512cf140",
+          "bytes": 3683
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate3_pr60307_c192/driver.log",
+          "sha256": "804241e3bd0d52beedfe4a8dc36e049874fa4fbc453d4c383f407f68ccb22767",
+          "bytes": 3685
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate4_pr63v2_c192/driver.log",
+          "sha256": "8fa7f5c72d04a80f549b1767668015eea4b8d4c31131df7ee1669fde0df19d6d",
+          "bytes": 3683
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256b_node-c_c192/agentx_hc256b_node-c_c192_c192.json",
+          "sha256": "fbeb93acd08311f28ae596b0d3a86c201a1cb927b38a584f6c19611b5b98c094",
+          "bytes": 3991
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256b_node-c_c192/meta.txt",
+          "sha256": "bc078a0eb0d91c4d124d5bd0aa48b173bc23be3e5d72447c24b8c6607bbe4e49",
+          "bytes": 968
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256b_node-c_c192/server_cmd.txt",
+          "sha256": "4e20be177c0ebca8269c48bb528939a40e4d3617305a489072dd4e9f8daec6a2",
+          "bytes": 1440
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256b_node-c_c192/server_env.txt",
+          "sha256": "7004db2cb0f842fb1266d539edd2f33622b95fecffc3704934771a1b8a4d4134",
+          "bytes": 1102
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256b_node-c_c192/summary.json",
+          "sha256": "6d2a77bee712ad249ce4e66266345060fe6e555d388411e09582631ec9e00905",
+          "bytes": 2008
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/hc256br_node-c_c192/agentx_hc256br_node-c_c192_c192.json",
+          "sha256": "722b5e74ba80f2af6adc99e28031db2b1366d50a7a389f3440dcd18398592b1e",
+          "bytes": 3987
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/agentx_lv3_node-c_c192_c192.json",
+          "sha256": "d08d2b7907c0cb210b14652ffe574cf003c1dcea76fc0d6193de07a9f2275d58",
+          "bytes": 3997
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/driver.log",
+          "sha256": "f1cb3696794a13a03a45bc6da5724b8867673d904820a765c88caadf9cc1455d",
+          "bytes": 931
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/mm_join.txt",
+          "sha256": "59abeb38d8c9c2a86c50748c2872239c4a2708cf46607721b8a7f41c67843dd9",
+          "bytes": 863
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/server_cmd.txt",
+          "sha256": "2e42735dfff0c448055401b3faa791f8b2c03640701e9c6e0e434e52c22bd7a2",
+          "bytes": 1440
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/server_env.txt",
+          "sha256": "b37125ed89d2507733aa2853f1b89e9b523de5750eec2fdce7882893467b0270",
+          "bytes": 1061
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/summary.txt",
+          "sha256": "3f23aebab7d6f329b52bd1cba06dd15f96b9428f311a11d2f40362bc5cf79479",
+          "bytes": 1954
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/agentx_lv3r_node-c_c192_c192.json",
+          "sha256": "ea56deb5a502ae23ad558a027ffeb176b55bef4e303c678764078eaa6b20be50",
+          "bytes": 3980
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/boot_pools.txt",
+          "sha256": "b5176d88d134f351a4fca0129b830922a03b2ad29dea7a601f0825053fc213e9",
+          "bytes": 1916
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/meta.txt",
+          "sha256": "8643f52e1f2bfd587a15b80e19db8974aab83957fcd908f68d1cc3f99d1561f3",
+          "bytes": 925
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/metrics_end_cache.txt",
+          "sha256": "8fff60e44f22bf1def635322362dd92c61f0716d35c4f490f1595808338e1ca0",
+          "bytes": 2392
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/mm_join.txt",
+          "sha256": "506d4e503d1aba2101b0b158d5bae01e80f229c5ac24982054b934f31af29a1e",
+          "bytes": 862
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/server_cmd.txt",
+          "sha256": "4e20be177c0ebca8269c48bb528939a40e4d3617305a489072dd4e9f8daec6a2",
+          "bytes": 1440
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/server_env.txt",
+          "sha256": "31ad36ae6fcdb5db5dcc9ff68ad98e965d5b740a60a81ba0b4d49fe65061fb54",
+          "bytes": 1061
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/summary.json",
+          "sha256": "e7c277c388aeea613f23982fc56c1bd65449b35c73e71fe638e8a04c8365fa38",
+          "bytes": 1956
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/mm1d_c192_m192_h450/server_side_stranded.txt",
+          "sha256": "274289c74a247794d37a831802e860bf54eb156e63a0e4bdb0d76a5d0e72ffd3",
+          "bytes": 1080
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/pr63v2_c192_m192/agentx_pr63v2_c192_m192_c192.json",
+          "sha256": "6f43434ce7231e90d8cdbe35411721bb94e82fcf6cea6ed76a46a92b0601d086",
+          "bytes": 3994
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/pr63v2_c192_m192/server_cmd.txt",
+          "sha256": "993ae7a26243c361954035b4bcf06e7670aaa84baeeeceead078294f07006ac4",
+          "bytes": 1405
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/agentx_ref450_node-c-a_c192_c192.json",
+          "sha256": "f555f9252ec1ff176c78e4e403db4e0b7614973834bbfc2748b50b66649839f8",
+          "bytes": 3988
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/driver.log",
+          "sha256": "3ac5b623bd80d5ab16788eb23b0015fe973f544aafad0834ca2e1687dcf072de",
+          "bytes": 937
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/mm_join.txt",
+          "sha256": "f5d0eb00e091c9e060695f7556643ad7dc63fa2ca10f2a1bc278359a7276ae3f",
+          "bytes": 866
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/server_cmd.txt",
+          "sha256": "0a6f4f69d8ad85c45071c9d385279c408cf3fc1c60980b1b2515c92abbe221d7",
+          "bytes": 1405
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/server_env.txt",
+          "sha256": "2df6663c330c2f3a070763a14c01b1a4c968a3f844c605a170f3791151f6aa67",
+          "bytes": 1061
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/summary.txt",
+          "sha256": "43f120561e94ca13a134a7420abff640f175d542f40a5c6280fd6bed98300c88",
+          "bytes": 1937
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/scripts/hc_mix_bench.py",
+          "sha256": "4766e32c65e60d491db8881c5891636dddaf366fdda59375ee46dbd210c72722",
+          "bytes": 7333
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/scripts/mm_join.py",
+          "sha256": "d174f0deb90f6e4b3644c8fbeea8095f862ea8ac02179f8645e71746c678076d",
+          "bytes": 5477
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/scripts/repro_pr63_c192.sh",
+          "sha256": "e789a8ee75cd80b0c7d63331895fb391184fbcd25f4146f0aa1599cb2740f085",
+          "bytes": 5565
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt2.packup_20261222/scripts/run_point.sh",
+          "sha256": "78fed55e27926d6975843b597b6879d84964e650ad28498f600d2562fc6b98af",
+          "bytes": 20012
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/README.md",
+          "sha256": "dfb8ccb8c31307ae82e8dbc8a56639044043418cb4a8946af6d5bf7685c03206",
+          "bytes": 32861
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/REPRODUCE.md",
+          "sha256": "59348a58be0a8f249d3444dfe5c61cfa6c22c80c7ec7d07bc301aeb19d336ad3",
+          "bytes": 14770
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/notes.md",
+          "sha256": "1b619c96402a104e0ac1aa2ce5880a49ea7374b72f46106226375cca3fcef834",
+          "bytes": 85556
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/e_qsa_indexer_fp8_hip.patch",
+          "sha256": "38f56b36b8f4a3ddbb54aabb5cfb2a29d5b59f6616b38a964004d4aeafef44e2",
+          "bytes": 5087
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/hostonly_final_vs_fix1hc.patch",
+          "sha256": "ca91ec84099df2acfe0d3e10c8a85d1229d95f511e60ac6042c4d6f2c773449b",
+          "bytes": 37230
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/hostonly_vs_fix1hc.gate4.diff",
+          "sha256": "d368bc11796a96a3e095865bae0dba6e2f0ca672f7d8fcb5c80de45f388b062e",
+          "bytes": 34773
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/fork_round3/CONFLICT_MAP_pr79.md",
+          "sha256": "9cc3de49ae4aa2525958d2a8ad150f65c6132f748c1b12242d23cc3ca67e3a40",
+          "bytes": 7025
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g2a/repro.log",
+          "sha256": "8bec39b78c56c1a3f3e26c121af836ae2049dc94f0bc8b8884c877ac78c3158e",
+          "bytes": 1853
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g2a/summary.json",
+          "sha256": "6dbddf173a6426fcc017ecb05a75fb1ee7413a3669666379d68bb8eccd575d56",
+          "bytes": 3113
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g3b/driver.log",
+          "sha256": "0c04152f766b6057992d4f6d6e883660e3de76841a9309bcc07c699798f316b6",
+          "bytes": 3658
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/ho_g3b/meta.txt",
+          "sha256": "951cb426177c6a97022992a31433b4d70040513c42fc8a16e9f862009997cf34",
+          "bytes": 1279
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/hostonly/prefix_compare_ho_px.json",
+          "sha256": "764c95c709dc7e96a97e6710cf619491f53fe00ad4a0c3f6cee89b364f103d7e",
+          "bytes": 607
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/readouts/readout_r57_s8ng_c384_pdi10_r58_s8ng_c384_pdi10_rep.txt",
+          "sha256": "6f123e5f87f250a69c23d97cbed13321fc7796d92601801c1c71710a52b5423b",
+          "bytes": 7092
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/readouts/report_r47x_r49x3.txt",
+          "sha256": "8163d733a813e4a555f829e78718ab2db58fccfdd79ffa3f603c3fc33ce1a060",
+          "bytes": 6844
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/gsm8k_results.json",
+          "sha256": "4d849335d7b8b4147f9f4f43fb3f56076a6afb6504118ae60d4b10ebca1d8deb",
+          "bytes": 11242
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/meta.txt",
+          "sha256": "fcf0b80f7425c1f66255a1a5e203424bf448e077e48e8b7b42da81629350c062",
+          "bytes": 1547
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/needle.json",
+          "sha256": "f9ab78fd125870000ad531c4bbec9a414f037a5eda48433d4e2d29d62f5b0d44",
+          "bytes": 9843
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r18/gsm8k_results.json",
+          "sha256": "9a1516192cffccdaad3a2c627b067e11e314e723ff2c74d8b7f692c584cd7d26",
+          "bytes": 11242
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r18/needle.json",
+          "sha256": "4480285e2b77b187bb00c215167578c6e4c0a25e053e124bad7e1e1df4b0aa43",
+          "bytes": 7939
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r19/gsm8k_results.json",
+          "sha256": "98d0a0a917aac369f931876add104c78b3a87184d4460373621adfded36aa005",
+          "bytes": 11239
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-r19/needle.json",
+          "sha256": "50ff1210e9a33716046fe58c009ced7d364429f9071d4bad3266c8d14bbc5354",
+          "bytes": 7938
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/chat_pct.json",
+          "sha256": "15f1eab7918b311c8c5e219f861ff8ee74cb47a8f8303a286bf74b6863e1894d",
+          "bytes": 707
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/gsm8k_results.json",
+          "sha256": "57394406298aee3998d28718a9ab5be3f69dc438fe7e20cd4a853f8ecee27265",
+          "bytes": 11241
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/meta.txt",
+          "sha256": "adad92335f4082fadf80821a8918607b22a56156d336b42a63ee141393b94e8d",
+          "bytes": 1342
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/needle.json",
+          "sha256": "05adc1db056bcbe880138ecfdae63c699afeb6b7eb464018eac4958f5bf8315e",
+          "bytes": 7940
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/server_cmd.txt",
+          "sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+          "bytes": 1602
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/ho_g4a/meta.txt",
+          "sha256": "9102622079a17432e249eefc167f00b317b1075c95d0cde9eb8d0213f3ecf41f",
+          "bytes": 1317
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/ho_g4a/server_cmd.txt",
+          "sha256": "9d962d3652f62135eba5d5e622abe2c5de532bdcdb1019b079a63a5ce68adc14",
+          "bytes": 1573
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r18_c288_s6h/summary.json",
+          "sha256": "710029d6fe6c4bcb48a72226fe87f71bf7dc894de5d74d892bc2c50ec84242fa",
+          "bytes": 2461
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/server_cmd.txt",
+          "sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+          "bytes": 1602
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/server_env.txt",
+          "sha256": "bc3b167f8906ab4f2826a73a0c29397d585689c8fddb80e681136e342100f192",
+          "bytes": 1500
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/summary.json",
+          "sha256": "b81156755fbef58fab773b0bb2656314f0e994413eef5381a195b4c76362841d",
+          "bytes": 2587
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r21_c288_s6pr/summary.json",
+          "sha256": "1bb87dfd7fd1b4b19563f1b1379642f76ac81049ac169ee223dc08411720988c",
+          "bytes": 2372
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r22_c288_s6k_rep/summary.json",
+          "sha256": "db5bf1c188fd8cc92966b6ff8d00def65789b81a68f15864c5ebca0913cb9ecc",
+          "bytes": 2584
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r26n_c288_s7k/summary.json",
+          "sha256": "52e806f80e3ff118c087e7f80587b10d9f1ee0bcba7b28a3fbb4f4c905eee698",
+          "bytes": 2438
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/meta.txt",
+          "sha256": "b6c0bdd46d216f491b3be08fc741f8146fa484260985f09b934dad9af714dc52",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/server_cmd.txt",
+          "sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+          "bytes": 1602
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/server_env.txt",
+          "sha256": "4b9d5e36e2d06e4fab4b2b51e2fe3b6c96ad65966e2ba60d83a5e34efef05535",
+          "bytes": 1304
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/summary.json",
+          "sha256": "819b29258367c56507e83c44166fa43fa1da3686af60418f99e7dc1e3158a573",
+          "bytes": 2386
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/meta.txt",
+          "sha256": "a3855c96fe4869f437c63a61c0c30bf56d58e29ee6c8994340bb26ffd86b0cb2",
+          "bytes": 1348
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/server_cmd.txt",
+          "sha256": "a72316a21aad007377d7e478d434182980e1ff4563cdae42531857868ce8bf31",
+          "bytes": 1602
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/summary.json",
+          "sha256": "4939fa866b86243971ab9918b8388f78fc7e167eeabc14ba5d0541a38d4dac78",
+          "bytes": 2408
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/meta.txt",
+          "sha256": "4122fb9ef369c15d207a09ae45e531b0eb80cb5ebf5100f4522b27d360cc1dbb",
+          "bytes": 1347
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/server_cmd.txt",
+          "sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6",
+          "bytes": 1602
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/summary.json",
+          "sha256": "bb188752ade299464e9170d9eac56605ba3a07685fbd81bc48264094420e6691",
+          "bytes": 2403
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r42x_c288_s7mgx2_pdi10/summary.json",
+          "sha256": "8fe504be7a29d5f9f110f9cc4384d1d5abfe5978bde6e9a96bc6a1662d881668",
+          "bytes": 2523
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r43xo_c288_s7mgx2o_pdi10/summary.json",
+          "sha256": "3e9faf082b6769c2810b36daf44216a927dbc0f92b2446536a70dd3673ef9062",
+          "bytes": 2565
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r47x_c352_s7mgx2_pdi10/summary.json",
+          "sha256": "092920f9fd38dd08e4bba8b5e7f2c9c1031680ab1bbc5ac1494c30f1247d6a5b",
+          "bytes": 2524
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r49x3_c352_s7mgx3_pdi10/summary.json",
+          "sha256": "e4f48a275fe2326d5b99b48006f93927fc3114a251841a7a6573ca5352dfe9b5",
+          "bytes": 2594
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/meta.txt",
+          "sha256": "38ad4575c2c16166ceb7d1cc0e2b0f6e9dde1e344a18b6cbce981d936d97014c",
+          "bytes": 1552
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/server_env.txt",
+          "sha256": "b58f21ce17537c3ea7fd813f9d3dafbf317851c68c4e33e096751c54bde91844",
+          "bytes": 1500
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/summary.json",
+          "sha256": "d8a5f32b8bd781a131f5e79799f3320ab57543af135790653893c17123d1bb1b",
+          "bytes": 2627
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/meta.txt",
+          "sha256": "dc85846c22cb98cdd89c2605a029cdebe5b3ddf2457c19c099d8344a4b3f9c92",
+          "bytes": 1549
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/server_env.txt",
+          "sha256": "b58f21ce17537c3ea7fd813f9d3dafbf317851c68c4e33e096751c54bde91844",
+          "bytes": 1500
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/summary.json",
+          "sha256": "2afab190a5e063f69ca15a370e4cb9a9a959ee8290849568894ff4642c0c5a6d",
+          "bytes": 2617
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c256_node-b/meta.txt",
+          "sha256": "1ca8a48cdf167dd5996d47108666e1bba4b2068cbca56c0ddd41e2482109c52d",
+          "bytes": 1109
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c256_node-b/server_cmd.txt",
+          "sha256": "64e4d60580bb00e3cb2ce859074f85b9e0c87b333f7d76f3e94f5cfd84aa9012",
+          "bytes": 1573
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c256_node-c/meta.txt",
+          "sha256": "446934ccb87c3b26cbf6fb3768cd0ea408b4c2dd7ec87c52de4293b630321bc9",
+          "bytes": 1109
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c288_node-b/meta.txt",
+          "sha256": "a6ee98c5c00b34dddb1bbb0e46ec4d8db4068a899d167cea0f873da2adfca69e",
+          "bytes": 1109
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/README.md",
+          "sha256": "0e1ff0297eb3d265e34d68a64af641ad88d0083dd4b7e615dc3b90d6f40270d3",
+          "bytes": 1929
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/kv_binding_sweep.txt",
+          "sha256": "ebcec90b7b5ea3241f2e0ff16ffa4b5e9dff75cbb86ba69dc3959f08ded0b008",
+          "bytes": 5915
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/steady_s2_c288_node-b.json",
+          "sha256": "2202f5e3a66ac892d4a3e0d82a4b9174b09aa27e3c15e663e421c26fdf8f4e77",
+          "bytes": 152445
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/steady_s3_c320_node-c.json",
+          "sha256": "31890983f191a60d7ba078d407003a57db80d4e6bed0434529eb16e370701e92",
+          "bytes": 151975
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/README.md",
+          "sha256": "33e7df29a49a98d487d38b1884ce30dfdae0a2797efd7ac705121e40fb5eadd5",
+          "bytes": 8412
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/REPRODUCE.md",
+          "sha256": "9c6bec61f0b54cae978d55d6636a3134f414764e6b6f63c3ce8affaa5f33e931",
+          "bytes": 21481
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/environment.md",
+          "sha256": "731009ddd7a26f0df7305c422c66a5b719724269e7f65e7915b6a7ce35eb8203",
+          "bytes": 8066
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/notes.md",
+          "sha256": "23f3944e5d2c02a48f9d708bc12689d1e163faa240aada8e18796a150539252e",
+          "bytes": 8409
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/patches/README.md",
+          "sha256": "04bf1998dd469de35a8d3f9356e7e7874b02bebf7012afab0091738a23c3344b",
+          "bytes": 3534
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/ab/README.md",
+          "sha256": "3af8f4b34a94212e1a0d4ad375d1dda41a2cc6ecd73f834efcda4b799a99ecd1",
+          "bytes": 4672
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/ab/s7mgx4b_vs_s8n_ab_20261224T032013Z.json",
+          "sha256": "018bb51ef520772c9475f3bde85d624ccc37ab584ba353425fb7bd16b04c6b27",
+          "bytes": 3311
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/fork_round3/s8ng_PROVENANCE.txt",
+          "sha256": "2e7e181b18aea71d0033a0b0726c602689e3bb0e41ed73b8fec974c1f92cd9af",
+          "bytes": 1687
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/gates/gate-s8n/ixeval_c192/results_2026-12-24T03-22-18.133068.json",
+          "sha256": "70361645071377c69431156bf089cf28d7bb9552d9b8414d04f41f372bbe2611",
+          "bytes": 11250
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/gates/gate-s8n/meta.txt",
+          "sha256": "ab848ecdf289de3b9307ffb4ac4c6d9fe967e802f6eef8c9252b34ae14712787",
+          "bytes": 1340
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/gates/gate-s8n/needle.json",
+          "sha256": "c18c6d3f52d1c20e1a1c1f569229a36ba7847eba42566b14bc22909d770d179b",
+          "bytes": 9837
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/gates/gate-s8n/server_env.txt",
+          "sha256": "b6ba61066d6a62e29df888b61427f4676dda22615cdc60bb228595abadad9d79",
+          "bytes": 1185
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/readouts/pb_r55_final_c384_s7mgx4b_pdi10_r57_s8ng_c384_pdi10.json",
+          "sha256": "74d5d562c1f221e1044a6c8142a3233cee803040a7f1e741203ae315921ad245",
+          "bytes": 20827
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/readouts/readout_r55_final_c384_s7mgx4b_pdi10_r57_s8ng_c384_pdi10.txt",
+          "sha256": "471bc22084ab84dcbfceeb8e8748a7f06ec5515824a5236f83fd6055b2b43e31",
+          "bytes": 7190
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/readouts/readout_r57_s8ng_c384_pdi10_r58_s8ng_c384_pdi10_rep.txt",
+          "sha256": "6f123e5f87f250a69c23d97cbed13321fc7796d92601801c1c71710a52b5423b",
+          "bytes": 7092
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/agentx_fast_c384/agentx_r52_c384_s7mgx4b_pdi10_c384.json",
+          "sha256": "a48c65e9fddc54893c4c0c56fe358e7a7c1e178c2ed599aa4c946fcf48c37c23",
+          "bytes": 4005
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/kfd_evict.txt",
+          "sha256": "dd56747226bb36c707904068acf3d366eb9b9d40da16b0f6b5d7195c71af41c8",
+          "bytes": 540
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/meta.txt",
+          "sha256": "fbcb4b0a36e5fc271ca5fbf70a4259c876de794586658d4c0e2f436168305688",
+          "bytes": 1549
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/server_env.txt",
+          "sha256": "b58f21ce17537c3ea7fd813f9d3dafbf317851c68c4e33e096751c54bde91844",
+          "bytes": 1500
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/summary.json",
+          "sha256": "433589de66dd6f6a887184263a1ee6c741cfdd76a38861136a3983b74b0cb079",
+          "bytes": 2618
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r55_final_c384_s7mgx4b_pdi10/agentx_fast_c384/agentx_r55_final_c384_s7mgx4b_pdi10_c384.json",
+          "sha256": "b6f0456aff3afd3d899c3a160fb4247001e8a8e7df4ad0722698b0b5cf949ac7",
+          "bytes": 4006
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r55_final_c384_s7mgx4b_pdi10/kfd_evict.txt",
+          "sha256": "f5fc031940feedf55238d9172984e08a59167f41d9935ae60aa7b70e3e4107ef",
+          "bytes": 544
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57_s8ng_c384_pdi10_c384.json",
+          "sha256": "983831f7e6bcb304c7e86c3f0c094c2cb94f8e3200497807a29d7aae795ebbe8",
+          "bytes": 3986
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/agentx_fast_c384/benchmark_command.txt",
+          "sha256": "b1d81db82bb0e82d4553579ec28cd3623dddb2aa13022f01e4302790edc09aed",
+          "bytes": 515
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/kfd_evict.txt",
+          "sha256": "24dced4a9793cb178e150f206e64bf90f09a3be658785d9eaa4074185d1ef04c",
+          "bytes": 538
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/server_env.txt",
+          "sha256": "29d96f5030f4202ad0c680ef74a6c12849a1a4ce02d0da5334d1e45d2c126b80",
+          "bytes": 1304
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r58_s8ng_c384_pdi10_rep/agentx_fast_c384/agentx_r58_s8ng_c384_pdi10_rep_c384.json",
+          "sha256": "1d0b8e30422d5821329710d054676bc4735cfb6a8cda54172dba549152fb35a6",
+          "bytes": 4001
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r58_s8ng_c384_pdi10_rep/kfd_evict.txt",
+          "sha256": "0b878c6b1f18d607a1caf0397ea8a07d852be5e978d2d918b05bc75a571bed5f",
+          "bytes": 536
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/scripts/lane/ho_kfd_evict3.sh",
+          "sha256": "22f465d3652e7f2219e220f88bb23f68820c58fc049faae92298e26e4261ff7c",
+          "bytes": 4451
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/README.md",
+          "sha256": "dd741c5badca2a48d8bd300de39f11d1a873116dc545582a26c1eaa1b60c58a3",
+          "bytes": 20527
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/REPRODUCE.md",
+          "sha256": "cd4929b3b14285d250a81fa6eced760fee1c1eb75b9d6b1b66502a36e48bd968",
+          "bytes": 6975
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/environment.md",
+          "sha256": "8e5cc4556f9452b81fa27ab57b723e7577094f562a5d2eb390dbd8a16486433d",
+          "bytes": 2258
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/notes.md",
+          "sha256": "132163a6d1ed3b642683abdcd4303508608f87e90c9d6a8795ca5c0c3b4d39a1",
+          "bytes": 3938
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/patches/optAB/changed_files.txt",
+          "sha256": "4889fdfb578e5c6cf604bb3736938de9bca4acab3d3fb6c8e9cb0f1334e871f7",
+          "bytes": 1029
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/devtimer_r64cef/inputs_sha256.txt",
+          "sha256": "cffe7a39e9e1a1fd031e662be24383d8fd225d666e4706015379171b4f54a550",
+          "bytes": 415
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/devtimer_r64cef/readout_r64cef.txt",
+          "sha256": "115e79e4882beb0fa1bf77bd9f2ab3876f5253985ca5efe52c54f7f2c9449775",
+          "bytes": 3143
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/optA_cpu/bench_results.txt",
+          "sha256": "442602a08dda29722906e0c23b3f496eff67665f270f0383b1386bce9197ba7a",
+          "bytes": 1001
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/pr83_spf_rank_reuse/PROVENANCE.txt",
+          "sha256": "391c21e59d1fe1727bb1ecdde739295ef36327970fad905f9b210ec54d8f233b",
+          "bytes": 2072
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/pr83_spf_rank_reuse/broad_base.txt",
+          "sha256": "4aa30231842851076580ad6bc8dbba0797113799708588d9b08803b126869b8b",
+          "bytes": 196576
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/pr83_spf_rank_reuse/broad_pr_on.txt",
+          "sha256": "4aa30231842851076580ad6bc8dbba0797113799708588d9b08803b126869b8b",
+          "bytes": 196576
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/pr83_spf_rank_reuse/pr_body.md",
+          "sha256": "89c635cacfc14a9465123e143c4331e4b68a070dc4f2b50bc160deac12c58b75",
+          "bytes": 7288
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/pr83_spf_rank_reuse/test_base_radix.txt",
+          "sha256": "10db05a1d7ca0897c608a47d1ff24a0cafe963617018a06331237e7bb684446e",
+          "bytes": 165
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/pr83_spf_rank_reuse/test_targeted.txt",
+          "sha256": "2a8b69d01ecaac126c9ecb048183ab830cc7102f10787bd70863a6899e026e76",
+          "bytes": 394
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/r59c_s8ng_c416_pdi10/agentx_fast_c416/agentx_r59c_s8ng_c416_pdi10_c416.json",
+          "sha256": "23fb5c0945175ae50f89afbc0c9ec99bbd43968332a7590f9e9ae9ff9aa202d6",
+          "bytes": 4005
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/r59c_s8ng_c416_pdi10/readout_r58_s8ng_c384_pdi10_rep_r59c_s8ng_c416_pdi10.txt",
+          "sha256": "c546ab47b1750e73aea66c961384d8e774d8c10844424acb9e506fe1cfd2e1c2",
+          "bytes": 7112
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/chat_pct.json",
+          "sha256": "0e27c115a105b92d426a92c47ee7446f1a132423e49653ace21520d6db4a1ccb",
+          "bytes": 707
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/driver.log",
+          "sha256": "c07f1e09a5f7f17506cebe177096b1a2b14868d14f2722b7689ad8acfed56839",
+          "bytes": 4153
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/ixeval_c192/results_2026-12-25T01-43-09.324183.json",
+          "sha256": "2ff2a605e1d3c9e32c9416ff6b70b8a39b6fabba9eb2f6dc564657fb562d39bd",
+          "bytes": 11248
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/meta.txt",
+          "sha256": "a31bf37759a89d1103a33e666cb6de37442aa8897f35ccb30632d0172ffe7d35",
+          "bytes": 1374
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/needle.json",
+          "sha256": "da05e5418d8e1de7bc46822025e1ad0311b769ab1ee794ca754ca02e7b08cde1",
+          "bytes": 9838
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/gate-optab/server_env.txt",
+          "sha256": "d63e2b32a23751bef59ee7766d89026bd6fa56e3aa2efb83b783e9ec09f59118",
+          "bytes": 1211
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r48p9_c384_s8ng_prof_nostack/meta.txt",
+          "sha256": "eeef093e826555651d1a86dc4affceb3d1e39ced857cd4c72b808b2de5180587",
+          "bytes": 1362
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r48p9_c384_s8ng_prof_nostack/pr63cleanup_SUMMARY.txt",
+          "sha256": "b134535a7aa82e6530ea188b693cbadc50902ef5b21420da653cb5485952ece2",
+          "bytes": 11055
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57ctl_s8ng_c384_pdi10_c384.json",
+          "sha256": "25a85046b06a0baff572006058cdbcf263382caca7305bce6922495f6e09bc24",
+          "bytes": 3998
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/readout_r57ctl_s8ng_c384_pdi10_r61c_pr80_recipe_c384.txt",
+          "sha256": "8f840c91a1ae21862908a95bf00f54d61c6369b5a127014d3257c4651a37b92e",
+          "bytes": 7096
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r57ctl_s8ng_c384_pdi10/readout_r58_s8ng_c384_pdi10_rep_r57ctl_s8ng_c384_pdi10.txt",
+          "sha256": "bada5a093a7b9512d1ef8952ef93347df0c9d09077c497dd0de291ce7f298326",
+          "bytes": 6992
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/agentx_fast_c384/agentx_r61c_pr80_recipe_c384_c384.json",
+          "sha256": "ed088a3b9462306827bc4326c349083172b0c05f570f3c66ecb07b04043b0fd2",
+          "bytes": 3998
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/r61c_pr80_recipe_c384.summary.json",
+          "sha256": "75a619cee056eb21a55f6abafa3d9829d30b955002bda3a51e839c40cccaf272",
+          "bytes": 2411
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r61c_pr80_recipe_c384/server_env.txt",
+          "sha256": "cd3fa2a81a7bf8a195035913a39fb07fec9a854322aa272529f6d125e2d41755",
+          "bytes": 1300
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r64c_pr80_devtimer/meta.txt",
+          "sha256": "57e66f2965c7f789c1cb90e34a0538e71dae3dbd7e53a8d8aa87680765a4d972",
+          "bytes": 1379
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r64f_pr80_optAB_devtimer/meta.txt",
+          "sha256": "9922341823b3eaadc858905b24a74c51659c541e2548e9c701362bf053679d38",
+          "bytes": 1421
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65_pr80_optA_c384/agentx_fast_c384/agentx_r65_pr80_optA_c384_c384.json",
+          "sha256": "4f2eb2c6f6390d7e6bc8c9e04f44e4402b60f06c43ff656563bdd4f2439e61eb",
+          "bytes": 3994
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65b_pr80_optA_c384/agentx_fast_c384/agentx_r65b_pr80_optA_c384_c384.json",
+          "sha256": "4a1435b9f36cec13b2c5bb2acbb2593d34aa394c8790717ca3121261f4e7af5a",
+          "bytes": 3997
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r65b_pr80_optA_c384/readout_r65_pr80_optA_c384_r65b_pr80_optA_c384.txt",
+          "sha256": "d5e780a782a612007260eef8b01a92b0280bb4b74d2724ca18bb878b2d343dbe",
+          "bytes": 7004
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/agentx_fast_c384/agentx_r66_pr80_hc170_c384_c384.json",
+          "sha256": "855614c8e1c7d4833e53e08e4afc2a0c011b2a5b45b2409a93e64e7fa2996094",
+          "bytes": 3995
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/host_mem_before.txt",
+          "sha256": "2fddb7e54d01b8b54e52a9bdd6d950f53d2e36f84d63cbd9212114585a9b886b",
+          "bytes": 207
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/hostonly/r66_pr80_hc170_c384.srvmem_summary.txt",
+          "sha256": "975dd6fb80d60b3fa4684b8155a2fa2da6e6ada1f80c9b074e393822c200797b",
+          "bytes": 2482
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66_pr80_hc170_c384/meta.txt",
+          "sha256": "1a520636c83cadf7136c71f32f97d223c501272183bcb4aaa37c2b02f65b1886",
+          "bytes": 1342
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66b_pr80_hc140_c384/agentx_fast_c384/agentx_r66b_pr80_hc140_c384_c384.json",
+          "sha256": "cfd2c6ab692d6c512433223173a36b219ec60374ee7742df7b291ccced3a2773",
+          "bytes": 4000
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66b_pr80_hc140_c384/hostonly/r66b_pr80_hc140_c384.srvmem_summary.txt",
+          "sha256": "8b09b30cb2e9df6b601d7950915f00660e9bd9b149804094bbef35ee85a8d183",
+          "bytes": 2482
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r66b_pr80_hc140_c384/meta.txt",
+          "sha256": "9542c2ac9e8ab2ae344f937191673c29d9ab5b35a437fc4e8a7a1d444a393b7e",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/agentx_fast_c256/agentx_r68a_pr80_hc140_c256_c256.json",
+          "sha256": "6744e2265d6aeb8514430c2d019d63d40234bbba0fdcc1901a232a538d834f16",
+          "bytes": 4003
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/hostonly/r68a_pr80_hc140_c256.srvmem_summary.txt",
+          "sha256": "e4bb4e8605df6298284879b695d945b299ab1737937203559e8e102877b86429",
+          "bytes": 2519
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/meta.txt",
+          "sha256": "ef1464736bceb8b2cab957e6ce04928668388f677f519f23b3f3b8f9c737da45",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/server_cmd.txt",
+          "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68a_pr80_hc140_c256/server_env.txt",
+          "sha256": "48fc033700c231596ebaa1b7a8c27b4e0ef5240b382680466330767d177a23bc",
+          "bytes": 1299
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68b_pr80_hc140_c192/hostonly/r68b_pr80_hc140_c192.srvmem_summary.txt",
+          "sha256": "977490009160318540a245bfedcf2d62dd37dd54a7780f78d06d5e487c230142",
+          "bytes": 2480
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68b_pr80_hc140_c192/meta.txt",
+          "sha256": "c70bafff8638d6b89b46e46edd5661586525dc2a213fd0a885ad25651bbd68d5",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68c_pr80_hc140_c320/hostonly/r68c_pr80_hc140_c320.srvmem_summary.txt",
+          "sha256": "cd43bfb443fb9f52c77a07dde51e8ba89271e2bff127a10c945b35f2d65695c3",
+          "bytes": 2481
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68c_pr80_hc140_c320/meta.txt",
+          "sha256": "ea0e37ee566f1541d0dc92922a14bc22c62acd8e75b47bb61ff44ba1c66f5bef",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68c_pr80_hc140_c320/metrics_end.txt",
+          "sha256": "d8397232af6974a5075c54d0e6ede9849e24171bb08596d36beb54f4bca9f4d8",
+          "bytes": 130813
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/agentx_fast_c256/agentx_r68d_pr80_hc140_c256_rep_c256.json",
+          "sha256": "f9c93ed7461de8cb8b9d2d980535825bd2067ec6b1ac1e365a980eacc9d69021",
+          "bytes": 3998
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/hostonly/r68d_pr80_hc140_c256_rep.srvmem_summary.txt",
+          "sha256": "cbae6f2e2c9584faf8a04aba9f1840602471a68b3a0011d09f7e92d72f770188",
+          "bytes": 2488
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/meta.txt",
+          "sha256": "06e94c7ce0d4ad8f24fb740686572f5554ccfec71cb45584f727daf190666bd9",
+          "bytes": 1347
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68d_pr80_hc140_c256_rep/readout_r68a_pr80_hc140_c256_r68d_pr80_hc140_c256_rep.txt",
+          "sha256": "03574d7226e5581ea29661122e832948f17dacb1df8140f453c269db59ad241a",
+          "bytes": 6607
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68e_pr80_hc140_c288/hostonly/r68e_pr80_hc140_c288.srvmem_summary.txt",
+          "sha256": "4e5798f88296303261a54d154de2f509459e554890680fd26b009b83a36f57d4",
+          "bytes": 2519
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68e_pr80_hc140_c288/meta.txt",
+          "sha256": "2b91b089788144b462c854d3390a103f4c9bf7104b18a4e6d6dcf7e114e19e9a",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68f_pr80_hc140_c224/hostonly/r68f_pr80_hc140_c224.srvmem_summary.txt",
+          "sha256": "29320e05ad657623e24f5026c97d8336a8b7ae2c79cd87d2eecaeb4fd0ca4773",
+          "bytes": 2443
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68f_pr80_hc140_c224/meta.txt",
+          "sha256": "c6a0b6c18a573f67f99af1f2648154971b00cc32733c700df63244b557d525cc",
+          "bytes": 1343
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r68f_pr80_hc140_c224/metrics_end.txt",
+          "sha256": "ccf67d5b9619f46f6440fbd0834af8c8776d472d2f8049076ff3a1109968284a",
+          "bytes": 130836
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/agentx_fast_c384/agentx_r69a_pr80_optAB_c384_c384.json",
+          "sha256": "e1f8b849d4ef18f479f334c69faee15b7d9e61285391f17a1efcb989d6b30b6e",
+          "bytes": 4004
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/meta.txt",
+          "sha256": "c91f270b9892845e4bec4e3b57073c59188bf3a4a46757ec0e2fa3ae55d7a7dd",
+          "bytes": 1380
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/metrics_end.txt",
+          "sha256": "fe0cb22470cd49c781a99fd2903a5847b2fbb6d3d3f10c0df1555876fa86cf47",
+          "bytes": 131062
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/r69a_pr80_optAB_c384.summary.json",
+          "sha256": "4ba15aa16341e4e125a721f8c59759d8d0b2c19fc1a67029a30724322c635f3d",
+          "bytes": 2446
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/readout_r61c_pr80_recipe_c384_r69a_pr80_optAB_c384.txt",
+          "sha256": "0ac93a8c3e48a69dcb5ed35d0acc1cafb35e29d0201970b1811794c40df9c9a7",
+          "bytes": 7169
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69a_pr80_optAB_c384/server_env.txt",
+          "sha256": "37bf78f156a511f7fa008fc8cde9e911fe88996682cb4d6ed807fb63b0006dcf",
+          "bytes": 1330
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/agentx_fast_c384/agentx_r69b_pr80_optAB_c384_rep_c384.json",
+          "sha256": "1179a1c5c51f051dbdeaf6b573450dee059c7c56dcf47820e0d5c8362f4ee20d",
+          "bytes": 3996
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/meta.txt",
+          "sha256": "885d97120954b1f751baaf1998df82beca12e818d602a974eb6fff6707288735",
+          "bytes": 1384
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/metrics_end.txt",
+          "sha256": "a79161a8d467f3aac46877d4891f9a8a128cdb3e245052a5c0eaa5f8f641997a",
+          "bytes": 131067
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/r69b_pr80_optAB_c384_rep.summary.json",
+          "sha256": "fa1d64e51dd1e4a479e2571d74637b08189462431f8d0ca94e16c275bb47d8e9",
+          "bytes": 2460
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r69b_pr80_optAB_c384_rep/readout_r61c_pr80_recipe_c384_r69b_pr80_optAB_c384_rep.txt",
+          "sha256": "f9380fdf76201253e38e897fccc02222de9ac2628de7db238887ad1b00c1fa16",
+          "bytes": 6996
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/hostonly/r70_pr80_optAB_hc140_c256.srvmem_summary.txt",
+          "sha256": "cedf6adfd3b5130d652f71c69b60d44ca3bb131565fcf4b44815af8913799578",
+          "bytes": 2455
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/meta.txt",
+          "sha256": "9500f6dadc10e9d84604d020945a6a5d19e31db25fcac7db87a13622d24753f5",
+          "bytes": 1384
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/metrics_end.txt",
+          "sha256": "962003a6c43b6f3500e9e8d20c390b03e9f5f12bfe8943893184da0e4f80b292",
+          "bytes": 130825
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/server_cmd.txt",
+          "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r70_pr80_optAB_hc140_c256/server_env.txt",
+          "sha256": "0ba2395580ead5bb1c159ea1de7646b14550f54bb094eb8d93da3364cab766d4",
+          "bytes": 1329
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/hostonly/r71_pr80_hc140_m70_c256.srvmem_summary.txt",
+          "sha256": "1b58068b7f5dd2fa33d4cf3eddb3593fc856e8f15473fc3b72fec79627b1e810",
+          "bytes": 2448
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/meta.txt",
+          "sha256": "e037dbcbe83d2ea3e39cc3a3ad2f31d2412afa280fd6205fbb7b511063256159",
+          "bytes": 1346
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/metrics_end.txt",
+          "sha256": "75d8e43f98168412d832f83002ee3d6d59a4e5ead57f5f71fb17e6921716a21f",
+          "bytes": 131003
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/server_cmd.txt",
+          "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r71_pr80_hc140_m70_c256/server_env.txt",
+          "sha256": "4cf1af0711c88265fb62b38fc58392a3dd21c83402631a2adcaa8decee6c9eec",
+          "bytes": 1299
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/agentx_fast_c256/agentx_r72_pr80_optAB_hc140_m70_c256_c256.json",
+          "sha256": "84468572e905be71549ca95ee0d6126f0656e3e47f2935150e65bc61614c4912",
+          "bytes": 3995
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/hostonly/r72_pr80_optAB_hc140_m70_c256.srvmem_summary.txt",
+          "sha256": "13de46aa36d25629bb18e801a0be3475bc9559374e898a2b6383f8407c01a21f",
+          "bytes": 2499
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/meta.txt",
+          "sha256": "726a5c1583f737a6d1bed4d71d900dfe91768d446adb662a6ff66fafd0814891",
+          "bytes": 1388
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/metrics_end.txt",
+          "sha256": "1e59618e78e58f8f271abcda6735895446757e2e0624cbc0c5d7d67cc1cf833e",
+          "bytes": 130974
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/server_cmd.txt",
+          "sha256": "871d79004c3e1822c2e72db3d2c08f03eacb10c3134fa8b6e165f9e5da95c37f",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r72_pr80_optAB_hc140_m70_c256/server_env.txt",
+          "sha256": "eea366dd066332e7c2ae775415d6aa87fcf309900bca7aafbe9ddf8a3901d4cc",
+          "bytes": 1329
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/agentx_fast_c288/agentx_r73_pr80_optAB_hc140_m70_c288_c288.json",
+          "sha256": "a608b6f66f6dc95a781d1697879513385e57549ab03ba0b2d6b8220f9af17835",
+          "bytes": 3983
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/hostonly/r73_pr80_optAB_hc140_m70_c288.srvmem_summary.txt",
+          "sha256": "e002ca1f69f3ac59fb0f22cdb4a31ca3e45f6c7033c887ee872425b3f8bd5487",
+          "bytes": 2497
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/meta.txt",
+          "sha256": "69301a344d8695b451ea26fe6b3a89635fcbcf10a1af03d73c2cdeab22cb8334",
+          "bytes": 1388
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/metrics_end.txt",
+          "sha256": "93854a80d976d91910870c778ec5e03031ea7d81e3f1f32c6346fa204dfe4205",
+          "bytes": 130939
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r73_pr80_optAB_hc140_m70_c288/readout_r72_pr80_optAB_hc140_m70_c256_r73_pr80_optAB_hc140_m70_c288.txt",
+          "sha256": "3cb355375e1234b03884df525da465a7d7a8d985e69765bd29b7b81778e22bdb",
+          "bytes": 6620
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/meta.txt",
+          "sha256": "13a37410c846e7bd58a03c5c084f7bc5c26ba3fdd0a11efb88407c303098391e",
+          "bytes": 1390
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/metrics_end.txt",
+          "sha256": "50e00c4751be04bad5b51a9650770d50433f70de2d98a88cc281d65acef49156",
+          "bytes": 131071
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/server_cmd.txt",
+          "sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+          "bytes": 1603
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/results/runs/r75_pr80_optAB_hc450_m150_c384/server_env.txt",
+          "sha256": "5cb627354f9511d2f6f939240457ccd6aaf2f8e22fa9cb922329b21a86e403f2",
+          "bytes": 1330
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/ho_srvmem.sh",
+          "sha256": "0321a620cdf55649a0b3aa2647bc2df25767d67622f732d1049f19b6ce7defb4",
+          "bytes": 4910
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/r62_decide.sh",
+          "sha256": "20c7747b336e6d487ea95f5ce89a06392b4bc049fa3b9c06856270bd22f900bf",
+          "bytes": 5855
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_loop.packup_20261224/scripts/readout/dtr_evfree.py",
+          "sha256": "b875440339438845c692f081de9118debf7137930dd9a3d2bedbafddc29f750b",
+          "bytes": 3823
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/REPRODUCE.md",
+          "sha256": "92bfd12dffe970b2edd7941aa8d346e3f89b605c11510a98a53324a374fc9c7f",
+          "bytes": 3538
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/environment.md",
+          "sha256": "f7b71ea361303a5f53267e991306c1cae985721bd6aed154b29b19696cc0402c",
+          "bytes": 1430
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/notes.md",
+          "sha256": "e3ff89b3a43c63e8c867ac6747d6574cb5d78e19063db0137cda3bba80371c54",
+          "bytes": 2401
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/results/runs/sw2_c192/agentx_fast_c192/agentx_sw2_c192_c192.json",
+          "sha256": "b3879363e9f0f0debe93d4f2e503c24d13c60c6900e9aa2caa929715f7d5770a",
+          "bytes": 3992
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/results/runs/sw2_c192/server_cmd.txt",
+          "sha256": "9f8a18e886415c9b31a71666e0251c7e874b68c4445933258c4fd174a6d1dadb",
+          "bytes": 1395
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/sweep1.packup_20261221/results/runs/sw2_c192/server_env.txt",
+          "sha256": "f22478c705744de45e490916381dc4fe84ca984303890b7421800e0adf2dd596",
+          "bytes": 983
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/recount-20261229/kfd_scored_recount.md",
+          "sha256": "132185d9e325f8464937d41c48abdeb72145ced92f7fa0b7882b849f1375991c",
+          "bytes": 16427
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/forge_vs_colleague/REPORT.md",
+          "sha256": "9165980b0bfff859d16ce3f10006cf0887444ecb3e991e0df06bc0cd299ad06f",
+          "bytes": 66148
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/host-memory/report.md",
+          "sha256": "df23f7bc0d880e779af6875c774f90387242230400f3a31d3cccdf281be85b30",
+          "bytes": 18774
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/pr_fix1/review1_triage.md",
+          "sha256": "71c24b83276bf04826687941905ae1d6af8709542805a73507551500078f6a44",
+          "bytes": 5754
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/precision/precision_final.md",
+          "sha256": "af7f18ea1030b40cb4ccbdaa3393277c36a21161491bf5b54c4c9d3b6b602c80",
+          "bytes": 50215
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w10_kvspace/levers.md",
+          "sha256": "14a2fedb22cf8310a43c8a007425e5919b0884ff37416ed6ffaa61311db3f376",
+          "bytes": 28201
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/loadback_exposure/s7ml_pr63cleanup/devtimer_ab/README.md",
+          "sha256": "18884fc04dfe11e454a62016a81484af3e681af95760eaeb23abd341f08a5165",
+          "bytes": 4461
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/loadback_exposure/s7ml_pr63cleanup/devtimer_ab/r64cef/README.md",
+          "sha256": "a9b7dfb7e7123efca27f1ca9571104ee8348801d2a7637342fc33ad9589ee6c2",
+          "bytes": 1576
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/loadback_exposure/s7ml_pr63cleanup/optAB/README.md",
+          "sha256": "9a1f66d489219722efdabf94e4e838288d999694829922e78319bcf31c5871f6",
+          "bytes": 5219
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/loadback_exposure/s7ml_pr63cleanup/pr80_gemm_rows/README.md",
+          "sha256": "a72c9debe5dfcd6e1fb641c008a862231247b44d042a4bcc2b4c9cd7a146b4bc",
+          "bytes": 1382
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/ops/gdn/README.md",
+          "sha256": "d7f63c2d0104d82e12026751f37cf54a2ed315f000d6294a5c890d7a38e4a227",
+          "bytes": 24855
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/ops/hc/README.md",
+          "sha256": "165c1b58c5f396bfba2874685d3d758d5c4956900253e85f892cd747eb2ec0a6",
+          "bytes": 31028
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/profile/README.md",
+          "sha256": "86eca866aee0cdda844a94454794844016963b9c334ed3040e02140e5ca133ba",
+          "bytes": 31144
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w2/tools/README.md",
+          "sha256": "2f97d6483e4f5b3613395a366480d305b09ebc9931d37b17603586c65b83bc88",
+          "bytes": 42168
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w5_c256/sweep/README.md",
+          "sha256": "0e1ff0297eb3d265e34d68a64af641ad88d0083dd4b7e615dc3b90d6f40270d3",
+          "bytes": 1929
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/BRIEF.md",
+          "sha256": "5ef43b0c02869877c957a417477da54afd9387e09ebfdc5cc6e4485d51ad2f8e",
+          "bytes": 6235
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/README.md",
+          "sha256": "70c256b44462f86f150e9d56acbd05d3bbcaa277308366d014ecb2b9c8e9017d",
+          "bytes": 53751
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/ho_s5_ix192/driver.log",
+          "sha256": "b2e2d87fafc37a1295b1668ff2be7226640d8e88c7691fcfc0710609d86fc0fb",
+          "bytes": 3843
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ho_g4a.json",
+          "sha256": "d3056c9be8f2943ea0bfa1d7188060180f3fb1a06bb60190d7f6a754e5f702cc",
+          "bytes": 7579
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w6_hostonly/results/readout_ref_s2_c256_m768.json",
+          "sha256": "f15b038f7d63a706a379a00af606ea8d0c023e5fdc5a4850ca10398a8c7a1eec",
+          "bytes": 13873
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/gdn_replayssm_compact_commit/README.md",
+          "sha256": "236246f89e92bce3088d5e753ad5b64789020692f0b46912abe39cad5aabd4ea",
+          "bytes": 9541
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/gdn_replayssm_compact_commit/ab_vs_pr70/README.md",
+          "sha256": "80380807cb52b7ee90501de997e9ee905eb67520536ac60ce692d71532d0cf64",
+          "bytes": 13392
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/hc_mix_decode/README.md",
+          "sha256": "ce7035a5950d9d56e185ec7f74916616261e836fe738b86778389455334d09f0",
+          "bytes": 11324
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/hc_mix_decode/ab_vs_pr70/README.md",
+          "sha256": "cf4690217038e8c1f5f3ffdd60fdbbf7ed0afbbe3c27e605675d7f38e8f91771",
+          "bytes": 10407
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/hc_mix_decode/ab_vs_pr76/README.md",
+          "sha256": "778e86923cc98d6e07dd646bf75d87870aaab67df36792b28e1955393c30ad98",
+          "bytes": 4151
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/qsa_sparse_decode/README.md",
+          "sha256": "15110e5511e16ae2a3bea45d1cefbe737ad7c0e7a674eaabf7b80d102665823f",
+          "bytes": 13166
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w7_forge/qsa_sparse_decode/ab_vs_head/README.md",
+          "sha256": "67d49ca7b9cf7e3e1655abbc118153ed4c84b81741dd3d4bebc4a35cc371278e",
+          "bytes": 6336
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/README.md",
+          "sha256": "ebfa27485b9a7e4b2a0348a089516c81cb04e297f5513c2b25541c7f8393e68e",
+          "bytes": 31918
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/gemm_rows_s6k/README.md",
+          "sha256": "1b75d12156f6c0e1888e2e91950c9663811fc73a9d0652e1c8edf87acb00a7c1",
+          "bytes": 10486
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/ixeval_c192/results_2026-12-23T03-20-23.540652.json",
+          "sha256": "d860553b9302692558bda098c3638f3756e43d27c1f40d43c8f412b5b6ca31a1",
+          "bytes": 11247
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/meta.txt",
+          "sha256": "c21f52b9c7fb9d50f2d3d4fd5e9a23edd5ad94d8611398e6325bdab1471354a8",
+          "bytes": 1249
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/server_excerpt.txt",
+          "sha256": "4b5c8beb125837f73526b4afddcd992053fcafc9dc2da93af1839faac3b4b8d4",
+          "bytes": 9058
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-needle/needle.json",
+          "sha256": "36dd31d70f8267b670d983bda5c851189c8cfeb9bfa4c2d61496050f3e0c3fae",
+          "bytes": 7947
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/ixeval_c192/results_2026-12-23T03-19-31.057814.json",
+          "sha256": "c127db3e76d21058510bf45b5336d423c1a9077b728e10bc1bea36fe75c0f50b",
+          "bytes": 11247
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/meta.txt",
+          "sha256": "56ac11e122e08039b626b1b7cbfc1dbb983b3ddd516c685eb3c3cf765e6cab6b",
+          "bytes": 1312
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/server_excerpt.txt",
+          "sha256": "14d46d3ac059a8f136abe33ed8526f1cbe8316bd012b21c9ddb9e83f62a54d34",
+          "bytes": 9071
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-needle/needle.json",
+          "sha256": "fd398921dcd18457383e07f27dfc241141780be03a86abec6b22afd892b53a10",
+          "bytes": 7944
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/ixeval_c192/results_2026-12-23T03-34-25.555826.json",
+          "sha256": "21a89d6dcf80573531f6e88ed4e811bce2ec4df9c8e9ef371ba20e95d6bc9db8",
+          "bytes": 11246
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/meta.txt",
+          "sha256": "a36f6f5ef62e495f789179b157374ae497267f58900dd0fc210a54938eedd11d",
+          "bytes": 1546
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/needle.json",
+          "sha256": "579ba8936871bde0ae8ff73d10948da8a9cebedb4f639d5379c177df81cd5f10",
+          "bytes": 7939
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/server_excerpt.txt",
+          "sha256": "60b46829196a879b7e95aeb21062df85c26af71a8b9c6fc54fc76536ebbca320",
+          "bytes": 9047
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w9_recap/r18_vs_r14_fit.md",
+          "sha256": "557dac2c8dddb4e2bf24a4b5e2128464c5e7ce6ef7c1a1317a92b79405c7200e",
+          "bytes": 16595
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/task-book/campaign-notes-final.md",
+          "sha256": "92bb881bc20e3a93074eb21afdc3804f165bb0a17db23a916a174a136150f101",
+          "bytes": 16354
+        },
+        {
+          "path": "maintainer/draft/others/qwen38-mi455x-agentx/task-book/mission.md",
+          "sha256": "1e435f457c0411877e663b9cbc38a5ac5e5c2c074a6105cf3cd8d4a8dfaccb43",
+          "bytes": 130478
+        }
+      ]
+    }
+  ]
+}

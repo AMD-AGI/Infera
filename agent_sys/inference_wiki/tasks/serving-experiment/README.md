@@ -195,6 +195,19 @@ for a new live run. The remaining Handoffs are operational references.
 - [GLM-5.2 SGLang native top-k V2 on the corrected aggregated stack](../../handoffs/glm-5-2/glm52-topk-v2-stock-path/README.md)
 - [GLM-5.2 SGLang TP8 versus TP4 decode KV capacity per rank](../../handoffs/glm-5-2/glm52-tp8-decode-kv-headroom/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next SGLang admission-192 GPU fault and the QSA continuation-cut alignment fix on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md)
+- [Qwen3.8-Flash-Next HiCache 450 GB crash at a host-registration chunk boundary and the single-registration setting](../../handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md)
+- [Qwen3.8-Flash-Next SGLang hybrid cache checkpoint level 3 against stranded prefix KV on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md)
+- [Qwen3.8-Flash-Next SGLang host-only Mamba radix checkpoints with a ROCm producer fence on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md)
+- [Qwen3.8-Flash-Next SGLang FP8 QSA indexer cache on MI455X adds 3.0 % device KV](../../handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md)
+- [Qwen3.8-Flash-Next SGLang HiCache sizing on MI455X: per-GPU host-memory budget and the host pool that binds](../../handoffs/qwen-3-8-flash-next/qwen38-host-pool-memory-budget/README.md)
+- [Qwen3.8-Flash-Next SGLang prefill-decode interval 8 against 6 under shortest-prefill-first on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md)
+- [Qwen3.8-Flash-Next SGLang shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md)
+- [Qwen3.8-Flash-Next SGLang hyper-connection mix threshold 256 for decode rows on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md)
+- [Qwen3.8-Flash-Next SGLang and aiter fork round-3 kernels adopted on one MI455X (AgentX FAST)](../../handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md)
+
 ## Similar tasks
 
 [Serving optimization Workflow](../../workflows/serving-optimization/README.md)

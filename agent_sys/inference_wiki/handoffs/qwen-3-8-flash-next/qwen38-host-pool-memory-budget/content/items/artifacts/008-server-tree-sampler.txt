@@ -1,0 +1,36 @@
+Original lines 2-11:
+# <sampler script> <run> [limit_mib] (<author>, 17:20 UTC, 2026-12-24): host memory of the run's WHOLE server process tree,
+# every 5 s. Members = every process whose host pgid equals the server main's (launch_server main, scheduler, detokenizer,
+# tokenizer workers, resource tracker), plus any descendant of the main that left the group. Per sample it sums VmRSS, RssAnon,
+# RssFile and RssShmem from /proc/<pid>/status (counters only: no page-table walk, so it does not perturb the server), and
+# records the container cgroup's memory.current and MemAvailable. No PSS: smaps_rollup walks the page tables of a ~0.5 TB
+# process under its mmap lock.
+# Writes <historical-path>/<run>.srvmem_5s.csv; when the server is gone, <run>.srvmem_summary.txt with the peaks, the time of
+# the peak RSS sum, the per-process breakdown at that sample, and the margin to limit_mib (default 252707 = (MemTotal - 16 GiB)
+# / 4 on node-b, <the per-GPU host-memory budget>). Read-only: signals nothing, deletes nothing. Test hook: SRVMEM_TAG
+# (inserted before .csv / .txt). Log (stderr).
+
+Original lines 42-55:
+members(){ ps -eo pid=,ppid=,pgid= | awk -v g="$PG" -v m="$hp" '{pp[$1]=$2; if ($3==g) s[$1]=1}
+  END{for (p in pp) {q=p; n=0; while (q in pp && n < 64) {if (q==m) {s[p]=1; break}; q=pp[q]; n++}}; for (p in s) print p}'; }
+peak=0; peak_t=""; peak_detail=""; pa=0; pf=0; ps_=0; pcg=0; mav=999999999; seen=0; gone=0; n=0
+while :; do
+  now=$(date +%s); M=$(members)
+  if [ -n "$M" ]; then
+    seen=1; gone=0
+    line=$(for p in $M; do awk -v p=$p '/^Name:/{nm=$2} /^VmRSS:/{r=$2} /^RssAnon:/{a=$2} /^RssFile:/{f=$2} /^RssShmem:/{s=$2}
+        END{if (r!="") print p, nm, r, a+0, f+0, s+0}' /proc/$p/status 2>/dev/null; done)
+    read np rss an fl sm mx <<< "$(echo "$line" | awk 'NF==6{n++; r+=$3; a+=$4; f+=$5; s+=$6; if ($3>m) m=$3}
+        END{printf "%d %d %d %d %d %d", n, r/1024, a/1024, f/1024, s/1024, m/1024}')"
+    cg=$(( $(cat "$CG" 2>/dev/null || echo 0) / 1048576 )); ma=$(awk '/^MemAvailable:/{printf "%d", $2/1024}' /proc/meminfo)
+    echo "$now,$(date -u -d @$now +%FT%TZ),$np,$rss,$an,$fl,$sm,$mx,$cg,$ma" >> "$CSV"
+    if [ "$rss" -gt "$peak" ]; then peak=$rss; peak_t=$(date -u -d @$now +%FT%TZ); peak_detail=$(echo "$line" | sort -k3,3nr); pa=$an; pf=$fl; ps_=$sm; fi
+
+Original lines 64-70:
+{
+  echo "run $RUN: server process tree memory, $((n)) samples every ~5 s ($CSV)"
+  echo "peak RSS sum $peak MiB at $peak_t (RssAnon $pa, RssFile $pf, RssShmem $ps_ MiB); limit $LIM MiB; margin $((LIM - peak)) MiB ($(awk -v a=$peak -v b=$LIM 'BEGIN{printf "%.1f", 100*a/b}') % of the limit)"
+  echo "peak container cgroup memory.current $pcg MiB (includes page cache and the client); lowest MemAvailable $mav MiB"
+  echo "per-process at the peak (host pid, name, VmRSS kB, RssAnon kB, RssFile kB, RssShmem kB):"
+  echo "$peak_detail" | sed 's/^/  /'
+} > "$SUM"

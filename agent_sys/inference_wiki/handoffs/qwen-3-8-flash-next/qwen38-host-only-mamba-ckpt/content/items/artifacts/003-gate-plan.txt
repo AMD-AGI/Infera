@@ -1,0 +1,15 @@
+Original lines 32-45:
+   Gate 1: a bitwise unit test of backup + load-back (kernel/async path vs the blocking path) on real-shaped slots and a
+   code-read note of every remaining host wait in the host-only path. Write the diff vs fix1hc to `<worker dir>/patches/`.
+2. **Standalone repro (GPU).** A script that drives host-only backup / load-back of real-shaped slots while a compute stream
+   runs, one GPU under a GPU lock, hard timeout 120 s (`timeout --kill-after=10 120`). Gate 2: completes, no hang, bitwise equal.
+3. **Server smoke with an external watchdog (GPU).** Low concurrency (e.g. the launcher's smoke mode, or AgentX FAST at
+   c16-c32 for <= 10 min) with an external host-side watchdog you write: 1 Hz `amd-smi metric -g <gpu> --usage`; trigger if
+   gfx >= 99 % and UMC <= 1 % for >= 30 s, or the server log's last scheduler line is older than 60 s while requests are in
+   flight -> SIGTERM only our server process group (`docker exec <container> kill -TERM -- -<server pgid>`), then save a
+   py-spy dump and a listing of the GPU firmware log directory plus an excerpt of any new file. Gate 3: smoke clean (no trigger), outputs
+   correct (chat + known-answer check with real acceptance).
+4. **FAST (GPU)** only after gates 1-3: c256 / admission 192, same stack as REF (`s2_c256_*`) plus host-only, device Mamba
+   slots sized from measured active use (>= ~3 per running request plus parking headroom: e.g. 640, then lower) and a
+   host Mamba share; vs a same-node REF c256 arm. Report boot KV tokens, device/host hit, stranded tokens, Mamba H2D fetch
+   time, host waits, score.

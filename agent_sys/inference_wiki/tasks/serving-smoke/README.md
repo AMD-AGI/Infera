@@ -40,6 +40,11 @@ measurement boundary, source artifacts and missing correctness coverage under th
 - [Kimi-K3.1 host-state allocation bring-up](../../handoffs/kimi-k3-1-pro/kimi-k3-1-pro-hicache-host-budget/README.md)
 - [DSA padded-row correction under DP MTP](../../handoffs/deepseek-v3-2/dsa-padded-row-mtp-gate/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next SGLang FP8 QSA indexer cache on MI455X adds 3.0 % device KV](../../handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md)
+- [Qwen3.8-Flash-Next SGLang host-only Mamba radix checkpoints with a ROCm producer fence on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md)
+
 ## Similar tasks
 
 [RDMA and GEM diagnosis](../rdma-mooncake/README.md) checks the physical route when a completion alone cannot establish it.

@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-checkpoint-level3",
+  "title": "Hybrid cache checkpoint level 3 against stranded prefix KV on MI455X",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "Transfers to hybrid recurrent-state models on SGLang with long multi-turn prefix reuse and a host cache tier when the prefix-cache shortfall is mostly stranded KV; measure the evicted/stranded split first, keep an explicit per-path cap and re-measure on the target workload.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Historical experiment evidence: client results of the three admitted AgentX runs, their server summaries, admission-match joins that split the prefix-cache shortfall into evicted and stranded tokens, and real-acceptance gates on stacks that contain the change; checkpoint semantics from a code read of the pinned tree. Measurements and causal limits appear in the README.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "level3-concurrent-pair",
+    "value": 384663.48662,
+    "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU"
+  },
+  "runs": [
+    {
+      "id": "run-1",
+      "label": "Control: HiCache-450 reference, checkpoint level 2, per-path cap 2",
+      "value": 367074.15744,
+      "source": "source-1",
+      "node": "node-c/gpu0",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    },
+    {
+      "id": "run-2",
+      "label": "Candidate A: reference plus --hybrid-cache-checkpoints-level 3, concurrent with the control",
+      "value": 384663.48662,
+      "source": "source-2",
+      "node": "node-c/gpu1",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    },
+    {
+      "id": "run-3",
+      "label": "Candidate B: level-3 replicate",
+      "value": 385127.38949,
+      "source": "source-3",
+      "node": "node-c/gpu3",
+      "regime": "SGLang TP1, MI455X, AgentX FAST 1200 s, one warmup per lane, simulated acceptance 2.32",
+      "concurrency": 192
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "level3-concurrent-pair",
+      "control": [
+        "run-1"
+      ],
+      "candidate": [
+        "run-2"
+      ],
+      "delta_pct": 4.79,
+      "note": "Same node, concurrent (client windows started 44 s apart) on GPU 0 vs GPU 1; the server command differs only by --hybrid-cache-checkpoints-level 3 and the port, the server environment only by the visible GPU. Stranded tokens per input token 2.81 % -> 1.80 %.",
+      "class": "directional"
+    },
+    {
+      "id": "level3-pair-vs-level2",
+      "control": [
+        "run-1"
+      ],
+      "candidate": [
+        "run-2",
+        "run-3"
+      ],
+      "delta_pct": 4.85,
+      "note": "Adds the level-3 replicate on GPU 3 (not concurrent with the control); level-3 pair spread 0.12 %; the level-2 control was not replicated.",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/agentx_ref450_node-c-a_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "f555f9252ec1ff176c78e4e403db4e0b7614973834bbfc2748b50b66649839f8"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/agentx_lv3_node-c_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "d08d2b7907c0cb210b14652ffe574cf003c1dcea76fc0d6193de07a9f2275d58"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/agentx_lv3r_node-c_c192_c192.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "ea56deb5a502ae23ad558a027ffeb176b55bef4e303c678764078eaa6b20be50"
+    },
+    {
+      "id": "source-4",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/ref450_node-c-a_c192/mm_join.txt",
+      "locator": "Lines 1-17 (join counts, totals, evicted/stranded split, zero-hit classes)",
+      "sha256": "f5d0eb00e091c9e060695f7556643ad7dc63fa2ca10f2a1bc278359a7276ae3f"
+    },
+    {
+      "id": "source-5",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3_node-c_c192/mm_join.txt",
+      "locator": "Lines 1-17 (join counts, totals, evicted/stranded split, zero-hit classes)",
+      "sha256": "59abeb38d8c9c2a86c50748c2872239c4a2708cf46607721b8a7f41c67843dd9"
+    },
+    {
+      "id": "source-6",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/lv3r_node-c_c192/mm_join.txt",
+      "locator": "Lines 1-15 (join counts, totals, evicted/stranded split, zero-hit classes)",
+      "sha256": "506d4e503d1aba2101b0b158d5bae01e80f229c5ac24982054b934f31af29a1e"
+    },
+    {
+      "id": "source-7",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt2.packup_20261222/results/runs/gate2b_hc256_c192/driver.log",
+      "locator": "Lines 6 and 10-21 (real acceptance; GSM8K strict and flexible 0.9818 +- 0.0037 on the level-3 stack plus the hyper-connection threshold change)",
+      "sha256": "bc0a9172c424227b552b1f0200190ecdf63d1666c32a85638c7a0e0e512cf140"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-22",
+    "end": "2026-12-23"
+  }
+}

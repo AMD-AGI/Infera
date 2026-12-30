@@ -1,0 +1,280 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "internal_tool_names": 2,
+    "local_flags_renamed_to_public_names": 6,
+    "local_knob_placeholders": 12,
+    "paths": 20,
+    "run_id_labels": 4,
+    "trailing_whitespace": 1,
+    "worker_labels": 2
+  },
+  "publication_note": "Historical projection of the admitted parts of a sealed evidence record: boot capacity, ROCm enablement and the real-acceptance gates of a precision change. AgentX score comparisons are withheld. Fork PR merge data were checked against the public fork repository on 2026-12-28. Run directories whose names carry a contributor prefix are cited under neutral labels with source_path_redacted set and the original file digest. A report directory whose name carries a contributor prefix is cited under a neutral label with source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/items/artifacts/001-boot-bf16-indexer.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/server_excerpt.txt",
+      "source_sha256": "4b5c8beb125837f73526b4afddcd992053fcafc9dc2da93af1839faac3b4b8d4",
+      "source_bytes": 9058,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-6, verbatim. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "8be57807536f4e356e7d66026ae15dcfab4aad456dde4539438aa14ac079a9cc"
+    },
+    {
+      "public_path": "content/items/artifacts/002-boot-fp8-indexer.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/server_excerpt.txt",
+      "source_sha256": "14d46d3ac059a8f136abe33ed8526f1cbe8316bd012b21c9ddb9e83f62a54d34",
+      "source_bytes": 9071,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-6, verbatim. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "a8812ad5f0a1d656b4003b36843652a2ffa8e36b1d00eb3c5fc5014723e4f163"
+    },
+    {
+      "public_path": "content/items/artifacts/003-boot-bf16-indexer-knobs.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/meta.txt",
+      "source_sha256": "c21f52b9c7fb9d50f2d3d4fd5e9a23edd5ad94d8611398e6325bdab1471354a8",
+      "source_bytes": 1249,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-2; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR); colleague-prefixed run ids replaced by neutral labels. Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "f337f248c6d19f5f15af0609028a20ce69116845d9d39468206abffe19091b1f"
+    },
+    {
+      "public_path": "content/items/artifacts/004-boot-fp8-indexer-knobs.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/meta.txt",
+      "source_sha256": "56ac11e122e08039b626b1b7cbfc1dbb983b3ddd516c685eb3c3cf765e6cab6b",
+      "source_bytes": 1312,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-2; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR); colleague-prefixed run ids replaced by neutral labels. Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "43697cb7615f1b564cb46f5f33ad0f548ca91c67a7ee3e3d7a884a3ccdf629d9"
+    },
+    {
+      "public_path": "content/items/artifacts/005-gsm8k-bf16-indexer.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/ixeval_c192/results_2026-12-23T03-20-23.540652.json",
+      "source_sha256": "d860553b9302692558bda098c3638f3756e43d27c1f40d43c8f412b5b6ca31a1",
+      "source_bytes": 11247,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-10, verbatim. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "d1c89c867a19a367cb365e60fe86b3ed375f83e78cffa9ae7bd9cba4eaf4fa04"
+    },
+    {
+      "public_path": "content/items/artifacts/006-gsm8k-fp8-indexer.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/ixeval_c192/results_2026-12-23T03-19-31.057814.json",
+      "source_sha256": "c127db3e76d21058510bf45b5336d423c1a9077b728e10bc1bea36fe75c0f50b",
+      "source_bytes": 11247,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-10, verbatim. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "9c4abaa51585a714185f07314bb926268fb2f9afc0d4faf9e4decfe796571805"
+    },
+    {
+      "public_path": "content/items/artifacts/007-needle-bf16-indexer.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-needle/needle.json",
+      "source_sha256": "36dd31d70f8267b670d983bda5c851189c8cfeb9bfa4c2d61496050f3e0c3fae",
+      "source_bytes": 7947,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-23; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "f1832675e44e64d0d4f6ec5e40682fb6e5fbb07017775051d530846a6d1b265b"
+    },
+    {
+      "public_path": "content/items/artifacts/008-needle-fp8-indexer.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-needle/needle.json",
+      "source_sha256": "fd398921dcd18457383e07f27dfc241141780be03a86abec6b22afd892b53a10",
+      "source_bytes": 7944,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-23; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "1afeb0051f44a03ce4f9c8478f70e7c3c03af5ecc8168acf2eda21b03ba5d80b"
+    },
+    {
+      "public_path": "content/items/artifacts/009-candidate-stack-knobs.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/meta.txt",
+      "source_sha256": "a36f6f5ef62e495f789179b157374ae497267f58900dd0fc210a54938eedd11d",
+      "source_bytes": 1546,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-2; local flag names replaced by their public fork PR #74 names; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR); colleague-prefixed run ids replaced by neutral labels. Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "9c082f488403ce4ebc5a9598b115ab9aef0621ba24f161af6d19619edc6f2134"
+    },
+    {
+      "public_path": "content/items/artifacts/010-candidate-stack-boot.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/server_excerpt.txt",
+      "source_sha256": "60b46829196a879b7e95aeb21062df85c26af71a8b9c6fc54fc76536ebbca320",
+      "source_bytes": 9047,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-7; trailing whitespace removed. Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "281b0a806105ce29f0294d71ee7e8b578283da5300f44aed0d614c6f387221dd"
+    },
+    {
+      "public_path": "content/items/artifacts/011-candidate-stack-gsm8k.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/ixeval_c192/results_2026-12-23T03-34-25.555826.json",
+      "source_sha256": "21a89d6dcf80573531f6e88ed4e811bce2ec4df9c8e9ef371ba20e95d6bc9db8",
+      "source_bytes": 11246,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-10, verbatim. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "bad0fa9dc9cab8e8f9a7bad3aa9951dc0ffc4d4b84aa84b8453525b9eb4a45c4"
+    },
+    {
+      "public_path": "content/items/artifacts/012-candidate-stack-needle.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/needle.json",
+      "source_sha256": "579ba8936871bde0ae8ff73d10948da8a9cebedb4f639d5379c177df81cd5f10",
+      "source_bytes": 7939,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-23; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved. Source path: report and run directory names replaced by neutral labels.",
+      "public_sha256": "1afeb0051f44a03ce4f9c8478f70e7c3c03af5ecc8168acf2eda21b03ba5d80b"
+    },
+    {
+      "public_path": "content/items/artifacts/013-later-stack-gsm8k.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/gsm8k_results.json",
+      "source_sha256": "4d849335d7b8b4147f9f4f43fb3f56076a6afb6504118ae60d4b10ebca1d8deb",
+      "source_bytes": 11242,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-10, verbatim. Source path: run directory name replaced by a neutral label.",
+      "public_sha256": "e2fe9c57fe5efc2feabc09a23a4df823c14e01951a439392d5b01d5b9b379ad6"
+    },
+    {
+      "public_path": "content/items/artifacts/014-later-stack-needle.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/needle.json",
+      "source_sha256": "f9ab78fd125870000ad531c4bbec9a414f037a5eda48433d4e2d29d62f5b0d44",
+      "source_bytes": 9843,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-24; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR). Original wording and measured values preserved. Source path: run directory name replaced by a neutral label.",
+      "public_sha256": "c1b62701988fa273e1becbf5341bf21406f0a85e00b0714636ceb02547105348"
+    },
+    {
+      "public_path": "content/items/artifacts/015-later-stack-knobs.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/meta.txt",
+      "source_sha256": "fcf0b80f7425c1f66255a1a5e203424bf448e077e48e8b7b42da81629350c062",
+      "source_bytes": 1547,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 1-2; local flag names replaced by their public fork PR #74 names; local knob names replaced by descriptive <local-knob:...> placeholders; site paths replaced by placeholders ($SGLANG_SRC, $MODEL_DIR, $RUN_DIR, $DATA_DIR); colleague-prefixed run ids replaced by neutral labels. Original wording and measured values preserved. Source path: run directory name replaced by a neutral label.",
+      "public_sha256": "2dde6219ca4f902c23114d3e9087e8046460f41d92b56eec49dbba33f7557570"
+    },
+    {
+      "public_path": "content/items/artifacts/016-enablement-and-gate-notes.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w8/README.md",
+      "source_sha256": "ebfa27485b9a7e4b2a0348a089516c81cb04e297f5513c2b25541c7f8393e68e",
+      "source_bytes": 31918,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 149-162, 171-173, 176-178; local knob names replaced by descriptive <local-knob:...> placeholders; internal tool names replaced by generic descriptions; an internal worker label replaced by a description. Original wording and measured values preserved. Source path: report directory name replaced by a neutral label.",
+      "public_sha256": "57e9d6c6a5ae0bc441908acc5eece1ee375e3f48ab1cbe89d6754f492aa9c8d8"
+    },
+    {
+      "public_path": "content/items/artifacts/017-kv-sizing-notes.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/w10_kvspace/levers.md",
+      "source_sha256": "14a2fedb22cf8310a43c8a007425e5919b0884ff37416ed6ffaa61311db3f376",
+      "source_bytes": 28201,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 55-57, 62-62, 181-186, 188-192, 195-196, 204-209, verbatim except one internal worker label replaced by a description.",
+      "public_sha256": "e118ed4b64503dba23b10a07fcdd7a115914306c8633675bfb4f63701fe05d70"
+    },
+    {
+      "public_path": "content/items/artifacts/018-precision-notes.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/precision/precision_final.md",
+      "source_sha256": "af7f18ea1030b40cb4ccbdaa3393277c36a21161491bf5b54c4c9d3b6b602c80",
+      "source_bytes": 50215,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Selected original lines 274-274, 282-282, 291-291, verbatim.",
+      "public_sha256": "4b4fe5534d9b79c92628290ea4e1d42b59eed0f8bc92913e0e3097fdf6d73391"
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/README.md",
+      "source_sha256": "7ca48c877e30e18515a98c74e23bd64df5e3436c14b62925154693de1b93ed0e",
+      "source_bytes": 11484,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Sealed evidence record; the authored projection keeps only its admitted parts and restates no withheld comparison."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/items/result/summary.json",
+      "source_sha256": "2d84fb816adc800be3f55d41077143c3a77798e33ac2458ea4f0f9a690767be1",
+      "source_bytes": 15498,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Sealed evidence record; the authored projection keeps only its admitted parts and restates no withheld comparison."
+    },
+    {
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-fp8-qsa-indexer/content/items/env/environment.md",
+      "source_sha256": "ca2dd10a23583d604a7ecbd7876d9ed7bceb2ee8cc193c150fc48a50bcd82897",
+      "source_bytes": 3228,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file",
+      "disposition": "Sealed evidence record; the authored projection keeps only its admitted parts and restates no withheld comparison."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/e_qsa_indexer_fp8_hip.patch",
+      "source_sha256": "38f56b36b8f4a3ddbb54aabb5cfb2a29d5b59f6616b38a964004d4aeafef44e2",
+      "source_bytes": 5087,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (three files)",
+      "disposition": "FP8 indexer patch with a local opt-in variable; not reproduced. The public code is fork PR #75."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/side-reports/precision/precision_final.md",
+      "source_sha256": "af7f18ea1030b40cb4ccbdaa3393277c36a21161491bf5b54c4c9d3b6b602c80",
+      "source_bytes": 50215,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "lines 91, 301",
+      "disposition": "Precision notes on the FP8 draft index cache, left open in the source; summarized as a neutral pitfall, not reproduced."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/README.md",
+      "public_sha256": "e00258281533f27ebafd0a2e370e83c96ddb459a1c85361d841dad82aea463cb",
+      "description": "Authored historical evidence projection of the admitted parts."
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "public_sha256": "93f8d09bfbf8396c2c102781664b1927586964d8dd830d5254599bfe17abea53",
+      "description": "Authored environment record; site details omitted."
+    },
+    {
+      "public_path": "content/items/result/observations.json",
+      "public_sha256": "c7550affe3dabf405d6539ecd43fe7c92e6da1ba4979420bff4716ccae4245a2",
+      "description": "Authored structured observations transcribed from the cited sources; each entry names the source path, original SHA-256 and locator."
+    }
+  ]
+}

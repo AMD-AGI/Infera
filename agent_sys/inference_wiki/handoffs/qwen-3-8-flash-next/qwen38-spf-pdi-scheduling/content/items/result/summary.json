@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-spf-pdi-scheduling",
+  "title": "Qwen3.8-Flash-Next SGLang prefill-decode interval 8 against 6 under shortest-prefill-first on MI455X",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "Engine-level SGLang scheduling for one aggregated instance that runs prefill and decode on the same GPU. The best interval follows the decode-iteration time and the prefill-pass time of the stack, so compare interval values again on the target stack (same GPU, replicates) after kernel, concurrency or chunk-size changes.",
+  "status": "kept",
+  "evidence": "experiment",
+  "evidence_note": "Historical InferenceX AgentX FAST runs (1,200 s window, one warmup per lane, simulated MTP acceptance 2.32) on one GPU of a shared node: the interval-6 arm ran between the interval-8 reference and its replicate with an otherwise identical server command. The exact interval-8 command passed a real-acceptance gate (GSM8K chat 5-shot 0.9750 strict / 0.9742 flexible, multi-needle 40/40 at 16k-160k tokens).",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "pdi8-vs-pdi6-s7prq-c288",
+    "value": 757068.59,
+    "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU (admission 192, client concurrency 288)"
+  },
+  "runs": [
+    {
+      "id": "s7prq-pdi6",
+      "label": "r32n_c288_s7prq_pdi6: s7prq stack, prefill-decode interval 6 (control)",
+      "value": 731018.31942,
+      "source": "source-1",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "s7prq-pdi8-a",
+      "label": "r28n_c288_s7prq: s7prq stack, prefill-decode interval 8 (reference, gated command)",
+      "value": 757332.49394,
+      "source": "source-2",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "s7prq-pdi8-b",
+      "label": "r33n_c288_s7prq_rep: replicate of r28n, prefill-decode interval 8",
+      "value": 756804.67899,
+      "source": "source-3",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "pdi8-vs-pdi6-s7prq-c288",
+      "control": [
+        "s7prq-pdi6"
+      ],
+      "candidate": [
+        "s7prq-pdi8-a",
+        "s7prq-pdi8-b"
+      ],
+      "delta_pct": 3.56,
+      "note": "Same GPU, protocol and client concurrency; server commands identical except --prefill-decode-interval (6 vs 8). Run order 12:57 (interval 8), 13:46 (interval 6), 14:19 (interval 8 replicate) UTC. qps 8.345 vs 8.627 / 8.592; the interval-8 pair differs by 0.07 %.",
+      "class": "matched"
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-1",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r32n_c288_s7prq_pdi6/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "4939fa866b86243971ab9918b8388f78fc7e167eeabc14ba5d0541a38d4dac78"
+    },
+    {
+      "id": "source-2",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "819b29258367c56507e83c44166fa43fa1da3686af60418f99e7dc1e3158a573"
+    },
+    {
+      "id": "source-3",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "bb188752ade299464e9170d9eac56605ba3a07685fbd81bc48264094420e6691"
+    },
+    {
+      "id": "gate-gsm8k",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/gsm8k_results.json",
+      "locator": "results.gsm8k exact_match strict 0.97498 / flexible 0.97422, n-samples 1319, n-shot 5",
+      "sha256": "57394406298aee3998d28718a9ab5be3f69dc438fe7e20cd4a853f8ecee27265"
+    },
+    {
+      "id": "gate-needle",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/needle.json",
+      "locator": "summary: 40/40 correct at 16k-160k tokens",
+      "sha256": "05adc1db056bcbe880138ecfdae63c699afeb6b7eb464018eac4958f5bf8315e"
+    },
+    {
+      "id": "gate-command",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-s7prq/server_cmd.txt",
+      "locator": "Whole file: identical to r28n_c288_s7prq/server_cmd.txt",
+      "sha256": "9b77f42a4d82ab3bec85b032a9b808abc33d7aef16b7d79791f5219c3f1193c6"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-23",
+    "end": "2026-12-23"
+  }
+}

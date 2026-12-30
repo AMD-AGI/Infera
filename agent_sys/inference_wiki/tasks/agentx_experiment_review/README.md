@@ -83,6 +83,17 @@ contract and source-specific validation limits.
 - [GLM-5.2 SGLang effective concurrency audit of nominal C80 runs](../../handoffs/glm-5-2/glm52-effective-concurrency-alignment/README.md)
 - [GLM-5.2 SGLang native GSM8K error attribution against stock controls](../../handoffs/glm-5-2/glm52-native-quality-error-attribution/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next SGLang admission-192 GPU fault and the QSA continuation-cut alignment fix on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md)
+- [Qwen3.8-Flash-Next SGLang hybrid cache checkpoint level 3 against stranded prefix KV on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md)
+- [Qwen3.8-Flash-Next SGLang hyper-connection mix threshold 256 for decode rows on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md)
+- [Qwen3.8-Flash-Next SGLang prefill-decode interval 8 against 6 under shortest-prefill-first on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md)
+- [Qwen3.8-Flash-Next SGLang shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md)
+- [Qwen3.8-Flash-Next KernelForge decode kernels on the SGLang fork head (one MI455X, AgentX FAST)](../../handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md)
+- [Qwen3.8-Flash-Next SGLang and aiter fork round-3 kernels adopted on one MI455X (AgentX FAST)](../../handoffs/qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md)
+- [Qwen3.8-Flash-Next SGLang AgentX FAST A/B readout protocol with noise, two-signal and KFD-eviction controls on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-ab-readout-protocol/README.md)
+
 ## Similar tasks
 
 - [Research report](../research_report_task/README.md) when the evidence comes from source, papers or implementations.

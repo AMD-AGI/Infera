@@ -205,6 +205,13 @@ evidence constrain what can be concluded.
 - [GLM-5.2 SGLang router decode token-demand balancing](../../handoffs/glm-5-2/glm52-router-decode-token-demand/README.md)
 - [GLM-5.2 SGLang tokenizer process CPU saturation diagnosis](../../handoffs/glm-5-2/glm52-tokenizer-process-saturation-diagnosis/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next SGLang admission-cap binding diagnosis at client concurrency 192 on MI455X (FAST, admission 128)](../../handoffs/qwen-3-8-flash-next/qwen38-baseline-sweep/README.md)
+- [Qwen3.8-Flash-Next SGLang serving binding stage per client-concurrency regime on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-concurrency-c384/README.md)
+- [Qwen3.8-Flash-Next SGLang HiCache sizing on MI455X: per-GPU host-memory budget and the host pool that binds](../../handoffs/qwen-3-8-flash-next/qwen38-host-pool-memory-budget/README.md)
+- [Qwen3.8-Flash-Next SGLang hybrid cache checkpoint level 3 against stranded prefix KV on MI455X](../../handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md)
+
 ## Similar tasks
 
 [Experiment review](../agentx_experiment_review/README.md) consumes

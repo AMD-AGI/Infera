@@ -282,3 +282,24 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`pdx-muse-tp8-sdma-baseline`](muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md) | Muse TP8 SDMA setting removes observed VERIFY slow mode | analysis |
 | [`pdx-muse-vllm-exact-prefill`](muse-spark-open/pdx-muse-vllm-exact-prefill/README.md) | Muse vLLM exact host metadata optimizations | e2e |
 | [`pdx-muse-vllm-host-tier-stalls`](muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md) | Muse exact host cache LRU index removes compaction cost | inprocess |
+
+## qwen-3-8-flash-next
+
+14 recorded handoffs.
+
+| Handoff ID | Evidence | Purpose |
+| --- | --- | --- |
+| [`qwen38-ab-readout-protocol`](qwen-3-8-flash-next/qwen38-ab-readout-protocol/README.md) | Qwen3.8-Flash-Next SGLang AgentX FAST A/B readout protocol with noise, two-signal and KFD-eviction controls on MI455X | analysis |
+| [`qwen38-baseline-sweep`](qwen-3-8-flash-next/qwen38-baseline-sweep/README.md) | Qwen3.8-Flash-Next SGLang admission-cap binding diagnosis at client concurrency 192 on MI455X (FAST, admission 128) | analysis |
+| [`qwen38-checkpoint-level3`](qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md) | Qwen3.8-Flash-Next SGLang hybrid cache checkpoint level 3 against stranded prefix KV on MI455X | e2e |
+| [`qwen38-concurrency-c384`](qwen-3-8-flash-next/qwen38-concurrency-c384/README.md) | Qwen3.8-Flash-Next SGLang serving binding stage per client-concurrency regime on MI455X | analysis |
+| [`qwen38-forge-kernels`](qwen-3-8-flash-next/qwen38-forge-kernels/README.md) | Qwen3.8-Flash-Next KernelForge decode kernels on the SGLang fork head (one MI455X, AgentX FAST) | e2e |
+| [`qwen38-fork-stack-adoption`](qwen-3-8-flash-next/qwen38-fork-stack-adoption/README.md) | Qwen3.8-Flash-Next SGLang and aiter fork round-3 kernels adopted on one MI455X (AgentX FAST) | e2e |
+| [`qwen38-fp8-qsa-indexer`](qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md) | Qwen3.8-Flash-Next SGLang FP8 QSA indexer cache on MI455X adds 3.0 % device KV | e2e |
+| [`qwen38-hc-mix-threshold`](qwen-3-8-flash-next/qwen38-hc-mix-threshold/README.md) | Qwen3.8-Flash-Next SGLang hyper-connection mix threshold 256 for decode rows on MI455X | e2e |
+| [`qwen38-hicache-host-register-chunk`](qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md) | Qwen3.8-Flash-Next HiCache 450 GB crash at a host-registration chunk boundary and the single-registration setting | e2e |
+| [`qwen38-host-only-mamba-ckpt`](qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md) | Qwen3.8-Flash-Next SGLang host-only Mamba radix checkpoints with a ROCm producer fence on MI455X | e2e |
+| [`qwen38-host-pool-memory-budget`](qwen-3-8-flash-next/qwen38-host-pool-memory-budget/README.md) | Qwen3.8-Flash-Next SGLang HiCache sizing on MI455X: per-GPU host-memory budget and the host pool that binds | analysis |
+| [`qwen38-qsa-cut-alignment-fix`](qwen-3-8-flash-next/qwen38-qsa-cut-alignment-fix/README.md) | Qwen3.8-Flash-Next SGLang admission-192 GPU fault and the QSA continuation-cut alignment fix on MI455X | e2e |
+| [`qwen38-spf-pdi-scheduling`](qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md) | Qwen3.8-Flash-Next SGLang prefill-decode interval 8 against 6 under shortest-prefill-first on MI455X | e2e |
+| [`qwen38-spf-rank-reuse`](qwen-3-8-flash-next/qwen38-spf-rank-reuse/README.md) | Qwen3.8-Flash-Next SGLang shortest-prefill-first ranking with an in-place prompt match and ranking-match reuse on MI455X | e2e |

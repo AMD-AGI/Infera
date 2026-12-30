@@ -1,0 +1,110 @@
+{
+  "id": "hybrid-checkpoint-level-three",
+  "cause": {
+    "id": "hybrid-state-checkpoint-gap",
+    "title": "Cached prefixes lack a usable recurrent-state checkpoint",
+    "description": "In a hybrid model with recurrent (Gated DeltaNet) layers, a cached prefix resumes only from a recurrent-state checkpoint at or before the matched depth. When checkpoints exist only at branching points and request ends, long multi-turn prompts find their prefix KV cached but no usable state, and the prefill recomputes the prefix (stranded KV).",
+    "signals": [
+      "Prefill computes more tokens than the trace's theoretical prefix hits allow",
+      "Requests with a theoretical prefix hit receive zero cached tokens while their prefix KV is still in the device or host pool",
+      "Admission-match records show full-KV hits far deeper than the recurrent-state-usable prefix"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Checkpoint recurrent state at every prefill chunk with an explicit per-path cap",
+    "action": "Set --hybrid-cache-checkpoints-level 3 together with an explicit --mamba-max-states-per-path 2, so that every prefill chunk and decode tracking boundary publishes a recurrent-state checkpoint while each radix path keeps at most two states.",
+    "parameters": {
+      "qualified_settings": [
+        "--hybrid-cache-checkpoints-level 3",
+        "--mamba-max-states-per-path 2 (explicit; level 3 alone applies no cap)",
+        "--max-mamba-cache-size 960 --mamba-radix-cache-strategy extra_buffer_lazy --page-size 64 --chunked-prefill-size 16384",
+        "HiCache --hicache-size 450 (write_back, page_first, kernel I/O) with SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512",
+        "SGLang mi455_qwen38 fork branch at 5dbbffb024 with page-grid QSA continuation cuts; MI455X (gfx1250), TP1; client concurrency 192 with --max-running-requests 192"
+      ]
+    },
+    "mechanism": "Level 3 publishes a recurrent-state checkpoint at every prefill chunk end, so a later turn that matches a cached prefix can resume from a state near its matched depth instead of recomputing the prefix; the explicit cap keeps the number of states per path, and their device and host footprint, bounded.",
+    "verification": "Split the prefix-cache shortfall per request into evicted (theoretical hit minus KV hit) and stranded (KV hit minus recurrent-state-usable prefix) from an admission-match log joined to the client records and the trace's theoretical hit; require the stranded share of input to fall while the score rises in a same-node pair, replicate both arms, and gate the stack with real acceptance.",
+    "pitfalls": [
+      "Level 3 without an explicit --mamba-max-states-per-path keeps an unlimited number of states per path and lowered the score in this workload; a launcher that omits an empty cap value silently changes the cap.",
+      "The gain was measured where stranded KV made up 82 % of the shortfall (c192, admission 192, HiCache 450 GB); measure the evicted/stranded split before adopting level 3 at another load or cache size.",
+      "Level 3 publishes a state at every prefill chunk end and was qualified with page-aligned QSA continuation cuts; a review finding on fork PR #63 showed that with cuts aligned only to the QSA group of 4, a published state can be deeper than its page-rounded radix key.",
+      "No gate is shown to resume a request from a chunk-boundary checkpoint: GSM8K 5-shot prompts are far shorter than the 16,384-token prefill chunk and the needle prompts are single-turn.",
+      "After level 3, 85 % of the remaining shortfall was still stranded; which loss path produced it was not separated here. A later analysis on another stack at c288 traced residual misses to the cap pruning the shallowest states first (host copies included) and to later turns diverging inside the previous single-chunk extend."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Per-request admission match: full-KV hit versus device and host recurrent-state-usable prefix",
+        "Shortfall against the trace's theoretical prefix hit split into evicted and stranded tokens per input token",
+        "Server prefill new tokens, QPS and TTFT per arm"
+      ],
+      "discriminate": "Separate KV that was evicted from the device and host pools from KV that is cached without a usable recurrent state before changing checkpoint placement or eviction policy."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:cache",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "method:ab",
+    "method:cache",
+    "method:hicache",
+    "method:measure-cache-hit",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:kv",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md",
+      "locator": "Results",
+      "description": "Concurrent same-node A/B with a replicate, the evicted/stranded split of the prefix-cache shortfall and the real-acceptance gates on stacks that contain the change."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-checkpoint-level3",
+      "score": 1,
+      "handoff": "qwen38-checkpoint-level3",
+      "description": "Concurrent same-node pair on different GPUs: 367,074.16 to 384,663.49 AgentX tok/s/GPU (+4.79 %); with a non-concurrent level-3 replicate on a third GPU (385,127.39) the level-3 pair mean is 384,895.44 (+4.85 %, pair spread 0.12 %); stranded tokens 2.81 % to 1.80 % of input (-36 %), server prefill new tokens -11.8 % (derived), TTFT p50 1.116 to 0.707 s. Scope: directional class (no same-GPU pair, level-2 control not replicated), explicit per-path cap 2, stranded-dominated shortfall; FAST 1,200 s, one warmup per lane, simulated acceptance 2.32 for timing. KFD queue-eviction shares were not recorded for these runs; the second signal (stranded tokens per input token) is the guard against an eviction artifact.",
+      "context": "Qwen3.8-Flash-Next MXFP4, one SGLang aggregated TP1 instance per MI455X GPU (gfx1250), HiCache 450 GB, 960 device recurrent-state slots, page 64, prefill chunk 16,384, NEXTN MTP 3/1/4; InferenceX AgentX FAST (1,200 s window, one warmup per lane) at client concurrency 192 and admission 192 with simulated MTP acceptance 2.32 for timing, not comparable with official 3,600 s results. No gate isolates level 3; real-acceptance gates on stacks that contain it with cap 2: GSM8K chat 0.9818 ± 0.0037 (level 3 plus the hyper-connection threshold change) and, on a later stack, GSM8K 0.9780 / 0.9773 with needle 50/50 to 200k tokens (pass mark 0.90).",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-checkpoint-level3/README.md",
+        "locator": "Results",
+        "description": "Concurrent same-node A/B with a replicate, the evicted/stranded split of the prefix-cache shortfall and the real-acceptance gates on stacks that contain the change."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:cache",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "method:ab",
+        "method:cache",
+        "method:hicache",
+        "method:measure-cache-hit",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:kv",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

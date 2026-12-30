@@ -19,9 +19,11 @@ measurements.
 The source main branch was checked at revision
 `c38dd47afad7525dd14956b0181523c95e7a507a`. The 2026-12-21 source audit
 checked all 23 Knowledge PR heads and remote branches at their recorded
-revisions. The current main and active PR sources include 136 unique
+revisions. At that audit, main and the active PR sources included 136 unique
 formal Handoff names and 15 formal Tasks (including the calibration
-capture that PR 9 merged outside main). The additional source review recovered
+capture that PR 9 merged outside main). The 2026-12-29 review of Knowledge
+PR 24 re-checked main (unchanged at that revision since 2026-12-04) and
+the heads of PRs 3-23 (none updated after 2026-12-14). The additional source review recovered
 selected payloads and successful experiments from earlier source packups
 and subsequent local project work.
 
@@ -31,6 +33,7 @@ and subsequent local project work.
 | Knowledge PR 23 | `304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4` | 654 GLM-5.2 vLLM and SGLang PD hypothesis and observation rows. |
 | Knowledge PR 9 | `961cb6e629f5218720495052e93ced7fed6fca3d` | Calibrated profiling capture-mode Handoff at the PR 9 merge commit. |
 | Knowledge PR 22 | `3a34d35b9e25c3e924d498ea5180d4f61a4cc046` | DeepSeek-V4.1 C320 worked example for the decode kernel optimization workflow and operator evidence. |
+| Knowledge PR 24 | `17691c0ae1e811694a8d2896c1c839937d2bb378` | Qwen3.8-Flash-Next MI455X sealed evidence records and the campaign archive files they cite; see the [source increment](#qwen38-flash-next-mi455x-source-increment). |
 | Original Muse experiment packups | Recorded source file digests and run identifiers | 219 distinct SGLang and 87 distinct vLLM serving run records reviewed from the original experiment collection. |
 | Original GLM-5.2 experiments | Recorded source file digests and run identifiers | Reviewed 42 named packups and 61 teammate study directories; 224 distinct scored payloads after exact digest deduplication. |
 | Original DeepSeek-V4.1 experiments | Recorded source file digests and run identifiers | Reviewed 13 named and one rolling packup, 73 distinct November/December SGLang ledger observations, 129 early vLLM observations, and later vLLM study evidence through December 18. |
@@ -124,6 +127,43 @@ tracks measured effective experiences whose complete original deployment
 or Handoff remains unavailable. Later Knowledge contributions may contain
 the same experiments. Resolve their source identities and digests before
 adding a new experience rating.
+
+## Qwen3.8-Flash-Next MI455X source increment
+
+Knowledge PR 24 archives one Qwen3.8-Flash-Next AgentX campaign on AMD
+Instinct MI455X. Each server was one aggregated SGLang TP1 instance on one
+GPU. Throughput runs used the InferenceX AgentX FAST protocol with
+simulated MTP acceptance for timing; real-acceptance gates supply the
+correctness evidence for the qualified experiences, and the diagnostic
+records make no correctness claim.
+
+| Source | Revision | Reviewed scope |
+| --- | --- | --- |
+| Knowledge PR 24 | `17691c0ae1e811694a8d2896c1c839937d2bb378` | 16 sealed evidence records (one case record and 15 experiment records) and the campaign archive files they cite; the PR's A/B readout Task package and its serving-handbook update are held for a later review. |
+
+The review read each record's comparisons, runs, controls and
+real-acceptance gates together with the archive files they cite. The
+[Qwen3.8-Flash-Next MI455X ledger](../../graph/source-coverage/qwen38-mi455x.json)
+pins the 401 distinct private files named by the published source
+manifests with their digests and sizes; identifying paths use portable
+aliases. The manifests pin the locators of these files at the same
+revision, with the maintainer's directory published as `maintainer`, and
+`check_wiki.py --sources` resolves each one by its content digest in a
+Knowledge checkout that holds the revision.
+
+| Disposition | Count |
+| --- | ---: |
+| Handoffs with a qualified experience | 10 |
+| Handoffs with a diagnostic or measurement procedure | 4 |
+| Records withheld in full | 2 |
+| Withheld comparisons, claims and files of the published records | 206 |
+| Other PR material held for a later review (Task package, handbook update) | 2 |
+
+The ten experiences belong to nine new relationships and to the existing
+`hicache-host-register-chunks` relationship. The two withheld records are
+the campaign case record, whose only comparison is historical, and a
+collection of negative, neutral and operator-only lever results. Withheld
+items are counted per comparison, claim or file, not per run.
 
 ## Find new source material
 

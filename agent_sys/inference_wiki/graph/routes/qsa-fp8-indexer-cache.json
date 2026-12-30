@@ -1,0 +1,115 @@
+{
+  "id": "qsa-fp8-indexer-cache",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "The Qwen Sparse Attention compressed indexer cache is stored in BF16 for the 12 target layers and the MTP draft layer, so it takes part of every device KV token's cell while device KV binds admission.",
+    "signals": [
+      "Boot logs show a torch.bfloat16 QSA compressed indexer cache in both the target and the draft pool",
+      "Indexer keys take 832 of 14,144 device bytes per KV token (768 target, 64 draft)",
+      "Device KV binds admission at the operating point"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Store the QSA indexer cache in FP8 e4m3 on gfx1250",
+    "action": "Run `--qsa-indexer-dtype fp8_e4m3` on a tree with the ROCm FP8 indexer enablement, check the dtype and KV token lines at boot, and gate the precision change with real-acceptance GSM8K and long-context needle tests on the serving stack.",
+    "parameters": {
+      "qualified_settings": [
+        "`--qsa-indexer-dtype fp8_e4m3`",
+        "Fork PR xiaobochen-amd/sglang#75: gfx1250 platform check in the guard, `uint8` views for the fused indexer-prep JIT kernels, OCP e4m3 store via v_cvt_pk_fp8_f32 clamped to +-448",
+        "MI455X (gfx1250), one aggregated TP1 SGLang instance per GPU, Qwen3.8-Flash-Next MXFP4, FP8 K/V and FP8 draft K/V, page 64"
+      ]
+    },
+    "mechanism": "The indexer keys and the index query move from BF16 to e4m3 with no scale, so the per-token device cell shrinks from 14,144 to 13,728 bytes and device KV grows by about 3.03 % of any pool size. Top-k block selection can change because e4m3 keeps fewer significand bits.",
+    "verification": "Boot with the flag off and on with the same tree and settings: one float8_e4m3fn indexer dtype line per pool and device KV about 3.03 % higher. Gate with InferenceX lm-eval GSM8K chat and a long-context multi-needle test with real acceptance, flag off against on, then on the full serving stack.",
+    "pitfalls": [
+      "GSM8K prompts (about 1k tokens) sit below the indexer's 2,048-token selection budget, so every block is selected, and the needle test passed at its ceiling (40/40) in both arms. Measure top-512 agreement against BF16 at long context, or use a long-context test below its ceiling, before relying on the gates for indexer precision.",
+      "The flag also stores the MTP draft layer's index cache in FP8 (one dtype line per pool); state this draft-layer precision change wherever the configuration is reported.",
+      "Unpatched ROCm trees fail loudly: the CUDA-only guard refuses HIP, and past it the JIT tensor check rejects fp8 ('Dtype value [float8_e4m3fn] not in the allowed options: [`uint8`]') because fp8_e4m3_t is a plain byte on ROCm; a generic store would be an integer conversion.",
+      "The indexer store saturates at +-448 while the FP8 KV store writes NaN above 464; the two FP8 writers follow different overflow rules.",
+      "The recorded score comparisons were single runs inside the campaign's same-config FAST spread, so no throughput gain is qualified."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Boot device KV tokens and the indexer cache dtype line of each pool (target and draft)",
+        "Per-token device cell composition: target and draft K/V and indexer bytes",
+        "Whether device KV binds admission at the operating point"
+      ],
+      "discriminate": "Confirm that indexer storage is a material share of the per-token cell and that the capacity gain engages on both pools before attributing any serving change."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "InferenceX lm-eval GSM8K chat with real acceptance, flag off against on",
+        "Long-context multi-needle retrieval up to 160k to 200k tokens",
+        "Gate on the full candidate serving stack"
+      ],
+      "discriminate": "Separate an accuracy regression of the precision change from serving effects, keeping in mind that GSM8K selects every index block."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:capacity",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "main-kernel:indexer",
+    "method:fp8",
+    "method:precision",
+    "method:rocm",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md",
+      "locator": "Results",
+      "description": "Historical evidence projection: boot capacity pair, ROCm enablement and real-acceptance gates of the precision change; no throughput delta."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-qsa-fp8-indexer-cache",
+      "score": 1,
+      "description": "The FP8 e4m3 QSA indexer cache raised boot device KV from 19,882,368 to 20,485,888 tokens (+3.035 %, predicted 20,485,696) on one tree and knob set; the per-token cell shrinks from 14,144 to 13,728 bytes. Real-acceptance gates passed: GSM8K chat 0.9803 without and 0.9788 with the flag, needle 40/40 in both arms; on the full candidate stack GSM8K 0.9765 and needle 40/40; on a later config GSM8K 0.9780 and needle 50/50 up to 200k tokens. Scope: capacity and a gated precision change; the gates sit at their ceiling for indexer precision and no throughput gain is qualified.",
+      "context": "Qwen3.8-Flash-Next MXFP4 on the SGLang team fork head 318e07c8 with the HC threshold patch and the FP8 indexer enablement (merged form fork PR #75), one aggregated TP1 instance on one MI455X GPU (gfx1250), admission 192; capacity pair at device Mamba pool 768 and HiCache 40. Serving runs of the stack used InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32; correctness from real-acceptance InferenceX lm-eval GSM8K chat and multi-needle gates that cover the candidate stack. The MTP draft index cache is FP8 too.",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-fp8-qsa-indexer/README.md",
+        "locator": "Results",
+        "description": "Historical evidence projection: boot capacity pair, ROCm enablement and real-acceptance gates of the precision change; no throughput delta."
+      },
+      "handoff": "qwen38-fp8-qsa-indexer",
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:capacity",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "main-kernel:indexer",
+        "method:fp8",
+        "method:precision",
+        "method:rocm",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

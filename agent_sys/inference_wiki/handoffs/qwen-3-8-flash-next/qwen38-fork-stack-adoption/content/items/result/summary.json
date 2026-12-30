@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-fork-stack-adoption",
+  "title": "Qwen3.8-Flash-Next fork round-3 kernels adopted on one MI455X (AgentX FAST)",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "The adoption procedure transfers: swap one tree at a time on the same GPU with a byte-identical server command, read qps, decode token rate and per-bucket decode pass time next to the score, apply the eviction share rule on shared nodes, check that exact PR code serves as its gated port did, and gate the adopted code with real acceptance. The +9.18 % belongs to these fork and aiter commits, gfx1250 and the FAST protocol.",
+  "status": "kept",
+  "evidence": "mixed",
+  "evidence_note": "Scores are first-hand AgentX FAST results: client result JSONs for the c384 pair, archived run summaries for the c288 reproduction check. Second signals (qps, decode token rate, pass buckets, KFD eviction shares, in-process A/B) and gate results are first-hand archived records. What the fork PRs change is taken from their descriptions and an archived code read.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "fork-round3-s8ng",
+    "value": 916846.54,
+    "shape": "SGLang TP1, one aggregated instance on one MI455X GPU, c384, FAST 1,200 s, simulated acceptance 2.32"
+  },
+  "runs": [
+    {
+      "id": "r52-s7mgx4b",
+      "label": "r52: previous best stack s7mgx4b (fork 7a7f5ca1cd with #77/#78 merged, 48 GEMM table rows in two CSV files, five private kernel switches, aiter overlay f0324c5c), PDI 10, admission log on",
+      "value": 839650.72,
+      "source": "src-r52-s7mgx4b",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "r55-s7mgx4b",
+      "label": "r55_final: s7mgx4b, exact recipe, admission log off",
+      "value": 839793.76,
+      "source": "src-r55-s7mgx4b",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "r57-s8ng",
+      "label": "r57: s8ng = fork 8f7332a62f (#79) plus two GEMM-row CSVs, aiter overlay 7c7a32bb (aiter #28), no private kernel switch; server command byte-identical to r55_final",
+      "value": 916075.85,
+      "source": "src-r57-s8ng",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "r58-s8ng",
+      "label": "r58: replicate of r57 (same point file)",
+      "value": 917617.23,
+      "source": "src-r58-s8ng",
+      "node": "node-b/gpu3",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 384
+    },
+    {
+      "id": "r26n-s7k",
+      "label": "r26n: s7k = fork 8fcc2229a5 content (#76 plus #71-#75), aiter overlay f0324c5c, plus gated ports of the GDN row commit (#78) and the QSA sparse decode (#77), PDI 8",
+      "value": 758654.89,
+      "source": "src-r26n-s7k",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "r28n-s7prq",
+      "label": "r28n: s7prq = the same base plus the exact PR heads of #77 and #78, no gates",
+      "value": 757332.49,
+      "source": "src-r28n-s7prq",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "r33n-s7prq-rep",
+      "label": "r33n: exact replicate of r28n",
+      "value": 756804.68,
+      "source": "src-r33n-s7prq-rep",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "fork-round3-s8ng",
+      "control": [
+        "r52-s7mgx4b",
+        "r55-s7mgx4b"
+      ],
+      "candidate": [
+        "r57-s8ng",
+        "r58-s8ng"
+      ],
+      "delta_pct": 9.18,
+      "note": "Same GPU, c384, byte-identical server command, two runs per arm; the sglang tree and the aiter overlay swap together and the five private kernel switches are dropped, so the class is directional.",
+      "class": "directional"
+    },
+    {
+      "id": "exact-pr-code-equals-ports",
+      "control": [
+        "r26n-s7k"
+      ],
+      "candidate": [
+        "r28n-s7prq",
+        "r33n-s7prq-rep"
+      ],
+      "delta_pct": -0.21,
+      "note": "Reproduction check, score-neutral by design: same GPU and server command, c288 PDI 8; the exact PR heads of #77 and #78 replace their gated ports.",
+      "class": "matched"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-r52-s7mgx4b",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/agentx_fast_c384/agentx_r52_c384_s7mgx4b_pdi10_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "a48c65e9fddc54893c4c0c56fe358e7a7c1e178c2ed599aa4c946fcf48c37c23"
+    },
+    {
+      "id": "src-r55-s7mgx4b",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r55_final_c384_s7mgx4b_pdi10/agentx_fast_c384/agentx_r55_final_c384_s7mgx4b_pdi10_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "b6f0456aff3afd3d899c3a160fb4247001e8a8e7df4ad0722698b0b5cf949ac7"
+    },
+    {
+      "id": "src-r57-s8ng",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r57_s8ng_c384_pdi10/agentx_fast_c384/agentx_r57_s8ng_c384_pdi10_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "983831f7e6bcb304c7e86c3f0c094c2cb94f8e3200497807a29d7aae795ebbe8"
+    },
+    {
+      "id": "src-r58-s8ng",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r58_s8ng_c384_pdi10_rep/agentx_fast_c384/agentx_r58_s8ng_c384_pdi10_rep_c384.json",
+      "locator": "request_metrics.throughput.per_gpu.total_tput_tps",
+      "sha256": "1d0b8e30422d5821329710d054676bc4735cfb6a8cda54172dba549152fb35a6"
+    },
+    {
+      "id": "src-r26n-s7k",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r26n_c288_s7k/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "52e806f80e3ff118c087e7f80587b10d9f1ee0bcba7b28a3fbb4f4c905eee698"
+    },
+    {
+      "id": "src-r28n-s7prq",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r28n_c288_s7prq/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "819b29258367c56507e83c44166fa43fa1da3686af60418f99e7dc1e3158a573"
+    },
+    {
+      "id": "src-r33n-s7prq-rep",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r33n_c288_s7prq_rep/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "bb188752ade299464e9170d9eac56605ba3a07685fbd81bc48264094420e6691"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-23",
+    "end": "2026-12-25"
+  }
+}

@@ -1,0 +1,7 @@
+Original lines 10-11:
+[2026-12-23T03:08:43Z] InferenceX eval (lm-eval GSM8K chat) conc=192 -> $RUN_DIR/ixeval_c192
+[2026-12-23T03:10:00Z] InferenceX eval rc=0
+
+Original lines 20-21:
+|gsm8k|      3|flexible-extract|     5|exact_match|↑  |0.9826|±  |0.0036|
+|     |       |strict-match    |     5|exact_match|↑  |0.9826|±  |0.0036|

@@ -1,0 +1,25 @@
+Original lines 1-24:
+{
+ "summary": {
+  "total": 50,
+  "correct": 50,
+  "by_length": {
+   "16000": "10/10",
+   "48000": "10/10",
+   "96000": "10/10",
+   "160000": "10/10",
+   "200000": "10/10"
+  }
+ },
+ "args": {
+  "port": 31000,
+  "out": "$RUN_DIR/needle.json",
+  "lengths": "16000,48000,96000,160000,200000",
+  "depths": "0.1,0.3,0.5,0.7,0.9",
+  "seeds": 2,
+  "needles": 8,
+  "concurrency": 4,
+  "data": "$DATA_DIR/gsm8k_test.jsonl",
+  "tokenizer": "$MODEL_DIR",
+  "dry": false
+ },

@@ -1,0 +1,38 @@
+Original lines 1-37:
+{
+ "questions": 400,
+ "preamble_tokens": {
+  "cand": 25082,
+  "ref": 25082
+ },
+ "acc_strict_t1": {
+  "cand": 0.9875,
+  "ref": 0.9875,
+  "delta": 0.0
+ },
+ "discordant": {
+  "ref_only_right": 0,
+  "cand_only_right": 0,
+  "mcnemar_p": 1.0
+ },
+ "answer_agreement_t1": 0.9975,
+ "cached_preamble_coverage_t1": 0.995,
+ "invalid_t1": {
+  "cand": 1,
+  "ref": 2
+ },
+ "cand_mamba_loads": 799.0,
+ "t2_consistency": {
+  "cand": 0.995,
+  "ref": 0.9925
+ },
+ "checks": {
+  "coverage_cached": true,
+  "accuracy": true,
+  "paired": true,
+  "invalid": true,
+  "coverage_loads": true,
+  "consistency": true
+ },
+ "pass": true
+}

@@ -72,6 +72,10 @@ The native leaf produces kernel campaign result (`kernel_campaign_result`). The 
 - [GLM-5.2 SGLang MegaMoE TP decode interactivity at C208](../../handoffs/glm-5-2/glm52-megamoetp-qualified-interactivity/README.md)
 - [DeepSeek-V4.1 vLLM native FP8 combine collective qualification](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next KernelForge decode kernels on the SGLang fork head (one MI455X, AgentX FAST)](../../handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md)
+
 ## Similar tasks
 
 - [gemm retune](../gemm_retune/README.md). Prefer config tuning when the incumbent kernel already exposes an applicable table.

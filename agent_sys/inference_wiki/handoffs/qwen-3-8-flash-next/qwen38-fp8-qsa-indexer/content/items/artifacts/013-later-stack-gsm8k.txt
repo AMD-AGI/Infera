@@ -1,0 +1,11 @@
+Original lines 1-10:
+{
+  "results": {
+    "gsm8k": {
+      "alias": "gsm8k",
+      "exact_match,strict-match": 0.978013646702047,
+      "exact_match_stderr,strict-match": 0.004039162758110048,
+      "exact_match,flexible-extract": 0.9772554965883244,
+      "exact_match_stderr,flexible-extract": 0.004106620637749684
+    }
+  },

@@ -1,0 +1,10 @@
+Original lines 2-3:
+[assert-probe pid=125782 15:26:02] installed
+[assert-probe pid=125782 15:26:07] armed (keep_device_assert=False, device=cuda:0)
+Original lines 47-50:
+[2026-12-21 15:42:39 PID125782] Prefill batch, #new-seq: 1, #new-token: 1, #cached-token: 0, full token usage: 0.99, mamba usage: 0.54, #running-req: 182, #queue-req: 21, #pending-token: 885214, cuda graph: True, input throughput (token/s): 243.20
+[assert-probe pid=125782 15:42:40] VIOLATION site=0 count=1 calls=6481 at srt/layers/attention/qwen_sparse_attn_backend.py:805 <- _qsa_build_write_plan <- srt/layers/attention/qwen_sparse_attn_backend.py:920 (_metadata_from_forward_batch) <- srt/layers/attention/qwen_sparse_attn_backend.py:1046 (init_forward_metadata) msg=''
+[assert-probe pid=125782 15:42:40] VIOLATION site=0 count=2 calls=6482 at srt/layers/attention/qwen_sparse_attn_backend.py:805 <- _qsa_build_write_plan <- srt/layers/attention/qwen_sparse_attn_backend.py:920 (_metadata_from_forward_batch) <- srt/layers/attention/qwen_sparse_attn_backend.py:1046 (init_forward_metadata) msg=''
+Warning: Queue error: HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION: <runtime message omitted>
+Original lines 67-67:
+:0:rocdevice.cpp            :4466: 557428610574 us:  Callback: Queue 0x738e63a00000 aborting with error : HSA_STATUS_ERROR_MEMORY_APERTURE_VIOLATION: <runtime message omitted> code: 0x29 [host: <container>, GPU index: 0, kernel: void sglang::qsa_index_k_compress_kernel<__hip_bfloat16, __hip_bfloat16, 128, true, false>(sglang::QsaIndexKCompressParams)]

@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-fp8-qsa-indexer",
+  "title": "FP8 QSA indexer cache on MI455X adds 3.0 % device KV",
+  "status": "kept",
+  "evidence_scope": "historical",
+  "model": "qwen-3-8-flash-next",
+  "engine": "sglang",
+  "hardware": "mi455x",
+  "layout": "aggregated",
+  "shape": "SGLang, one aggregated TP1 instance on one MI455X GPU, admission 192",
+  "change": "Precision change: --qsa-indexer-dtype fp8_e4m3 stores and scores the compressed QSA index keys (12 target layers and 1 MTP draft layer) and the index query in e4m3 with no scale instead of BF16; attention K/V stay FP8.",
+  "protocol": {
+    "capacity": "Boot logs of two real-acceptance gate servers on one tree and knob set, flag off and on",
+    "correctness": "Real-acceptance gates: InferenceX lm-eval GSM8K chat 5-shot at concurrency 192 and a multi-needle test; related serving runs used InferenceX AgentX FAST (1,200 s, one warmup per lane) with simulated MTP acceptance 2.32"
+  },
+  "admitted": [
+    "Capacity at boot: device KV tokens with the FP8 indexer cache versus BF16 on one tree and knob set, against the sizing prediction",
+    "ROCm enablement of the FP8 indexer cache on gfx1250 (guard, uint8 views, OCP e4m3 store; fork PR #75)",
+    "Real-acceptance gates with the flag off and on, on the full candidate stack and on a later deployable config",
+    "Precision caveat for the MTP draft layer's index cache"
+  ],
+  "observations": [
+    {
+      "id": "boot-device-kv",
+      "what": "Device KV tokens at boot",
+      "unit": "tokens",
+      "control": {"label": "BF16 indexer cache", "value": 19882368},
+      "candidate": {"label": "FP8 e4m3 indexer cache", "value": 20485888},
+      "delta": 603520,
+      "delta_pct": 3.035,
+      "predicted": {"value": 20485696, "basis": "KV sizing formula with a 13,728-byte per-token cell (derived)"},
+      "scope": "One tree and knob set (fork head 318e07c8 + HC threshold patch + FP8 indexer patch, device Mamba pool 768, HiCache 40, four kernel switches); node-b GPU 3 (off) and GPU 2 (on); the arms differ only in the flag and the HIP opt-in variable.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/server_excerpt.txt", "sha256": "4b5c8beb125837f73526b4afddcd992053fcafc9dc2da93af1839faac3b4b8d4", "locator": "lines 1-6"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/server_excerpt.txt", "sha256": "14d46d3ac059a8f136abe33ed8526f1cbe8316bd012b21c9ddb9e83f62a54d34", "locator": "lines 1-6"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/meta.txt", "sha256": "c21f52b9c7fb9d50f2d3d4fd5e9a23edd5ad94d8611398e6325bdab1471354a8", "locator": "lines 1-2"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/meta.txt", "sha256": "56ac11e122e08039b626b1b7cbfc1dbb983b3ddd516c685eb3c3cf765e6cab6b", "locator": "lines 1-2"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w10_kvspace/levers.md", "sha256": "14a2fedb22cf8310a43c8a007425e5919b0884ff37416ed6ffaa61311db3f376", "locator": "lines 55-62, 181-209"}
+      ],
+      "artifacts": ["content/items/artifacts/001-boot-bf16-indexer.txt", "content/items/artifacts/002-boot-fp8-indexer.txt", "content/items/artifacts/003-boot-bf16-indexer-knobs.txt", "content/items/artifacts/004-boot-fp8-indexer-knobs.txt", "content/items/artifacts/017-kv-sizing-notes.txt"]
+    },
+    {
+      "id": "indexer-cache-dtype",
+      "what": "QSA compressed indexer cache dtype logged at boot, one line per pool (target and MTP draft)",
+      "unit": "dtype",
+      "control": {"label": "flag off", "target": "torch.bfloat16", "draft": "torch.bfloat16"},
+      "candidate": {"label": "flag on", "target": "torch.float8_e4m3fn", "draft": "torch.float8_e4m3fn"},
+      "scope": "Same boots; the pending ring stays BF16 in both arms.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/server_excerpt.txt", "sha256": "4b5c8beb125837f73526b4afddcd992053fcafc9dc2da93af1839faac3b4b8d4", "locator": "lines 2 and 5"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/server_excerpt.txt", "sha256": "14d46d3ac059a8f136abe33ed8526f1cbe8316bd012b21c9ddb9e83f62a54d34", "locator": "lines 2 and 5"}
+      ],
+      "artifacts": ["content/items/artifacts/001-boot-bf16-indexer.txt", "content/items/artifacts/002-boot-fp8-indexer.txt"]
+    },
+    {
+      "id": "per-token-cell",
+      "what": "Device bytes per KV token (target K+V, target indexer, draft K+V, draft indexer)",
+      "unit": "bytes per token",
+      "control": {"label": "BF16 indexer cache", "value": 14144},
+      "candidate": {"label": "FP8 indexer cache", "value": 13728},
+      "scope": "Derived from code and boot logs in the KV sizing study; the token gain is a fixed ratio of about 3.03 % of whatever pool the other settings leave.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w10_kvspace/levers.md", "sha256": "14a2fedb22cf8310a43c8a007425e5919b0884ff37416ed6ffaa61311db3f376", "locator": "lines 57, 62, 186"}
+      ],
+      "artifacts": ["content/items/artifacts/017-kv-sizing-notes.txt"]
+    },
+    {
+      "id": "gate-gsm8k-flag-off-on",
+      "what": "InferenceX lm-eval GSM8K chat 5-shot, real acceptance, concurrency 192, 1,319 questions, on the boot-pair servers",
+      "unit": "exact match (strict = flexible)",
+      "control": {"label": "flag off", "value": 0.9803, "stderr": 0.0038},
+      "candidate": {"label": "flag on", "value": 0.9788, "stderr": 0.004},
+      "scope": "Both pass. GSM8K prompts (about 1k tokens) sit below the indexer's 2,048-token selection budget, so every index block is selected and the gate cannot see indexer precision.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-ix192/ixeval_c192/results_2026-12-23T03-20-23.540652.json", "sha256": "d860553b9302692558bda098c3638f3756e43d27c1f40d43c8f412b5b6ca31a1", "locator": "results.gsm8k"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-ix192/ixeval_c192/results_2026-12-23T03-19-31.057814.json", "sha256": "c127db3e76d21058510bf45b5336d423c1a9077b728e10bc1bea36fe75c0f50b", "locator": "results.gsm8k"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/README.md", "sha256": "ebfa27485b9a7e4b2a0348a089516c81cb04e297f5513c2b25541c7f8393e68e", "locator": "lines 171-173"}
+      ],
+      "artifacts": ["content/items/artifacts/005-gsm8k-bf16-indexer.txt", "content/items/artifacts/006-gsm8k-fp8-indexer.txt", "content/items/artifacts/016-enablement-and-gate-notes.txt"]
+    },
+    {
+      "id": "gate-needle-flag-off-on",
+      "what": "Multi-needle retrieval, 8 facts per prompt, 16k/48k/96k/160k tokens, 5 depths, 2 seeds, real acceptance",
+      "unit": "correct/total",
+      "control": {"label": "flag off", "correct": 40, "total": 40},
+      "candidate": {"label": "flag on", "correct": 40, "total": 40},
+      "scope": "Both at the ceiling; a regression smaller than the test's resolution would not show.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8off-needle/needle.json", "sha256": "36dd31d70f8267b670d983bda5c851189c8cfeb9bfa4c2d61496050f3e0c3fae", "locator": "summary"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/fp8on-needle/needle.json", "sha256": "fd398921dcd18457383e07f27dfc241141780be03a86abec6b22afd892b53a10", "locator": "summary"}
+      ],
+      "artifacts": ["content/items/artifacts/007-needle-bf16-indexer.txt", "content/items/artifacts/008-needle-fp8-indexer.txt"]
+    },
+    {
+      "id": "gate-candidate-stack",
+      "what": "Real-acceptance gate on the full candidate stack (host-only Mamba checkpoints, KernelForge ports and the FP8 indexer cache) at HiCache 200",
+      "unit": "tokens; exact match; correct/total",
+      "candidate": {"label": "candidate stack, flag on", "boot_device_kv_tokens": 21720640, "indexer_cache_dtype": "torch.float8_e4m3fn (target and draft)", "gsm8k": 0.9765, "gsm8k_stderr": 0.0042, "needle_correct": 40, "needle_total": 40},
+      "scope": "PASS; node-b GPU 2; GSM8K at concurrency 192.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/meta.txt", "sha256": "a36f6f5ef62e495f789179b157374ae497267f58900dd0fc210a54938eedd11d", "locator": "lines 1-2"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/server_excerpt.txt", "sha256": "60b46829196a879b7e95aeb21062df85c26af71a8b9c6fc54fc76536ebbca320", "locator": "lines 1-7"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/ixeval_c192/results_2026-12-23T03-34-25.555826.json", "sha256": "21a89d6dcf80573531f6e88ed4e811bce2ec4df9c8e9ef371ba20e95d6bc9db8", "locator": "results.gsm8k"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/results/fp8_indexer/gate-s5f/needle.json", "sha256": "579ba8936871bde0ae8ff73d10948da8a9cebedb4f639d5379c177df81cd5f10", "locator": "summary"}
+      ],
+      "artifacts": ["content/items/artifacts/009-candidate-stack-knobs.txt", "content/items/artifacts/010-candidate-stack-boot.txt", "content/items/artifacts/011-candidate-stack-gsm8k.txt", "content/items/artifacts/012-candidate-stack-needle.txt"]
+    },
+    {
+      "id": "gate-later-config",
+      "what": "Real-acceptance gate on a later deployable config of the candidate stack (HiCache 450, prefill-decode interval 10)",
+      "unit": "exact match; correct/total",
+      "candidate": {"label": "later config, flag on", "gsm8k_strict": 0.978, "gsm8k_flexible": 0.9773, "needle_correct": 50, "needle_total": 50, "needle_lengths": "16k-200k"},
+      "scope": "PASS; node-c GPU 0.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/meta.txt", "sha256": "fcf0b80f7425c1f66255a1a5e203424bf448e077e48e8b7b42da81629350c062", "locator": "lines 1-2"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/gsm8k_results.json", "sha256": "4d849335d7b8b4147f9f4f43fb3f56076a6afb6504118ae60d4b10ebca1d8deb", "locator": "results.gsm8k"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/gate-later-stack/needle.json", "sha256": "f9ab78fd125870000ad531c4bbec9a414f037a5eda48433d4e2d29d62f5b0d44", "locator": "summary"}
+      ],
+      "artifacts": ["content/items/artifacts/013-later-stack-gsm8k.txt", "content/items/artifacts/014-later-stack-needle.txt", "content/items/artifacts/015-later-stack-knobs.txt"]
+    },
+    {
+      "id": "rocm-enablement",
+      "what": "What the FP8 indexer cache needs on ROCm and what the unpatched tree does",
+      "unit": "observation",
+      "candidate": {"label": "patched tree", "changes": ["guard accepts HIP (opt-in variable; gfx1250 platform check in fork PR #75)", "fp8 tensors passed to the fused indexer-prep JIT kernels as uint8 views", "OCP e4m3 store via v_cvt_pk_fp8_f32, round to nearest even, clamped to +-448, NaN kept"]},
+      "control": {"label": "unpatched tree", "outcome": "the CUDA-only guard refuses HIP; past the guard the JIT tensor check rejects fp8 with 'Dtype value [float8_e4m3fn] not in the allowed options: [uint8]' at the first indexer call; the generic store cast would be an integer conversion"},
+      "reported_tests": "The source README reports CPU guard tests 10/10 on the patched tree (the unpatched tree fails exactly the 3 opt-in tests) and 0 mismatches in 669,824 elements between the fused fp8 store and torch's e4m3 cast; the raw logs of these tests are not in the archive.",
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/README.md", "sha256": "ebfa27485b9a7e4b2a0348a089516c81cb04e297f5513c2b25541c7f8393e68e", "locator": "lines 149-162"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/patches/e_qsa_indexer_fp8_hip.patch", "sha256": "38f56b36b8f4a3ddbb54aabb5cfb2a29d5b59f6616b38a964004d4aeafef44e2", "locator": "whole file (three files)"}
+      ],
+      "artifacts": ["content/items/artifacts/016-enablement-and-gate-notes.txt"]
+    },
+    {
+      "id": "precision-caveats",
+      "what": "Precision coverage and overflow behaviour",
+      "unit": "observation",
+      "candidate": {"label": "flag on", "notes": ["the MTP draft layer's index cache is also FP8 (one dtype line per pool)", "the indexer store saturates at +-448 while the FP8 KV store writes NaN above 464", "the offline FP8-vs-BF16 top-512 agreement at 100k context was not measured"]},
+      "sources": [
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/precision/precision_final.md", "sha256": "af7f18ea1030b40cb4ccbdaa3393277c36a21161491bf5b54c4c9d3b6b602c80", "locator": "lines 274, 282, 291"},
+        {"path": "historical-archive/qwen38-mi455x-agentx/side-reports/w8/README.md", "sha256": "ebfa27485b9a7e4b2a0348a089516c81cb04e297f5513c2b25541c7f8393e68e", "locator": "lines 176-178"}
+      ],
+      "artifacts": ["content/items/artifacts/018-precision-notes.txt", "content/items/artifacts/016-enablement-and-gate-notes.txt", "content/items/artifacts/002-boot-fp8-indexer.txt"]
+    }
+  ],
+  "boundary": [
+    "The two recorded AgentX score comparisons used one run per arm and sat inside the campaign's same-config FAST spread; no score delta is published.",
+    "The flag also stores the MTP draft layer's index cache in FP8 (one dtype line per pool); state this draft-layer precision change wherever the configuration is reported."
+  ],
+  "limitations": [
+    "Capacity was measured on one tree and knob set; the ratio follows from the per-token cell size.",
+    "GSM8K cannot exercise indexer selection and the needle tests sit at their ceiling.",
+    "The operator-level test results are reported in the source README without archived raw logs."
+  ]
+}

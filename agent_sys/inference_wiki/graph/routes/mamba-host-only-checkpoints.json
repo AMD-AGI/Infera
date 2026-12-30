@@ -1,0 +1,126 @@
+{
+  "id": "mamba-host-only-checkpoints",
+  "cause": {
+    "id": "decode-memory-residency-overhead",
+    "title": "Decode layout or fixed allocations consume KV headroom",
+    "description": "Radix Mamba (Gated DeltaNet) checkpoints held in the device Mamba pool occupy device slots beyond the active per-request states, so a large fixed device Mamba pool takes HBM from device KV while device KV binds admission.",
+    "signals": [
+      "Prefill passes stop with chunk budget left, below the admission cap and with a queue, while decode KV usage stays near full",
+      "About three device Mamba slots per running request plus hundreds of evictable device checkpoint slots",
+      "A device Mamba pool of hundreds of slots at boot (960 slots, 1.98 GB conv and 50.68 GB SSM state on the reference)"
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Keep radix Mamba checkpoints host-only with fenced, parked copies",
+    "action": "Store radix Mamba checkpoints only in the host Mamba pool, submit each device-to-host checkpoint copy behind the forward stream without a host wait while the source slot stays parked, shrink the device Mamba pool to about two slots per admitted request plus parking headroom, and give the host Mamba pool an explicit share of HiCache.",
+    "parameters": {
+      "qualified_settings": [
+        "Fork PR xiaobochen-amd/sglang#74: host-only checkpoint parking backported from sgl-project/sglang#51060 plus the ROCm producer fence",
+        "`SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1`",
+        "`SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL=1`",
+        "`SGLANG_OPT_MAMBA_HOST_LRU_REFRESH=1`",
+        "`SGLANG_HICACHE_MAMBA_SIZE_GB=110` with `--hicache-size 450` and `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`",
+        "`--max-mamba-cache-size 480` with `--max-running-requests 192`",
+        "`--hybrid-cache-checkpoints-level 3`, `--mamba-max-states-per-path 2`, `--mamba-radix-cache-strategy extra_buffer_lazy`",
+        "MI455X (gfx1250), one aggregated TP1 SGLang instance per GPU, Qwen3.8-Flash-Next MXFP4"
+      ]
+    },
+    "mechanism": "With checkpoints off the device, the device Mamba pool holds only the active states of running requests (about two slots each) plus briefly parked slots, so half of the pool's HBM becomes device KV. The producer fence orders each checkpoint copy after the forward that writes the slot; on ROCm the scheduler stream does not otherwise follow the forward stream because the write-after-read barrier is enabled for CUDA only.",
+    "verification": "Compare boot device and host KV tokens and the device Mamba pool, device Mamba slots per running request and evictable device slots from decode lines and metrics, and the host-only copy counters (host waits and forced reaps stay at 0). Run a standalone copy repro with an unfenced control, then real-acceptance gates, including a prefix-reuse GSM8K gate that loads Mamba states from host, against a device-checkpoint reference.",
+    "pitfalls": [
+      "Without the producer fence a host-only checkpoint copy on ROCm can read the slot before its producing forward writes it: the unfenced control copied stale bytes in 6 of 6 trials. Keep the fence when porting sgl-project/sglang#51060 to ROCm; fork PR #74 skips it only when the write-after-read barrier is on.",
+      "The stock blocking host-only mode stalled the scheduler in a synchronous device-to-host copy at concurrency 192 (GPU busy, memory controller idle; mechanism unknown). Gate a new copy path with a standalone repro under a hard timeout and a smoke with an external watchdog before serving runs.",
+      "A healthy compute-bound load also read gfx 100 % / UMC 1 % for 16 consecutive 1 Hz samples, so a hang watchdog needs a no-progress condition, such as a stale scheduler log line while requests are in flight.",
+      "Host-only mode needs about two device slots per running request plus parked slots (384 of 480 in use at admission 192, at most 28 parked): keep `--max-mamba-cache-size` at least 2 x admission + about 64.",
+      "Every radix Mamba checkpoint lives in the host Mamba pool in this mode and a full pool evicts states; the 110 GB share cut host KV by 4.50 % here. Size the share against the node's host-memory budget.",
+      "lm-eval GSM8K loaded only 8 host Mamba states; a shared-preamble multi-turn gate (here 799 host loads) is needed to exercise load-back correctness.",
+      "The device-KV gain came with a bundle (device pool 960 to 480, host share 94 to 110 GB, side-state transfer kernel, LRU refresh), and the recorded score comparisons are single-run directional pairs, so no throughput gain is qualified.",
+      "The measured runs used the pre-merge patch with local flag names; fork PR #74 renamed the flags and made parking unconditional."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Share of prefill passes stopped by device KV versus by the admission cap, decode KV usage and queue depth",
+        "Boot device and host KV tokens, device Mamba pool slots and state size",
+        "Device Mamba slots per running request and evictable device Mamba slots from decode lines and metrics",
+        "Host-only copy counters: copies, host waits, forced reaps and parked slots"
+      ],
+      "discriminate": "Separate device-KV binding caused by device-resident Mamba checkpoints from admission-cap or scheduler binding, and confirm that the smaller device pool still covers active and parked states."
+    },
+    {
+      "task": "serving-smoke",
+      "observations": [
+        "Standalone copy repro with an unfenced control under a hard timeout",
+        "Low-concurrency smoke with an external no-progress watchdog",
+        "lm-eval GSM8K and a prefix-reuse GSM8K gate with host Mamba load-backs against a device-checkpoint reference"
+      ],
+      "discriminate": "Separate a copy-ordering race, a scheduler stall or a load-back error from a correct host-only copy path before any serving measurement."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:capacity",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "method:cache",
+    "method:correctness",
+    "method:hicache",
+    "method:host-memory",
+    "method:rocm",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md",
+      "locator": "Results",
+      "description": "Historical evidence projection: boot capacity, mechanism readouts, producer-fence repro and real-acceptance gates; no throughput delta."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-mamba-host-only-checkpoints",
+      "score": 2,
+      "description": "Host-only radix Mamba checkpoints with fenced, parked copies raised boot device KV from 19,086,400 to 21,083,072 tokens (+10.46 %) against device checkpoints (device Mamba pool 960 to 480; host KV 25,048,256 to 23,921,216, -4.50 %, at a 110 GB host Mamba share). In one FAST c256 run per arm, device Mamba slots per running request fell from 3.01 to 2.01 and evictable device checkpoint slots from 275.9 to 0, with 12,137 host-only copies, 0 host waits and 0 forced reaps. A standalone GPU repro passed 200 of 200 iterations bitwise with the producer fence; the unfenced control copied stale bytes in 6 of 6 trials. Scope: capacity, copy correctness and gates; no throughput delta is qualified.",
+      "context": "Qwen3.8-Flash-Next MXFP4 on the SGLang team fork (5dbbffb024 with the page-alignment fix and the HC threshold patch; merged form fork PR #74), one aggregated TP1 instance on one MI455X GPU, admission 192, client concurrency 256, HiCache 450, checkpoint level 3. Readouts from InferenceX AgentX FAST runs (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32, not comparable with 3,600 s results. Real-acceptance gates: prefix-reuse GSM8K with the candidate flags (turn-1 0.9875 vs 0.9875, 0/0 discordant, 799 host Mamba loads) and lm-eval GSM8K 0.9773 to 0.9826 on host-only stacks.",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-host-only-mamba-ckpt/README.md",
+        "locator": "Results",
+        "description": "Historical evidence projection: boot capacity, mechanism readouts, producer-fence repro and real-acceptance gates; no throughput delta."
+      },
+      "handoff": "qwen38-host-only-mamba-ckpt",
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:capacity",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "method:cache",
+        "method:correctness",
+        "method:hicache",
+        "method:host-memory",
+        "method:rocm",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+Original lines 1-6:
+== <S2 c256, node-c>: 1674 passes in 840 s (1.993/s); cap 192; KV tokens 19,080,384
+  full  share 0.657  new/pass   16282  seqs 4.21  post-usage mean 0.915 p50 0.910  headroom p50  1.72M  running 177.1  queue  69.1  new-token share 0.823
+  cut   share 0.286  new/pass    6645  seqs 2.95  post-usage mean 0.972 p50 0.990  headroom p50  0.19M  running 173.8  queue  71.8  new-token share 0.146
+  cap   share 0.057  new/pass    7070  seqs 3.31  post-usage mean 0.931 p50 0.935  headroom p50  1.24M  running 188.7  queue  74.9  new-token share 0.031
+  empty 0
+  chunk budget left unused in cut passes: 5,542 tok/s (computed 25,911 tok/s)
+
+Original lines 14-19:
+== <S2 c256, node-b>: 1699 passes in 840 s (2.023/s); cap 192; KV tokens 19,086,400
+  full  share 0.717  new/pass   16285  seqs 4.12  post-usage mean 0.903 p50 0.910  headroom p50  1.72M  running 175.7  queue  68.0  new-token share 0.861
+  cut   share 0.237  new/pass    6698  seqs 2.96  post-usage mean 0.965 p50 0.990  headroom p50  0.19M  running 171.8  queue  70.8  new-token share 0.117
+  cap   share 0.046  new/pass    6462  seqs 3.31  post-usage mean 0.924 p50 0.920  headroom p50  1.53M  running 188.7  queue  66.1  new-token share 0.022
+  empty 0
+  chunk budget left unused in cut passes: 4,635 tok/s (computed 27,439 tok/s)
+
+Original lines 27-32:
+== <S2 c288, node-b>: 1721 passes in 840 s (2.049/s); cap 192; KV tokens 19,086,400
+  full  share 0.677  new/pass   16283  seqs 4.20  post-usage mean 0.896 p50 0.890  headroom p50  2.10M  running 173.1  queue 114.7  new-token share 0.844
+  cut   share 0.300  new/pass    6259  seqs 2.88  post-usage mean 0.971 p50 0.990  headroom p50  0.19M  running 170.5  queue 114.9  new-token share 0.144
+  cap   share 0.023  new/pass    6832  seqs 3.38  post-usage mean 0.888 p50 0.880  headroom p50  2.29M  running 188.6  queue 111.4  new-token share 0.012
+  empty 0
+  chunk budget left unused in cut passes: 6,232 tok/s (computed 26,753 tok/s)
+
+Original lines 40-45:
+== <S3 c288, node-c>: 1696 passes in 840 s (2.019/s); cap 192; KV tokens 19,881,664
+  full  share 0.657  new/pass   16285  seqs 4.14  post-usage mean 0.864 p50 0.850  headroom p50  2.98M  running 174.5  queue 116.3  new-token share 0.826
+  cut   share 0.279  new/pass    6351  seqs 2.94  post-usage mean 0.961 p50 0.990  headroom p50  0.20M  running 174.1  queue 112.3  new-token share 0.137
+  cap   share 0.064  new/pass    7418  seqs 3.58  post-usage mean 0.881 p50 0.860  headroom p50  2.78M  running 188.4  queue 110.6  new-token share 0.036
+  empty 0
+  chunk budget left unused in cut passes: 5,662 tok/s (computed 26,134 tok/s)
+
+Original lines 53-58:
+== <S3 c320, node-c>: 1727 passes in 840 s (2.056/s); cap 192; KV tokens 19,881,664
+  full  share 0.653  new/pass   16282  seqs 4.22  post-usage mean 0.851 p50 0.850  headroom p50  2.98M  running 179.5  queue 157.2  new-token share 0.817
+  cut   share 0.190  new/pass    6819  seqs 2.99  post-usage mean 0.939 p50 0.985  headroom p50  0.30M  running 172.6  queue 161.8  new-token share 0.100
+  cap   share 0.157  new/pass    6868  seqs 3.22  post-usage mean 0.864 p50 0.860  headroom p50  2.78M  running 188.8  queue 157.8  new-token share 0.083
+  empty 0
+  chunk budget left unused in cut passes: 3,735 tok/s (computed 26,732 tok/s)

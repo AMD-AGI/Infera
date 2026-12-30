@@ -7,23 +7,25 @@
     "signals": [
       "Allocator or registration faults despite physical free HBM",
       "Provider mapping limit or duplicate charge",
-      "Budget loss when registration engages"
+      "Budget loss when registration engages",
+      "A staged write-back batch copy fails with hipMemcpyBatchAsync invalid argument once the KV host pool exceeds the host registration chunk, minutes after the server becomes ready"
     ]
   },
   "solution": {
     "task": "serving-experiment",
-    "title": "Chunk large HiCache host registrations",
-    "action": "Check host registration limits and use the recorded registration chunk sizing for the applicable provider.",
+    "title": "Register the HiCache host pool as one range",
+    "action": "Set SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB above the size in GiB of each host pool it registers (512 in both experiences), so that each pool is registered as one range instead of in chunks, and check the provider's host registration limits.",
     "parameters": {
       "qualified_settings": [
         "`SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`."
       ]
     },
-    "mechanism": "Breaking large registrations into supported chunks can avoid failures while retaining the intended host KV pool.",
+    "mechanism": "A host pool larger than the registration chunk is registered as several ranges, and paths that assume one registration then fail: JIT kernels that translate only the base pointer of a registration, and staged write-back batch copies whose merged host page runs cross a registration boundary (the second by code read). One registration keeps these paths valid for the whole intended host KV pool.",
     "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
     "pitfalls": [
       "The source fixed a JIT memory access fault by enlarging the host registration chunk; JIT kernels may translate only the chunk base pointer. Check actual registration limits before reuse.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
+      "Qwen3.8-Flash-Next on MI455X (staged write-back, page_first, write_back): a KV host pool split into two registrations failed staged write-back batch copies (by code read, a merged host page run crossed the internal registration boundary), so the remedy is one registration, not smaller chunks. Set the chunk above the KV host pool size in GiB and validate over a full window; a short smoke can pass (inferred)."
     ]
   },
   "diagnostics": [
@@ -39,22 +41,34 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "Pre/post-registration memory inventory"
+        "Pre/post-registration memory inventory",
+        "Host KV pool size at startup against the registration chunk, and hipMemcpyBatchAsync invalid-argument errors from staged write-back in the server log"
       ],
       "discriminate": "Confirm actual buffer reservation and remaining usable KV."
     }
   ],
   "tags": [
     "attention:dsa",
+    "attention:gated-deltanet",
     "attention:mla",
+    "attention:qsa",
     "bottleneck:capacity",
+    "bottleneck:stability",
+    "deployment:single-node",
     "engine:sglang",
     "goal:max-tput",
     "hardware:mi355x",
+    "hardware:mi455x",
+    "layout:aggregated",
     "layout:pd-disaggregated",
     "method:cache",
+    "method:hicache",
+    "method:host-memory",
     "model:glm-5-2",
+    "model:qwen-3-8-flash-next",
     "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
     "scope:di",
     "stage:d",
     "stage:kv",
@@ -66,6 +80,11 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "hierarchical-cache-12",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md",
+      "locator": "Results",
+      "description": "Historical evidence projection: crash signature at the host-registration chunk boundary, the one-variable setting, the clean full window and the superset correctness gate."
     }
   ],
   "experiences": [
@@ -94,6 +113,36 @@
         "workload:agentic"
       ],
       "handoff": "hicache"
+    },
+    {
+      "id": "qwen38-hicache-register-chunk-512",
+      "score": 2,
+      "handoff": "qwen38-hicache-host-register-chunk",
+      "description": "With --hicache-size 450 the 333.42 GB KV host pool exceeded the default 256 GiB registration chunk and was registered in two ranges; about 11 minutes after ready (device KV usage 0.27, host KV pool about 63 % used) a staged write-back failed with hipMemcpyBatchAsync invalid argument, and the window failed InferenceX's error-rate check (75 of 747 requests, 10.04 %). The one-variable retry with SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512 (one registration; ready after 176 s) completed the full InferenceX AgentX FAST window (1,200 s, one warmup per lane, simulated MTP acceptance 2.32) clean and valid with no batch-copy error or fault, while the host pool filled to 99.9 % with no write-back dropped; later reference stacks kept the setting. Scope: stability of host-tier write-back with a KV host pool above the chunk; no throughput claim.",
+      "context": "Qwen3.8-Flash-Next MXFP4 on one MI455X, one aggregated SGLang TP1 instance (fork branch mi455_qwen38 at 5dbbffb024 with a continuation-cut alignment patch), HiCache kernel IO backend, page_first layout, write_back policy, client concurrency 192 with admission 192. Correctness: real-acceptance GSM8K 5-shot chat 0.9818 ± 0.0037 on a later superset stack that carries HiCache 450 with this setting; no gate on the exact stack, and GSM8K does not exercise host write-back or load-back (inferred).",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-hicache-host-register-chunk/README.md",
+        "locator": "Results",
+        "description": "Historical evidence projection: crash signature at the host-registration chunk boundary, the one-variable setting, the clean full window and the superset correctness gate."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:stability",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "method:hicache",
+        "method:host-memory",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:kv",
+        "workload:agentic"
+      ]
     }
   ]
 }

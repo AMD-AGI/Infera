@@ -1,0 +1,8 @@
+Original lines 274-274:
+7. Two FP8 writers follow two overflow rules: the KV store makes NaN above 464, while the indexer store saturates at ±448. No KV scale exists anywhere on the path.
+
+Original lines 282-282:
+15. Our s5f FP8 indexer also quantizes the MTP layer's index cache, through a patch (Decision 6).
+
+Original lines 291-291:
+| Q4 | FP8 vs BF16 indexer top-512 agreement at 100k context | Offline overlap from captured compressed K and index Q |

@@ -1,0 +1,450 @@
+{
+  "source_scope": "Original campaign archive and sealed evidence records of Knowledge PR 24 in the private Infera Knowledge repository, pinned at each row's source revision. Source paths are repository-relative with the maintainer's directory published as the neutral alias maintainer, so each pinned row sets source_path_redacted and resolves by its content digest.",
+  "transformations": {
+    "run_identifiers": 7,
+    "hostnames": 5,
+    "ledger_identifiers": 1,
+    "internal_tool_names": 1,
+    "omitted_sentences": 1
+  },
+  "publication_note": "Historical projection, observations only. The sealed record's concurrency comparisons (scores, qps and completed input length) are withheld; only the diagnostic columns of the steady-window timelines were transcribed, not their throughput columns. Run directory names that carry part of an internal host name are cited with the node aliases used in the text (node-b, node-c), source_path_redacted set and the original file digest.",
+  "source_files": [
+    {
+      "public_path": "content/README.md",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-concurrency-c384/content/README.md",
+      "source_sha256": "622efe6511f3e52929fdb962176916fdf0379ba5d9817cfa104768851c80365d",
+      "source_bytes": 19826,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Sealed evidence record re-scoped to the admitted diagnostic procedure (binding stage per client-concurrency regime) and rewritten as a historical projection. Score, qps and completed-input comparisons, the bracket tables, the operating-point choice and external reference rows were removed; values were re-transcribed from the archive originals.",
+      "public_sha256": "11112924404274ef7ee076e7bbea634009b23fe62ac3f2c0925137bfb40118be"
+    },
+    {
+      "public_path": "content/items/env/environment.md",
+      "source_path": "maintainer/draft/handoffs/pdx-qwen38-concurrency-c384/content/items/env/environment.md",
+      "source_sha256": "acd32324c4c15ac2f4bbb7f4618930097bae8a07caf36752c866fd33ce5ac174",
+      "source_bytes": 3590,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "projection": "Rewritten from the sealed environment record: internal paths, host names and user-named knobs removed or replaced by placeholders, node aliases kept, stack definitions limited to the fix1, S2, S3 and s7mgx4b stacks used here and checked against the archived server commands.",
+      "public_sha256": "7ca42ff242c2a9cacf3fbeac305847b29183eb4accee6b578d91598384eb6b0a"
+    },
+    {
+      "public_path": "content/items/artifacts/001-prefill-pass-classes-s2-s3.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/kv_binding_sweep.txt",
+      "source_sha256": "ebcec90b7b5ea3241f2e0ff16ffa4b5e9dff75cbb86ba69dc3959f08ded0b008",
+      "source_bytes": 5915,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Original lines 1-6, 14-19, 27-32, 40-45, 53-58",
+      "projection": "Selected original report lines (the full, cut and cap rows of each point); the five run identifiers in the block headers replaced by stack, concurrency and node-alias labels. Original language and measured values preserved.",
+      "public_sha256": "8493d317b3e6e12b1a9c10cf670a5cb918821333fa48b306634c4811d0dcf9b7"
+    },
+    {
+      "public_path": "content/items/artifacts/002-steady-summary-s2-s3.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/README.md",
+      "source_sha256": "0e1ff0297eb3d265e34d68a64af641ad88d0083dd4b7e615dc3b90d6f40270d3",
+      "source_bytes": 1929,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Original lines 7-22",
+      "projection": "Selected original report lines; host names in the five column labels replaced by node aliases. Original language and measured values preserved; the score lines and tool paths outside this range were not copied.",
+      "public_sha256": "7de2b62f87cb6eafbb548ce67d55615dc0271826237cc3574e44188426d6ee45"
+    },
+    {
+      "public_path": "content/items/artifacts/003-admission-log-reading-c352.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/notes.md",
+      "source_sha256": "1b619c96402a104e0ac1aa2ce5880a49ea7374b72f46106226375cca3fcef834",
+      "source_bytes": 85556,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Original lines 676-679",
+      "projection": "Selected original note lines; the run identifier replaced by 'the c352 run'. Original language and measured values preserved.",
+      "public_sha256": "b93e321d3bcfc13b9e786a7aa510bbfd13b5b270f5385159239ea8ee450817cc"
+    },
+    {
+      "public_path": "content/items/artifacts/004-admission-log-finding-c352.txt",
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/ledger/runs.snapshot-20261228T0934Z.jsonl",
+      "source_sha256": "a08ef6b24f3f644c82c401242fbcf0072fe7b7664db05f697340efd372b3b9fa",
+      "source_bytes": 1584067,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Original lines 1424-1424",
+      "projection": "Field text of the original run-ledger line; the run identifier replaced by 'the c352 run', a finding identifier by a description and a campaign analysis-script name by <pass-timing tool>. The final sentence (knobs not changed that night, with a reference to an unrelated node incident and a prediction) was omitted. The record's writer, session and record identifiers were not copied. Original language and measured values preserved.",
+      "public_sha256": "521f2b331a57b840f6e8d4ffcda69c8b062b028a0967f5942e5802681de08ae7"
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1_c192_m192.txt",
+      "source_sha256": "8878f7f0513afd31940f0187f30b29816a78a068f023248e44f9f883973712b1",
+      "source_bytes": 6083,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 28, row 'min 6-19' (minutes 6-19 of the scored window); columns cmp_k/s, devhit_k, hosthit_k, LB_GB/s, evict_k/s, run, queue, Dpass/s, TTFTp50",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/server_cmd.txt",
+      "source_sha256": "edeb1fb3359f5c857bf1786e72152ad14d04b8edb3b5f9e86f3f2e8f6d810a7b",
+      "source_bytes": 1395,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "--max-running-requests and --cuda-graph-max-bs-decode",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1r_c192_m192.txt",
+      "source_sha256": "cb2d8c5389a7ee08b8867787179ada4a8ee3afff548629099bbf1b4d11546685",
+      "source_bytes": 6084,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 28, row 'min 6-19' (minutes 6-19 of the scored window); columns cmp_k/s, devhit_k, hosthit_k, LB_GB/s, evict_k/s, run, queue, Dpass/s, TTFTp50",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/server_cmd.txt",
+      "source_sha256": "4064e5cad93c9bfd52aebba30092613652b0a7c2d2df9cdc528d74250ccd83b6",
+      "source_bytes": 1395,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "--max-running-requests and --cuda-graph-max-bs-decode",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_fix1r2_c192_m192.txt",
+      "source_sha256": "244e43c60808d5e102e81e43f67d82a2101c01958eae0d57eb0de4bef40c0e2c",
+      "source_bytes": 6085,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 28, row 'min 6-19' (minutes 6-19 of the scored window); columns cmp_k/s, devhit_k, hosthit_k, LB_GB/s, evict_k/s, run, queue, Dpass/s, TTFTp50",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/server_cmd.txt",
+      "source_sha256": "93db90154898d3303c94617004447f342ce42966d4c009fee045204e361e99a0",
+      "source_bytes": 1395,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "--max-running-requests and --cuda-graph-max-bs-decode",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/timelines/tl_sw5_c224_m224.txt",
+      "source_sha256": "37e7a60f4f6d594abef6faab8bd89b91848ebbb59b366c0f6833d01a70accfce",
+      "source_bytes": 6082,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 28, row 'min 6-19' (minutes 6-19 of the scored window); columns cmp_k/s, devhit_k, hosthit_k, LB_GB/s, evict_k/s, run, queue, Dpass/s, TTFTp50",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/sw5_c224_m224/server_cmd.txt",
+      "source_sha256": "7b6bdd610cdb3cc7e118dc80d48add9b0c19642c1426e4521851b9fbe21d87d8",
+      "source_bytes": 1395,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "--max-running-requests and --cuda-graph-max-bs-decode",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/summary.json",
+      "source_sha256": "d8a5f32b8bd781a131f5e79799f3320ab57543af135790653893c17123d1bb1b",
+      "source_bytes": 2627,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "server.running_req_mean, server.running_req_max, server.queue_req_mean; agentx_fast_c352: tput_per_gpu, input_tput_per_gpu, qps_mean, isl_mean",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/server_cmd.txt",
+      "source_sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+      "source_bytes": 1603,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (byte-identical across the three points)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/server_env.txt",
+      "source_sha256": "b58f21ce17537c3ea7fd813f9d3dafbf317851c68c4e33e096751c54bde91844",
+      "source_bytes": 1500,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (byte-identical across the three points)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/summary.json",
+      "source_sha256": "2afab190a5e063f69ca15a370e4cb9a9a959ee8290849568894ff4642c0c5a6d",
+      "source_bytes": 2617,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "server.running_req_mean, server.running_req_max, server.queue_req_mean; agentx_fast_c368: tput_per_gpu, input_tput_per_gpu, qps_mean, isl_mean",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/server_cmd.txt",
+      "source_sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+      "source_bytes": 1603,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (byte-identical across the three points)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/server_env.txt",
+      "source_sha256": "b58f21ce17537c3ea7fd813f9d3dafbf317851c68c4e33e096751c54bde91844",
+      "source_bytes": 1500,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (byte-identical across the three points)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/summary.json",
+      "source_sha256": "433589de66dd6f6a887184263a1ee6c741cfdd76a38861136a3983b74b0cb079",
+      "source_bytes": 2618,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "server.running_req_mean, server.running_req_max, server.queue_req_mean; agentx_fast_c384: tput_per_gpu, input_tput_per_gpu, qps_mean, isl_mean",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/server_cmd.txt",
+      "source_sha256": "0811e23d4fbc17d2b078bd39f02790362bbcc3bcdd3060cadcd63bba3b4cb82c",
+      "source_bytes": 1603,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (byte-identical across the three points)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/server_env.txt",
+      "source_sha256": "b58f21ce17537c3ea7fd813f9d3dafbf317851c68c4e33e096751c54bde91844",
+      "source_bytes": 1500,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (byte-identical across the three points)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/ixeval_c192/results_2026-12-21T16-23-54.439489.json",
+      "source_sha256": "94ff87f68c5b6af95e99497b0b419afd75df0e7c0a052bc8244c2ce082af6551",
+      "source_bytes": 11250,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "results.gsm8k exact_match strict-match and flexible-extract",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/server_cmd.txt",
+      "source_sha256": "edeb1fb3359f5c857bf1786e72152ad14d04b8edb3b5f9e86f3f2e8f6d810a7b",
+      "source_bytes": 1395,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (identical to the c192 throughput command)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/gate1_fix1_c192/server_env.txt",
+      "source_sha256": "920ef67b6d0f50d070a32700a1a9f0a994ac7ee761b3a4693752b020b86a6371",
+      "source_bytes": 900,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "whole file (no SGLANG_SIMULATE_ACC_* variables)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192.summary.json",
+      "source_sha256": "5448904cc6612600619d1d35bf6cdc9ef561281ccd3ea68a1bcb97ab7281a2da",
+      "source_bytes": 1797,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "agentx_fast_c192: tput_per_gpu, input_tput_per_gpu, qps_mean, isl_mean",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/sw5_c224_m224.summary.json",
+      "source_sha256": "11fb24a5f8801fd84d75c4ee3bb7d67e5bb3d4aa8f3dca550548558dd0739ee8",
+      "source_bytes": 1794,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "agentx_fast_c224: tput_per_gpu, input_tput_per_gpu, qps_mean, isl_mean",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/steady_s2_c288_node-b.json",
+      "source_sha256": "2202f5e3a66ac892d4a3e0d82a4b9174b09aa27e3c15e663e421c26fdf8f4e77",
+      "source_bytes": 152445,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "server_args",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json; host part of the run directory name replaced by a node alias."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/sweep_s3/steady_s3_c320_node-c.json",
+      "source_sha256": "31890983f191a60d7ba078d407003a57db80d4e6bed0434529eb16e370701e92",
+      "source_bytes": 151975,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "server_args",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json; host part of the run directory name replaced by a node alias."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/faultdiag.packup_20261221/results/runs/fix1_c192_m192/meta.txt",
+      "source_sha256": "ea8f011a3cc6445d4d117d6fff7ca10d9128e01a13c9c803d6353bca34fe1069",
+      "source_bytes": 760,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r_c192_m192/meta.txt",
+      "source_sha256": "8c15c64cfcc665cd42f69ae9cff8d5516b02ffe308058395b30521ec30cee5b7",
+      "source_bytes": 761,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/fix1r2_c192_m192/meta.txt",
+      "source_sha256": "32ff25e41aed902e20cd6435367e179a6e3b96fef5e46ff45bde5f3cfbd3a950",
+      "source_bytes": 773,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt1.packup_20261221/results/runs/sw5_c224_m224/meta.txt",
+      "source_sha256": "598ddad1b04cd9413d6baa1b9d0010af2f0b09f290cb57c6c3831649ba29c9fd",
+      "source_bytes": 759,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c256_node-c/meta.txt",
+      "source_sha256": "446934ccb87c3b26cbf6fb3768cd0ea408b4c2dd7ec87c52de4293b630321bc9",
+      "source_bytes": 1109,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json; host part of the run directory name replaced by a node alias."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c256_node-b/meta.txt",
+      "source_sha256": "1ca8a48cdf167dd5996d47108666e1bba4b2068cbca56c0ddd41e2482109c52d",
+      "source_bytes": 1109,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json; host part of the run directory name replaced by a node alias."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/s2_c288_node-b/meta.txt",
+      "source_sha256": "a6ee98c5c00b34dddb1bbb0e46ec4d8db4068a899d167cea0f873da2adfca69e",
+      "source_bytes": 1109,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json; host part of the run directory name replaced by a node alias."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/README.md",
+      "source_sha256": "dfb8ccb8c31307ae82e8dbc8a56639044043418cb4a8946af6d5bf7685c03206",
+      "source_bytes": 32861,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 47-48: node and GPU index of the two S3 points (run directories not archived)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r50x4b_c352_s7mgx4b_pdi10/meta.txt",
+      "source_sha256": "38ad4575c2c16166ceb7d1cc0e2b0f6e9dde1e344a18b6cbce981d936d97014c",
+      "source_bytes": 1552,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r51_c368_s7mgx4b_pdi10/meta.txt",
+      "source_sha256": "dc85846c22cb98cdd89c2605a029cdebe5b3ddf2457c19c099d8344a4b3f9c92",
+      "source_bytes": 1549,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/s8ng_917k.packup_20261224/results/runs/r52_c384_s7mgx4b_pdi10/meta.txt",
+      "source_sha256": "fbcb4b0a36e5fc271ca5fbf70a4259c876de794586658d4c0e2f436168305688",
+      "source_bytes": 1549,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Line 1: client concurrency, GPU index and start time (UTC)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    },
+    {
+      "source_path": "maintainer/draft/others/qwen38-mi455x-agentx/packups/opt3.packup_20261222/REPRODUCE.md",
+      "source_sha256": "59348a58be0a8f249d3444dfe5c61cfa6c22c80c7ec7d07bc301aeb19d336ad3",
+      "source_bytes": 14770,
+      "source_revision": "17691c0ae1e811694a8d2896c1c839937d2bb378",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true,
+      "locator": "Lines 14-18: S2 server recipe, including the local model mirror; S3 is S2 with a Mamba cache of 768 (results/sweep_s3/README.md line 3)",
+      "disposition": "Referenced source; only the scoped observations were transcribed into content/items/result/observations.json."
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/items/result/observations.json",
+      "public_sha256": "53ab118c80b25e215c0a031a4423a72dad87194ded0c14b28525f191b3f8f0d9",
+      "description": "Observations transcribed from the cited originals by a script; derived values are marked; each value names its source and the source SHA-256."
+    }
+  ]
+}

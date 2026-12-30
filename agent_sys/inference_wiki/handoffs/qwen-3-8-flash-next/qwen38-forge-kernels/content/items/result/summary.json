@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "node_id": "qwen38-forge-kernels",
+  "title": "Qwen3.8-Flash-Next KernelForge decode kernels on the SGLang fork head (one MI455X, AgentX FAST)",
+  "parent": "qwen-3-8-flash-next",
+  "children": [],
+  "edges": [],
+  "transferability": "The procedure transfers: seal a workset that scores every served call mode, re-measure independently with graph timers that keep their captured inputs alive, run an in-process fixed-batch A/B and a head-to-head against the newest fork kernel, then measure end to end on one GPU and gate the exact configuration with real acceptance. The kernels and the +3.58 % belong to these gfx1250 fork commits and the FAST protocol.",
+  "status": "kept",
+  "evidence": "mixed",
+  "evidence_note": "Run values are first-hand AgentX FAST scores from archived run summaries (no client result JSON was archived for these runs). Gate results are archived lm-eval and needle outputs. The step-cost fit is an archived analysis of 10 s server-log windows. Operator-level and in-process figures quoted as context are first-hand campaign records; mechanisms are code reads.",
+  "layout": "aggregated",
+  "tags": [
+    "layout:aggregated",
+    "qwen3.8-flash-next",
+    "agentx",
+    "sglang",
+    "mi455x"
+  ],
+  "evidence_scope": "historical",
+  "correctness_status": "mixed",
+  "headline": {
+    "metric": "AgentX total tok/s/GPU",
+    "comparison_id": "decode-kernels-on-pr70-head",
+    "value": 698963.08,
+    "shape": "SGLang TP1, one aggregated instance on one MI455X GPU, c288, FAST 1,200 s, simulated acceptance 2.32"
+  },
+  "runs": [
+    {
+      "id": "r18-s6",
+      "label": "r18: s6 = fork 0c57aa3e62 (#67 #69 #70) plus host-only Mamba checkpoints and the FP8 QSA indexer, aiter overlay 52d40d10, PDI 8; no Forge kernel gate set",
+      "value": 671267.06,
+      "source": "src-r18-s6",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "r21-s6pr",
+      "label": "r21: s6pr = fork 0c57aa3e62 plus fork PRs #71-#75 (PR-tree form of s6, public switch names), same aiter overlay, PDI 8",
+      "value": 678361.74,
+      "source": "src-r21-s6pr",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "r19-s6k",
+      "label": "r19: s6k = s6 plus the GDN ReplaySSM row commit, the QSA sparse decode (rows >= 256) and the HC decode mix (rows 640-768), all three gates on, PDI 8",
+      "value": 693094.82,
+      "source": "src-r19-s6k",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    },
+    {
+      "id": "r22-s6k-rep",
+      "label": "r22: exact replicate of r19 (same tree, server command and environment)",
+      "value": 704831.34,
+      "source": "src-r22-s6k-rep",
+      "node": "node-c/gpu1",
+      "regime": "sglang-tp1-mi455x-agentx-fast1200-w1-sim232",
+      "concurrency": 288
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "decode-kernels-on-pr70-head",
+      "control": [
+        "r18-s6",
+        "r21-s6pr"
+      ],
+      "candidate": [
+        "r19-s6k",
+        "r22-s6k-rep"
+      ],
+      "delta_pct": 3.58,
+      "note": "Same GPU and server command, c288 PDI 8, two runs per arm; the three Forge decode kernels switch on together; the control pair mixes s6 and its PR-tree form, so the class is directional.",
+      "class": "directional"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-r18-s6",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r18_c288_s6h/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "710029d6fe6c4bcb48a72226fe87f71bf7dc894de5d74d892bc2c50ec84242fa"
+    },
+    {
+      "id": "src-r21-s6pr",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r21_c288_s6pr/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "1bb87dfd7fd1b4b19563f1b1379642f76ac81049ac169ee223dc08411720988c"
+    },
+    {
+      "id": "src-r19-s6k",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r19_c288_s6k_ours/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "b81156755fbef58fab773b0bb2656314f0e994413eef5381a195b4c76362841d"
+    },
+    {
+      "id": "src-r22-s6k-rep",
+      "path": "historical-archive/qwen38-mi455x-agentx/packups/opt3.packup_20261222/results/runs/r22_c288_s6k_rep/summary.json",
+      "locator": "agentx_fast_c288.tput_per_gpu",
+      "sha256": "db5bf1c188fd8cc92966b6ff8d00def65789b81a68f15864c5ebca0913cb9ecc"
+    }
+  ],
+  "period_utc": {
+    "start": "2026-12-22",
+    "end": "2026-12-24"
+  }
+}

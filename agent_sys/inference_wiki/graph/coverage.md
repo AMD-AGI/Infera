@@ -4,13 +4,13 @@ Generated from the published relationship records and source-disposition ledgers
 
 | Record | Count |
 | --- | ---: |
-| Canonical Handoffs | 232 |
+| Canonical Handoffs | 246 |
 | Native Tasks | 10 |
 | Tool Tasks | 6 |
 | Workflows | 2 |
-| Cause/solution relationships | 166 |
-| Distinct causes | 82 |
-| Individual admitted positive experience ratings | 216 |
+| Cause/solution relationships | 175 |
+| Distinct causes | 85 |
+| Individual admitted positive experience ratings | 226 |
 | Qualified experiences with missing Handoff | 53 |
 
 ## Model context
@@ -23,6 +23,7 @@ Generated from the published relationship records and source-disposition ledgers
 | `model:glm-5-2` | 98 | 118 |
 | `model:kimi-k3` | 2 | 2 |
 | `model:muse-spark-open` | 16 | 16 |
+| `model:qwen-3-8-flash-next` | 10 | 10 |
 
 A relationship or experience can cover multiple model contexts. The per-model counts can therefore overlap. Each score refers to one recorded practice.
 
@@ -40,5 +41,6 @@ A relationship or experience can cover multiple model contexts. The per-model co
 | [muse-qualified-original](source-coverage/muse-qualified-original.json) | 18 | 16 | 2 | 0 | 0 |
 | [new-reviews](source-coverage/new-reviews.json) | 75 | 70 | 3 | 2 | 0 |
 | [qualified-operator-evidence](source-coverage/qualified-operator-evidence.json) | 5 | 5 | 0 | 0 | 0 |
+| [qwen38-mi455x](source-coverage/qwen38-mi455x.json) | 14 | 10 | 4 | 0 | 0 |
 
 Read the [source review and migration notes](source-coverage/README.md) and the [source inventory](../workflows/reference/reviewed-evidence.md) for the provenance and adoption decisions.

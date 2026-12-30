@@ -1,0 +1,118 @@
+{
+  "id": "qwen38-forge-decode-kernels",
+  "cause": {
+    "id": "kernel-hotspot-cost",
+    "title": "An engaged compute or memory-bound operator limits actual step progress",
+    "description": "Qwen3.8-Flash-Next decode on one aggregated MI455X instance spends its step time in the GDN ReplaySSM state commit, the QSA sparse decode attention and the hyper-connection mixes, which run on the live VERIFY path at the served batch.",
+    "signals": [
+      "A served profile at c192 assigns 19.9 % of GPU time to hyper-connection, 19.6 % to GDN and 13.8 % to QSA sparse attention",
+      "The GDN ReplaySSM compact commit takes 7.29 ms once per decode iteration with no overlap with other kernels",
+      "A step-cost fit moves the decode cost per request-step, not the EXTEND cost per new token, when the decode kernels change"
+    ]
+  },
+  "solution": {
+    "task": "kf_kernel_optimization",
+    "title": "Serve sealed-workset Forge kernels for the Qwen3.8 decode hot spots",
+    "action": "Replace the GDN ReplaySSM state commit, the QSA sparse decode for token rows of 256 and more and the HC decode mix for rows 640-768 with KernelForge kernels validated on sealed served worksets; switch them on over the current fork head and measure the bundle on one GPU against that head, with replicates and a gate on the exact configuration.",
+    "parameters": {
+      "qualified_settings": [
+        "SGLang fork mi455_qwen38 at 0c57aa3e62 (xiaobochen-amd/sglang#67, #69, #70) with host-only Mamba checkpoints and the FP8 QSA indexer; aiter fork overlay 52d40d10",
+        "GDN ReplaySSM row commit (reviewed form xiaobochen-amd/sglang#78), QSA sparse decode iteration 4 for token rows >= 256 (reviewed form xiaobochen-amd/sglang#77) and HC decode mix for rows 640-768, all three gates on",
+        "TP1, --max-running-requests 192, client concurrency 288, --prefill-decode-interval 8 with --prefill-decode-interval-min-bs 44, HiCache 450 GB, InferenceX AgentX FAST"
+      ]
+    },
+    "mechanism": "The row commit tiles each ReplaySSM state row in the checkpoint's K-contiguous layout with one wave per program and an fp32 fold; QSA iteration 4 keeps an online maximum with lazy rescale and no data-dependent path; the HC kernel applies the scale and SiLU on the up kernel's activation load. Together they shorten the decode VERIFY work, which lowers the decode cost per request-step at an unchanged EXTEND cost.",
+    "verification": "Re-measure each kernel independently on a sealed workset that scores every served call mode (interleaved A/B, held-out cases, fp32 or fp64 oracle, graph timers that keep captured inputs alive); time it head to head against the fork head's kernel at the served shapes; then compare two runs per arm on one GPU with the same server command, read a step-cost fit as a second signal and gate the exact configuration with real-acceptance GSM8K and multi-needle prompts.",
+    "pitfalls": [
+      "Score every served call mode: the first delivered QSA kernel was scored on VERIFY only and ran DRAFT_EXTEND at 1.17-1.22x of the prior launch's time; the shipped iteration has no data-dependent path.",
+      "A graph-replay timer that drops its captured callable or row tensors lets later allocations alias the graph's inputs; the first GDN commit timing (4.06x) was replaced by 4.20x from a timer that keeps them alive.",
+      "Compare at the operator boundary of the newest fork head: the HC up kernel was faster per kernel, but the fused HC site of xiaobochen-amd/sglang#76 won by 1.084-1.458x per site because the combine and the next norm stayed outside the campaign's operator.",
+      "The bundle switched three kernels together, so no per-kernel end-to-end attribution exists on this head; the HC decode mix engages only at decode batches 160-192.",
+      "Re-check engagement after each fork rebase: from xiaobochen-amd/sglang#79 on, a block-gather kernel takes the QSA sparse decode's calls from 24 rows up, so the merged #77 code is no longer reached.",
+      "The row commit is not bitwise equal to the stock or tiled commit; it matches their error against the exact fp32 fold, and the share of its speed due to that looser contract was not measured.",
+      "The HC decode mix (rows 640-768) was never proposed as a PR, so the exact candidate cannot be rebuilt from public code; from fork PR #79 on only the GDN row commit (#78) is still served."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Served-time share of each operator family at the operating point",
+        "Per-call time, overlap and launch count of the hot operator within the decode iteration",
+        "Fixed-batch in-process decode step and VERIFY span with and without the candidate"
+      ],
+      "discriminate": "Confirm that the operator owns exposed, non-overlapped decode time at the served batch and that the candidate engages there before attributing an end-to-end gain."
+    },
+    {
+      "task": "operator_workset_extraction",
+      "observations": [
+        "Every served call mode (TARGET_VERIFY, DRAFT_EXTEND, draft DECODE) with its served-time weight",
+        "Captured operands for held-out shapes and an fp32 or fp64 oracle"
+      ],
+      "discriminate": "A workset that scores only some served modes can hide a regression on an unscored path."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:kernel",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "main-kernel:gated-deltanet",
+    "main-kernel:hyper-connection",
+    "main-kernel:qsa-sparse-attention",
+    "method:kernel-forge",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "quality:operator-validated",
+    "scope:aggregated",
+    "stage:d",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md",
+      "locator": "Results",
+      "description": "Qualified source experiment with its measured target, protocol boundary and real-acceptance gate."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-forge-decode-kernels-pr70-head",
+      "score": 1,
+      "handoff": "qwen38-forge-kernels",
+      "description": "Three KernelForge decode kernels (GDN ReplaySSM row commit, QSA sparse decode, HC decode mix for rows 640-768) switched on together over SGLang fork commit 0c57aa3e62: 674,814.40 to 698,963.08 AgentX total tok/s/GPU (+3.58 %), two runs per arm on the same GPU and server command (control 671,267.06 / 678,361.74, candidate 693,094.82 / 704,831.34), client concurrency 288, InferenceX AgentX FAST 1,200 s with one warmup per lane, MTP acceptance simulated at 2.32. A step-cost fit gives a decode cost per request-step of x0.921 [0.904, 0.940] at batch 128 with the EXTEND cost unchanged. Scope: the three-kernel bundle on this fork head; no per-kernel end-to-end attribution; directional class: the control pair mixes the fork-commit tree and its PR-tree form (renamed switches; the PR-tree form has no gate of its own). KFD queue-eviction shares were not recorded for these runs; the second signal (the step-cost fit) is the guard against an eviction artifact.",
+      "context": "SGLang fork mi455_qwen38 at 0c57aa3e62 with host-only Mamba checkpoints and the FP8 QSA indexer, aiter fork overlay 52d40d10; Qwen3.8-Flash-Next MXFP4 on one MI455X (gfx1250), one aggregated TP1 instance, GPU 1 of node-c; --max-running-requests 192, --prefill-decode-interval 8, HiCache 450 GB. The FAST window is not comparable with official 3,600 s results; simulated acceptance is for timing only. Real-acceptance gate on the candidate's exact configuration: GSM8K chat 5-shot 0.9765 / 0.9765, multi-needle 40/40 (16k-160k).",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-forge-kernels/README.md",
+        "locator": "Results",
+        "description": "Qualified source experiment with its measured target, protocol boundary and real-acceptance gate."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:kernel",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "main-kernel:gated-deltanet",
+        "main-kernel:hyper-connection",
+        "main-kernel:qsa-sparse-attention",
+        "method:kernel-forge",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "quality:operator-validated",
+        "scope:aggregated",
+        "stage:d",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "aggregated-prefill-decode-interval",
+  "cause": {
+    "id": "aggregated-prefill-decode-interleave",
+    "title": "Prefill and decode passes compete in one aggregated scheduler",
+    "description": "An aggregated instance runs prefill and decode passes on the same GPU from one scheduler. Every prefill pass delays the running decode batch, so the prefill cadence sets how many requests run at once, the per-token decode latency and the completed requests per second. A cadence chosen for one decode speed can be wrong after decode-side kernel changes.",
+    "signals": [
+      "The running batch and the per-token decode latency move in opposite directions when the prefill cadence changes: a shorter interval admits more running requests while every decode token waits longer.",
+      "qps follows the prefill cadence while the completed requests' mean ISL and OSL stay flat, so the score change is not a shift in request composition.",
+      "The interval value was chosen before decode-side kernel changes on the stack and has not been compared again since."
+    ]
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Re-sweep the prefill-decode interval under shortest-prefill-first",
+    "action": "On a stack that already runs `--schedule-policy shortest-prefill-first` with `--prefill-decode-interval-min-bs 44` and `--scheduler-recv-interval 1`, re-compare `--prefill-decode-interval` values after decode-side changes on the same GPU against a replicated reference and keep the faster value: 8 instead of 6 on the measured stack. This experience does not qualify adopting shortest-prefill-first itself.",
+    "parameters": {
+      "qualified_settings": [
+        "`--schedule-policy shortest-prefill-first --prefill-decode-interval 8 --prefill-decode-interval-min-bs 44 --scheduler-recv-interval 1`, with `1` as the last `--scheduler-recv-interval` on the command line.",
+        "xiaobochen-amd/sglang `mi455_qwen38` at 8fcc2229a5 with the PR heads #77 and #78 merged; aiter fork `mi455_qwen38` at f0324c5c.",
+        "One MI455X GPU, TP1, `--max-running-requests 192`, `--chunked-prefill-size 16384`, HiCache 450 GB, MTP 3/1/4, client concurrency 288.",
+        "Host-only Mamba checkpoints (`SGLANG_OPT_MAMBA_HOST_ONLY_CHECKPOINT=1`, `SGLANG_OPT_MAMBA_SLOT_STATE_TRANSFER_KERNEL=1`, `SGLANG_OPT_MAMBA_HOST_LRU_REFRESH=1`) with `--max-mamba-cache-size 480` and `SGLANG_HICACHE_MAMBA_SIZE_GB=110`, `--qsa-indexer-dtype fp8_e4m3`, `--hybrid-cache-checkpoints-level 3 --mamba-max-states-per-path 2` and `SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512`."
+      ]
+    },
+    "mechanism": "After each prefill batch SGLang runs the configured number of decode rounds before it schedules the next prefill, while at least min-bs requests are running and something decodes (flag help and `Scheduler._should_defer_prefill`). A longer interval gives decode more uninterrupted rounds per prefill pass. On the measured stack, interval 8 kept a smaller running batch with a lower ITL p50 and completed about 3 % more requests per second than interval 6 (derived).",
+    "verification": "After boot, confirm `prefill_decode_interval`, `prefill_decode_interval_min_bs` and `scheduler_recv_interval=1` in `server_args`. Compare interval values on the same GPU in one session with a replicated reference; read qps, ITL p50, the completed ISL/OSL and the server's running and waiting means next to the score; gate the selected exact command with real acceptance.",
+    "pitfalls": [
+      "The measured launcher passed `--scheduler-recv-interval` twice (10, then 1) and relied on the last value. A launcher that de-duplicates or reorders arguments keeps 10; SGLang's receive skipper then polls new requests only after ten decode or verify rounds, so arrivals during the interval can miss the next prefill pass (code read). Check `server_args`.",
+      "Interval 6 had been chosen on an earlier stack; on the stack with the decode kernels of fork PRs #77 and #78, interval 8 scored 3.56 % above it. Re-sweep the interval after kernel, concurrency or chunk-size changes.",
+      "Only intervals 6 and 8 are ranked by this experience; 8 against 10 stayed inside the FAST noise. Do not read 8 as the optimum.",
+      "The longer interval keeps more requests waiting: mean TTFT was 3.66 and 4.01 s at interval 8 against 3.30 s at 6, with TTFT p50 unchanged. Use a separate operating point for latency-bound service.",
+      "Both arms ran shortest-prefill-first; this experience does not establish the bundle's gain over first-come-first-served scheduling."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Client qps, ITL p50, P90 interactivity and TTFT for each interval value at the same client concurrency.",
+        "Completed requests and the mean ISL/OSL of completed requests in the FAST window."
+      ],
+      "discriminate": "Separate a cadence effect (qps and ITL move while the completed ISL/OSL stay) from a composition shift in which a different set of requests completes inside the window."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Mean and maximum running requests and mean waiting requests from the server's decode log lines for each interval value.",
+        "Whether the running batch reaches the admission cap."
+      ],
+      "discriminate": "Show whether a shorter interval admits more requests (larger running batch, shorter queue) at the cost of per-token decode speed, rather than an admission or KV capacity limit."
+    }
+  ],
+  "tags": [
+    "attention:gated-deltanet",
+    "attention:qsa",
+    "bottleneck:scheduling",
+    "deployment:single-node",
+    "engine:sglang",
+    "goal:max-tput",
+    "hardware:mi455x",
+    "layout:aggregated",
+    "method:scheduling",
+    "method:spf",
+    "model:qwen-3-8-flash-next",
+    "moe:routed",
+    "parallel:tp1",
+    "scope:aggregated",
+    "stage:d",
+    "stage:p",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md",
+      "locator": "Results",
+      "description": "Matched, gated scheduler comparison with its FAST protocol and real-acceptance boundary."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "qwen38-spf-pdi8-c288",
+      "score": 2,
+      "handoff": "qwen38-spf-pdi-scheduling",
+      "description": "Same GPU at client concurrency 288: prefill-decode interval 8 scored 757,332 and 756,805 AgentX total tok/s/GPU against 731,018 at interval 6 (+3.56 % on the pair mean); qps 8.627 / 8.592 against 8.345 and ITL p50 17.6-17.7 against 22.1 ms. InferenceX AgentX FAST (1,200 s window, one warmup per lane) with simulated MTP acceptance 2.32 for timing, not comparable with 3,600 s results. The exact interval-8 command passed a real-acceptance gate: GSM8K chat 5-shot 0.9750 strict / 0.9742 flexible at concurrency 192, multi-needle 40/40 at 16k-160k tokens. Scope: the interval value under shortest-prefill-first; one control run. KFD queue-eviction shares were not recorded for the control and the reference interval-8 run; the second signals (qps, ITL and running batch) are the guard against an eviction artifact.",
+      "context": "SGLang (xiaobochen-amd/sglang mi455_qwen38 at 8fcc2229a5 with the PR heads #77 and #78, aiter fork f0324c5c), Qwen3.8-Flash-Next MXFP4, one aggregated TP1 instance on one MI455X GPU, admission 192, chunked prefill 16,384, HiCache 450 GB with a 110 GB host Mamba share, host-only Mamba checkpoints with a 480-slot device Mamba pool, the FP8 QSA indexer cache, checkpoint level 3 with per-path cap 2 and a 512 GB host registration chunk, MTP 3/1/4, shortest-prefill-first with min-bs 44 and receive interval 1. InferenceX AgentX FAST at client concurrency 288 with simulated acceptance 2.32; real-acceptance gate on the exact candidate command.",
+      "source": {
+        "path": "handoffs/qwen-3-8-flash-next/qwen38-spf-pdi-scheduling/README.md",
+        "locator": "Results",
+        "description": "Matched, gated scheduler comparison with its FAST protocol and real-acceptance boundary."
+      },
+      "tags": [
+        "attention:gated-deltanet",
+        "attention:qsa",
+        "bottleneck:scheduling",
+        "deployment:single-node",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi455x",
+        "layout:aggregated",
+        "method:scheduling",
+        "method:spf",
+        "model:qwen-3-8-flash-next",
+        "moe:routed",
+        "parallel:tp1",
+        "scope:aggregated",
+        "stage:d",
+        "stage:p",
+        "workload:agentic"
+      ]
+    }
+  ]
+}

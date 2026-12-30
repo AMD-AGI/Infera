@@ -1,0 +1,5 @@
+Original lines 89-92:
+17. **Host-only mamba checkpoints stall this stack (mhc1).** The scheduler stopped in `pool_host/mamba.py:808`, a
+    synchronous device-to-host copy of the host indices inside the checkpoint backup, and never resumed; gpu0 read
+    gfx 100 % / UMC 0 % meanwhile. The run ended on the client's coverage check (33 %). [...]
+    [...] Mechanism of the stall: unknown.

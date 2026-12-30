@@ -268,6 +268,10 @@ at a changed operating point.
 - [GLM-5.2 SGLang prefill session affinity and cache locality](../../handoffs/glm-5-2/glm52-prefill-session-cache-affinity/README.md)
 - [GLM-5.2 SGLang router decode token-demand balancing](../../handoffs/glm-5-2/glm52-router-decode-token-demand/README.md)
 
+### Qwen3.8-Flash-Next on MI455X
+
+- [Qwen3.8-Flash-Next SGLang admission-cap binding diagnosis at client concurrency 192 on MI455X (FAST, admission 128)](../../handoffs/qwen-3-8-flash-next/qwen38-baseline-sweep/README.md)
+
 ## Similar tasks
 
 [Trace analysis](../trace-analysis/README.md) measures the client cohort

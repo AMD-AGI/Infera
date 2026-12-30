@@ -1,0 +1,8 @@
+Original lines 1-7:
+[2026-12-23 03:31:30 PID203701] Mamba Cache is allocated. max_mamba_cache_size: 480, conv_state size: 0.99GB, ssm_state size: 25.37GB intermediate_ssm_state_cache size: 0.00GB intermediate_conv_window_cache size: 0.80GB
+[2026-12-23 03:31:30 PID203701] KV Cache is allocated. dtype: torch.float8_e4m3fn, #tokens: 21720640, K size: 124.29 GB, V size: 124.29 GB
+[2026-12-23 03:31:30 PID203701] QSA compressed indexer cache dtype: torch.float8_e4m3fn (pending ring torch.bfloat16)
+[2026-12-23 03:31:31 PID203701] Memory pool end. avail mem=72.24 GB
+[2026-12-23 03:31:31 PID203701] KV Cache is allocated. dtype: torch.float8_e4m3fn, #tokens: 21720640, K size: 10.36 GB, V size: 10.36 GB
+[2026-12-23 03:31:31 PID203701] QSA compressed indexer cache dtype: torch.float8_e4m3fn (pending ring torch.bfloat16)
+[2026-12-23 03:31:31 PID203701] Memory pool end. avail mem=50.88 GB

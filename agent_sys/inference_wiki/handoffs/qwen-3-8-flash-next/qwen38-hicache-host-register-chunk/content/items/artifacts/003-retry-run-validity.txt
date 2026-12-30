@@ -1,0 +1,6 @@
+Original lines 5-5:
+[2026-12-21T17:23:20Z] server ready after 176 s
+Original lines 7-7:
+[2026-12-21T17:52:48Z] AgentX rc=0
+Original lines 9-9:
+  Requests: 5763 successful / 6140 total (377 warmup, 3 error dropped)

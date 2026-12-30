@@ -12,6 +12,7 @@ commands.
 - [DeepSeek-V3.2](../INDEX.md#deepseek-v3-2)
 - [DeepSeek-V4-Pro](../INDEX.md#deepseek-v4-pro)
 - [Qwen3.6-27B public procedure references](qwen-3-6-27b/README.md)
+- [Qwen3.8-Flash-Next on MI455X](qwen-3-8-flash-next/README.md)
 
 The [shared graph](../../README.md#find-candidate-solutions) supplies the candidate
 cause/solution relationships across these model contexts.

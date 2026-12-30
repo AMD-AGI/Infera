@@ -1,0 +1,51 @@
+Original lines 1-50:
+run <170/42 c384>: server process tree memory, 406 samples every ~5 s (<historical-path>)
+peak RSS sum 271102 MiB at 2026-12-24T17:33:09Z (RssAnon 36668, RssFile 6314, RssShmem 228119 MiB); limit 252707 MiB; margin -18395 MiB (107.3 % of the limit)
+peak container cgroup memory.current 394665 MiB (includes page cache and the client)
+per-process at the peak (host pid, name, VmRSS kB, RssAnon kB, RssFile kB, RssShmem kB):
+  <pid> sglang::schedul 238768232 4644304 793112 233330816
+  <pid> sglang::tokeniz 4041704 3388308 603980 49416
+  <pid> sglang::tokeniz 3848436 3189244 609776 49416
+  <pid> sglang::tokeniz 3774092 3111572 613104 49416
+  <pid> sglang::tokeniz 3676184 3015260 611508 49416
+  <pid> sglang::tokeniz 3620140 2962504 608220 49416
+  <pid> sglang::tokeniz 3043308 2461052 578116 4140
+  <pid> sglang::detoken 1518244 954160 559968 4116
+  <pid> python3 1445184 862400 578664 4120
+  <pid> python3 811264 391164 415976 4124
+  <pid> python3 405580 391060 14508 12
+  <pid> python3 405292 391100 14188 4
+  <pid> python3 405292 391100 14188 4
+  <pid> python3 405288 391096 14188 4
+  <pid> python3 405288 391096 14188 4
+  <pid> python3 405288 391096 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405280 391088 14188 4
+  <pid> python3 405276 391084 14188 4
+  <pid> python3 405276 391084 14188 4
+  <pid> python3 405276 391084 14188 4
+  <pid> python3 405276 391084 14188 4
+  <pid> python3 405276 391084 14188 4
+  <pid> python3 405272 391080 14188 4
+  <pid> python3 405272 391080 14188 4
+  <pid> python3 405268 391076 14188 4
+  <pid> python3 405268 391076 14188 4
+  <pid> python3 405268 391076 14188 4
+  <pid> python3 405268 391076 14188 4
+  <pid> python3 405264 391072 14188 4
+  <pid> python3 405264 391072 14188 4
+  <pid> python3 405260 391068 14188 4
+  <pid> python3 405256 391064 14188 4
+  <pid> python3 405256 391064 14188 4
+  <pid> python3 405256 391064 14188 4
+  <pid> python3 405252 391060 14188 4
+  <pid> python3 405252 391060 14188 4
+  <pid> python3 25848 15064 10784 0
+  <pid> python3 25768 15088 10680 0
+  <pid> python3 24956 14164 10792 0
+  <pid> python3 16312 9200 7112 0

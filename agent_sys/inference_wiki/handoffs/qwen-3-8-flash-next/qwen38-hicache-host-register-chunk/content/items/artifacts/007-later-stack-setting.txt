@@ -1,0 +1,4 @@
+Original lines 254-254:
+    export SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512
+Original lines 298-298:
+      --hicache-size 450 \
