@@ -4,12 +4,12 @@ Each entry says what breaks without it, how it was found, and when it can be
 dropped. They were written against `main` at `962845a65` (2026-11-18); the
 status column is as of the merge of `main` at `9eed44468` (2026-12-24).
 
-The image applies **no vLLM patch**: of the vLLM fixes below (#6, #7, #9),
-#63998 is an upstream PR commit in `vllm-prs.txt`, and #72215 and #71195 (since
-replaced by #75166) are in vLLM main. The kit's own anchor patches for them
-served only the older `VLLM_SOURCE=nightly` image, whose build path was removed
-from this kit; it is kept in a separate draft pull request,
-"[backup] DSv4.1 vLLM 1P1D: VLLM_SOURCE=nightly build path".
+The default image (`VLLM_SOURCE=main`) applies **no vLLM patch**: the vLLM fixes
+below (#6, #7, #9) are upstream PR commits in `vllm-prs.txt` (#63998; #72215 and
+#71195 are in vLLM main since). The anchor patches in
+`deploy/docker/patches/vllm-nightly/` serve only the older `VLLM_SOURCE=nightly`
+image, which **fails the build** if one no longer applies, so a base-image bump
+cannot ship an unpatched connector silently.
 
 | # | where | change | commit | status |
 |---|---|---|---|---|
@@ -18,10 +18,10 @@ from this kit; it is kept in a separate draft pull request,
 | 3 | infera (server) | raise `RLIMIT_NOFILE` at start-up | `028839c3a` | in `main` (Infera#248 closed; the same change came with #256) |
 | 4 | infera | `INFERA_VLLM_DP_ENGINE_LB=1`: a decode DP engine registers as one worker (unused by the kit) | `43b1d8420` | this branch (Infera#250 closed unmerged) |
 | 5 | infera | GEM KV allocator + `gem_mooncake.MooncakeConnector` | `6f0ad33b9` | in `main` since #256 (`deploy/docker/gem/hip_gem_alloc.c`); this kit builds `deploy/docker/native/hip_gem_alloc.c`, the same allocator plus #10 |
-| 6 | vLLM (image) | Mooncake producer sends the KV of a prefill that finishes `STOPPED` | `9285d2c88` | in the image as [vllm#63998](https://github.com/vllm-project/vllm/pull/63998) (open; `vllm-prs.txt`); the nightly path's anchor patch was removed |
-| 7 | vLLM (image) | Mooncake connector raises libzmq `MAX_SOCKETS` | `9285d2c88` | in vLLM main ([vllm#72215](https://github.com/vllm-project/vllm/pull/72215)); the nightly path's anchor patch was removed |
+| 6 | vLLM (image) | Mooncake producer sends the KV of a prefill that finishes `STOPPED` | `9285d2c88` | nightly path only; default image: [vllm#63998](https://github.com/vllm-project/vllm/pull/63998) (open) |
+| 7 | vLLM (image) | Mooncake connector raises libzmq `MAX_SOCKETS` | `9285d2c88` | nightly path only; [vllm#72215](https://github.com/vllm-project/vllm/pull/72215) merged |
 | 8 | infera | opt-in canonical KV for the Mooncake connector (`"canonical_kv": true`) | `752b2990a` | new here |
-| 9 | vLLM (image) | Mooncake accepts ROCm's 4 KiB-padded KV backing as block-major | `c8b9acdd8` | in vLLM main ([vllm#71195](https://github.com/vllm-project/vllm/pull/71195), since replaced by #75166); the nightly path's anchor patch was removed |
+| 9 | vLLM (image) | Mooncake accepts ROCm's 4 KiB-padded KV backing as block-major | `c8b9acdd8` | nightly path only; [vllm#71195](https://github.com/vllm-project/vllm/pull/71195) merged |
 | 10 | infera (GEM allocator) | HIP IPC for GEM KV buffers (`pidfd_getfd` + HIP VMM) | `0007cd808` | this branch only (`main`'s copy gives GEM buffers a handle no peer can open) |
 | 11 | infera (Rust router) | serial vLLM Mooncake dispatch | `91c930286` | superseded by `main`'s `--vllm-mooncake-serial` (the kit passes it); the Python router still reads `INFERA_VLLM_MOONCAKE_SERIAL=1` |
 | 12 | infera (Rust router) | render DeepSeek-V4.1 chat with the V4.1 encoding for kv-aware routing | `48d70ea88` | superseded by `main`'s encoder ([Infera#271](https://github.com/AMD-AGI/Infera/pull/271)) |
@@ -82,11 +82,10 @@ before `max_tokens`. `MooncakeConnectorScheduler.request_finished` only sends
 KV for `FINISHED_LENGTH_CAPPED`, so the decoder's pull is never answered. On
 DeepSeek-V4.1-Flash 1P1D (TP4 + TP4, 16k prompts and GSM8K), 29 of 128 prefill
 legs finished STOPPED and exactly those 29 hung. **Fix.** Treat
-`FINISHED_STOPPED` like `FINISHED_LENGTH_CAPPED`, as the NIXL connector does:
-[vllm#63998](https://github.com/vllm-project/vllm/pull/63998), whose commit the
-image carries through `vllm-prs.txt` (the removed nightly path applied the same
-change as an anchor patch). **Drop when** `VLLM_COMMIT` carries #63998: then drop
-its `vllm-prs.txt` line.
+`FINISHED_STOPPED` like `FINISHED_LENGTH_CAPPED`, as the NIXL connector does
+(`deploy/docker/patches/vllm-nightly/patch_mooncake_send_kv_on_stopped.py`).
+**Drop when** the base carries
+[vllm#63998](https://github.com/vllm-project/vllm/pull/63998) or an equivalent fix.
 
 ## 7. Mooncake: libzmq socket cap
 
@@ -94,13 +93,12 @@ its `vllm-prs.txt` line.
 `Too many open files` on every new pull. **Root cause.** The decode connector
 holds one DEALER socket per pending pull and producer rank until the prefill
 answers; hundreds of queued requests exceed libzmq's default of 1023 sockets
-per context. **Fix.** Raise `zmq.MAX_SOCKETS` on the connector's context. vLLM
-main does so since [vllm#72215](https://github.com/vllm-project/vllm/pull/72215)
-(merged 2026-12-08), sizing the cap from `zmq.SOCKET_LIMIT` and `RLIMIT_NOFILE`;
-the removed nightly path did it with an anchor patch
-(`VLLM_MOONCAKE_ZMQ_MAX_SOCKETS`, default 65536). The engine container raises
-`nofile` to 1048576, which bounds that cap. **Status.** Nothing to drop: the
-image's vLLM has it.
+per context. **Fix.** Raise `zmq.MAX_SOCKETS` on the connector's context
+(`VLLM_MOONCAKE_ZMQ_MAX_SOCKETS`, default 65536;
+`patch_mooncake_zmq_max_sockets.py`). The engine container also raises
+`nofile` to 1048576. **Drop when** the nightly path's base carries
+[vllm#72215](https://github.com/vllm-project/vllm/pull/72215) (merged 2026-12-08;
+it sizes the cap from `zmq.SOCKET_LIMIT` and `RLIMIT_NOFILE` instead).
 
 ## 8. Canonical KV for the Mooncake connector (keeps `fp8_e4m3`)
 
@@ -137,11 +135,9 @@ A prefill at `--gpu-memory-utilization 0.82` and a decode at 0.9 registered the
 same layers differently. GLM-5.2 never hit it: with a single KV group no layers
 share a view, so packed or not the group index is 0. **Fix.** The flat-buffer
 rule: block-major when the storage holds the blocks plus a tail shorter than
-one block: [vllm#71195](https://github.com/vllm-project/vllm/pull/71195)
-(merged 2026-12-07). vLLM main has since replaced the size check with the
-regions the KV cache reports (KVCacheMemory, #75166); the removed nightly path
-applied the rule as an anchor patch. **Status.** Nothing to drop: the image's
-vLLM has it.
+one block (`patch_mooncake_packed_rocm_tail.py`). **Drop when** the nightly
+path's base carries [vllm#71195](https://github.com/vllm-project/vllm/pull/71195)
+(merged 2026-12-07; vLLM main has since replaced this code, #75166).
 
 ## 10. HIP IPC for GEM KV buffers (UMBP standalone on a GEM prefill)
 
