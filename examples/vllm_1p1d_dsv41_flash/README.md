@@ -34,7 +34,7 @@ bash cluster/cluster.crusoe.sh down
 | `engine/accuracy.sh`, `engine/probes/` | GSM8K (200) and needle retrieval at 16k / 64k / 128k, with a verdict |
 | `engine/golden.sh` | restart decode with synthetic acceptance (golden AL) or real verification |
 | `engine/agentx.sh` | one InferenceX AgentX point through InferenceX's own client |
-| [`PATCHES.md`](PATCHES.md) | the kit's infera changes, and the vLLM fixes it depends on |
+| [`PATCHES.md`](PATCHES.md) | the kit's infera changes, and the vLLM patches of the older nightly path |
 
 ## Topology
 
@@ -60,7 +60,7 @@ in host memory, and each GPU uses the NIC on its own PCIe switch.
 
 ## Image
 
-`bash build_image.sh` starts from the vLLM
+`bash build_image.sh` (`VLLM_SOURCE=main`, the default) starts from the vLLM
 ROCm nightly `nightly-22b45754a` (2026-12-25) and keeps its ROCm, torch, aiter
 0.1.32, Mooncake and MORI (UMBP). It replaces the nightly's vLLM with a git checkout of
 `vllm-project/vllm` at `22b45754a` (the same commit), cherry-picks the commits
@@ -87,10 +87,8 @@ image + PR / image) unless it says full P/D run.
 | [#72394](https://github.com/vllm-project/vllm/pull/72394) (with [#70331](https://github.com/vllm-project/vllm/pull/70331)) | prefill MoE: all-gather → experts → reduce-scatter split into overlapped slices | `VLLM_ROCM_MOE_SPLIT_AG_RS=1` (+ `_CHUNKS`, `_MIN_TOKENS`, `_SHARED_EXPERTS`) | full P/D run without it: −3.0%, TTFT about 2× (different nodes) |
 | [#72397](https://github.com/vllm-project/vllm/pull/72397) (with [#72396](https://github.com/vllm-project/vllm/pull/72396), on [#73258](https://github.com/vllm-project/vllm/pull/73258)) | shortest-prefill-first admission that sees UMBP prefix hits ahead of admission | `--scheduling-policy shortest_prefill_first`, UMBP `lookup_prefetch_limit` | full P/D runs: previous version of the PRs +3.6%, TTFT p50 / p90 7.1 / 17.8 → 3.1 / 7.8 s (different nodes); this version +1.9%, 11.1 / 24.2 → 5.0 / 30.0 s (same node) |
 
-The older `VLLM_SOURCE=nightly` image (the plain `nightly-9c1d45c2` with the
-kit's own vLLM patches, `PATCHES.md` #6, #7, #9) is no longer built here; its
-build path is kept in a separate draft pull request,
-"[backup] DSv4.1 vLLM 1P1D: VLLM_SOURCE=nightly build path".
+`VLLM_SOURCE=nightly` still builds the older image: the plain nightly
+`nightly-9c1d45c2` with the kit's anchor patches (`PATCHES.md` #6, #7, #9).
 
 ## Recipe
 

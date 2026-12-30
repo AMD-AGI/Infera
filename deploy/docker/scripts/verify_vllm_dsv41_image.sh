@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
-# what: build-time self-check of the DeepSeek-V4.1 vLLM image (Dockerfile.vllm.dsv41); also runnable on a
+# what: build-time self-check of the DeepSeek-V4.1 vLLM nightly image (Dockerfile.vllm.dsv41); also runnable on a
 #       published image:  docker run --rm --entrypoint bash <image> /opt/infera/verify_vllm_dsv41_image.sh
-# why : every piece this image adds fails SILENTLY when it is missing — a Mooncake connector without its fixes hangs requests
+# why : every piece this image adds fails SILENTLY when it is missing — an unpatched Mooncake connector hangs requests
 #       until a 1800 s pull timeout, a missing GEM allocator only shows as an OOM at KV registration, and a Mooncake
 #       without dma-buf falls back to a 5-20x slower transport. Fail the build instead.
 set -euo pipefail
@@ -14,13 +14,13 @@ has() { local n; n=$("${@:2}" 2>/dev/null | grep -c -- "$1" || true); [ "${n:-0}
 
 site="$(python3 -c 'import vllm, os; print(os.path.dirname(vllm.__file__))')"
 mc="$site/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py"
-# The three fixes as upstream PRs: #63998 (a vllm-prs.txt commit), #72215 and #71195 (in vLLM main).
-grep -q "RequestStatus.FINISHED_STOPPED," "$mc" || fail "mooncake STOPPED fix (#63998) missing in $mc"
-grep -q "_make_async_zmq_ctx()" "$mc" || fail "mooncake zmq socket-cap fix (#72215) missing in $mc"
+# Each fix is either the kit's anchor patch (plain nightly) or its upstream PR (vLLM-main base: #63998, #72215, #71195).
+grep -q "RequestStatus.FINISHED_STOPPED," "$mc" || fail "mooncake STOPPED fix missing in $mc"
+grep -qE "VLLM_MOONCAKE_ZMQ_MAX_SOCKETS|_make_async_zmq_ctx\(\)" "$mc" || fail "mooncake zmq MAX_SOCKETS fix missing in $mc"
 # Since vLLM #75166 the connector registers the regions the KV cache reports (KVCacheMemory) and no longer infers the
 # packed layout from the storage size, so the ROCm tail cannot break it.
-grep -qE "0 <= tail < block_stride|memory\.layer_spans\[" "$mc" \
-    || fail "mooncake packed ROCm-tail fix (#71195 / #75166) missing in $mc"
+grep -qE "storage.nbytes\(\) - tensor_blocks \* block_stride < block_stride|0 <= tail < block_stride|memory\.layer_spans\[" "$mc" \
+    || fail "mooncake packed ROCm-tail fix missing in $mc"
 echo "vllm $(python3 -c 'import vllm; print(vllm.__version__)'): all three Mooncake connector fixes present"
 [ -r /opt/vllm/VLLM_BUILD_INFO ] && sed 's/^/  /' /opt/vllm/VLLM_BUILD_INFO
 
