@@ -104,8 +104,15 @@ class DLLMModelSpec:
 
     def kv_bytes_per_token(self, tp: int = 1) -> float:
         """K and V for every layer, per token, on one TP rank."""
-        kv_heads = max(1, self.num_query_groups // max(1, tp))
-        return 2 * kv_heads * self.head_dim * dtype_bytes(self.kv_cache_dtype) * self.num_layers
+        tp = max(1, tp)
+        local_width = max(1, self.num_query_groups // tp) * self.head_dim
+        total = self.num_layers * local_width
+        if self.sliding_window and self.global_layer_every:
+            n_global = self.num_layers // self.global_layer_every
+            global_heads = max(1, (self.global_kv_heads or self.num_query_groups) // tp)
+            global_width = global_heads * (self.global_head_dim or self.head_dim)
+            total = (self.num_layers - n_global) * local_width + n_global * global_width
+        return 2 * total * dtype_bytes(self.kv_cache_dtype)
 
     def weight_params(self) -> dict[str, float]:
         """Parameter counts by where they are sharded."""
