@@ -430,4 +430,13 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
     ]
     if rust_only and args.router_backend != "rust":
         parser.error(f"{', '.join(rust_only)} requires --router-backend rust")
+    # The Python router's twin of --vllm-mooncake-serial is INFERA_VLLM_MOONCAKE_SERIAL=1 (read by
+    # VllmMooncakeProtocol). Its serial dispatcher posts both legs over HTTP, so with NATS-registered
+    # workers it would skip their NATS admission limits; refuse it, as the Rust router refuses the flag.
+    if (
+        args.router_backend == "python"
+        and os.environ.get("INFERA_VLLM_MOONCAKE_SERIAL") == "1"
+        and args.request_transport != "http"
+    ):
+        parser.error("INFERA_VLLM_MOONCAKE_SERIAL=1 requires --request-transport http")
     return args

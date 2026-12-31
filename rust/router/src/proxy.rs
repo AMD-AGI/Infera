@@ -750,14 +750,39 @@ impl Drop for GuardedBody {
 /// chunk, so a generation that keeps producing tokens runs as long as it needs
 /// while an engine that goes quiet fails the stream instead of holding the
 /// client open. The NATS transport has always had this; this is the HTTP half.
+///
+/// Idle pooled connections are dropped before the engines' HTTP keep-alive
+/// closes them (uvicorn's default is 5 s): reusing a connection the engine is
+/// closing fails the request with "error sending request" before the engine
+/// sees it.
 pub fn build_upstream_client(idle_timeout_s: f64) -> anyhow::Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(60))
-        .pool_max_idle_per_host(1024);
+        .pool_max_idle_per_host(1024)
+        .pool_idle_timeout(upstream_pool_idle());
     if idle_timeout_s > 0.0 {
         builder = builder.read_timeout(Duration::from_secs_f64(idle_timeout_s));
     }
     Ok(builder.build()?)
+}
+
+/// `INFERA_UPSTREAM_POOL_IDLE_S` (seconds, default 4, at most a day): how long an
+/// idle upstream connection stays in the pool; keep it below the engines'
+/// keep-alive.
+fn upstream_pool_idle() -> Duration {
+    parse_pool_idle(std::env::var("INFERA_UPSTREAM_POOL_IDLE_S").ok().as_deref())
+}
+
+/// The cap on the pool idle time. hyper-util's idle reaper computes
+/// `Instant::now() + timeout`, which panics for a timeout that still fits in a
+/// `Duration` (e.g. 1e19 s, while `Duration` holds up to ~1.8e19 s).
+const MAX_POOL_IDLE: Duration = Duration::from_secs(86_400);
+
+fn parse_pool_idle(v: Option<&str>) -> Duration {
+    v.and_then(|s| s.trim().parse::<f64>().ok())
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .map(|s| Duration::from_secs_f64(s.min(MAX_POOL_IDLE.as_secs_f64())))
+        .unwrap_or(Duration::from_secs(4))
 }
 
 pub async fn dispatch(state: &AppState, raw: Bytes, path: &'static str) -> Response {
@@ -1203,6 +1228,20 @@ mod tests {
 
     fn guard() -> ActiveGuard {
         ActiveGuard::start(Arc::new(RoundRobin::new()), Vec::new())
+    }
+
+    #[test]
+    fn pool_idle_defaults_below_uvicorn_keep_alive() {
+        assert_eq!(parse_pool_idle(None), Duration::from_secs(4));
+        assert_eq!(parse_pool_idle(Some("1.5")), Duration::from_millis(1500));
+        for bad in ["", "0", "-2", "nan", "inf", "x"] {
+            assert_eq!(parse_pool_idle(Some(bad)), Duration::from_secs(4), "{bad}");
+        }
+        // Too long for the idle reaper's Instant arithmetic (or for a Duration): a day.
+        for huge in ["86401", "1e19", "1e20", "1e300"] {
+            assert_eq!(parse_pool_idle(Some(huge)), MAX_POOL_IDLE, "{huge}");
+            let _ = std::time::Instant::now() + parse_pool_idle(Some(huge));
+        }
     }
 
     fn source(path: &str) -> StreamSource {

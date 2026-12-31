@@ -1,0 +1,46 @@
+# Upstream vllm-project/vllm PR commits the engine image cherry-picks onto VLLM_COMMIT (deploy/docker/Dockerfile.vllm-main.dsv41).
+# Format: <pr> <commit> [<commit> ...]   (applied in this order; every commit is on the PR's head).
+# <pr> is the vllm-project/vllm PR number, or <owner>:<branch> of the fork branch until the PR is opened.
+# "<merge commit>@m2" applies a PR's merge of main as the PR's whole net change against that main: the form for a PR
+# that has merged main since its own commits were written.
+# Every vLLM change the kit runs is on this list; nothing is patched at run time. Drop a line when its PR merges
+# and VLLM_COMMIT moves past it. VLLM_COMMIT is 22b45754a (main, 12-25).
+#
+# The PRs do not all apply to that main yet: they are merged, with their conflicts resolved, on one fork branch, one
+# commit per PR (four for #72397). Each commit's subject names its PR and the head it was taken from.
+
+# Scheduling policies as Ordering classes (#73258) and shortest-prefill-first on them (#72396, as Yiranwu/vllm#6):
+llying-001:llying/exp-dsv41-recipe-22b45754a 9e027ac8f312c5c16ac029dcbcac5e4a10a790c8
+
+# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH):
+llying-001:llying/exp-dsv41-recipe-22b45754a 1182adb3672a55b0d02e624640078748a5414d6f
+
+# MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy):
+llying-001:llying/exp-dsv41-recipe-22b45754a b09d517f9ef0dd1fe2f820a99041e4d0aa8551ff
+
+# a4w4 for the target model only; the DSpark draft MoE keeps its shipped activation precision:
+llying-001:llying/exp-dsv41-recipe-22b45754a 0e24b60650ae4e3a26917ea303f4039b8b191bb2
+
+# Prefill MoE: all-gather -> experts -> reduce-scatter in overlapped slices (VLLM_ROCM_MOE_SPLIT_AG_RS*):
+llying-001:llying/exp-dsv41-recipe-22b45754a b3379628238c4a2bf91cd336ce1cfed0b8d7e0fe
+
+# Decode: the FP8 combine overlapped with GEMM2 in column blocks (VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS):
+llying-001:llying/exp-dsv41-recipe-22b45754a e7348a06b97701cd02245e64e5302ea44e03fb80
+
+# Decode: profile the verify-step logits (spec decode):
+llying-001:llying/exp-dsv41-recipe-22b45754a 06281eb4c6ec124c5395b8a09742552215d4a3e0
+
+# #71277's token window and opt-in for DeepSeek-V4.1's a4w4 experts:
+llying-001:llying/exp-dsv41-recipe-22b45754a 977347c351517dfcf8125fbdf38a22a92f717939
+
+# UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM):
+llying-001:llying/exp-dsv41-recipe-22b45754a fce6d2d7dfc67fe313c13d904f5ce2b60f4494f0
+
+# Mooncake: send the KV of a prefill that finishes on a stop token at its first step:
+llying-001:llying/exp-dsv41-recipe-22b45754a 29f369ba32979307af41d26cb1e90f24345ddb53
+
+# Connector-hit lookahead for shortest-prefill-first, and UMBP's lookup_prefetch_limit (#72397):
+llying-001:llying/exp-dsv41-recipe-22b45754a c855926cec609fd4cf4fcc2ea0204ead54ad4448 e93b46163d502701944a8b057c3d0da8f972b849 441b3c4da945a8d77194a93a83db4bf09a5bb583 169d62310191649edbaee4ed277241a91b8679b9
+
+# Corrections of the merges above (#72397's UMBP lookahead, #72388's window argument, a test stub of #69230):
+llying-001:llying/exp-dsv41-recipe-22b45754a ef59e3903544e79511d992222f5f08d2bfd7d95b
