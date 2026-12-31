@@ -1,0 +1,51 @@
+{
+  "run_ids": [
+    "example-c48-dcar-node-025",
+    "example-c48-dcar-topkv2-node-025"
+  ],
+  "result": "On same-node C48 in the corrected aggregated stack, enabling native SGLANG_OPT_USE_TOPK_V2=true changed score from 31,931 to 34,662 tok/s/GPU (+8.6%), 3,418→3,699 successes and 2→1 errors, p90 interactivity 19.3→22.7 (+17.6%), TTFT p90 12.35→10.62 s. Source documents native GSM8K 0.980, zero garbled and long needle 64/64 for V2.",
+  "context": "October 19 GLM-5.2 SGLang v0.5.22 corrected aggregated TP4/DPA context, MI355X, C48 3600 seconds with historical simulated acceptance. CAR disabled for the known corrected baseline. Independent native correctness checks documented before performance. The AgentX timing used simulated acceptance 3.61. This was the stock top-k V2 implementation, without a KernelForge overlay.",
+  "comparator": "Same-node paired base versus V2 flag. The source states that the candidate set SGLANG_OPT_USE_TOPK_V2=true in worker.sh of a local copy of the example kit and that engine inspection confirmed false for the base and true for V2; no retained file records the flag. Identical config across different nodes differed ~3.5%, bounded as noise; one same-node V2 pair has much larger measured improvement.",
+  "quality_evidence": "Retained candidate/control AgentX official JSONs, benchmark commands, engine configuration and the source report attesting independent native GSM8K/needle verification. The two retained engine configs are byte-identical and the commands differ only in their output directory, so no retained input distinguishes the arms; the V2 flag is recorded only by the source report's engine inspection. Raw gate output from the earlier standalone V2 gate is not included in this bundle; scope and provenance explicit.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/agg-tp4dpa-node-024-v0521-20261015/README.zh-CN.md",
+      "lines": "L486-L488",
+      "sha256": "a4637f3529cac6ba18029553e707f2641973f738d04f89fb42958ae06e738847",
+      "bytes": 43566,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/mix-v0522-correctness-20261019/README.zh-CN.md",
+      "lines": "L109-L113",
+      "sha256": "38d1ad719c1ee9a7120971d90d24edafed6117f8e04ffd39edabc547d5412002",
+      "bytes": 47318,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/mix-v0522-correctness-20261019/README.zh-CN.md",
+      "lines": "L132-L143",
+      "sha256": "38d1ad719c1ee9a7120971d90d24edafed6117f8e04ffd39edabc547d5412002",
+      "bytes": 47318,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-5138-infera235-features-20261119/README.zh-CN.md",
+      "lines": "L133-L137",
+      "sha256": "7e868862a8f9f210c3e1752184851ede39dfba1e3594cb86cd3ddcf7f438960b",
+      "bytes": 15141,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The timing uses simulated acceptance. The separate native correctness checks apply to this corrected stack.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

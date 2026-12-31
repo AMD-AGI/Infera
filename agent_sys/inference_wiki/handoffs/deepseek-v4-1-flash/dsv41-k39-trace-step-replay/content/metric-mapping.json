@@ -1,0 +1,33 @@
+{
+  "boundary": {
+    "run": "f05-k39-c1152",
+    "phase": "profiling",
+    "start_epoch_s": 1796473018.019,
+    "end_epoch_s": 1796476658.019,
+    "server_window_seconds": 3640,
+    "client_duration_s": 3629.945160192,
+    "topology": "P DP2 TP1; D DP2 TP1"
+  },
+  "endpoints": {
+    "192.0.2.1:28700": {
+      "role": "router",
+      "ranks": [
+        "aggregate"
+      ]
+    },
+    "192.0.2.1:31300": {
+      "role": "p",
+      "ranks": [
+        "0",
+        "1"
+      ]
+    },
+    "192.0.2.1:31301": {
+      "role": "d",
+      "ranks": [
+        "0",
+        "1"
+      ]
+    }
+  }
+}

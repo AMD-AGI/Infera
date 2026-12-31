@@ -1,0 +1,86 @@
+{
+  "run_ids": [
+    "a3",
+    "a4-gate",
+    "a5"
+  ],
+  "result": "a3→a5 actual KV distribution and residence improvement: context fitted imbalance 0.83→0.43ms, rank KV>95% sample share 53%→47%, D waiting p50/p90 4/11→3/10, preemptions 20→10, TTFT p90 9.27→7.92s. Request-count imbalance worsened 1.02→1.45ms, total step model 1.86→1.87 and FULL median 47ms unchanged. Full score 52,144→52,784 +1.2% within noise. These are observed results of the tested W14 + GEMM-table bundle, not an independent W14 effect estimate.",
+  "context": "GLM-5.2 vLLM v0.34 P4D4 DP4 D, MI355X, C104 3600s Nov 23. Actual context-aware overlay enabled in engine rank selector; retained in later qualified configs. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "Same-node a3 request-count engine LB versus a5 engine KV-aware W14 plus gated a4 BF16 table. W14 active log confirms, scripts/test_dplb_kv.py passes. Source explicitly no isolated table vs W14 full comparison.",
+  "quality_evidence": "a2 previous actual gate, a4 GEMM-table gate smoke 6/6 GSM8K 195/200 needle 32/32 long 31/32 AL 3.461. Overlay routing unit tests pass in image; no separate numeric gate for routing-only a5. a5 complete 12,701/5 dropped on 3600s. Later a7 same underlying W14+table stack native gate 197/200 and real AL 3.477. Failed a4 full score excluded.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "825-845,847-859,911-915,875-878",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/once/p4d4-a5-dplbkv.sh",
+      "lines": "2-4,56-69",
+      "sha256": "a7327d023b75017b84c7888d1ece769196fb37a16f1899e621fbac9e5791b8bf",
+      "bytes": 4968,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/once/a5-extra.env",
+      "lines": "1-4",
+      "sha256": "8af2246bb6696dc3f3143fde5294262dd4d0ce7f87c621bc8d704e5a9e026922",
+      "bytes": 110,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/PR-U28-infera-vllm-dp-engine-lb.md",
+      "lines": "4-6",
+      "sha256": "2e7b1d81e3d09caacaa5f2fd632360387a9562af98534e795c6449f37597bc4e",
+      "bytes": 5779,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/LOG.zh-CN.md",
+      "lines": "10",
+      "sha256": "fc28f6ec9a0054fcb7b793820b968b55cb50d69e3c3af5fa82528923fdb4ec0f",
+      "bytes": 24576,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/SUMMARY.zh-CN.md",
+      "lines": "34-35",
+      "sha256": "7e90761819eaf5c43dad9918aae078f69393fb6db7c92252531f5208f98bf45b",
+      "bytes": 6463,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/DP-RANK-SELECTION.zh-CN.md",
+      "lines": "15-19",
+      "sha256": "2ca3152ef4b6988278013159918eff0aa4e6453f50d1654fe197776a44ad8953",
+      "bytes": 5294,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/results/F/README.zh-CN.md",
+      "lines": "3-21",
+      "sha256": "5fcd5d49740c025ae81c0846aaae5ea5ae1b6114407b4eaa9c0799d46c09f82b",
+      "bytes": 2468,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Infera #250 switch patch, closed unmerged: its `infera/engine/vllm/args.py` change is shipped in handoffs/glm-5-2/glm-vllm-engine-dp-rank-selection as content/items/code/infera-250-dp-engine-lb.args.py.diff, a diff for Infera main; its unit test of `_dp_identity` is not shipped."
+  ],
+  "scope": "The GEMM table also changed. Improved KV balance coincided with worse request-count balance. The KV weight needs engine-side rank selection from the unmerged Infera #250; #250 and vLLM fork #7 were closed on 11-30. In the source's later C152 stage F, router rank selection by booked input tokens plus --decode-request-weight matched engine selection with KV weight 14.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

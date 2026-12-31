@@ -1,0 +1,147 @@
+Infera changes for the C1 engine image of this Handoff, on AMD-AGI/Infera main
+de8fd6d4cc12e3395961e68c7d57550bb1073fad (PR #256: deploy/docker/Dockerfile.vllm.glm52 and its inputs).
+Derived from Infera 0fcce3334ed4767d772bc518b542cdbf9dcff70c, the development checkout the C1 image was
+built from. Infera source: MIT License, Copyright (c) 2026 Advanced Micro Devices, Inc.
+
+Use (../command): git apply this file in a checkout of de8fd6d4c, copy
+patches/vllm/contributor-001-7-dp-lb-kv-weight.diff into deploy/docker/patches/vllm_glm52/, build
+deploy/docker/Dockerfile.vllm.glm52, and add --vllm-mooncake-serial to the kit's ROUTER_ARGS.
+
+What it adds, as C1 ran it:
+  infera/engine/vllm/args.py  _dp_identity: INFERA_VLLM_DP_ENGINE_LB=1 (set by C1.env) registers the DP
+                              decode as one worker, so vLLM's balancer picks the rank (the change of
+                              Infera PR #250, closed unmerged).
+  rust/router/src/proxy.rs    idle upstream connections leave the router pool after 4 s
+                              (INFERA_UPSTREAM_POOL_IDLE_S); the patched file equals the C1 build's.
+  series.txt                  vLLM patch contributor-001/vllm#7 (--data-parallel-lb-kv-weight, 14 in
+                              C1.env) at its C1 position. The other 11 patches and their order equal
+                              series-C1.txt byte for byte.
+Already at de8fd6d4c: the vLLM nightly tag, apt packages, the Mooncake v0.3.14 patches (same bytes), the
+Mooncake build script and hip_gem_alloc.c (same apart from header comments), the GEM connector (same
+apart from its docstring), the vLLM 0.34 argument parser (same calls, moved into a function), the
+open-file limit, pyproject.toml, Cargo.lock and the rest of the Rust router.
+
+Functional rebuild, not built during publication. Remaining differences from the C1 build:
+  Serial Mooncake legs come from main's --vllm-mooncake-serial (INFERA_VLLM_MOONCAKE_SERIAL is inert on
+  main). Its vllm_serial_pull releases the prefill guard at the same point under the kit's
+  --pd-prefill-guard-release completion, counts the decode stream complete only after its SSE [DONE]
+  (otherwise it records stream_failed and invalidates any session lease the guard still holds) and
+  lacks the development checkout's INFERA_LOG_PREFILL_USAGE log, which C1 left off.
+  The development checkout's Python router changes are left out: the kit starts the Rust router
+  backend, which replaces the Python process before it routes.
+  Dockerfile.vllm.glm52 applies the vLLM patches before installing infera (Dockerfile.nightly applied
+  them last), pins the nightly tag by digest (the C1 build recorded none) and sets an entrypoint that
+  the kit overrides.
+
+diff --git a/infera/engine/vllm/args.py b/infera/engine/vllm/args.py
+index 6ce3ac586..eae1d43dc 100644
+--- a/infera/engine/vllm/args.py
++++ b/infera/engine/vllm/args.py
+@@ -223,6 +223,23 @@ def _vllm_server_arg_parser() -> argparse.ArgumentParser:
+     return make_arg_parser(parser_cls(add_help=False, allow_abbrev=False))
+ 
+ 
++def _dp_identity(data_parallel_size, data_parallel_rank) -> tuple[int | None, int | None]:
++    """The (dp_size, dp_rank) the worker registers.
++
++    Only an actual DP deployment (dp_size > 1) records a DP identity; a
++    single-rank worker stays ``None`` so it registers like any other. With
++    ``INFERA_VLLM_DP_ENGINE_LB=1`` a DP engine also registers as one worker:
++    the router then sends no rank header and vLLM's own DP load balancer picks
++    a rank per request from the ranks' live queued / running counts. That suits
++    a PD decode without prefix caching, where the router's rank choice has no
++    cache to aim at and its input-token booking leaves ranks unevenly full.
++    """
++    size = int(data_parallel_size or 1)
++    if size <= 1 or os.environ.get("INFERA_VLLM_DP_ENGINE_LB") == "1":
++        return None, None
++    return size, data_parallel_rank
++
++
+ def parse_vllm_args(argv: list[str] | None = None) -> VllmWorkerArgs:
+     # allow_abbrev=False: vLLM flags are forwarded verbatim; prefix matching
+     # would let our flags accidentally swallow theirs.
+@@ -387,11 +404,9 @@ def parse_vllm_args(argv: list[str] | None = None) -> VllmWorkerArgs:
+         advertise_host=known.advertise_host or vllm_args.host,
+     )
+ 
+-    # Only record DP identity for an actual DP deployment (dp_size>1). A
+-    # single-rank worker stays ``None`` so it registers like any other.
+-    dp_size_raw = int(getattr(vllm_args, "data_parallel_size", 1) or 1)
+-    dp_size = dp_size_raw if dp_size_raw > 1 else None
+-    dp_rank = getattr(vllm_args, "data_parallel_rank", None) if dp_size is not None else None
++    dp_size, dp_rank = _dp_identity(
++        getattr(vllm_args, "data_parallel_size", 1), getattr(vllm_args, "data_parallel_rank", None)
++    )
+ 
+     return VllmWorkerArgs(
+         vllm_argv=_pin_engine_id_in_argv(
+diff --git a/rust/router/src/proxy.rs b/rust/router/src/proxy.rs
+index 4a420a34e..03519c7b5 100644
+--- a/rust/router/src/proxy.rs
++++ b/rust/router/src/proxy.rs
+@@ -750,16 +750,35 @@ impl Drop for GuardedBody {
+ /// chunk, so a generation that keeps producing tokens runs as long as it needs
+ /// while an engine that goes quiet fails the stream instead of holding the
+ /// client open. The NATS transport has always had this; this is the HTTP half.
++///
++/// Idle pooled connections are dropped before the engines' HTTP keep-alive
++/// closes them (uvicorn's default is 5 s): reusing a connection the engine is
++/// closing fails the request with "error sending request" before the engine
++/// sees it.
+ pub fn build_upstream_client(idle_timeout_s: f64) -> anyhow::Result<reqwest::Client> {
+     let mut builder = reqwest::Client::builder()
+         .connect_timeout(Duration::from_secs(60))
+-        .pool_max_idle_per_host(1024);
++        .pool_max_idle_per_host(1024)
++        .pool_idle_timeout(upstream_pool_idle());
+     if idle_timeout_s > 0.0 {
+         builder = builder.read_timeout(Duration::from_secs_f64(idle_timeout_s));
+     }
+     Ok(builder.build()?)
+ }
+ 
++/// `INFERA_UPSTREAM_POOL_IDLE_S` (seconds, default 4): how long an idle upstream
++/// connection stays in the pool; keep it below the engines' keep-alive.
++fn upstream_pool_idle() -> Duration {
++    parse_pool_idle(std::env::var("INFERA_UPSTREAM_POOL_IDLE_S").ok().as_deref())
++}
++
++fn parse_pool_idle(v: Option<&str>) -> Duration {
++    v.and_then(|s| s.trim().parse::<f64>().ok())
++        .filter(|s| s.is_finite() && *s > 0.0)
++        .map(Duration::from_secs_f64)
++        .unwrap_or(Duration::from_secs(4))
++}
++
+ pub async fn dispatch(state: &AppState, raw: Bytes, path: &'static str) -> Response {
+     dispatch_session(state, raw, path, None).await
+ }
+@@ -1172,6 +1191,15 @@ mod tests {
+         ActiveGuard::start(Arc::new(RoundRobin::new()), Vec::new())
+     }
+ 
++    #[test]
++    fn pool_idle_defaults_below_uvicorn_keep_alive() {
++        assert_eq!(parse_pool_idle(None), Duration::from_secs(4));
++        assert_eq!(parse_pool_idle(Some("1.5")), Duration::from_millis(1500));
++        for bad in ["", "0", "-2", "nan", "inf", "x"] {
++            assert_eq!(parse_pool_idle(Some(bad)), Duration::from_secs(4), "{bad}");
++        }
++    }
++
+     fn source(path: &str) -> StreamSource {
+         StreamSource {
+             path: path.to_string(),
+diff --git a/deploy/docker/patches/vllm_glm52/series.txt b/deploy/docker/patches/vllm_glm52/series.txt
+index 2282948db..a632e07d5 100644
+--- a/deploy/docker/patches/vllm_glm52/series.txt
++++ b/deploy/docker/patches/vllm_glm52/series.txt
+@@ -8,6 +8,7 @@
+ 68845-coalesce-adjacent-hit-ranges.diff
+ 69616-rocm-fused-shared-experts-once-per-token-dp.diff
+ aiter-agrs-full-graph.diff
++contributor-001-7-dp-lb-kv-weight.diff
+ 60909-exact-size-pinned-host-buffers.diff
+ moe-mxfp4-dispatch.diff
+ moe-mxfp4-dispatch-pack.diff

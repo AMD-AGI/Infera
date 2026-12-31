@@ -4,7 +4,7 @@
 | `overlay/sitecustomize.py` | 15-line entry point placed first on `PYTHONPATH` in the decode container | execs the distribution's sitecustomize it shadows, then installs the overlay only if a switch is on |
 | `overlay/infera_kernels/__init__.py` | the dispatcher (555 lines): meta-path import hook, forward-mode wrappers, one gated patch per kernel (sparse MLA, indexer logits, indexer top-k, MoE, DCP sparse, DCP indexer, fused indexer), live CHECK, `_guard` fallback, decision logs, DCP input-capture hook | copy of the overlay used for the kf/kd rounds (2026-10-23..25), logic unchanged; module, switch and log names follow the redacted kernel catalog (historically owner-prefixed) |
 
-Not included (in the child handoffs or the catalog): the candidate kernel modules the dispatcher loads lazily
+Not included here (each is in a child handoff if shipped at all): the candidate kernel modules the dispatcher loads lazily
 (`kf_sparse_mla.py`, `kf_indexer.py`, `kf_moe.py`, `kf_fused_indexer.py`, `kf_dcp_sparse.py`, `kf_dcp_indexer.py` =
 the integrated KF versions; see each `handoff:kf-campaign-*` patch / POINTER), the in-image kernel A/B script
 (`handoff:kf-campaign-indexer` `items/code/integration/kbench.py`), and the fused-indexer module-path alias for images

@@ -1,0 +1,42 @@
+{
+  "run_ids": [
+    "s9-C104-05:49–06:09"
+  ],
+  "result": "Actual source s9 JSONL interval: P queue count Δ3688/1190s=3.0992/s; mean waiting 14.25→Little-law 4.598 s versus histogram mean 4.751 s. D count Δ3627/1190s=3.0479/s; waiting 22.008→7.221 s versus histogram 6.811 s. D running 66.517, KV waiting-to-start 19.9, deferred 2.067. P cache-accounting counters local hit 48.61M/external 301.89M/query 373.46M, remainder 22.96M assuming matched query semantics.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 s9 C104; exact 120 complete scrapes per role in 05:49–06:09 UTC interior scoring interval Nov 18. P one PP-group scheduler; D four DP ranks. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "One run diagnosed within matching counter/sample interval; distinct per-role crossing rates, no causal intervention.",
+  "quality_evidence": "Actual raw scrape samples projected by read-only audit code; full source compressed hash and source endpoint-role mapping in metadata, independent recomputation of closure and rank means. Approximate finite-window Little closure, not serving quality certification.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "385-400",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/results/s9/engine-config.env",
+      "lines": "8-9",
+      "sha256": "a4b398b1bd73b6ac274c0db69df885147be3d65e7ac32238796481309a8beae3",
+      "bytes": 2923,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-tools-20261117/scripts/metrics_sampler.py",
+      "lines": "2-8,22-49",
+      "sha256": "4b9b5ee399f1a705be9035051ff9ee0d38040f7ce905be441cc44c5be4e88b72",
+      "bytes": 3011,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The 120 observations span 1,190 seconds. Client throughput is not automatically the D crossing rate, and cache counter remainders require matching populations.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

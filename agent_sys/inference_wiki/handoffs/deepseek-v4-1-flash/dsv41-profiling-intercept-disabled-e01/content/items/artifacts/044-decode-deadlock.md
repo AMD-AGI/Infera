@@ -1,0 +1,3 @@
+33: ### 2.2 Evidence chain: segmented executor × rocprofiler-sdk queue interception
+64: 3. `DEBUG_CLR_DISABLE_ORDERING_EDGE=1`: only removes the device-resident ordering edge; the interception remains. The late-arrival decrement mechanism of #15544 is unrelated to it, so it is expected to be insufficient; not tested.
+83: - c-noreg had 1 launch of 308 ms (a-noreg at most 60 ms). This shows that with the interception removed, the segmented executor's wait path can still occasionally slow down, and a lower-frequency problem in the segmented executor itself cannot be ruled out. So c20 must be validated on real AgentX per section 5; the microbenchmark cannot replace that.

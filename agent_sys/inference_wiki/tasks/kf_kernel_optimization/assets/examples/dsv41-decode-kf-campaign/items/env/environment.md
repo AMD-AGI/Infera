@@ -1,6 +1,6 @@
 # Environment
 
-Sources: `spec/mission.md`, `spec/team-polls.md` (copies; originals EXTERNAL under `${HOME_REPO}/yihou/dsv41_decode_kf_20261202/`), the parts' README/notes, and the Forge `setup.txt` records in
+Sources: `spec/mission.md`, `spec/team-polls.md` (copies; originals EXTERNAL under `${HOME_REPO}/maintainer/dsv41_decode_kf_20261202/`), the parts' README/notes, and the Forge `setup.txt` records in
 `parts/3_forge_r1/results/nfs_status/`. Times are UTC.
 
 ## Hardware: nodes used
@@ -70,13 +70,13 @@ GAP: the host kernel driver (amdgpu), GPU firmware, RDMA NIC/firmware and host C
     `s3.log`). NIC driver/firmware: GAP (see above).
 - **Workload:** AgentX c320, FAST 1200 s window.
 - **P side:** `--enable-hierarchical-cache --hicache-ratio 1.5`, MR 1024.
-- **Launch chain:** `go_cru_nightly.sh` -> `launch_nt1s*_yihou.sh` -> `s3_pd_2p1d4_8.sh` / `s3_pd_lib8.sh`
+- **Launch chain:** `go_cluster_a_nightly.sh` -> `launch_nt1s*_maintainer.sh` -> `s3_pd_2p1d4_8.sh` / `s3_pd_lib8.sh`
   (`${NFS_ROOT}/dsv41_vllm_pd_20261119/runs/chain`).
   - Kernel arms use the `*_kfov5*` variants (part 6 `scripts/e2e_kfov5`).
   - Engram GTT overlay `overlays/e2_engram_gtt_main/engram.py`.
   - GEM allocator `ws/gem_main_r10` (NFS `${NFS_ROOT}/dsv41_vllm_pd_20261119/ws/gem_main_r10/`; built .so is NFS-only;
     sources and hashes: `parts/6_e2e_c320/scripts/nightly_base/gem_main_r10_src/SOURCE.md`, from the 12-01 packup
-    `${HOME_REPO}/yihou/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/patches/hip_gem_alloc`).
+    `${HOME_REPO}/maintainer/dsv41_sglang_pd_20261127/dsv41_sglang_pd_20261127.packup_20261201/patches/hip_gem_alloc`).
 
 ## Kernel-optimisation tooling
 | item | commit / version | where |
@@ -85,21 +85,22 @@ GAP: the host kernel driver (amdgpu), GPU firmware, RDMA NIC/firmware and host C
 | AKLR (KB option A for Forge) | 3e4ed985088574601e07766562d7a7a8d1180691 | same |
 | Claude Code CLI on the node / model | 2.1.335 / Claude-Opus-5.5[1m] via gateway | round-2 setup.txt |
 | AKLR (12-02 e2e and reference clone) | 7ce3f9485b79de56f2b4a8a82c3aad0797a88839 (+ admit patch for the wheel) | part 6 `patches/aklr_admit_targets.patch`; NFS `refs/aklr_clone` |
-| KB option B (prepared, not used) | AKLR 5d59c935, Hyperloom fa94e001 | EXTERNAL `${HOME_REPO}/yihou/dsv41_decode_kf_20261202/forge/kit/local_test/preflight/sources` |
+| KB option B (prepared, not used) | AKLR 5d59c935, Hyperloom fa94e001 | EXTERNAL `${HOME_REPO}/maintainer/dsv41_decode_kf_20261202/forge/kit/local_test/preflight/sources` |
 | Calibrated rocprofiler-sdk fork | <a teammate's rocm-systems fork> branch `diag/rocm72-capture-node-map-v35` @ ae7c95f4aa81330c1c5e05a5ee3ebc7977d8496b | part 1 `scripts/calibprof` (KB task calibprof_server_profile) |
 | Arm C / topk source: aiter main | 826369e9ab3fd2a52a88239122901512c6e6262d (+ flydsl 0.5.5 overlay for arm C) | NFS `refs/aiter_main` |
 | DeepSelect (indexer brief reference) | e90f113014a2b8ad49082ecc4829c4511b1e9c13 | NFS `refs/DeepSelect` |
-| MoE references | aiter 333b78da18bd339cea402181bb45133c7ca051c2; Inferact/amd-kernels 5f73434f2bbd06931895be299a5d6d6fc329f71d | EXTERNAL `${HOME_REPO}/yihou/dsv41_decode_kf_20261202/research/round2_refs/src_moe_{aiter,amdk}` |
+| MoE references | aiter 333b78da18bd339cea402181bb45133c7ca051c2; Inferact/amd-kernels 5f73434f2bbd06931895be299a5d6d6fc329f71d | EXTERNAL `${HOME_REPO}/maintainer/dsv41_decode_kf_20261202/research/round2_refs/src_moe_{aiter,amdk}` |
 
-Forge round-1 and round-2 best commits are listed in `README.md`. The full patch series are in `parts/3_forge_r1/patches/`
-and `parts/4_forge_r2/patches/`.
+Forge round-1 and round-2 best commits are listed in `README.md`. The full patch series stayed in the run packup
+(`parts/3_forge_r1/patches/`, `parts/4_forge_r2/patches/`) and are not shipped; `items/code/forge_r2_patches/`
+identifies the round-2 bases, commits and head files.
 
 ## Repository
-- infera, branch `<internal dev branch>`, HEAD at pack time `02a3ff5f880bb4be0e228e682e2f9b6a4557637a`.
+- infera, HEAD at pack time `02a3ff5f880bb4be0e228e682e2f9b6a4557637a`.
   The KF kit's KIT_VERSION is the same HEAD.
-- The task workspace `yihou/dsv41_decode_kf_20261202/` and this packup are **untracked** in git at that HEAD, so nothing here
+- The task workspace `maintainer/dsv41_decode_kf_20261202/` and this packup are **untracked** in git at that HEAD, so nothing here
   is versioned yet.
-- The original (pre-port) in-process tools are git-tracked at 02a3ff5f8 under `yihou/inproc_bench_20261125/sglang_inproc/`.
+- The original (pre-port) in-process tools are git-tracked at 02a3ff5f8 under `maintainer/inproc_bench_20261125/sglang_inproc/`.
 
 ## NFS paths (cluster A shared NFS)
 | path | content |

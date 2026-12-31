@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "node-preflight",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/node-preflight/items/result/summary.json",
-    "source_sha256": "e703ec69def2526448d68839122792fb0cf7beab3510d3b2b4020ffdfacae796"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/node-preflight/items/result/summary.json",
+    "source_sha256": "e703ec69def2526448d68839122792fb0cf7beab3510d3b2b4020ffdfacae796",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

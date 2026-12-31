@@ -34,5 +34,8 @@
   EAGLE 5/1/6; gsm8k with real acceptance, 3 servers per arm.
 
 ## Catalog
-- Infera `agent_sys/kernel_registry` (PR #221, open): `kernel-registry` CLI, GLM-5.2 catalog with ~7.1 MB of payloads;
-  a redacted derivative renames the overlay to `infera_kernels` / `INFERA_KERNEL_*`.
+- Kernels, campaigns and runs were catalogued in the format of Infera's `kernel-registry` CLI
+  (`agent_sys/kernel_registry` on Infera main), in a GLM-5.2 catalog with ~7.1 MB of payloads that was not merged.
+  The `handoff:kf-campaign-*` Handoffs list what they ship and what they do not; a shipped file taken from that
+  catalog names its source as Infera 7b1c28bf8, an unmerged kernel-catalog commit. The catalog's later redacted
+  revision renames the overlay to `infera_kernels` / `INFERA_KERNEL_*`, the names used here.

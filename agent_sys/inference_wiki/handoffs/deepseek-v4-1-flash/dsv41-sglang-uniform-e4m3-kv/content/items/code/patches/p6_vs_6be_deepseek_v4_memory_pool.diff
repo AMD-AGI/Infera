@@ -4,7 +4,7 @@
  
  _is_hip = is_hip()
  
-+# yihou P6 (dsv41 PD, 2026-11-30): SGLANG_DSV4_VLLM_KV_LAYOUT=1 stores the main (SWA) and compressed KV caches in
++# maintainer P6 (dsv41 PD, 2026-11-30): SGLANG_DSV4_VLLM_KV_LAYOUT=1 stores the main (SWA) and compressed KV caches in
 +# vLLM's --kv-cache-dtype fp8_e4m3 format on the HIP radix backend: per token one 512-byte float8_e4m3fn row
 +# (448 NoPE + 64 RoPE, unit per-tensor scale, no in-cache scales, no page padding) = the existing
 +# DeepSeekV4UniformFP8KVPool, which upstream only enables for the trtllm backend. Needs --kv-cache-dtype fp8_e4m3.
@@ -22,7 +22,7 @@
              loc.long()
 -        ] = cache_k.to(torch.float8_e4m3fn).view(torch.uint8)
 +        ] = (
-+            # yihou P6: saturate like vLLM's insert (a plain .to(e4m3fn) maps |x| > 448 to NaN)
++            # maintainer P6: saturate like vLLM's insert (a plain .to(e4m3fn) maps |x| > 448 to NaN)
 +            cache_k.float().clamp(-448.0, 448.0).to(torch.float8_e4m3fn).view(torch.uint8)
 +        )
  
@@ -48,7 +48,7 @@
          cache_k: torch.Tensor,
      ) -> None:
 +        if self.uniform_fp8 and self.request_window is None:
-+            # yihou P6: finished (normed + RoPE'd) rows -> unit-scale e4m3 rows
++            # maintainer P6: finished (normed + RoPE'd) rows -> unit-scale e4m3 rows
 +            return self.swa_kv_pool.set_key_buffer_fused(
 +                self._swa_local_layer_id(layer_id), swa_loc, cache_k
 +            )
@@ -60,7 +60,7 @@
      ) -> None:
          """q ([B, H, head_dim]): rope its query heads in the same launch."""
 +        if self.uniform_fp8 and q is not None:
-+            # yihou P6: the ROCm JIT K-norm-RoPE kernel that also ropes q (the V4 arm's launch) with the
++            # maintainer P6: the ROCm JIT K-norm-RoPE kernel that also ropes q (the V4 arm's launch) with the
 +            # UNIFORM_FP8 row writer (kv_layout.cuh store_row: 512 e4m3, no scales).
 +            fused_k_norm_rope_flashmla(
 +                kv=kv,

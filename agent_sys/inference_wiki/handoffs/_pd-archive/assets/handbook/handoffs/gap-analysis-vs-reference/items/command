@@ -9,6 +9,8 @@
 #   (6) config diff (server_args, docker env, router flags) once the differing stage is known.
 # For a new model: change the site values, model dir and kit; keep the alignment checklist and the analysis steps.
 # Placeholders: ${IMAGE} ${MODEL_DIR} ${KIT_DIR} ${WORK} ${RUN_DIR} ${PREFILL_NODE} ${DECODE_NODE}. Not runnable as-is.
+# KIT_DIR: examples/sglang_2p1d_glm5.2 of an Infera v0.3.1 checkout with code/sglang_2p1d_glm5.2.reference-kit.patch applied (the reference's
+# PP4 kit diff and patched deepseek_v2.py are not shipped).
 set -euo pipefail
 
 REF_COMMIT="${REF_COMMIT:-fdbafb60}"          # commit of the reference image's Dockerfile (Infera)

@@ -1,29 +1,131 @@
 {
-  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language. Additional evidence under content/items/artifacts/ is cross-referenced by the original source revisions and digests. Repeated projections of the same source are controls or supplementary inputs, not additional runs.",
   "source_files": [
     {
-      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/RESULT.zh-CN.md",
+      "source_path": "infera.glm52.pd/contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
       "source_sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
       "source_bytes": 53979,
       "public_path": "content/items/result/source/capacity-native-gate.txt",
-      "public_sha256": "5b209d4a6e5355f47a4d0ff435b4b473197e57045266c333eea017c6b7cd7cfa",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "1d223781e1ab1fc098ca713706bb7d2c4167dcf5910d12829c1ef61d6db957a9",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/results/opt/score-densefp8-nohip-1node.txt",
+      "source_path": "infera.glm52.pd/contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/score-densefp8-nohip-1node.txt",
       "source_sha256": "9d476d6d0e7e49d600ae5c6e94327986f709723eef3bbb099ded1bd1b94bb51c",
       "source_bytes": 92,
       "public_path": "content/items/result/source/score-densefp8-nohip-1node.txt",
       "public_sha256": "71f7752a5552248239af5fa666d8fb77775ae74d64bdebc52a737c47df50aef0",
-      "disposition": "Original measurement output with site details removed."
+      "disposition": "Original measurement output with site details removed. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/dp-graph-variant-fix-aus-20261103/opt/dense-fp8/quark-excluded-online-fp8.diff",
+      "source_path": "infera.glm52.pd/contributor/dp-graph-variant-fix-cluster-b-20261103/opt/dense-fp8/quark-excluded-online-fp8.diff",
       "source_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d",
       "source_bytes": 4017,
       "public_path": "content/items/code/quark-excluded-online-fp8.diff",
       "public_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d",
-      "disposition": "Original attributed patch."
+      "disposition": "Original attributed patch. Source locator uses a deployment alias."
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/config/arm-C-prod-ptpcfix-densefp8-nohip.env",
+      "source_sha256": "5778ae1230abfa0ccfcbe4c231239b121f92f632327fe3d5633e9d44fc89fec4",
+      "source_bytes": 324,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-arm-C-prod-ptpcfix-densefp8-nohip.env",
+      "public_sha256": "5778ae1230abfa0ccfcbe4c231239b121f92f632327fe3d5633e9d44fc89fec4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/config/arm-C-prod-ptpcfix-densefp8.env",
+      "source_sha256": "5c5e1c261bb6caae8896496918dacb98dac52833d67a5a38aab6083e349e523e",
+      "source_bytes": 2051,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-arm-C-prod-ptpcfix-densefp8.env",
+      "public_sha256": "5c5e1c261bb6caae8896496918dacb98dac52833d67a5a38aab6083e349e523e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/config/arm-C-prod-ptpcfix-nohip.env",
+      "source_sha256": "e7494308ea129312c22034632846b8a3e94badeaad9cbef5a09272be6ece3021",
+      "source_bytes": 669,
+      "projection": "Byte-identical to content/items/artifacts/005-arm-C-prod-ptpcfix-nohip.env in the glm52-mooncake-same-node-rdma-loopback Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/opt/dense-fp8/quark-excluded-online-fp8.diff",
+      "source_sha256": "6de1b920fba58e94f1f0888ca6c155a5797599f1a81f8985493e63b28b8cd48d",
+      "source_bytes": 4017,
+      "projection": "Byte-identical to content/items/code/quark-excluded-online-fp8.diff in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/arm-C-prod-ptpcfix-densefp8-1104T2336.probe.jsonl.gz",
+      "source_sha256": "9b721286138bed3e38e285f8e2f3e4d53b5d0732e9b29010fa17bcad493ef16d",
+      "source_bytes": 583680,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Numeric doc_id retained for per-question joins. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-arm-C-prod-ptpcfix-densefp8-1104T2336.probe.jsonl.gz",
+      "public_sha256": "cf459d4a17dacf9644732b604b173014a356d4e2424546fbec536082c65f7d8b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-1-16000.jsonl.gz",
+      "source_sha256": "7e4ad61dfee005cecee133b812c3d8eda95747c1d827e488a00150a7925eeaec",
+      "source_bytes": 37914,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-1-16000.jsonl.gz",
+      "public_sha256": "b4943bdb0a255e8e637eb6a4b98a4f34c626191a17a7fe69e73841aabc73d91d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-2-100000.jsonl.gz",
+      "source_sha256": "dbe5468cd445ee79d6e653e29b48f78c7e664e1f6c6d4666c41e682cef32327d",
+      "source_bytes": 10233,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-arm-C-prod-ptpcfix-densefp8-1104T2336.longctx-2-100000.jsonl.gz",
+      "public_sha256": "5104115cfb7b1953eb5c1f708ce66565a39156b8bbb6476ca1fbb8c4081c241d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/score-densefp8-nohip-1node.txt",
+      "source_sha256": "9d476d6d0e7e49d600ae5c6e94327986f709723eef3bbb099ded1bd1b94bb51c",
+      "source_bytes": 92,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-score-densefp8-nohip-1node.txt",
+      "public_sha256": "2cc9234654df0c74474eee9beb33dabb54a6fac449355c62c35d633ff3cb343f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/results/opt/score-nohip-1node-full.txt",
+      "source_sha256": "53d7731e47b6e9600dd93c36580cf8ef6c547a0dc4379d383b98820f03eae709",
+      "source_bytes": 838,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-score-nohip-1node-full.txt",
+      "public_sha256": "b6cf4fb10118b770a71465c41cd600e4f54e18746faf73718c5ce2d4c9cd9bae",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "source_sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "source_bytes": 53979,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/QA-20261105.zh-CN.md",
+      "source_sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+      "source_bytes": 29267,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
     }
   ],
   "published_files": [
@@ -51,6 +153,11 @@
       "public_path": "content/items/result/summary.json",
       "public_sha256": "d7acd947bea301a16ee6154bce27b4eaf517d5c9a436abd45962f4e998526b09",
       "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "8927e289b6f8fb5c30aaeebba488a812ea6deaba90e5d5f79550161c6a9716b4",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

@@ -16,7 +16,10 @@
     "title": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
     "action": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
     "parameters": {
-      "controlled_change": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket."
+      "controlled_change": "Evaluate gemm2 tile or write-back alternatives using the exact active activation/weight formats and token bucket.",
+      "qualified_settings": [
+        "Evaluate non-lossy same-row GEMM2 spart variants with actual decode workset, paired device timing, confirmed kernel names and full expert output checks."
+      ]
     },
     "mechanism": "A specialized launch or write-back path may reduce atomics, GEMM occupancy loss or redundant writes.",
     "verification": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving.",
@@ -24,7 +27,10 @@
       "A microbench gain may become a production stage regression if overlap and tile efficiency differ.",
       "A lossy intermediate requires explicit quality scope.",
       "Proposed prefill indexer logits/top-k fusion, q/v absorb BMM, FlyDSL MoE and FP8 projection worksets remain untested; Kimi-K2 kernel figure is not a GLM serving result.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "The production step can slow even if isolated GEMM2 is faster. Use exact layout and replay, then full prefill step.",
+      "Source judged gain too small to deploy independently. Do not report predicted ~0.5% step as observed E2E.",
+      "Partial replacement only within same kernel metadata row; format-changing replacements need independent proper metadata path.",
+      "Require actual applied kernel, correct output and same paired device timing."
     ]
   },
   "diagnostics": [
@@ -34,9 +40,16 @@
         "Measure GEMM2 time and tile-specific write-back cost at actual token counts and activation/weight formats.",
         "gemm2 is slower than gemm1 despite half the FLOPs.",
         "gemm2 runs at about 15% of FP4 peak.",
-        "GEMM1/2 at 5.3/4.8 TB/s."
+        "GEMM1/2 at 5.3/4.8 TB/s.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence.",
+        "GEMM2 remains exposed on live D shape, despite much lower FLOPs than GEMM1.",
+        "Candidate row variant is actually different on device and comparable intermediate layout.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
-      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+      "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     },
     {
       "task": "operator_workset_extraction",
@@ -47,6 +60,21 @@
         "GEMM1/2 at 5.3/4.8 TB/s."
       ],
       "discriminate": "Capture truly dispatching worksets, exercise independent references, measure isolated and overlapping paths, then full layer and serving."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -55,51 +83,98 @@
     "bottleneck:kernel",
     "engine:vllm",
     "evidence:e2e-unverified",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
     "main-kernel:moe",
     "main-kernel:moe-gemm2",
     "main-kernel:routed-moe",
-    "method:cache",
     "method:kernel-forge",
     "model:deepseek-v4-1-flash",
     "moe:routed",
     "quality:operator-validated",
     "scope:di",
     "stage:all",
-    "workload:agentic"
+    "stage:d",
+    "stage:p",
+    "workload:random"
   ],
   "sources": [
     {
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-P27",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-decode-gemm2-spart-retune",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-gemm2-tile-microbench",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr21-P27",
       "score": 1,
-      "description": "The validated captured-input GEMM2 tile retune measured 1.04–1.09× in 30–48 interleaved microbenchmark rounds. Scope: the supported non-lossy operator variant.",
-      "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
+      "description": "The t64x256x128_atomic_sbm128_sp201 variant measured 1.043–1.086× on skewed routing at 12,000–32,768 tokens in 30–48 interleaved rounds. BF16 atomic reduction had relative L2 error 3.4e−3 and no NaNs.",
+      "context": "DeepSeek-V4.1 Flash prefill on MI355X. The single-GPU benchmark used random MXFP4 weights and BF16 input activations. It captured stage-2 inputs from a baseline fused MoE call. No serving comparison.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-P27",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-gemm2-tile-microbench",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
         "evidence:e2e-unverified",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:moe-gemm2",
+        "method:kernel-forge",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "quality:operator-validated",
         "scope:di",
-        "workload:agentic"
+        "stage:p",
+        "workload:random"
+      ]
+    },
+    {
+      "id": "pr21-M27",
+      "score": 1,
+      "description": "Corrected paired-device-time benchmark dmv2: GEMM2 spart sp201/sp401 variants 1.08–1.18x, complete MoE invocation 1.01–1.03x (~0.5% D step potential); no E2E deployment claimed. Earlier event-time conclusions voided; this uses ABAB device times and same-path control.",
+      "context": "DSv4.1 Flash A8W4 decode shape, H5120/I1152/E384/top6 per rank, live matching kernel shape, MXFP8 activation and MXFP4 weight; single-GPU real vLLM->AITER complete expert invocation with random weights.",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-gemm2-spart-retune",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "main-kernel:moe-gemm2",
+        "method:kernel-forge",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "quality:operator-validated",
+        "scope:di",
+        "stage:d",
+        "workload:random"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-node P4D4 (Infera + vLLM, GLM-5.2-MXFP4, MI355X): etcd, a TP1 x PP4 prefill on GPUs 0-3, a DP4 decode on GPUs 4-7
 # and the Infera Rust router. KV moves prefill -> decode over Mooncake RDMA loopback (MC_DISABLE_HIP=1: never HIP IPC,
-# even inside one node), one NIC per GPU. Same deployment as the historical cluster a49 recipe (replay/), without overlays: every
+# even inside one node), one NIC per GPU. Same deployment as the cluster A a49 recipe (replay/), without overlays: every
 # engine change is a patch baked into the image (patches/, docker/Dockerfile).
 #   up.sh RUN_DIR
 # Env: kit/env.sh (site, model, image, GEM / libionic / NIC map) and a variant file (kit/variants/*.env, sourced by the

@@ -1,0 +1,92 @@
+{
+  "run_ids": [
+    "a02-c1-c768",
+    "a03-c2-c768",
+    "d03-c15-p4pass-c832-n04",
+    "f05-k39-c1152"
+  ],
+  "result": "Single graph-mode change: P available KV 75.94 -> 88.36 GiB (+12.42 GiB, +16.36%); rank 0 KV capacity 37,269,384 -> 43,365,164 tokens (+16.35%). Old P graph capture allocated 12.20 and 11.52 GiB on rank 0. Corrected c15 retained graph NONE and allocated 88.84 GiB / 43,600,963 KV tokens per rank; corrected k39/f05 retained NONE at a different 32k-step shape with 90.62 GiB. Serving context: the same single-variable a02 -> a03 pair at C768 scored 543,140 -> 535,049 tok/s/GPU (−1.5%). P prompt-token sources GPU/UMBP/computed moved 70.29/25.38/4.33% -> 74.14/21.43/4.43%, so the extra GPU cache displaced UMBP hits without reducing recompute, and the source did not adopt the change at C768. Its later adoption from c11 bundled it with a UMBP 800 GB pool (b04 at C832); the source has no isolated positive serving test. Scope: capacity result only.",
+  "context": "DeepSeek-V4.1 Flash vLLM MI355X, P/D DP2+TP1, naive DP AG/RS, P 16k eager steps, D graph mode remains FULL_DECODE_ONLY. The early c1/c2 allocation probe belongs to the invalid P-FP4 dequant epoch; allocation is measured at startup before that arithmetic executes. Corrected c15/k39 adoption and independent accuracy demonstrate validity of the graph setting.",
+  "comparator": "a02 c1 with P PIECEWISE graph vs a03 c2 with --compilation-config {\"cudagraph_mode\":\"NONE\"} as the sole arm change. Exact P startup KV allocations in the raw logs. c15 and f05 are subsequent correctness-qualified deployments, not performance controls for the old pair.",
+  "quality_evidence": "Source LOG:128 marks the b3..d02 P numerics incorrect (FP4 dequantization bug) but states that their throughput numbers were not affected; the a02 -> a03 serving result is kept as adverse context, and no old E2E improvement is admitted. Actual d03 retained gate GSM8K 196/200 and needles 32/32 at 16k,64k,128k. f05 GSM8K 194/200, all those needles 32/32. Both actual command lines specify P NONE and independent D FULL_DECODE_ONLY.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "17-18,29,89,104,128,130-131,167",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG-CLUSTER-B-1202.zh-CN.md",
+      "lines": "54,61-65",
+      "sha256": "79b84042f6253e76e09a6ef5790ef0df28ecae6c1df5372dd7965acd6b16fea9",
+      "bytes": 42146,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/a02-c1-c768/agentx/profile_export_aiperf.json",
+      "lines": "total_isl, total_osl, benchmark_duration, error_summary",
+      "sha256": "e1edb0d6b1367295fb5529e802372a2616bfcdd8e5e7d61209a5a1916c1c8996",
+      "bytes": 45827,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/a03-c2-c768/agentx/profile_export_aiperf.json",
+      "lines": "total_isl, total_osl, benchmark_duration, error_summary",
+      "sha256": "e926d34b43fbccdfa370d1a261921b815f2b86f473d68d48957c737032999f6f",
+      "bytes": 45466,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/a02-c1-c768/prefill.log.gz",
+      "lines": "419,456,462,594",
+      "encoding": "gzip decompressed lines",
+      "sha256": "4dbcb3baac78cf38428e5ad12774e29368d2b0e0e66d2f21ff3f683b412df518",
+      "bytes": 45463,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/a03-c2-c768/prefill.log.gz",
+      "lines": "344-345,364",
+      "encoding": "gzip decompressed lines",
+      "sha256": "57fa7880964fdcb2b500dde1aab5abc8468d8d9d44533d5ced6465b61cf9b692",
+      "bytes": 41578,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/d03-c15-p4pass-c832-n04/prefill.log.gz",
+      "lines": "380-381,404",
+      "encoding": "gzip decompressed lines",
+      "sha256": "74a1d38be556f1ed4e777c7a51b44430a7d030e2a77b149779841224236f86d2",
+      "bytes": 63327,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/f05-k39-c1152/prefill.log.gz",
+      "lines": "375-379",
+      "encoding": "gzip decompressed lines",
+      "sha256": "11ea92ba947e415e1049727b0d89200ef975ae9be2ca05bac36069d83c2ffc6e",
+      "bytes": 75078,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "A single-variable serving comparison after the prefill numerics correction is absent. The old a02 -> a03 pair is the only isolated serving test of the change and was adverse at C768; the C832 adoption (b04) also enlarged the UMBP pool.",
+    "The decode leg's AITER_CONFIG_FMOE table, tune/dmoe/a4map4096to2048s/tuned_fmoe.csv, was generated on cluster B with the source's make_dmoe_csv.py --act fp4 --map 4096=2048,512=256,8=2 and was not retained. ../dsv41-k39-f05-serving/content/items/code/decode-fmoe-a4map4096to2048s-rows.csv ships its CSV header and the three rows that the generator replaced (derived from Infera 0462ce11e); the other rows are the engine image's merged aiter table."
+  ],
+  "scope": "The original arms predate the prefill dequantization correction. Startup allocation precedes that arithmetic, and the source states that the bug did not affect throughput numbers (LOG:128), so the a02 -> a03 serving result stands as adverse context.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

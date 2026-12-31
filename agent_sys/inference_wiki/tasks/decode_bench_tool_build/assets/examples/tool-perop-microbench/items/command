@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tool 2 (teammate's per-operator micro-bench, AKLR repo) — how it is run, from its READMEs.
-# Second-hand: we never ran it. Placeholders: ${AKLR_DIR} (checkout of AMD-AGI/SIKL = AKLR at
-# 33689332 or newer), ${MODEL_DIR}, ${WORK}, ${IMAGE} (upstream SGLang ROCm image; CI used v0.5.22 with
+# Second-hand: we never ran it. Placeholders: ${AKLR_DIR} (checkout of AMD-AGI/AKLR at 9a296161, whose models tree is that of
+# 33689332; AKLR main no longer has it), ${MODEL_DIR}, ${WORK}, ${IMAGE} (upstream SGLang ROCm image; CI used v0.5.22 with
 # its bundled Triton 3.8.0). For a new model: write ${AKLR_DIR}/aklr/benchmarks/models/<new>/model_bench.py
 # (see items/codes/new_model_bench_skeleton.py), copy profile_decode.py / profile_prefill.py, then run the
 # same commands from that directory with the deployment's TP/DP/EP flags.

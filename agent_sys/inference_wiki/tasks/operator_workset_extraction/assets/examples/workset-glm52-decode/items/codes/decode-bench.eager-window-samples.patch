@@ -1,0 +1,75 @@
+Decode bench phase-2 additions (e) and (f) used by the GLM-5.2 workset recipe (steps 5-6), derived from Infera
+9701acfa (the phase-2 bench-fork diff; its other hunks are shipped elsewhere): (e) DeviceTimer per-call `samples`;
+(f) `--eager-window START NUM`, a second torch-profiler window, run eager, written to <profile-dir>/eager.
+Base: the Tool 3 copy shipped in tool-inprocess-step-bench (items/codes/sglang_decode_internal_bench) with
+profile_decode.port-and-shapes.patch of profile-decode-side-prefill-shapes applied first.
+Apply in the bench directory: patch -p1 < decode-bench.eager-window-samples.patch
+--- a/bench/profile_decode.py
++++ b/bench/profile_decode.py
+@@ -70,6 +70,9 @@
+     parser.add_argument("--log-interval", type=int, default=100)
+     add_profile_cli_args(parser)
+     add_shape_cli_args(parser)
++    parser.add_argument("--eager-window", type=int, nargs=2, default=None, metavar=("START", "NUM"),
++                        help="measured iterations [START, START+NUM) run eager (graphs bypassed) and are "
++                             "torch-profiled into <profile-dir>/eager; gives op shapes for the graph-ON kernels")
+     return parser
+ 
+ 
+@@ -354,6 +357,17 @@
+     phase_seconds = {}
+     session = ProfileSession.create(args, rank, log)  # None unless --profile
+     shapes = ShapeCapture(args, rank, log)
++    eager_session = None
++    if args.eager_window is not None and args.profile:
++        import copy
++        eargs = copy.copy(args)
++        eargs.profile_start_step, eargs.profile_num_steps = args.eager_window
++        eargs.profile_dir = str(Path(args.profile_dir or Path(args.result_dir) / "profile") / "eager")
++        eargs.device_timer = False
++        eager_session = ProfileSession.create(eargs, rank, log)
++
++    def eager_now(step):
++        return args.eager_window is not None and args.eager_window[0] <= step < sum(args.eager_window)
+     configure_acceptance(args)
+     random.seed(args.seed)
+     np.random.seed(args.seed)
+@@ -427,6 +441,8 @@
+         while not accounting.complete and (not args.max_steps or accounting.verify_ct < args.max_steps):
+             if session is not None:
+                 session.step_boundary(accounting.verify_ct)  # outside the per-step tick
++            if eager_session is not None:
++                eager_session.step_boundary(accounting.verify_ct)
+             if shapes.enabled and accounting.verify_ct == args.shape_capture_step:
+                 shape_runners = {"target": target.model_runner, "draft": worker.draft_worker.draft_runner}
+                 for index, extra_runner in enumerate(getattr(worker.draft_worker, "draft_runner_list", []) or []):
+@@ -434,7 +450,8 @@
+                 shapes.arm(shape_runners)
+             tick = time.perf_counter()
+             batch.prepare_for_decode()
+-            prepare_dp_metadata(batch, topology, is_extend=False, disable_cuda_graph=args.disable_cuda_graph)
++            prepare_dp_metadata(batch, topology, is_extend=False,
++                                disable_cuda_graph=args.disable_cuda_graph or eager_now(accounting.verify_ct))
+             result = worker.forward_batch_generation(batch)
+             torch.cuda.synchronize()  # result tensors and cross-stream keep-alives stay live through here
+             accept_lens = result.accept_lens.cpu().tolist()
+@@ -495,6 +512,8 @@
+             "draft_graph_available": worker.draft_worker.cuda_graph_runner is not None,
+             "draft_extend_graph_available": worker.draft_worker.cuda_graph_runner_for_draft_extend is not None,
+         })
++        if eager_session is not None:
++            eager_session.finish(target.model_runner.ps, {"eager_window": args.eager_window})
+         if session is not None:
+             summary["profiled"] = True
+             summary["is_performance_measurement"] = False
+--- a/bench/profiling_ext.py
++++ b/bench/profiling_ext.py
+@@ -142,6 +142,8 @@
+         entry["count"] += 1
+         entry["min_seconds"] = seconds if entry["min_seconds"] is None else min(entry["min_seconds"], seconds)
+         entry["max_seconds"] = seconds if entry["max_seconds"] is None else max(entry["max_seconds"], seconds)
++        # Per-call samples so a median can exclude the profiler-window iterations' inflation.
++        entry.setdefault("samples", []).append(seconds)
+ 
+     def snapshot(self):
+         return {key: {"seconds": value["seconds"], "count": value["count"]}

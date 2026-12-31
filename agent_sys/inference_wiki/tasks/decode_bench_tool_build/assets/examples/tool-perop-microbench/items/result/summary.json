@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "tool-perop-microbench",
     "source_description": "Infera Knowledge handoff `tool-perop-microbench` from the original `decode_bench_tool_build` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-tool-perop-microbench/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-tool-perop-microbench/content/items/result/summary.json",
     "source_sha256": "d7434969fab686c453c153ec0e39bfba6cf545dfdd7d2a2388278c6d284132ae",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

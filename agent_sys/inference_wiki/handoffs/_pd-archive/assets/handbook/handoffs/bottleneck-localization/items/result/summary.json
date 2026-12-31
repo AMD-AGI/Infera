@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "bottleneck-localization",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/bottleneck-localization/items/result/summary.json",
-    "source_sha256": "927edde30f6e9566f4ae4569200913beb65016f7f8ee851f55f2369d683b50c5"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/bottleneck-localization/items/result/summary.json",
+    "source_sha256": "927edde30f6e9566f4ae4569200913beb65016f7f8ee851f55f2369d683b50c5",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

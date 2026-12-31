@@ -1,0 +1,87 @@
+{
+  "run_ids": [
+    "s8-router-profile",
+    "s7b",
+    "s9",
+    "s10"
+  ],
+  "result": "Python router CPU one core 100%, py-spy 87% in tokenizer.encode (`pick_targets->hash_for`), /metrics stalled >60s while P API server samples idle. s9 skip-tokenization round-robin router ~15ms metrics and 36,923 tok/s/GPU vs s8 31,384; s10 Rust+ordered dispatch 36,265 metrics ~10ms, CPU 24%. D queue remained 5.08s after load-aware router, invalidating simple imbalance attribution. These comparisons differ routing and API count; source does not isolate threadpool U15 fix.",
+  "context": "GLM-5.2 vLLM v0.34 P4D4 C104, early Python-router throughput limitation, Nov 18. Actual source profile capture and matched operator context. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Observe router process stack and HTTP metrics responsiveness before blaming engine/tokenizer. Config of s7b/s8/s9/s10 differs; successful s9/s10 demonstrate practical operating points but not isolated worker-pool fix.",
+  "quality_evidence": "The py-spy dump and measured scores document the s8 diagnostic and s7b to s9 operational bypass. The U15 thread-pool change was unit-tested separately and was not deployed in this comparison.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "385-421",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "197-198",
+      "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "bytes": 36772,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The s9 change bypassed tokenization. The result cannot be credited to a later thread-pool implementation.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor",
+  "additional_observations": [
+    {
+      "run_ids": [
+        "s7b",
+        "s8-router-profile",
+        "s9"
+      ],
+      "result": "Score s7b→s9 30,091.178→36,922.650 total tok/s/GPU (+22.7%), output 287.58→342.67 tok/s/GPU, throughput 2.511→3.001 req/s, TTFT p50 28.5→6.79 s, completed/dropped 4,593/5→5,489/3. Diagnostic s8 Python router one saturated core, 87% tokenizer.encode and /metrics >60 s; s9 /metrics approximately 15 ms. Prefix compute share approximately 5% unchanged. This is an operational bypass result, not a measurement of the standalone U15 threadpool patch.",
+      "context": "GLM-5.2 vLLM v0.34, MI355X 8 GPU P4D4 (one PP4 prefill worker, DP4 decode), C104, 1800 s AgentX simulated acceptance; Nov 18, 2026. Python serial Mooncake router kept.",
+      "comparator": "Source explicitly s9 = s7b + router policy round-robin. Score snapshots identical except RUN; manual corrected router args not fully captured. Sequential same-node operating points, not repeated matched A/B. s8 is additionally 4 API servers per leg, use only for router profile/HTTP responsiveness comparison.",
+      "quality_evidence": "s9 router startup initially failed after tokenizer-path removal; required tokenizer path restored, engines not restarted during correction, smoke passed and full score rc 0. Source routing-only change leaves arithmetic unchanged. Original baseline model gate separately checked real acceptance, GSM8K/needle. Score limitations include simulated MTP and historical non-root dropped requests.",
+      "source_locators": [
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+          "lines": "385-420,529-541",
+          "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+          "bytes": 61079,
+          "path_redacted": true
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/vllm-p4d4-cluster-a-20261117/results/summary.out",
+          "lines": "18-20",
+          "sha256": "efbe07a22e5190df4ae4eff6c9ba9ec9b961643e2609b0064fe17f1885c5877f",
+          "bytes": 8982,
+          "path_redacted": true
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/vllm-pd-tools-20261117/scripts/pd1_up.sh",
+          "lines": "90-107",
+          "sha256": "13d719e275afa78407a5194e194ac567678a0e0da589f15336474c99f8a50d39",
+          "bytes": 8977,
+          "path_redacted": true
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+          "lines": "194-198",
+          "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+          "bytes": 36772,
+          "path_redacted": true
+        }
+      ],
+      "missing": [
+        "The exact manual s9 restart command was not captured. The source report gives the corrected arguments."
+      ]
+    }
+  ]
+}

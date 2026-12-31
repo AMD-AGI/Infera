@@ -32,16 +32,53 @@
       "task": "trace-analysis",
       "observations": [
         "Device KV evictions and useful repeated prefixes",
-        "Host write/loadback and decode transfer time"
+        "Host write/loadback and decode transfer time",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Identify actual evicted reuse and distinguish host transfer cost."
+      "discriminate": "Identify actual evicted reuse and distinguish host transfer cost. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "serving-smoke",
       "observations": [
-        "Host-backed long-prefix restore and native GSM8K"
+        "Host-backed long-prefix restore and native GSM8K",
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
       ],
-      "discriminate": "Verify requested restore and quality on target/draft/DSA paths."
+      "discriminate": "Verify requested restore and quality on target/draft/DSA paths. Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "HiCache argument guard rejects MTP due to radix forced off",
+        "D host tier exists but no host restore hit in ordinary eval",
+        "Packed target/draft layer count or transfer gate not verified",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -69,6 +106,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA16",
       "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-decode-hicache-mtp-host-restore",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

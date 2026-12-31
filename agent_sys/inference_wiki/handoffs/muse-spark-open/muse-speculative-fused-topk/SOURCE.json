@@ -6,19 +6,20 @@
       "source_sha256": "a67a06ff18db58ce03bad71a83a593d318ca8ed60f47b33d5c1cfd867fc037ae",
       "source_bytes": 8959,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "a67a06ff18db58ce03bad71a83a593d318ca8ed60f47b33d5c1cfd867fc037ae"
+      "public_sha256": "7a21164d323582fbf5bcca86f4e8fed0ff3930a7d19f627a3a6d2bbe8fc0aa6d",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-pvtopk-r1/dflash_utils.py",
       "source_sha256": "f3ee6bd8081db3e57c036f349ac45ed9aa4a769a7d4f7692f1f047b719c822a3",
       "source_bytes": 55110,
       "public_path": "content/items/code/source/dflash_utils.py",
-      "public_sha256": "ecc612c8d4d9a8fc223f706534045caa0da9c76abc1238d4e75617eb612e2fc2",
+      "public_sha256": "2d0ab87e9caee630cc66aa0a5f26f31f6315b758f3595d01072d543208db6d46",
       "upstream_repository": "https://github.com/sgl-project/sglang",
       "upstream_path": "python/sglang/srt/speculative/dflash_utils.py",
       "upstream_license": "Apache-2.0",
       "upstream_revision_scope": "Exact historical upstream revision was not recorded; source_sha256 identifies the original experimental snapshot.",
-      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection)."
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection). Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf/handoff/kf-pvtopk-r1/kernel_ab.csv",

@@ -1,0 +1,601 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/config.txt",
+      "source_sha256": "0ff8509e1a37920913cb8813252506d5f40b45e3f97e496654175d08221e09a3",
+      "source_bytes": 1474,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-config.txt",
+      "public_sha256": "0ff8509e1a37920913cb8813252506d5f40b45e3f97e496654175d08221e09a3",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/score.txt",
+      "source_sha256": "de62439137776e9a216f244c0b37bb438f6103d25bf1018860bfb158d82abdd6",
+      "source_bytes": 985,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-score.txt",
+      "public_sha256": "2c0f29897163c9e95b79d31502478f296fb72bf5688f4e96abca154ed1d75a06",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/summary.txt",
+      "source_sha256": "bb812b20a545484b0c1c1e87d43c1b872f8da3ebe621269e47a6b0cb214e0296",
+      "source_bytes": 429,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-summary.txt",
+      "public_sha256": "a08ad8021b84f55971989f38bd9411809861174d652f36387313287b52a4c060",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/health.txt",
+      "source_sha256": "48572a1881fb25cea27a446f37a8719b53815033ec3a5afad6efa55e2895075c",
+      "source_bytes": 576,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-health.txt",
+      "public_sha256": "48572a1881fb25cea27a446f37a8719b53815033ec3a5afad6efa55e2895075c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/gate.txt",
+      "source_sha256": "0210aaedde24e678aa0ab2fb44495acfe32b31ef137c60340f5c4be5726f8326",
+      "source_bytes": 587,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-gate.txt",
+      "public_sha256": "0210aaedde24e678aa0ab2fb44495acfe32b31ef137c60340f5c4be5726f8326",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/probe-stats.out",
+      "source_sha256": "239c5e62845e21bc219aa455b5cb048bc66b1bc7ee118356458fdee2864ef950",
+      "source_bytes": 79,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-probe-stats.out",
+      "public_sha256": "239c5e62845e21bc219aa455b5cb048bc66b1bc7ee118356458fdee2864ef950",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/decode_pressure.txt",
+      "source_sha256": "318df8a66409ba3341fd410dba168a45ee43637be4c2cff6ab59e070e2953304",
+      "source_bytes": 10665,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-decode_pressure.txt",
+      "public_sha256": "318df8a66409ba3341fd410dba168a45ee43637be4c2cff6ab59e070e2953304",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/ttft_breakdown.txt",
+      "source_sha256": "34aa72ef466651411fd04de305eb5c22eff8f0106939d2e9c2e8a9e831d2d267",
+      "source_bytes": 384,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-ttft_breakdown.txt",
+      "public_sha256": "34aa72ef466651411fd04de305eb5c22eff8f0106939d2e9c2e8a9e831d2d267",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/steplog_summary.txt",
+      "source_sha256": "3f713419006239883e3e76b714e66f4c28683659bff4c88545a234b2661c517d",
+      "source_bytes": 3005,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-steplog_summary.txt",
+      "public_sha256": "3f713419006239883e3e76b714e66f4c28683659bff4c88545a234b2661c517d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/window_tput.txt",
+      "source_sha256": "0c4ca2e54e135d9dcc87b4e1511e29150f37e7a3330d5d2e3eebb24dbd9480a2",
+      "source_bytes": 1268,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-window_tput.txt",
+      "public_sha256": "0c4ca2e54e135d9dcc87b4e1511e29150f37e7a3330d5d2e3eebb24dbd9480a2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a44/B/kfd_evictions.txt",
+      "source_sha256": "4464157bf2cb25c4f9266ac7ba5652656812a1b5319dbc12402430c8bff1317f",
+      "source_bytes": 894,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/011-kfd_evictions.txt",
+      "public_sha256": "94cc42ed291c593443cd032403e7d1ab6f4b996df4f705b63e7deb62cc281ff3",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/config.txt",
+      "source_sha256": "8053768df00839223661b0ede00b9b152d290213e31b649a64e0a196acc9c9e2",
+      "source_bytes": 1479,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-config.txt",
+      "public_sha256": "8053768df00839223661b0ede00b9b152d290213e31b649a64e0a196acc9c9e2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/score.txt",
+      "source_sha256": "76de6b3305651abf4643d7e64d4998dc7de2adea154455c8770273de64139adc",
+      "source_bytes": 434,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/013-score.txt",
+      "public_sha256": "51220ae64800f99bfdcad82759601fdcdeb6818c6585d0a66d2f7b0b3c431885",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/summary.txt",
+      "source_sha256": "76de6b3305651abf4643d7e64d4998dc7de2adea154455c8770273de64139adc",
+      "source_bytes": 434,
+      "projection": "Byte-identical to content/items/artifacts/013-score.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/health.txt",
+      "source_sha256": "fca51cb65d7d77ab7347738fd70194e4f2f5c88fe2d14832097b0c8d3140d9b8",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/015-health.txt",
+      "public_sha256": "fca51cb65d7d77ab7347738fd70194e4f2f5c88fe2d14832097b0c8d3140d9b8",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/decode_pressure.txt",
+      "source_sha256": "d75aee918355aeaa965960d6e9e291a7a3d3252be4f4fdfb35d783015ef9a756",
+      "source_bytes": 11070,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/016-decode_pressure.txt",
+      "public_sha256": "d75aee918355aeaa965960d6e9e291a7a3d3252be4f4fdfb35d783015ef9a756",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/ttft_breakdown.txt",
+      "source_sha256": "0f738520911875f9bb639b07cd308fc8b8b743a467f8bb132197c5035ab169dd",
+      "source_bytes": 384,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/017-ttft_breakdown.txt",
+      "public_sha256": "0f738520911875f9bb639b07cd308fc8b8b743a467f8bb132197c5035ab169dd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/steplog_summary.txt",
+      "source_sha256": "8815462d7884c8cde6d7c386e3fbddb315abbb4ef5e10305d47cf4521370d823",
+      "source_bytes": 3379,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/018-steplog_summary.txt",
+      "public_sha256": "8815462d7884c8cde6d7c386e3fbddb315abbb4ef5e10305d47cf4521370d823",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/kfd_evictions.txt",
+      "source_sha256": "cb94f650bc8b6d63506e5627ecb2bc3c845d399b04185b09957ca4a96b150d60",
+      "source_bytes": 1260,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/020-kfd_evictions.txt",
+      "public_sha256": "fd66fb0af42ed4f17b5e96cf05be156da74c2af1a7fe06e5a29769cc68c92755",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a47/B/score-a47-B.env",
+      "source_sha256": "8d35dc770319e4f4889e53fac764bf76c4be941444a6331da5a10483c64fc75d",
+      "source_bytes": 541,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/021-score-a47-B.env",
+      "public_sha256": "8d35dc770319e4f4889e53fac764bf76c4be941444a6331da5a10483c64fc75d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/config.txt",
+      "source_sha256": "57fbd5c6a074bd3a3b94dc630ad72172811066f91e77765770e60092e3de5030",
+      "source_bytes": 1479,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/022-config.txt",
+      "public_sha256": "57fbd5c6a074bd3a3b94dc630ad72172811066f91e77765770e60092e3de5030",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/score.txt",
+      "source_sha256": "5ac7d6d063e8877840fa6f7c4db1ee23c238bdedb6848c2fb4cc79e0a22bfe49",
+      "source_bytes": 433,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/023-score.txt",
+      "public_sha256": "8624f1fe4ce91439c255676b1c9238c8ba9985fb4c2ef9652555a3d5277f16f5",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/summary.txt",
+      "source_sha256": "5ac7d6d063e8877840fa6f7c4db1ee23c238bdedb6848c2fb4cc79e0a22bfe49",
+      "source_bytes": 433,
+      "projection": "Byte-identical to content/items/artifacts/023-score.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/health.txt",
+      "source_sha256": "3428f80b6d70d525b43ebd810f0e1d038fd2c484e11fbecdf5253a7f442d4d21",
+      "source_bytes": 576,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/025-health.txt",
+      "public_sha256": "3428f80b6d70d525b43ebd810f0e1d038fd2c484e11fbecdf5253a7f442d4d21",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/decode_pressure.txt",
+      "source_sha256": "4c22abbe4b6bcede3241eb62c7e5e43ed766d744d03d696f424e7bf60d390240",
+      "source_bytes": 11205,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/026-decode_pressure.txt",
+      "public_sha256": "4c22abbe4b6bcede3241eb62c7e5e43ed766d744d03d696f424e7bf60d390240",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/ttft_breakdown.txt",
+      "source_sha256": "360af8836750d02d8de9bc5c80b6dcdc22b16da899342f7dd98a16dbaa7dca43",
+      "source_bytes": 386,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/027-ttft_breakdown.txt",
+      "public_sha256": "360af8836750d02d8de9bc5c80b6dcdc22b16da899342f7dd98a16dbaa7dca43",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/kfd_evictions.txt",
+      "source_sha256": "67c0321a9292dbc1a4b19785546facdb465da8f1d6f2742b5409bc1d62fee4a3",
+      "source_bytes": 1291,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/030-kfd_evictions.txt",
+      "public_sha256": "7fb51c5fe0ee813daf029581b3428f254ad9fa6f7120d3f10bcaa30fb25104a9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a48/B/score-a48-B.env",
+      "source_sha256": "ff7713a67d7d4589ee35a4ac48d4267721dd96a80a0ff27d2a24ce3e4a05d1f4",
+      "source_bytes": 586,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/031-score-a48-B.env",
+      "public_sha256": "ff7713a67d7d4589ee35a4ac48d4267721dd96a80a0ff27d2a24ce3e4a05d1f4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/config.txt",
+      "source_sha256": "d513f473a67afd5f06efa8a48a27a112987955c9ce3935959eaa0ac392c50826",
+      "source_bytes": 1479,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/032-config.txt",
+      "public_sha256": "d513f473a67afd5f06efa8a48a27a112987955c9ce3935959eaa0ac392c50826",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/score.txt",
+      "source_sha256": "f2650b29e60fa153b50ffc29cda565af730cb780c6d0ffa76fb2b464d98806f8",
+      "source_bytes": 436,
+      "projection": "Byte-identical to content/items/artifacts/019-score.txt in the glm-vllm-decode-kv-budget-097 Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/summary.txt",
+      "source_sha256": "f2650b29e60fa153b50ffc29cda565af730cb780c6d0ffa76fb2b464d98806f8",
+      "source_bytes": 436,
+      "projection": "Byte-identical to content/items/artifacts/019-score.txt in the glm-vllm-decode-kv-budget-097 Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/health.txt",
+      "source_sha256": "a18d6d5cf1c114b29e596f7b87bb05922610b33318f43f9e41a1deb92179d9d4",
+      "source_bytes": 577,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/035-health.txt",
+      "public_sha256": "a18d6d5cf1c114b29e596f7b87bb05922610b33318f43f9e41a1deb92179d9d4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/decode_pressure.txt",
+      "source_sha256": "ff284fa6949dc71d5c273c994f145aaed7998ebe48bf107380b839c1668781cf",
+      "source_bytes": 11205,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/036-decode_pressure.txt",
+      "public_sha256": "ff284fa6949dc71d5c273c994f145aaed7998ebe48bf107380b839c1668781cf",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/ttft_breakdown.txt",
+      "source_sha256": "36b5acc5943807f0b4f4d230be5f789e1f319d46bb9dab94d491657898b1cfff",
+      "source_bytes": 387,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/037-ttft_breakdown.txt",
+      "public_sha256": "36b5acc5943807f0b4f4d230be5f789e1f319d46bb9dab94d491657898b1cfff",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/kfd_evictions.txt",
+      "source_sha256": "1161f963ec2c8e099f48572da2d05b302b1994612b87d60fdb03a0c4752b5b61",
+      "source_bytes": 1277,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/040-kfd_evictions.txt",
+      "public_sha256": "c2ce31de3b0ccb7d5cc7d7eddc182ec6aefd5eb7cc96a429c322a62ebdb304fa",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/results/a49/B/score-a49-B.env",
+      "source_sha256": "3f72dda221f1aa25f6878d6f61081caabade122d8bfba914ee2f3de76f1c6c0d",
+      "source_bytes": 586,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/041-score-a49-B.env",
+      "public_sha256": "3f72dda221f1aa25f6878d6f61081caabade122d8bfba914ee2f3de76f1c6c0d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-b-20261127/results/a49-gsm8k-c152/results_2026-11-27T18-39-37.602548.json",
+      "source_sha256": "8fb55edc7c85945d8746d332ad4d2128cb90d14a18ed2a44d338883525f7d315",
+      "source_bytes": 10855,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/042-results_2026-11-27T18-39-37.602548.json",
+      "public_sha256": "68a81fc29758d8147ce59dbc3db9b1c438086d2a6cb040875ad09ac501ab222a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-b-20261127/results/C-C1/README.zh-CN.md",
+      "source_sha256": "af0d4c5b31c1b8dd195a2869e5584e42ae7f4557d3612911f3cac505ffee5f17",
+      "source_bytes": 1702,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-b-20261127/results/C1-full-11271954/eval/eval/al-gate/al_gate_al_gate.json",
+      "source_sha256": "caf922f4750140ff59d92b20c88b3fa4551dab1d5fc0dea47d4c8f64a530e588",
+      "source_bytes": 422,
+      "projection": "Byte-identical to content/items/artifacts/006-al_gate_al_gate.json in the vllm-p4d4-c152-reproduction Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/agentx_conc104.json",
+      "source_sha256": "bc501752de7f889839d161a42f37624a8ec29b09b1d928dfb87d4ca4a2ef5d3a",
+      "source_bytes": 7782,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/045-agentx_conc104.json",
+      "public_sha256": "fc54531552ee8fde2b5838fa518d11428a5fb8caa2cc6ac192c467b2b8e1d74a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/score.txt",
+      "source_sha256": "de62439137776e9a216f244c0b37bb438f6103d25bf1018860bfb158d82abdd6",
+      "source_bytes": 985,
+      "projection": "Byte-identical to content/items/artifacts/002-score.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/engine-config.env",
+      "source_sha256": "33e1995a8b592cfb4e90bfc58fb20ee84434827b6ec5e9ad56880bd474b74dc8",
+      "source_bytes": 4583,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/047-engine-config.env",
+      "public_sha256": "e8495b9cc8aa14203faeaff4bd459f921017354cf064315596c49e70bd1efa82",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/render_and_stages.txt",
+      "source_sha256": "363437b692f389b1f6fbebd668062adb33fa97558d2f53537ed810250dfccf99",
+      "source_bytes": 833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/051-render_and_stages.txt",
+      "public_sha256": "363437b692f389b1f6fbebd668062adb33fa97558d2f53537ed810250dfccf99",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/ttft_breakdown.txt",
+      "source_sha256": "34aa72ef466651411fd04de305eb5c22eff8f0106939d2e9c2e8a9e831d2d267",
+      "source_bytes": 384,
+      "projection": "Byte-identical to content/items/artifacts/008-ttft_breakdown.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/window_tput.txt",
+      "source_sha256": "0c4ca2e54e135d9dcc87b4e1511e29150f37e7a3330d5d2e3eebb24dbd9480a2",
+      "source_bytes": 1268,
+      "projection": "Byte-identical to content/items/artifacts/010-window_tput.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a44-B/decode_pressure.txt",
+      "source_sha256": "318df8a66409ba3341fd410dba168a45ee43637be4c2cff6ab59e070e2953304",
+      "source_bytes": 10665,
+      "projection": "Byte-identical to content/items/artifacts/007-decode_pressure.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a47-B/score.txt",
+      "source_sha256": "76de6b3305651abf4643d7e64d4998dc7de2adea154455c8770273de64139adc",
+      "source_bytes": 434,
+      "projection": "Byte-identical to content/items/artifacts/013-score.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a47-B/engine-config.env",
+      "source_sha256": "513a3735debfd851fff419b2a970f2ad1b44dcff716a75875167514f7fa565eb",
+      "source_bytes": 4582,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/058-engine-config.env",
+      "public_sha256": "15e2bfead0bd63c87d8b710e52de5824d3fd821727aade2644896f02d83322c9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a47-B/render_and_stages.txt",
+      "source_sha256": "f12b0d2c79f2e4fa0737b9a0ba7c99c0f69a82080fb02f5f7342a1074c0f3186",
+      "source_bytes": 833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/062-render_and_stages.txt",
+      "public_sha256": "f12b0d2c79f2e4fa0737b9a0ba7c99c0f69a82080fb02f5f7342a1074c0f3186",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a47-B/ttft_breakdown.txt",
+      "source_sha256": "0f738520911875f9bb639b07cd308fc8b8b743a467f8bb132197c5035ab169dd",
+      "source_bytes": 384,
+      "projection": "Byte-identical to content/items/artifacts/017-ttft_breakdown.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a47-B/decode_pressure.txt",
+      "source_sha256": "d75aee918355aeaa965960d6e9e291a7a3d3252be4f4fdfb35d783015ef9a756",
+      "source_bytes": 11070,
+      "projection": "Byte-identical to content/items/artifacts/016-decode_pressure.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a48-B/score.txt",
+      "source_sha256": "5ac7d6d063e8877840fa6f7c4db1ee23c238bdedb6848c2fb4cc79e0a22bfe49",
+      "source_bytes": 433,
+      "projection": "Byte-identical to content/items/artifacts/023-score.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a48-B/engine-config.env",
+      "source_sha256": "f0ab9b62c7472d5f3393ca33f6cfec9eddccb2bddfad98f3d11b7b7d98ebb620",
+      "source_bytes": 4483,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/069-engine-config.env",
+      "public_sha256": "3e21842cd2776a49ca2dcbde0887bdb2793d8ec4991737b2b035c407522d7839",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a48-B/render_and_stages.txt",
+      "source_sha256": "0cf2a399aa6bd654b5d120ed58e17b7a4d27a7f9b4379bfdc060dfa6a21804b1",
+      "source_bytes": 833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/073-render_and_stages.txt",
+      "public_sha256": "0cf2a399aa6bd654b5d120ed58e17b7a4d27a7f9b4379bfdc060dfa6a21804b1",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a48-B/ttft_breakdown.txt",
+      "source_sha256": "360af8836750d02d8de9bc5c80b6dcdc22b16da899342f7dd98a16dbaa7dca43",
+      "source_bytes": 386,
+      "projection": "Byte-identical to content/items/artifacts/027-ttft_breakdown.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a48-B/decode_pressure.txt",
+      "source_sha256": "4c22abbe4b6bcede3241eb62c7e5e43ed766d744d03d696f424e7bf60d390240",
+      "source_bytes": 11205,
+      "projection": "Byte-identical to content/items/artifacts/026-decode_pressure.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a49-B/score.txt",
+      "source_sha256": "f2650b29e60fa153b50ffc29cda565af730cb780c6d0ffa76fb2b464d98806f8",
+      "source_bytes": 436,
+      "projection": "Byte-identical to content/items/artifacts/019-score.txt in the glm-vllm-decode-kv-budget-097 Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a49-B/engine-config.env",
+      "source_sha256": "6c6006bdf3a69b9601d0bfa9c1626b6307ac04a03dcbccde886d06da5ea97c3b",
+      "source_bytes": 4477,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/080-engine-config.env",
+      "public_sha256": "5b5e5a3bd1e85662c1793b277dbef76f1ae16e146682ffef4f0764847e2460f6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a49-B/render_and_stages.txt",
+      "source_sha256": "15c8d6c20ff02c9bc24ef2b6c7f0e4254d7efd8895e0ac2bbd92d914488b5489",
+      "source_bytes": 833,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/084-render_and_stages.txt",
+      "public_sha256": "15c8d6c20ff02c9bc24ef2b6c7f0e4254d7efd8895e0ac2bbd92d914488b5489",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a49-B/ttft_breakdown.txt",
+      "source_sha256": "36b5acc5943807f0b4f4d230be5f789e1f319d46bb9dab94d491657898b1cfff",
+      "source_bytes": 387,
+      "projection": "Byte-identical to content/items/artifacts/037-ttft_breakdown.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/a49-B/decode_pressure.txt",
+      "source_sha256": "ff284fa6949dc71d5c273c994f145aaed7998ebe48bf107380b839c1668781cf",
+      "source_bytes": 11205,
+      "projection": "Byte-identical to content/items/artifacts/036-decode_pressure.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "source_sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "source_bytes": 61079,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "source_sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "source_bytes": 144313,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "b445bbcbdbc082dd2d79fb7dda98b155b044ab5ae3fbf82264c2d79b13a2da83",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

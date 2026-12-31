@@ -1,0 +1,29 @@
+{
+  "run_ids": [
+    "cr-UB1-020-aal-44d-r1b-1214T0819",
+    "cr-UB2-020-aal-44d-r2b-1214T0817"
+  ],
+  "result": "Identical stock configurations ran simultaneously on two GPU pairs of one node, the 'pr' side started 90 s later. UB1: prefill 76,420.7 vs 79,713.8 total tok/s (+4.3%), TTFT p50 1,457.8 vs 1,701.2 ms. UB2, on another node with other GPU pairs and the same start order: 74,816.9 vs 77,283.7 (+3.3%), TTFT p50 1,244.8 vs 1,538.7 ms. All loads 0 failures. On both nodes the second-started service had the higher prefill throughput. The source calls the cause unverified (start order, PID offset and the shared host CPU are candidates) and notes that a repeat on other GPUs cannot remove a bias tied to the second position, which led to the same-pair A/B/A method. Do not assume any actual optimization.",
+  "context": "DSV4.1, DP2 TP1 each service on separate two-GPU pairs in single MI355X node, nightly 44d, candidate-labelled side actually unchanged stock config, starts 90s later with different PIDs. UB1 and UB2 ran on two different nodes with different GPU pairs (UB1: main GPUs 3,4 and pr 5,6; UB2: main 2,3 and pr 0,1) and the same start order; each is a diagnostic A/A.",
+  "comparator": "A/A of two identical stock configurations on two nodes (UB1, UB2) with different GPU pairs and the same start order; no order-swapped run was performed. It estimates the spread of the side-by-side method, whose second-position bias cannot be separated from start order, PID offset or shared host load.",
+  "quality_evidence": "Original raw result.txt records fail 0 across prefill/decode/decode 512 and GSM8K 1319 results (.962/.960 and .956/.966), acceptance lengths; paired config.txt files and source report confirm same config. Not a serving optimization result.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "lines": "173-219",
+      "sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "bytes": 205080,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Raw per-request and service logs from successful A/A not committed, but actual original system-produced paired result and config files survive."
+  ],
+  "scope": "The candidate label identifies the second service in this A/A. Both services ran the same code. The start order was never swapped, and the source leaves the cause of the second-started service's +3.3–4.3% prefill throughput unverified.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

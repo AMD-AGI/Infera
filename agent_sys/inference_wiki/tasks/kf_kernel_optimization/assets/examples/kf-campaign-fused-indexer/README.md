@@ -27,6 +27,8 @@ Original recorded handoff: `kf-campaign-fused-indexer`. The selected records are
 
 Use the [recorded command](items/command) with the retained environment and input artifacts. Confirm the current engine and kernel revisions, then rerun the measurement and applicable numerical gate within the recorded operating scope.
 
+`items/code/task/build_fused_indexer_pristine.py` rebuilds the pristine kernel byte for byte from public SGLang v0.5.22 (command step 1). `items/code/fused_indexer.kf-iter4-1748c11c.forge.patch` turns it into the integrated iteration 4 of the kernel A/B and every e2e round, also byte for byte. Iterations 8 and 10 are not shipped ([identities](items/code/POINTER.md)).
+
 ## Watch out
 
 1. Check forward mode at the call site. The overlay itself does not enforce DECODE or TARGET_VERIFY.

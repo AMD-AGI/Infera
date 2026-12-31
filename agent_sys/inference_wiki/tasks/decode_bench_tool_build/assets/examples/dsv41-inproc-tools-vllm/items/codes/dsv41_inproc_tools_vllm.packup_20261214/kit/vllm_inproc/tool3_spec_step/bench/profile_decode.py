@@ -41,7 +41,7 @@ from topology import (
     validate_rank_progress,
 )
 from isl_spec import parse_isl_spec
-from profiling_yihou import (
+from profiling_maintainer import (
     ProfileSession,
     add_profile_cli_args,
     configure_profile_env,
@@ -508,7 +508,7 @@ def run_rank(rank, args, cli, port):
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     if args.profile:
-        from profiling_yihou import install_capture_trace
+        from profiling_maintainer import install_capture_trace
         install_capture_trace(rank, log)
     session = ProfileSession.create(args, rank, log)
     phase_start = time.perf_counter()
@@ -536,7 +536,7 @@ def run_rank(rank, args, cli, port):
                                         sys.modules[type(runner.speculator).__module__]])
     result_dir = Path(args.result_dir)
     if rank == 0:
-        (result_dir / "engine_resolved_yihou.json").write_text(json.dumps(resolved, indent=2, default=str) + "\n")
+        (result_dir / "engine_resolved_maintainer.json").write_text(json.dumps(resolved, indent=2, default=str) + "\n")
     final_lens = [isl + args.output_len for isl in args.input_lens]
     with torch.inference_mode():
         phase_start = time.perf_counter()
@@ -661,14 +661,14 @@ def run_rank(rank, args, cli, port):
                 "measured_iterations": accounting.verify_ct, "measured_elapsed_seconds": elapsed,
                 "pinned_vllm": PINNED_VLLM, "module_source_paths": source_paths,
                 "topology": topology.summary(), "result_dir": args.result_dir})
-        (result_dir / f"rank_{rank}_yihou.json").write_text(json.dumps(summary, indent=2) + "\n")
-        (result_dir / f"steps_rank_{rank}_yihou.jsonl").write_text("".join(json.dumps(s) + "\n" for s in steps))
+        (result_dir / f"rank_{rank}_maintainer.json").write_text(json.dumps(summary, indent=2) + "\n")
+        (result_dir / f"steps_rank_{rank}_maintainer.jsonl").write_text("".join(json.dumps(s) + "\n" for s in steps))
         reports = [None] * topology.world_size
         torch.distributed.all_gather_object(reports, summary, group=group)
         aggregate = aggregate_rank_summaries(reports, topology)
         if rank == 0:
-            (result_dir / "result_yihou.json").write_text(json.dumps(aggregate, indent=2) + "\n")
-            (result_dir / "steps_yihou.jsonl").write_text("".join(json.dumps(s) + "\n" for s in steps))
+            (result_dir / "result_maintainer.json").write_text(json.dumps(aggregate, indent=2) + "\n")
+            (result_dir / "steps_maintainer.jsonl").write_text("".join(json.dumps(s) + "\n" for s in steps))
             log(rank, json.dumps({k: aggregate[k] for k in (
                 "effective_token_latency_ms_per_user", "output_tokens_per_second", "output_tokens_per_second_per_gpu",
                 "realized_accept_length", "verify_iterations", "step_seconds_p50", "target_graph_iterations",
@@ -712,7 +712,7 @@ def main():
     if heterogeneous:
         payload["input_len_spec_resolved"] = isl_spec.describe()
         payload["input_lens_realized"] = list(args.input_lens)
-    (result_dir / "config_yihou.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    (result_dir / "config_maintainer.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     port = args.master_port or free_port()
     world = topology_of(args).world_size
     import torch.multiprocessing as mp

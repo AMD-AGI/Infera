@@ -1,0 +1,55 @@
+{
+  "run_ids": [
+    "repro-1113T0700",
+    "repro-gemfd-1113T0721",
+    "gem-preload2-1113T0754",
+    "rdma-bw-ab-1113T0802",
+    "rdma-bw-cross-1113T1054",
+    "GEM-KV PP8 C208 score c208-1113T0837"
+  ],
+  "result": "The GEM BO path charged 40/150/200 GiB once (247.25/137.25/87.25 GiB remaining) on both tested drivers. Registering the BO DMA-BUF did not reduce remaining headroom. On 6.19 the 150/198 GiB GEM KV registrations succeeded; ordinary KFD/peer 150 GiB failed. On same-GPU/NIC tests RDMA throughput was unchanged within each node, 15.43–15.46 or 27.9–28.3 GB/s.",
+  "context": "November 13 GLM-5.2 MI355X diagnostics on AMDGPU 6.16.13 and 6.19; KFD, GEM, peer-memory and DMA-BUF explicitly distinguished. Single-process probe, torch+Mooncake, and peer RDMA/GPU copy comparisons.",
+  "comparator": "Compare plain KFD allocation plus registration against GEM-backed BO with its own DMA-BUF, holding buffer size, NIC, source/dest devices and node constant.",
+  "quality_evidence": "The surviving reproduction reports include new stream/allocation success after registration, RDMA data verification across 1 GiB MR boundaries, imported GEM GPU read/write and per-run headroom. No throughput superiority claimed beyond memory correctness and unchanged measured bandwidth; the same document's GEM-KV serving score was flat in throughput across node pairs, with TTFT p50 about 60% higher and the cause unresolved.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/DRIVER619-20261113.zh-CN.md",
+      "lines": "L146-L164",
+      "sha256": "12060634089171cb1c047fb69caf0c7d7a0b69c0e6f3a3cf178853034434ce94",
+      "bytes": 52527,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/DRIVER619-20261113.zh-CN.md",
+      "lines": "L187-L212",
+      "sha256": "12060634089171cb1c047fb69caf0c7d7a0b69c0e6f3a3cf178853034434ce94",
+      "bytes": 52527,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/score-gemkv-pp8-score.txt",
+      "lines": "L1-L3",
+      "sha256": "24d327008f6282dbd30d725da9ff92a8abc7fa7ac5601653fec406e53500b1a4",
+      "bytes": 809,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/README.zh-CN.md",
+      "lines": "L122-L133",
+      "sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "bytes": 17247,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "Registration success and loaded transfer speed are different outcomes. Nodes in this set had different bandwidth ceilings. The same document's GEM-KV serving score (1P1D PP8, C208, 3,600 s) held throughput (56,298 vs 56,593 tok/s/GPU, different node pairs) but TTFT p50 rose about 60% (7.50 to 12.01 s), p90 from 14.47 to 30.33 s and E2E p90 about 23% (40.5 to 49.8 s), with the cause unresolved in the source; a later study names the GEM pointer device-0 report as the likely cause. Apply the device-identity correction (mooncake-gem-device-identity) before serving with GEM KV.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

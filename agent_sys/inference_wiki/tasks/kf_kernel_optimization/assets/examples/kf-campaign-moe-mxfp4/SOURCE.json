@@ -1,14 +1,35 @@
 {
   "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
-  "source_files": [],
+  "source_files": [
+    {
+      "source_revision": "7b1c28bf83185aa3197a7744bd2dd9c99285eecc",
+      "source_path": "agent_sys/kernel_registry/catalogs/glm52/payload/tasks/moe_mxfp4/moe_mxfp4_kernel.pristine.py",
+      "source_path_sha256": "d731095c5be89e5ef3011c3b58dc73f3e1c7a6fd14c744f604f6dd0909ee65be",
+      "source_sha256": "4f61d5d9a63c9007f2d2a4bbd30815249b862755beb2196d3ad90d85924b5b38",
+      "source_bytes": 5169,
+      "public_path": "items/code/task/moe_mxfp4_kernel.py",
+      "public_sha256": "4f61d5d9a63c9007f2d2a4bbd30815249b862755beb2196d3ad90d85924b5b38",
+      "projection": "Verbatim copy of the pristine task kernel (the KF campaign's base commit a88280ad), renamed to the campaign's KERNEL_FILE. Derived from Infera 7b1c28bf8, an unmerged kernel-catalog commit."
+    },
+    {
+      "source_revision": "7b1c28bf83185aa3197a7744bd2dd9c99285eecc",
+      "source_path": "agent_sys/kernel_registry/catalogs/glm52/payload/campaigns/moe_mxfp4/sources/9cd51e6099777f77750fe4e9888accf219643508.py",
+      "source_path_sha256": "59f889d42672a7fc3c76fbab30664b841242e779f0e884f0373d3d1255c56dfd",
+      "source_sha256": "8df420817a70ae584ae33ca3180a45dde04c8000a381b46ddf09ed94c4b7bc88",
+      "source_bytes": 66476,
+      "projection": "The tested iter-14 kernel (KF campaign commit 9cd51e60, the overlay's kf_moe.py), not shipped; items/code/candidate/iter14_excerpts.md quotes its design notes. Derived from Infera 7b1c28bf8, an unmerged kernel-catalog commit."
+    }
+  ],
   "published_files": [
     {
       "public_path": "items/code/README.md",
-      "public_sha256": "713083caa31e712ed5e9987356821e520e5e67d5c3967e2cac8b624852a0a457"
+      "public_sha256": "401ed6482567d0653262d002d305948bb4c5520d45cd2729a47128bf4de8f824",
+      "projection": "Points to the shipped pristine kernel instead of an unmerged Infera catalog; the iter-14 kernel is not shipped. States what the pristine kernel is enough for; the workset generator of workset-glm52-decode regenerates the routing blobs byte for byte."
     },
     {
       "public_path": "items/code/candidate/POINTER.md",
-      "public_sha256": "7e723f2f04884286305c672efaf0c8496cd5b32c808a25cfd89e8f9dbf8b7c59"
+      "public_sha256": "381608b9478743c354ae0fe9aa9bb8fdae3a3535db5c6d739934348fc6b47120",
+      "projection": "Points to the shipped pristine kernel instead of an unmerged Infera catalog; the iter-14 kernel is not shipped. States what the pristine kernel is enough for; the workset generator of workset-glm52-decode regenerates the routing blobs byte for byte."
     },
     {
       "public_path": "items/code/candidate/iter14_excerpts.md",
@@ -48,7 +69,8 @@
     },
     {
       "public_path": "items/command",
-      "public_sha256": "f4a68a50402849afa3f41fb86bd7136c5903e5975e2425b81a903039f78c1705"
+      "public_sha256": "a3b490f7a7ebf2d35d3939f6db2cc07cf7eb726f38e3e8dbc958eae46d4d368c",
+      "projection": "Points to the shipped pristine kernel instead of an unmerged Infera catalog; the iter-14 kernel is not shipped. States what the pristine kernel is enough for; the workset generator of workset-glm52-decode regenerates the routing blobs byte for byte."
     },
     {
       "public_path": "items/env/environment.md",
@@ -60,7 +82,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "b2de092e5bb1d57559bd79a1640dccd96e675bec8c351af52321022fa7eff88b"
+      "public_sha256": "79b134e5ac07617a61ebb94349928fe7f411d1dd1479a3c2dad6fc82bf2ee44c",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "public_path": "items/watchout",

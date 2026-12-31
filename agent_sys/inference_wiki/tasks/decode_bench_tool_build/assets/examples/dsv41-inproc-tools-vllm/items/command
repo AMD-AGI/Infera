@@ -39,7 +39,7 @@ headline() {
   python3 -I -B - "$@" <<'PY'
 import json, sys
 for d in sys.argv[1:]:
-    r = json.load(open(d + "/result_yihou.json"))
+    r = json.load(open(d + "/result_maintainer.json"))
     g = r["graph_execution_counts"]
     print(f"{d.rsplit('/', 1)[-1]}: C={r['batch_size']} local={r['local_batch_size']} ISL={r['input_len']} OSL={r['output_len']} "
           f"step_p50_ms={r['step_seconds_p50'] * 1000:.2f} tpot_ms={r['effective_token_latency_ms_per_user']:.2f} "
@@ -93,7 +93,7 @@ S=$T3/scripts
 # 1) bench container (DP2 TP1 on two GPUs); asserts the image id == PINNED_DIGEST
 GPUS=${GPUS_BENCH:-0,1} bash "$S/create_container.sh"
 # 2) tool3 shape A uniform (the 2026-11-25 command.txt of v3_A_u173k_c448), then the gate
-ARGS_FILES=presets/dsv41_llying_decode.args bash "$S/run_decode.sh" v3r_A_u173k_c448 \
+ARGS_FILES=presets/dsv41_contributor_decode.args bash "$S/run_decode.sh" v3r_A_u173k_c448 \
   --tp-size 1 --dp-size 2 --batch-size 448 --input-len 173000 --output-len 1024 --warmup-steps 10
 python3 -B "$S/verify_point.py" "$WORK_DIR/iterations/v3r_A_u173k_c448"
 headline "$WORK_DIR/iterations/v3r_A_u173k_c448"

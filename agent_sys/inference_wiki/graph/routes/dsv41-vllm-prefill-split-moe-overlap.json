@@ -30,16 +30,47 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "Exposed AG/RS collective spans dominate eligible large prefill MoE steps."
+        "Exposed AG/RS collective spans dominate eligible large prefill MoE steps.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits."
+      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "kernel_profiling",
       "observations": [
-        "Exposed AG/RS collective spans dominate eligible large prefill MoE steps."
+        "Exposed AG/RS collective spans dominate eligible large prefill MoE steps.",
+        "Exposed MoE gather and reduce-scatter head/tail in long pure P steps, poor overlap despite auxiliary stream; compare packet/queue assignments before/after decode.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Check the active kernel and collective spans using the same measured phase and shapes."
+      "discriminate": "Check the active kernel and collective spans using the same measured phase and shapes. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "calibprof_server_profile",
+      "observations": [
+        "Select a verified steady serving interval and compare traced steps against unprofiled step cadence and expected kernel inventory."
+      ],
+      "discriminate": "Check for missing device events, profiler-induced queue changes and a warmup or incomplete workload before using the trace to select a cause."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -63,6 +94,41 @@
       "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-prefill-split-moe-overlap/README.md",
       "locator": "Results",
       "description": "Selected qualified source experiment, measured scope and applicable validation."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-hip-hardware-queue-probe/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-prefill-critical-path-k92/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-rccl-message-shape-microbench/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-hip-hardware-queue-probe",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-prefill-critical-path-k92",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-prefill-split-ag-rs-e20",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-rccl-message-shape-microbench",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

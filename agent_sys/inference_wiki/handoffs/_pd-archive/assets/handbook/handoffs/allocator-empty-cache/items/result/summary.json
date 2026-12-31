@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "allocator-empty-cache",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
-    "source_sha256": "cd0c558415b4500741402097c588204449d47d3e8ea6fe2b75e1d2c6f320242c"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/allocator-empty-cache/items/result/summary.json",
+    "source_sha256": "cd0c558415b4500741402097c588204449d47d3e8ea6fe2b75e1d2c6f320242c",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

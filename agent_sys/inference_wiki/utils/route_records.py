@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter, defaultdict
@@ -14,6 +15,11 @@ from check_wiki import entries, page_tags, sections, validate_tags
 WIKI = Path(__file__).resolve().parents[1]
 GRAPH = WIKI / "graph"
 QUALITY_TAG = "unverified_by_experiment"
+MISSING_HANDOFF_TAG = "evidence:handoff-missing"
+# A Knowledge row alias names the PR and the row ID within its review, such as pr23-DC9.
+KNOWLEDGE_ALIAS = re.compile(r"pr[1-9][0-9]*-[A-Z]+[0-9]+[a-z]?")
+# Route-level deployment context must be supported by at least one rated experience.
+CONTEXT_DIMENSIONS = ("layout", "scope", "workload")
 
 
 def read_json(path: Path):
@@ -95,16 +101,86 @@ def validate_source(source: dict, wiki: Path) -> None:
             raise ValueError(f"unknown source run: {source['path']}#{source['locator']}")
 
 
-def validate_provenance(record: dict, wiki: Path) -> None:
+def validate_original_files(record: dict, handoffs: set[str]) -> None:
+    """Verify references in a multi-file experiment, including redacted paths."""
+    key = record["id"]
+    provenance = record["provenance"]
+    files = provenance["source_files"]
+    runs = provenance.get("run_ids")
+    if (
+        not isinstance(runs, list)
+        or not runs
+        or not all(isinstance(run, str) and run.strip() for run in runs)
+        or len(set(runs)) != len(runs)
+    ):
+        raise ValueError(f"{key}: original experiment requires run IDs")
+    aliases = provenance.get("source_records")
+    if (
+        not isinstance(aliases, list)
+        or not all(isinstance(alias, str) and KNOWLEDGE_ALIAS.fullmatch(alias) for alias in aliases)
+        or len(set(aliases)) != len(aliases)
+    ):
+        raise ValueError(f"{key}: expected unique Knowledge source aliases such as pr23-DC9")
+    if not isinstance(files, list) or not files:
+        raise ValueError(f"{key}: expected original source files")
+    for item in files:
+        if not text_fields(item, ("path", "revision", "sha256", "lines")):
+            raise ValueError(f"{key}: incomplete original file identity")
+        path = Path(item["path"])
+        if (
+            not path.parts
+            or path.is_absolute()
+            or ".." in path.parts
+            or path.as_posix() != item["path"]
+            or "\\" in item["path"]
+        ):
+            raise ValueError(f"{key}: expected a repository-relative original file path")
+        if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", item["revision"]):
+            raise ValueError(f"{key}: invalid original source revision")
+        if not re.fullmatch(r"[0-9a-f]{64}", item["sha256"]):
+            raise ValueError(f"{key}: invalid original file digest")
+        # A redacted path is only an alias. It publishes no path digest, because a digest
+        # of a short host, cluster or job name is reversed by enumerating candidates. The
+        # custodian resolves the alias by its content digest at the recorded revision.
+        redacted = item.get("path_redacted", False)
+        if type(redacted) is not bool or (
+            "path_sha256" in item
+            if redacted
+            else item.get("path_sha256") != hashlib.sha256(item["path"].encode()).hexdigest()
+        ):
+            raise ValueError(
+                f"{key}: original path digest or redaction flag mismatch; "
+                "a redacted alias omits path_sha256"
+            )
+
+    if not text_fields(record, ("description", "context", "comparator", "quality_evidence")):
+        raise ValueError(f"{key}: incomplete original experiment scope")
+    status = provenance.get("handoff_status")
+    if status not in ("canonical", "reconstructable", "missing"):
+        raise ValueError(f"{key}: unknown original Handoff status")
+    if status == "missing":
+        if "handoff" in record:
+            raise ValueError(f"{key}: missing record also declares a Handoff")
+    elif not text_fields(record, ("handoff",)) or record["handoff"] not in handoffs:
+        raise ValueError(f"{key}: missing or unknown experiment Handoff")
+
+
+def validate_provenance(record: dict, wiki: Path, handoffs: set[str]) -> None:
     """Require an original revision or digest-backed source identity."""
     provenance = record.get("provenance", {})
+    if not isinstance(provenance, dict):
+        raise ValueError(f"{record['id']}: invalid source provenance")
+    if "source_files" in provenance:
+        validate_original_files(record, handoffs)
     source_forms = (
         ("path", "revision", "sha256", "row_id"),
         ("knowledge_source_path", "knowledge_source_revision", "knowledge_source_sha256"),
         ("source_path", "source_sha256", "packup", "run_id"),
         ("source_manifest", "original_handoff_id", "public_file_sha256"),
     )
-    if not any(text_fields(provenance, form) for form in source_forms):
+    if "source_files" not in provenance and not any(
+        text_fields(provenance, form) for form in source_forms
+    ):
         raise ValueError(f"{record['id']}: source provenance requires an original source identity")
     for key in ("sha256", "knowledge_source_sha256", "source_sha256", "public_file_sha256"):
         if key in provenance and (
@@ -188,6 +264,7 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
             if missing := referenced_handoffs(route) - handoffs.keys():
                 raise ValueError(f"unknown canonical Handoffs {sorted(missing)}")
             experience_ids = set()
+            missing_handoff = False
             for item in route["experiences"]:
                 if type(item["score"]) is not int:
                     raise ValueError(f"experience {item['id']} requires an integer score")
@@ -199,9 +276,29 @@ def validate_routes(routes: dict[str, dict], wiki: Path = WIKI) -> None:
                     raise ValueError(f"duplicate experience ID {item['id']}")
                 experience_ids.add(item["id"])
                 validate_tags(item.get("tags", []))
-                if item.get("handoff") and item["handoff"] not in handoffs:
+                has_handoff = bool(item.get("handoff"))
+                marked_missing = MISSING_HANDOFF_TAG in item.get("tags", [])
+                if has_handoff and item["handoff"] not in handoffs:
                     raise ValueError(f"unknown Handoff {item['handoff']}")
+                if has_handoff and marked_missing:
+                    raise ValueError(
+                        f"{item['id']}: missing Handoff conflicts with a direct Handoff reference"
+                    )
+                if not has_handoff and not marked_missing:
+                    raise ValueError(
+                        f"{item['id']}: source-only experience requires {MISSING_HANDOFF_TAG}"
+                    )
+                missing_handoff |= marked_missing
                 validate_source(item["source"], wiki)
+            if missing_handoff != (MISSING_HANDOFF_TAG in route["tags"]):
+                raise ValueError("missing-Handoff tag must reflect the individual experiences")
+            rated = {tag for item in route["experiences"] for tag in item.get("tags", [])}
+            if unsupported := sorted(
+                tag
+                for tag in route["tags"]
+                if tag.split(":", 1)[0] in CONTEXT_DIMENSIONS and tag not in rated
+            ):
+                raise ValueError(f"route context tags without a rated experience: {unsupported}")
         except (ValidationError, ValueError) as exc:
             raise ValueError(f"{identifier}: {exc}") from exc
 
@@ -300,6 +397,7 @@ def coverage_text(routes: dict[str, dict], wiki: Path = WIKI) -> str:
         f"| Cause/solution relationships | {len(collected)} |",
         f"| Distinct causes | {len({route['cause']['id'] for route in collected})} |",
         f"| Individual admitted positive experience ratings | {len(experiences)} |",
+        f"| Qualified experiences with missing Handoff | {sum(MISSING_HANDOFF_TAG in item.get('tags', []) for item in experiences)} |",
         "",
         "## Model context",
         "",
@@ -368,7 +466,10 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
     """Check the source-disposition ledger separately from the routing data."""
     total = 0
     seen = set()
+    handoffs = set(entry_paths(wiki, ("handoffs",)))
     ledger_records = {}
+    original_runs = {}
+    declared_handoffs = {}
     qualified = defaultdict(list)
     experiences = {
         (identifier, item["id"]): item
@@ -401,7 +502,11 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                 raise ValueError(
                     f"{path.name}: {identifier} refers to unknown routes {sorted(missing)}"
                 )
-            validate_provenance(record, wiki)
+            validate_provenance(record, wiki, handoffs)
+            if declared := record.get("handoff") or record.get("provenance", {}).get(
+                "original_handoff_id"
+            ):
+                declared_handoffs[(path.relative_to(wiki).as_posix(), identifier)] = declared
             source = record.get("source")
             if not text_fields(source, ("locator", "description")) or not (
                 ("path" in source) != ("url" in source)
@@ -411,6 +516,13 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                     f"{path.name}: {identifier} requires a source path or URL and locator"
                 )
             validate_source(source, wiki)
+            if "source_files" in record.get("provenance", {}):
+                identity = (path.relative_to(wiki).as_posix(), identifier)
+                if (source.get("path"), source["locator"]) != identity:
+                    raise ValueError(
+                        f"{path.name}: mismatched experiment identity for {identifier}"
+                    )
+                original_runs[identity] = record["provenance"]["run_ids"]
             run_id = record.get("provenance", {}).get("run_id")
             if run_id is not None and record["source"]["locator"] != run_id:
                 raise ValueError(f"{path.name}: {identifier} has mismatched source run identity")
@@ -475,6 +587,15 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                     original_handoff = record.get("provenance", {}).get("original_handoff_id")
                     if original_handoff and original_handoff != item.get("handoff"):
                         raise ValueError(f"{path.name}: mismatched Handoff for {key[1]}")
+                    if "source_files" in record.get("provenance", {}):
+                        # A bundled source can retain an adjacent diagnostic Handoff
+                        # even when the exact deployment for this rating is missing.
+                        if not text_fields(observation, ("quality_evidence",)):
+                            raise ValueError(f"{identifier}: missing quality evidence for {key[1]}")
+                        if observation.get("handoff") != item.get("handoff") or (
+                            item.get("handoff") and record.get("handoff") != item["handoff"]
+                        ):
+                            raise ValueError(f"{identifier}: wrong original Handoff for {key[1]}")
                     qualified[key].extend(identities)
             if matched != set(selected):
                 raise ValueError(
@@ -520,4 +641,86 @@ def validate_coverage(routes: dict[str, dict], wiki: Path = WIKI) -> int:
                 raise ValueError(
                     f"{identifier}: experience {item['id']} has no matching qualified source ledger record"
                 )
+    validate_missing_handoffs(routes, wiki, original_runs, declared_handoffs)
     return total
+
+
+def validate_missing_handoffs(
+    routes: dict[str, dict],
+    wiki: Path = WIKI,
+    original_runs: dict[tuple[str, str], list[str]] | None = None,
+    declared_handoffs: dict[tuple[str, str], str] | None = None,
+) -> None:
+    """Keep the recovery inventory in sync with qualified, tagged experiences.
+
+    When the cited source record declares a Handoff, the inventory entry names that
+    Handoff under ``declared_handoff`` and states why it does not cover the experience;
+    otherwise the experience must link the Handoff instead.
+    """
+    experiences = {
+        (identifier, item["id"]): item
+        for identifier, route in routes.items()
+        for item in route["experiences"]
+        if MISSING_HANDOFF_TAG in item.get("tags", [])
+    }
+    path = wiki / "graph/missing-handoffs.json"
+    if not path.is_file():
+        if experiences:
+            raise ValueError(
+                "qualified missing-Handoff experiences require graph/missing-handoffs.json"
+            )
+        return
+    inventory = read_json(path)
+    if (
+        not isinstance(inventory, dict)
+        or type(inventory.get("schema_version")) is not int
+        or inventory.get("schema_version") != 1
+        or not isinstance(inventory.get("records"), list)
+    ):
+        raise ValueError(f"{path}: invalid recovery inventory format")
+
+    recorded = set()
+    for record in inventory["records"]:
+        if not isinstance(record, dict):
+            raise ValueError(f"{path}: recovery records must be objects")
+        relationship, experience = record.get("relationship"), record.get("experience")
+        if not isinstance(relationship, str) or not isinstance(experience, str):
+            raise ValueError(f"{path}: recovery record requires relationship and experience IDs")
+        key = (relationship, experience)
+        if key in recorded or key not in experiences:
+            raise ValueError(f"{path}: duplicate or untagged missing-Handoff experience {key}")
+        recorded.add(key)
+        source = experiences[key]["source"]
+        if record.get("source") != source:
+            raise ValueError(f"{path}: recovery source mismatch for {key}")
+        if not isinstance(record.get("run"), str) or not record["run"].strip():
+            raise ValueError(f"{path}: missing original run identity for {key}")
+        identity = (source.get("path"), source["locator"])
+        if original_runs and identity in original_runs:
+            if record["run"] != ", ".join(original_runs[identity]):
+                raise ValueError(f"{path}: recovery run mismatch for {key}")
+        if declared_handoffs is not None:
+            declared = declared_handoffs.get(identity)
+            note = record.get("declared_handoff")
+            if declared and not (
+                isinstance(note, dict)
+                and set(note) == {"handoff", "reason"}
+                and note["handoff"] == declared
+                and text_fields(note, ("reason",))
+            ):
+                raise ValueError(
+                    f"{path}: {key} cites a source that declares Handoff {declared}; link it "
+                    "or state in declared_handoff why it does not cover the experience"
+                )
+            if note is not None and not declared:
+                raise ValueError(f"{path}: {key} names a Handoff its source does not declare")
+        for field in ("missing", "checked"):
+            values = record.get(field)
+            if (
+                not isinstance(values, list)
+                or not values
+                or any(not isinstance(value, str) or not value.strip() for value in values)
+            ):
+                raise ValueError(f"{path}: incomplete {field} evidence inventory for {key}")
+    if pending := experiences.keys() - recorded:
+        raise ValueError(f"{path}: missing recovery records for {sorted(pending)}")

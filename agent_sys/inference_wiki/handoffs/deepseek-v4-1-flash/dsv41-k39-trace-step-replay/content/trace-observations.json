@@ -1,0 +1,615 @@
+{
+  "schema_version": 1,
+  "task": "trace-analysis",
+  "boundary": {
+    "start_epoch_s": 1796473018.019,
+    "end_epoch_s": 1796476658.019,
+    "phase": "profiling",
+    "arrival_interval": "[start,end)",
+    "end_interval": "(start,end]",
+    "ttft_input_unit": "ms",
+    "declared_gpus": 4
+  },
+  "sources": [
+    "content/profiled-requests.jsonl.gz"
+  ],
+  "coverage": {
+    "records": 95475,
+    "selected_phase": 95475,
+    "invalid_ttft": 1
+  },
+  "observations": [
+    {
+      "signal": "client.arrivals",
+      "population": "requests started inside the window",
+      "unit": "requests",
+      "count": 95475,
+      "per_second": 26.229395604395606
+    },
+    {
+      "signal": "client.ends",
+      "population": "requests ended inside the window, regardless of success",
+      "unit": "requests",
+      "count": 95475,
+      "per_second": 26.229395604395606,
+      "cancelled": 0,
+      "non_cancelled": 95475,
+      "unknown_cancellation": 0
+    },
+    {
+      "signal": "client.isl",
+      "population": "arrival cohort, available input lengths",
+      "unit": "tokens",
+      "possible_samples": 95475,
+      "samples": 95475,
+      "mean": 123899.902717989,
+      "p10": 18735.0,
+      "p50": 86614.0,
+      "p90": 265224.0,
+      "p99": 636520.0
+    },
+    {
+      "signal": "client.osl",
+      "population": "end cohort, available output lengths",
+      "unit": "tokens",
+      "possible_samples": 95475,
+      "samples": 95475,
+      "mean": 933.9035978004713,
+      "p10": 107.0,
+      "p50": 410.0,
+      "p90": 2124.0,
+      "p99": 8198.0
+    },
+    {
+      "signal": "client.ttft",
+      "population": "end cohort, available valid first token latencies",
+      "unit": "s",
+      "possible_samples": 95475,
+      "samples": 95474,
+      "mean": 6.633734776382764,
+      "p10": 2.2740816369999997,
+      "p50": 4.842266136999999,
+      "p90": 11.317890742,
+      "p99": 39.382109391
+    },
+    {
+      "signal": "client.request_duration",
+      "population": "end cohort, valid lifetimes",
+      "unit": "s",
+      "samples": 95475,
+      "mean": 35.07578413147488,
+      "p10": 7.353379249572754,
+      "p50": 18.988380432128906,
+      "p90": 73.23046135902405,
+      "p99": 260.35737895965576
+    },
+    {
+      "signal": "client.in_flight",
+      "population": "overlapping valid request lifetimes",
+      "unit": "requests",
+      "time_weighted_mean": 920.0166181188363
+    },
+    {
+      "signal": "client.decode_concurrency",
+      "population": "overlapping first-token to request-end intervals",
+      "unit": "requests",
+      "time_weighted_mean": 746.0171562061205
+    },
+    {
+      "signal": "client.decode_context",
+      "population": "estimated decode intervals with both token lengths",
+      "unit": "tokens",
+      "coverage": {
+        "decode_request_seconds": 2715502.4485902786,
+        "length_known_request_seconds": 2715502.4485902786
+      },
+      "time_weighted_sum_context": 123742447.09144162,
+      "mean_context_per_known_request": 165870.77932729505,
+      "method": "linear interpolation of output tokens over observed decode elapsed time"
+    },
+    {
+      "signal": "client.all_end_records_token_rate",
+      "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+      "unit": "tokens/s/GPU",
+      "records_with_both_lengths": 95475,
+      "possible_records": 95475,
+      "complete_length_coverage": true,
+      "input_tokens": 11829343212.0,
+      "output_tokens": 89164446.0,
+      "total_tokens_per_second_per_gpu": 818578.8226648351,
+      "output_tokens_per_second_per_gpu": 6123.931730769231
+    },
+    {
+      "signal": "client.noncancelled_end_records_token_rate",
+      "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+      "unit": "tokens/s/GPU",
+      "records_with_both_lengths": 95475,
+      "possible_records": 95475,
+      "complete_length_coverage": true,
+      "input_tokens": 11829343212.0,
+      "output_tokens": 89164446.0,
+      "total_tokens_per_second_per_gpu": 818578.8226648351,
+      "output_tokens_per_second_per_gpu": 6123.931730769231
+    }
+  ],
+  "limitations": [
+    "Only observed request intervals are included; missing exports and in-flight work outside coverage remain unknown.",
+    "Request ends and non-cancelled records do not establish benchmark success or goodput.",
+    "Decode intervals are a client-side proxy; context length assumes uniform output-token arrival.",
+    "End-cohort token rates use the selected interval and available lengths. Official scoring additionally requires the benchmark's success, duration and token-accounting policy."
+  ],
+  "bins": [
+    {
+      "start_epoch_s": 1796473018.019,
+      "end_epoch_s": 1796474218.019,
+      "observations": [
+        {
+          "signal": "client.arrivals",
+          "population": "requests started inside the window",
+          "unit": "requests",
+          "count": 32882,
+          "per_second": 27.401666666666667
+        },
+        {
+          "signal": "client.ends",
+          "population": "requests ended inside the window, regardless of success",
+          "unit": "requests",
+          "count": 31848,
+          "per_second": 26.54,
+          "cancelled": 0,
+          "non_cancelled": 31848,
+          "unknown_cancellation": 0
+        },
+        {
+          "signal": "client.isl",
+          "population": "arrival cohort, available input lengths",
+          "unit": "tokens",
+          "possible_samples": 32882,
+          "samples": 32882,
+          "mean": 111049.84848853476,
+          "p10": 13154.0,
+          "p50": 76219.0,
+          "p90": 243037.0,
+          "p99": 611547.0
+        },
+        {
+          "signal": "client.osl",
+          "population": "end cohort, available output lengths",
+          "unit": "tokens",
+          "possible_samples": 31848,
+          "samples": 31848,
+          "mean": 810.8203968852047,
+          "p10": 108.0,
+          "p50": 389.0,
+          "p90": 1796.0,
+          "p99": 6621.0
+        },
+        {
+          "signal": "client.ttft",
+          "population": "end cohort, available valid first token latencies",
+          "unit": "s",
+          "possible_samples": 31848,
+          "samples": 31848,
+          "mean": 8.667133886335625,
+          "p10": 1.685336848,
+          "p50": 6.298457931,
+          "p90": 14.993227315,
+          "p99": 47.096849375
+        },
+        {
+          "signal": "client.request_duration",
+          "population": "end cohort, valid lifetimes",
+          "unit": "s",
+          "samples": 31848,
+          "mean": 31.660852552493353,
+          "p10": 6.599827766418457,
+          "p50": 18.97826051712036,
+          "p90": 63.822028160095215,
+          "p99": 208.9731411933899
+        },
+        {
+          "signal": "client.in_flight",
+          "population": "overlapping valid request lifetimes",
+          "unit": "requests",
+          "time_weighted_mean": 897.486148823897
+        },
+        {
+          "signal": "client.decode_concurrency",
+          "population": "overlapping first-token to request-end intervals",
+          "unit": "requests",
+          "time_weighted_mean": 659.9418233424425
+        },
+        {
+          "signal": "client.decode_context",
+          "population": "estimated decode intervals with both token lengths",
+          "unit": "tokens",
+          "coverage": {
+            "decode_request_seconds": 791930.188010931,
+            "length_known_request_seconds": 791930.188010931
+          },
+          "time_weighted_sum_context": 100772037.16237971,
+          "mean_context_per_known_request": 152698.3646103746,
+          "method": "linear interpolation of output tokens over observed decode elapsed time"
+        },
+        {
+          "signal": "client.all_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 31848,
+          "possible_records": 31848,
+          "complete_length_coverage": true,
+          "input_tokens": 3487669322.0,
+          "output_tokens": 25823008.0,
+          "total_tokens_per_second_per_gpu": 731977.56875,
+          "output_tokens_per_second_per_gpu": 5379.793333333333
+        },
+        {
+          "signal": "client.noncancelled_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 31848,
+          "possible_records": 31848,
+          "complete_length_coverage": true,
+          "input_tokens": 3487669322.0,
+          "output_tokens": 25823008.0,
+          "total_tokens_per_second_per_gpu": 731977.56875,
+          "output_tokens_per_second_per_gpu": 5379.793333333333
+        }
+      ]
+    },
+    {
+      "start_epoch_s": 1796474218.019,
+      "end_epoch_s": 1796475418.019,
+      "observations": [
+        {
+          "signal": "client.arrivals",
+          "population": "requests started inside the window",
+          "unit": "requests",
+          "count": 31469,
+          "per_second": 26.224166666666665
+        },
+        {
+          "signal": "client.ends",
+          "population": "requests ended inside the window, regardless of success",
+          "unit": "requests",
+          "count": 31507,
+          "per_second": 26.25583333333333,
+          "cancelled": 0,
+          "non_cancelled": 31507,
+          "unknown_cancellation": 0
+        },
+        {
+          "signal": "client.isl",
+          "population": "arrival cohort, available input lengths",
+          "unit": "tokens",
+          "possible_samples": 31469,
+          "samples": 31469,
+          "mean": 129234.7484826337,
+          "p10": 16798.0,
+          "p50": 90448.0,
+          "p90": 280915.0,
+          "p99": 649580.0
+        },
+        {
+          "signal": "client.osl",
+          "population": "end cohort, available output lengths",
+          "unit": "tokens",
+          "possible_samples": 31507,
+          "samples": 31507,
+          "mean": 1003.8775827593868,
+          "p10": 109.0,
+          "p50": 429.0,
+          "p90": 2340.0,
+          "p99": 8728.0
+        },
+        {
+          "signal": "client.ttft",
+          "population": "end cohort, available valid first token latencies",
+          "unit": "s",
+          "possible_samples": 31507,
+          "samples": 31507,
+          "mean": 5.414387053883232,
+          "p10": 2.429150842,
+          "p50": 4.344698127,
+          "p90": 9.251360295,
+          "p99": 19.694642577
+        },
+        {
+          "signal": "client.request_duration",
+          "population": "end cohort, valid lifetimes",
+          "unit": "s",
+          "samples": 31507,
+          "mean": 37.45424038044829,
+          "p10": 7.714586496353149,
+          "p50": 19.15260410308838,
+          "p90": 80.64943027496338,
+          "p99": 289.2120988368988
+        },
+        {
+          "signal": "client.in_flight",
+          "population": "overlapping valid request lifetimes",
+          "unit": "requests",
+          "time_weighted_mean": 976.1418000930548
+        },
+        {
+          "signal": "client.decode_concurrency",
+          "population": "overlapping first-token to request-end intervals",
+          "unit": "requests",
+          "time_weighted_mean": 835.7589626737436
+        },
+        {
+          "signal": "client.decode_context",
+          "population": "estimated decode intervals with both token lengths",
+          "unit": "tokens",
+          "coverage": {
+            "decode_request_seconds": 1002910.7552084923,
+            "length_known_request_seconds": 1002910.7552084923
+          },
+          "time_weighted_sum_context": 141562432.48327506,
+          "mean_context_per_known_request": 169381.88976208086,
+          "method": "linear interpolation of output tokens over observed decode elapsed time"
+        },
+        {
+          "signal": "client.all_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 31507,
+          "possible_records": 31507,
+          "complete_length_coverage": true,
+          "input_tokens": 4068984490.0,
+          "output_tokens": 31629171.0,
+          "total_tokens_per_second_per_gpu": 854294.5127083333,
+          "output_tokens_per_second_per_gpu": 6589.410625
+        },
+        {
+          "signal": "client.noncancelled_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 31507,
+          "possible_records": 31507,
+          "complete_length_coverage": true,
+          "input_tokens": 4068984490.0,
+          "output_tokens": 31629171.0,
+          "total_tokens_per_second_per_gpu": 854294.5127083333,
+          "output_tokens_per_second_per_gpu": 6589.410625
+        }
+      ]
+    },
+    {
+      "start_epoch_s": 1796475418.019,
+      "end_epoch_s": 1796476618.019,
+      "observations": [
+        {
+          "signal": "client.arrivals",
+          "population": "requests started inside the window",
+          "unit": "requests",
+          "count": 31124,
+          "per_second": 25.936666666666667
+        },
+        {
+          "signal": "client.ends",
+          "population": "requests ended inside the window, regardless of success",
+          "unit": "requests",
+          "count": 31583,
+          "per_second": 26.319166666666668,
+          "cancelled": 0,
+          "non_cancelled": 31583,
+          "unknown_cancellation": 0
+        },
+        {
+          "signal": "client.isl",
+          "population": "arrival cohort, available input lengths",
+          "unit": "tokens",
+          "possible_samples": 31124,
+          "samples": 31124,
+          "mean": 132081.7952062717,
+          "p10": 25151.0,
+          "p50": 96269.0,
+          "p90": 268879.0,
+          "p99": 645241.0
+        },
+        {
+          "signal": "client.osl",
+          "population": "end cohort, available output lengths",
+          "unit": "tokens",
+          "possible_samples": 31583,
+          "samples": 31583,
+          "mean": 981.9709970553779,
+          "p10": 105.0,
+          "p50": 409.0,
+          "p90": 2279.0,
+          "p99": 9074.0
+        },
+        {
+          "signal": "client.ttft",
+          "population": "end cohort, available valid first token latencies",
+          "unit": "s",
+          "possible_samples": 31583,
+          "samples": 31582,
+          "mean": 5.782813385910962,
+          "p10": 2.432271343,
+          "p50": 4.5702612359999994,
+          "p90": 10.257045512,
+          "p99": 23.440001627999997
+        },
+        {
+          "signal": "client.request_duration",
+          "population": "end cohort, valid lifetimes",
+          "unit": "s",
+          "samples": 31583,
+          "mean": 35.944231064419334,
+          "p10": 7.462691783905029,
+          "p50": 18.6059091091156,
+          "p90": 77.02955889701843,
+          "p99": 286.7379777431488
+        },
+        {
+          "signal": "client.in_flight",
+          "population": "overlapping valid request lifetimes",
+          "unit": "requests",
+          "time_weighted_mean": 911.8415744173527
+        },
+        {
+          "signal": "client.decode_concurrency",
+          "population": "overlapping first-token to request-end intervals",
+          "unit": "requests",
+          "time_weighted_mean": 762.164796354572
+        },
+        {
+          "signal": "client.decode_context",
+          "population": "estimated decode intervals with both token lengths",
+          "unit": "tokens",
+          "coverage": {
+            "decode_request_seconds": 914597.7556254864,
+            "length_known_request_seconds": 914597.7556254864
+          },
+          "time_weighted_sum_context": 132252127.53750722,
+          "mean_context_per_known_request": 173521.69526861917,
+          "method": "linear interpolation of output tokens over observed decode elapsed time"
+        },
+        {
+          "signal": "client.all_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 31583,
+          "possible_records": 31583,
+          "complete_length_coverage": true,
+          "input_tokens": 4197300676.0,
+          "output_tokens": 31013590.0,
+          "total_tokens_per_second_per_gpu": 880898.8054166667,
+          "output_tokens_per_second_per_gpu": 6461.164583333333
+        },
+        {
+          "signal": "client.noncancelled_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 31583,
+          "possible_records": 31583,
+          "complete_length_coverage": true,
+          "input_tokens": 4197300676.0,
+          "output_tokens": 31013590.0,
+          "total_tokens_per_second_per_gpu": 880898.8054166667,
+          "output_tokens_per_second_per_gpu": 6461.164583333333
+        }
+      ]
+    },
+    {
+      "start_epoch_s": 1796476618.019,
+      "end_epoch_s": 1796476658.019,
+      "observations": [
+        {
+          "signal": "client.arrivals",
+          "population": "requests started inside the window",
+          "unit": "requests",
+          "count": 0,
+          "per_second": 0.0
+        },
+        {
+          "signal": "client.ends",
+          "population": "requests ended inside the window, regardless of success",
+          "unit": "requests",
+          "count": 537,
+          "per_second": 13.425,
+          "cancelled": 0,
+          "non_cancelled": 537,
+          "unknown_cancellation": 0
+        },
+        {
+          "signal": "client.isl",
+          "population": "arrival cohort, available input lengths",
+          "unit": "tokens",
+          "possible_samples": 0,
+          "samples": 0,
+          "mean": null,
+          "p10": null,
+          "p50": null,
+          "p90": null,
+          "p99": null
+        },
+        {
+          "signal": "client.osl",
+          "population": "end cohort, available output lengths",
+          "unit": "tokens",
+          "possible_samples": 537,
+          "samples": 537,
+          "mean": 1301.0744878957169,
+          "p10": 190.0,
+          "p50": 805.0,
+          "p90": 2939.0,
+          "p99": 9132.0
+        },
+        {
+          "signal": "client.ttft",
+          "population": "end cohort, available valid first token latencies",
+          "unit": "s",
+          "possible_samples": 537,
+          "samples": 537,
+          "mean": 7.62459733298324,
+          "p10": 3.3224157069999998,
+          "p50": 5.5392005939999995,
+          "p90": 10.107154542,
+          "p99": 54.498254313
+        },
+        {
+          "signal": "client.request_duration",
+          "population": "end cohort, valid lifetimes",
+          "unit": "s",
+          "samples": 537,
+          "mean": 46.97999345701278,
+          "p10": 11.652883052825928,
+          "p50": 31.26457452774048,
+          "p90": 96.52994871139526,
+          "p99": 282.10305285453796
+        },
+        {
+          "signal": "client.in_flight",
+          "population": "overlapping valid request lifetimes",
+          "unit": "requests",
+          "time_weighted_mean": 157.42654878497123
+        },
+        {
+          "signal": "client.decode_concurrency",
+          "population": "overlapping first-token to request-end intervals",
+          "unit": "requests",
+          "time_weighted_mean": 151.59374363422393
+        },
+        {
+          "signal": "client.decode_context",
+          "population": "estimated decode intervals with both token lengths",
+          "unit": "tokens",
+          "coverage": {
+            "decode_request_seconds": 6063.7497453689575,
+            "length_known_request_seconds": 6063.7497453689575
+          },
+          "time_weighted_sum_context": 22964769.826264087,
+          "mean_context_per_known_request": 151488.90234992217,
+          "method": "linear interpolation of output tokens over observed decode elapsed time"
+        },
+        {
+          "signal": "client.all_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 537,
+          "possible_records": 537,
+          "complete_length_coverage": true,
+          "input_tokens": 75388724.0,
+          "output_tokens": 698677.0,
+          "total_tokens_per_second_per_gpu": 475546.25625,
+          "output_tokens_per_second_per_gpu": 4366.73125
+        },
+        {
+          "signal": "client.noncancelled_end_records_token_rate",
+          "method": "sum recorded lengths for the end cohort divided by declared measurement seconds and GPUs",
+          "unit": "tokens/s/GPU",
+          "records_with_both_lengths": 537,
+          "possible_records": 537,
+          "complete_length_coverage": true,
+          "input_tokens": 75388724.0,
+          "output_tokens": 698677.0,
+          "total_tokens_per_second_per_gpu": 475546.25625,
+          "output_tokens_per_second_per_gpu": 4366.73125
+        }
+      ]
+    }
+  ]
+}

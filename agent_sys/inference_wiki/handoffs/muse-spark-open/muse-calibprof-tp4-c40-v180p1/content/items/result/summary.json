@@ -125,5 +125,5 @@
     "mix"
   ],
   "evidence_scope": "historical",
-  "feedback": "Window mode provided a reusable C40 VERIFY profile. The follow-up capture-mode run v180p3 resolved all observed capture sites after fixing finalize behavior. That evidence is archived in the separate capture packup and knowledge PR #9 (merged into branch `historical-archive/source-path` at commit 961cb6e, not into `main`). Profile the eventual higher-concurrency stack again because the binding phase can move."
+  "feedback": "Window mode provided a reusable C40 VERIFY profile. The follow-up capture-mode run v180p3 resolved all observed capture sites after fixing finalize behavior. That evidence is archived in the separate capture packup and knowledge PR #9 (merged at commit 961cb6e, not into `main`). Profile the eventual higher-concurrency stack again because the binding phase can move."
 }

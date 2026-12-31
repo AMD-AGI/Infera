@@ -1,0 +1,584 @@
+diff --git a/engine/agentx/agentx.sh b/engine/agentx/agentx.sh
+index 8902eae176bf2492503385d28e76895a36b988dc..e6d6f7d3709d2b8c83c7d2151d574bf2a265c8d7 100644
+--- a/engine/agentx/agentx.sh
++++ b/engine/agentx/agentx.sh
+@@ -5,12 +5,12 @@
+ # One InferenceX AgentX (agentic-coding trace replay) point against the running
+ # service, from a client container in the same image on the prefill node, at
+ # concurrency CONC. Throughput is per GPU over all of the deployment's GPUs
+-# (PREFILL_WORKERS x 4 prefill + 8 decode). Output:
++# (PREFILL_WORKERS x 4 prefill + DECODE_WORKERS x the DECODE_GPUS decode). Output:
+ # <run>/agentx/agentx_conc<CONC>.json plus the AIPerf exports, runtime.env and
+ # the replay command.
+ #
+ # The reference numbers used DURATION=3600, WARMUP_PER_LANE=10 and a
+-# deployment started with SIM_ACCEPT_LEN=3.61, freshly for every point.
++# deployment started with SIM_ACCEPT_LEN=2.99, freshly for every point.
+ #
+ # Usage: bash engine/agentx/agentx.sh      (DURATION=3600 WARMUP_PER_LANE=10)
+ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+@@ -65,7 +65,7 @@ PREFILL_TP=1
+ PREFILL_PP_SIZE=4
+ PREFILL_EP=1
+ PREFILL_DP_ATTN=false
+-DECODE_NUM_WORKERS=1
++DECODE_NUM_WORKERS=$DECODE_WORKERS
+ DECODE_TP=$(($(tr -cd , <<<"$DECODE_GPUS" | wc -c) + 1))
+ DECODE_EP=1
+ DECODE_DP_ATTN=true
+diff --git a/engine/agentx/summarize.py b/engine/agentx/summarize.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..91cb4fcae6c232f132bcb2453789fdf907480536
+--- /dev/null
++++ b/engine/agentx/summarize.py
+@@ -0,0 +1,41 @@
++# Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
++# SPDX-License-Identifier: MIT
++"""One Markdown row per AgentX point, from the run directories agentx.sh wrote
++(<run>/agentx/agentx_conc<C>.json and the AIPerf export): throughput per GPU,
++requests, interactivity, ITL, TTFT, E2E and the prefix-cache hit (API-reported,
++and the trace's theoretical hit in parentheses).
++
++    python3 engine/agentx/summarize.py $WORK_DIR/runs/<run> ...
++"""
++
++import json
++import sys
++from pathlib import Path
++
++print(
++    "| point | tok/s/GPU | out tok/s/GPU | req/s | done / dropped | intvty p50 / p90 "
++    "| ITL p50 / p90 ms | TTFT p50 / p90 / mean s | E2E p90 s | cache hit |"
++)
++print("|---|---|---|---|---|---|---|---|---|---|")
++for run in map(Path, sys.argv[1:]):
++    try:
++        agg = json.loads(next((run / "agentx").glob("agentx_conc*.json")).read_text())
++        exp = json.loads(
++            (run / "agentx" / "aiperf_artifacts" / "profile_export_aiperf.json").read_text()
++        )
++    except (StopIteration, OSError) as e:
++        print(f"| {run.name} | no result ({e.__class__.__name__}) |")
++        continue
++    r, lat = agg["request_metrics"], agg["request_metrics"]["latency"]
++    acct = agg["request_accounting"]
++    print(
++        f"| C{agg['conc']} | {r['throughput']['per_gpu']['total_tput_tps']:,.0f} "
++        f"| {r['throughput']['per_gpu']['output_tput_tps']:.1f} | {r['qps']['mean']:.3f} "
++        f"| {agg['num_requests_successful']:,} / {acct.get('records_error_dropped', 0)} "
++        f"| {lat['intvty']['p50']:.1f} / {lat['intvty']['p90']:.1f} "
++        f"| {lat['itl']['p50'] * 1e3:.1f} / {lat['itl']['p90'] * 1e3:.1f} "
++        f"| {lat['ttft']['p50']:.2f} / {lat['ttft']['p90']:.2f} / {lat['ttft']['mean']:.2f} "
++        f"| {lat['e2el']['p90']:.1f} "
++        f"| {exp['overall_usage_prompt_cache_read_pct']['avg']:.2f}% "
++        f"({exp['theoretical_prefix_cache_hit']['avg']:.2f}%) |"
++    )
+diff --git a/engine/common.sh b/engine/common.sh
+index 5bdec2d086debaaf2f0bcda5c2cf050d0b8f26c3..cba868d8ab18dffaa13a790dc48c5ef44469cd01 100644
+--- a/engine/common.sh
++++ b/engine/common.sh
+@@ -15,26 +15,40 @@ for var in PREFILL_NODE_IP DECODE_NODE_IP MODEL IMAGE WORK_DIR; do
+     case "${!var}" in "<"*) die "edit env.sh: $var is still a placeholder" ;; esac
+ done
+ [[ "$PREFILL_WORKERS" == 1 || "$PREFILL_WORKERS" == 2 ]] || die "PREFILL_WORKERS must be 1 or 2"
++[[ "$DECODE_WORKERS" == 1 || "$DECODE_WORKERS" == 2 ]] || die "DECODE_WORKERS must be 1 or 2"
++[[ "$MTP_STEPS" == 3 || "$MTP_STEPS" == 4 || "$MTP_STEPS" == 5 ]] || die "MTP_STEPS must be 3, 4 or 5"
++[[ "$DECODE_WORKERS" == 1 || "$DECODE_NODE_IP" != "$PREFILL_NODE_IP" ]] ||
++    die "DECODE_WORKERS=2 needs its own decode node (DECODE_NODE_IP != PREFILL_NODE_IP)"
+ derive_names() {
+     ROUTER_URL="http://$PREFILL_NODE_IP:$ROUTER_PORT"
+     PREFILL_CONTAINERS=("$CTR-agentx" "$CTR-eval" "$CTR-router" "$CTR-prefill0" "$CTR-prefill1" "$CTR-etcd")
+     DECODE_CONTAINER="$CTR-decode"
++    DECODE_CONTAINERS=("$DECODE_CONTAINER")
++    ((DECODE_WORKERS == 1)) || DECODE_CONTAINERS+=("$CTR-decode1")
+ }
+ derive_names
+ # The env.sh settings of a deployment (not the benchmark ones): recorded per
+ # run, and forwarded to the decode node.
+ KIT_VARS=(PREFILL_NODE_IP DECODE_NODE_IP DECODE_SSH MODEL SERVED_MODEL IMAGE WORK_DIR
+-    RDMA_DEVICES MC_GID_INDEX MOONCAKE_DISABLE_HIP_DMABUF PREFILL_WORKERS PREFILL0_GPUS PREFILL1_GPUS DECODE_GPUS
+-    SIM_ACCEPT_LEN DECODE_REQUEST_WEIGHT PREFILL_EXTRA_ARGS DECODE_EXTRA_ARGS ROUTER_EXTRA_ARGS
++    RDMA_DEVICES MC_GID_INDEX MOONCAKE_DISABLE_HIP_DMABUF PREFILL_WORKERS PREFILL0_GPUS PREFILL1_GPUS DECODE_GPUS DECODE_WORKERS DECODE1_GPUS
++    SIM_ACCEPT_LEN MTP_STEPS DECODE_REQUEST_WEIGHT KF_KERNELS DRAFT_MOE_FP8
++    PREFILL_EXTRA_ARGS DECODE_EXTRA_ARGS ROUTER_EXTRA_ARGS
++    RECIPE HICACHE_SIZE_GB PREFILL_HICACHE KIT_NO_HOST_LIBIONIC PREFILL_MEM_CAP DECODE_MEM_CAP
++    ENGINE_ENV_EXTRA PREFILL_ENV_EXTRA DECODE_ENV_EXTRA ENGINE_MOUNT_EXTRA PREFILL_MOUNT_EXTRA DECODE_MOUNT_EXTRA
+     ETCD_PORT ETCD_PEER_PORT ROUTER_PORT PREFILL_PORT DECODE_PORT BOOTSTRAP_PORT
+     KV_EVENTS_PORT KV_SNAPSHOT_PORT ETCD_IMAGE CTR)
+ 
++# The SGLang tree of the image; patches/ holds whole-file copies of some of its
++# files (README "Source patches").
++SRT=/sgl-workspace/sglang/python/sglang/srt
++
+ INFERENCEX_REPO="${INFERENCEX_REPO:-https://github.com/SemiAnalysisAI/InferenceX.git}"
+ INFERENCEX_REF="${INFERENCEX_REF:-918524ff94045b3f091115f1051c22a8588edf2b}"
+ IX="$WORK_DIR/cache/InferenceX"
+ 
+ # on_decode COMMAND: run one shell command line on the decode node.
+-on_decode() { ssh -o BatchMode=yes "$DECODE_SSH" "$1"; }
++# DECODE_SSH=local (one-node deployment inside a job, where ssh is refused): run it here.
++on_decode() { if [[ "$DECODE_SSH" == local ]]; then bash -c "$1"; else ssh -o BatchMode=yes "$DECODE_SSH" "$1"; fi; }
+ 
+ # run_dir: the directory up.sh created for the current deployment.
+ run_dir() {
+@@ -68,6 +82,22 @@ wait_health() {
+     done
+ }
+ 
++# check_base_files [decode]: the image (on this node, or on the decode node)
++# holds the files patches/ replaces exactly as they were cut against
++# (patches/BASE_MD5SUMS). A whole-file copy over any other version would
++# silently drop that version's changes.
++check_base_files() {
++    local where="${1:-}" files cmd got
++    # RECIPE=main mounts no patch over the image, so there is nothing to match.
++    [[ "$RECIPE" != main ]] || return 0
++    files="$(awk '{print $2}' "$KIT/patches/BASE_MD5SUMS" | tr '\n' ' ')"
++    cmd="docker run --rm --network none --entrypoint sh $IMAGE -c 'cd $SRT && md5sum $files'"
++    if [[ "$where" == decode ]]; then got="$(on_decode "$cmd")"; else got="$(bash -c "$cmd")"; fi ||
++        die "cannot read the base files from $IMAGE${where:+ on the decode node}"
++    diff <(sort -k2 <<<"$got") <(sort -k2 "$KIT/patches/BASE_MD5SUMS") >&2 ||
++        die "$IMAGE${where:+ on the decode node} differs from patches/BASE_MD5SUMS (diff above): build it from deploy/docker/Dockerfile.sglang (README \"Image\")"
++}
++
+ # inferencex_checkout: InferenceX at INFERENCEX_REF in $IX (AgentX and GSM8K).
+ inferencex_checkout() {
+     if [[ ! -d "$IX/.git" ]]; then
+diff --git a/engine/down.sh b/engine/down.sh
+index 46cc13477f0f484f3c3e474a7a5581f17e73ea3d..0435ea6603656c981f82831813616200e7056507 100644
+--- a/engine/down.sh
++++ b/engine/down.sh
+@@ -25,16 +25,17 @@ for c in "${PREFILL_CONTAINERS[@]}"; do
+     docker rm -f "$c" >/dev/null || { echo "could not remove $c yet; run down.sh again"; continue; }
+     echo "removed $c (log: $out/$c.log)"
+ done
+-c="$DECODE_CONTAINER"
+-if on_decode "docker inspect --type container $c" >"$out/$c.inspect.json" 2>/dev/null; then
+-    on_decode "docker stop --time 60 $c" >/dev/null || true
+-    on_decode "docker logs --timestamps $c" >"$out/$c.log" 2>&1 || true
+-    if on_decode "docker rm -f $c" >/dev/null; then
+-        echo "removed $c on $DECODE_SSH (log: $out/$c.log)"
++for c in "$DECODE_CONTAINER" "$CTR-decode1"; do
++    if on_decode "docker inspect --type container $c" >"$out/$c.inspect.json" 2>/dev/null; then
++        on_decode "docker stop --time 60 $c" >/dev/null || true
++        on_decode "docker logs --timestamps $c" >"$out/$c.log" 2>&1 || true
++        if on_decode "docker rm -f $c" >/dev/null; then
++            echo "removed $c on $DECODE_SSH (log: $out/$c.log)"
++        else
++            echo "could not remove $c on $DECODE_SSH yet; run down.sh again"
++        fi
+     else
+-        echo "could not remove $c on $DECODE_SSH yet; run down.sh again"
++        rm -f "$out/$c.inspect.json"
+     fi
+-else
+-    rm -f "$out/$c.inspect.json"
+-fi
++done
+ echo "The driver frees the engines' VRAM 10-40 minutes after removal; check rocm-smi on both nodes before up.sh."
+diff --git a/engine/smoke.py b/engine/smoke.py
+index 83161856404a26dabd150912631344fc18f79b11..a3052545a0ebeaf423cc27f4aaf7d4d1d3ba7ee2 100644
+--- a/engine/smoke.py
++++ b/engine/smoke.py
+@@ -10,6 +10,7 @@ Every response is saved to OUT_DIR; exits non-zero if any check fails.
+ Usage: smoke.py ROUTER_URL MODEL OUT_DIR
+ Env:   LONG_PREFIX_REPEATS  filler lines of the long prompt (default 6000, ~66k tokens)
+        PREFILL_NUM_WORKERS  prefill workers the router must list (default 1)
++       DECODE_NUM_WORKERS   decode workers the router must list (default 1)
+ """
+ 
+ from __future__ import annotations
+@@ -78,10 +79,13 @@ def main() -> int:
+         record(name, body, elapsed, text, expected)
+ 
+     try:
+-        # PREFILL_NUM_WORKERS prefills and one decode; a "mixed" prefill would bypass PD.
++        # PREFILL_NUM_WORKERS prefills and DECODE_NUM_WORKERS decodes; a "mixed" prefill would bypass PD.
+         body, elapsed = request(f"{router}/v1/workers")
+         modes = sorted(str(w.get("disagg_mode")) for w in json.loads(body)["workers"])
+-        expected = " ".join(["decode"] + ["prefill"] * int(os.getenv("PREFILL_NUM_WORKERS", "1")))
++        expected = " ".join(
++            ["decode"] * int(os.getenv("DECODE_NUM_WORKERS", "1"))
++            + ["prefill"] * int(os.getenv("PREFILL_NUM_WORKERS", "1"))
++        )
+         record("workers", body, elapsed, " ".join(modes), expected, exact=True)
+ 
+         body, elapsed = request(
+diff --git a/engine/smoke.sh b/engine/smoke.sh
+index edbb835a5338ccef96858d8d0a1ec087458c406c..cb02a11c2cb05e8fda6fd948bfc7b079776de7be 100644
+--- a/engine/smoke.sh
++++ b/engine/smoke.sh
+@@ -3,7 +3,7 @@
+ # SPDX-License-Identifier: MIT
+ #
+ # Correctness checks through the router (smoke.py): PD registration
+-# (PREFILL_WORKERS prefills + 1 decode), completion, chat, streaming, and a ~66k-token needle
++# (PREFILL_WORKERS prefills + DECODE_WORKERS decodes), completion, chat, streaming, and a ~66k-token needle
+ # prompt sent twice, the second time from the prefix cache. Run it on a
+ # deployment started with real MTP acceptance (SIM_ACCEPT_LEN empty); forced
+ # acceptance produces wrong text. Output: <run>/smoke/.
+@@ -13,4 +13,4 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ # shellcheck source=common.sh
+ source "$KIT/engine/common.sh"
+ load_run
+-PREFILL_NUM_WORKERS=$PREFILL_WORKERS python3 "$KIT/engine/smoke.py" "$ROUTER_URL" "$SERVED_MODEL" "$RUN_DIR/smoke"
++PREFILL_NUM_WORKERS=$PREFILL_WORKERS DECODE_NUM_WORKERS=$DECODE_WORKERS python3 "$KIT/engine/smoke.py" "$ROUTER_URL" "$SERVED_MODEL" "$RUN_DIR/smoke"
+diff --git a/engine/up.sh b/engine/up.sh
+index aa1c83da0b69ec342583d0a89958386bff9b0060..84f795aa5e31ca7dd0d4b7da80643f5523e523d5 100644
+--- a/engine/up.sh
++++ b/engine/up.sh
+@@ -12,6 +12,8 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ # shellcheck source=common.sh
+ source "$KIT/engine/common.sh"
+ [[ -d "$MODEL" ]] || die "MODEL is not a directory on this host: $MODEL"
++check_base_files
++[[ "$DECODE_NODE_IP" == "$PREFILL_NODE_IP" ]] || check_base_files decode
+ 
+ RUN_DIR="$WORK_DIR/runs/${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
+ mkdir -p "$RUN_DIR"
+@@ -31,15 +33,19 @@ wait_health "http://$PREFILL_NODE_IP:$ETCD_PORT/version" "$CTR-etcd"
+ 
+ prefills=()
+ for ((i = 0; i < PREFILL_WORKERS; i++)); do prefills+=("$CTR-prefill$i"); done
+-echo "===== 2. engines: $PREFILL_WORKERS prefill(s) here, decode on $DECODE_SSH (cold start takes 10-15 minutes) ====="
++echo "===== 2. engines: $PREFILL_WORKERS prefill(s) here, $DECODE_WORKERS decode(s) on $DECODE_SSH (cold start takes 10-15 minutes) ====="
+ for ((i = 0; i < PREFILL_WORKERS; i++)); do bash "$KIT/engine/worker.sh" prefill "$i"; done
+ # The decode node reads the same env.sh; this invocation's settings ride along.
+ forward="$(sed 's/$/ /' "$RUN_DIR/engine-config.env" | tr -d '\n')"
+-on_decode "$forward bash $(printf %q "$KIT/engine/worker.sh") decode"
++for ((i = 0; i < DECODE_WORKERS; i++)); do
++    on_decode "$forward bash $(printf %q "$KIT/engine/worker.sh") decode $i"
++done
+ for ((i = 0; i < PREFILL_WORKERS; i++)); do
+     wait_health "http://$PREFILL_NODE_IP:$((PREFILL_PORT + 256 * i))/health" "$CTR-prefill$i"
+ done
+-wait_health "http://$DECODE_NODE_IP:$DECODE_PORT/health" "$DECODE_CONTAINER" decode
++for ((i = 0; i < DECODE_WORKERS; i++)); do
++    wait_health "http://$DECODE_NODE_IP:$((DECODE_PORT + 256 * i))/health" "${DECODE_CONTAINERS[$i]}" decode
++done
+ 
+ echo "===== 3. router: kv-aware, session affinity on prefill picks ====="
+ read -ra router_extra <<<"$ROUTER_EXTRA_ARGS"
+@@ -49,7 +55,7 @@ docker run -d --name "$CTR-router" --network host -v "$MODEL:$MODEL:ro" "$IMAGE"
+     --request-transport http --kv-event-transport zmq --router-tokenizer-path "$MODEL" \
+     --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 \
+     --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on \
+-    --decode-request-weight "$DECODE_REQUEST_WEIGHT" "${router_extra[@]}" >/dev/null
++    $([[ "$DECODE_REQUEST_WEIGHT" == 0 ]] || echo --decode-request-weight "$DECODE_REQUEST_WEIGHT") "${router_extra[@]}" >/dev/null
+ wait_health "$ROUTER_URL/health" "$CTR-router"
+ # A prefill registers only after infera's start-up probe has moved KV to every
+ # decode rank, a minute or more after its /health answers.
+@@ -57,7 +63,8 @@ modes() {
+     curl -sf -m 10 "$ROUTER_URL/v1/workers" | python3 -c \
+         'import json, sys; print(*sorted(w["disagg_mode"] for w in json.load(sys.stdin)["workers"]))'
+ }
+-want="decode$(printf ' prefill%.0s' "${prefills[@]}")"
++want="$(printf 'decode %.0s' "${DECODE_CONTAINERS[@]}")$(printf 'prefill %.0s' "${prefills[@]}")"
++want="${want% }"
+ until [[ "$(modes 2>/dev/null)" == "$want" ]]; do
+     for c in "${prefills[@]}"; do
+         [[ "$(docker inspect -f '{{.State.Running}}' "$c")" == true ]] ||
+@@ -66,5 +73,5 @@ until [[ "$(modes 2>/dev/null)" == "$want" ]]; do
+     sleep 10
+ done
+ curl -sf -m 10 "$ROUTER_URL/v1/workers" >"$RUN_DIR/workers.json"
+-echo "router workers: $PREFILL_WORKERS prefill + 1 decode"
++echo "router workers: $PREFILL_WORKERS prefill + $DECODE_WORKERS decode"
+ echo "===== up: $ROUTER_URL  SIM_ACCEPT_LEN=${SIM_ACCEPT_LEN:-real}  run=$RUN_DIR ====="
+diff --git a/engine/worker.sh b/engine/worker.sh
+index 1dc7f950d8252be041b9aa38d3886dc989d0bd1f..30db4a408024cd9ae0e2d1a1776a9f1b1029c1c1 100644
+--- a/engine/worker.sh
++++ b/engine/worker.sh
+@@ -3,13 +3,14 @@
+ # SPDX-License-Identifier: MIT
+ #
+ # Start one engine container on THIS node: a TP1 x PP4 prefill with a
+-# host-memory HiCache tier, or the TP + DP-attention decode (8 or 4 GPUs); both
++# host-memory HiCache tier, or the TP + DP-attention decode (4 or 8 GPUs); both
+ # legs carry EAGLE MTP.
+-# This file carries the tuned recipe; site values come from env.sh. Normally
+-# called by up.sh (the decode over ssh).
++# This file carries the tuned AgentX recipe (README "Recipe"), including the
++# source patches, KF kernels and tuned GEMM rows mounted over the image; site
++# values come from env.sh. Normally called by up.sh (the decode over ssh).
+ #
+ # Usage: bash engine/worker.sh prefill 0|1
+-#        bash engine/worker.sh decode
++#        bash engine/worker.sh decode [0|1]
+ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ # shellcheck source=common.sh
+ source "$KIT/engine/common.sh"
+@@ -23,9 +24,12 @@ prefill)
+     port=$((PREFILL_PORT + 256 * idx))
+     ;;
+ decode)
+-    gpus="$DECODE_GPUS" node_ip="$DECODE_NODE_IP" name="$DECODE_CONTAINER" port="$DECODE_PORT"
++    [[ "$idx" == 0 || "$idx" == 1 ]] || die "usage: worker.sh decode [0|1]"
++    gpus="$DECODE_GPUS" name="$DECODE_CONTAINER"
++    [[ "$idx" == 0 ]] || gpus="$DECODE1_GPUS" name="$CTR-decode1"
++    node_ip="$DECODE_NODE_IP" port=$((DECODE_PORT + 256 * idx))
+     ;;
+-*) die "usage: worker.sh prefill 0|1 | decode" ;;
++*) die "usage: worker.sh prefill 0|1 | decode [0|1]" ;;
+ esac
+ n_gpus=$(($(tr -cd , <<<"$gpus" | wc -c) + 1))
+ [[ "$role" != prefill || "$n_gpus" == 4 ]] || die "a prefill is TP1 x PP4: $gpus_var needs 4 GPUs"
+@@ -40,12 +44,15 @@ env=(
+     "SGLANG_LOCAL_IP_NIC=$nic" "GLOO_SOCKET_IFNAME=$nic" "NCCL_SOCKET_IFNAME=$nic"
+     NCCL_IB_DISABLE=1 NCCL_IGNORE_CPU_AFFINITY=1 HSA_NO_SCRATCH_RECLAIM=1 HIP_FORCE_DEV_KERNARG=1
+     AITER_USE_FLYDSL_MOE_SORTING=1 PYTHONHASHSEED=0 SAFETENSORS_FAST_GPU=1
+-    SGLANG_DP_USE_GATHERV=1 SGLANG_OPT_USE_TOPK_V2=true SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0
++    SGLANG_DP_USE_GATHERV=1 SGLANG_OPT_USE_JIT_KERNEL_GROUPED_TOPK=0
+     # Mooncake: every rank sees all rails; each destination GPU is pinned to
+     # one HCA on both hosts, and the RC ACK timeout outlasts NIC stalls.
++    # MC_DISABLE_HIP: a decode on the prefill node would otherwise get its KV
++    # through Mooncake's HIP transport (XGMI peer copies, ~1 GB/s per transfer
++    # under load), not RDMA loopback on the destination's rail (README note 12).
+     "MC_TE_FILTERS=$RDMA_DEVICES" "MC_GID_INDEX=$MC_GID_INDEX"
+     "MOONCAKE_DISABLE_HIP_DMABUF=$MOONCAKE_DISABLE_HIP_DMABUF"
+-    MC_DISABLE_HIP_TRANSPORT=1 MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1
++    MC_DISABLE_HIP=1 MC_ENABLE_DEST_DEVICE_AFFINITY=1 MC_ENABLE_DEST_LOCAL_RAIL=1
+     MC_IB_TIMEOUT=18 RDMAV_FORK_SAFE=1
+     # KV buffers are registered in chunks of at most this size: ionic refuses
+     # a 2 GiB chunk of an allocation that starts 1 GiB-aligned (README note 8).
+@@ -64,19 +71,26 @@ args=(
+     --request-transport http --kv-event-transport zmq
+     --disaggregation-mode "$role" --disaggregation-transfer-backend mooncake
+     --disaggregation-ib-device "$RDMA_DEVICES"
+-    --ep-size 1 --disable-custom-all-reduce
++    --ep-size 1
+     --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton
+     --max-running-requests 256
+-    --json-model-override-args '{"index_share_for_mtp_iteration":false}'
+     --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion
+     --reasoning-parser glm45 --tool-call-parser glm47
+     --enable-metrics --enable-cache-report --watchdog-timeout 3600
+     # The prefill needs the decode's EAGLE flags too: without its NextN layer
+     # the transfer carries no draft KV, and the decode's draft layer reads
+-    # uninitialised KV for every prompt token (README note 10).
+-    --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1
+-    --speculative-num-draft-tokens 6
++    # uninitialised KV for every prompt token (README note 10). MTP_STEPS
++    # draft steps (env.sh): which one pays depends on the decode load (README
++    # "Recipe").
++    --speculative-algorithm EAGLE --speculative-num-steps "$MTP_STEPS" --speculative-eagle-topk 1
++    --speculative-num-draft-tokens $((MTP_STEPS + 1))
+ )
++# index_share_for_mtp_iteration is the checkpoint's own value (true); the published recipe passed it explicitly because
++# SGLang v0.5.22 defaulted it off. RECIPE=main keeps the checkpoint's value.
++[[ "$RECIPE" == main ]] || args+=(--json-model-override-args '{"index_share_for_mtp_iteration":true}')
++# Whole-file copies from patches/ (README "Source patches"), as src:dst pairs. RECIPE=main mounts none.
++patch_files=()
++add_patch() { local group="$1" f; shift; [[ "$RECIPE" != main ]] || return 0; for f in "$@"; do patch_files+=("$KIT/patches/$group/$f:$SRT/$f"); done; }
+ if [[ "$role" == prefill ]]; then
+     # Per-call hipHostRegister limit: keeps each 250 GB host pool in one
+     # registration (the 256 GB default would split it).
+@@ -84,18 +98,32 @@ if [[ "$role" == prefill ]]; then
+     # GLM-5.2 has 78 layers; the last stage also holds the LM head and the
+     # NextN draft layer, so it takes two fewer.
+     env+=(SGLANG_PP_LAYER_PARTITION=20,20,20,18)
++    # Stage-to-stage sends overlap the next micro-batch's compute; an eviction
++    # frees at least 512K tokens, since each write_back eviction waits for the
++    # running forward (patches/evict-headroom); the device-to-host backup copy
++    # runs 16 workgroups instead of 2 (patches/hicache-backup-quota).
++    env+=(SGLANG_OPT_USE_TOPK_V2=true SGLANG_PP_COMM_OVERLAP=1)
++    # main: no evict-headroom patch (#48047, made moot by #50469); the backup quota is the default since #48042.
++    [[ "$RECIPE" == main ]] || env+=(SGLANG_EVICT_HEADROOM_TOKENS=524288 SGLANG_HICACHE_BACKUP_BLOCK_QUOTA=16)
++    add_patch pp-chunk-wait disaggregation/prefill.py
++    add_patch evict-headroom mem_cache/unified_radix_cache.py
++    add_patch hicache-backup-quota mem_cache/pool_host/mla.py mem_cache/pool_host/dsa.py
+     args+=(
+         # Pipeline parallelism needs the overlap scheduler off. 8k chunks keep
+         # a stage short, so a small prefill does not wait behind a long one
+-        # through all four stages (README note 11).
+-        --tp-size 1 --pp-size 4 --disable-overlap-schedule
++        # through all four stages (README note 11); one micro-batch in flight
++        # per stage beyond the running one.
++        --tp-size 1 --pp-size 4 --disable-overlap-schedule --pp-async-batch-depth 1
++        --disable-custom-all-reduce
+         --chunked-prefill-size 8192 --max-prefill-tokens 8192
+         --mem-fraction-static 0.88 --schedule-policy shortest-prefill-first
+         --disaggregation-bootstrap-port $((BOOTSTRAP_PORT + idx))
+         --enable-kv-events --kv-events on
+         --kv-events-bind "tcp://0.0.0.0:$((KV_EVENTS_PORT + 8 * idx))"
+         --kv-snapshot-port $((KV_SNAPSHOT_PORT + idx))
+-        --enable-hierarchical-cache --hicache-size 250 --hicache-ratio 1.5
++    )
++    [[ "$PREFILL_HICACHE" == 0 ]] || args+=(
++        --enable-hierarchical-cache --hicache-size "$HICACHE_SIZE_GB" --hicache-ratio 1.5
+         --hicache-write-policy write_back --hicache-io-backend kernel --hicache-mem-layout page_first
+     )
+     read -ra extra <<<"$PREFILL_EXTRA_ARGS"
+@@ -104,14 +132,39 @@ else
+         env+=("SGLANG_SIMULATE_ACC_LEN=$SIM_ACCEPT_LEN"
+             SGLANG_SIMULATE_ACC_METHOD=match-expected SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token)
+     fi
++    # MoE token gather / combine through aiter's collectives inside the decode
++    # graphs (needs patches/dsa-graph-variant: every DP rank must replay the
++    # same graph variant); the max_new_tokens estimate of a running request is
++    # clipped to 8 steps, so the scheduler admits by what decode can use soon.
++    # main: MAX_LEN gather + aiter reduce-scatter is the default under speculative decoding, and the KF top-k that
++    # TOPK_V2=false selected is not mounted; custom all-reduce is safe there with #36088's copy-in.
++    if [[ "$RECIPE" == main ]]; then
++        env+=(SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8)
++    else
++        env+=(SGLANG_OPT_USE_TOPK_V2=false SGLANG_USE_ROCM700A=0 SGLANG_CLIP_MAX_NEW_TOKENS_ESTIMATION=8)
++    fi
++    add_patch dsa-graph-variant layers/attention/graph_variants.py \
++        model_executor/runner/decode_cuda_graph_runner.py model_executor/forward_batch_info.py \
++        managers/schedule_batch.py managers/scheduler_components/dp_attn.py batch_overlap/two_batch_overlap.py
++    if [[ "$DRAFT_MOE_FP8" == 1 && "$RECIPE" != main ]]; then
++        # The NextN draft layer's MoE in FP8 (per-token activations, per-channel
++        # weights quantized at load); patches/draft-moe-fp8 backports the Quark
++        # exclusion fix it needs (sglang#45800). Not InferenceX-submittable:
++        # the draft must run in the precision it ships in (README "InferenceX").
++        env+=(SGLANG_GLM_NEXTN_MOE_PTPC=1)
++        add_patch draft-moe-fp8 models/glm4_moe.py
++    fi
+     args+=(
+-        --tp-size "$n_gpus" --dp-size "$n_gpus" --enable-dp-attention --chunked-prefill-size 32768
+-        --mem-fraction-static 0.92 --cuda-graph-max-bs-decode 256 --tokenizer-worker-num 4
++        --tp-size "$n_gpus" $([[ "$RECIPE" == main ]] && echo "--attn-dp-size $n_gpus" || echo "--dp-size $n_gpus --enable-dp-attention") --chunked-prefill-size 32768
++        --mem-fraction-static 0.95 --cuda-graph-max-bs-decode 256 --tokenizer-worker-num 4
++        --stream-interval 30
+         --no-enable-kv-events --kv-events off
+     )
+     read -ra extra <<<"$DECODE_EXTRA_ARGS"
+ fi
+ args+=("${extra[@]}")
++role_env_var="${role^^}_ENV_EXTRA"
++for kv in $ENGINE_ENV_EXTRA ${!role_env_var}; do env+=("$kv"); done
+ env_args=()
+ for kv in "${env[@]}"; do env_args+=(-e "$kv"); done
+ 
+@@ -120,9 +173,10 @@ cmd=(python3 -m infera.engine.sglang "${args[@]}")
+ # after process ids, which start low in every container: prefill 1 burns
+ # 30,000 pids first so its ranks never collide with prefill 0's (README note 4).
+ # A decode placed on the prefill node (DECODE_NODE_IP == PREFILL_NODE_IP, with
+-# PREFILL_WORKERS=1) shares the same namespace and burns them the same way.
++# PREFILL_WORKERS=1), and decode 1 next to decode 0, share a namespace the same
++# way and burn them the same way.
+ if [[ "$role" == prefill && "$idx" == 1 ]] ||
+-    [[ "$role" == decode && "$DECODE_NODE_IP" == "$PREFILL_NODE_IP" ]]; then
++    [[ "$role" == decode && ("$idx" == 1 || "$DECODE_NODE_IP" == "$PREFILL_NODE_IP") ]]; then
+     cmd=(bash -c 'i=0; while [ $i -lt 30000 ]; do ( : ); i=$((i + 1)); done; exec "$@"' _ "${cmd[@]}")
+ fi
+ 
+@@ -134,8 +188,27 @@ mounts=(-v "$MODEL:$MODEL:ro"
+     -v "$name-cache-${image_id:7:12}:/root/.cache"
+     -v "$name-aiter-jit-${image_id:7:12}:/sgl-workspace/aiter/aiter/jit")
+ # Host libionic, so the entrypoint can match the host ionic kernel ABI.
+-[[ ! -e /lib/x86_64-linux-gnu/libionic.so ]] ||
++[[ "$KIT_NO_HOST_LIBIONIC" == 1 || ! -e /lib/x86_64-linux-gnu/libionic.so ]] ||
+     mounts+=(-v /lib/x86_64-linux-gnu/libionic.so:/host-libionic/libionic.so:ro)
++role_mnt_var="${role^^}_MOUNT_EXTRA"
++for mx in $ENGINE_MOUNT_EXTRA ${!role_mnt_var}; do mounts+=(-v "$mx"); done
++role_cap_var="${role^^}_MEM_CAP"
++[[ -z "${!role_cap_var}" ]] || mounts+=(--memory "${!role_cap_var}")
++for pf in "${patch_files[@]}"; do mounts+=(-v "$pf:ro"); done
++if [[ "$role" == decode ]]; then
++    # Decode GEMM rows tuned for these shapes, merged by aiter with its own
++    # tables from model_configs/ (README "Tuned GEMM rows").
++    for csv in $([[ "$RECIPE" == main ]] || echo "$KIT"/aiter_csv/*.csv); do
++        mounts+=(-v "$csv:/sgl-workspace/aiter/aiter/configs/model_configs/$(basename "$csv"):ro")
++    done
++    if [[ "$KF_KERNELS" == 1 && "$RECIPE" != main ]]; then
++        # KernelForge kernels for sparse MLA, the DSA indexer and the MXFP4
++        # MoE, installed over SGLang's by kf_overlay/sitecustomize.py in every
++        # python process (README "KF kernels").
++        mounts+=(-v "$KIT/kf_overlay:/kf_overlay:ro")
++        env_args+=(-e PYTHONPATH=/kf_overlay -e MAINTAINER_KF_SPARSE=1 -e MAINTAINER_KF_INDEXER=1 -e MAINTAINER_KF_MOE=1)
++    fi
++fi
+ 
+ docker run -d --name "$name" --network host --ipc host --shm-size 32g \
+     --device /dev/kfd --device /dev/dri --device /dev/infiniband \
+diff --git a/env.sh b/env.sh
+index 58b268bdcb56a1955fdc25c2c56967573b77fbb8..dfaeb28a22e7ceca066dfefb4bade1bfd2d2088b 100644
+--- a/env.sh
++++ b/env.sh
+@@ -44,25 +44,61 @@ export MOONCAKE_DISABLE_HIP_DMABUF="${MOONCAKE_DISABLE_HIP_DMABUF:-0}"
+ # ---------------------------------------------------------------------------
+ # 2. Engines
+ # ---------------------------------------------------------------------------
+-# Two TP1 x PP4 prefills (4 GPUs each) on the prefill node, one TP + DP-attention
+-# decode on the decode node. PREFILL_WORKERS=1 starts prefill 0 only; a 4-GPU
+-# DECODE_GPUS makes a TP4 + DP4-attention decode. Which shape serves which
+-# concurrency best: README "Reference numbers".
+-export PREFILL_WORKERS="${PREFILL_WORKERS:-2}"
++# One TP1 x PP4 prefill (4 GPUs) on the prefill node and one TP4 +
++# DP4-attention decode (4 GPUs) on the decode node: the 4+4 shape, 8 GPUs.
++# PREFILL_WORKERS=2 with PREFILL1_GPUS and an 8-GPU DECODE_GPUS is the 2P1D
++# shape (16 GPUs). Which shape serves which concurrency best: README
++# "Reference numbers".
++export PREFILL_WORKERS="${PREFILL_WORKERS:-1}"
+ export PREFILL0_GPUS="${PREFILL0_GPUS:-0,1,2,3}"
+ export PREFILL1_GPUS="${PREFILL1_GPUS:-4,5,6,7}"
+-export DECODE_GPUS="${DECODE_GPUS:-0,1,2,3,4,5,6,7}"
++export DECODE_GPUS="${DECODE_GPUS:-0,1,2,3}"
++# DECODE_WORKERS=2 adds a second TP + DP-attention decode on the decode node,
++# on DECODE1_GPUS: one PP4 prefill feeding two 4-GPU decodes is the 1P2D shape
++# (12 GPUs; README "Topology").
++export DECODE_WORKERS="${DECODE_WORKERS:-1}"
++export DECODE1_GPUS="${DECODE1_GPUS:-4,5,6,7}"
+ 
+ # Forced MTP acceptance length on the decode. Empty = real acceptance, the only
+-# mode whose output is correct: use it for smoke.sh and eval.sh. 3.61
+-# reproduces the AgentX reference numbers (InferenceX's GLM-5.2 value).
++# mode whose output is correct: use it for smoke.sh and eval.sh. 2.99
++# reproduces the AgentX reference numbers (InferenceX's GLM-5.2 golden
++# acceptance for 3 draft steps).
+ export SIM_ACCEPT_LEN="${SIM_ACCEPT_LEN:-}"
+ 
++# EAGLE draft steps K (3, 4 or 5) on both legs; the decode verifies K + 1
++# tokens a step. InferenceX scores K at its golden acceptance: 3 -> 2.99,
++# 4 -> 3.33, 5 -> 3.61 (sweep.sh sets SIM_ACCEPT_LEN from it).
++export MTP_STEPS="${MTP_STEPS:-3}"
++
++# KernelForge kernels on the decode (kf_overlay/): 1 = on, 0 = SGLang's own.
++export KF_KERNELS="${KF_KERNELS:-1}"
++# The NextN draft layer's MoE in FP8 on the decode: 1 = on (the reference
++# numbers), 0 = the draft in its shipped precision, as InferenceX requires
++# (README "InferenceX").
++export DRAFT_MOE_FP8="${DRAFT_MOE_FP8:-1}"
++
+ # Tokens one held request is worth when the router balances the decode ranks
+ # (--decode-request-weight); 0 balances by input tokens only. Which shapes run
+ # 1000000: README "Reference numbers".
+ export DECODE_REQUEST_WEIGHT="${DECODE_REQUEST_WEIGHT:-0}"
+ 
++# ---- sglang-main-20261203 additions (default = the PR #235 behaviour) ----
++# RECIPE=pr235: the recipe as published (patches/, KF kernels, tuned GEMM rows, FP8 draft as set above).
++# RECIPE=main: upstream SGLang only (no patch, KF overlay or GEMM rows mounted; draft in its shipped precision; the
++#   env knobs that main no longer has or that only served the patches are left out). See worker.sh.
++export RECIPE="${RECIPE:-pr235}"
++# HiCache host tier per prefill stage, GB (the recipe: 250; InferenceX caps a 4-GPU worker at ~1.47 TiB of host DRAM).
++export HICACHE_SIZE_GB="${HICACHE_SIZE_GB:-250}"
++# PREFILL_HICACHE=0 runs the prefill without HiCache (bisecting only; the recipe keeps it on).
++export PREFILL_HICACHE="${PREFILL_HICACHE:-1}"
++# 1 = do not hand the host libionic to the container (cluster A v3: the host's needs GLIBC 2.38, the images have 2.35).
++export KIT_NO_HOST_LIBIONIC="${KIT_NO_HOST_LIBIONIC:-0}"
++# docker --memory per role (e.g. 1503g = InferenceX's mi355x per-4-GPU-worker DRAM share); empty = no cap.
++export PREFILL_MEM_CAP="${PREFILL_MEM_CAP:-}" DECODE_MEM_CAP="${DECODE_MEM_CAP:-}"
++# Extra container env (K=V) and mounts (src:dst[:ro]), space-separated: both roles / prefill only / decode only.
++export ENGINE_ENV_EXTRA="${ENGINE_ENV_EXTRA:-}" PREFILL_ENV_EXTRA="${PREFILL_ENV_EXTRA:-}" DECODE_ENV_EXTRA="${DECODE_ENV_EXTRA:-}"
++export ENGINE_MOUNT_EXTRA="${ENGINE_MOUNT_EXTRA:-}" PREFILL_MOUNT_EXTRA="${PREFILL_MOUNT_EXTRA:-}" DECODE_MOUNT_EXTRA="${DECODE_MOUNT_EXTRA:-}"
++
+ # Extra flags, space-separated, appended last.
+ export PREFILL_EXTRA_ARGS="${PREFILL_EXTRA_ARGS:-}"
+ export DECODE_EXTRA_ARGS="${DECODE_EXTRA_ARGS:-}"
+@@ -72,7 +108,7 @@ export ROUTER_EXTRA_ARGS="${ROUTER_EXTRA_ARGS:-}"
+ # 3. Benchmarks
+ # ---------------------------------------------------------------------------
+ # AgentX client concurrency (agentx.sh only; the engines do not depend on it).
+-export CONC="${CONC:-176}"
++export CONC="${CONC:-104}"
+ # GSM8K request concurrency (eval.sh; InferenceX's default).
+ export EVAL_CONC="${EVAL_CONC:-64}"
+ 
+@@ -95,4 +131,4 @@ export KV_SNAPSHOT_PORT="${KV_SNAPSHOT_PORT:-29051}"
+ export ETCD_IMAGE="${ETCD_IMAGE:-quay.io/coreos/etcd:v3.5.14}"
+ # Container name prefix: <CTR>-etcd, -prefill0, -prefill1, -router, -agentx,
+ # -eval on the prefill node, <CTR>-decode on the decode node.
+-export CTR="${CTR:-glm52_2p1d}"
++export CTR="${CTR:-glm52_agentx}"

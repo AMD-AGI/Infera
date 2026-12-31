@@ -4,15 +4,18 @@
   "published_files": [
     {
       "public_path": "items/codes/POINTER.md",
-      "public_sha256": "6cbe9be015e04301471f5a2257b7999afb9cbff72b6916e57791d9b02376450c"
+      "public_sha256": "3e4e3cf66178c76a17a9380203adf69692a826610551f2310da2a9b98e106719",
+      "projection": "The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "public_path": "items/codes/kernel_breakdown.key.py",
-      "public_sha256": "6fbe527549f48cb1263e19bf5534e2ab8aa1d0af2304d87700ad02dc875a8f20"
+      "public_sha256": "2ec67f3571028e13f6361500775208573c9595beff6806f9cfa0f5d01ce3ef0f",
+      "projection": "The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "public_path": "items/codes/model_bench_glm52.key.py",
-      "public_sha256": "0d87190c11dedae2db525cec6078436d5621dc180c647594aac3e0572fa595cc"
+      "public_sha256": "f383977eef9f04edfcfab6e426b564931369e3f8c7a5e3c1e5b9847d294cc68b",
+      "projection": "The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "public_path": "items/codes/new_model_bench_skeleton.py",
@@ -20,11 +23,13 @@
     },
     {
       "public_path": "items/codes/sglang_bench.key.py",
-      "public_sha256": "ba24aff9708587051a4d0902827ee096a62772c504e3afe8822e87e6682e4d58"
+      "public_sha256": "eb014049f7e9ac73dd53b634c5d3ad1b5295527587d439f5efce52a4d373079c",
+      "projection": "The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "public_path": "items/command",
-      "public_sha256": "0e1afe8b278220536347b973bad7fb4f0e80a8767f37f062d0ad45ae441fcc0c"
+      "public_sha256": "8207d1fc900a5bde356d404e112e3bb7e187efd7b2567209c2356601963d6007",
+      "projection": "The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "public_path": "items/env/environment.md",
@@ -32,7 +37,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "b08e163853f00cd5ce5cdf54d8c767528a79936658fdf5abb1f8a0a6c2821358"
+      "public_sha256": "9530b33537b1572bfdd97e6e1cd1c68cc8267ca4ce3bfb6541b41bc362aa6229",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

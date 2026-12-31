@@ -1,0 +1,61 @@
+{
+  "run_ids": [
+    "agentx-c80-aligned",
+    "earlier agentx-c80-hicache reference"
+  ],
+  "result": "Aligning benchmark contract changed nominal C80 actual effective concurrency from 43.55 to 61.63 and decode from 23.59 to 34.68; reference C80 effective total 63.99/decode 37.72. Successful aligned 3600-second profiling had 9,724 completed, zero formal errors, 13 boundary cancellations. Different durations/actual in-flight load invalidate treating earlier nominal C80 scores as a controlled cluster comparison.",
+  "context": "September 22 GLM-5.2 SGLang P8D8 MI355X, original alignment packup includes baseline configuration, benchmark command/export and accounting audit. Source maintainer reference summarized with observed differences, not a causal optimization claim. The AgentX timing used simulated acceptance 3.61.",
+  "comparator": "Compare nominal C, warmup, duration, trace, phase, active GPU denominator, actual effective total/P/D concurrency and workload mix; separate aligned full-window run from shorter earlier test.",
+  "quality_evidence": "Surviving raw official AgentX JSON, AIPerf profile export, benchmark command, manifests, comparison and accounting audit provide a repeatable score/input-contract check. No cross-cluster gain is attributed.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/RESULT.zh-CN.md",
+      "path_redacted": true,
+      "lines": "L10-L15"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/RESULT.zh-CN.md",
+      "path_redacted": true,
+      "lines": "L40"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/RESULT.zh-CN.md",
+      "path_redacted": true,
+      "lines": "L44-L47"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-cluster-b-v0521-20261019/RESULT.zh-CN.md",
+      "lines": "L70-L72",
+      "sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+      "bytes": 54470,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L89-L98",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/analysis/aligned-comparison.md",
+      "lines": "L1-L45",
+      "sha256": "b708b79d9c0070bca1b9bf01aae9b5ed931dab26422ab79f2a6eaff958fd818b",
+      "bytes": 6826,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "Different durations and achieved concurrency invalidate a nominal C80-to-C80 cluster ranking.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

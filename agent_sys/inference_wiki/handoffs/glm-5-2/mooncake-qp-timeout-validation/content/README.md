@@ -10,7 +10,7 @@ PR #4541: both data and notification QP timeout values 14→18 after the fix; re
 
 ## Environment
 
-MI355X RDMA/Mooncake PR 4540/4541 review on historical-cluster-a, where each GPU has its own NIC; tested actual QP timeout readback on two pairs, HIP transfer test matrix, #4540 destination-local rail selection for one cross-node GPU 0 → GPU 3 flow with `MC_ENABLE_DEST_DEVICE_AFFINITY=1` on both ends, and CPU-only tests of the #4540 review fixes.
+MI355X RDMA/Mooncake PR 4540/4541 review on cluster B, where each GPU has its own NIC; tested actual QP timeout readback on two pairs, HIP transfer test matrix, #4540 destination-local rail selection for one cross-node GPU 0 → GPU 3 flow with `MC_ENABLE_DEST_DEVICE_AFFINITY=1` on both ends, and CPU-only tests of the #4540 review fixes.
 
 ## Reproduce
 
@@ -18,7 +18,7 @@ Use the relevant Mooncake PR revisions from the source review, compare ibv_query
 
 ## Limitations
 
-Functional option propagation, rail selection and transfer test evidence only; no throughput claim from the QP timeout value. Pitfall: on historical-cluster-a, where each GPU has its own NIC, `MC_ENABLE_DEST_LOCAL_RAIL=1` cut single-flow throughput from 38.59 to 28.25 GB/s (about -27%), which the source attributes to the sender's cross-root read; enable it only for the shared-NIC receiver fan-in drops it targets (historical-cluster-b). `MC_ENABLE_DEST_DEVICE_AFFINITY=1` was on in both arms and is a separate setting. Supports destination-affinity transport troubleshooting.
+Functional option propagation, rail selection and transfer test evidence only; no throughput claim from the QP timeout value. Pitfall: on cluster B, where each GPU has its own NIC, `MC_ENABLE_DEST_LOCAL_RAIL=1` cut single-flow throughput from 38.59 to 28.25 GB/s (about -27%), which the source attributes to the sender's cross-root read; enable it only for the shared-NIC receiver fan-in drops it targets (cluster A). `MC_ENABLE_DEST_DEVICE_AFFINITY=1` was on in both arms and is a separate setting. Supports destination-affinity transport troubleshooting.
 
 ## Evidence
 

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "gap-analysis-vs-reference",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/gap-analysis-vs-reference/items/result/summary.json",
-    "source_sha256": "0b119ecd144f6493db9826109c0652f7b1b07489604b2e27f17018b1197651c9"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/gap-analysis-vs-reference/items/result/summary.json",
+    "source_sha256": "0b119ecd144f6493db9826109c0652f7b1b07489604b2e27f17018b1197651c9",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

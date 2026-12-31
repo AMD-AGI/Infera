@@ -1,0 +1,125 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/arms/r15-shexp.sh",
+      "source_sha256": "9450de1faf174f49fa321ffa5ceb0cd528b9f880b4453374a00e123c5e47f924",
+      "source_bytes": 603,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-r15-shexp.sh",
+      "public_sha256": "866350cfb2f0a84e502dcbf0e30e99922283479e3e6e5bf11f3a0fc413479d4e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/aux_prio.py",
+      "source_sha256": "117997621a8948c78206e5fec821d770dcc3361d9ad97f728e8f0ded9c950370",
+      "source_bytes": 2655,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-aux_prio.py",
+      "public_sha256": "117997621a8948c78206e5fec821d770dcc3361d9ad97f728e8f0ded9c950370",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/microbench-1126/aux-prio-overlap.txt",
+      "source_sha256": "d8e49f2a48bea0536c2336f2608496a8c19fb54240111bcb6e4998a910c9879f",
+      "source_bytes": 471,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-aux-prio-overlap.txt",
+      "public_sha256": "d8e49f2a48bea0536c2336f2608496a8c19fb54240111bcb6e4998a910c9879f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/microbench-1126/engine-probe-engine-probe.txt",
+      "source_path_redacted": true,
+      "source_sha256": "741c15eb7374d30f33d9fed604a209a421aab81afe9426c7f1fe4cc8b3c595f3",
+      "source_bytes": 410,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-engine-probe-engine-probe.txt",
+      "public_sha256": "741c15eb7374d30f33d9fed604a209a421aab81afe9426c7f1fe4cc8b3c595f3"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/microbench-1126/job-ag-overlap.txt",
+      "source_path_redacted": true,
+      "source_sha256": "f1b781e73da3465bc6c37e05dc8528c2fd1cdb53ef5ac3701a44d43e9b37ac71",
+      "source_bytes": 480,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Site identifiers and local scheduler details parameterized.",
+      "public_path": "content/items/artifacts/005-job-ag-overlap.txt",
+      "public_sha256": "269d49a9a4fd6919a2e57b30e025591ae4d2c5168e37b9ba1ea248994636539f"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/scripts/rccl_overlap_test.py",
+      "source_sha256": "0efcd539b3acdb158a10a83d383c67b4b57c6da066c99164f9d3168cad6bb620",
+      "source_bytes": 4279,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-rccl_overlap_test.py",
+      "public_sha256": "0efcd539b3acdb158a10a83d383c67b4b57c6da066c99164f9d3168cad6bb620",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/scripts/shexp_overlap.py",
+      "source_sha256": "5f8a052429582ec0aa201eca4fea943c40363533bcf3940cb30b6a87a40edf7e",
+      "source_bytes": 1986,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-shexp_overlap.py",
+      "public_sha256": "5f8a052429582ec0aa201eca4fea943c40363533bcf3940cb30b6a87a40edf7e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/cr-001-c30-gate-summary.txt",
+      "source_sha256": "e1ed8204152b691307ae896a5cd9db809785ebfa9ef676114a93998287477076",
+      "source_bytes": 3720,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-cr-001-c30-gate-summary.txt",
+      "public_sha256": "9c768cf6b6b8464690fb55ba7a1889640452b7a33fa948fa44a0e3dc0d75be79",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/pr-bodies/72381-close-comment-1217.md",
+      "source_sha256": "71e0300415e5e091bf6ad7c8a2d07edb147d0ebbd11a8bf2d6a58143457a3fd6",
+      "source_bytes": 546,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "source_sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "source_bytes": 105606,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/HANDOFF.zh-CN.md",
+      "source_sha256": "03b9980a7860dd8cb762ae3ab8fc080f7f21c0ccebcd7302009f9dc76841e11e",
+      "source_bytes": 22949,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "source_sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "source_bytes": 184466,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "b6decde3bafcb847869715ab438dccaccf94bcf4024bfa0cbac3550e648cde1d",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

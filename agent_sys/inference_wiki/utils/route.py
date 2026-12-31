@@ -47,9 +47,22 @@ def dump(value) -> None:
     print(json.dumps(value, indent=2, ensure_ascii=False))
 
 
+RECOVERY_INVENTORY = "graph/missing-handoffs.json"
+
+
+def recovery_records() -> dict[tuple[str, str], dict]:
+    """Index the source recovery inventory by relationship and experience ID."""
+    path = WIKI / RECOVERY_INVENTORY
+    if not path.is_file():
+        return {}
+    records = json.loads(path.read_text(encoding="utf-8"))["records"]
+    return {(item["relationship"], item["experience"]): item for item in records}
+
+
 def describe(route: dict) -> None:
     tasks = entry_paths(WIKI, ("tasks", "workflows"))
     handoffs = handoff_paths(WIKI)
+    recovery = recovery_records()
     print(f"{route['id']}  {route['solution']['title']}")
     cause = route["cause"]
     print(f"Cause: {cause['id']} — {cause['description']}")
@@ -85,6 +98,13 @@ def describe(route: dict) -> None:
         print(
             f"    Source: {item['source'].get('path', item['source'].get('url'))} [{item['source']['locator']}]"
         )
+        if record := recovery.get((route["id"], item["id"])):
+            print(f"    Recovery record: {RECOVERY_INVENTORY}")
+            print(f"      Original run: {record['run']}")
+            for value in record["missing"]:
+                print(f"      Missing: {value}")
+            for value in record["checked"]:
+                print(f"      Checked: {value}")
 
 
 def grouped(records: list[dict], key: str) -> list[dict]:

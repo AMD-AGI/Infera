@@ -12,11 +12,11 @@
  
  _PARTITION_SIZE_ROCM = 256
  _CP_TOKENS_PER_ITER_ROCM = 32 * 1024
-+# YIHOU_EXT_HOSTFIX=1 (default off = upstream behaviour): in build(), read
++# MAINTAINER_EXT_HOSTFIX=1 (default off = upstream behaviour): in build(), read
 +# seq_lens from the CPU upper bound instead of a blocking seq_lens.cpu()
 +# (vLLM PR #66003), and skip the BF16 chunked-context metadata in builders
 +# whose layers all have a sliding window (their extend path never reads it).
-+_YIHOU_EXT_HOSTFIX = os.environ.get("YIHOU_EXT_HOSTFIX", "0") == "1"
++_MAINTAINER_EXT_HOSTFIX = os.environ.get("MAINTAINER_EXT_HOSTFIX", "0") == "1"
  
  
  def _uses_fast_verify(vllm_config: VllmConfig | None, kv_cache_dtype: str) -> bool:
@@ -42,11 +42,11 @@
          self.fp8_extend_query = bool(fp8_query) and all(fp8_query)
 +        # Sliding-window extends read only swa_metadata, never the chunks.
 +        self._skip_chunk_metadata = self.fp8_extend_query or (
-+            _YIHOU_EXT_HOSTFIX and bool(windowed) and all(windowed)
++            _MAINTAINER_EXT_HOSTFIX and bool(windowed) and all(windowed)
 +        )
-+        if _YIHOU_EXT_HOSTFIX:
++        if _MAINTAINER_EXT_HOSTFIX:
 +            logger.info(
-+                "YIHOU_EXT_HOSTFIX active: builder %d layers, all windowed=%s, "
++                "MAINTAINER_EXT_HOSTFIX active: builder %d layers, all windowed=%s, "
 +                "skip chunk metadata=%s, seq_lens from CPU upper bound.",
 +                len(windowed),
 +                bool(windowed) and all(windowed),
@@ -62,7 +62,7 @@
 -        with gpu_sync_allowed():
 -            # Only copy seq_lens to CPU when prefill or extend is present to avoid a
 -            # blocking device→host transfer.
-+        if _YIHOU_EXT_HOSTFIX:
++        if _MAINTAINER_EXT_HOSTFIX:
 +            # vLLM PR #66003: the CPU upper bound is exact for prefill / extend
 +            # rows (the only rows read from it here). No device-to-host copy.
              seq_lens = (

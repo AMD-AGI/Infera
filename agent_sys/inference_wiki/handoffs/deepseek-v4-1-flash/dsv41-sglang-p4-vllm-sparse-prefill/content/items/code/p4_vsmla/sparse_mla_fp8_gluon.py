@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2024-2026, Advanced Micro Devices, Inc. All rights reserved.
-# yihou vendor note (dsv41 SGLang PD P4, 2026-11-30): verbatim copy of amd-aiter 0.1.29 (wheel
+# maintainer vendor note (dsv41 SGLang PD P4, 2026-11-30): verbatim copy of amd-aiter 0.1.29 (wheel
 # file:///i/aiter/amd_aiter-0.1.29-cp312-cp312-linux_x86_64.whl, sha256 6c0a638d8f5b69a0...) as installed in the vLLM image
 # infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2 at
 # /usr/local/lib/python3.12/dist-packages/aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla_fp8.py

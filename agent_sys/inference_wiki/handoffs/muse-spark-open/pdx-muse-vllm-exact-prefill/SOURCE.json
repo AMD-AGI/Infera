@@ -47,7 +47,8 @@
       "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/configs/r28-r24-exthost-g03.json",
       "source_sha256": "2460c55853e3ec2778bf25b75d78d7f9125716ba3367ca621931a30b6580e097",
       "public_path": "content/items/result/raw/proof-2-r28-r24-exthost-g03.json",
-      "public_sha256": "8da33f8b522ffdc4da8ff90c7d587b3306f91d424f7de195c74e90cbdf6aa81a"
+      "public_sha256": "6a93582de18c8af4e2d92c0c570ca97de630099f24e1b473e71e680f3d90441c",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/results/per_run/m2-r6-base-c40/inferencex_result.json",
@@ -83,13 +84,15 @@
       "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/configs/r26-r6-exthost-g47.json",
       "source_sha256": "e0b661ec9ee5eddcc56076c80f8b2c1e0a4611b6bc27092352d367e8ec541f55",
       "public_path": "content/items/result/raw/r26-r6-exthost-g47.json",
-      "public_sha256": "87f62e57be43d608af8477a224e19b028579ba36023efa0407a3c4c838c2fe05"
+      "public_sha256": "227138e9bde5623ebd243e5fd3830a4f12ee81bc2053bd808c64ab53123d380e",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/muse_vllm_mi355x.packup_20261119/patches/02_exthost/exthost.diff",
       "source_sha256": "2c92bf5855d6cef626e6aded1d1737ac189f6ea6234eb4d2a53bfe6887f3ed25",
       "public_path": "content/items/result/raw/exthost.diff",
-      "public_sha256": "2c92bf5855d6cef626e6aded1d1737ac189f6ea6234eb4d2a53bfe6887f3ed25"
+      "public_sha256": "d0fa7a7a40c061de7ca4290f89b6ca104e91a8aee1667fa239466e81048d8b7f",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ],
   "common_adapter_boundary": "Original scored regime used simulated acceptance and recurring invalid-response adapter events in both control and candidate; independently verified intervention correctness is stated in the record.",

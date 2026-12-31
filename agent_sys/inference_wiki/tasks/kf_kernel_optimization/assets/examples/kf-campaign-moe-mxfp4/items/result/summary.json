@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "kf-campaign-moe-mxfp4",
     "source_description": "Infera Knowledge handoff `kf-campaign-moe-mxfp4` from the original `kf_kernel_optimization` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-kf-campaign-moe-mxfp4/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-kf-campaign-moe-mxfp4/content/items/result/summary.json",
     "source_sha256": "29246f5e415f671e5d01c575407e211bbe9915cebcdb91f5f767920ce36572d1",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

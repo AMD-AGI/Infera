@@ -1,0 +1,870 @@
+{
+  "schema_version": 1,
+  "description": "Recovery inventory for qualified measured experiences whose complete original Handoff or deployment material is unavailable. Each entry identifies the original run, surviving source, missing artifacts and checked locations. Remove the entry and its evidence tag when a qualifying Handoff is recovered. If the cited source record declares a Handoff that does not cover the experience, declared_handoff names it and states the reason.",
+  "records": [
+    {
+      "relationship": "decode-dep8-fused-megamoe-recipe",
+      "experience": "pr21-O21",
+      "run": "X/014 AMD recipe, X/023 custom A4W4 MoRI FP4/P2P",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-amd-dep8-fused-recipe",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact X/014 and X/023 score/step/gate exports absent; precise author-reported bins, recipe arms and queue gate definitions survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "decode-disable-custom-allreduce",
+      "experience": "pr23-ST24",
+      "run": "v0521-dcar-200, v0522-dcar-200, later corrected PP4/TP8 stock recipe",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-disable-custom-allreduce-quality",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original bisect/v0521-dcar-200 and v0522-dcar-200 JSONL probes are not tracked; source exact counts and later validated configuration retained. Complete per-arm quality Handoff absent."
+      ],
+      "checked": [
+        "Checked historical mix-v0522 tracked bisect directories, per-case README and retained benchmark commands/engine settings, and corrected stock PP4/TP8 native verification."
+      ]
+    },
+    {
+      "relationship": "decode-full-graph-coverage",
+      "experience": "pr21-D4",
+      "run": "D/010 first, D/045 k08, D/050 warm c30 tail, D/060 k10, A/020 c30, A/110 k10",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-full-graph-k08",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "declared_handoff": {
+        "handoff": "dsv41-c30-frontier-controls",
+        "reason": "It projects only the c30 control A/020 at C928, with the c30 round A/040 at C896; the rated k08 screen D/045, its D-series rounds and the k10 bundle run A/110 are not in it."
+      },
+      "missing": [
+        "Original D/010, D/045, D/050 warm tail, D/060 and A/110 score/step/gate raw directories are absent; queue configs and report survive. The A/020 c30 control survives as raw summary, step-log and compare files under contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/ and is cited in the ledger; its summary and step log are projected in the Handoff dsv41-c30-frontier-controls."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "decode-merge-same-input-gemms",
+      "experience": "pr23-DC49",
+      "run": "GEMM merge microbench tuned 11-11 03:36–04:00, 62 unit tests",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-merge-same-input-projection-gemms",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original bench/out/gemm_merge_tuned.log, tune/tuned_merge.csv, unit-test output and linked full native run are absent."
+      ],
+      "checked": [
+        "Searched all 701 paths in dp-graph-variant-fix-cluster-b plus the historical GLM source records for gemm_merge, tuned_merge and benchmark logs; found scripts and overlay only. Measured report and tested shape details survive."
+      ]
+    },
+    {
+      "relationship": "decode-moe-mxfp8-dispatch",
+      "experience": "dsv41-decode-mxfp8-dispatch",
+      "run": "a02-c1-c768, a04-c6-c768, c30 gate",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-decode-mxfp8-dispatch",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact original independent dispatch unit-test stdout and graph-only control timing absent. Full a02/a04 serving runs cannot be admitted because P numerics were wrong."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "decode-moe-pack-aiter-collectives",
+      "experience": "glm-dec11-packed-ag-microbench",
+      "run": "a42-packed-historical, agpack-12111729, out-71278-26d8ae0e",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-vllm-packed-ag-component",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Dec 11 source `results/agpack-12111729/` isolated microbench raw output and run config not in pinned tree; original clean-nightly `results/pack71278-glm52/` performance run outputs absent. Latest test kit/actual unit results and earlier separate historical a42 run survive."
+      ],
+      "checked": [
+        "Search agpack/pack71278 across current tree and GIT post-draft delta, no raw directories. Source REVIEW lines 434–441 provides precise controlled operator measurements and correction. Source later `out-71278` logs independently validate current packed implementation."
+      ]
+    },
+    {
+      "relationship": "decode-mori-bounded-p2p-combine",
+      "experience": "pr21-O16",
+      "run": "run-05, O/020 k62c, O/030 k61",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mori-p2p-bounded-combine",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original two-GPU unit and O/020,O/030 complete log directories absent, precise source timing and surviving configs available."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "decode-mori-fp4-dispatch",
+      "experience": "pr21-D27",
+      "run": "run-05, O/020 k62c, O/030 k61",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mori-mxfp4-dispatch",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original run-05 unit-test stdout and O/020,O/030 raw serving exports/gate logs not retained; source report gives exact qualified test and measured tables."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "decode-prewarm-allocator-reserve",
+      "experience": "pr21-D11",
+      "run": "E/080 k23, A/170, A/200, u12 #69230",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-allocator-cushion-k23",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "E/080 k23 and A/170/A/200 exact run logs, allocator memory snapshots and upstream 55-minute run directory. Allocation treatment code and source table survive."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "decode-shared-expert-aux-overlap",
+      "experience": "pr21-M18",
+      "run": "a01-b5-c768, a02-c1-c768, c30 gate, E/150 k24, E/170 k32",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-shared-expert-aux",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact corrected E/150 and E/170 full original logs/step exports absent. Old raw D-only observations are retained but belong to an invalid P full-stack epoch."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "dp-graph-variant-bound-sync",
+      "experience": "pr23-ST59",
+      "run": "N replay audit 17920, dense-heavy replay audit 19712",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-graph-bound-main-replay-audit",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original main replay/audit event stream, corresponding exact probe outputs and run launch mapping are absent. Only measured summary and related code persist."
+      ],
+      "checked": [
+        "Inspected all 19 files in sglang-48302-review-20261111; no replay/event log or main probe JSONL. The older dp-graph-variant-fix packup has earlier gate files, not this main follow-up run."
+      ]
+    },
+    {
+      "relationship": "dsv41-vllm-flydsl-sparse-mla",
+      "experience": "dsv41-c33-flydsl-sparse-mla",
+      "run": "burst4 c33 unit, D/040 k07 bundle, A/080 k07 bundle",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-vllm-flydsl-sparse-mla-c33",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original FP64 unit output, captured workset and D/040/A/080 result/gate files."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "dsv41-vllm-router-topk-single-kernel",
+      "experience": "dsv41-c32-router-topk",
+      "run": "burst4 c32 unit, D/040 k07 bundle, A/080 k07 bundle",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-vllm-router-topk-c32",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Actual unit output logs / input tensors and D/040/A/080 original scores, step exports and gate output. Source report and scripts/queue remain."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "hip-graph-intercept-queue",
+      "experience": "pr21-G17",
+      "run": "2-rank repro default vs disabled vs classic, e01, e02, e05, e06b",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-interceptqueue-repro",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original 2-rank `analysis/dlk` reproducer execution logs for 59k and 37k steps are not committed; production run packs survive and support narrower clean-run stability projection."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "host-cache-pin-own-slot",
+      "experience": "pr23-CA62",
+      "run": "J1b-u19-pin-measure, J4-main2-u19",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-vllm-own-worker-host-pin",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Actual J1b `u19-pin-measure` stdout/measurements, J4 unit output and exact captured run environment missing; test kit and direct experiment results survive in source report."
+      ],
+      "checked": [
+        "Search upstream-vllm/results (four P4D4 results), u19 paths and commit tree; only scripts and source summary for J1b/J4, no dedicated measurement output. Source PR exact reported timing and pass counts qualify component only."
+      ]
+    },
+    {
+      "relationship": "host-cache-shared-pool",
+      "experience": "pr21-O20",
+      "run": "X/014, X/019",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-shared-host-kv-pool",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "X/014 and X/019 raw score, control, exact gate output, per-rank cache metrics and full launch commands. Queue and allocator prototype retained."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "host-umbp-pool-longterm-pin",
+      "experience": "pr21-O19",
+      "run": "X/013, X/014, 3 GiB container unit",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-umbp-longterm-register-pin",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Unit copy-test stdout and exact X/013/014 full raw artifacts absent from tracked files; source report and exact queue/implementation survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "host-vmm-kfd-eviction",
+      "experience": "pr21-G10",
+      "run": "kfdprobe-run-10, hangE hang4-r4-hipvmm-vmm-1125T1110",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-host-vmm-probe",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original per-method probe stdout/eviction numeric file from run-10 missing (only host.txt). hangE UMBP telemetry available but no clean complete serving result."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "moe-custom-allgather-reduce-scatter",
+      "experience": "pr23-DC90",
+      "run": "71125-glm-clean-R1, 71125-glm-clean-R2, 71125-dsv3-two-nodes, 71125-1217-test-handoff",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-vllm-71125-clean-nightly",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original clean-nightly GLM and DSv3 performance and accuracy logs/configs, plus final GPU test rerun output absent. Source PR body contains exact paired measured table, pinned image and quality results, while test handoff supplies a distinct future validation kit."
+      ],
+      "checked": [
+        "Search fork13/upstream-validate/results and pinned tree; only test/PR docs and scripts, no corresponding raw prior run directories. 12/17 profiler fix (56/56 windows after 0.1 s drain) described in test handoff."
+      ]
+    },
+    {
+      "relationship": "moe-decode-fp4-dispatch",
+      "experience": "pr21-M29",
+      "run": "burst run-12, burst run-13, E/190, E/200, F/020, F/025",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-fp4-dispatch-k38",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original E/200, F/025, controls and burst unit output/result directories. Later f05 k39 real serving pack exercises this configuration as part of a bundle."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "moe-decode-fp4-dispatch",
+      "experience": "pr23-UP61",
+      "run": "optin71277-c0e35334, clean71277-swapped-nightly, out-71277-0a51b892",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-vllm-mxfp4-optin-clean-nightly",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Actual clean-nightly on/off serving run logs, effective deployment configs, per-step/gate outputs missing for cited historical performance pairs; final raw unit logs and detailed PR result tables survive."
+      ],
+      "checked": [
+        "Search `optin`, `fp4dispatch`, upstream-validate, run-snapshots and results in pinned tree; actual final tests present but earlier opt-in performance run group absent. See `patches/REVIEW` and `PR15-v3`."
+      ]
+    },
+    {
+      "relationship": "moe-dp-ep-shared-expert-localization",
+      "experience": "pr23-UP48",
+      "run": "J8-main-U17, DeepSeek-V3-69616-cross-check",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-vllm-ep-main-j8-missing",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Actual main J8 deployment, run-specific gate results, and later DSv3 original correctness/generation run records missing. r9 is separate historical original run and cannot serve as a direct Handoff for this experience."
+      ],
+      "checked": [
+        "Original TrackA r9 result snapshot exists; upstream-vllm results only four P4D4 results, no J8 deployment. Upstream f69616 source PR body/scripts present but no DSv3 raw run."
+      ]
+    },
+    {
+      "relationship": "moe-gemm2-tile-retune",
+      "experience": "pr21-M27",
+      "run": "dmv2 ABAB operator series",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-gemm2-spart-retune",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact dmv2 numerical and timing logs absent, source summary and actual correctness-filtered script retained."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "moe-gemm2-tile-retune",
+      "experience": "pr21-P27",
+      "run": "captured-input GEMM2 interleaved variants (30–48 rounds)",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-gemm2-tile-microbench",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original captured tensor dumps and per-round timing/output stdout were not located; analysis table and scripts survive."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "moe-graph-bucket-remap",
+      "experience": "pr21-M28",
+      "run": "burst run-14, E/180, F/010, F/020",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-moe-bucket-remap-k33",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Actual microbenchmark timing output and F/E raw run data and gates; table file survives."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "moe-megamoetp-tuning",
+      "experience": "pr23-DC52",
+      "run": "real-weight MegaMoeTP A/B, M2 mt/npp sweep 69a5x, TP8 graph mt4 q2, q3 order-balanced follow-up",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-megamoetp-real-weight-graph-tuning",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "The original real-weight microbench/sweep result logs (`bench/out/megatp_sweep.jsonl` and corresponding real-weight log) and named per-arm moe_bybs trace output are not tracked. Some gate and summarized trace outputs survive."
+      ],
+      "checked": [
+        "Searched results/opt/kernel-20261109, all opt items/config, opt/kopt-bench and kreview tables; source scripts, gate JSONL and summaries exist, but exact claimed sweep and target trace output files do not."
+      ]
+    },
+    {
+      "relationship": "moe-megamoetp-tuning",
+      "experience": "pr23-DC54",
+      "run": "real-weight MegaMoeTP A/B, M2 mt/npp sweep 69a5x, TP8 graph mt4 q2, q3 order-balanced follow-up",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-megamoetp-real-weight-graph-tuning",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "The original real-weight microbench/sweep result logs (`bench/out/megatp_sweep.jsonl` and corresponding real-weight log) and named per-arm moe_bybs trace output are not tracked. Some gate and summarized trace outputs survive."
+      ],
+      "checked": [
+        "Searched results/opt/kernel-20261109, all opt items/config, opt/kopt-bench and kreview tables; source scripts, gate JSONL and summaries exist, but exact claimed sweep and target trace output files do not."
+      ]
+    },
+    {
+      "relationship": "moe-persistent-shared-expert-prefill",
+      "experience": "pr21-M11",
+      "run": "I/025, I/035, H/040, H/055",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-shared-expert-window-k45",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "I/035 and H/055 output and control raw directories and full step/gate data."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "moe-prefill-activation-a4w4",
+      "experience": "pr21-M14",
+      "run": "R1 pd1p1d-c768-r1-capacity-1123T2103, R4 pd1p1d-c768-r4-a4w4p-1123T2327, R5, R21",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-prefill-a4w4-r1-r4",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "declared_handoff": {
+        "handoff": "dsv41-prefill-a4w4-r1-r4",
+        "reason": "It projects only the R1/R4 component runs; the rated R21 removal comparison and its control are not in it."
+      },
+      "missing": [
+        "Raw R21 removal test/control absent; R4/R1 raw gate and command evidence survive, R4 does not have a valid complete AgentX score."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "mooncake-destination-affinity",
+      "experience": "pr21-O18",
+      "run": "M0 run-04, rail-destaff, ib_write_bw traffic-class 104",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mooncake-destination-affinity",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original M0 transfer test job and per-rail raw outputs, ib_write_bw commands/stdout and provider counter logs not retained in the source path history."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "mooncake-hip-dmabuf-selection",
+      "experience": "pr23-KV23",
+      "run": "E0, b1 bring-up",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-dmabuf-startup-recovery",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original E0 startup crash log and post-change process/log identity are not in the tracked bundle. Full paired reproduction evidence is missing."
+      ],
+      "checked": [
+        "Inspected all 388 paths under 2p1d-cluster-b-v0521-20261019, evidence/hang-a1-prefill-0 (different later event), config and results; E0 before/after startup logs not located. Source summary and effective config survive."
+      ]
+    },
+    {
+      "relationship": "mtp-depth-tuning",
+      "experience": "pr21-S3",
+      "run": "E/020 k11, A/110 k10, A/140 k11",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mtp-k3-k4-controlled",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original A/140, A/110 and E/020 metrics, steplogs and gate files."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "mtp-depth-tuning",
+      "experience": "pr21-S4",
+      "run": "E/080 k23, E/090 k24, A/210 k23, A/220 k24, A/250 k24 repeat, G/015 k39, G/020 k40",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mtp-k3-to-k2",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact original run exports and gate files absent; report and exact queue/arm definitions survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "prefill-chunk-size-increase",
+      "experience": "pr21-P11",
+      "run": "E/120 k23, E/130 k27, E/140 k28",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-prefill-chunk-cost-k27",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact E/120, E/130 and E/140 deployment/score logs absent; report and queue files survive."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "prefill-chunk-size-increase",
+      "experience": "pr21-P12",
+      "run": "E/210, F/025, F/030, E/220, F/060",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-k39-prefill-headroom",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original E/210, E/220, F/025, F/030 and F/060 score exports/step logs/gate logs; retained later cluster B f05 reproduction is separate."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-communication-stream-create",
+      "experience": "pr21-U11",
+      "run": "pr-commtorch, commhigh, noaux-fix, u12/old full comparisons",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-upstream-normal-comm-stream",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original warm same-session timing/trace files and gated full deployment score/control logs."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-fp4-activation-passthrough",
+      "experience": "pr21-P37",
+      "run": "c15 single-GPU and DP2 unit tests",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-prefill-fp4-passthrough-component",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original unit output logs and captured tensors, exact command output and comparison data beyond the cited report."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-fp4-indexer-cta-budget",
+      "experience": "pr23-PF71",
+      "run": "fp4logits-units, tk2 multi-request operator bench, tkb gate",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-sglmain-fp4-logits-cta-budget",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "The exact mounted patches-fp4idx-tk2 fp4_index_hip.py implementation and original multi-request benchmark stdout are absent from the pinned source tree. Actual single-shape stdout, benchmark code, configurations, explicit multi-request result table in the run log and native gate survive."
+      ],
+      "checked": [
+        "Checked pinned GLM current source tree for fp4logits-units, multi-request logits benchmarks, tk2 patch and tkb gate. The tested old tk module and runner exist, but the exact mounted tk2 implementation and separate multi-request output were not tracked."
+      ]
+    },
+    {
+      "relationship": "prefill-fused-q-rope",
+      "experience": "pr21-P17",
+      "run": "burst1/005, A/040, A/060",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-fused-q-rope-k02",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Actual unit timing and accuracy stdout plus original quiet A/060 run detailed exports; B/030 retained summary lacks clean component delta."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-hicache-writeback-policy",
+      "experience": "pr23-CA27",
+      "run": "a1-wt2 C176, a1-wb C176, a3-wt native host restore, a4-wb-m092 native host restore",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-hicache-writeback-effective-capacity",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Exact 2P1D 00:21 and 00:43 retrieval gate JSON and native probe transcript are untracked. Source retained exact numerical gate summary, paired deployment/results and independently corroborating aggregate raw gate. A native cache-policy experience is verified but the exact 2P1D Handoff cannot be complete."
+      ],
+      "checked": [
+        "Reviewed pinned 2P1D source result directories, stage configuration, earlier probe harness and raw aggregate gates, later corrected stock PP4 recipe."
+      ]
+    },
+    {
+      "relationship": "prefill-long-token-threshold",
+      "experience": "pr21-P33",
+      "run": "J/010, J/020, J/030, J/040, J/060",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-long-prefill-threshold-k50",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "J/030 and J/060 raw formal score exports, head/tail control exports, gate outputs and realized engine traces. Queue and arm files survive."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-moe-fp8-combine",
+      "experience": "dsv41-prefill-fp8-combine-aba72385",
+      "run": "cr-UB1-060-aba-72394-72385-1214T1015/p2",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-prefill-fp8-combine-aba72385",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original 060 p2 A1/B/A2 actual benchmark/gate output, server metrics and per-arm clock timestamps absent. Report and implementation tests/spec remain."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-mxfp4-quant-runtime-shape",
+      "experience": "pr21-P14",
+      "run": "a04-c6-c768, a07-c8-c768, d03-c15-p4pass-c832-n04",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-prefill-runtime-m-quant",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original standalone quantizer test stdout and complete validated novel-M benchmark logs are absent; source reports measured result and actual test script. Early profile summaries survive but their complete serving runs are invalid."
+      ],
+      "checked": [
+        "Searched tracked files at the pinned source revision, 5,105 contributor paths, and the source history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths). Exact absent execution logs are not recoverable from those Git records; surviving original scripts, reports and run fragments are listed individually."
+      ]
+    },
+    {
+      "relationship": "prefill-pipeline-microbatch-reduction",
+      "experience": "pr23-PF22",
+      "run": "pp4-c88 16k, pp4-ck8k-c88 8k, corrected #210 PP4 native recipe",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-sglang-pp4-microbatch-reduction",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "No matched post-draft-fix 16k-vs-8k deployment/gate pair. Historical original configs and aggregate metrics exist, separately validated 8k production configuration; old score not a complete qualified E2E optimization Handoff."
+      ],
+      "checked": [
+        "Inspected original chunk cap config and score artifacts, exact stage/transfer and length bucket table, later correct PP4 stock gate and P MTP correction."
+      ]
+    },
+    {
+      "relationship": "prefill-shortest-first",
+      "experience": "pr21-P32",
+      "run": "B/020 cr-020-k01-spfla-c896-1202T1105, B/040 baseline rerun, A/050",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-spf-lookahead-b020",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "declared_handoff": {
+        "handoff": "dsv41-spf-lookahead-b020",
+        "reason": "It projects only the B/020 and B/040 runs; the rated A/050 comparison is not in it."
+      },
+      "missing": [
+        "Detailed A/050 raw directory and separate burst gate result file are absent; B/020 and B/040 original run summaries/compare/step metrics survive. Reconstruct B comparison only and retain A/050 as source-qualified corroboration."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "prefill-shortest-first",
+      "experience": "pr23-PF18",
+      "run": "a1-wb C176, a1-spf C176, corrected #210 PP4 native recipe",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-sglang-shortest-prefill-first",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "No exact matched FCFS/SPF comparison retained after native draft-KV fix. Historical measured queue output exists, and corrected stock recipe separately validates the same policy. No complete quality-qualified E2E Handoff for the old comparison."
+      ],
+      "checked": [
+        "Historical paired stage configs, queue/cadence sample summaries and later native-gated #210 stock PP4 config; source's subsequent score invalidation checked explicitly."
+      ]
+    },
+    {
+      "relationship": "prefill-upstream-patch-active-path-check",
+      "experience": "pr21-U16",
+      "run": "12/13 pr_ab3 A/B and A/A, 12/14 followup",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-upstream-preliminary-pr-ab",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original 12/13 paired benchmark exports and 12/14 main ABA result directories. Later preliminary 44d result fragments retained but not substitute for accepted conditions."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "rdma-traffic-class-diagnostic",
+      "experience": "pr21-O18-traffic-class-microbench",
+      "run": "M0 run-04, rail-destaff, ib_write_bw traffic-class 104",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mooncake-destination-affinity",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original M0 transfer test job and per-rail raw outputs, ib_write_bw commands/stdout and provider counter logs not retained in the source path history."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "router-decode-request-token-weight",
+      "experience": "pr23-RT35",
+      "run": "baseline no-HIP C104, c104-1105T1105 DP400k, v2 K3 C88, v2 DP400k K3 C88",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-decode-request-weight-fit",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "No actual per-weight native gate record or full request-level result for selected C104/C88 comparison in pinned tree; score output, configuration and separate native engine gate retained. C88 exact per-arm score file absent, source report states same-node comparison."
+      ],
+      "checked": [
+        "Checked fit script/source coefficients, exact 400k setting, C104 original score and baseline, v2 same-node C88 source report and native gate. Earlier 1M trials use a different fit/context and are not copied as a universal recommendation."
+      ]
+    },
+    {
+      "relationship": "router-decode-session-affinity",
+      "experience": "pr23-RT20",
+      "run": "campaign-b2-radix C80, campaign-b3-decode-affinity C80",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm52-decode-session-cache-affinity",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Slurm preemption interrupted final standard aggregate export, end-of-run engine identity and resource snapshots and tail of diagnostics. Full native per-affinity output evaluation absent. Recovered client and exact observed component results, passed baseline/preflight and independent D-radix gate remain."
+      ],
+      "checked": [
+        "Original B2/B3 config and raw preflight/contract evidence, B3 interrupted client recovery, D prefix/8-rail counters, matched requests and author caveats reviewed. No full agentx_conc80 B3 file exists; do not build a fictitious complete Handoff."
+      ]
+    },
+    {
+      "relationship": "serving-concurrency-bracket",
+      "experience": "pr21-O9",
+      "run": "c30/k08/k10 sweep C896-C960, k39 F/060 c1152, cluster B f05",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-concurrency-frontier-sweep",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "declared_handoff": {
+        "handoff": "dsv41-c30-frontier-controls",
+        "reason": "It projects only the c30 plateau rounds A/040 at C896 and A/020 at C928; the rated k10 sweep points A/100, A/110 and A/130 and the k39 run F/060 are not in it."
+      },
+      "missing": [
+        "Cluster A k10 and k39 sweep run directories and gate logs (A/100, A/110 and A/130 at C896–C960; F/060 at C1152) are absent. The c30 plateau controls A/040 (C896) and A/020 (C928) survive as raw summary, step-log and compare files under contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/ and are cited in the ledger; their summaries and the A/020 step log are projected in the Handoff dsv41-c30-frontier-controls. A/010, the node's first c30 C896 round, also survives there but is not a valid baseline. The retained cluster B runs support separate reproduction/diagnosis."
+      ],
+      "checked": [
+        "Searched the pinned source tree (5,105 tracked contributor files) and the full source path history since 962845a65c03e1195dab41ae9a2d97940a415a63 (5,361 distinct touched source paths, only one archived raw path absent from head, an unrelated compressed GSM8K log). The exact missing execution directory is not recoverable from those Git records. The listed assets are the surviving documents, scripts and/or actual run fragments."
+      ]
+    },
+    {
+      "relationship": "sglang-rocm700a-maxlen-gather",
+      "experience": "glm-sglmain-rocm700a-20261217",
+      "run": "D71-1217-cluster-a-arm-A 1, D71-1217-cluster-a-arm-A 2, D71-1217-cluster-a-arm-B 1, D71-1217-cluster-a-arm-B 2, D71-1217-cluster-a-arm-retry 1, D71-1217-cluster-a-arm-retry 2",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-sglmain-rocm700a-three-arm",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "Original arm-specific runtime/config snapshots, exact launch kit, raw score/runner output, correctness and per-step log files for D71."
+      ],
+      "checked": [
+        "Pinned GLM tree and post-draft diff; `D71`/`1217`/`ROCM700A` path scan; D71 cites the upstream revision 323ec51 `sglang-48302-handoff/RESULTS-cluster-a-1217.zh-CN.md` and upstream-prs@1b7b6f0 kit. Read-only GitHub repository/tree lookup returned 404. Retained committed comparison table is direct experimental evidence. Full original Handoff remains inaccessible."
+      ]
+    },
+    {
+      "relationship": "vllm-worker-arg-parser-compatibility",
+      "experience": "pr23-UP46",
+      "run": "J1b-infera-v034, J1b-infera-py, J5-precommit",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "contributor-glm-vllm-v034-worker-arg-compatibility",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "missing": [
+        "J1b raw direct-TCP and CI test output (original deployment/validation packup), runtime environment snapshot and added regression-test output; precise original commands/source report retained."
+      ],
+      "checked": [
+        "Pinned upstream-vllm/results only four main P4D4 runs; J1b test run not tracked; source PR #251 and exact script reference."
+      ]
+    }
+  ]
+}

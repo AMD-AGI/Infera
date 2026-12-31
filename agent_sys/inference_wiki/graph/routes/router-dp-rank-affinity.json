@@ -16,7 +16,7 @@
     "action": "Enable prefill rank i to decode rank i affinity together with verified same-rail NIC pinning on a symmetric rail-isolated P/D deployment before the cross-rank Mooncake fix.",
     "parameters": {
       "qualified_settings": [
-        "PD DP-rank affinity (prefill rank i -> decode rank i; `INFERA_PD_DP_RANK_AFFINITY=true`) with the qualified same-rail NIC pinning configuration."
+        "PD DP-rank affinity (prefill rank i -> decode rank i; `INFERA_PD_DP_RANK_AFFINITY=true`) with the qualified same-rail NIC pinning configuration. The flag is not in Infera main or a release; the router Handoff ships it as a patch on release v0.2.11 (`handoffs/_pd-archive/assets/handbook/handoffs/router/items/code/pd-dp-rank-affinity.patch`)."
       ]
     },
     "mechanism": "On a rail-isolated fabric, corresponding ranks must reach the same rail before cross-rank transport is supported. A compatible router rank mapping avoids incompatible KV-transfer destinations.",

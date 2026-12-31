@@ -6,8 +6,8 @@
       "source_sha256": "23761765a2e3aee0840b4ae13a540c30333a9cc38e00e6a0458c64215e114ef4",
       "source_bytes": 93528,
       "public_path": "content/items/code/source/model.py",
-      "public_sha256": "3394088792d1e142f52d1573adad0721cedaa691ceb17c48b1b62833c1f66676",
-      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection).",
+      "public_sha256": "785d2dde8f2ef0c6c682fb58813a85da3c6895eb543494a9a1e1af60d2eb20aa",
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection). Contributor, maintainer and site names are replaced with neutral aliases.",
       "upstream_repository": "https://github.com/sgl-project/sglang",
       "upstream_path": "python/sglang/srt/rocm_muse_spark/model.py",
       "upstream_license": "Apache-2.0",
@@ -30,8 +30,8 @@
       "source_sha256": "f0bb088cace9f7abf238acfb3dff199b28c8459225b900400dd07088d431a121",
       "source_bytes": 5074,
       "public_path": "content/items/code/source/vs_1106.diff",
-      "public_sha256": "27a397afb9b4ab6a8df9dd724163ea1581a0bbfb6723203b8f498e980d9823a4",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "8de8d808e42e8679ad2dc4f8ac33d3b8f4a76e9bbedc40849f5b2ff0ca910f1a",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/identity_perm_ep4.json",
@@ -52,7 +52,8 @@
       "source_sha256": "11ee3174b31e489eab8a5f86a8441cec79e75b35b10931333ff2797521349ab7",
       "source_bytes": 5982,
       "public_path": "content/items/code/source/test_epperm_ep4.py",
-      "public_sha256": "11ee3174b31e489eab8a5f86a8441cec79e75b35b10931333ff2797521349ab7"
+      "public_sha256": "101feaf5b6c4769ee762f6b112797934ccb357790cdc636ab69eff100b556a3e",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-epperm-ep4-r1/run_ep.sh",

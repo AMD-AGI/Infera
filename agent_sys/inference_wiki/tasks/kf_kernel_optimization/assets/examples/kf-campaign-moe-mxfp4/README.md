@@ -28,6 +28,8 @@ Original recorded handoff: `kf-campaign-moe-mxfp4`. The selected records are in 
 
 Use the [recorded command](items/command) with the retained environment and input artifacts. Confirm the current engine and kernel revisions, then rerun the measurement and applicable numerical gate within the recorded operating scope.
 
+The shipped pristine kernel (`items/code/task/moe_mxfp4_kernel.py`) is reading only on its own: `driver.py` also loads the four workset routing blobs in every mode, and they are not shipped. The workset generator of handoff:workset-glm52-decode regenerates them byte for byte ([digests](items/code/candidate/POINTER.md)); with them and the graph harness of handoff:kf-campaign-indexer, the shipped task files are every task-directory input of command steps 2 and 3 (pristine validation and campaign start). Steps 6 and 7 stay reading only because the iter-14 kernel is not shipped.
+
 ## Watch out
 
 1. Recreate routing and the actual output-buffer alignment for the second GEMM. Check whether repeated activations remain hot in cache.

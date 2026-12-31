@@ -1,61 +1,177 @@
 {
-  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language.",
+  "source_scope": "Qualified original local experiment or source repository; direct artifacts retain original SHA-256 and source path relative to the contributor checkout collection. Authored projections state measured scope. Historical source excerpts retain original language. Additional evidence under content/items/artifacts/ is cross-referenced by the original source revisions and digests. Repeated projections of the same source are controls or supplementary inputs, not additional runs.",
   "source_files": [
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/GATE-RESULTS.zh-CN.md",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/GATE-RESULTS.zh-CN.md",
       "source_sha256": "3430c044dacdc60fb1121e08d2c16e698a96b1197ea400a75754a391ad667af0",
       "source_bytes": 5276,
       "public_path": "content/items/result/source/native-gates.txt",
-      "public_sha256": "02ad6eb2879c5e3df31185a1eedafafea8c5befa8ac6345b07a17e45e2c2db5d",
-      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved."
+      "public_sha256": "48fe2721326541a7979566ddf282cf18c6264fe15176ca640bb81de587656309",
+      "disposition": "Selected original report lines; site details removed. Original language and measured values preserved. Translated from Chinese into English line by line; line numbers are preserved. Contributor, maintainer and site names are replaced with neutral aliases. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gate.json",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gate.json",
       "source_sha256": "b4ec18877bebc90bc02323071b198e012ce7f835ee3e1a14424b7fcb0bfe57ec",
       "source_bytes": 32625,
       "public_path": "content/items/result/source/b-gate.json",
       "public_sha256": "e2f0c6aba6af6c5a0fca1fa7a2298d4f05d887078da6e16c33c9dbb90a071376",
-      "disposition": "Original probe verdicts and counters; prompts and replies omitted."
+      "disposition": "Original probe verdicts and counters; prompts and replies omitted. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gsm8k/results_2026-09-24T09-13-24.334558.json",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gsm8k/results_2026-09-24T09-13-24.334558.json",
       "source_sha256": "42f1bb92522337ff3794804538bd59d93d085b93e258968cbff99009e2828474",
       "source_bytes": 8816,
       "public_path": "content/items/result/source/gsm8k-random.json",
       "public_sha256": "789c18106de4e426e44d813a114f2afc8ff64ee719c8dc709543927a800bd574",
-      "disposition": "Original structured evidence with private fields and site details removed."
+      "disposition": "Original structured evidence with private fields and site details removed. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b2-gsm8k-fixedshot/results_2026-09-24T10-09-38.156438.json",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b2-gsm8k-fixedshot/results_2026-09-24T10-09-38.156438.json",
       "source_sha256": "f9dab3334ad4fc96c60dba1879f2eafe3e0b8ce2745be9cd9515ba6ea2960fd2",
       "source_bytes": 8879,
       "public_path": "content/items/result/source/gsm8k-fixed.json",
       "public_sha256": "15af1833092dbf7c24490bc7b67e49b346472c1d2a636689939a95cb7bc2b591",
-      "disposition": "Original structured evidence with private fields and site details removed."
+      "disposition": "Original structured evidence with private fields and site details removed. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
       "source_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
       "source_bytes": 2310,
       "public_path": "content/items/code/01-sglang-decode-radix-allow-eagle.patch",
       "public_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
-      "disposition": "Original attributed patch."
+      "disposition": "Original attributed patch. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/patches/02-infera-decode-radix-spec-opt-in.patch",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/patches/02-infera-decode-radix-spec-opt-in.patch",
       "source_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a",
       "source_bytes": 3957,
       "public_path": "content/items/code/02-infera-decode-radix-spec-opt-in.patch",
       "public_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a",
-      "disposition": "Original attributed patch."
+      "disposition": "Original attributed patch. Source locator uses a deployment alias."
     },
     {
-      "source_path": "infera.glm52.pd/llying/decode-kv-aware-mtp-radix-20260924/scripts/gate_probe.py",
+      "source_path": "infera.glm52.pd/contributor/decode-kv-aware-mtp-radix-20260924/scripts/gate_probe.py",
       "source_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08",
       "source_bytes": 7743,
       "public_path": "content/items/code/gate_probe.py.txt",
-      "public_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08",
-      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable."
+      "public_sha256": "cc088cb85ad25f6ebaa5d18a83c3282ca3ed6e93e68143478faace427c2f7653",
+      "disposition": "Historical source procedure, site placeholders substituted; reference excerpt, not executable. Contributor, maintainer and site names are replaced with neutral aliases. Source locator uses a deployment alias."
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/patches/01-sglang-decode-radix-allow-eagle.patch",
+      "source_sha256": "c6212c7b0f0f97678cfddb98266779245c3234018df14773f467debc374466ad",
+      "source_bytes": 2310,
+      "projection": "Byte-identical to content/items/code/01-sglang-decode-radix-allow-eagle.patch in the decode-hicache-mtp-restore Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/patches/02-infera-decode-radix-spec-opt-in.patch",
+      "source_sha256": "dbda0bc6d70647c72c0d71b93326025bdba946e12f0eae22aa6859272cb5438a",
+      "source_bytes": 3957,
+      "projection": "Byte-identical to content/items/code/02-infera-decode-radix-spec-opt-in.patch in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/scripts/repro_decode_args.py",
+      "source_sha256": "c9f70801751cac6f0b58eeb487e58136310b471f2752af4b08cba2905c42216b",
+      "source_bytes": 4715,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Portable environment-based path parameterization preserves script syntax and original filename suffixes. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-repro_decode_args.py",
+      "public_sha256": "ece12ff5df3100c513ff3af876ac0806402459380081aa0d9791a51b0abf141b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/scripts/gate_probe.py",
+      "source_sha256": "8c2dabffb4f197c7b8122bf7b551595439bf8dca0a347a98684efbfeb647ee08",
+      "source_bytes": 7743,
+      "projection": "Byte-identical to content/items/code/gate_probe.py.txt in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/repro-patched.txt",
+      "source_sha256": "7aac27c5c9c99e9e32f8cf848cf7eb8ec9c67f80035310da00e73c0f7e572ed7",
+      "source_bytes": 3339,
+      "projection": "original text, byte-identical. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-repro-patched.txt",
+      "public_sha256": "7aac27c5c9c99e9e32f8cf848cf7eb8ec9c67f80035310da00e73c0f7e572ed7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/repro-unpatched.txt",
+      "source_sha256": "07cbf50edb540df52517c537a7bbe06c432c6ce7ec5b4c2e88f6f9bc92d993e8",
+      "source_bytes": 2145,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-repro-unpatched.txt",
+      "public_sha256": "07cbf50edb540df52517c537a7bbe06c432c6ce7ec5b4c2e88f6f9bc92d993e8",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gate.json",
+      "source_sha256": "b4ec18877bebc90bc02323071b198e012ce7f835ee3e1a14424b7fcb0bfe57ec",
+      "source_bytes": 32625,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/007-b-gate.json",
+      "public_sha256": "842ba3fdd8e1acd7aa90349d927bf7bd4b35f6952fa4adcd454f452679de0df7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b-gsm8k/results_2026-09-24T09-13-24.334558.json",
+      "source_sha256": "42f1bb92522337ff3794804538bd59d93d085b93e258968cbff99009e2828474",
+      "source_bytes": 8816,
+      "projection": "Byte-identical to content/items/result/source/gsm8k-random.json in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/evidence/gate/b2-gsm8k-fixedshot/results_2026-09-24T10-09-38.156438.json",
+      "source_sha256": "f9dab3334ad4fc96c60dba1879f2eafe3e0b8ce2745be9cd9515ba6ea2960fd2",
+      "source_bytes": 8879,
+      "projection": "Byte-identical to content/items/result/source/gsm8k-fixed.json in this Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b2-gate/radix-answer-gate.json",
+      "source_sha256": "bdb0b09d03976bc14b13545d8feb0b578373fde73df36423be0abd159492ac98",
+      "source_bytes": 8285,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/010-radix-answer-gate.json",
+      "public_sha256": "6a64302e598a5726992f9f1b90f2383fdc3a23f1418dbd82425f41c8e41f52f6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b2-gate/radix-local-reuse-check.json",
+      "source_sha256": "18f525ae85dc48eae16e9a6a15d6d9743ff1aabc2a9922d4be6ccc1d88bbb97b",
+      "source_bytes": 1942,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/011-radix-local-reuse-check.json",
+      "public_sha256": "a4215ffa616055d79a7aec30776bc18f7edc2307ceb90509615566b0f6d228be",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/GATE-RESULTS.zh-CN.md",
+      "source_sha256": "3430c044dacdc60fb1121e08d2c16e698a96b1197ea400a75754a391ad667af0",
+      "source_bytes": 5276,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/decode-kv-aware-mtp-radix-20260924/analysis/ROOT-CAUSE.zh-CN.md",
+      "source_sha256": "dc8de504e1013065267f41554974c4518c64144a85794b0e37970a65c0efed37",
+      "source_bytes": 11027,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
     }
   ],
   "published_files": [
@@ -83,6 +199,11 @@
       "public_path": "content/items/result/summary.json",
       "public_sha256": "40d61c80c158f6a50ec9bf1d5eb627033bf5e40f3de07f8671397397f6954080",
       "description": "Authored evidence projection or portability notes."
+    },
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "50f988cfbb6d2071a2c42cf8a9c9f1621726cfdd1ee4e6b969af61e46eff5ace",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

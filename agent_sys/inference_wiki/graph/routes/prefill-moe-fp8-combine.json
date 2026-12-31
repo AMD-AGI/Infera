@@ -1,0 +1,139 @@
+{
+  "id": "prefill-moe-fp8-combine",
+  "cause": {
+    "id": "prefill-moe-collective-traffic",
+    "title": "Prefill expert routing all-gather consumes a large fraction of step time",
+    "signals": [
+      "Exposed MoE combine/RS time and high peer contribution bytes at supported prefill shapes."
+    ],
+    "description": "The active prefill reduce/combine path exchanges wider contributions than the supported tested FP8 implementation, exposing communication time at the measured large shapes."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Reduce prefill MoE combine traffic with FP8",
+    "action": "Enable VLLM_MOE_AG_RS_FP8_COMBINE on the tested naive DP MoE combine path with compatible hidden multiple-of 128 and validated aggregate token threshold; use peer-only FP8 exchange and exact local contribution.",
+    "parameters": {
+      "qualified_settings": [
+        "VLLM_MOE_AG_RS_FP8_COMBINE=1",
+        "#72385, MIN_TOKENS=1024, aggregated prefill-heavy C32"
+      ]
+    },
+    "mechanism": "For hidden size 5,120, transmit 5,120 payload bytes and 160 scale bytes per peer contribution instead of 10,240 bytes. Keep the local contribution unquantized and accumulate in FP32 in rank order.",
+    "verification": "Check the communicator dispatch and the peer exchange at the active token threshold. Compare the same aggregated workload with all arms warmed. Validate any separate P/D deployment independently.",
+    "pitfalls": [
+      "Check exact active reduce-scatter priority: batch invariant exact, then AITER when available, then FP8 gate, otherwise existing path. Model Runner V2 FULL graph bd None prevented AITER in this test; #71125 may change it. Low M extra launches can dominate. Do not promote old c8-c14 numerically invalid service score."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Exposed MoE combine/RS time and high peer contribution bytes at supported prefill shapes.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
+    }
+  ],
+  "tags": [
+    "attention:csa2",
+    "attention:swa",
+    "bottleneck:communication",
+    "engine:vllm",
+    "evidence:handoff-missing",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:aggregated",
+    "main-kernel:reduce-scatter",
+    "method:precision",
+    "model:deepseek-v4-1-flash",
+    "moe:routed",
+    "scope:aggregated",
+    "stage:p",
+    "workload:random"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-rccl-message-shape-microbench/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-moe-aba-comparison-replay",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-prefill-fp8-combine-aba72385",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-rccl-message-shape-microbench",
+      "description": "Original measurements, controls, qualification and limitations."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "dsv41-prefill-fp8-combine-aba72385",
+      "score": 2,
+      "description": "With #72385 and a 1,024-token threshold, the prefill-heavy A/B/A measured 76,493 / 80,423 / 76,319 total tok/s (+5.3%). C64 decode did not engage the path. This is an aggregated serving comparison without an isolated P/D gain.",
+      "context": "DeepSeek-V4.1 Flash vLLM nightly 44d15cc43, two MI355X, aggregated DP2 TP1, DSpark 2, FP8 KV, 32,768 batched tokens, random 16,384/32 at C32 over 2,048 requests. Native GSM8K 0.959/0.963/0.958, acceptance 2.570/2.537/2.544.",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-prefill-fp8-combine-aba72385",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:communication",
+        "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:aggregated",
+        "main-kernel:reduce-scatter",
+        "method:precision",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:aggregated",
+        "stage:p",
+        "workload:random"
+      ]
+    }
+  ]
+}

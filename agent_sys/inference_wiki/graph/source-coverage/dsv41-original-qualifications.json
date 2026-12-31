@@ -26,7 +26,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-vllm-indexer-sparse-mla-ab3",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-indexer-sparse-mla-ab3/SOURCE.json",
-        "public_file_sha256": "207ca9c44c7d78939d7790f8233e7c77fa89d4974deb4aa273ccae73bd5423b5"
+        "public_file_sha256": "55094bb17240553c04e9ed9df13ae00d38b68ae5795de1bae6c660cc4f450adf"
       }
     },
     {
@@ -110,7 +110,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-sglang-uniform-e4m3-kv",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/SOURCE.json",
-        "public_file_sha256": "d98eeddb2ccd6f8132061fe1d6d76087d0293f2a125a4b1730c02b888a9873a3"
+        "public_file_sha256": "23f088599e03dc1ca08944bfe4b17d5e0f7b013605f14bb878126584c96ddcb2"
       }
     },
     {
@@ -157,7 +157,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-vllm-decode-combine-overlap",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/SOURCE.json",
-        "public_file_sha256": "45d1662953fff82a900b3ad59bb78f8b70d97cc8e3f7a43c6892dfed5ed7087e"
+        "public_file_sha256": "acb4d75a9917fbcff259fb9a0bbe8716f32ab2b8ab09f5d87b27dfbd9bff1a79"
       }
     },
     {
@@ -297,7 +297,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-vllm-fp8-combine-collective",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/SOURCE.json",
-        "public_file_sha256": "36989202f5170f34c38ca10d3c131d1c91b4e5a18f805b29592b4929799e6c14"
+        "public_file_sha256": "78b6a0e627476d4baa466715acc04deb71c20917e3c0faf954c8e9dbef8d03e2"
       }
     },
     {
@@ -343,7 +343,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-vllm-u16-recipe",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-vllm-u16-recipe/SOURCE.json",
-        "public_file_sha256": "033e31fee6358cc227ba5f7304c80e86925eb0a6f3e81e6023f11a5248101177"
+        "public_file_sha256": "3f7004d29b57ef796d3d995e12059f668402f9854aa19d6ca1783f6388fa97e8"
       }
     },
     {
@@ -556,7 +556,7 @@
       "provenance": {
         "original_handoff_id": "dsv41-infera-router-session-affinity-bringup",
         "source_manifest": "handoffs/deepseek-v4-1-flash/dsv41-infera-router-session-affinity-bringup/SOURCE.json",
-        "public_file_sha256": "941719a9413f5b977c001639cb32bc24a169176e9dd1d249666e456f41886351"
+        "public_file_sha256": "70c580a77eb75d5c6956e68e8664929d4b38b8c933892fc72dc9be9440a80d97"
       }
     },
     {

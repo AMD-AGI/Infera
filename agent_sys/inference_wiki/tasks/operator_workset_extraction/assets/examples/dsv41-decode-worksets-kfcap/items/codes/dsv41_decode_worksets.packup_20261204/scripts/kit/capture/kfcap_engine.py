@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Real-text decode capture for the MoE routing + indexer worksets (forge2, 2026-12-03).
 
-Whole in-process SGLang engine (sglang.Engine, as yihou/inproc_bench_20261125/sglang_inproc/bench/infer_engine.py; no
+Whole in-process SGLang engine (sglang.Engine, as maintainer/inproc_bench_20261125/sglang_inproc/bench/infer_engine.py; no
 HTTP, no PD) with the D engine's flags (v226nq cmd_d0.txt: TP4, attn-DP4, EP4, DSPARK block 5; CUDA graphs OFF so the
 Python hooks see the real tensors) and real AgentX prompts (HF semianalysisai/cc-traces-weka-062126 from the cluster-1
-NFS hf_home). The hooks are kit/capture/sitecustomize.py (PYTHONPATH + YIHOU_KFCAP_DIR set by ctr_kfcap.sh).
+NFS hf_home). The hooks are kit/capture/sitecustomize.py (PYTHONPATH + MAINTAINER_KFCAP_DIR set by ctr_kfcap.sh).
 
 Each wave = N requests of exactly L real-text tokens (different trace text per request), run twice:
   1. max_new_tokens 1  -> the prefill (radix cache keeps the prefixes)

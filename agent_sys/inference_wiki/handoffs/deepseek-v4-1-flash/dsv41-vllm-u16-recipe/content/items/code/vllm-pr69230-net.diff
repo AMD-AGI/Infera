@@ -1,0 +1,223 @@
+diff --git a/tests/v1/worker/test_gpu_input_batch_v2.py b/tests/v1/worker/test_gpu_input_batch_v2.py
+index 01b17aea0e23a..dbbe6ee1c771d 100644
+--- a/tests/v1/worker/test_gpu_input_batch_v2.py
++++ b/tests/v1/worker/test_gpu_input_batch_v2.py
+@@ -135,6 +135,25 @@ def test_make_dummy_distributes_remainder(num_reqs: int, num_tokens: int):
+ @pytest.mark.skipif(
+     not current_platform.is_cuda_alike(), reason="Requires CUDA/ROCm top-k."
+ )
++def test_make_dummy_spec_decode_logits():
++    """num_logits_per_req > 1 gives the verify shape: each request's last
++    num_logits_per_req tokens produce logits, mapped back to the request."""
++    num_reqs, num_tokens, per_req = 3, 13, 4
++    buffers = InputBuffers(
++        max_num_reqs=num_reqs, max_num_tokens=num_tokens, device=torch.device(DEVICE)
++    )
++    batch = InputBatch.make_dummy(
++        num_reqs, num_tokens, buffers, num_logits_per_req=per_req
++    )
++
++    # Requests get 4, 4 and 5 tokens.
++    assert batch.logits_indices.tolist() == [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12]
++    assert batch.cu_num_logits_np.tolist() == [0, 4, 8, 12]
++    assert batch.cu_num_logits.tolist() == [0, 4, 8, 12]
++    assert batch.expanded_idx_mapping.tolist() == [0] * 4 + [1] * 4 + [2] * 4
++    assert batch.expanded_local_pos.tolist() == [0, 1, 2, 3] * 3
++
++
+ @pytest.mark.parametrize("is_padding", [True, False])
+ def test_make_dummy_padding_controls_moe_routing(monkeypatch, is_padding: bool):
+     """Dummy tokens marked as padding are dropped by the MoE router (top-k id
+diff --git a/tests/v1/worker/test_gpu_model_runner_v2.py b/tests/v1/worker/test_gpu_model_runner_v2.py
+index 706e9c6d4afa1..6282515bd38e9 100644
+--- a/tests/v1/worker/test_gpu_model_runner_v2.py
++++ b/tests/v1/worker/test_gpu_model_runner_v2.py
+@@ -293,6 +293,67 @@ def test_dummy_run_requests_fit_in_budget(
+     assert scheduled == [expected]
+ 
+ 
++@pytest.mark.parametrize(
++    "max_num_tokens,max_num_reqs,decode_query_len,draft_slots,expected",
++    [
++        # One logits row per request without a speculator.
++        (2048, 256, 1, 0, (256, 1)),
++        # Verify steps: decode_query_len rows per request, up to the budget.
++        (2048, 256, 8, 0, (256, 8)),
++        (2048, 512, 8, 0, (256, 8)),
++        (64, 256, 4, 0, (16, 4)),
++        # Draft-model slots also take budget.
++        (2048, 512, 4, 1, (409, 4)),
++    ],
++)
++def test_dummy_sampler_run_profiles_verify_logits(
++    max_num_tokens, max_num_reqs, decode_query_len, draft_slots, expected
++):
++    """With spec decoding, the profiled logits and sampler must cover a verify
++    step's num_reqs * decode_query_len rows, which warmup_kernels runs after
++    the KV cache is sized; one row per request under-reserves and OOMs."""
++    hidden_size = 16
++    logits_rows = []
++    sampled = []
++    runner = GPUModelRunner.__new__(GPUModelRunner)
++    runner.max_num_tokens = max_num_tokens
++    runner.max_num_reqs = max_num_reqs
++    runner.decode_query_len = decode_query_len
++    runner.input_buffers = InputBuffers(
++        max_num_reqs=max_num_reqs,
++        max_num_tokens=max_num_tokens,
++        device=torch.device("cpu"),
++    )
++    runner.model_state = SimpleNamespace(dummy_sampler_run=lambda *args: False)
++
++    def compute_logits(hidden_states):
++        logits_rows.append(hidden_states.shape[0])
++        return hidden_states.new_zeros((hidden_states.shape[0], 32))
++
++    runner.model = SimpleNamespace(compute_logits=compute_logits)
++
++    def record(logits, input_batch, *args):
++        assert logits.shape[0] == input_batch.cu_num_logits_np[-1]
++        sampled.append((input_batch.num_reqs, logits.shape[0] // input_batch.num_reqs))
++
++    runner.sampler = Mock(side_effect=record)
++    runner.rejection_sampler = None
++    runner.speculator = None
++    if decode_query_len > 1:
++        runner.rejection_sampler = Mock(side_effect=record)
++        runner.speculator = SimpleNamespace(draft_logits=None)
++        runner.speculative_config = SimpleNamespace(
++            max_num_new_slots_for_drafting=draft_slots
++        )
++
++    num_reqs = min(max_num_reqs, max_num_tokens)
++    runner._dummy_sampler_run(torch.zeros(num_reqs, hidden_size))
++
++    num_rows = expected[0] * expected[1]
++    assert logits_rows == [num_rows]
++    assert sampled and set(sampled) == {expected}
++
++
+ def test_qsa_circular_group_uses_custom_slot_mapping(monkeypatch):
+     runner = GPUModelRunner.__new__(GPUModelRunner)
+     runner.max_model_len = 262144
+diff --git a/vllm/v1/worker/gpu/input_batch.py b/vllm/v1/worker/gpu/input_batch.py
+index 5764e808a3824..33bda8a93beb2 100644
+--- a/vllm/v1/worker/gpu/input_batch.py
++++ b/vllm/v1/worker/gpu/input_batch.py
+@@ -139,9 +139,11 @@ def make_dummy(
+         input_buffers: InputBuffers,
+         max_query_len: int | None = None,
+         is_padding: bool = True,
++        num_logits_per_req: int = 1,
+         uniform_token_count: int | None = None,
+     ) -> "InputBatch":
+         assert 0 < num_reqs <= num_tokens
++        assert num_reqs * num_logits_per_req <= num_tokens
+         device = input_buffers.device
+         num_reqs_after_padding = num_reqs
+         num_tokens_after_padding = num_tokens
+@@ -154,8 +156,6 @@ def make_dummy(
+         req_ids = [f"req_{i}_{random_uuid()}" for i in range(num_reqs)]
+         idx_mapping_np = np.arange(num_reqs, dtype=np.intp)
+         idx_mapping = torch.arange(num_reqs, dtype=torch.int64, device=device)
+-        expanded_idx_mapping = idx_mapping
+-        expanded_local_pos = torch.zeros(num_reqs, dtype=torch.int32, device=device)
+ 
+         # Active rows follow the uniform query length when specified. Otherwise,
+         # spread the tokens evenly across requests. Unused graph slots have
+@@ -196,9 +196,25 @@ def make_dummy(
+         input_buffers.is_padding[:num_tokens_after_padding].fill_(is_padding)
+         is_padding = input_buffers.is_padding[:num_tokens_after_padding]
+ 
+-        logits_indices = query_start_loc[1 : num_reqs + 1] - 1
+-        cu_num_logits = torch.arange(num_reqs + 1, device=device, dtype=torch.int32)
+-        cu_num_logits_np = np.arange(num_reqs + 1, dtype=np.int32)
++        if num_logits_per_req == 1:
++            logits_indices = query_start_loc[1 : num_reqs + 1] - 1
++            expanded_idx_mapping = idx_mapping
++            expanded_local_pos = torch.zeros(num_reqs, dtype=torch.int32, device=device)
++        else:
++            # Spec-decode verify shape: the last num_logits_per_req tokens of
++            # each request (its target token and drafts) each produce logits.
++            last = torch.arange(
++                1 - num_logits_per_req, 1, device=device, dtype=torch.int32
++            )
++            logits_indices = (
++                (query_start_loc[1 : num_reqs + 1, None] - 1) + last[None, :]
++            ).flatten()
++            expanded_idx_mapping = idx_mapping.repeat_interleave(num_logits_per_req)
++            expanded_local_pos = torch.arange(
++                num_logits_per_req, dtype=torch.int32, device=device
++            ).repeat(num_reqs)
++        cu_num_logits_np = np.arange(num_reqs + 1, dtype=np.int32) * num_logits_per_req
++        cu_num_logits = torch.from_numpy(cu_num_logits_np).to(device)
+         # Copy so set_dummy_context can add context in place without touching
+         # num_scheduled_tokens.
+         seq_lens_cpu_upper_bound = torch.from_numpy(
+diff --git a/vllm/v1/worker/gpu/model_runner.py b/vllm/v1/worker/gpu/model_runner.py
+index 0f344b00619bd..f248264807764 100644
+--- a/vllm/v1/worker/gpu/model_runner.py
++++ b/vllm/v1/worker/gpu/model_runner.py
+@@ -1065,17 +1065,51 @@ def _dummy_sampler_run(self, hidden_states: torch.Tensor) -> None:
+         if self.model_state.dummy_sampler_run(self.sampler, hidden_states):
+             return
+         num_reqs = hidden_states.shape[0]
++        num_logits_per_req = 1
++        if self.rejection_sampler is not None and self.decode_query_len > 1:
++            # Verify steps compute logits for the target token and every draft
++            # of each request, as many requests as the token budget fits: far
++            # more rows than one per request. warmup_kernels runs such a step
++            # after the KV cache is sized, so the profiled peak must cover it.
++            assert self.speculative_config is not None
++            num_logits_per_req = self.decode_query_len
++            draft_slots = self.speculative_config.max_num_new_slots_for_drafting
++            num_reqs = max(
++                1,
++                min(
++                    self.max_num_reqs,
++                    self.max_num_tokens // (num_logits_per_req + draft_slots),
++                ),
++            )
++            hidden_states = hidden_states.new_zeros(
++                (num_reqs * num_logits_per_req, hidden_states.shape[-1])
++            )
++        num_logits = num_reqs * num_logits_per_req
+         logits = self.model.compute_logits(hidden_states)
+         maybe_reserve_topk_topp_workspace(
+             self.vllm_config, logits.device, logits.shape[-1]
+         )
+         dummy_input_batch = InputBatch.make_dummy(
+-            num_reqs, num_reqs, self.input_buffers
++            num_reqs,
++            num_logits,
++            self.input_buffers,
++            num_logits_per_req=num_logits_per_req,
+         )
+ 
++        sampler = self.sampler
++        rejection_sampler = self.rejection_sampler
++        speculator = self.speculator
++
++        def run_sampler() -> None:
++            if num_logits_per_req == 1:
++                sampler(logits, dummy_input_batch)
++                return
++            assert rejection_sampler is not None and speculator is not None
++            rejection_sampler(logits, dummy_input_batch, speculator.draft_logits)
++
+         # Default pass: compiles the kernels the first real step uses (logits in
+         # the model dtype, no per-request processing).
+-        self.sampler(logits, dummy_input_batch)
++        run_sampler()
+         if current_platform.is_cpu():
+             # The CPU worker sizes the KV cache from process RSS, which would
+             # keep the extra pass's buffers, and has no warmup OOM to prevent.
+@@ -1086,7 +1120,7 @@ def _dummy_sampler_run(self, hidden_states: torch.Tensor) -> None:
+         for req_idx in range(num_reqs):
+             self.sampler.add_request(req_idx, warmup_params)
+         self.sampler.apply_staged_writes()
+-        self.sampler(logits, dummy_input_batch)
++        run_sampler()
+ 
+     @torch.inference_mode()
+     def _dummy_pooler_run(self, hidden_states: torch.Tensor) -> None:

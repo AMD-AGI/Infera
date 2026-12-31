@@ -1,0 +1,6 @@
+50: - **night33 result**: E10 control (flag unset, uncapped pool, 200 questions) 0.960 / garbled 6 / hit cap 8 / **bad start 5**, long context 16/16, 15/16; variant B (packet capture off) 0.930 / 6 / 13 / 0 → same garbled count, difference within noise, **packet capture off does not change the output, the trace is trustworthy**.
+127: trace `decode-161450` (on this machine, `/tmp/contributor-dprof/nopc/`). The flag exists in the image's `libamdhip64.so.7.2.70200` (`strings`), and the container env has taken effect.
+128: **All 1,937 kernels per step of the verify graph are now visible** (40/40 steps; 0 before), GPU busy 95%. With the flag on, the low-load step time is 30.3 ms, consistent with the E10 model (no obvious overhead seen).
+260: - ~~kineto only records kernels outside graphs~~ (**10-30 09:05 correction**: counting by matching each kernel's `correlation` back to its `hipGraphLaunch`, the numbers of kernels recorded for the three graphs per step are
+261:   **draft 94 / verify 0 / draft_extend 57–58**, the same in all 40 steps and on all four ranks; 6,059 of the 8,770 kernels come from graph replay. So it is not that "nothing inside graphs is visible",
+262:   but that **only the main model's target_verify graph has none recorded**. I had drawn the conclusion earlier without checking by correlation.)

@@ -1,0 +1,40 @@
+{
+  "run_ids": [
+    "R1 pd1p1d-c768-r1-capacity-1123T2103",
+    "R4 pd1p1d-c768-r4-a4w4p-1123T2327",
+    "R5",
+    "R21"
+  ],
+  "result": "At the same 128k needle load, the R4 prefill full-step median was 324 ms versus 361 ms for R1 (−10.2%). R1 and R4 ran on two different nodes, one run each; the same-node R21 removal test points the same way (P full step 351 ms with A4W4, 387 ms without).",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X. R1 and R4 used the 128k-context needle probe to measure prefill component time.",
+  "comparator": "R1 and R4 at the same 128k needle load on two different nodes, one run each. In the same campaign the source attributes a 10% P full-step difference between R14 and R15 (357 vs 393 ms) to a node change, so this pair is cross-node evidence; the same-node R21 removal test (P full step 351 ms with A4W4, 387 ms without) corroborates the direction.",
+  "quality_evidence": "Both R1/R4 raw GSM8K files 193/200, needle 16k/64k/128k each 32/32; kv-aware 8/8 in source report. R4's AgentX run aborted in warmup without a score, so component-only R4 Handoff; later R21 source-qualified serving scope.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "110-122,153,162,588-590,600,754,756,758",
+      "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "bytes": 105606,
+      "path_redacted": true
+    },
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/HANDOFF.zh-CN.md",
+      "lines": "146,201",
+      "sha256": "03b9980a7860dd8cb762ae3ab8fc080f7f21c0ccebcd7302009f9dc76841e11e",
+      "bytes": 22949,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Raw R21 removal test/control absent; R4/R1 raw gate and command evidence survive, R4 does not have a valid complete AgentX score.",
+    "Step recorder: VPD_STEPLOG_DIR loaded instr/vpd_steplog.py. The pinned revision's version, which adds VPD_STEPLOG_FLUSH_S and VPD_STEPLOG_BEGIN, was committed on 2026-11-25, after these runs. The version committed before them is 301c5686ae6b5e6b0724aed2692e548690ba819c:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.py:441f98863f2f050b7d91697d807e0a0893c7070e80aafc41407e99da6d30febf, loaded by 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.pth:e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343."
+  ],
+  "scope": "R4's AgentX warmup aborted without a score, not in an engine deadlock. About 2 minutes into warmup both P workers stalled for about 3 minutes in a first-use FlyDSL A4W4 JIT compile, the cold first wave stretched to 1,824 s, and one of the three root requests still in flight was reset at the warmup phase switch, so AIPerf stopped. The source later traced these phase-switch resets to the router's 128-entry listen backlog. R1 and R4 ran on two different nodes, one run each. Only R4's completed component measurement and independent probes are comparable.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

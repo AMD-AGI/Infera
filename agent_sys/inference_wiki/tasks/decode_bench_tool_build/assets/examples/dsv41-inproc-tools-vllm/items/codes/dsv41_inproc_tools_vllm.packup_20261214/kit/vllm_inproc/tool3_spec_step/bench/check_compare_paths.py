@@ -87,7 +87,7 @@ def run_rank(rank, args, cli, port):
     reports = [None] * topology.world_size
     torch.distributed.all_gather_object(reports, {'rank': rank, 'result': result}, group=group)
     if rank == 0:
-        (Path(args.result_dir) / 'compare_paths_yihou.json').write_text(json.dumps(
+        (Path(args.result_dir) / 'compare_paths_maintainer.json').write_text(json.dumps(
             {'by_rank': reports, 'note': 'equality vs the first graph run; eager modes must show 0 graph replays'},
             indent=2) + '\n')
         base.log(rank, json.dumps(result))
@@ -103,7 +103,7 @@ def main():
     result_dir = Path(args.result_dir).resolve()
     result_dir.mkdir(parents=True, exist_ok=True)
     args.result_dir = str(result_dir)
-    (result_dir / 'config_yihou.json').write_text(json.dumps(
+    (result_dir / 'config_maintainer.json').write_text(json.dumps(
         {'benchmark': {k: v for k, v in vars(args).items() if k != 'input_lens'}, 'engine_cli': cli},
         indent=2, sort_keys=True) + '\n')
     import torch.multiprocessing as mp

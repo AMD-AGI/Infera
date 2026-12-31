@@ -1,8 +1,8 @@
 ## Findings (first-hand)
 1. With DSv4.1 and 0.3.4, `--router-tokenize on` forwards nothing (`infera_router_tokenize_forward_total{decision="fallback",reason="native_encoder"}`),
    and the token prefix cache is documented as unused by the DSv4 encoder (config.rs). Both are inert here.
-2. Router render probe: parity 0 on all workers. The engine prompt starts `<｜System｜>Reasoning Eff…` (engine env
-   `SGLANG_DSV41_REASONING_EFFORT=high`); the router renders `<｜User｜>` first. So kv-aware cannot score prefixes; prefill
+2. Router render probe: parity 0 on all workers. The engine prompt starts `<|System|>Reasoning Eff…` (engine env
+   `SGLANG_DSV41_REASONING_EFFORT=high`); the router renders `<|User|>` first. So kv-aware cannot score prefixes; prefill
    affinity comes from session affinity only.
 3. Session affinity: 22,814 picks "hit", 4,132 "new", 0 expired/invalid, 0 capacity-reached (cap 65,536, TTL 3600 s). No analogue of
    the old 2^26-char tree cap was hit.

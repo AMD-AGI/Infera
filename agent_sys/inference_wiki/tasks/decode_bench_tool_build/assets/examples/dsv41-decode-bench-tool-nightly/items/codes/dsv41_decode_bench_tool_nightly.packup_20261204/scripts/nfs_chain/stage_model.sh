@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the DeepSeek-V4.1-Flash weights from /shared_nfs to this node's NVMe, so an engine start does not page-fault
+# Copy the DeepSeek-V4.1-Flash weights from /shared to this node's NVMe, so an engine start does not page-fault
 # ~476 GB in from NFS. Skips the copy when $MODEL/.complete records the same total size.
 set -uo pipefail
 source "$(dirname "$0")/env.sh"

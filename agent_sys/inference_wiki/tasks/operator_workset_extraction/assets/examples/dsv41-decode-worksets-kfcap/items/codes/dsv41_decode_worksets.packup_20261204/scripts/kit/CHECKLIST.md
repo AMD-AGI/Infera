@@ -29,12 +29,12 @@ Paths: kit `forge/kit` (this dir); shared NFS kit `NK=${NFS_ROOT}/dsv41_decode_k
    `Claude-Opus-5.5[1m]` (the 11-26 campaigns' gateway name).
 3. Secrets: the gateway env file must exist on the shared NFS home, mode 0600, never printed:
    `ssh <login node> 'stat -c "%a %n" ${FORGE_ENV_FILE}'` -> `600 ${FORGE_ENV_FILE}`. Variable names:
-   `${INFERA_REPO}/yihou/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/SECRETS.md`. Local source of the values (not copied by the kit):
-   `yihou/dsv41_kf_20261120/.secrets/forge.env` (0600).
+   `${INFERA_REPO}/maintainer/dsv41_kf_20261120/dsv41_kf_20261120.packup_20261201/SECRETS.md`. Local source of the values (not copied by the kit):
+   `maintainer/dsv41_kf_20261120/.secrets/forge.env` (0600).
 
 ## 1. Local checks (CPU, ~2 min)
 ```bash
-cd ${INFERA_REPO}/yihou/dsv41_decode_kf_20261202/forge/kit
+cd ${INFERA_REPO}/maintainer/dsv41_decode_kf_20261202/forge/kit
 WSK_DEVICE=cpu python3 -P tests/test_kit_cpu.py       # expect "0 failure(s)"
 bash tests/test_node_cpu.sh                            # expect "0 failure(s)"
 python3 -P tests/test_capture_cpu.py                   # capture hook -> routing/indexer data -> cases -> replay; "0 failure(s)"
@@ -68,12 +68,12 @@ Local log: `kit/local_test/launch_all_<UTC>.log`. Node: `$NS/setup.txt`, `$FR/st
    and `$NS/kfcap/PROVENANCE.md` (waves finished, indexer chains per kind x L, routing row counts). If the engine dies
    in a late (long-L) wave but routing + some indexer chains exist, the job still marks DONE as PARTIAL.
    Fallback for missing 128k/300k indexer shapes (manual): measure's tool3 grid with the same hook
-   (`PYTHONPATH=$FR/kit/capture YIHOU_KFCAP_DIR=<dir>`, `T3_EXTRA=--disable-cuda-graph`, PROF=0,
+   (`PYTHONPATH=$FR/kit/capture MAINTAINER_KFCAP_DIR=<dir>`, `T3_EXTRA=--disable-cuda-graph`, PROF=0,
    `run_grid_t3.sh "<B>" "131072 307200" kfcapl`); those chains come from random-token prefixes - copy them into the
    indexer ws with a `t3` tag in the file name and record it in PROVENANCE.md. Routing never comes from tool3.
 Sources checked (first-hand): model `${SHARED_NFS}/huggingface_models/deepseek-ai/DeepSeek-V4.1-Flash` (e2e kit README,
 that reference repro kit's env.sh; override `MODEL_SRC=` if the leader's `${SHARED_NFS}/models/...` is the intended copy), dataset cache
-`${NFS_ROOT}/dsv41_vllm_pd_20261119/hf_home` revision 23f152f6 (e2e kit `kit/cru_env.sh`, `run_point.sh` l.75).
+`${NFS_ROOT}/dsv41_vllm_pd_20261119/hf_home` revision 23f152f6 (e2e kit `kit/cluster_a_env.sh`, `run_point.sh` l.75).
 Then GPU 3 (MoE) and GPU 4 (indexer) leave `WAIT_DATA`, GPU 5 starts re-measuring, and the local waiter
 (`burn_after_kfcap.sh`, started by launch_all.sh) starts gpu-burn on 6,7. Progress: `$NS/kfcap/phase.txt`,
 `$FR/kfcap/kfcap.log`. Indexer rows recorded: T in `KFCAP_IDX_ROWS` (default 6,12,24,48,72,96,120,144,192,240), one

@@ -9,8 +9,8 @@ CP=$NFS/calib_profiler                                  # staged copy of measure
 DISK=${NODE_SCRATCH}/dsv41_decode_kf
 LCP=$DISK/calib_profiler                                # node-local: src-*/ build/ out/ logs/
 IMG=lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201   # nightly D image, ROCm 10.0.0, id sha256:324984b577c0...
-C_CP=/yihou/runtime/calib_profiler           # fixed in-container mount point (not a host path)
-C_SDK=/yihou/local/calib_profiler/build
+C_CP=/maintainer/runtime/calib_profiler           # fixed in-container mount point (not a host path)
+C_SDK=/maintainer/local/calib_profiler/build
 ROCM_LIB=/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib   # image LD_LIBRARY_PATH (/opt/rocm -> _rocm_sdk_devel)
 # ROCm 10 TheRock wheels: torch loads _rocm_sdk_core/lib, whose librocprofiler-register refuses (glog FATAL,
 # registration.cpp:233) a ROCPROFILER_REGISTER_LIBRARY that differs from its sibling librocprofiler-sdk.so.1. So the fork SDK

@@ -27,7 +27,7 @@ python3 "$astk" show "${package:?export the task first}" --var infera_repo="$PWD
 Use the [task runner skill](../../../tools/skill/agent-sys-task-runner/SKILL.md)
 to prepare and execute the AI leaf. Supply the matching workload, accelerator
 allocation and pinned image. Some historical command items refer to pinned
-source branches or fixtures whose public availability varies. Use their
+source revisions or fixtures whose public availability varies. Use their
 recorded dependencies and limits when deciding whether to reproduce or
 port the method.
 
@@ -64,6 +64,13 @@ The native leaf produces kernel campaign result (`kernel_campaign_result`). The 
 - [DeepSeek-V4.1 corrected sparse MLA MX_QK production-pool integration](../../handoffs/deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/README.md)
 
 - [Sparse MLA upstream rebase operator validation](../../handoffs/glm-5-2/sglang-sparse-mla-rebase/README.md)
+
+### Original expert experiment examples
+
+- [GLM-5.2 vLLM Gluon flattened-row FP8 indexer in aggregate decode](../../handoffs/glm-5-2/glm-vllm-gluon-indexer-flattened-rows/README.md)
+- [GLM-5.2 vLLM sorted exact Triton decode top-k](../../handoffs/glm-5-2/glm-vllm-sorted-exact-decode-topk/README.md)
+- [GLM-5.2 SGLang MegaMoE TP decode interactivity at C208](../../handoffs/glm-5-2/glm52-megamoetp-qualified-interactivity/README.md)
+- [DeepSeek-V4.1 vLLM native FP8 combine collective qualification](../../handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md)
 
 ## Similar tasks
 

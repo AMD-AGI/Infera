@@ -1,0 +1,34 @@
+# Upstream vllm-project/vllm PR commits the engine image cherry-picks onto VLLM_COMMIT (deploy/docker/Dockerfile.vllm-main.dsv41).
+# Format: <pr> <commit> [<commit> ...]   (the PR's own commits, merge commits left out; applied in this order).
+# <pr> is the vllm-project/vllm PR number, or <owner>:<branch> of the fork branch until the PR is opened.
+# Wiki copy: "<pr> <name>.diff" applies that diff, shipped next to this list, in place of fetching a commit.
+# Every vLLM change the kit runs is on this list; nothing is patched at run time. Drop a line when its PR merges
+# and VLLM_COMMIT moves past it.
+
+# Mooncake connector fixes the PD deployment needs to run (they replace the kit's former patches/vllm-nightly/):
+63998 22c472095f57647ae1a82eeedba20898d1300a63   # send the KV of a prefill that finishes STOPPED (stop token at the first step)
+72215 f71f6333d9781abb603e00a10e928c9cc05febe6   # raise libzmq MAX_SOCKETS for many concurrent KV pulls on D
+71195 9fec2767ac846cbe655f27c6c99d04cdb94752e5   # accept ROCm's padded KV backing as block-major
+
+# Decode: profile the verify-step logits (spec decode), the warm-up/runtime memory the kit's allocator cushion covered:
+# Its commit conflicts with main; the source applied its merge of main 2425179f8fe1f7abd5230ff1bf3628c16f62d073 (@m2,
+# cherry-pick -m 2), which is no longer on #69230's head (2026-12-30). The diff is that merge's net change.
+69230 vllm-pr69230-net.diff
+# Shared-expert aux stream at high priority (VLLM_AUX_STREAM_HIGH_PRIORITY):
+72381 dce94d16af37134b81a5b1b14376e18cdfe34179
+# UVA buffers in HIP VMM host memory (VLLM_ROCM_UVA_HIP_VMM): KFD userptr pages make compaction evict the GPU queues:
+72384 65fa9e30484cd5e5266d04b18a9a2477c62d6d0b c508ebb6093d2d319358481cbff93ec384750366
+# MoE dispatch as an MXFP4 all-gather (VLLM_ROCM_USE_AITER_MOE_FP4_DISPATCH): #71277's two commits + the DSV4.1 a4w4 window (#72388):
+72388 25ef563922c411a59e83223c0434c373d7c702a7 d041090116d34e5e07165ca064f67134df6a344d 2da8be31bd6e3bc1c4aad913578b5e7d489e945f
+# a4w4 for the target model only; the DSpark draft MoE keeps its shipped activation precision (#72389):
+72389 ad7078ca929679e3bf0167df5737422fcb420a39
+# MoE combine as an FP8 exchange for the AG/RS backend (VLLM_MOE_AG_RS_FP8_COMBINE; lossy, opt-in arm):
+72385 a2e9f8a155612386b3b82727a3eda91e9c19b5a3
+# Prefill MoE: #70331 (split AG -> experts -> RS overlap) + any DP size, slice count, token gate, shared experts in the windows:
+72394 5d2c9c86e2b36b908d7cac9699051664f37f0cec 7e7beb1b0158473d221e44f8f741c4c20d5ed4c2 f8664bab7df5bee3f455817b0850c166a98fa3c7 ef314e2d59219c3b348ca1cd3288cf6f51a4a470   # first two: #70331
+# The split's collectives on a plain stream instead of a CU-masked HIP queue (that queue made P's MoE steps ~20% slower).
+# Wiki copy: the source cherry-picked two fork-branch commits here; #72394's later commit e2af0ab6 has the same diff.
+72394 e2af0ab6c930542d798d04cc5e50779c99820594
+# Prefill scheduling: shortest-prefill-first (#72396, --scheduling-policy shortest_prefill_first) + connector-hit prefetch for
+# it (#72397, UMBP lookup_prefetch_limit); #72397's head carries #72396's two commits first:
+72397 6f2e803414661e31230b3978b497e9440990cb5f 52077e2f2f5e287f63b3af6379a334aa9c71ee91 373db1bb5ff07fd5774959ce1f30536c8d80abac cbb8df196cfdff6bad7f2715de285332b6af0bbb

@@ -14,7 +14,7 @@
  
 -    if HAS_SWA_STORE and BF16_STORE:
 +    if HAS_SWA_STORE and UNIFORM_STORE:
-+        # yihou P6 (2026-11-30): vLLM fp8_e4m3 KV row = 512 e4m3 values (448 NoPE | 64 RoPE), unit scale, no
++        # maintainer P6 (2026-11-30): vLLM fp8_e4m3 KV row = 512 e4m3 values (448 NoPE | 64 RoPE), unit scale, no
 +        # in-cache scales, rows packed back to back (page pitch = SWA_PAGE_SIZE * 512 bytes). Values are the
 +        # bf16-rounded normed / RoPE'd K (what the V4 arm quantizes too), saturated to +-FP8_MAX.
 +        loc = tl.load(swa_loc_ptr + src_id, mask=src_mask, other=0)
@@ -56,7 +56,7 @@
  ) -> torch.Tensor:
      """Fused Q norm + KV norm + RoPE + optional SWA store.
  
-+    yihou P6: uniform_store=True writes vLLM's fp8_e4m3 row (512 unit-scale e4m3 per token) into a
++    maintainer P6: uniform_store=True writes vLLM's fp8_e4m3 row (512 unit-scale e4m3 per token) into a
 +    [num_pages, swa_page_size * 512] float8_e4m3fn (DeepSeekV4UniformFP8KVPool) buffer.
 +
      Args:

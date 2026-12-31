@@ -18,7 +18,7 @@ in-image commits, not by its tag.
 | v0.5.19 (2026-09-18) | `lmsysorg/sglang-rocm` v0.5.19 nightly 20260917 + 7 DSA patches baked | SGLang `0.5.19.dev20260917` | thin layer + idempotent applier (NextN fix) |
 | v0.5.21 (2026-10-09..10-22) | `lmsysorg/sglang-rocm:v0.5.21-rocm720-mi35x-20261008` + Mooncake PR #4340 port | SGLang `0.5.21.dev20261008+g11b1fb21de` (image ID prefix `9d755dd6` on most nodes) | single-file read-only mounts from a TSV, role-scoped TSVs |
 | v0.5.22 DCP (2026-10-21/22) | `lmsysorg/sglang-rocm:v0.5.22-rocm720-mi35x-20261020` + Mooncake PR #4340 port (image ID `sha256:5b6565ef...`) | in-image SGLang `0.5.22.dev20261020+geae134d61f`, aiter `0.1.25.dev178+g2bb549102`, triton `3.7.0+amd.rocm7.2.0`, torch `2.9.1+rocm7.2.0`, ROCm 7.2.0 | whole-tree read-only overlay: SGLang `fda84f80b7` + PR #44322 merge + local commits (tree `93034eba91`) |
-| best stack (2026-10-23..10-28) | image built from Infera `fdbafb60` `deploy/docker/Dockerfile.sglang` (SGLang v0.5.22-based; S01 noblock and S02 absorb-BMM workarounds baked) | as baked | kit hooks I07 on `${KIT_DIR}` (Infera `06796e13` + its PP4 diff) |
+| best stack (2026-10-23..10-28) | image built from Infera `fdbafb60` `deploy/docker/Dockerfile.sglang` (SGLang v0.5.22-based; S01 noblock and S02 absorb-BMM workarounds baked) | as baked | kit hooks I07 on `${KIT_DIR}` (Infera release v0.3.1 + [the kit patch of gap-analysis-vs-reference](../../../gap-analysis-vs-reference/items/code/sglang_2p1d_glm5.2.reference-kit.patch), derived from Infera `06796e13`, + its PP4 diff) |
 
 ## Paths (placeholders)
 - `${KIT_DIR}/mounts-v0521/src/` - the mounted replacement files, one `<file>.orig` sha256 per image file.

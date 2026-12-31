@@ -5,9 +5,9 @@ diff --color -ruN -x __pycache__ inproc_bench_20261125/common/lib.sh dsv41_decod
  kit_create_container() {
    local name=$1 image=$2; shift 2
    kit_need MODEL_DIR WORK_DIR CACHE_DIR
--  case "$name" in yihou-inproc-*) ;; *) kit_die "container name must start with yihou-inproc-";; esac
-+  case "$name" in yihou-inproc-*|yihou-dsv41-*) ;; *) kit_die "container name must start with yihou-inproc-";; esac
-   kit_yihou_path "$WORK_DIR" WORK_DIR; kit_yihou_path "$CACHE_DIR" CACHE_DIR
+-  case "$name" in maintainer-inproc-*) ;; *) kit_die "container name must start with maintainer-inproc-";; esac
++  case "$name" in maintainer-inproc-*|maintainer-dsv41-*) ;; *) kit_die "container name must start with maintainer-inproc-";; esac
+   kit_maintainer_path "$WORK_DIR" WORK_DIR; kit_maintainer_path "$CACHE_DIR" CACHE_DIR
    [ -d "$MODEL_DIR" ] || kit_die "MODEL_DIR=$MODEL_DIR not found"
    if docker inspect "$name" >/dev/null 2>&1; then echo "container $name exists; reuse it"; return 0; fi
 @@ -27,7 +27,7 @@

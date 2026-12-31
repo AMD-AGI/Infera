@@ -6,8 +6,9 @@
   `MOONCAKE_DISABLE_HIP_DMABUF=0`).
 - Image: `${IMAGE}` = SGLang v0.5.22-based ROCm image rebuilt from Infera fdbafb60 `deploy/docker/Dockerfile.sglang`
   with default build ARGs (sglang 0.5.22.dev20261018+g8dee3f6bdb); the same image ID loaded on both nodes.
-- Kit: `${KIT_DIR}` (a reference PD example kit, Infera commit 06796e13) + its PP4 diff + a patched model file
-  (`deepseek_v2.py` from the image + a two-hunk diff).
+- Kit: `${KIT_DIR}` (a reference PD example kit: Infera release v0.3.1 + [the shipped kit patch](../code/sglang_2p1d_glm5.2.reference-kit.patch),
+  derived from Infera 06796e13) + its PP4 diff + a patched model file (`deepseek_v2.py` from the image + a two-hunk
+  diff); the PP4 diff and the model patch are not shipped.
 - Prefill: one PP4 x TP1 instance (`PREFILL_WORKERS=1`, `PP4_CHUNK=8192`), MTP (EAGLE) with simulated acceptance.
 - Decode: TP4 with DP-attention 4, EAGLE 5/1/6, mem fraction 0.92, max running / graph bs 256.
 - Router: Infera Rust router, kv-aware policy, `--decode-input-demand on` (R2), session affinity prefill, guard release
@@ -32,6 +33,6 @@
   overlay + tracing + decode radix patches + Mooncake fixes (destination-pinned rail, fixed HCA, ACK timeout).
 
 ## Upstream components as written in the sources
-- Infera fdbafb60 (image Dockerfile), 06796e13 (kit), PR #188 (R2 router), 83e0f6c8.
+- Infera fdbafb60 (image Dockerfile), 06796e13 (kit; shipped as a patch on release v0.3.1), PR #188 (R2 router), 83e0f6c8.
 - SGLang 0.5.22.dev20261018+g8dee3f6bdb; SGLang v0.5.22 overlay 93034eba91; Mooncake transfer engine; InferenceX 918524ff;
   ATOM 661ef766 and Infera PR #209 (ATOM kit; comparison only).

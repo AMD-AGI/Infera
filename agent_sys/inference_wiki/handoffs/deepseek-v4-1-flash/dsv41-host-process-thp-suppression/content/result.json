@@ -1,0 +1,54 @@
+{
+  "run_ids": [
+    "hangE",
+    "hangF"
+  ],
+  "result": "Observed service repro bundle: hangE to hangF at same co-tenant, KFD service evictions 54/46s ->0, compact_stall 221->0 and thp_fault_alloc 2413->0; UMBP read/write 0 failures. hangF raw 20 cycles, elapsed 4976s, zero hangs and resets, every retained load result zero failed. Engine process THP_OFF suppresses own THP faults. The simultaneous requested VMM NUMA interleave is later shown non-effective on observed runtime, so credit no interleave mechanism or isolated all-eviction effect.",
+  "context": "MI355X vLLM 1P1D r4-hipvmm, pre-b3 correct arithmetic, process-local prctl THP control in engine Python processes, VMM pool already enabled. Early scope a 20-cycle hang/traffic repro, not a formal score. Co-tenanted node and system host fault counters.",
+  "comparator": "hangE VMM pool vs hangF VMM pool + process THP_OFF + requested NUMA alternating allocation + a faster load cadence (IDLE_S 150→60 s, LOAD_S 300→150 s, BUDGET_S 9000→5400 s). Actual host counters fall as predicted by local THP suppression. Later source directly corrects VMM NUMA semantics. Exact isolated KFD effect is not established.",
+  "quality_evidence": "Raw hangF repro shows 20 successful cycles and no transfer failures, before FP4 numerical bug epoch. Local knob changes allocation policy rather than math. Corrected production foundation later retained it; source confirms residual co-tenant compaction still possible. Scope stability and compaction only.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "451-468,498-526,535-540",
+      "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "bytes": 105606,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/HANDOFF.zh-CN.md",
+      "lines": "103-111,139-141",
+      "sha256": "03b9980a7860dd8cb762ae3ab8fc080f7f21c0ccebcd7302009f9dc76841e11e",
+      "bytes": 22949,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/analysis/umbp-gtt-card1.zh-CN.md",
+      "lines": "14-18,47-51,210-211",
+      "sha256": "f7b655a95bd2e8bc3006461929b993656c4eab26570012d51ab40a48a9e5a19e",
+      "bytes": 22716,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/hang5-r4-hipvmm-vmm-1125T1344/summary.txt",
+      "lines": "11-14",
+      "sha256": "efb5a5329597f14e3d93e770137675b91aa3de0aaf28d475e3260c7d6ac6af4d",
+      "bytes": 20570,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "No isolated THP-only A/B of total KFD stall duration; the source reports a bundle and local THP fault counters.",
+    "hangE's UMBP pool shim: hangE started at 2026-11-25T11:10:46Z with the shim its test job had built after the padding change (EXPERIMENT.zh-CN.md:455). Its log line (210 chunks on NUMA node 0, 241664 bytes padded) has the format of the version committed 15 s later, a3587c47cbd43686447037b3e83b560c0f9e2e70:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/umbp_vmm_pool.c:1b82b0670150b89a226d47095ab104cfb9755c0ddee744431d01ec5c49f88aea. The retained 012-umbp_vmm_pool.c is the pinned revision's version, committed at 11:24:28Z; it adds the NUMA interleave that hangF's log shows (interleaved over 2 NUMA nodes, EXPERIMENT.zh-CN.md:506)."
+  ],
+  "scope": "The requested NUMA interleave was ineffective. Shared host counters can still include compaction initiated by other jobs. hangF also changed the load cadence and budget (004 and 009 line 1): it ran about twice as many load and idle cycles per hour, did not fill the UMBP pool and read 3–5.6 GiB from UMBP per cycle, less than hangE, so per-cycle compaction and fault exposure differ between the arms.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

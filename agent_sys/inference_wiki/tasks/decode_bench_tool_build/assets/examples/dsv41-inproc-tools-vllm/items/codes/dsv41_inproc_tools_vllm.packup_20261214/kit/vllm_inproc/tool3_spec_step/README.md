@@ -6,19 +6,19 @@ It benchmarks and profiles **one full speculative decode step** (target verify o
 rejection sampling -> DSpark draft of K tokens) at a fixed batch and context by calling vLLM's internals
 directly: **no HTTP server, no Scheduler calls, no PD connector**. Pinned image
 `infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2` (sha256:51ceb17d..., vllm `0.34.0rc1.dev897+g9c1d45c21`,
-infera `0007cd808`; the llying decode leg ran infera `240c72a4f`, whose 14 extra commits touch only the router
+infera `0007cd808`; the contributor decode leg ran infera `240c72a4f`, whose 14 extra commits touch only the router
 and the example scripts).
 
 Feature-by-feature mapping to the GLM-5.2 tool: `PARITY_tool3_vllm.md`.
 
 ```
-bench/      profile_decode.py (driver), batch_state.py, topology.py, isl_spec.py (verbatim), profiling_yihou.py,
+bench/      profile_decode.py (driver), batch_state.py, topology.py, isl_spec.py (verbatim), profiling_maintainer.py,
             compare_server.py (fixed waves), check_compare_paths.py (graph vs eager)
 scripts/    create_container, sync_kit, run_decode, run_profile, sweeps/, verify_point, collect_sweep, arg_check,
             graph_visibility_probe (verbatim), equivalence_smoke, server_reference (vllm serve + DecodeBenchConnector),
             server_tpot, lib_v3, make_isl_shape
 connector/  canonical_decode_bench.py: DecodeBenchConnector declaring canonical KV (server reference only)
-presets/    dsv41_llying_decode.args / dsv41_decode.env: llying's decode-leg engine flags and env the bench does not own
+presets/    dsv41_contributor_decode.args / dsv41_decode.env: contributor's decode-leg engine flags and env the bench does not own
 tests/      CPU unit tests (python3 -m pytest tests -q)
 ```
 
@@ -56,8 +56,8 @@ export KIT_DIR=$KIT MODEL_DIR=/path/to/model/DeepSeek-V4.1-Flash \
        WORK_DIR=/local-disk/wiki-artifact/inproc_bench_20261125/work_v3 CACHE_DIR=/local-disk/wiki-artifact/inproc_bench_20261125/cache_v3
 GPUS=2,3 bash $KIT/vllm_inproc/tool3_spec_step/scripts/create_container.sh      # once
 S=$KIT/vllm_inproc/tool3_spec_step/scripts
-# one throughput point at the llying decode shape (dry-run first: it prints the exact command)
-ARGS_FILES=presets/dsv41_llying_decode.args bash $S/run_decode.sh --dry-run v3_shapeA \
+# one throughput point at the contributor decode shape (dry-run first: it prints the exact command)
+ARGS_FILES=presets/dsv41_contributor_decode.args bash $S/run_decode.sh --dry-run v3_shapeA \
     --tp-size 1 --dp-size 2 --batch-size 448 --input-len-spec list:@/kit/.../isl_shapeA.txt \
     --output-len 1024 --accept-length 3.51 --warmup-steps 10
 # drop --dry-run and run detached:  setsid nohup bash ... > logs/v3_shapeA.log 2>&1 &
@@ -73,16 +73,16 @@ a silent run is not a hung run.
 ## Outputs (`$WORK_DIR/iterations/<name>/`)
 
 ```
-result_yihou.json          aggregated result (rank 0)          rank_{0..N}_yihou.json   per-rank summary
-steps_yihou.jsonl          per-step trace (rank 0)             steps_rank_N_yihou.jsonl per-rank traces
-config_yihou.json          bench args + engine CLI (redacted) + speculative config
-engine_resolved_yihou.json the engine's resolved config: parallel, cache (num_blocks), scheduler, compilation,
+result_maintainer.json          aggregated result (rank 0)          rank_{0..N}_maintainer.json   per-rank summary
+steps_maintainer.jsonl          per-step trace (rank 0)             steps_rank_N_maintainer.jsonl per-rank traces
+config_maintainer.json          bench args + engine CLI (redacted) + speculative config
+engine_resolved_maintainer.json the engine's resolved config: parallel, cache (num_blocks), scheduler, compilation,
                            speculative (synthetic rates), runner/speculator classes, KV cache group inventory
 command.txt git_head.txt code.diff code_hashes.sha256 bench_snapshot/ container-inspect.json (redacted)
 command.json env.json versions.json kit_hashes.sha256  (common/provenance.py, redacted)
 launch_started.json (before launch)  launch_status.json (exit code + wall s)  runtime.log console.log
-profile/                   only with --profile: *.trace.json.gz, top_ops_rank_N_yihou.{json,txt},
-                           device_timer_rank_N_yihou.json, profile_meta_yihou.json, capture_rank_N_yihou.* (capture trace)
+profile/                   only with --profile: *.trace.json.gz, top_ops_rank_N_maintainer.{json,txt},
+                           device_timer_rank_N_maintainer.json, profile_meta_maintainer.json, capture_rank_N_maintainer.* (capture trace)
 ```
 
 Key fields: `effective_token_latency_ms_per_user` (TPOT), `step_seconds_p50/p10/p90`, `output_tokens_per_second(_per_gpu)`,
@@ -153,7 +153,7 @@ request count (`--initial-state server-like --kv-init decode-bench`) for the lik
 | shape A uniform: DP2 TP1, C448 (224/rank), ISL 173000, OSL 1024 | 104.30 ms | 30.46 ms | 7354 | 3.5148 |
 | shape A ISL list (mean 174k, one request at 830k), run 2 | 104.51 ms | 31.33 ms (run 1: 50.96 ms, one 20.8 s stall) | 7151 | 3.5080 |
 | real `vllm serve` + DecodeBench connector, same flags, 224 running per engine | 104.27 ms (engine iteration time) | 29.70 ms (stat logger) | | 3.50 (client) |
-| llying decode leg step log, steady window (reference shape A) | 101.5 ms | | | 3.51 configured |
+| contributor decode leg step log, steady window (reference shape A) | 101.5 ms | | | 3.51 configured |
 
 ## Verifying a result before you believe it
 

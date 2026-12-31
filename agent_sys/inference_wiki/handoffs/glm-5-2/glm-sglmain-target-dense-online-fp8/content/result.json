@@ -1,0 +1,57 @@
+{
+  "run_ids": [
+    "B0bestixpgg-c104",
+    "B0bestixpggdf-c104",
+    "B0bestixpggdf-c104-rep",
+    "B0bestixpdf-gate",
+    "B0bestixpggdf-gate-ref",
+    "dfp8-bench-r2"
+  ],
+  "result": "Actual one-GPU graph microbench dense per-decode-step M56 6.27→4.40 ms (includes activation quantization), M68 5.50→4.87, M128 6.88→5.52; measured D KV 3,129,856→3,370,048 (+7.67%). Source real gate GSM8K 97.5%, AL 3.63. C104 actual 54,008 and 54,030 repeated, but prior BF16 pgg scored 51,951 on a different node and same-node repeat invalid; no attribution of +4% E2E.",
+  "context": "GLM-5.2 SGLang-main 22b626be16 MI355X P4D4 target dense-layer online FP8 rowwise scaling/hipBLASLt, no draft/lm_head/indexer wq_b quantization, Dec 5–7. Independent operator/capacity evidence; actual score context only. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Identical offline GEMM shape and data using BF16 vs rowwise FP8 with activation quantization, actual startup KV capacity. Serving BF16 vs FP8 cross-node invalid for isolated gain, do not use.",
+  "quality_evidence": "Actual r2 bench summary measured relative error ~0.0375 under quantization, initial bench rc 1 excluded. D34 real gate GSM8K 97.5 vs 96.4, cold/hot long-prefix smoke pass, real acceptance 3.63 vs 3.67; later B0bestixpggdf-gate-ref also passes. Preserve stated quantization correctness scope rather than bit exact.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "48-53",
+      "sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "bytes": 145484,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/results/dfp8-bench-r2/summary.txt",
+      "lines": "1-34",
+      "sha256": "81c3d708b2186e5db0ccdf3b799b19504f58827f00a32553ac20003e3f2edd33",
+      "bytes": 3804,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/results/B0bestixpdf-gate/summary.txt",
+      "lines": "1-8",
+      "sha256": "f1f53876312fe222684d38834f74bf913963877c56b9780c3e9bf5bd4226f537",
+      "bytes": 1392,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/OPTIMIZATIONS.zh-CN.md",
+      "lines": "23,44",
+      "sha256": "9452f928a122cfa36ea08c853626a91b75702fbf33d7c9632b40a4dd908409b9",
+      "bytes": 7877,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Scored same-node BF16 comparator unavailable (repeat invalid); operator and actual capacity/quality measurements present. No e2e gain assertion."
+  ],
+  "scope": "The BF16 score comparator was on another node. The same-node repeat was invalid.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

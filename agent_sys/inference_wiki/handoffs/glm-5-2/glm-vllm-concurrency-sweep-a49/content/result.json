@@ -1,0 +1,49 @@
+{
+  "run_ids": [
+    "a44-B-C104",
+    "a47-B-C120",
+    "a48-B-C136",
+    "a49-B-C152",
+    "a49-gsm8k-c152",
+    "C1-full-C152"
+  ],
+  "result": "Draft 4 same tested recipe score C104 60,170, C120 64,331, C136 68,471, C152 71,061. Same-node C120→C152 gives +10.46%. Prefill queue 0.41→3.32 s and TTFT mean 2.54→8.18 s, decode KV pressure rises. Higher C168 failed to improve and is retained only as excluded applicability boundary; no claim global peak.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm P4D4 PP4/DPA4 8 MI355X, AgentX 3600 s draft 4 golden AL 3.33. Nov 26. C104/C136 may different nodes; C120/C152 same node; peak point matches cluster B a49 repeat.",
+  "comparator": "Control is C120 a47 and treatment C152 a49 same node; C104/C136 helpful approximate sweep observations, not paired causal estimates. Record C152 nine KFD withdrawals totaling 59 s.",
+  "quality_evidence": "a44 actual gate 197/200, needle 32/32, GSM8K 32/32, genuine AL 4.01; same recipe at C152 full InferenceX GSM8K 0.9689 (actual results/a49-gsm8k-c152 JSON), final C1 real AL 3.254/golden 3.33 and full eval passes.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "40-84",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "157",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/results/C-C1/README.zh-CN.md",
+      "lines": "1-17",
+      "sha256": "af0d4c5b31c1b8dd195a2869e5584e42ae7f4557d3612911f3cac505ffee5f17",
+      "bytes": 1702,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Full raw requests absent in original a47/a49 folders; original config/score/per-role data and actual quality eval retained."
+  ],
+  "scope": "The C104 and C136 runs may be on other nodes. The tested maximum does not establish a global peak.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

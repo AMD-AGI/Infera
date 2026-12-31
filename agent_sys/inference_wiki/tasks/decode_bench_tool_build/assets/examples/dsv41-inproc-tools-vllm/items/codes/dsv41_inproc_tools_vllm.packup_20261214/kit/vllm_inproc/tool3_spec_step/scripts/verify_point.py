@@ -4,7 +4,7 @@
 Exits non-zero on any mismatch. vLLM port of the GLM-5.2 verify_point.py. Same checks (complete, exact
 useful_output_tokens == C*OSL, OSL, ISL or --expect-heterogeneous, topology, local_batch == C/dp,
 realized_accept_length == the deterministic constant of the run's parameters, driver exit code 0).
-Adapted: topology is vLLM's (tp, dp, ep) and parameterized (default: the llying decode leg DP2 TP1, MoE
+Adapted: topology is vLLM's (tp, dp, ep) and parameterized (default: the contributor decode leg DP2 TP1, MoE
 tensor-parallel); `moe_a2a_backend` (SGLang) does not exist in vLLM, the bench records
 `enable_expert_parallel` instead. Added: graph replay counters for target and draft == verify_iterations on
 every rank unless --allow-eager (the fast-path detector the KB handoff names); realized acceptance within
@@ -26,10 +26,10 @@ def check(point: pathlib.Path, expect_tp: int = 1, expect_dp: int = 2, expect_ep
           expect_accept=EXPECTED_ACCEPT, target_accept: float = 3.51, accept_tolerance: float = 0.02,
           allow_eager: bool = False) -> tuple[str, dict]:
     problems = []
-    result_path = point / "result_yihou.json"
+    result_path = point / "result_maintainer.json"
     status_path = point / "launch_status.json"
     if not result_path.is_file():
-        return "missing", {"problems": ["result_yihou.json absent"]}
+        return "missing", {"problems": ["result_maintainer.json absent"]}
     result = json.loads(result_path.read_text())
 
     if not result.get("complete"):

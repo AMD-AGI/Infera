@@ -5,9 +5,11 @@
   "publication_scope": "Completed diagnostic/reproduction procedure and selected observed outputs.",
   "historical_provenance": {
     "original_node_id": "tool-inprocess-step-bench",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/tool-inprocess-step-bench/README.md",
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/tool-inprocess-step-bench/README.md",
     "source_sha256": "462af54300fa8813f161ae2c85a65ad4f30ef5f77db365e8ff0dc8ad1229166f",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": []
 }

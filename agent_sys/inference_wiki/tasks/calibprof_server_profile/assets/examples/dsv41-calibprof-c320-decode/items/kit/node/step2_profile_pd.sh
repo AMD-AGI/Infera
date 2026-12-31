@@ -28,7 +28,7 @@ mkdir -p "$T" && chmod 777 "$T" && echo on > "$T/ENABLE" || { echo "$(ts) cannot
 echo "$(ts) launch $TAG; D calib env: $CAL"
 cd $C && IMG=$IMG GEMD=gem_main_r10 PD_RT_EXTRA="$X" P_ENV_ADD="$E" D_ENV_ADD="$E $CAL" DPOL=power_of_two MRD=1024 MEM=0.85 MEM_D=0.84 \
   PPOL=sticky POINTS="$K" EXTRA_VOLS="$LCP/build:/calib/build $CP/hook_pth:/calib/hook_pth $CP/hook_pth/zz_calib_boot.pth:$SP/zz_calib_boot.pth $LCP/build/lib/librocprofiler-sdk.so.1.5.0:$WHEEL_CORE/librocprofiler-sdk.so.1 $LCP/build/lib/librocprofiler-sdk.so.1.5.0:$WHEEL_DEVEL/librocprofiler-sdk.so.1" \
-  setsid nohup bash $CP/node/go_cru_nightly_calib.sh "$JOB" "$NT" $K > $C/calib_$NT.log 2>&1 < /dev/null &
+  setsid nohup bash $CP/node/go_cluster_a_nightly_calib.sh "$JOB" "$NT" $K > $C/calib_$NT.log 2>&1 < /dev/null &
 GO=$!; echo "$(ts) go pid $GO"
 running_min() { curl -s -m5 localhost:6200/metrics | grep -E '^sglang:num_running_reqs\{' | awk '{print int($2)}' | sort -n | head -1; }
 # wait for the scored phase >= AT minutes and min D running >= THR for 3 x 10 s
@@ -48,8 +48,8 @@ if [ "$fired" = 1 ]; then
   echo "$(ts) ranks with closed window: $(grep -l 'window closed' "$T"/calib-*.log 2>/dev/null | wc -l) (expect 4)"
   grep -h "window closed" "$T"/calib-*.log
 fi
-# keep the engines: kill only the s3 driver chain (go_cru_nightly_calib + s3_pd_2p1d4_8 + run_point), by PID
-for p in $(pgrep -f "go_cru_nightly_calib.sh $JOB $NT") $(pgrep -f "s3_pd_2p1d4_8.sh $TAG") $(pgrep -f "run_point.sh $TAG-c$K"); do
+# keep the engines: kill only the s3 driver chain (go_cluster_a_nightly_calib + s3_pd_2p1d4_8 + run_point), by PID
+for p in $(pgrep -f "go_cluster_a_nightly_calib.sh $JOB $NT") $(pgrep -f "s3_pd_2p1d4_8.sh $TAG") $(pgrep -f "run_point.sh $TAG-c$K"); do
   kill -9 "$p" 2>/dev/null && echo "$(ts) killed driver pid $p"
 done
 docker stop -t 30 "${OWNER_TAG}-dsv41-$TAG-c$K-client" >/dev/null 2>&1; echo "$(ts) client stopped"

@@ -21,13 +21,19 @@
     "parameters": {
       "qualified_settings": [
         "d05→d04 DSpark k=5→4 (golden AL 3.51 at k=5 and 3.26 at k=4)",
-        "k10→k11 DSpark k=4→3 after the FULL-graph coverage fix (golden AL 2.90 at k=3)"
+        "k10→k11 DSpark k=4→3 after the FULL-graph coverage fix (golden AL 2.90 at k=3)",
+        "E/080 to E/090 at C960, k=3 to k=2 at simulated AL 2.90 to 2.43, decode cost only"
       ]
     },
     "mechanism": "At a decode bottleneck, fewer verify rows and cheaper drafts reduced service cost per output token under the required synthetic golden AL schedule of 3.51, 3.26 and 2.90 at k=5, 4 and 3. A native-acceptance A/B must measure the actual change in accepted tokens separately.",
     "verification": "Check native generation quality and actual acceptance for the exact configuration. Compare effective D cost per output token under the same workload and declared benchmark regimen.",
     "pitfalls": [
-      "The qualified evidence is specific to DSpark and the tested decode stack. Do not transfer its numerical settings to an unrelated MTP/EAGLE implementation."
+      "The qualified evidence is specific to DSpark and the tested decode stack. Do not transfer its numerical settings to an unrelated MTP/EAGLE implementation.",
+      "Keep concurrency/mean running equal and actual accepted tokens in denominator; increase depth only when marginal acceptance offsets forward cost.",
+      "Scope measured for this DSpark configuration; preserve actual acceptance and compare per emitted token, not just per verification step. d03 timing is excluded; retain its valid independent correctness only.",
+      "k2 lower slope can lose at smaller batches due fixed intercept per accepted token; sweep actual acceptance-length distribution.",
+      "Formal totals lie in drift; do not attribute full score changes to the MTP knob alone.",
+      "Corrected source later accepted k2 only on relevant workload/shape."
     ]
   },
   "diagnostics": [
@@ -38,7 +44,11 @@
         "Compare accepted tokens per step and the per-request/per-token step slopes at the target speculative depth.",
         "Fit decode step time against active requests and context bytes at each draft depth.",
         "Check predicted cost per output token against measured graph step and acceptance at matched load.",
-        "Measure draft and verify fixed-step cost versus accepted-token count."
+        "Measure draft and verify fixed-step cost versus accepted-token count.",
+        "D step slope/intercept per realized output and active request count differ by speculative depth.",
+        "k3 extra accepted tokens do not cover marginal compute at the actual high batch.",
+        "KV and graph coverage shift with token depth.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
       "discriminate": "Compare per useful accepted token under a defined acceptance policy.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately."
     },
@@ -51,7 +61,29 @@
         "Check predicted cost per output token against measured graph step and acceptance at matched load.",
         "Measure draft and verify fixed-step cost versus accepted-token count."
       ],
-      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately."
+      "discriminate": "Separate forced acceptance timing from real generation.\nAdditional reviewed discriminator: Use native acceptance, compare per-step duration, cost per accepted token and full serving throughput; reserve graph and KV appropriately.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Collect role/rank-local KV capacity and occupancy, queue populations, matched-window stage crossing rates, and service residence."
+      ],
+      "discriminate": "Use Little’s-law closure and rank-local measurements to separate cache headroom, admission and placement effects from upstream/downstream service pressure."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Review the exact active configuration, control/candidate measurement windows, component validation, quality gates and noise scale."
+      ],
+      "discriminate": "Establish the independently measured scope against the actual controls; retain explicit limitations on causal and end-to-end attribution."
     }
   ],
   "tags": [
@@ -60,6 +92,8 @@
     "attention:swa",
     "bottleneck:kernel",
     "engine:vllm",
+    "evidence:e2e-unverified",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -82,6 +116,36 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-S3",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-mtp-k4-k5-controlled/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-decode-rank-step-fit/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-mtp-k3-k4-controlled",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-mtp-k3-to-k2",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-mtp-k4-k5-controlled",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-decode-rank-step-fit",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -91,21 +155,26 @@
       "description": "Test: d04 vs d05 same node.. Observed result: +4.6%; D slope 0.304 to 0.258.. Source verdict: confirmed.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Fixed synthetic golden acceptance 3.51 at draft k=5 and 3.26 at k=4; this demonstrates the simulated regime only.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-S2",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "dsv41-mtp-k4-k5-controlled",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "method:mtp",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "dsv41-mtp-k4-k5-controlled"
     },
     {
       "id": "pr21-S3",
@@ -113,19 +182,51 @@
       "description": "At equal mean running requests, the validated DSpark depth adjustment reduced decode cost per output token by 2.9% and measured throughput gain was 2.6%. Scope: the qualified post-fix run.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. Fixed synthetic golden acceptance 3.26 at k=4 and 2.90 at k=3. Native GSM8K 0.965 and needle checks passed independently; the throughput comparison demonstrates the simulated regime only.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-S3",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mtp-k3-k4-controlled",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "method:mtp",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
+        "workload:agentic"
+      ]
+    },
+    {
+      "id": "pr21-S4",
+      "score": 1,
+      "description": "At C960, k=3 to k=2 with synthetic AL 2.90 to 2.43 lowered measured step time from 90.0 to 74.4 ms at 363 vs 360 active requests in the E/080 to E/090 screen. D time per output token fell from 31.0 to 30.6 ms and KV p90 from 0.874 to 0.837. In the formal A/210 to A/220 pair at about 300 requests per rank, D time per output token was 26.9 vs 27.0 ms: the per-request slope per output token fell 3.7%, but the step intercept per output token rose from 7.7 to 8.4 ms, so the per-token gain depends on running requests per rank. Total throughput 735,064 to 737,652 tok/s/GPU with repeat 728,084 stayed within drift, and a later k=3 retest on the k39 stack (G/020 at C1024) was flat at +0.1% window throughput.",
+      "context": "Corrected DSv4.1 Flash vLLM DSpark D with synthetic agentic acceptance depth, C960, same shape/stage. The timing uses synthetic acceptance. Native accuracy was measured separately.",
+      "source": {
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-mtp-k3-to-k2",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:csa2",
+        "attention:swa",
+        "bottleneck:kernel",
+        "engine:vllm",
+        "evidence:e2e-unverified",
+        "evidence:handoff-missing",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:mtp",
+        "model:deepseek-v4-1-flash",
+        "moe:routed",
+        "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

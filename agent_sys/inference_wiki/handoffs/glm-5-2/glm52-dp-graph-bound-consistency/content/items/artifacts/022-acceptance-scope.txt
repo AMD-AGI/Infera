@@ -1,0 +1,23 @@
+   130	
+   131	| Deployment | CAR | Fix | Mean acceptance length (rows) |
+   132	|---|---|---|---|
+   133	| A gate (E10 as is) | on | no | **1.13** (2,354) |
+   134	| B1 gate / B production | on | yes | 1.31 (967) / 1.22 (4,708) |
+   135	| C1 gate / C production (E11) | on | yes | 1.25 (1,566) / 1.23 (4,782) |
+   136	| 2P1D gate (TP8 decode) | on | yes | 1.35 (434, in progress) |
+   137	| Reference: #210 stack 4+8 / 2P1D (K5, CAR on, 10-23 / 10-20) | | | median 4.55–4.64 |
+   138	
+   139	- Under K3 (3 steps, 4 draft tokens) the cap is 4; by the InferenceX golden value it should be about 3 (the simulated value used for scoring is 2.99). Each step now accepts only about 0.2 extra tokens (acceptance rate 0.09–0.14):
+   140	  **the drafts are almost all rejected**. The output is still correct (verify is exact; the fix groups have no garbled output / bad openings, and accuracy equals the original), and the simulated acceptance length used for scoring is unaffected too; but throughput under real traffic will be far below the score,
+   149	| Change | Mean acceptance length (rows) | 200 questions: correct / bad opening / garbled |
+   150	|---|---|---|
+   151	| CAR off (`DECODE_CUSTOM_AR=0`) | 1.22 (1,119) | 196 / 0 / 0 |
+   152	| **FP8 draft MoE off (`SGLANG_GLM_NEXTN_MOE_PTPC=0`)** | **3.61** (189) | 197 / 0 / 0 |
+   153	| `index_share_for_mtp_iteration=false` (both sides) | 1.20 (818) | 195 / 0 / 0 |
+   154	| KF off (`MAINTAINER_KF_*=0`, PTPC still on) | 1.18 (883) | 197 / 0 / 0 |
+   184	
+   185	- **03:43 #45800 backport verification** (`arm-C-prod-ptpcfix`, C + PTPC on + the backported `glm4_moe.py`): **real acceptance length 3.60** (334 rows; broken PTPC 1.2, PTPC off 3.61),
+   186	  200 questions 198 / 0 / 0, hit the cap 1, 16k × 64 needle 32/32, long prefix 30/32. **#45800 fixed PTPC**: the draft MoE now really runs in FP8 and the drafts are correct.
+   187	  Scoring (`32h`, C104, SIM 2.99) from 03:43.
+   188	
+   189	- **05:12 C + PTPC + #45800 score: 53,666** (C104, SIM 2.99): +1.6% vs PTPC off (52,830), flat vs the broken PTPC (53,609); interactivity p50 / p90 70.8 / 61.9,

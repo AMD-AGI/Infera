@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "profile-e2e-live-server",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-e2e-live-server/items/result/summary.json",
-    "source_sha256": "e6d07319f5ae887b3aa4cfc7cd4342bf297f4aa523bf70356fc3311ac3d59465"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-e2e-live-server/items/result/summary.json",
+    "source_sha256": "e6d07319f5ae887b3aa4cfc7cd4342bf297f4aa523bf70356fc3311ac3d59465",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -1,0 +1,44 @@
+{
+  "run_ids": [
+    "cr-A-025-k92-pprof-diag-1202T1333"
+  ],
+  "result": "Successful P smoke profile, rc 0 and 4 traces, two original P summary files retained. Read-only critical-path report: three warm 16k-token steps/rank average 218.3ms. MoE GEMM 67ms, dense GEMM 41ms, exposed MoE AG/RS 19.7ms vs 60.8ms raw sum; shared expert exposure 8.9ms vs 13.4ms raw sum, union GPU idle 10.3ms; 20 full-token layers only. Useful source table distinguishes exposure from duration sum and estimates specific head/tail waits.",
+  "context": "1P1D four MI355X, c30, profiler on, smoke synthetic serial requests, PROFILE_AT=1, 16,384/rank P; no formal score or D profile claim.",
+  "comparator": "Compare overlapping stream intervals within captured step, union exposure. Against production steady step log only for scope contrast; no causal optimization measurement.",
+  "quality_evidence": "Actual source summary documents smoke success, profile capture and rc 0 after 7 min; rank summary files authentic. The analysis is from real trace, not a synthetic profile. Raw full trace events were not committed.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/analysis/p-step-breakdown.zh-CN.md",
+      "lines": "3-90",
+      "sha256": "c831af302f5caf112158e0823258a110689cc784a5de664c5780bd030cb30832",
+      "bytes": 18205,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "649-652",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/cr-A-025-k92-pprof-diag-1202T1333/summary.txt",
+      "lines": "1-16",
+      "sha256": "df722dcc195b25cf898a141586683e1defdfa11a161fd7a03ca2517b8529dcd9",
+      "bytes": 3851,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Full trace JSON events / actual critical-path parser output generation replay unavailable, source report table and original trace summaries retained; no claim of recomputing interval union from summaries."
+  ],
+  "scope": "The capture used serial smoke inputs. The retained summaries cannot independently reproduce interval overlap without the original events.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

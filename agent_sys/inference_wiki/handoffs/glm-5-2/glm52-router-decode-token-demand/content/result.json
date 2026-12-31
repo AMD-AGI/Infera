@@ -1,0 +1,121 @@
+{
+  "run_ids": [
+    "R2/R3 shadow 1139",
+    "A0 versus R2 43-minute common window",
+    "P8D4 R2 20261010T0636Z",
+    "3P1D t1-r1aff/t1b-r2 C144"
+  ],
+  "result": "Shadow correctness audit matched 1,139 of 1,139 router decisions with engine records and 72.34% would choose a different rank; all candidates and ledger lifecycle checks passed. Historical performance sample with near same mean KV occupancy (32.26%→32.50%) reduced instantaneous per-rank KV CV 0.444→0.184 and allocation wait >1 s 21→0. A later tuned P8D4 R2 run recorded hot/cold co-occurrence 36%→0.2%, each D rank mean KV ~83–84%, source says nodes differ; component evidence is load balancing, not isolated serving gain. Serving outcomes, none isolating R2: in the A0/R2 C80 comparison (decode node changed), output over the same 43-minute window went 156.37→154.79 tok/s/GPU (−1.01%), mean TTFT 9.215→9.054 s and mean ITL 14.034→14.288 ms, and the source kept R2 optional rather than default; the P8D4 R2 run (different nodes) scored 21,081→23,051 tok/s/GPU (+9.3%); in the later SGLang v0.5.21 3P1D C144 tuning sequence, adding R2 scored 21,639→22,340 tok/s/GPU (+3.2%, one run per arm) with ITL p50 14.0→15.8 ms, and the author kept R2 in the best configuration.",
+  "context": "September 24 R2 decode-demand router validation and October 10 historical B4/P8D4 tuned deployment; GLM-5.2 SGLang MI355X. The independent decision/ledger validation is a functional shadow experiment; delivery code applies in supported Infera version. The P8D4 operating point used simulated acceptance 3.61. The shadow check used its own workload.",
+  "comparator": "Shadow compare actual versus token-demand recommended candidates without changing actual routing, controlled concurrent bookkeeping and empty-ledger probes. Historical A0/R2 and later P8D4 comparisons changed D nodes, so use occupancy/cross-rank effect as causal corroboration but no matched throughput attribution.",
+  "quality_evidence": "Direct correctness.json passed=true for nine checks; decisions.jsonl and controlled probes survive. Retained occupancy CSV and comparison JSON demonstrate quantified component behavior. In the P8D4 R2 run, the real-acceptance placement probe stopped at its sixth known answer (record 396 answered wrong) before checking rank coverage; the source records that question as misread non-deterministically in earlier rounds, independently of transfer and decode radix. The answer check then passed 128/128 sampled requests (112 cross-rank) without transfer errors, while the hard-question replay of record 396 was wrong in 4 of 8. In the A0/R2 comparison, R2's warm-up returned 3 empty-content InvalidInferenceResultError responses out of 884 (none for A0); 8 independent smoke requests passed and the 6,987 requests of the 43-minute window had no errors, and the source left the warm-up anomaly unexplained. Keep graph evidence scoped to router mechanism/observed KV distribution and recommend later serving gate.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/router-r234-job3-20260924/observation/REPORT.zh-CN.md",
+      "lines": "L11-L17",
+      "sha256": "6d22efec23b6b9d82cda02885a8dbc490a0aad84b5a3ff69153197b28491087d",
+      "bytes": 3937,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/p8d8-c80-c112-tracing-cluster-b-20260922/analysis/RECOVERY-AND-FINDINGS.zh-CN.md",
+      "lines": "L339",
+      "sha256": "c7684ae1f4cd2b71b2f774650c2a029de0014b43f103382198cf11c9937d5aa5",
+      "bytes": 33981,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/r2-4k-validation-20260924/execution-job4-job5/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L20",
+      "sha256": "e0b2d1ba4c52b7eb6c34c8d9e6971b2b08a8f716efd70d7f4f350d9dca952ce3",
+      "bytes": 7653,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/r2-4k-validation-20260924/execution-job4-job5/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L22-L33",
+      "sha256": "e0b2d1ba4c52b7eb6c34c8d9e6971b2b08a8f716efd70d7f4f350d9dca952ce3",
+      "bytes": 7653,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/r2-4k-validation-20260924/execution-job4-job5/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L46",
+      "sha256": "e0b2d1ba4c52b7eb6c34c8d9e6971b2b08a8f716efd70d7f4f350d9dca952ce3",
+      "bytes": 7653,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/r2-4k-validation-20260924/execution-job4-job5/bottleneck-analysis/REPORT.zh-CN.md",
+      "lines": "L5, L18, L91, L93, L97",
+      "sha256": "e0b2d1ba4c52b7eb6c34c8d9e6971b2b08a8f716efd70d7f4f350d9dca952ce3",
+      "bytes": 7653,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/P8D4-OPTIMIZATION.zh-CN.md",
+      "path_redacted": true,
+      "lines": "L138-L177"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/3p1d-tp4-tp8-v0521-20261012/RESULT.zh-CN.md",
+      "lines": "L82-L83, L194-L198, L273",
+      "sha256": "d5590f6b0437778ef2386b4b17aaa6bfde12112767ca8eb2ec64ca772d5a801c",
+      "bytes": 56134,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/router-capacity-campaign-20260928/rb/RESULT.zh-CN.md",
+      "lines": "L19",
+      "sha256": "758dafbe9364f703be8f8e1f76e895326b764da356e8f357e0adc74e5c595ec9",
+      "bytes": 1922,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/operations/STATUS.zh-CN.md",
+      "path_redacted": true,
+      "lines": "L64"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/operations/STATUS.zh-CN.md",
+      "path_redacted": true,
+      "lines": "L80-L85"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/results/b4-cluster-a-node-022-node-023-d4-ponly-g64-m090-r2-20261010T0636Z/answer-check.json",
+      "path_redacted": true,
+      "lines": "L2-L93"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/results/b4-cluster-a-node-022-node-023-d4-ponly-g64-m090-r2-20261010T0636Z/placement-answer-progress.json",
+      "path_redacted": true,
+      "lines": "L1-L110"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/b4-align-cluster-a-20261008/runtime/scripts/placement_answer_probe.py",
+      "path_redacted": true,
+      "lines": "L38-L54"
+    }
+  ],
+  "missing": [],
+  "scope": "An unchanged mean KV ratio can hide high instantaneous skew. The later run used different nodes.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

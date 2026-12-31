@@ -3,7 +3,7 @@ from __future__ import annotations
 import concurrent.futures
 import functools
 import logging
-import os  # yihou P5
+import os  # maintainer P5
 import time
 from array import array
 from contextlib import contextmanager, nullcontext
@@ -494,7 +494,7 @@ if _is_hip:
         _wo_a_fp8_mxscale_prequant = apply_wo_a_fp8_mxscale_prequant
 
 
-# yihou overlay (dsv41 PD P5, 2026-11-30): SGLANG_DSV4_P5_FUSED=1 (on top of the P4 attention overlay) asks the
+# maintainer overlay (dsv41 PD P5, 2026-11-30): SGLANG_DSV4_P5_FUSED=1 (on top of the P4 attention overlay) asks the
 # HIP radix backend's P4 sparse prefill for the wo_a MXFP8 operands directly (inverse RoPE + per-32 E8M0 quant in
 # the kernel's store epilogue, as vLLM does), replacing aiter inverse_rope_group_quant. The backend returns a
 # (codes, scales) tuple only when it fused; otherwise the bf16 output takes the unchanged path below.
@@ -2286,7 +2286,7 @@ class MQALayer(MqaAttentionBase):
                 swa_page_size=swa_page_size,
                 q_out=q_out,
                 dtype=x.dtype,
-                # yihou P6: vLLM fp8_e4m3 row into the uniform-FP8 SWA pool
+                # maintainer P6: vLLM fp8_e4m3 row into the uniform-FP8 SWA pool
                 uniform_store=token_to_kv_pool.uniform_fp8,
             )
         else:
@@ -2496,7 +2496,7 @@ class MQALayer(MqaAttentionBase):
                 k_nope_out=k_nope_out if fuse_prefill else None,
                 k_rope_out=k_rope_out if fuse_prefill else None,
                 q_rope_out=q_rope_out,
-                # yihou P6: vLLM fp8_e4m3 row into the uniform-FP8 SWA pool
+                # maintainer P6: vLLM fp8_e4m3 row into the uniform-FP8 SWA pool
                 uniform_store=(not unified) and token_to_kv_pool.uniform_fp8,
             )
             # On the verify path the kernel normed + RoPE'd kv in place and wrote
@@ -2836,7 +2836,7 @@ class MQALayer(MqaAttentionBase):
             and not self.q_head_norm
             and get_token_to_kv_pool().uniform_fp8
             and self.n_local_heads in (8, 16, 32, 64, 128)
-            # yihou P6: on HIP the vendored sparse MLA quantizes a bf16 q per head itself
+            # maintainer P6: on HIP the vendored sparse MLA quantizes a bf16 q per head itself
             and not _is_hip
         ):
             kernel_num_heads = self.n_local_heads
@@ -3046,7 +3046,7 @@ class MQALayer(MqaAttentionBase):
 
     def _project_wo_a(self, o, *, positions, forward_batch, inv_rope, wo_a_quant_freqs):
         if isinstance(o, tuple) and wo_a_quant_freqs is None:
-            # yihou P5: the prefill attention already returned the inverse-RoPE'd wo_a MXFP8 operands
+            # maintainer P5: the prefill attention already returned the inverse-RoPE'd wo_a MXFP8 operands
             from sglang.srt.models.deepseek_common.amd.deepseek_v4_wo_a_fp8 import _wo_a_bmm
 
             codes, scales = o

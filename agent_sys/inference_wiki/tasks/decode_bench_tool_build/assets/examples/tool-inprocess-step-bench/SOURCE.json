@@ -4,7 +4,8 @@
   "published_files": [
     {
       "public_path": "items/codes/POINTER.md",
-      "public_sha256": "eacb8d07ca2e3a8e6524ffd275f262fbff57e5b81e32252f351a3c1ab703fdf7"
+      "public_sha256": "c63393cc5cd7eec645fb505a37ef2df34f8f6886823fbeb6c04e7301b5a7e971",
+      "projection": "Informal branch names are removed."
     },
     {
       "public_path": "items/codes/patches/port_sglang_a9fb1c3238.patch",
@@ -96,7 +97,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "afb990f5d88932d47f3bf4ecd0ef1967c52f20c88823b0a023b5d21f10510072"
+      "public_sha256": "7f024a10788a5d28487f7b27c1f1708f776fffe7e8e0e7333c580b4f909c7f46",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

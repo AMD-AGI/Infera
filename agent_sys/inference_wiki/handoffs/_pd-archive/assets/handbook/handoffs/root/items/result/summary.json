@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "root",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/root/items/result/summary.json",
-    "source_sha256": "b21c4d2fee6e9234e29bf26d6dd52831ac86c5fd52dc5078532b96d1baa7247a"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/root/items/result/summary.json",
+    "source_sha256": "b21c4d2fee6e9234e29bf26d6dd52831ac86c5fd52dc5078532b96d1baa7247a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [],
   "source_metric": "AgentX total tok/s per GPU (input incl. cache hits + output, all 8 P+D GPUs, 3600 s), simulated MTP acceptance"

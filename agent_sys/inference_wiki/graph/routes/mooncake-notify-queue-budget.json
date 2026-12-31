@@ -19,16 +19,18 @@
     "verification": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment.",
     "pitfalls": [
       "Notification transport settings can be version-specific; do not suppress required transport completion events.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "The connector has its own ZMQ completion notification; confirm alternative safe path before disabling notify. ERR_MEMORY could arise at multiple allocation steps; source did not establish the exact vLLM allocation failure.",
+      "Notification QPs add fixed resources per connection. Disable only when the actual runtime does not consume Mooncake notification semantics. Separate later failed C176 scoring run from qualified startup test."
     ]
   },
   "diagnostics": [
     {
       "task": "rdma-mooncake",
       "observations": [
-        "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
+        "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment."
+      "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "tooling-preflight",
@@ -36,17 +38,56 @@
         "vLLM: 1,272 prefill errors, 314 decode reconnects; SGL: notify-QP/ERR_MEMORY/RTR errors"
       ],
       "discriminate": "Inspect queue allocation and transport backend on every participating rank, compare data and notification completion and verify full deployment."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage",
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
+    "bottleneck:correctness",
     "bottleneck:kv-transfer",
     "engine:sglang",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "method:rdma",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -58,31 +99,81 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-KV49",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-mooncake-notify-qp-workaround/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-notification-qp-resource-gate/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-mooncake-notify-qp-workaround",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-notification-qp-resource-gate",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr23-KV49",
       "score": 2,
-      "description": "Disabling the unsupported RDMA notify path completed P8D8 smoke and 2,302 warm-up requests without errors; the source also recorded zero errors in the SGLang comparisons. Scope: validated registration/transfer resource workaround.",
-      "context": "GLM-5.2, VLLM / SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "After setting `MC_RDMA_NOTIFY_ENABLED=0` on both P8/D8 sides, cold 60k smoke passed and all 2,302 warmup requests completed with 0 errors. Single-process cross-node network check 30.0 GB/s default vs 29.8 GB/s notify-off, contents correct. External job termination occurred ~8.5 minutes into scoring, so no valid score.",
+      "context": "GLM-5.2 vLLM P8D8 across two MI355X nodes, PP8/DP8 C208, vLLM Mooncake connector using separate ZMQ notifications, Nov 18–19.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV49",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-mooncake-notify-qp-workaround",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
-        "engine:sglang",
+        "bottleneck:correctness",
+        "bottleneck:kv-transfer",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-mooncake-notify-qp-workaround"
+    },
+    {
+      "id": "glm52-notify-off-sglang",
+      "score": 2,
+      "description": "On the historical SGLang experiment, 2P1D original startup exited with 618 notification-QP initialization errors, 626 ERR_MEMORY and 606 QP transition failures on decode; the same pair with MC_RDMA_NOTIFY_ENABLED=0 reported zero for all three and healthy startup. 1P1D original was also unable to register the worker, at 968/976/956, and the notify-disabled arm was healthy on its observed pair.",
+      "context": "November 21 SGLang PD startup diagnostics on the stock InferenceX PR 5138 image (SGLang 703e763d, stock Mooncake 748af1a5 with native RDMA notifications on by default) plus the cluster's site layer (GEM-backed KV allocation, libionic 54.0-187, MC_DISABLE_HIP=1).",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm52-notification-qp-resource-gate",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:dsa",
+        "bottleneck:correctness",
+        "bottleneck:kv-transfer",
+        "engine:sglang",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "method:rdma",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:kv"
+      ],
+      "handoff": "glm52-notification-qp-resource-gate"
     }
   ]
 }

@@ -6,35 +6,36 @@
       "source_sha256": "cedf237fb7848c5e1735e7f2ec03c7f04ad851eae5393fffab5c52673fd80990",
       "source_bytes": 27163,
       "public_path": "content/items/code/source/gqa_verify_splitkv.py",
-      "public_sha256": "50abcdc34db1858871aaaca25638ec332dadea28ddf5b8f5359b27accd9dcdc0",
+      "public_sha256": "5bc2f57f8e3a8b5c6a03f478980d292f657dfcf6e4e8da4f795d951bf05d9bc1",
       "upstream_repository": "https://github.com/sgl-project/sglang",
       "upstream_path": "python/sglang/kernels/ops/attention/gqa_verify_splitkv.py",
       "upstream_license": "Apache-2.0",
       "upstream_revision_scope": "Exact historical upstream revision was not recorded; source_sha256 identifies the original experimental snapshot.",
-      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection)."
+      "disposition": "Retained experimental derivative; modified for public release (attribution and publication projection). Contributor, maintainer and site names are replaced with neutral aliases. The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/base.diff",
       "source_sha256": "18dc2cd03a3ebdd853d329f3539b0198d4cb2711c4b2e324c9a9671fe541fa90",
       "source_bytes": 20358,
       "public_path": "content/items/code/source/base.diff",
-      "public_sha256": "18dc2cd03a3ebdd853d329f3539b0198d4cb2711c4b2e324c9a9671fe541fa90"
+      "public_sha256": "c5094d1923e2f3d2c2874349a49ad8da5f6136033bc97c459dd81bc1a5b99d11",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases. The internal repository name is replaced with its public counterpart or a neutral description."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/launch.json",
       "source_sha256": "1a66e683893629fb4a3f702660201300efd31695b121e362e730264db57121e5",
       "source_bytes": 747,
       "public_path": "content/items/code/source/launch.json",
-      "public_sha256": "95512adf85bae76328f24416d2c6728cbc3999ed46a6527f9f3f822d683b8eef",
-      "disposition": "Pin the attributed module as published and retain the original experiment pin."
+      "public_sha256": "e1fa69b3731fcb74d466b5440590f0d6c6fc323c7afd5c3489187655165bfb9f",
+      "disposition": "Pin the attributed module as published and retain the original experiment pin. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/swa_bench.py",
       "source_sha256": "2901449c60155f8ef7fdcc74a096c1e10879e353d7a6556c03275238582da816",
       "source_bytes": 13987,
       "public_path": "content/items/code/source/swa_bench.py",
-      "public_sha256": "9a944bdd4e358557a5223ea53a9954fdf0f332488178b8a1297a71946ef42698",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "0d4840fdda33bb1b545ec0faa009cb5402c9a808fb8ecbef87af2fd12bcc043d",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_agentx_opt_20261027/kf2/handoff/kf2-swaverify-r1/kernel_ab.csv",

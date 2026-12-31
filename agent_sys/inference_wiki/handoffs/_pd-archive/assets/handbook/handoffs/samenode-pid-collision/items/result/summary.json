@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "samenode-pid-collision",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/samenode-pid-collision/items/result/summary.json",
-    "source_sha256": "e20674c8a167a0295fb8e8e3ef3fcf4fc0688be4265cd7627f4e35586cb893c0"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/samenode-pid-collision/items/result/summary.json",
+    "source_sha256": "e20674c8a167a0295fb8e8e3ef3fcf4fc0688be4265cd7627f4e35586cb893c0",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

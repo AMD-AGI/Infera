@@ -21,9 +21,9 @@ on a workstation without GPUs.
 | flydsl (image) | 0.4.2 |
 | ROCm | 10.0.0 from TheRock wheels inside the image (`_rocm_sdk_core` / `_rocm_sdk_devel` under /opt/venv/lib/python3.12/site-packages) |
 | python | 3.12.3 |
-| Engram overlay | `patches/engram_gtt_overlay/engram.py` sha256 d7f00d1b0eb032c9190bcf4520f3ca2174baecc2ac149917b66c6821ac68a8db, bind-mounted ro over `sglang/srt/layers/engram.py` |
+| Engram overlay | `patches/engram_gtt_overlay/engram.py` sha256 d0eb927674b9f4e49431cc443ebe171f0bfb060d77385152ccc1424591a9e8c3, bind-mounted ro over `sglang/srt/layers/engram.py` |
 | model | DeepSeek-V4.1-Flash, from `${SHARED_MODELS}/deepseek-ai/DeepSeek-V4.1-Flash`, staged to node `${NODE_SCRATCH}/dsv41_ref_repro/models/DeepSeek-V4.1-Flash` (`scripts/nfs_chain/stage_model.sh`), mounted at `/models/DeepSeek-V4.1-Flash` |
-| infera repo at run time | branch `historical-dsv41-branch`, HEAD `02a3ff5f880bb4be0e228e682e2f9b6a4557637a` (task workspace untracked then); kit committed later at `626535bab` |
+| infera repo at run time | HEAD `02a3ff5f880bb4be0e228e682e2f9b6a4557637a` (task workspace untracked then); kit committed later at `626535bab` |
 
 ## Tool / engine configuration
 - Engine flags: `scripts/presets/t3_nt_d.args`, `scripts/presets/t2_nt_d.args` (= v226nq D `cmd_d0.txt` engine flags,

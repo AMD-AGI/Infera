@@ -27,9 +27,50 @@ python3 "$astk" show "${package:?export the task first}" --var infera_repo="$PWD
 Use the [task runner skill](../../../tools/skill/agent-sys-task-runner/SKILL.md)
 to prepare and execute the AI leaf. Supply the matching workload, accelerator
 allocation and pinned image. Some historical command items refer to pinned
-source branches or fixtures whose public availability varies. Use their
+source revisions or fixtures whose public availability varies. Use their
 recorded dependencies and limits when deciding whether to reproduce or
 port the method.
+
+### Timeline attribution at the actual operating point
+
+1. Select a live steady workload interval from the benchmark's actual
+   phase transitions, request distribution and server log. Record graph
+   bucket, stage, rank, running request count and MTP execution rows.
+   Check that the profile did not start during cache warmup or a small-batch
+   ramp, and that export/stop time is outside the measured model step.
+2. Recover step boundaries using the pinned runtime's graph or forward
+   markers and matching step logs. Verify complete steps, expected operator
+   inventory and timing against a profiler-off neighboring window. Record
+   missing launches, graph-packet capture and timing perturbations. A logical
+   torch stream can correspond to a HIP hardware queue whose assignment may
+   change across decode, prefill or profiling.
+3. Prepare a trace-analysis config with `scope`, `timestamp_unit`, one
+   `device_pids` value, actual `device_categories`, `stream_field`, verified
+   `main_streams`, ordered kernel-name regex `rules` (category, pattern,
+   communication boolean), and explicit `windows` (ID, start, end).
+   Run the portable interval analyzer on a Chrome trace JSON or gzip export.
+   Integer `ts` and `dur` values stay exact. Floating-point values carry
+   float64 precision, so give absolute epoch-nanosecond times as integers or
+   relative to the capture. Coverage counts zero-duration events inside a
+   window apart from events outside every window.
+
+   ```bash
+   python3 -I "$wiki/utils/profile_spans.py" "$TRACE_FILE" \
+       --config "$RUN_DIR/profile-window.json" --json "$RUN_DIR/profile-observations.json"
+   ```
+
+   Retain summed durations, per-category unions, device union-idle,
+   communication-only elapsed time, unknown streams and exclusive attribution.
+   Check that exclusive time and idle close to the declared window. The
+   main-stream attribution and exposed-only spans are measurements of the
+   selected trace, with dependency and overlap interpretation recorded
+   separately. Verify the actual hardware queue/stream topology if the
+   experiment is intended to change communication overlap.
+4. Extract the measured operation worksets, including live shapes, bytes,
+   precision, padded token rows and dispatch. Measure applicable compute or
+   link bandwidth using the actual shapes or message sizes. Preserve the
+   observed wall time and bandwidth floor, so that the Workflow can estimate
+   the feasible improvement and select an appropriately scoped follow-up.
 
 ## Outputs and validation
 
@@ -69,6 +110,17 @@ Use matched-control and graph-on/graph-off scope for causal claims.
 - [DeepSeek-V4.1 SGLang vLLM-aligned MoE engagement check](../../handoffs/deepseek-v4-1-flash/dsv41-sglang-vllm-aligned-moe-engagement/README.md)
 
 - [Kimi-K3 kernel/page-first host-cache restore measurement](../../handoffs/kimi-k3/kimi-k3-hicache-kernel-restore/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash HIP stream-to-hardware-queue mapping probe](../../handoffs/deepseek-v4-1-flash/dsv41-hip-hardware-queue-probe/README.md)
+- [DeepSeek-V4.1 Flash vLLM prefill critical path and exposed communication](../../handoffs/deepseek-v4-1-flash/dsv41-prefill-critical-path-k92/README.md)
+- [DeepSeek-V4.1 Flash RCCL pair bandwidth at the prefill message shape](../../handoffs/deepseek-v4-1-flash/dsv41-rccl-message-shape-microbench/README.md)
+- [GLM-5.2 SGLang-main GPU active spans and exclusive communication from traces](../../handoffs/glm-5-2/glm-sglmain-actual-gpu-span-analysis/README.md)
+- [GLM-5.2 SGLang fused indexer row grouping for K3 verify shapes](../../handoffs/glm-5-2/glm52-indexer-k3-dispatch-grouping/README.md)
+- [GLM-5.2 SGLang decode kernel visibility and roofline cost review](../../handoffs/glm-5-2/glm52-kernel-cost-roofline-review/README.md)
+- [GLM-5.2 SGLang prefill PP idle time and write-back synchronization](../../handoffs/glm-5-2/glm52-prefill-writeback-fence-diagnosis/README.md)
+- [Qualified write-back copy quota in the historical PP4/DPA4 C104 stack](../../handoffs/glm-5-2/hicache-backup-quota-c104/README.md): KV and indexer write-back copy timed at quota 2 and 16.
 
 ## Similar tasks
 

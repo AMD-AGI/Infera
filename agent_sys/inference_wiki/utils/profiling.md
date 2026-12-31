@@ -17,7 +17,7 @@ Generated prompts sent through the real paired engine exercise more of the syste
 ## Capture on a running service
 
 Follow the [stock and calibrated live-capture task](../tasks/calibprof_server_profile/README.md)
-for both operator-visible stock profiling and the exact Jiejing fork kit.
+for both operator-visible stock profiling and the exact calibrated profiler kit.
 The task distinguishes a steady window on a prepared worker, capture-time
 graph attribution and attaching to an existing process.
 
@@ -28,7 +28,7 @@ graph attribution and attaching to an existing process.
 
 ## Qualify a calibrated or patched profiler
 
-The public ROCprofiler-SDK work associated with Jiejing Zhang improves how a replayed dispatch maps back to its graph capture call. Track the reviewed change and its dependencies against your installed SDK revision. ROCm's selected-region capture is the portable entry point. [Graph attribution proposal](https://github.com/ROCm/rocm-systems/pull/14887) · [Capture correlation proposal](https://github.com/ROCm/rocm-systems/pull/14211) · [SGLang ROCm profiling workflow](https://docs.sglang.io/docs/developer_guide/benchmark_and_profiling#using-rocprofv3-selected-regions-with-start-profile-on-amd-rocm)
+The public ROCprofiler-SDK graph attribution work improves how a replayed dispatch maps back to its graph capture call. Track the reviewed change and its dependencies against your installed SDK revision. ROCm's selected-region capture is the portable entry point. [Graph attribution proposal](https://github.com/ROCm/rocm-systems/pull/14887) · [Capture correlation proposal](https://github.com/ROCm/rocm-systems/pull/14211) · [SGLang ROCm profiling workflow](https://docs.sglang.io/docs/developer_guide/benchmark_and_profiling#using-rocprofv3-selected-regions-with-start-profile-on-amd-rocm)
 
 1. Build any approved patched SDK in the serving container image's matching ROCm environment. Stage the exact tool and SDK libraries inside the profiling container. Record source revision, image digest, compiler, build hashes and the library actually loaded by each profiled worker. Runtime wheels and loader paths can change the resolved library.
 2. Before loading model weights, run a small eager and graph-replay probe with a few known named kernels. Require the expected order and counts, identified kernel symbols, a closed trace, and marker and timestamp alignment. Where the variant provides strict intervals or dropped-record counters, keep those outcomes. Compare at least one observed span with an independent device timer. Unexplained clock or correlation gaps limit attribution.

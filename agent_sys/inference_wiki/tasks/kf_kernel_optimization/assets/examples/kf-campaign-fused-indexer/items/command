@@ -6,6 +6,9 @@
 # For a new model change: the call path (step 0), the cases in driver.py (rows per request = draft tokens!),
 # TARGET_FUNCTIONS, the gate, and the overlay import targets (both module layouts of your engine version).
 set -euo pipefail
+# The task kernel stages its HIP sources under ${TMPDIR}/kf_fused_indexer_<hash> and reuses existing files there:
+# keep TMPDIR private on a shared host (mktemp -d creates a 0700 directory).
+export TMPDIR="${KF_PRIVATE_TMPDIR:-$(mktemp -d)}"
 
 : "${WORK:?set WORK to a writable workspace}"         # campaign repos + logs (shared storage so any node can resume)
 : "${IMAGE:?serving image}"                            # SGLang ROCm image the decode leg runs
@@ -42,7 +45,11 @@ EOF
 step1_task_dir() {
   # Kernel file = the production op extracted into ONE python file (the 4 HIP .cuh sources as string constants,
   # JIT-built with sglang's load_jit and production flags); keep the public signature; keep a .pristine.py copy.
+  # GLM-5.2: the other task files are items/code/task/ of this Handoff; its build_fused_indexer_pristine.py writes
+  # both kernel files byte for byte from an SGLang checkout at v0.5.22 (baa9befa381511cd4d56f83980951e5a45fffc6d).
   mkdir -p "${TASK_DIR}"
+  python3 "${HANDOFF_DIR:?this Handoff}/items/code/task/build_fused_indexer_pristine.py" \
+    "${SGLANG_SRC:?SGLang checkout at v0.5.22}" "${TASK_DIR}"
   ls "${TASK_DIR}"/{program.md,campaign.env,driver.py,graph_harness.py,fused_indexer_kernel.py,fused_indexer_kernel.pristine.py}
 }
 
@@ -80,6 +87,7 @@ step3_kf_campaign() {
 step4_kernel_ab_serving_image() {
   # Re-measure pristine vs candidate in the SERVING image with the same driver (graph timing = production mode).
   # GLM-5.2 iter4: T12/T24/T36/T48 1.17/1.23/1.47/1.47x, P-weighted 0.103551 -> 0.076192 ms, all exact.
+  # No campaign repo: iter4 = pristine + items/code/fused_indexer.kf-iter4-1748c11c.forge.patch (GNU patch -p1).
   local cand=${1:?commit of the candidate}
   mkdir -p "${WORK}/kab"
   git -C "${CAMP}" show "${cand}:fused_indexer_kernel.py" > "${WORK}/kab/fused_indexer_kernel.py"

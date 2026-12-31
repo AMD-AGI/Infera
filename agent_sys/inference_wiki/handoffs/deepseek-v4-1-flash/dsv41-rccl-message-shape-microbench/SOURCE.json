@@ -1,0 +1,53 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/rccl-bench-rccl-shape/job-rccl-shape.out",
+      "source_path_redacted": true,
+      "source_sha256": "8a052b0a5f5c18cdff57c72d20b0aa5b4a4e3151145f319e33624196e796422c",
+      "source_bytes": 207,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Site identifiers and local scheduler details parameterized.",
+      "public_path": "content/items/artifacts/001-job-rccl-shape.out",
+      "public_sha256": "e4ede04cc108e1ccf5dd7e42a626f3e0891950228efb5b719ee0171da1b4eeb7"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/rccl-bench-rccl-shape/rccl-bench-rccl-shape.txt",
+      "source_path_redacted": true,
+      "source_sha256": "b8efbce7434e02e3fa9e0831ef907dd84e01a45daabd9b02493c20cc728291e7",
+      "source_bytes": 1788,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-rccl-bench-rccl-shape.txt",
+      "public_sha256": "b8efbce7434e02e3fa9e0831ef907dd84e01a45daabd9b02493c20cc728291e7"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/scripts/rccl_bench.py",
+      "source_sha256": "f85f33c5d464c004955a6d8869d0bea9e918a9deb18807cc802d7a1db8cb5424",
+      "source_bytes": 2475,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-rccl_bench.py",
+      "public_sha256": "f85f33c5d464c004955a6d8869d0bea9e918a9deb18807cc802d7a1db8cb5424",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "source_sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "source_bytes": 105606,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-EXPERIMENT.md",
+      "public_sha256": "e7ec916c0d1562e66dae36f0adf00374ce91bb7516725b0a20ef3e61faa0c9fd",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "e2de8fbf2ac9078def2f523a9294b16a1ebf18c1f633759d361a80db8fde5573",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

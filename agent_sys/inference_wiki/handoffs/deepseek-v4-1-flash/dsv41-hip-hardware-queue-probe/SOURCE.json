@@ -1,0 +1,43 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/logs/probe/hip_queue_probe-node-001-1215T0102.log.txt",
+      "source_path_redacted": true,
+      "source_sha256": "ffe5aef17d90ff52945fd877f7c73c07460799072bb50fd4005dc84a6c82da49",
+      "source_bytes": 33032,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-hip_queue_probe-node-001-1215T0102.log.txt",
+      "public_sha256": "ff8b42c773a37bcf9d9ed4f01e5a26a2c4c49e691c5652a4bb48909a5bc6e74e"
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/scripts/hip_queue_probe.py",
+      "source_sha256": "44d9bb0aad4844fa1bac424a259fe80ad5dd5dd192b840d3571aa9378affa997",
+      "source_bytes": 3164,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-hip_queue_probe.py",
+      "public_sha256": "44d9bb0aad4844fa1bac424a259fe80ad5dd5dd192b840d3571aa9378affa997",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/REVIEW-1214-PRs.zh-CN.md",
+      "source_sha256": "69702b2ab4d92023091914fe3960a973c3f7a7ca83cd9a2b0693e340336deaef",
+      "source_bytes": 205080,
+      "projection": "Exact cited source report output lines with local details parameterized. Site identifiers and local scheduler details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/003-REVIEW-1214-PRs.md",
+      "public_sha256": "1420d03af84e8e66a844598c7dfd94397e5cf37b192d69e521fdbf3ba3b2d0af",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "95774c0ecf430b376098ab4d46a9fd786bc89c0e65c10603eeb85c82a4d57200",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

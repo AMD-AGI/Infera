@@ -1,0 +1,230 @@
+Base of the reference PD kit in the gap analysis: the scripts of Infera examples/sglang_2p1d_glm5.2, derived from
+Infera 06796e13 (the feature-branch state before PR #210 was squashed). The llr runs used it with a teammate's PP4 kit
+diff and a patched deepseek_v2.py on top; neither is included. It differs from the release in: TP + DP-attention
+prefill instead of TP1 x PP4, no decode request weight, run-config loading inlined.
+It applies to the same directory of AMD-AGI/Infera release v0.3.1 (319444f8b3cb); README.md is left out.
+Apply from the root of a v0.3.1 checkout: git apply sglang_2p1d_glm5.2.reference-kit.patch
+diff --git a/examples/sglang_2p1d_glm5.2/engine/agentx/agentx.sh b/examples/sglang_2p1d_glm5.2/engine/agentx/agentx.sh
+index 8902eae17..2d727cc75 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/agentx/agentx.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/agentx/agentx.sh
+@@ -16,7 +16,9 @@
+ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ # shellcheck source=../common.sh
+ source "$KIT/engine/common.sh"
+-load_run
++RUN_DIR="$(run_dir)"
++# shellcheck source=/dev/null
++source "$RUN_DIR/engine-config.env"
+ inferencex_checkout
+ 
+ DURATION="${DURATION:-3600}"
+@@ -61,12 +63,11 @@ IS_MULTINODE=true
+ DISAGG=true
+ ENABLE_AGENTX_POWER=0
+ PREFILL_NUM_WORKERS=$PREFILL_WORKERS
+-PREFILL_TP=1
+-PREFILL_PP_SIZE=4
++PREFILL_TP=4
+ PREFILL_EP=1
+-PREFILL_DP_ATTN=false
++PREFILL_DP_ATTN=true
+ DECODE_NUM_WORKERS=1
+-DECODE_TP=$(($(tr -cd , <<<"$DECODE_GPUS" | wc -c) + 1))
++DECODE_TP=8
+ DECODE_EP=1
+ DECODE_DP_ATTN=true
+ SPEC_DECODING=mtp
+diff --git a/examples/sglang_2p1d_glm5.2/engine/common.sh b/examples/sglang_2p1d_glm5.2/engine/common.sh
+index 5bdec2d08..2b216509d 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/common.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/common.sh
+@@ -15,17 +15,14 @@ for var in PREFILL_NODE_IP DECODE_NODE_IP MODEL IMAGE WORK_DIR; do
+     case "${!var}" in "<"*) die "edit env.sh: $var is still a placeholder" ;; esac
+ done
+ [[ "$PREFILL_WORKERS" == 1 || "$PREFILL_WORKERS" == 2 ]] || die "PREFILL_WORKERS must be 1 or 2"
+-derive_names() {
+-    ROUTER_URL="http://$PREFILL_NODE_IP:$ROUTER_PORT"
+-    PREFILL_CONTAINERS=("$CTR-agentx" "$CTR-eval" "$CTR-router" "$CTR-prefill0" "$CTR-prefill1" "$CTR-etcd")
+-    DECODE_CONTAINER="$CTR-decode"
+-}
+-derive_names
++ROUTER_URL="http://$PREFILL_NODE_IP:$ROUTER_PORT"
++PREFILL_CONTAINERS=("$CTR-agentx" "$CTR-eval" "$CTR-router" "$CTR-prefill0" "$CTR-prefill1" "$CTR-etcd")
++DECODE_CONTAINER="$CTR-decode"
+ # The env.sh settings of a deployment (not the benchmark ones): recorded per
+ # run, and forwarded to the decode node.
+ KIT_VARS=(PREFILL_NODE_IP DECODE_NODE_IP DECODE_SSH MODEL SERVED_MODEL IMAGE WORK_DIR
+     RDMA_DEVICES MC_GID_INDEX MOONCAKE_DISABLE_HIP_DMABUF PREFILL_WORKERS PREFILL0_GPUS PREFILL1_GPUS DECODE_GPUS
+-    SIM_ACCEPT_LEN DECODE_REQUEST_WEIGHT PREFILL_EXTRA_ARGS DECODE_EXTRA_ARGS ROUTER_EXTRA_ARGS
++    SIM_ACCEPT_LEN PREFILL_EXTRA_ARGS DECODE_EXTRA_ARGS ROUTER_EXTRA_ARGS
+     ETCD_PORT ETCD_PEER_PORT ROUTER_PORT PREFILL_PORT DECODE_PORT BOOTSTRAP_PORT
+     KV_EVENTS_PORT KV_SNAPSHOT_PORT ETCD_IMAGE CTR)
+ 
+@@ -42,16 +39,6 @@ run_dir() {
+     cat "$WORK_DIR/current_run"
+ }
+ 
+-# load_run: set RUN_DIR and restore the settings up.sh recorded there. The
+-# environment of this invocation may differ from the one up.sh ran with (e.g.
+-# ROUTER_PORT=... bash engine/up.sh), so the names derived from them follow.
+-load_run() {
+-    RUN_DIR="$(run_dir)"
+-    # shellcheck source=/dev/null
+-    source "$RUN_DIR/engine-config.env"
+-    derive_names
+-}
+-
+ # wait_health URL CONTAINER [decode]: poll URL until it answers; fail if
+ # CONTAINER (on this node, or on the decode node) stops.
+ wait_health() {
+diff --git a/examples/sglang_2p1d_glm5.2/engine/down.sh b/examples/sglang_2p1d_glm5.2/engine/down.sh
+index 46cc13477..735365012 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/down.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/down.sh
+@@ -11,12 +11,7 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ # shellcheck source=common.sh
+ source "$KIT/engine/common.sh"
+ 
+-if [[ -f "$WORK_DIR/current_run" ]]; then
+-    load_run
+-    out="$RUN_DIR/logs"
+-else
+-    out="$WORK_DIR/logs"
+-fi
++out="$(cat "$WORK_DIR/current_run" 2>/dev/null || echo "$WORK_DIR")/logs"
+ mkdir -p "$out"
+ for c in "${PREFILL_CONTAINERS[@]}"; do
+     docker inspect --type container "$c" >"$out/$c.inspect.json" 2>/dev/null || { rm -f "$out/$c.inspect.json"; continue; }
+diff --git a/examples/sglang_2p1d_glm5.2/engine/eval.sh b/examples/sglang_2p1d_glm5.2/engine/eval.sh
+index 664f3d053..4592fe3bc 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/eval.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/eval.sh
+@@ -13,7 +13,7 @@
+ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ # shellcheck source=common.sh
+ source "$KIT/engine/common.sh"
+-load_run
++RUN_DIR="$(run_dir)"
+ inferencex_checkout
+ 
+ out="$RUN_DIR/gsm8k"
+diff --git a/examples/sglang_2p1d_glm5.2/engine/smoke.sh b/examples/sglang_2p1d_glm5.2/engine/smoke.sh
+index edbb835a5..5524a6b90 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/smoke.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/smoke.sh
+@@ -12,5 +12,7 @@
+ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ # shellcheck source=common.sh
+ source "$KIT/engine/common.sh"
+-load_run
++RUN_DIR="$(run_dir)"
++# shellcheck source=/dev/null
++source "$RUN_DIR/engine-config.env"
+ PREFILL_NUM_WORKERS=$PREFILL_WORKERS python3 "$KIT/engine/smoke.py" "$ROUTER_URL" "$SERVED_MODEL" "$RUN_DIR/smoke"
+diff --git a/examples/sglang_2p1d_glm5.2/engine/up.sh b/examples/sglang_2p1d_glm5.2/engine/up.sh
+index aa1c83da0..1171ac6eb 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/up.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/up.sh
+@@ -49,7 +49,7 @@ docker run -d --name "$CTR-router" --network host -v "$MODEL:$MODEL:ro" "$IMAGE"
+     --request-transport http --kv-event-transport zmq --router-tokenizer-path "$MODEL" \
+     --router-policy kv-aware --kv-prefill-overlap-weight 20 --kv-decode-overlap-weight 2 \
+     --session-affinity prefill --pd-prefill-guard-release completion --decode-input-demand on \
+-    --decode-request-weight "$DECODE_REQUEST_WEIGHT" "${router_extra[@]}" >/dev/null
++    "${router_extra[@]}" >/dev/null
+ wait_health "$ROUTER_URL/health" "$CTR-router"
+ # A prefill registers only after infera's start-up probe has moved KV to every
+ # decode rank, a minute or more after its /health answers.
+diff --git a/examples/sglang_2p1d_glm5.2/engine/worker.sh b/examples/sglang_2p1d_glm5.2/engine/worker.sh
+index ad58c25ce..e3dbc4bdb 100755
+--- a/examples/sglang_2p1d_glm5.2/engine/worker.sh
++++ b/examples/sglang_2p1d_glm5.2/engine/worker.sh
+@@ -2,9 +2,9 @@
+ # Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
+ # SPDX-License-Identifier: MIT
+ #
+-# Start one engine container on THIS node: a TP1 x PP4 prefill with a
+-# host-memory HiCache tier, or the TP + DP-attention decode (8 or 4 GPUs); both
+-# legs carry EAGLE MTP.
++# Start one engine container on THIS node: a TP4 + DP4-attention prefill with
++# a host-memory HiCache tier, or the TP8 + DP8-attention decode; both legs
++# carry EAGLE MTP.
+ # This file carries the tuned recipe; site values come from env.sh. Normally
+ # called by up.sh (the decode over ssh).
+ #
+@@ -28,7 +28,6 @@ decode)
+ *) die "usage: worker.sh prefill 0|1 | decode" ;;
+ esac
+ n_gpus=$(($(tr -cd , <<<"$gpus" | wc -c) + 1))
+-[[ "$role" != prefill || "$n_gpus" == 4 ]] || die "a prefill is TP1 x PP4: $gpus_var needs 4 GPUs"
+ 
+ # NCCL / gloo / SGLang bind to the interface that carries this node's IP.
+ nic="$(ip -o -4 addr show | awk -v ip="$node_ip" '$4 ~ ("^" ip "/") {print $2; exit}')"
+@@ -64,9 +63,10 @@ args=(
+     --request-transport http --kv-event-transport zmq
+     --disaggregation-mode "$role" --disaggregation-transfer-backend mooncake
+     --disaggregation-ib-device "$RDMA_DEVICES"
+-    --ep-size 1 --disable-custom-all-reduce
++    --tp-size "$n_gpus" --dp-size "$n_gpus" --enable-dp-attention --ep-size 1
++    --disable-custom-all-reduce
+     --kv-cache-dtype fp8_e4m3 --dsa-prefill-backend triton --dsa-decode-backend triton
+-    --max-running-requests 256
++    --chunked-prefill-size 32768 --max-running-requests 256
+     --json-model-override-args '{"index_share_for_mtp_iteration":false}'
+     --enable-fused-qk-norm-rope --enable-aiter-allreduce-fusion
+     --reasoning-parser glm45 --tool-call-parser glm47
+@@ -81,15 +81,7 @@ if [[ "$role" == prefill ]]; then
+     # Per-call hipHostRegister limit: keeps each 250 GB host pool in one
+     # registration (the 256 GB default would split it).
+     env+=(SGLANG_HICACHE_HOST_REGISTER_CHUNK_GB=512)
+-    # GLM-5.2 has 78 layers; the last stage also holds the LM head and the
+-    # NextN draft layer, so it takes two fewer.
+-    env+=(SGLANG_PP_LAYER_PARTITION=20,20,20,18)
+     args+=(
+-        # Pipeline parallelism needs the overlap scheduler off. 8k chunks keep
+-        # a stage short, so a small prefill does not wait behind a long one
+-        # through all four stages (README note 11).
+-        --tp-size 1 --pp-size 4 --disable-overlap-schedule
+-        --chunked-prefill-size 8192 --max-prefill-tokens 8192
+         --mem-fraction-static 0.88 --schedule-policy shortest-prefill-first
+         --disaggregation-bootstrap-port $((BOOTSTRAP_PORT + idx))
+         --enable-kv-events --kv-events on
+@@ -105,7 +97,6 @@ else
+             SGLANG_SIMULATE_ACC_METHOD=match-expected SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token)
+     fi
+     args+=(
+-        --tp-size "$n_gpus" --dp-size "$n_gpus" --enable-dp-attention --chunked-prefill-size 32768
+         --mem-fraction-static 0.92 --cuda-graph-max-bs-decode 256 --tokenizer-worker-num 4
+         --no-enable-kv-events --kv-events off
+     )
+diff --git a/examples/sglang_2p1d_glm5.2/env.sh b/examples/sglang_2p1d_glm5.2/env.sh
+index 58b268bdc..584a73efe 100755
+--- a/examples/sglang_2p1d_glm5.2/env.sh
++++ b/examples/sglang_2p1d_glm5.2/env.sh
+@@ -44,10 +44,10 @@ export MOONCAKE_DISABLE_HIP_DMABUF="${MOONCAKE_DISABLE_HIP_DMABUF:-0}"
+ # ---------------------------------------------------------------------------
+ # 2. Engines
+ # ---------------------------------------------------------------------------
+-# Two TP1 x PP4 prefills (4 GPUs each) on the prefill node, one TP + DP-attention
+-# decode on the decode node. PREFILL_WORKERS=1 starts prefill 0 only; a 4-GPU
+-# DECODE_GPUS makes a TP4 + DP4-attention decode. Which shape serves which
+-# concurrency best: README "Reference numbers".
++# Two TP4 + DP4-attention prefills on the prefill node, one TP8 +
++# DP8-attention decode on the decode node. PREFILL_WORKERS=1 starts prefill 0
++# only (1P1D, 12 GPUs), which serves lower concurrencies better (README
++# "Reference numbers").
+ export PREFILL_WORKERS="${PREFILL_WORKERS:-2}"
+ export PREFILL0_GPUS="${PREFILL0_GPUS:-0,1,2,3}"
+ export PREFILL1_GPUS="${PREFILL1_GPUS:-4,5,6,7}"
+@@ -58,11 +58,6 @@ export DECODE_GPUS="${DECODE_GPUS:-0,1,2,3,4,5,6,7}"
+ # reproduces the AgentX reference numbers (InferenceX's GLM-5.2 value).
+ export SIM_ACCEPT_LEN="${SIM_ACCEPT_LEN:-}"
+ 
+-# Tokens one held request is worth when the router balances the decode ranks
+-# (--decode-request-weight); 0 balances by input tokens only. Which shapes run
+-# 1000000: README "Reference numbers".
+-export DECODE_REQUEST_WEIGHT="${DECODE_REQUEST_WEIGHT:-0}"
+-
+ # Extra flags, space-separated, appended last.
+ export PREFILL_EXTRA_ARGS="${PREFILL_EXTRA_ARGS:-}"
+ export DECODE_EXTRA_ARGS="${DECODE_EXTRA_ARGS:-}"

@@ -6,7 +6,7 @@
 set -euo pipefail
 TOOL_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 for concurrency in "${@:-448}"; do
-    ARGS_FILES=presets/dsv41_llying_decode.args bash "$TOOL_ROOT/scripts/run_decode.sh" "dp2_tp1_ep2_c${concurrency}_yihou" \
+    ARGS_FILES=presets/dsv41_contributor_decode.args bash "$TOOL_ROOT/scripts/run_decode.sh" "dp2_tp1_ep2_c${concurrency}_maintainer" \
         --tp-size 1 --dp-size 2 --ep-size 2 --batch-size "$concurrency" \
         --input-len "${ISL:-173000}" --output-len "${OSL:-1024}" --accept-length 3.51 --warmup-steps 10
 done

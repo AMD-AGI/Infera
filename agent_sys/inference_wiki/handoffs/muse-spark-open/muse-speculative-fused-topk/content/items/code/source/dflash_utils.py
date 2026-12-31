@@ -1321,7 +1321,7 @@ def table_qk_norm_rope_(
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# KF candidate (SGLANG_YIHOU_KF_PVTOPK=1): exact top-k of logits / temperature for the sparse top-k verify path of
+# KF candidate (SGLANG_MAINTAINER_KF_PVTOPK=1): exact top-k of logits / temperature for the sparse top-k verify path of
 # build_speculative_verify_target_probs, without the dense scaled copy and without torch.topk's radix passes.
 # Columns go in groups of 64; pass 1 stores each group's maximum of x / T (the same fp32 division as the dense
 # path); pass 2, one program per row, sorts the group maxima by (value descending, group ascending), keeps the first
@@ -1334,7 +1334,7 @@ def table_qk_norm_rope_(
 
 import os as _kf_os
 
-_KF_PVTOPK = _kf_os.environ.get("SGLANG_YIHOU_KF_PVTOPK", "0") == "1"
+_KF_PVTOPK = _kf_os.environ.get("SGLANG_MAINTAINER_KF_PVTOPK", "0") == "1"
 _kf_pvtopk_logged: set = set()
 _kf_pvtopk_failed = False
 

@@ -33,7 +33,7 @@ p.add_argument("--label", default="run")
 a = p.parse_args()
 os.makedirs(a.output, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
-os.environ["SGLANG_YIHOU_KF2_SWA_VERIFY"] = "1"
+os.environ["SGLANG_MAINTAINER_KF2_SWA_VERIFY"] = "1"
 
 
 def load(name, path):

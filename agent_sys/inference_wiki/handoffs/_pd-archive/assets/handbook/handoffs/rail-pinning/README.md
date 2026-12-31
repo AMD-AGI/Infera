@@ -32,7 +32,7 @@ Knobs (exact names as used on GLM-5.2; see `items/command` for the full sequence
 | `--disaggregation-ib-device` (harness var `RDMA_DEVICE`) | `{"0":"ionic_0","1":"ionic_1","2":"ionic_2","3":"ionic_3"}` | per-GPU JSON map: each rank registers exactly one NIC. Keys are the container-local visible GPU index. |
 | `MC_TE_FILTERS` | `ionic_0,ionic_1,ionic_2,ionic_3` | Mooncake transfer-engine NIC whitelist; ANDed with the device list (as stated and enforced by the DCP harness config; Mooncake source not cited); must be a plain comma list. |
 | `MC_GID_INDEX` | `1` | GID index 0 is IPv6 link-local on these rails and cannot route. |
-| `PD_DP_RANK_AFFINITY` (router env `INFERA_PD_DP_RANK_AFFINITY=true`) | `1` | router sends prefill DP rank i -> decode DP rank i; returns 503 instead of crossing ranks. |
+| `PD_DP_RANK_AFFINITY` (router env `INFERA_PD_DP_RANK_AFFINITY=true`) | `1` | router sends prefill DP rank i -> decode DP rank i; returns 503 instead of crossing ranks. Not in Infera main or a release: build the router with the [router Handoff's patch](../router/items/code/pd-dp-rank-affinity.patch). |
 | `MC_ENABLE_DEST_DEVICE_AFFINITY` | `1` | Mooncake: use the local HCA name as the hint when choosing the destination device (teammate code read; harness default, set on both legs). Enabled by the variable's presence: `=0` still turns it on (teammate code read) - unset it to disable. |
 | host RDMA provider | host `libionic.so` bind-mounted into the engine containers | without it the container's libibverbs finds 0 HCAs. |
 

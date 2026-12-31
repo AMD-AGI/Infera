@@ -80,7 +80,7 @@ def rank_main(rank, gpu_id, server_args, port_args, args):
                        'left_target_graph': a['target_graph'], 'right_target_graph': b['target_graph']}
                 row.update(compare(a, b))
                 report.append(row)
-        Path(args.result_dir, f'path_check_rank_{rank}_yihou.json').write_text(json.dumps(report, indent=2) + '\n')
+        Path(args.result_dir, f'path_check_rank_{rank}_maintainer.json').write_text(json.dumps(report, indent=2) + '\n')
         base.log(rank, json.dumps(report))
     dist.barrier()
 

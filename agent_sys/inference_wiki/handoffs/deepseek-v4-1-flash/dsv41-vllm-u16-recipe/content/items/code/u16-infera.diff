@@ -1,0 +1,88 @@
+# Infera delta of the u16 image over the shared DeepSeek-V4.1 recipe context (derived from Infera 3e836a927fe5; apply with
+# patch -p1 in the context after the shared build_image.sh): INFERA_VLLM_THP_DISABLE=1 turns transparent huge pages off
+# for the vLLM processes, and the router listens with an accept backlog of 4096 (--listen-backlog).
+--- a/infera/engine/vllm/worker.py
++++ b/infera/engine/vllm/worker.py
+@@ -25,6 +25,19 @@
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _disable_thp() -> None:
++    """``INFERA_VLLM_THP_DISABLE=1``: prctl(PR_SET_THP_DISABLE) in the vLLM child before exec.
++
++    The flag is inherited across exec and fork, so the engine and its workers get no
++    transparent huge pages. On hosts where other jobs fill memory, faulting THPs drives
++    direct compaction, which migrates the engine's pinned host pages; every migration of
++    KFD userptr memory evicts all of the process's GPU queues (multi-second stalls).
++    """
++    import ctypes
++
++    ctypes.CDLL(None, use_errno=True).prctl(41, 1, 0, 0, 0)  # PR_SET_THP_DISABLE
++
++
+ def _ready_timeout() -> float:
+     """Seconds to wait for the engine's /health, from INFERA_ENGINE_READY_TIMEOUT."""
+     try:
+@@ -82,6 +95,7 @@
+             cmd,
+             env=os.environ.copy(),
+             start_new_session=True,
++            preexec_fn=_disable_thp if os.environ.get("INFERA_VLLM_THP_DISABLE") == "1" else None,
+             stdout=None,
+             stderr=None,
+         )
+--- a/rust/router/src/config.rs
++++ b/rust/router/src/config.rs
+@@ -87,6 +87,10 @@
+     #[arg(long, default_value_t = 0, env = "INFERA_DECODE_REQUEST_WEIGHT")]
+     pub decode_request_weight: u64,
+ 
++    /// Accept backlog of the HTTP listener (capped by net.core.somaxconn).
++    #[arg(long, default_value_t = 4096, env = "INFERA_ROUTER_LISTEN_BACKLOG")]
++    pub listen_backlog: u32,
++
+     /// `etcd` (external) or `kubernetes` (workers publish into their own Pod
+     /// annotation and the API server is watched).
+     #[arg(long, default_value = "etcd")]
+--- a/rust/router/src/main.rs
++++ b/rust/router/src/main.rs
+@@ -208,7 +208,7 @@
+     }
+ 
+     let addr = format!("{}:{}", cfg.host, cfg.port);
+-    let listener = tokio::net::TcpListener::bind(&addr).await?;
++    let listener = bind_listener(&addr, cfg.listen_backlog).await?;
+     tracing::info!("infera-router listening on http://{}", addr);
+ 
+     axum::serve(listener, app(state))
+@@ -217,6 +217,30 @@
+     Ok(())
+ }
+ 
++/// Binds the HTTP listener with an explicit accept backlog. `TcpListener::bind`
++/// listens with a backlog of 128 (mio's default), so a burst of new client
++/// connections (an agentic benchmark opening hundreds at once) overflows the
++/// SYN/accept queue and clients see connect timeouts or resets; the kernel
++/// still caps the value at net.core.somaxconn.
++async fn bind_listener(addr: &str, backlog: u32) -> std::io::Result<tokio::net::TcpListener> {
++    let mut last_err = None;
++    for sock_addr in tokio::net::lookup_host(addr).await? {
++        let socket = if sock_addr.is_ipv4() {
++            tokio::net::TcpSocket::new_v4()?
++        } else {
++            tokio::net::TcpSocket::new_v6()?
++        };
++        socket.set_reuseaddr(true)?;
++        match socket.bind(sock_addr) {
++            Ok(()) => return socket.listen(backlog),
++            Err(e) => last_err = Some(e),
++        }
++    }
++    Err(last_err.unwrap_or_else(|| {
++        std::io::Error::new(std::io::ErrorKind::AddrNotAvailable, format!("no address for {addr}"))
++    }))
++}
++
+ async fn shutdown_signal() {
+     let _ = tokio::signal::ctrl_c().await;
+     tracing::info!("shutdown signal received; draining");

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "kv-transfer",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kv-transfer/items/result/summary.json",
-    "source_sha256": "3b7dbc13c171a5fb0bdca24bae0c304cc1c6b4c80177d95ac4765d547c0c67b9"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kv-transfer/items/result/summary.json",
+    "source_sha256": "3b7dbc13c171a5fb0bdca24bae0c304cc1c6b4c80177d95ac4765d547c0c67b9",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

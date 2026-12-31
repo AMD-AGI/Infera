@@ -1,0 +1,211 @@
+# DeepSeek-V4.1 Flash vLLM PD concurrency sweep with queue and cache accounting
+
+**Tags** `agent_sys_type:handoff` `attention:csa2` `attention:swa` `bottleneck:capacity` `engine:vllm` `evidence:historical` `goal:max-tput` `hardware:mi355x` `kind:handoff` `layout:pd-disaggregated` `main_propose:analysis` `method:queue-analysis` `model:deepseek-v4-1-flash` `moe:routed` `scope:di` `stage:d` `stage:p` `workload:agentic`
+
+**Primary evidence** [Historical execution record](content/result.json)
+
+**Producing task** [Canonical task](../../../tasks/queue-residence/README.md).
+
+## Purpose
+
+Reproduce the queue and cache accounting across the five serial DI loads.
+
+## Run and environment
+
+1P1D P DP2+TP1/D DP2+TP1 on 4 MI355X, serial PD launch, P/D GEM 0.9, kv-aware fix, unchanged configuration across five points. Actual engine-metric window 3640s, nominal scored stage 3600s. The AgentX timing used simulated acceptance 3.51.
+
+Original run identities: `pd1p1d-c512-1123T0954`, `pd1p1d-c576-1123T1148`, `pd1p1d-c640-1123T0714`, `pd1p1d-c768-hyper-1121T1745`, `pd1p1d-c892-1123T0458`.
+
+## Results
+
+Five-point same-recipe sweep C512/576/640/768/892: score 413765/445346/471698/459183/400567 tok/s/GPU; P crossing counts 47878/51098/54553/54056/47111 over 3640s (λ13.15/14.04/14.99/14.85/12.94/s). D per-rank running 162.4/187.3/201.7/210.5/151.3 vs Little closure 161.8/186.7/201.0/209.7/150.8 (<1%). P queue dominates C768 TTFT 15.40/18.51 s; C892 local GPU prefix hit 22% vs C512 82.3%, host tier 73.2% vs 13.9%, recompute 5.0% vs 3.8%. D becomes underfed after P cache cliff.
+
+Comparison: Concurrency sweep with identical stack, different load. Distinguish C384 configuration (concurrent dispatch, dmabuf) from the controlled serial sweep; retain it only for background, not causal comparison.
+
+Validation: All five original run roots retain actual benchmark score exports, original command, server metric CSV and GSM8K/needle files. Original analysis derives mean stage decomposition and rank histogram aggregation, with D closure <1% and P 1–6%.
+
+### Retained output and validation examples
+
+- [002-gsm8k.jsonl](content/items/artifacts/002-gsm8k.jsonl)
+- [003-needle128k.jsonl](content/items/artifacts/003-needle128k.jsonl)
+- [004-needle16k.jsonl](content/items/artifacts/004-needle16k.jsonl)
+- [005-needle64k.jsonl](content/items/artifacts/005-needle64k.jsonl)
+- [016-gsm8k.jsonl](content/items/artifacts/016-gsm8k.jsonl)
+- [017-needle128k.jsonl](content/items/artifacts/017-needle128k.jsonl)
+- [018-needle16k.jsonl](content/items/artifacts/018-needle16k.jsonl)
+- [019-needle64k.jsonl](content/items/artifacts/019-needle64k.jsonl)
+- [030-gsm8k.jsonl](content/items/artifacts/030-gsm8k.jsonl)
+- [031-needle128k.jsonl](content/items/artifacts/031-needle128k.jsonl)
+- [032-needle16k.jsonl](content/items/artifacts/032-needle16k.jsonl)
+- [033-needle64k.jsonl](content/items/artifacts/033-needle64k.jsonl)
+- [044-gsm8k.jsonl](content/items/artifacts/044-gsm8k.jsonl)
+- [045-needle128k.jsonl](content/items/artifacts/045-needle128k.jsonl)
+- [046-needle16k.jsonl](content/items/artifacts/046-needle16k.jsonl)
+- [047-needle64k.jsonl](content/items/artifacts/047-needle64k.jsonl)
+- [058-gsm8k.jsonl](content/items/artifacts/058-gsm8k.jsonl)
+- [059-needle128k.jsonl](content/items/artifacts/059-needle128k.jsonl)
+
+### Replayed vLLM queue observations
+
+
+| C | P crossing req/s | P estimated / observed queue s | D estimated / observed running s |
+| --- | ---: | ---: | ---: |
+| 512 | 13.153 | 2.519 / 2.403 | 24.695 / 24.613 |
+| 576 | 14.038 | 3.411 / 3.274 | 26.683 / 26.594 |
+| 640 | 14.986 | 5.792 / 5.622 | 26.911 / 26.818 |
+| 768 | 14.850 | 15.582 / 15.396 | 28.348 / 28.248 |
+| 892 | 12.942 | 46.139 / 45.916 | 23.409 / 23.326 |
+
+All five original 3640-second server export windows were replayed using the direct P and D rank metrics. The D closure residual is below 0.11 s at each point; the router mirror is excluded. The per-source prompt token shares and role-specific occupancy are retained in each JSON output.
+
+## Reproduction
+
+Keep the serial dispatch and GEM configuration fixed from C512 to C892. Run the five-export replay below and compare per-rank occupancy to crossing rate times residence over the same 3,640 seconds.
+
+The numbered files are evidence excerpts. Use the manifest to restore original relative names in a separate workspace. Resolve path aliases, rebuild the recorded engine image with the [DSv4.1 vLLM image recipe](content/items/code/README.md), start the deployment from the retained commands with [launch_1p1d.sh](content/items/code/launch_1p1d.sh) as the recipe's Deployment section shows, and inspect mounts and cleanup commands before executing any launcher.
+
+### Retained execution inputs
+
+- [006-benchmark_command.txt](content/items/artifacts/006-benchmark_command.txt)
+- [009-runtime.env](content/items/artifacts/009-runtime.env)
+- [011-decode.cmd](content/items/artifacts/011-decode.cmd)
+- [013-prefill.cmd](content/items/artifacts/013-prefill.cmd)
+- [020-benchmark_command.txt](content/items/artifacts/020-benchmark_command.txt)
+- [023-runtime.env](content/items/artifacts/023-runtime.env)
+- [025-decode.cmd](content/items/artifacts/025-decode.cmd)
+- [027-prefill.cmd](content/items/artifacts/027-prefill.cmd)
+- [034-benchmark_command.txt](content/items/artifacts/034-benchmark_command.txt)
+- [037-runtime.env](content/items/artifacts/037-runtime.env)
+- [039-decode.cmd](content/items/artifacts/039-decode.cmd)
+- [041-prefill.cmd](content/items/artifacts/041-prefill.cmd)
+- [048-benchmark_command.txt](content/items/artifacts/048-benchmark_command.txt)
+- [051-runtime.env](content/items/artifacts/051-runtime.env)
+- [053-decode.cmd](content/items/artifacts/053-decode.cmd)
+- [055-prefill.cmd](content/items/artifacts/055-prefill.cmd)
+- [062-benchmark_command.txt](content/items/artifacts/062-benchmark_command.txt)
+- [065-runtime.env](content/items/artifacts/065-runtime.env)
+- [067-decode.cmd](content/items/artifacts/067-decode.cmd)
+- [069-prefill.cmd](content/items/artifacts/069-prefill.cmd)
+- [072-compare_runs.py](content/items/artifacts/072-compare_runs.py)
+
+### CPU replay
+
+
+Set `TMPDIR` to an existing writable task scratch directory. From this Handoff directory, run `sh content/replay/replay.sh`. It reuses the five retained server CSVs and explicit endpoint/rank mappings with the Wiki `vllm_metrics.py` tool. It writes the regenerated mappings and observations to a new directory under `TMPDIR`, compares each byte for byte with the retained file in `content/replay/`, and exits non-zero on any difference. The retained files are not modified.
+
+### Portable path inputs
+
+Aliases are local to this Handoff. Each row points to one use in a text asset. Bind the selected model, dataset, checkout, container mount or run directory to the path expected there. Export variables for shell and Python environment lookups. Substitute literal placeholders in copied commands, configuration and container scripts before use. Keep writable paths in the mission workspace. Paths only present in compressed logs or traces are historical labels.
+
+| Alias | Recorded use | Source asset |
+| --- | --- | --- |
+| `WIKI_PATH_001` | `${WIKI_PATH_001} profile --url http://192.0.2.1:28000 --model deepseek-ai/DeepSeek-V4` | [006-benchmark_command.txt](content/items/artifacts/006-benchmark_command.txt) (line 1) |
+| `WIKI_PATH_002` | `MODEL=${WIKI_PATH_002}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 2) |
+| `WIKI_PATH_003` | `:30000/metrics http://192.0.2.1:30001/metrics --output-artifact-dir ${WIKI_PATH_003} --public-dataset semianalysis_cc_traces_weka_062126` | [006-benchmark_command.txt](content/items/artifacts/006-benchmark_command.txt) (line 1) |
+| `WIKI_PATH_004` | `INFMAX_CONTAINER_WORKSPACE=${WIKI_PATH_004}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 1) |
+| `WIKI_PATH_005` | `RESULT_DIR=${WIKI_PATH_005}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 14) |
+| `WIKI_PATH_006` | `AGENTIC_OUTPUT_DIR=${WIKI_PATH_006}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 16) |
+| `WIKI_PATH_007` | `AIPERF_RUNTIME_DIR=${WIKI_PATH_007}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 54) |
+| `WIKI_PATH_008` | `HF_HOME=${WIKI_PATH_008}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 55) |
+| `WIKI_PATH_009` | `HF_HUB_CACHE=${WIKI_PATH_009}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 56) |
+| `WIKI_PATH_010` | `MPLCONFIGDIR=${WIKI_PATH_010}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 57) |
+| `WIKI_PATH_011` | `XDG_CACHE_HOME=${WIKI_PATH_011}` | [009-runtime.env](content/items/artifacts/009-runtime.env) (line 58) |
+| `WIKI_PATH_012` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_012} INFERA_VLLM_DP_ENGINE_LB=1 python3 -m infera.engine.vllm --discovery` | [011-decode.cmd](content/items/artifacts/011-decode.cmd) (line 2) |
+| `WIKI_PATH_018` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_018} UMBP_STANDALONE_ADDRESS=unix:///umbp-host/umbp/standalone.grpc.sock` | [013-prefill.cmd](content/items/artifacts/013-prefill.cmd) (line 2) |
+| `WIKI_PATH_020` | `:30000/metrics http://192.0.2.1:30001/metrics --output-artifact-dir ${WIKI_PATH_020} --public-dataset semianalysis_cc_traces_weka_062126` | [020-benchmark_command.txt](content/items/artifacts/020-benchmark_command.txt) (line 1) |
+| `WIKI_PATH_021` | `RESULT_DIR=${WIKI_PATH_021}` | [023-runtime.env](content/items/artifacts/023-runtime.env) (line 14) |
+| `WIKI_PATH_022` | `AGENTIC_OUTPUT_DIR=${WIKI_PATH_022}` | [023-runtime.env](content/items/artifacts/023-runtime.env) (line 16) |
+| `WIKI_PATH_023` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_023} INFERA_VLLM_DP_ENGINE_LB=1 python3 -m infera.engine.vllm --discovery` | [025-decode.cmd](content/items/artifacts/025-decode.cmd) (line 2) |
+| `WIKI_PATH_025` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_025} UMBP_STANDALONE_ADDRESS=unix:///umbp-host/umbp/standalone.grpc.sock` | [027-prefill.cmd](content/items/artifacts/027-prefill.cmd) (line 2) |
+| `WIKI_PATH_027` | `:30000/metrics http://192.0.2.1:30001/metrics --output-artifact-dir ${WIKI_PATH_027} --public-dataset semianalysis_cc_traces_weka_062126` | [034-benchmark_command.txt](content/items/artifacts/034-benchmark_command.txt) (line 1) |
+| `WIKI_PATH_028` | `RESULT_DIR=${WIKI_PATH_028}` | [037-runtime.env](content/items/artifacts/037-runtime.env) (line 14) |
+| `WIKI_PATH_029` | `AGENTIC_OUTPUT_DIR=${WIKI_PATH_029}` | [037-runtime.env](content/items/artifacts/037-runtime.env) (line 16) |
+| `WIKI_PATH_030` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_030} INFERA_VLLM_DP_ENGINE_LB=1 python3 -m infera.engine.vllm --discovery` | [039-decode.cmd](content/items/artifacts/039-decode.cmd) (line 2) |
+| `WIKI_PATH_032` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_032} UMBP_STANDALONE_ADDRESS=unix:///umbp-host/umbp/standalone.grpc.sock` | [041-prefill.cmd](content/items/artifacts/041-prefill.cmd) (line 2) |
+| `WIKI_PATH_034` | `:30000/metrics http://192.0.2.1:30001/metrics --output-artifact-dir ${WIKI_PATH_034} --public-dataset semianalysis_cc_traces_weka_062126` | [048-benchmark_command.txt](content/items/artifacts/048-benchmark_command.txt) (line 1) |
+| `WIKI_PATH_035` | `RESULT_DIR=${WIKI_PATH_035}` | [051-runtime.env](content/items/artifacts/051-runtime.env) (line 14) |
+| `WIKI_PATH_036` | `AGENTIC_OUTPUT_DIR=${WIKI_PATH_036}` | [051-runtime.env](content/items/artifacts/051-runtime.env) (line 16) |
+| `WIKI_PATH_037` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_037} INFERA_VLLM_DP_ENGINE_LB=1 python3 -m infera.engine.vllm --discovery` | [053-decode.cmd](content/items/artifacts/053-decode.cmd) (line 2) |
+| `WIKI_PATH_039` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_039} UMBP_STANDALONE_ADDRESS=unix:///umbp-host/umbp/standalone.grpc.sock` | [055-prefill.cmd](content/items/artifacts/055-prefill.cmd) (line 2) |
+| `WIKI_PATH_041` | `:30000/metrics http://192.0.2.1:30001/metrics --output-artifact-dir ${WIKI_PATH_041} --public-dataset semianalysis_cc_traces_weka_062126` | [062-benchmark_command.txt](content/items/artifacts/062-benchmark_command.txt) (line 1) |
+| `WIKI_PATH_042` | `RESULT_DIR=${WIKI_PATH_042}` | [065-runtime.env](content/items/artifacts/065-runtime.env) (line 14) |
+| `WIKI_PATH_043` | `AGENTIC_OUTPUT_DIR=${WIKI_PATH_043}` | [065-runtime.env](content/items/artifacts/065-runtime.env) (line 16) |
+| `WIKI_PATH_044` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_044} INFERA_VLLM_DP_ENGINE_LB=1 python3 -m infera.engine.vllm --discovery` | [067-decode.cmd](content/items/artifacts/067-decode.cmd) (line 2) |
+| `WIKI_PATH_046` | `NCAKE_DISABLE_HIP_DMABUF=0 MC_HIP_KFD_PIN_FIX=0 MC_CUSTOM_TOPO_JSON=${WIKI_PATH_046} UMBP_STANDALONE_ADDRESS=unix:///umbp-host/umbp/standalone.grpc.sock` | [069-prefill.cmd](content/items/artifacts/069-prefill.cmd) (line 2) |
+
+## Limitations
+
+C384 used different dispatch and memory settings. Combining its counters with the serial sweep would confound the load comparison.
+
+## Evidence
+
+- [Original source and public artifact digests](SOURCE.json)
+- [Recorded result and validation scope](content/result.json)
+- [001-ANALYSIS.md](content/items/artifacts/001-ANALYSIS.md)
+- [002-gsm8k.jsonl](content/items/artifacts/002-gsm8k.jsonl)
+- [003-needle128k.jsonl](content/items/artifacts/003-needle128k.jsonl)
+- [004-needle16k.jsonl](content/items/artifacts/004-needle16k.jsonl)
+- [005-needle64k.jsonl](content/items/artifacts/005-needle64k.jsonl)
+- [006-benchmark_command.txt](content/items/artifacts/006-benchmark_command.txt)
+- [007-profile_export_aiperf.json](content/items/artifacts/007-profile_export_aiperf.json)
+- [009-runtime.env](content/items/artifacts/009-runtime.env)
+- [010-server_metrics_export.csv](content/items/artifacts/010-server_metrics_export.csv)
+- [011-decode.cmd](content/items/artifacts/011-decode.cmd)
+- [012-decode.log.gz](content/items/artifacts/012-decode.log.gz)
+- [013-prefill.cmd](content/items/artifacts/013-prefill.cmd)
+- [014-prefill.log.gz](content/items/artifacts/014-prefill.log.gz)
+- [016-gsm8k.jsonl](content/items/artifacts/016-gsm8k.jsonl)
+- [017-needle128k.jsonl](content/items/artifacts/017-needle128k.jsonl)
+- [018-needle16k.jsonl](content/items/artifacts/018-needle16k.jsonl)
+- [019-needle64k.jsonl](content/items/artifacts/019-needle64k.jsonl)
+- [020-benchmark_command.txt](content/items/artifacts/020-benchmark_command.txt)
+- [021-profile_export_aiperf.json](content/items/artifacts/021-profile_export_aiperf.json)
+- [023-runtime.env](content/items/artifacts/023-runtime.env)
+- [024-server_metrics_export.csv](content/items/artifacts/024-server_metrics_export.csv)
+- [025-decode.cmd](content/items/artifacts/025-decode.cmd)
+- [026-decode.log.gz](content/items/artifacts/026-decode.log.gz)
+- [027-prefill.cmd](content/items/artifacts/027-prefill.cmd)
+- [028-prefill.log.gz](content/items/artifacts/028-prefill.log.gz)
+- [030-gsm8k.jsonl](content/items/artifacts/030-gsm8k.jsonl)
+- [031-needle128k.jsonl](content/items/artifacts/031-needle128k.jsonl)
+- [032-needle16k.jsonl](content/items/artifacts/032-needle16k.jsonl)
+- [033-needle64k.jsonl](content/items/artifacts/033-needle64k.jsonl)
+- [034-benchmark_command.txt](content/items/artifacts/034-benchmark_command.txt)
+- [035-profile_export_aiperf.json](content/items/artifacts/035-profile_export_aiperf.json)
+- [037-runtime.env](content/items/artifacts/037-runtime.env)
+- [038-server_metrics_export.csv](content/items/artifacts/038-server_metrics_export.csv)
+- [039-decode.cmd](content/items/artifacts/039-decode.cmd)
+- [040-decode.log.gz](content/items/artifacts/040-decode.log.gz)
+- [041-prefill.cmd](content/items/artifacts/041-prefill.cmd)
+- [042-prefill.log.gz](content/items/artifacts/042-prefill.log.gz)
+- [044-gsm8k.jsonl](content/items/artifacts/044-gsm8k.jsonl)
+- [045-needle128k.jsonl](content/items/artifacts/045-needle128k.jsonl)
+- [046-needle16k.jsonl](content/items/artifacts/046-needle16k.jsonl)
+- [047-needle64k.jsonl](content/items/artifacts/047-needle64k.jsonl)
+- [048-benchmark_command.txt](content/items/artifacts/048-benchmark_command.txt)
+- [049-profile_export_aiperf.json](content/items/artifacts/049-profile_export_aiperf.json)
+- [051-runtime.env](content/items/artifacts/051-runtime.env)
+- [052-server_metrics_export.csv](content/items/artifacts/052-server_metrics_export.csv)
+- [053-decode.cmd](content/items/artifacts/053-decode.cmd)
+- [054-decode.log.gz](content/items/artifacts/054-decode.log.gz)
+- [055-prefill.cmd](content/items/artifacts/055-prefill.cmd)
+- [056-prefill.log.gz](content/items/artifacts/056-prefill.log.gz)
+- [058-gsm8k.jsonl](content/items/artifacts/058-gsm8k.jsonl)
+- [059-needle128k.jsonl](content/items/artifacts/059-needle128k.jsonl)
+- [060-needle16k.jsonl](content/items/artifacts/060-needle16k.jsonl)
+- [061-needle64k.jsonl](content/items/artifacts/061-needle64k.jsonl)
+- [062-benchmark_command.txt](content/items/artifacts/062-benchmark_command.txt)
+- [063-profile_export_aiperf.json](content/items/artifacts/063-profile_export_aiperf.json)
+- [065-runtime.env](content/items/artifacts/065-runtime.env)
+- [066-server_metrics_export.csv](content/items/artifacts/066-server_metrics_export.csv)
+- [067-decode.cmd](content/items/artifacts/067-decode.cmd)
+- [068-decode.log.gz](content/items/artifacts/068-decode.log.gz)
+- [069-prefill.cmd](content/items/artifacts/069-prefill.cmd)
+- [070-prefill.log.gz](content/items/artifacts/070-prefill.log.gz)
+- [072-compare_runs.py](content/items/artifacts/072-compare_runs.py)
+- [Replay commands and actual observations](content/replay/replay.sh)
+- [C512 observations](content/replay/c512-observations.json)
+- [C576 observations](content/replay/c576-observations.json)
+- [C640 observations](content/replay/c640-observations.json)
+- [C768 observations](content/replay/c768-observations.json)
+- [C892 observations](content/replay/c892-observations.json)

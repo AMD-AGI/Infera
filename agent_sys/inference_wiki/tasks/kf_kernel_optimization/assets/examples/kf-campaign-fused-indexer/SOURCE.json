@@ -1,14 +1,38 @@
 {
   "source_scope": "Existing native Handoff projection; see the matching canonical Handoff and source-coverage ledger for original source locators and digests.",
-  "source_files": [],
+  "source_files": [
+    {
+      "source_revision": "7b1c28bf83185aa3197a7744bd2dd9c99285eecc",
+      "source_path": "agent_sys/kernel_registry/catalogs/glm52/payload/tasks/fused_indexer/fused_indexer_kernel.pristine.py",
+      "source_path_sha256": "02eadf63353b7172799f1f86451b2e252d8e00baf5ed42ee38225523207b5246",
+      "source_sha256": "2641730c3d3392da2bc36dca470cd8d7d81f6e34ade2269c8692bb7e8c5bf0e6",
+      "source_bytes": 85472,
+      "public_path": "items/code/task/build_fused_indexer_pristine.py",
+      "public_sha256": "af3a21bb153fb086c235a58a6dcf8eb719f279e1dbb9761ee6a75c8cfd8ea80f",
+      "projection": "Builder instead of the file: it holds lines 1-37 and 2070-2168 of the pristine task kernel (the KF campaign's base commit 9cfa39a8) verbatim and rebuilds the whole file byte for byte, checking its SHA-256. Lines 38-2069, the four HIP source string constants, are verbatim copies of four upstream files, which it reads and checks by Git blob id instead of shipping them. Derived from Infera 7b1c28bf8, an unmerged kernel-catalog commit.",
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_license": "Apache-2.0",
+      "upstream_revision_scope": "Lines 38-2069 of the source are python/sglang/kernels/jit/csrc/dsa_gfx950/{dual_gemv_bf16,qk_rope_hadamard_quant,paged_mqa_logits,topk_transform}.cuh at v0.5.22 (commit baa9befa381511cd4d56f83980951e5a45fffc6d), verbatim."
+    },
+    {
+      "source_revision": "7b1c28bf83185aa3197a7744bd2dd9c99285eecc",
+      "source_path": "agent_sys/kernel_registry/catalogs/glm52/payload/campaigns/fused_indexer/sources/1748c11c2af4fde85a269aa41d98c96f605f5d40.py",
+      "source_path_sha256": "dbf913f01401f672ca45ddc3ac061b6ed89f2d38c1ef2db9e8e54f77381a83ed",
+      "source_sha256": "dc298ecfebd2c5859da1f4884c388c9cb31fbb3c5409a2f9261c68cd8acfcd44",
+      "source_bytes": 111677,
+      "projection": "The tested iter-4 kernel (KF campaign commit 1748c11c, the overlay's kf_fused_indexer.py), not shipped as a file: items/code/task/build_fused_indexer_pristine.py and items/code/fused_indexer.kf-iter4-1748c11c.forge.patch (GNU patch -p1) rebuild it byte for byte. Derived from Infera 7b1c28bf8, an unmerged kernel-catalog commit."
+    }
+  ],
   "published_files": [
     {
       "public_path": "items/code/POINTER.md",
-      "public_sha256": "00cf18840ab7873fa1d8ec926bbfe665c930060b2611f11a2b18ec66136ab98d"
+      "public_sha256": "e89bf9a7594b8eea1587611b5b46a57a30da9f0174dff9e26d769fb969a26328",
+      "projection": "Cites the shipped pristine-kernel builder instead of an unmerged Infera catalog; iterations 8 and 10 are not shipped."
     },
     {
       "public_path": "items/code/README.md",
-      "public_sha256": "c5e623df1b06b93753de1de6a9a1b33f8bb0dd4b4cd751db9debc411b8204731"
+      "public_sha256": "70ff931d0fc6c19b6fff9c8aafda1689cd87d97e8498d056c857659ee47f754d",
+      "projection": "Cites the shipped pristine-kernel builder instead of an unmerged Infera catalog; iterations 8 and 10 are not shipped."
     },
     {
       "public_path": "items/code/fused_indexer.kf-iter4-1748c11c.forge.patch",
@@ -40,7 +64,8 @@
     },
     {
       "public_path": "items/command",
-      "public_sha256": "9138a7ae451540517277691a98f750f39610023cd35e076c259dc85287192a6c"
+      "public_sha256": "3e1c7a311c12adb8122ab64f5884c78e435545f9d2c5ea9c7802c45e6643fa81",
+      "projection": "Cites the shipped pristine-kernel builder instead of an unmerged Infera catalog; iterations 8 and 10 are not shipped."
     },
     {
       "public_path": "items/env/environment.md",
@@ -52,7 +77,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "f721c47a145327d7b64ace7d0b3e5bff2bcf80d785f0bd8deffab4cde9b0c02f"
+      "public_sha256": "7376b54bb0a84eeabbe45b603a605929325ca31ac79d2ae59eff614335a43ffc",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "public_path": "items/watchout",

@@ -749,7 +749,7 @@ class _HostTable:
         self.group = group
         self.dirty = False
         per_node = replication == EngramReplication.PER_NODE
-        # yihou overlay e1 (2026-11-30): SGLANG_ENGRAM_HOST_GTT=1 backs the table with hipHostMalloc instead of
+        # maintainer overlay e1 (2026-11-30): SGLANG_ENGRAM_HOST_GTT=1 backs the table with hipHostMalloc instead of
         # mmap + cudaHostRegister. Registered (USERPTR) memory lets host page migration/compaction evict every KFD
         # queue of the process (seen as multi-minute D freezes, evicted_ms ~374 s); with HSA_USERPTR_FOR_PAGED_MEM=0
         # hipHostMalloc returns GTT memory that never migrates. Per-rank shards only (no cross-process sharing).

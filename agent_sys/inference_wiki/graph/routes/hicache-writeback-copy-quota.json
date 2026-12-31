@@ -16,7 +16,7 @@
       "controlled_change": "Use the tested write-back copy-kernel block_quota=16 and verify the exact copy path.",
       "qualified_settings": [
         "block_quota=16",
-        "6.5 GB byte-identical copy",
+        "75 victims, 6.14 GB KV and 0.35 GB indexer, independently timed and byte checked",
         "Equivalent main-image unit check",
         "E10 historical C104 with E1 headroom held and block quota 2→16"
       ]
@@ -26,8 +26,8 @@
     "pitfalls": [
       "Additional CUs may contend with compute.",
       "Never extrapolate a synthetic copy bandwidth result without verifying the real prefill path.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change.",
-      "Historical E10 serving result uses a single candidate, repeated E1 control, simulated acceptance and source native capped-eviction gate with shared bad-start limitation."
+      "Historical E10 serving result uses a single candidate, repeated E1 control, simulated acceptance and source native capped-eviction gate with shared bad-start limitation.",
+      "Test actual runtime active block quota and CUDA/HIP path; the benefit depends on host-tier fence exposure, real copy size and current SGLang version, not just transfer bandwidth."
     ]
   },
   "diagnostics": [
@@ -43,17 +43,26 @@
       "observations": [
         "~500K-tok evictions"
       ],
-      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs."
+      "discriminate": "Compare copy size and duration, byte-identical data, per-stage eviction time, and matched end-to-end runs.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
     "attention:dsa",
     "attention:mla",
     "bottleneck:cache",
+    "bottleneck:capacity",
     "engine:sglang",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "main-kernel:kv-copy",
     "method:cache",
     "model:glm-5-2",
     "moe:routed",
@@ -73,32 +82,52 @@
       "path": "handoffs/glm-5-2/hicache-backup-quota-c104/README.md",
       "locator": "Results",
       "description": "Original experiment and source artifact manifest. See applicable measurement and correctness boundary."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-prefill-writeback-fence-diagnosis/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-hicache-writeback-quota",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-prefill-writeback-fence-diagnosis",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
     {
       "id": "pr23-CA43",
       "score": 2,
-      "description": "The tested copy-quota patch improved byte-identical host copy of 6.5 GB from 278 to 125 ms. The equivalent main-image unit check measured 126.6 ms. Scope: exact operator copy performance.",
-      "context": "GLM-5.2, SGL, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "description": "For 75 victims the byte-identical KV copy (6.14 GB) fell from 278.0 to 125.4 ms. The indexer copy (0.35 GB) fell separately from 15.1 to 8.6 ms. A later KV check measured 126.6 ms at the default quota and 126.7 ms with 16 explicitly set.",
+      "context": "October 29 GLM-5.2 SGLang v0.5.22 MI355X PP4 prefill HiCache write-back on production-size MLA and indexer backup. Main repeat November 10.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA43",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm52-hicache-writeback-quota",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:sglang",
         "evidence:e2e-unverified",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:kv-copy",
         "model:glm-5-2",
         "moe:routed",
         "quality:operator-validated",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "hicache-backup-quota-c104"
     },
     {
       "id": "hicache-backup-quota-c104-qualified-original",

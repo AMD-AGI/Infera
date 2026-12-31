@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "jit-cache-warmup",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
-    "source_sha256": "1ef8abdc9eb189686e33d9b4203bf6ff96b75dc9bd2c209d52ad4dfc0076ff08"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/jit-cache-warmup/items/result/summary.json",
+    "source_sha256": "1ef8abdc9eb189686e33d9b4203bf6ff96b75dc9bd2c209d52ad4dfc0076ff08",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

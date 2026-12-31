@@ -1,0 +1,82 @@
+{
+  "run_ids": [
+    "swapdev3-vmm",
+    "swapperf2-vmm",
+    "repro-r1-vmm",
+    "gate-b1-r1",
+    "score-b1-r1"
+  ],
+  "result": "Device identity failure reproduced: old external-memory import on GPU 1/3 batch-copy fault routed to GPU 0; VMM import fixes all tested device/stream cases. 5120 random 42 KiB descriptors VMM D2H/H2D 51.0/51.7 GB/s vs ordinary 50.8. KFD accounting unchanged; full P4D4 gate and 1800 s (33,203 tok/s/GPU) completed without prefill faults.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm 10 MI355X prefill GEM allocator/CPU tier; operator matrix of 256×64KiB and real-size bandwidth test, then PP4/DP4 P4D4 C104 b1-r1. Nov 18–19. GEM VMM import via dma-buf posix handle. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Old imported pointer versus VMM import and plain hipMalloc; single-device vs device 1/3 and copy directions/stream binding; actual b1 operational confirmation. b1 score versus s7b cross-node with different KV size is non-attributable.",
+  "quality_evidence": "Gates actual smoke 6/6, GSM8K 197/200, zero garble/bad start, needle 32/32, long filler 31/32, real AL 3.458. Isolated device/type matrix passes. 1800 s service check 0 prefill memory faults.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "lines": "56-98,101-124",
+      "sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+      "bytes": 37526,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/PR-U2-rocm-clr-imported-memory-batch-copy.md",
+      "lines": "18-27",
+      "sha256": "010976cc28263cda0343e7fd00eb91d68a8a242aaeadc4a8c4de79af122df393",
+      "bytes": 14118,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Original full raw request records not retained; device matrix output and actual gate, deployment config and score summary available."
+  ],
+  "scope": "The old import attributed pointers to GPU 0. A passing throughput test on GPU 0 alone would miss the error.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor",
+  "additional_observations": [
+    {
+      "run_ids": [
+        "s7b",
+        "gate-b1-r1",
+        "score-b1-r1"
+      ],
+      "result": "Tested GEM/VMM prefill memory target 0.88 grew the prefill GPU-local KV pool from approximately 4.6M to 12,082,688 tokens (about 2.6x) and moved prefix hits from the CPU tier to the GPU (local prefix hit 14.9%→48.1%). Under write-through offload the GPU blocks mostly duplicate CPU-tier blocks, so the source estimates host-plus-device effective capacity as nearly unchanged, and capacity was not binding in the 1,800 s window (recompute share per 5 min 0.036–0.086 in s7b, 0.038–0.078 in b1-r1). TTFT p50 28.50→18.96 s and the score 33,203 vs 30,091 (+10.3%) come from one cross-node pair with run-to-run variation not quantified; the b1-r1 repeat was invalid after a host OOM. Scope: GPU-local capacity and hit locality; latency and throughput effects are tentative.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm 10 MI355X PP4/DP4 P4D4 C104 1800 s, 1.25 TB P host tier; Nov 18–19. P ordinary memory target 0.60 vs qualified GEM VMM 0.88; D remains GEM 0.95.",
+      "comparator": "s7b ordinary non-GEM P target 0.60 versus b1-r1 new VMM allocator with GEM P target 0.88, same intended recipe otherwise. Different nodes and no repeated score. Existing VMM device-copy route already uses b1 for separate correctness/device semantics.",
+      "quality_evidence": "Real-acceptance b1 gate: smoke 6/6, GSM8K 197/200, needle 32/32, long filler 31/32, real AL 3.458, zero garbled/bad starts and no prefill memory faults. Full 1800 s scored successfully with no prefill fault.",
+      "source_locators": [
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/vllm-prefill-trackB-20261118/README.zh-CN.md",
+          "lines": "87-98,101-126",
+          "sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+          "bytes": 37526,
+          "path_redacted": true
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/vllm-prefill-trackB-20261118/results/b1/gate-b1-r1/summary.txt",
+          "lines": "1-end",
+          "sha256": "65c239141a507ecc05cf38447661b2ced9852a5063bf3e80b178db9ab82428c8",
+          "bytes": 467,
+          "path_redacted": true
+        },
+        {
+          "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+          "path": "contributor/vllm-prefill-trackB-20261118/results/b1/score-b1-r1/summary.txt",
+          "lines": "1-end",
+          "sha256": "d37ffc1ce10f2d1abb52299b015c72282a35f1f10a3d73d9f1ce497ff23f0b2d",
+          "bytes": 398,
+          "path_redacted": true
+        }
+      ],
+      "missing": [
+        "The nodes differed and the score was not repeated. The retained snapshots support the capacity and cache comparison."
+      ]
+    }
+  ]
+}

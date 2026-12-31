@@ -20,7 +20,7 @@ def write_point(directory, **overrides):
         "graph_execution_counts_by_rank": {str(r): {"target": 300, "draft": 300, "draft_extend": 0} for r in range(4)},
     }
     result.update(overrides)
-    (directory / "result_yihou.json").write_text(json.dumps(result))
+    (directory / "result_maintainer.json").write_text(json.dumps(result))
     (directory / "launch_status.json").write_text(json.dumps({"exit_code": 0}))
 
 
@@ -49,7 +49,7 @@ class VerifyPointTests(unittest.TestCase):
             self.assertEqual(check(pathlib.Path(tmp))[0], "missing")
 
     def test_collect_sweep_imports_the_current_module_name(self):
-        # GLM-5.2 handoff trap #17: the consolidated copy imported verify_point_yihou.
+        # GLM-5.2 handoff trap #17: the consolidated copy imported verify_point_maintainer.
         source = (ROOT / "scripts" / "collect_sweep.py").read_text()
         self.assertIn("from verify_point import", source)
         result = subprocess.run([sys.executable, str(ROOT / "scripts" / "collect_sweep.py"), "--help"],
@@ -70,7 +70,7 @@ class ShellGuardTests(unittest.TestCase):
     def test_run_profile_accepts_max_steps_zero(self):
         # GLM-5.2 handoff trap #6: the shell guard rejected MAX_STEPS=0 (= full OSL).
         script = ROOT / "scripts" / "run_profile.sh"
-        env = {"MAX_STEPS": "0", "PATH": "/usr/bin:/bin", "KIT_DIR": "/nonexistent-yihou", "WORK_DIR": "/nonexistent-yihou"}
+        env = {"MAX_STEPS": "0", "PATH": "/usr/bin:/bin", "KIT_DIR": "/nonexistent-maintainer", "WORK_DIR": "/nonexistent-maintainer"}
         result = subprocess.run(["bash", str(script), "--dry-run", "p_test"], capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--profile", result.stdout)

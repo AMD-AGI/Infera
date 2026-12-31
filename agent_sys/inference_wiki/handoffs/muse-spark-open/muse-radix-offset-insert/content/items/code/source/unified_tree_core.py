@@ -396,11 +396,11 @@ class UnifiedLRUList:
 
 
 # WALK (one node per step) -> COMMIT (leaf + commit hooks) -> TAIL (refresh + backup).
-# KF2 (SGLANG_YIHOU_KF2_RADIX_OFFSET=1): the insert walk advances an offset into the key (as _match_prefix_helper
+# KF2 (SGLANG_MAINTAINER_KF2_RADIX_OFFSET=1): the insert walk advances an offset into the key (as _match_prefix_helper
 # does) instead of slicing the remaining key at every node; each slice copies the rest of the token array, so a long
 # request deep in the tree paid O(prefix x path depth) per insert. The remainder is materialized once, at commit.
 # Non-bigram keys only (DFlash / no speculative EAGLE); bigram keys keep the original walk.
-_KF2_RADIX_OFFSET = os.environ.get("SGLANG_YIHOU_KF2_RADIX_OFFSET", "0") == "1"
+_KF2_RADIX_OFFSET = os.environ.get("SGLANG_MAINTAINER_KF2_RADIX_OFFSET", "0") == "1"
 _kf2_radix_logged = False
 
 

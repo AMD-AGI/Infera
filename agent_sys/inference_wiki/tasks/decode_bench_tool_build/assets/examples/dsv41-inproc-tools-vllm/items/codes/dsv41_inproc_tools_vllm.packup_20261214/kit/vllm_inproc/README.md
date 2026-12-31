@@ -35,7 +35,7 @@ zipf routing (pass `--load-format auto` for real weights and real routing), KV z
 
 ## Presets
 
-- `dsv41.env`: llying's decode/prefill env without the PD/Mooncake knobs.
+- `dsv41.env`: contributor's decode/prefill env without the PD/Mooncake knobs.
 - `dsv41_tp2.args`: two GPUs (TP2; one GPU OOMs loading the 475 GB checkpoint), aiter MoE, mxfp4 indexer, fp8 KV, block 128, engram CPU offload, 16k batched tokens.
-- `dsv41_dspark_synth351.args`: DSpark 5 with synthetic acceptance 3.51, as on llying's decode leg.
+- `dsv41_dspark_synth351.args`: DSpark 5 with synthetic acceptance 3.51, as on contributor's decode leg.
 - `dsv41_agentx_cases.txt`: the forward cases.

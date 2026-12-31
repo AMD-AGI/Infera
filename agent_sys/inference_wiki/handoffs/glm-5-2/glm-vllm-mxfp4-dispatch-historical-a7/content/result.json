@@ -1,0 +1,37 @@
+{
+  "run_ids": [
+    "a5-dplbkv",
+    "a7-fp4dispatch"
+  ],
+  "result": "The same-node a5 to a7 score changed from 52,784 to 53,092 tok/s/GPU (+0.58%, within single-run noise). In a separate trace comparison, the hidden all-gather took 19.6/23.6/28.7 µs (p10/p25/p50) per call in a3, with one BF16 call per MoE layer, and 4.8/5.0/8.4 µs per call in a7, with two calls per layer for the FP4 values and the scales (9,945 calls against 4,875 quantization calls). The per-layer saving is smaller than the per-call difference; the source's pre-run estimate was 8–11 µs per layer. Matched FULL steps were 1–2 ms shorter. Payload fell from 12,288 to 3,264 B/token including the FP4 values and scales.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X P4D4 DP4 decode, target AITER W4A4 MoE, MTP BF16 stays unchanged, AgentX C104 Nov 24. Quantize-before-dispatch original overlay. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "a7 only adds routed activation FP4 to a5 incumbent; same node. Scope strong collective component and matched step result; e2e +0.6% is small and not an independently repeated gain.",
+  "quality_evidence": "One-GPU actual build test FP4/scale BF16 views roundtrip bit-identical; gate smoke 6/6, GSM8K 197/200, needle 32/32, long-prefix 31/32, 0 garbled, real AL 3.477; decoded actual path logs present.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "805-823,866-878",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "144-145,214",
+      "sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "bytes": 59661,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "The clean-nightly follow-up has incomplete paired records. This execution covers only a7 on the historical stack."
+  ],
+  "scope": "The small score difference is not a clean-nightly measurement. Use the historical overlay and its measured payload size as the comparison boundary.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

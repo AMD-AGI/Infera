@@ -19,7 +19,7 @@
  "engine": "vllm",
  "vllm": "0.34.0rc1.dev897+g9c1d45c21",
  "image": "infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2 (local build, image id sha256:51ceb17daa7d00c40a9978fd7c98337ffc3cb538719422fcdd9c085c1329db37)",
- "kit": "infera 02a3ff5f880bb4be0e228e682e2f9b6a4557637a yihou/inproc_bench_20261125 (GPU validation at fd11618b9)",
+ "kit": "infera 02a3ff5f880bb4be0e228e682e2f9b6a4557637a maintainer/inproc_bench_20261125 (GPU validation at fd11618b9)",
  "headline": {
   "tool3_step_ms_p50": 104.3,
   "server_step_ms_median": 104.27,
@@ -56,7 +56,7 @@
     "verify_iterations": 77,
     "verify_point": "pass"
    },
-   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/result_yihou.json",
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_g1_graph_c448_8k/result_maintainer.json",
    "note": "graph point at ISL 8192"
   },
   {
@@ -82,7 +82,7 @@
     "verify_iterations": 299,
     "verify_point": "pass"
    },
-   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/result_yihou.json",
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_c448/result_maintainer.json",
    "note": "shape A uniform; the parity point"
   },
   {
@@ -108,7 +108,7 @@
     "verify_iterations": 299,
     "verify_point": "pass"
    },
-   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/result_yihou.json",
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_u173k_dbfill/result_maintainer.json",
    "note": "KV filled like vLLM DecodeBenchConnector (+3.7 % step vs random fill)"
   },
   {
@@ -134,7 +134,7 @@
     "verify_iterations": 297,
     "verify_point": "pass"
    },
-   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/result_yihou.json",
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448/result_maintainer.json",
    "note": "per-request ISL list; one 20.8 s stall at iteration 128 inflates TPOT"
   },
   {
@@ -160,7 +160,7 @@
     "verify_iterations": 297,
     "verify_point": "pass"
    },
-   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/result_yihou.json",
+   "source": "items/codes/dsv41_inproc_tools_vllm.packup_20261214/kit/vllm_inproc/tool3_spec_step/results_20261125/points/v3_A_list_c448_r2/result_maintainer.json",
    "note": "repeat of the list point; accept bit-identical to run 1"
   },
   {
@@ -293,7 +293,7 @@
   "tools_run_at_served_topology": "pass at 1 batch size (+ an 8k point); >= 3 batch sizes not met",
   "parity_live_server": "-0.03 % step at 1 batch size with different KV fills (server connector, tool3 random); +3.7 % with the same fill (108.14 vs 104.27 ms); >= 3 batch sizes not met; noise floor: list-point repeat only",
   "ops_and_shapes_cross_checked": "tool2 --full-step within 1 % of tool3; shape export via AKLR_EXPORT=1",
-  "executed_backend_recorded": "engine_resolved_yihou.json + profile top kernels",
+  "executed_backend_recorded": "engine_resolved_maintainer.json + profile top kernels",
   "pinned_reproducible": "image id asserted; kit at a commit; items/command replay verified 2026-12-14"
  },
  "gaps": [
@@ -306,5 +306,5 @@
   "Kit copied verbatim, not desensitized (grep -rEo 2026-12-14 over items/codes): a teammate's handle x42 (incl. the preset file name used by items/command), host-name matches x16, owner-path matches x23, scheduler job ids x0.",
   "Image is a local build without a registry digest; the 11-26 build of the same tag has a different image id (config sha256:57ab3dc0..., manifest sha256:d84e65c8...; containerd store reports the manifest digest as .Id)."
  ],
- "full_kit": "infera commit 02a3ff5f8, yihou/inproc_bench_20261125/ (incl. research/ and results_20261126_* not shipped here); 9 uncommitted working-tree files (scripts/crusoe/, tool2 dsv41_dp2_prefill.args) left out"
+ "full_kit": "infera commit 02a3ff5f8, maintainer/inproc_bench_20261125/ (incl. research/ and results_20261126_* not shipped here); 9 uncommitted working-tree files (scripts/cluster-a/, tool2 dsv41_dp2_prefill.args) left out"
 }

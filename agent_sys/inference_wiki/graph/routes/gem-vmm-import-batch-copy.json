@@ -22,7 +22,7 @@
     "pitfalls": [
       "Correctness depends on driver, engine and copy implementation.",
       "Small descriptor splits alone do not correct an invalid device identity.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Underlying clr `hipExternalMemoryGetMappedBuffer` leaves deviceId=0; batch copies group by this field while single copies use memory context. Verify local driver API behavior. VMM import maintains KFD accounting and bandwidth; avoid expensive single-copy fallback. The 10.3% b1 vs s7b score is cross-node and changes capacity, so do not attribute it to import fix."
     ]
   },
   "diagnostics": [
@@ -49,10 +49,13 @@
     "attention:dsa",
     "attention:mla",
     "bottleneck:correctness",
+    "bottleneck:kv-transfer",
     "engine:vllm",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "main-kernel:kv-cache",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -69,6 +72,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-ST68",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-gem-vmm-device-copy/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-gem-vmm-device-copy",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -76,45 +89,58 @@
       "id": "pr23-KV53",
       "score": 2,
       "description": "The HIP VMM batch-copy path restored 51.0–51.7 GB/s against plain-copy 50.8 GB/s while leaving KFD accounting unchanged. P4D4 gate and 1,800 s service check passed. Scope: actual working VMM copy grouping.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm 10 MI355X prefill GEM allocator/CPU tier; operator matrix of 256×64KiB and real-size bandwidth test, then PP4/DP4 P4D4 C104 b1-r1. Nov 18–19. GEM VMM import via dma-buf posix handle.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-KV53",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-gem-vmm-device-copy",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:correctness",
+        "bottleneck:kv-transfer",
         "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:kv-cache",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-gem-vmm-device-copy"
     },
     {
       "id": "pr23-ST68",
       "score": 2,
       "description": "VMM import fixed the reproduced cross-device external-memory faults in the swap device test matrix. Scope: device-index and import correctness.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Retain only the verified scope recorded in this experience; a deployed performance claim requires applicable native output checks.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm 10 MI355X prefill GEM allocator/CPU tier; operator matrix of 256×64KiB and real-size bandwidth test, then PP4/DP4 P4D4 C104 b1-r1. Nov 18–19. GEM VMM import via dma-buf posix handle.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-ST68",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-gem-vmm-device-copy",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:correctness",
+        "bottleneck:kv-transfer",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:kv-cache",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:kv",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-gem-vmm-device-copy"
     }
   ]
 }

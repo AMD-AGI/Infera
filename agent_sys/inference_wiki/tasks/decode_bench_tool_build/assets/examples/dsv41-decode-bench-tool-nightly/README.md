@@ -10,7 +10,7 @@ Recompute the archived B32/L128K point from this directory with
 `python3 items/codes/regen/step_table.py items/result/t3g_b32_l128k`.
 The table excludes iterations 1–3 and the instrumented window 38–46.
 Check the measured acceptance and 72 target and draft graph launches in
-[the recorded counts](items/result/t3g_b32_l128k/result_yihou.json).
+[the recorded counts](items/result/t3g_b32_l128k/result_maintainer.json).
 A fresh run writes to the separate `t3r_b32_l128k` directory.
 
 25 successful tool and server-control records retained. Tool 3 B32/L128k measured 33.33 ms step p50 with all graph gates passing. Tool 2 records per-op rollup ratio and actual graph-forward time.
@@ -21,7 +21,7 @@ A fresh run writes to the separate `t3r_b32_l128k` directory.
 
 Use the [recorded procedure](items/command) with the supplied kit.
 
-The copied scripts are desensitized editions of the Infera `626535bab` kit, not byte-identical to it. Kept as recorded because renaming would break the artifact: the `patches/*.diff` files are recorded against the originals at Infera `02a3ff5f8` and keep their literal owner guards and `_yihou` identifiers, and the `*_yihou` output and script names are the real names at `626535bab`. Renamed for publication: `scripts/nfs_chain/go_cru_nightly.sh` exports `ALLOCATION_ID` instead of the original scheduler job variable. The unshipped launcher it calls reads the original name, so with that launcher no allocation label is added.
+The copied scripts are desensitized editions of the Infera `626535bab` kit, not byte-identical to it. Contributor, maintainer and site names are replaced with neutral aliases throughout the kit, consistently: in the scripts and their `*_maintainer` output and script names, in the names of the unshipped scripts the kit mentions, and in the `patches/*.diff` files, which record the changes against the originals at Infera `02a3ff5f8`; their owner guards and `_maintainer` identifiers match those originals only after the same replacement. Renamed for publication: `scripts/nfs_chain/go_cluster_a_nightly.sh` exports `ALLOCATION_ID` instead of the original scheduler job variable. The unshipped launcher it calls reads the original name, so with that launcher no allocation label is added.
 
 Set `MODE=prepare WORK=/path/to/wiki-artifact-run` to assemble the complete source kit on CPU. The default GPU mode requires the stated image, model and idle devices.
 

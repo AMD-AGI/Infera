@@ -1,51 +1,51 @@
 Original lines 1–50:
-# GLM-5.2-MXFP4 P4D4（Infera + vLLM，单节点 8 × MI355X）复现 kit
+# GLM-5.2-MXFP4 P4D4 (Infera + vLLM, single node 8 × MI355X) reproduction kit
 
-一个节点：prefill TP1 × PP4 在 GPU 0–3，decode DP4（TP1）在 GPU 4–7，Infera Rust 路由；KV 经 Mooncake RDMA 回环（同节点也不走 HIP），
-每个 GPU 只用自己的网卡。客户端和 eval 直接用 InferenceX main 的命令，口径与 InferenceX 相同。
+One node: prefill TP1 × PP4 on GPU 0–3, decode DP4 (TP1) on GPU 4–7, Infera Rust router; KV goes over Mooncake RDMA loopback (not over HIP even on the same node),
+and each GPU uses only its own NIC. The client and eval use the InferenceX main commands directly, with the same metric definitions as InferenceX.
 
-## 1. 准备
+## 1. Preparation
 
-| 步骤 | 命令 | 说明 |
+| Step | Command | Notes |
 |---|---|---|
-| 节点检查 | `bash ../probe/probe_node.sh` | 驱动、peer memory、150 GiB 显存注册测试 → `results/probe-<节点>/{gem,libionic,gpu-nic.txt}`，`env.sh` 自动读取 |
-| 镜像 | `bash ../docker/build.sh series-C1.txt infera-vllm:nightly-de7cf7f8-C1` | vLLM nightly de7cf7f8 + `../patches/series-C1.txt`（每行一个 PR 的原样 diff，见 `../patches/PATCHES.md`）+ Mooncake（v0.3.14 + #4540 / #4541）+ GEM 分配器 + Infera |
-| InferenceX | `git worktree add <dir> d490919c` | `env.sh` 里的 `IXM` |
+| Node check | `bash ../probe/probe_node.sh` | driver, peer memory, 150 GiB GPU memory registration test → `results/probe-<node>/{gem,libionic,gpu-nic.txt}`, read automatically by `env.sh` |
+| Image | `bash ../docker/build.sh series-C1.txt infera-vllm:nightly-de7cf7f8-C1` | vLLM nightly de7cf7f8 + `../patches/series-C1.txt` (each line is the verbatim diff of one PR, see `../patches/PATCHES.md`) + Mooncake (v0.3.14 + #4540 / #4541) + GEM allocator + Infera |
+| InferenceX | `git worktree add <dir> d490919c` | `IXM` in `env.sh` |
 
-站点相关的设置都在 `env.sh` 的 site 段：模型路径、InferenceX 路径、节点检查结果目录。GEM 的选择：
+Site-specific settings are all in the site section of `env.sh`: model path, InferenceX path, node-check results directory. Choosing GEM:
 
-| 驱动 | 显存注册 | GEM |
+| Driver | GPU memory registration | GEM |
 |---|---|---|
-| amdgpu 6.19（有无 peer memory 都一样） | dma-buf 和 peer memory 都会把锁住的显存记两次账 | 用（`GEM=1`） |
-| amdgpu 6.16 + peer memory | peer memory 正常 | 不用（`GEM=0`，`MOONCAKE_DISABLE_HIP_DMABUF=1`） |
-| amdgpu 6.16，无 peer memory | dma-buf 记两次账 | 用 |
+| amdgpu 6.19 (same with or without peer memory) | both dma-buf and peer memory double-count pinned GPU memory | Use (`GEM=1`) |
+| amdgpu 6.16 + peer memory | peer memory works normally | Do not use (`GEM=0`, `MOONCAKE_DISABLE_HIP_DMABUF=1`) |
+| amdgpu 6.16, no peer memory | dma-buf double-counts | Use |
 
-## 2. 跑一个点
+## 2. Running one point
 
 ```bash
-bash run.sh <变体> <输出目录>              # 默认：eval（真实接受）→ 计分（合成接受），C152
-CONC=152 STEPS=score FAST=1 bash run.sh C1 <historical-path>   # 只计分、InferenceX fast 模式（1200 s，只用于跑通）
+bash run.sh <variant> <output-dir>              # default: eval (real acceptance) → scoring (synthetic acceptance), C152
+CONC=152 STEPS=score FAST=1 bash run.sh C1 <historical-path>   # scoring only, InferenceX fast mode (1200 s, only for checking that it runs end to end)
 ```
 
-- `eval`：全新部署、真实 MTP 接受 → InferenceX `infx.bench eval`（lm-eval GSM8K 全量 1,319 题、5-shot、并发 = 计分并发，阈值 0.90）
-  + `infx.evals.validate_scores` + AL 门禁（`infx.bench al-gate`，golden 3.33 的 0.95–1.05）。
-- `score`：全新部署、合成接受 3.33（InferenceX golden，草稿 4）→ InferenceX `infx.bench agentic`（agentx-harness，3600 s、每条通道 10 个预热）。
-  吞吐 = (输入 + 输出 token) / 时间跨度 / 8 卡（prefill 4 + decode 4）。
-- 结果：`<输出目录>/{eval,score}/`，`score/agentx/score.txt` 是 InferenceX 汇总的要点，`engine-config.txt` 是两个引擎的完整命令。
+- `eval`: fresh deployment, real MTP acceptance → InferenceX `infx.bench eval` (lm-eval full GSM8K 1,319 questions, 5-shot, concurrency = scoring concurrency, threshold 0.90)
+  + `infx.evals.validate_scores` + AL gate (`infx.bench al-gate`, 0.95–1.05 of golden 3.33).
+- `score`: fresh deployment, synthetic acceptance 3.33 (InferenceX golden, draft 4) → InferenceX `infx.bench agentic` (agentx-harness, 3600 s, 10 warm-ups per lane).
+  Throughput = (input + output tokens) / time span / 8 GPUs (prefill 4 + decode 4).
+- Results: `<output-dir>/{eval,score}/`; `score/agentx/score.txt` holds the key points of the InferenceX summary, and `engine-config.txt` holds the full commands of the two engines.
 
-## 3. 变体（`variants/*.env`）
+## 3. Variants (`variants/*.env`)
 
-| 变体 | 内容 |
+| Variant | Contents |
 |---|---|
-| `none` | 原版 nightly + Infera，无 vLLM 补丁 |
-| `C0` | nightly + 9 个已有的上游 PR / fork PR |
-| `C1` | C0 + 新开的 fork PR #15（FP4 dispatch）、#16（每层 MoE 一次 all-gather）、#17（Triton decode top-k） |
-| `D` | C1 + 不能上游的本地项：THP-off（`local/thp_off.py`）、decode BF16 GEMM 调优表 |
-| `E` | D 去掉 GEMM 调优表（集群必需的 GEM、THP-off 保留） |
-| `F-B0` | C1，decode DP rank 改由 Infera 路由选（按 rank 注册，`--decode-input-demand on --decode-request-weight W`） |
-| `F-B1` | F-B0 + 路由把 decode 的流式输出计入 rank 的记账（`--decode-output-demand on`，路由来自 `llying-001/Infera:llying/router-dp-on-vllm-glm52`） |
+| `none` | Original nightly + Infera, no vLLM patches |
+| `C0` | nightly + 9 existing upstream PRs / fork PRs |
+| `C1` | C0 + the newly opened fork PRs #15 (FP4 dispatch), #16 (one all-gather per MoE layer), #17 (Triton decode top-k) |
+| `D` | C1 + local items that cannot go upstream: THP-off (`local/thp_off.py`), decode BF16 GEMM tuning table |
+| `E` | D without the GEMM tuning table (the cluster-required GEM and THP-off are kept) |
+| `F-B0` | C1, decode DP rank chosen by Infera routing instead (registered per rank, `--decode-input-demand on --decode-request-weight W`) |
+| `F-B1` | F-B0 + the router counts decode's streamed output in the rank's accounting (`--decode-output-demand on`, router from `contributor-001/Infera:contributor/router-dp-on-vllm-glm52`) |
 
-共同的配置（`engine/up.sh`）：
-- prefill：TP1 × PP4（层 20 / 20 / 20 / 18），前缀缓存，分块 4096、长 prefill 阈值 2048，CPU KV 层 1.9 TB（LRU），缓存感知准入 128 / 0，显存 0.88；
-- decode：DP4 × TP1，前缀缓存，分块 2048，`--stream-interval 30`，显存 0.95；
-- 两边：MTP 4，FP8 KV cache，块 64，dense 层在线 FP8（0–77 层，草稿层 78 不动）+ MXFP4 indexer K cache（目标层，草稿层保持 FP8）；
+Common configuration (`engine/up.sh`):
+- prefill: TP1 × PP4 (layers 20 / 20 / 20 / 18), prefix cache, chunk 4096, long-prefill threshold 2048, CPU KV tier 1.9 TB (LRU), cache-aware admission 128 / 0, GPU memory 0.88;
+- decode: DP4 × TP1, prefix cache, chunk 2048, `--stream-interval 30`, GPU memory 0.95;
+- both sides: MTP 4, FP8 KV cache, block 64, online FP8 for dense layers (layers 0–77, draft layer 78 untouched) + MXFP4 indexer K cache (target layers; draft layer stays FP8);

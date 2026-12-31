@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "kf-campaign-dcp-sparse",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
-    "source_sha256": "04a1c12927e213136441f9af285e2581713aad9c894031ed99f9e9b90d7b97ec"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
+    "source_sha256": "04a1c12927e213136441f9af285e2581713aad9c894031ed99f9e9b90d7b97ec",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

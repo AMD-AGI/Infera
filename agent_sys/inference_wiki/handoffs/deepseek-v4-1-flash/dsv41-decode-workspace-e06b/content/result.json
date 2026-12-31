@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "e05-c22-c896-n01",
+    "e06b-c30-dmnbt-c896-n10"
+  ],
+  "result": "Decode max-num-batched-tokens 4096 increased usable D KV memory 87.57 -> 96.47 GiB (+10.2%). At nearly equal D running requests (303.6/302.8 vs 301.5/300.9 per rank), D KV usage fell from mean 0.818/0.806 to 0.730/0.736 and p90 0.976/0.959 to 0.868/0.870. vLLM's reported KV tokens per rank, 42.98M -> 63.09M (+47%), are not a byte measure, and the source left them unverified. e06b 685,292 vs e05 674,919 cross-node reference only.",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X, C896 e05 and e06b. The decode workspace cap changes between these deployments. The AgentX timing used simulated acceptance 3.26.",
+  "comparator": "e05 before vs e06b after on different nodes, comparable config except D workspace cap/priming state; capacity observation at startup is the admitted boundary.",
+  "quality_evidence": "Prior post-fix c22 gate context; e06b completed rc=0 and no deadlock; both exports contain InvalidInferenceResultError entries, so no isolated throughput/quality claim. Keep real metric/quality boundary.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "263",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "256,262-263",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The arms differ in placement and priming. Bytes per reported KV token tracked --max-num-batched-tokens: 2,187.6 at 16384 (e05 D) and 1,641.7 at 4096 (e06b D), and the d03 and f05 prefill logs give 2,187.8 at 16384 and 2,915.8 at 32768. The +47% token figure is therefore not comparable across the two settings; compare usable bytes and KV usage at equal load instead. Both scores contain invalid requests.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

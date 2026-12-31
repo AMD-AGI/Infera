@@ -12,10 +12,11 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 
 ## deepseek-v4-1-flash
 
-28 recorded handoffs.
+50 recorded handoffs.
 
 | Handoff ID | Evidence | Purpose |
 | --- | --- | --- |
+| [`dsv41-c30-frontier-controls`](deepseek-v4-1-flash/dsv41-c30-frontier-controls/README.md) | DeepSeek-V4.1 Flash vLLM c30 control rounds at C896 and C928: serving scores and decode FULL-graph coverage | e2e |
 | [`dsv41-c320-aklr-integration`](deepseek-v4-1-flash/dsv41-c320-aklr-integration/README.md) | DeepSeek-V4.1 Flash C320 AKLR qualified operator workloads | kernel-forge |
 | [`dsv41-c320-baseline`](deepseek-v4-1-flash/dsv41-c320-baseline/README.md) | DeepSeek-V4.1-Flash SGLang PD AgentX C320 baseline | e2e |
 | [`dsv41-c320-load-shapes`](deepseek-v4-1-flash/dsv41-c320-load-shapes/README.md) | DeepSeek-V4.1-Flash C320 load and workset shapes | analysis |
@@ -24,9 +25,28 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`dsv41-decode-bench-tool-nightly`](deepseek-v4-1-flash/dsv41-decode-bench-tool-nightly/README.md) | DeepSeek-V4.1 Flash full speculative decode benchmark tools | inprocess |
 | [`dsv41-decode-kf-campaign`](deepseek-v4-1-flash/dsv41-decode-kf-campaign/README.md) | DeepSeek-V4.1 decode validated KernelForge operator improvements | kernel-forge |
 | [`dsv41-decode-worksets-kfcap`](deepseek-v4-1-flash/dsv41-decode-worksets-kfcap/README.md) | DeepSeek-V4.1 actual decode workset input capture | kernel-forge |
+| [`dsv41-decode-workspace-e06b`](deepseek-v4-1-flash/dsv41-decode-workspace-e06b/README.md) | DeepSeek-V4.1 Flash vLLM decode workspace cap and usable KV capacity | e2e |
+| [`dsv41-engram-cross-leg-capacity`](deepseek-v4-1-flash/dsv41-engram-cross-leg-capacity/README.md) | DeepSeek-V4.1 Flash vLLM Engram tables shared across prefill and decode | e2e |
+| [`dsv41-engram-vmm-stall-repro`](deepseek-v4-1-flash/dsv41-engram-vmm-stall-repro/README.md) | DeepSeek-V4.1 Flash vLLM Engram HIP VMM placement and worker stalls | e2e |
 | [`dsv41-fake-input-decode`](deepseek-v4-1-flash/dsv41-fake-input-decode/README.md) | DeepSeek-V4.1 Flash fake-input native decode | inprocess |
+| [`dsv41-hip-hardware-queue-probe`](deepseek-v4-1-flash/dsv41-hip-hardware-queue-probe/README.md) | DeepSeek-V4.1 Flash HIP stream-to-hardware-queue mapping probe | analysis |
+| [`dsv41-host-kv-pool-expansion`](deepseek-v4-1-flash/dsv41-host-kv-pool-expansion/README.md) | DeepSeek-V4.1 Flash vLLM prefill host KV pool size, evictions and recompute | e2e |
+| [`dsv41-host-process-thp-suppression`](deepseek-v4-1-flash/dsv41-host-process-thp-suppression/README.md) | DeepSeek-V4.1 Flash vLLM process-local THP suppression with the VMM pool | e2e |
 | [`dsv41-infera-router-session-affinity-bringup`](deepseek-v4-1-flash/dsv41-infera-router-session-affinity-bringup/README.md) | DeepSeek-V4.1 Infera router session-affinity bring-up | e2e |
 | [`dsv41-inproc-tools-vllm`](deepseek-v4-1-flash/dsv41-inproc-tools-vllm/README.md) | DeepSeek-V4.1 Flash vLLM speculative in-process benchmark | inprocess |
+| [`dsv41-k39-f05-serving`](deepseek-v4-1-flash/dsv41-k39-f05-serving/README.md) | DeepSeek-V4.1 Flash vLLM K39 C1152 serving score and native output checks | e2e |
+| [`dsv41-k39-trace-step-replay`](deepseek-v4-1-flash/dsv41-k39-trace-step-replay/README.md) | DeepSeek-V4.1 Flash vLLM K39 score, queue and step replay | analysis |
+| [`dsv41-moe-aba-comparison-replay`](deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md) | DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay | analysis |
+| [`dsv41-mtp-k4-k5-controlled`](deepseek-v4-1-flash/dsv41-mtp-k4-k5-controlled/README.md) | DeepSeek-V4.1 Flash vLLM same-node MTP draft length 4 versus 5 | e2e |
+| [`dsv41-original-pd-queue-sweep`](deepseek-v4-1-flash/dsv41-original-pd-queue-sweep/README.md) | DeepSeek-V4.1 Flash vLLM PD concurrency sweep with queue and cache accounting | analysis |
+| [`dsv41-prefill-a4w4-r1-r4`](deepseek-v4-1-flash/dsv41-prefill-a4w4-r1-r4/README.md) | DeepSeek-V4.1 Flash vLLM prefill A4W4 step time at a matched 128k needle load | e2e |
+| [`dsv41-prefill-critical-path-k92`](deepseek-v4-1-flash/dsv41-prefill-critical-path-k92/README.md) | DeepSeek-V4.1 Flash vLLM prefill critical path and exposed communication | analysis |
+| [`dsv41-prefill-graph-kv-headroom`](deepseek-v4-1-flash/dsv41-prefill-graph-kv-headroom/README.md) | DeepSeek-V4.1 Flash vLLM prefill KV headroom with graph capture disabled | e2e |
+| [`dsv41-prefill-shared-expert-aux`](deepseek-v4-1-flash/dsv41-prefill-shared-expert-aux/README.md) | DeepSeek-V4.1 Flash vLLM prefill shared-expert overlap on an auxiliary stream | e2e |
+| [`dsv41-profiling-intercept-disabled-e01`](deepseek-v4-1-flash/dsv41-profiling-intercept-disabled-e01/README.md) | DeepSeek-V4.1 Flash vLLM decode stability with profiler registration disabled | e2e |
+| [`dsv41-rccl-message-shape-microbench`](deepseek-v4-1-flash/dsv41-rccl-message-shape-microbench/README.md) | DeepSeek-V4.1 Flash RCCL pair bandwidth at the prefill message shape | analysis |
+| [`dsv41-router-backlog-r9b`](deepseek-v4-1-flash/dsv41-router-backlog-r9b/README.md) | DeepSeek-V4.1 Flash vLLM listener backlog and warmup connection resets | e2e |
+| [`dsv41-same-config-aa-control`](deepseek-v4-1-flash/dsv41-same-config-aa-control/README.md) | DeepSeek-V4.1 Flash vLLM side-by-side same-config A/A spread | analysis |
 | [`dsv41-sglang-early-allocation-queue-residence`](deepseek-v4-1-flash/dsv41-sglang-early-allocation-queue-residence/README.md) | DeepSeek-V4.1 early-allocation DI queue residence measurements | analysis |
 | [`dsv41-sglang-p16d8-official-deployment`](deepseek-v4-1-flash/dsv41-sglang-p16d8-official-deployment/README.md) | DeepSeek-V4.1 SGLang P16D8 measured deployment point | e2e |
 | [`dsv41-sglang-p3-fp8-sparse-prefill`](deepseek-v4-1-flash/dsv41-sglang-p3-fp8-sparse-prefill/README.md) | DeepSeek-V4.1 SGLang P3 FP8 sparse prefill | kernel-forge |
@@ -35,6 +55,8 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`dsv41-sglang-uniform-e4m3-kv`](deepseek-v4-1-flash/dsv41-sglang-uniform-e4m3-kv/README.md) | DeepSeek-V4.1 SGLang in-place uniform E4M3 decode KV | inprocess |
 | [`dsv41-sglang-vllm-aligned-moe-engagement`](deepseek-v4-1-flash/dsv41-sglang-vllm-aligned-moe-engagement/README.md) | DeepSeek-V4.1 SGLang vLLM-aligned MoE engagement check | analysis |
 | [`dsv41-sparse-mla-exact64-reintegration`](deepseek-v4-1-flash/dsv41-sparse-mla-exact64-reintegration/README.md) | DeepSeek-V4.1 corrected sparse MLA MX_QK production-pool integration | kernel-forge |
+| [`dsv41-spf-lookahead-b020`](deepseek-v4-1-flash/dsv41-spf-lookahead-b020/README.md) | DeepSeek-V4.1 Flash vLLM shortest-prefill-first and connector lookahead at C896 | e2e |
+| [`dsv41-uva-vmm-r14`](deepseek-v4-1-flash/dsv41-uva-vmm-r14/README.md) | DeepSeek-V4.1 Flash vLLM worker UVA buffer in HIP VMM and userptr registration | e2e |
 | [`dsv41-vllm-decode-combine-overlap`](deepseek-v4-1-flash/dsv41-vllm-decode-combine-overlap/README.md) | DeepSeek-V4.1 vLLM decode GEMM2 and FP8 combine overlap | e2e |
 | [`dsv41-vllm-fp8-combine-collective`](deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md) | DeepSeek-V4.1 vLLM native FP8 combine collective qualification | inprocess |
 | [`dsv41-vllm-host-vmm-functional-check`](deepseek-v4-1-flash/dsv41-vllm-host-vmm-functional-check/README.md) | DeepSeek-V4.1 vLLM HIP VMM host memory functional regression | auxiliary |
@@ -55,7 +77,7 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 
 ## glm-5-2
 
-85 recorded handoffs.
+150 recorded handoffs.
 
 | Handoff ID | Evidence | Purpose |
 | --- | --- | --- |
@@ -82,9 +104,74 @@ Generated from the canonical Handoff pages by `utils/route.py build-index`.
 | [`fixlen-cache-workload-control`](glm-5-2/fixlen-cache-workload-control/README.md) | Verified fixed-length workload with controlled actual cache hits | auxiliary |
 | [`gap-analysis-vs-reference`](glm-5-2/gap-analysis-vs-reference/README.md) | Reproduce the stronger reference, then gap-analyze stage by stage | analysis |
 | [`gemm-retune-decode`](glm-5-2/gemm-retune-decode/README.md) | Historical decode GEMM configuration harvesting and merge procedure | analysis |
+| [`glm-sglmain-actual-gpu-span-analysis`](glm-5-2/glm-sglmain-actual-gpu-span-analysis/README.md) | GLM-5.2 SGLang-main GPU active spans and exclusive communication from traces | analysis |
+| [`glm-sglmain-compact-kv-c136`](glm-5-2/glm-sglmain-compact-kv-c136/README.md) | GLM-5.2 SGLang-main compact KV gather for prefill sparse MLA at C136 | e2e |
+| [`glm-sglmain-fp4-prefill-row-stride`](glm-5-2/glm-sglmain-fp4-prefill-row-stride/README.md) | GLM-5.2 SGLang-main FP4 indexer prefill logits row-stride alignment | e2e |
+| [`glm-sglmain-host-pool-cgroup-correctness`](glm-5-2/glm-sglmain-host-pool-cgroup-correctness/README.md) | GLM-5.2 SGLang-main HiCache host pool size under a per-role container memory cap | e2e |
+| [`glm-sglmain-target-dense-online-fp8`](glm-5-2/glm-sglmain-target-dense-online-fp8/README.md) | GLM-5.2 SGLang-main target dense-layer online FP8 kernel cost and KV capacity | e2e |
+| [`glm-vllm-activation-cap-2048`](glm-5-2/glm-vllm-activation-cap-2048/README.md) | GLM-5.2 vLLM decode batched-token cap 2048 and KV headroom | e2e |
+| [`glm-vllm-agrs-full-capture`](glm-5-2/glm-vllm-agrs-full-capture/README.md) | GLM-5.2 vLLM AITER custom all-gather and reduce-scatter in aggregate decode | e2e |
+| [`glm-vllm-composed-threshold-topk-deployment`](glm-5-2/glm-vllm-composed-threshold-topk-deployment/README.md) | GLM-5.2 vLLM combined prefill scheduling and sorted top-k deployment | e2e |
+| [`glm-vllm-concurrency-sweep-a49`](glm-5-2/glm-vllm-concurrency-sweep-a49/README.md) | GLM-5.2 vLLM concurrency sweep bracketing the C152 operating point | e2e |
+| [`glm-vllm-cpu-cache-lru-coalesce`](glm-5-2/glm-vllm-cpu-cache-lru-coalesce/README.md) | GLM-5.2 vLLM CPU KV tier LRU heap and hit-range coalescing | e2e |
+| [`glm-vllm-decode-kv-budget-097`](glm-5-2/glm-vllm-decode-kv-budget-097/README.md) | GLM-5.2 vLLM decode GPU memory utilization 0.97 and KV budget | e2e |
+| [`glm-vllm-decode-kv-weighted-engine-lb`](glm-5-2/glm-vllm-decode-kv-weighted-engine-lb/README.md) | GLM-5.2 vLLM KV-weighted decode engine rank selection | e2e |
+| [`glm-vllm-decode-prefix-cache-preemption`](glm-5-2/glm-vllm-decode-prefix-cache-preemption/README.md) | GLM-5.2 vLLM decode prefix cache reuse after preemption | e2e |
+| [`glm-vllm-driver619-gem-registration`](glm-5-2/glm-vllm-driver619-gem-registration/README.md) | GLM-5.2 vLLM GEM versus ordinary GPU memory registration on amdgpu 6.19 | analysis |
+| [`glm-vllm-engine-dp-rank-selection`](glm-5-2/glm-vllm-engine-dp-rank-selection/README.md) | GLM-5.2 vLLM engine-side decode DP rank selection versus router selection | e2e |
+| [`glm-vllm-ep-shared-expert-row-localization`](glm-5-2/glm-vllm-ep-shared-expert-row-localization/README.md) | GLM-5.2 vLLM EP fused shared-expert row localization | e2e |
+| [`glm-vllm-exact-size-host-pinning`](glm-5-2/glm-vllm-exact-size-host-pinning/README.md) | GLM-5.2 vLLM exact-size host pinning for the CPU KV tier | e2e |
+| [`glm-vllm-fused-shared-expert-non-ep`](glm-5-2/glm-vllm-fused-shared-expert-non-ep/README.md) | GLM-5.2 vLLM non-EP shared-expert fusion and decode step cost | e2e |
+| [`glm-vllm-gem-vmm-device-copy`](glm-5-2/glm-vllm-gem-vmm-device-copy/README.md) | GLM-5.2 vLLM GEM VMM import device identity and copy correctness | analysis |
+| [`glm-vllm-gluon-indexer-flattened-rows`](glm-5-2/glm-vllm-gluon-indexer-flattened-rows/README.md) | GLM-5.2 vLLM Gluon flattened-row FP8 indexer in aggregate decode | analysis |
+| [`glm-vllm-kfd-eviction-event-diagnosis`](glm-5-2/glm-vllm-kfd-eviction-event-diagnosis/README.md) | GLM-5.2 vLLM prefill stall diagnosis from KFD queue eviction events | analysis |
+| [`glm-vllm-mooncake-notify-qp-workaround`](glm-5-2/glm-vllm-mooncake-notify-qp-workaround/README.md) | GLM-5.2 vLLM Mooncake RDMA notifications disabled for P8D8 cross-node startup | analysis |
+| [`glm-vllm-mxfp4-dispatch-historical-a7`](glm-5-2/glm-vllm-mxfp4-dispatch-historical-a7/README.md) | GLM-5.2 vLLM MXFP4 quantization before expert dispatch | e2e |
+| [`glm-vllm-nonexpert-dense-fp8`](glm-5-2/glm-vllm-nonexpert-dense-fp8/README.md) | GLM-5.2 vLLM target non-expert dense online FP8 with a BF16 draft | e2e |
+| [`glm-vllm-prefill-host-tier-capacity`](glm-5-2/glm-vllm-prefill-host-tier-capacity/README.md) | GLM-5.2 vLLM prefill CPU KV tier expansion and recomputation | e2e |
+| [`glm-vllm-prefill-long-token-threshold`](glm-5-2/glm-vllm-prefill-long-token-threshold/README.md) | GLM-5.2 vLLM prefill long-request token threshold and queue latency | e2e |
+| [`glm-vllm-prefill-smaller-microbatch`](glm-5-2/glm-vllm-prefill-smaller-microbatch/README.md) | GLM-5.2 vLLM smaller prefill batch and PP pipeline residence | e2e |
+| [`glm-vllm-rank-queue-little-law`](glm-5-2/glm-vllm-rank-queue-little-law/README.md) | GLM-5.2 vLLM per-role queue and residence closure with Little's law | analysis |
+| [`glm-vllm-router-nofile-limit`](glm-5-2/glm-vllm-router-nofile-limit/README.md) | GLM-5.2 vLLM router file-descriptor limit through warmup | e2e |
+| [`glm-vllm-router-tokenization-rca`](glm-5-2/glm-vllm-router-tokenization-rca/README.md) | GLM-5.2 vLLM Python router tokenization CPU root-cause analysis | analysis |
+| [`glm-vllm-serial-mooncake-admission`](glm-5-2/glm-vllm-serial-mooncake-admission/README.md) | GLM-5.2 vLLM ordered PD dispatch under cache-aware prefill admission | e2e |
+| [`glm-vllm-shared-offload-pp-slot-width`](glm-5-2/glm-vllm-shared-offload-pp-slot-width/README.md) | GLM-5.2 vLLM shared offload region slot width across uneven PP stages | e2e |
+| [`glm-vllm-sorted-exact-decode-topk`](glm-5-2/glm-vllm-sorted-exact-decode-topk/README.md) | GLM-5.2 vLLM sorted exact Triton decode top-k | analysis |
+| [`glm-vllm-sparse-metadata-syncskip`](glm-5-2/glm-vllm-sparse-metadata-syncskip/README.md) | GLM-5.2 vLLM sparse metadata sync skip and decode idle gaps | e2e |
+| [`glm-vllm-step-fit-and-rank-balance`](glm-5-2/glm-vllm-step-fit-and-rank-balance/README.md) | GLM-5.2 vLLM decode step-cost fit for request and context rank skew | analysis |
+| [`glm-vllm-target-indexer-mxfp4`](glm-5-2/glm-vllm-target-indexer-mxfp4/README.md) | GLM-5.2 vLLM target-only MXFP4 indexer K-cache capacity | e2e |
+| [`glm52-aiter-moe-tuning-bucket`](glm-5-2/glm52-aiter-moe-tuning-bucket/README.md) | GLM-5.2 SGLang AITER fused MoE tuning rows for TP8 decode token buckets | inprocess |
+| [`glm52-dcp4-runtime-stability-bundle`](glm-5-2/glm52-dcp4-runtime-stability-bundle/README.md) | GLM-5.2 SGLang DCP4 decode runtime stability bundle at C80 | e2e |
+| [`glm52-decode-rank-step-fit`](glm-5-2/glm52-decode-rank-step-fit/README.md) | GLM-5.2 SGLang decode step-cost fit to rank request and context load | analysis |
+| [`glm52-dp-graph-bound-consistency`](glm-5-2/glm52-dp-graph-bound-consistency/README.md) | GLM-5.2 SGLang DP graph-bound synchronization and output correctness | e2e |
+| [`glm52-dsa-backend-triton-pd`](glm-5-2/glm52-dsa-backend-triton-pd/README.md) | GLM-5.2 SGLang Triton versus TileLang DSA backend in PD serving | e2e |
+| [`glm52-effective-concurrency-alignment`](glm-5-2/glm52-effective-concurrency-alignment/README.md) | GLM-5.2 SGLang effective concurrency audit of nominal C80 runs | analysis |
+| [`glm52-gem-pointer-rail-identity`](glm-5-2/glm52-gem-pointer-rail-identity/README.md) | GLM-5.2 SGLang GEM pointer device identity and RDMA rail selection | analysis |
+| [`glm52-gem-registration-budget`](glm-5-2/glm52-gem-registration-budget/README.md) | GLM-5.2 SGLang GPU memory charging across GEM, KFD and DMA-BUF registration | analysis |
+| [`glm52-hca-rail-conservation-rca`](glm-5-2/glm52-hca-rail-conservation-rca/README.md) | GLM-5.2 SGLang HCA rail conservation root-cause analysis of KV transfer loss and destination-pinned HCA fan-in matrices | analysis |
+| [`glm52-indexer-k3-dispatch-grouping`](glm-5-2/glm52-indexer-k3-dispatch-grouping/README.md) | GLM-5.2 SGLang fused indexer row grouping for K3 verify shapes | analysis |
+| [`glm52-kernel-cost-roofline-review`](glm-5-2/glm52-kernel-cost-roofline-review/README.md) | GLM-5.2 SGLang decode kernel visibility and roofline cost review | analysis |
+| [`glm52-megamoetp-qualified-interactivity`](glm-5-2/glm52-megamoetp-qualified-interactivity/README.md) | GLM-5.2 SGLang MegaMoE TP decode interactivity at C208 | e2e |
+| [`glm52-mla-absorb-shape-retune`](glm-5-2/glm52-mla-absorb-shape-retune/README.md) | GLM-5.2 SGLang absorbed MLA BMM retune for small verify shapes | analysis |
+| [`glm52-mooncake-libionic-abi`](glm-5-2/glm52-mooncake-libionic-abi/README.md) | GLM-5.2 SGLang Mooncake ionic verbs provider ABI and RDMA activation | analysis |
+| [`glm52-mooncake-same-node-rdma-loopback`](glm-5-2/glm52-mooncake-same-node-rdma-loopback/README.md) | GLM-5.2 SGLang same-node KV transfer over RDMA loopback versus HIP | e2e |
+| [`glm52-native-quality-error-attribution`](glm-5-2/glm52-native-quality-error-attribution/README.md) | GLM-5.2 SGLang native GSM8K error attribution against stock controls | analysis |
+| [`glm52-notification-qp-resource-gate`](glm-5-2/glm52-notification-qp-resource-gate/README.md) | GLM-5.2 SGLang Mooncake notification QP resources at PD startup | analysis |
+| [`glm52-p8d4-headroom-and-unpin`](glm-5-2/glm52-p8d4-headroom-and-unpin/README.md) | GLM-5.2 SGLang P8D4 decode KV headroom and prefill-only session pinning | e2e |
 | [`glm52-p8d8-gem-kv`](glm-5-2/glm52-p8d8-gem-kv/README.md) | GLM-5.2 P8D8 GEM-backed KV and RDMA accounting | e2e |
+| [`glm52-pd-residence-c80-c112-closure`](glm-5-2/glm52-pd-residence-c80-c112-closure/README.md) | GLM-5.2 SGLang PD stage residence closure at C80 and C112 | analysis |
+| [`glm52-pp8-c208-reference`](glm-5-2/glm52-pp8-c208-reference/README.md) | GLM-5.2 SGLang PP8 prefill and TP8 decode C208 serving reference | e2e |
+| [`glm52-prefill-router-guard-release`](glm-5-2/glm52-prefill-router-guard-release/README.md) | GLM-5.2 SGLang prefill router guard release timing | analysis |
+| [`glm52-prefill-session-cache-affinity`](glm-5-2/glm52-prefill-session-cache-affinity/README.md) | GLM-5.2 SGLang prefill session affinity and cache locality | analysis |
+| [`glm52-prefill-writeback-fence-diagnosis`](glm-5-2/glm52-prefill-writeback-fence-diagnosis/README.md) | GLM-5.2 SGLang prefill PP idle time and write-back synchronization | analysis |
+| [`glm52-ptpc-draft-moe-backport`](glm-5-2/glm52-ptpc-draft-moe-backport/README.md) | GLM-5.2 SGLang PTPC FP8 draft MoE backport and native acceptance | e2e |
+| [`glm52-router-decode-token-demand`](glm-5-2/glm52-router-decode-token-demand/README.md) | GLM-5.2 SGLang router decode token-demand balancing | analysis |
+| [`glm52-runtime-scratch-reclaim-recovery`](glm-5-2/glm52-runtime-scratch-reclaim-recovery/README.md) | GLM-5.2 SGLang scratch reclaim after warmup out-of-resources aborts | e2e |
+| [`glm52-tokenizer-process-saturation-diagnosis`](glm-5-2/glm52-tokenizer-process-saturation-diagnosis/README.md) | GLM-5.2 SGLang tokenizer process CPU saturation diagnosis | analysis |
+| [`glm52-topk-v2-stock-path`](glm-5-2/glm52-topk-v2-stock-path/README.md) | GLM-5.2 SGLang native top-k V2 on the corrected aggregated stack | e2e |
+| [`glm52-tp8-decode-kv-headroom`](glm-5-2/glm52-tp8-decode-kv-headroom/README.md) | GLM-5.2 SGLang TP8 versus TP4 decode KV capacity per rank | e2e |
 | [`hicache`](glm-5-2/hicache/README.md) | Prefill HiCache (host KV tier) | e2e |
-| [`hicache-backup-quota-c104`](glm-5-2/hicache-backup-quota-c104/README.md) | Qualified write-back copy quota in the historical PP4/DPA4 C104 stack | e2e |
+| [`hicache-backup-quota-c104`](glm-5-2/hicache-backup-quota-c104/README.md) | Qualified write-back copy quota in the historical PP4/DPA4 C104 stack | analysis, e2e |
 | [`image-provenance`](glm-5-2/image-provenance/README.md) | Image provenance: in-image commits, not tags | e2e, auxiliary |
 | [`index-share-maf`](glm-5-2/index-share-maf/README.md) | Verified idle-rank index-share metadata repair | e2e |
 | [`jit-cache-warmup`](glm-5-2/jit-cache-warmup/README.md) | JIT caches, graph capture time and warm-up hangs | e2e |

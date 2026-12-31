@@ -28,8 +28,10 @@ repos:
         exclude: ^deploy/operator/helm/.*/templates/  # Helm Go-templates aren't valid YAML
       - id: check-added-large-files
         args: [--maxkb=500]
-        # Two digest-pinned raw metric controls.
-        exclude: ^agent_sys/inference_wiki/handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/content/items/result/source/muse-20261108T(?:160049|162642)Z-control\.json$
+        # Two digest-pinned raw metric controls, and the two relationship
+        # diagrams that overview/render.py regenerates and --check verifies
+        # (about 750 KB each).
+        exclude: ^agent_sys/inference_wiki/(?:handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/content/items/result/source/muse-20261108T(?:160049|162642)Z-control\.json|overview/relationships(?:\.zh-CN)?\.svg)$
       - id: check-merge-conflict
 
   - repo: https://github.com/astral-sh/ruff-pre-commit

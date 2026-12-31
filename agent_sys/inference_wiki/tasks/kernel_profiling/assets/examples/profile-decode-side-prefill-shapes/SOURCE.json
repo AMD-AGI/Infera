@@ -48,7 +48,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "e66f69f80ca6d169e403ce9a13a099a8bd18c6c7237a0d7fd56a6268fb883629"
+      "public_sha256": "5af2db76854f46a794fd4053e9862bec3345c2a1195298d1f8a73499e77979a2",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "public_path": "items/watchout",

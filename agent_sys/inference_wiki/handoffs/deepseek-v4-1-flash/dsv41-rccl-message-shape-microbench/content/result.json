@@ -1,0 +1,40 @@
+{
+  "run_ids": [
+    "rccl-bench-rccl-shape"
+  ],
+  "result": "Actual default RCCL AG/RS at rank-local 16,384×5120 BF16: 3.115/3.171 ms =53.9/52.9 GB/s per direction; peer copy 2.774ms=60.5 GB/s one direction. Channel/protocol variants 16,32,64/Simple do not establish a meaningful gain; use baseline measured bandwidth to constrain expected communication savings rather than theoretical maximum.",
+  "context": "Two MI355X GPUs connected as production prefill pair; actual message volume 167,772,160 bytes per direction, 5 warmup and 30 timed calls with synchronized GPU execution; pair bandwidth test, not RDMA or full service.",
+  "comparator": "Identical messages/default vs RCCL env configurations and independent direct peer copy baseline. Timing of channel/protocol is diagnostic comparator, not positive optimization claim.",
+  "quality_evidence": "Original numerical output and actual script retained; all operations completed under same reference shape. Test only communication latency/bandwidth; not model correctness or e2e speed.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "791-798",
+      "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "bytes": 105606,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/raw/rccl-bench-rccl-shape/rccl-bench-rccl-shape.txt",
+      "path_redacted": true,
+      "lines": "1-21"
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/scripts/rccl_bench.py",
+      "lines": "1-58",
+      "sha256": "f85f33c5d464c004955a6d8869d0bea9e918a9deb18807cc802d7a1db8cb5424",
+      "bytes": 2475,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The 167,772,160-byte numerator is per direction. This device-pair check does not measure cross-node RDMA.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

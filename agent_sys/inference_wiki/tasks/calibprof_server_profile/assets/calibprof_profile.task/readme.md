@@ -12,7 +12,7 @@
   reaches those resources through its authorized scheduler.
 - Qualify the physical worker topology before launching. The portable collector
   supports PP=1 with independent DP replicas. Use the
-  [live capture topology preflight](kit/live-profiling.md#live-capture-with-the-jiejing-fork)
+  [live capture topology preflight](kit/live-profiling.md#live-capture-with-the-calibrated-fork)
   for the distinction between physical replicas and attention partitioning.
 
 ## Success, stated so it can fail
@@ -40,7 +40,7 @@ server closed a window of >= 20 VERIFY steps; causality violations 0; unattribut
    artifact directory. Accept when the captured smoke log says
    `window PASS` (gating) — `capture`, native probes and stock rocprofv3 are informative.
 5. Profile: enable the kit hook and window mode in the worker using the
-   [live capture procedure](kit/live-profiling.md#live-capture-with-the-jiejing-fork).
+   [live capture procedure](kit/live-profiling.md#live-capture-with-the-calibrated-fork).
    Require each scheduler's startup acknowledgement before replaying the agreed AgentX operating point.
    Start the bounded window on a stable occupancy trigger.
    Drain work before signaling finalization. Capture mode adds graph attribution and

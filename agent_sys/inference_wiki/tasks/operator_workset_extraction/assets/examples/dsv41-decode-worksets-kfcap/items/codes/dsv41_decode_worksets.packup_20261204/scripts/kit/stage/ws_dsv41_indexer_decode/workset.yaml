@@ -1,7 +1,7 @@
 schema_version: 1
 workset_id: dsv41_indexer_decode.gfx950
 image: lmsysorg/sglang-rocm:v1.0.0-rocm10-mi35x-20261201 (sglang 5d521f0d2a, aiter 581579ab)
-produced_by: yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
+produced_by: maintainer/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py
 timing: one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / cold bytes, 4, 512); 5
   groups x >= 10 replays; ms per call = median group
 gate:

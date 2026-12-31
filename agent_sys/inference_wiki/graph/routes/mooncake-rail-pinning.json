@@ -24,8 +24,7 @@
     "pitfalls": [
       "Validate applicability and effective configuration against the original source boundary.",
       "Config-only alternatives were insufficient: local HCA selection followed local buffer, fixed topology could make i!=j unreachable, and RC timeout was hard-coded.",
-      "Corrected HIP mapping bug did not yield a working deployment: C152 27,731 and 182 KV receive failures; reverted to host-only topology.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Corrected HIP mapping bug did not yield a working deployment: C152 27,731 and 182 KV receive failures; reverted to host-only topology."
     ]
   },
   "diagnostics": [
@@ -34,16 +33,23 @@
       "observations": [
         "Device-to-rail mapping",
         "NIC and GID counters",
-        "Matching sender/receiver test arms"
+        "Matching sender/receiver test arms",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work."
+      "discriminate": "Check effective transport and peer/rail binding independently of upstream P work. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "trace-analysis",
       "observations": [
         "Request transfer boundaries and error rate"
       ],
-      "discriminate": "Confirm the change fixes actual request transfer."
+      "discriminate": "Confirm the change fixes actual request transfer.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -68,6 +74,16 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "kv-transfer-01",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm52-hca-rail-conservation-rca/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm52-hca-rail-conservation-rca",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

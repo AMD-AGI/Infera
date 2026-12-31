@@ -17,7 +17,8 @@
   `is_startup_weight_load_overlap`, and setting `can_run_decode_cuda_graph` in the DP metadata (without it "graph ON"
   ran eager).
 - Live anatomy: `${IMAGE}` (SGLang v0.5.22-based ROCm image + local patches), sglang `0.5.22.dev20261018+g8dee3f6bdb`,
-  Infera kit 06796e13 + the teammate's PP4 kit + decode hooks + the custom decode kernel overlay; torch profiler via
+  the Infera PD example kit (release v0.3.1 + [the kit patch of gap-analysis-vs-reference](../../../gap-analysis-vs-reference/items/code/sglang_2p1d_glm5.2.reference-kit.patch),
+  derived from Infera 06796e13) + the teammate's PP4 kit + decode hooks + the custom decode kernel overlay; torch profiler via
   `/start_profile`.
 - DCP bench: SGLang v0.5.22-based DCP overlay (sglang branch commit 93034eba91), custom all-reduce on.
 

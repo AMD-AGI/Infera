@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "kernel-profiling-overview",
     "source_description": "Infera Knowledge handoff `kernel-profiling-overview` from the original `kernel_profiling` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-kernel-profiling-overview/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-kernel-profiling-overview/content/items/result/summary.json",
     "source_sha256": "2da8d60cf9c28fb97fc701b0c2323ee27a5666d5d7f237796c5b9a283067ae6d",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

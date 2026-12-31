@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "prefill-pp4-tp1",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/prefill-pp4-tp1/items/result/summary.json",
-    "source_sha256": "6cce1aaef642436c7c81e5396da7f819f9ea01d8d84b9fa4db6ed283818f2394"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/prefill-pp4-tp1/items/result/summary.json",
+    "source_sha256": "6cce1aaef642436c7c81e5396da7f819f9ea01d8d84b9fa4db6ed283818f2394",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [],
   "qualified_experiences": [

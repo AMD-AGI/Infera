@@ -2,7 +2,7 @@
 
 Port of the AKLR per-operator micro-bench (`aklr/benchmarks/models/{glm52,deepseekv4}` @ 33689332, read-only
 copies in `../../research/aklr_src/`) to vLLM 0.34.0rc1.dev897+g9c1d45c21 (image
-`infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2`, the llying decode-engine lineage). Feature set = the GLM-5.2
+`infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2`, the contributor decode-engine lineage). Feature set = the GLM-5.2
 port's plus the deepseekv4 additions, the same bar as the SGLang port (`../../sglang_inproc/tool2_perop/`).
 Parity table: `PARITY_tool2_vllm.md`. License: Apache-2.0, AMD header on every adapted file, provenance in each.
 
@@ -28,7 +28,7 @@ bytes in the case's blocks, seeded balanced routing): performance measurements, 
 | `kernel_breakdown.py` | AKLR Kineto breakdown calibrated to graph time, `Ranking.targets()` top-5 |
 | `shape_export.py` | `AKLR_EXPORT=1` call records (aiter APIs / dispatcher ops / modules, each with its tool-2 row) + `operator_shapes.json` |
 | `main.py` | e2e stage on real text (real engine, chunked prefill, 256 decode steps) |
-| `presets/dsv41_dp2.args` | llying's decode leg minus PD/serving knobs (DP2 TP1, aiter MoE, mxfp4 indexer + sparse logits, fp8 KV, block 128, Engram cpu_offload, FULL_DECODE_ONLY up to 1728) |
+| `presets/dsv41_dp2.args` | contributor's decode leg minus PD/serving knobs (DP2 TP1, aiter MoE, mxfp4 indexer + sparse logits, fp8 KV, block 128, Engram cpu_offload, FULL_DECODE_ONLY up to 1728) |
 | `presets/dsv41_dspark.args` | DSpark 5, synthetic acceptance 3.51 (as the server) |
 | `scripts/run_t2v.sh` | one point in the kit container under torchrun, with provenance |
 | `tests/test_tool2v_cpu.py` | CPU-only tests (19) |

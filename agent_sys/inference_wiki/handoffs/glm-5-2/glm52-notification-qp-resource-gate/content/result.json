@@ -1,0 +1,61 @@
+{
+  "run_ids": [
+    "diag-2p1d-asis",
+    "diag-2p1d-n0",
+    "diag-1p1d-asis",
+    "diag-1p1d-n0"
+  ],
+  "result": "On the historical SGLang experiment, 2P1D original startup exited with 618 notification-QP initialization errors, 626 ERR_MEMORY and 606 QP transition failures on decode; the same pair with MC_RDMA_NOTIFY_ENABLED=0 reported zero for all three and healthy startup. 1P1D original was also unable to register the worker, at 968/976/956, and the notify-disabled arm was healthy on its observed pair.",
+  "context": "November 21 SGLang PD startup diagnostics on the stock InferenceX PR 5138 image (lmsysorg/sglang-rocm v0.5.23-rocm720-mi35x-20261117: SGLang 703e763d with stock Mooncake 748af1a5, whose native RDMA notifications are on by default), plus this cluster's site layer on every run: GEM-backed KV allocation through LD_PRELOAD, the image libionic replaced by 54.0-187 and MC_DISABLE_HIP=1. Startup was tested on 2P1D and 1P1D configurations.",
+  "comparator": "2P1D same-node-pair startup diagnostic, same recipe except notification QP enablement. 1P1D corroboration used a different node pair and is not an isolated paired comparison.",
+  "quality_evidence": "The persisted points.jsonl records success/failure, per-role errors and Found 8 HCAs. Source code path confirms SGLang PD notifications through ZMQ. Claim is startup/transport functionality, not throughput or a general recommendation for consumers of Mooncake notification APIs.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-5138-infera235-features-20261119/cluster-a-ab-20261121.zh-CN.md",
+      "lines": "L92-L103",
+      "sha256": "c517ec7c0cd6129dc829158d8ca19c9202b811b620f32285fffc0141b2b88ef5",
+      "bytes": 17277,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-5138-infera235-features-20261119/cluster-a-ab-20261121.zh-CN.md",
+      "lines": "L34",
+      "sha256": "c517ec7c0cd6129dc829158d8ca19c9202b811b620f32285fffc0141b2b88ef5",
+      "bytes": 17277,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-5138-infera235-features-20261119/cluster-a-ab-20261121.zh-CN.md",
+      "lines": "L52-L61",
+      "sha256": "c517ec7c0cd6129dc829158d8ca19c9202b811b620f32285fffc0141b2b88ef5",
+      "bytes": 17277,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-5138-infera235-features-20261119/cluster-a-ab-20261121/render/variants.yaml",
+      "lines": "L15-L26",
+      "sha256": "03a4ff350103ed7da73b4f75acdb1a7333700e115c752d95e9b79ea858f7973b",
+      "bytes": 3043,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/inferencex-5138-infera235-features-20261119/cluster-a-ab-20261121/render/variants.yaml",
+      "lines": "L38-L49",
+      "sha256": "03a4ff350103ed7da73b4f75acdb1a7333700e115c752d95e9b79ea858f7973b",
+      "bytes": 3043,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The historical transport must support the alternative notification path. Startup recovery alone does not qualify a score.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

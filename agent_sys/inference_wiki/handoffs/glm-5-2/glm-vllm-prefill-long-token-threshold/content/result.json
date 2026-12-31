@@ -1,0 +1,37 @@
+{
+  "run_ids": [
+    "a19-A",
+    "a19-B"
+  ],
+  "result": "Same-node a19 A (a8) 53,610→B 54,449 total tok/s/GPU (+1.57%), prefill queue 1.15→0.70 s, client TTFT mean −0.54 s, p99 28.8→17.0 s. Uncached ≥64k requests (110, about 0.9%) took 7.9→9.3 s in prefill.",
+  "context": "GLM-5.2 vLLM v0.34.0 MI355X PP4 prefill, P4D4 C104 AgentX 3600 s Nov 24, 2026. One scheduler-only changed parameter. The AgentX timing used simulated acceptance 2.99. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "Exact same-node pair on a8 base, `--long-prefill-token-threshold 4096` in B only. Historical matched-load analysis with unchanged model computation.",
+  "quality_evidence": "Both score/health/config snapshots retained. Scheduler-only change, a8 incumbent retains prior validated gate; no new direct a19 model-eval record in this pair.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "505-520",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/SUMMARY-20261125.zh-CN.md",
+      "lines": "54-55",
+      "sha256": "dc29d3e261d07b3c7f72a6ca52af05aa9ef8d9ea88707ea00d0639267fa8c364",
+      "bytes": 10011,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "No raw per-request data or a separate A/B model-quality gate; exact configs, measured scores, health and latency-bucket outputs retained."
+  ],
+  "scope": "The 110 long misses took longer in prefill despite better aggregate queueing. Do not extrapolate the aggregate benefit to that cohort.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

@@ -13,14 +13,14 @@ An authorized live server and load harness, an allocation ID and the pinned SDK,
 ## Procedure
 
 The [live profiling procedure](assets/calibprof_profile.task/kit/live-profiling.md)
-uses the same serving point for the stock ROCm workflow and Jiejing Zhang's
+uses the same serving point for the stock ROCm workflow and a teammate's calibrated
 fork. Select a method by the attribution the question requires.
 
 | Method | Procedure | Evidence boundary |
 | --- | --- | --- |
 | Stock or naive | Start the existing worker with stock `rocprofv3 --selected-regions`, then request a short live capture. SGLang's Torch profiler is a second stock route. | Kernel and phase visibility depend on the loaded image and graph path. The task also ships a stock SDK smoke, which exercises the binary on a small workload. |
-| Jiejing fork, live window | Build the pinned SDK and inject the checked hook before worker start. Trigger only when the serving ranks have reached the agreed load. | The DeepSeek-V4.1 C320 handoff preserves the original four-rank decode attribution and CPU replay. The serving launcher and raw GPU traces are external. |
-| Jiejing fork, graph capture and replay | Run a separate arm with the same hook in `capture` mode and verify capture IDs on replay. | The task carries the capture-mode probe and attributes a replay to its graph construction site only when the trace contains the matching IDs. |
+| Calibrated fork, live window | Build the pinned SDK and inject the checked hook before worker start. Trigger only when the serving ranks have reached the agreed load. | The DeepSeek-V4.1 C320 handoff preserves the original four-rank decode attribution and CPU replay. The serving launcher and raw GPU traces are external. |
+| Calibrated fork, graph capture and replay | Run a separate arm with the same hook in `capture` mode and verify capture IDs on replay. | The task carries the capture-mode probe and attributes a replay to its graph construction site only when the trace contains the matching IDs. |
 
 For already-started processes, the procedure also explains when stock
 `rocprofv3 --attach` is usable and how to recognize an empty attachment.
@@ -40,7 +40,7 @@ python3 "$astk" show "${package:?export the task first}" --var infera_repo="$PWD
 Use the [task runner skill](../../../tools/skill/agent-sys-task-runner/SKILL.md)
 to prepare and execute the AI leaf. Supply the matching workload, accelerator
 allocation and pinned image. Some historical command items refer to pinned
-source branches or fixtures whose public availability varies. Use their
+source revisions or fixtures whose public availability varies. Use their
 recorded dependencies and limits when deciding whether to reproduce or
 port the method.
 

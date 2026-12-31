@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "dcp-step-levers",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/dcp-step-levers/items/result/summary.json",
-    "source_sha256": "a5941b87ae7df41c9e4a1b25627aa6265e101d477f81c3d2d7a47d5e0ceb4cd2"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/dcp-step-levers/items/result/summary.json",
+    "source_sha256": "a5941b87ae7df41c9e4a1b25627aa6265e101d477f81c3d2d7a47d5e0ceb4cd2",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

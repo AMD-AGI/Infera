@@ -36,16 +36,53 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "Decode cache-hit requests, transfer wait and router subscriptions"
+        "Decode cache-hit requests, transfer wait and router subscriptions",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Distinguish absent reuse from genuinely low overlap in the workload."
+      "discriminate": "Distinguish absent reuse from genuinely low overlap in the workload. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     },
     {
       "task": "serving-smoke",
       "observations": [
-        "Actual native decode radix path and independently checked outputs"
+        "Actual native decode radix path and independently checked outputs",
+        "Verify the effective engine flags, active runtime path and rank-specific initialization; use the appropriate native acceptance and correctness checks."
       ],
-      "discriminate": "Confirm runtime compatibility before measuring."
+      "discriminate": "Confirm runtime compatibility before measuring. Distinguish an active, supported implementation from an inert flag, fallback path or incorrect result."
+    },
+    {
+      "task": "queue-residence",
+      "observations": [
+        "D radix rejects MTP or silently falls back to ChunkCache",
+        "No D prefix events despite repeatable long prefixes",
+        "Native startup config and worker state show cache path inactive",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
+      ],
+      "discriminate": "Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "prefill.num_queue_reqs",
+        "prefill.num_running_reqs",
+        "decode.num_decode_prealloc_queue_reqs",
+        "decode.num_decode_transfer_queue_reqs",
+        "decode.num_running_reqs",
+        "prefill.cache_hit_rate",
+        "decode.token_usage"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -75,6 +112,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA14",
       "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-decode-radix-mtp-compatibility",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

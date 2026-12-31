@@ -3,8 +3,8 @@
 @@ -10,6 +10,11 @@
  # fp8_scalar + fp8-dots + no-invalid branch of aiter 0.1.29's sparse_mla_fwd, without its generic fallback.
  # The SGLang image's aiter (0.1.26.dev144+g285579b62) does not have _sparse_mla_fp8.
- # yihou P5 (2026-11-30): sparse_mla_fp8_fwd() also forwards out_mxfp8 (vendored code unchanged).
-+# yihou P6 (2026-11-30): span_alloc=True lets two caches in DIFFERENT allocations (SGLang's per-layer SWA and
+ # maintainer P5 (2026-11-30): sparse_mla_fp8_fwd() also forwards out_mxfp8 (vendored code unchanged).
++# maintainer P6 (2026-11-30): span_alloc=True lets two caches in DIFFERENT allocations (SGLang's per-layer SWA and
 +# compressed pool buffers) be read as one list in one loop, like vLLM's one-allocation SWA + compressed cache:
 +# a uint8 view spanning both (from the lower base) is made over the raw device range (__cuda_array_interface__,
 +# no copy, no access by torch; the kernel only reads rows the index lists name). Falls back to the two-loop
@@ -17,7 +17,7 @@
  
  
 +class _RawSpan:
-+    """yihou P6: a [nbytes] uint8 device range for torch.as_tensor (no copy)."""
++    """maintainer P6: a [nbytes] uint8 device range for torch.as_tensor (no copy)."""
 +
 +    def __init__(self, ptr, nbytes):
 +        self.__cuda_array_interface__ = {
@@ -32,7 +32,7 @@
 +
 +
 +def _span_view(main_u8, x_u8, row):
-+    """yihou P6: uint8 tensor covering [min base, max end) of two caches, or None."""
++    """maintainer P6: uint8 tensor covering [min base, max end) of two caches, or None."""
 +    lo = min(main_u8.data_ptr(), x_u8.data_ptr())
 +    end = max(t.data_ptr() + max_addressable_bytes(t) for t in (main_u8, x_u8))
 +    if (main_u8.data_ptr() - lo) % row or (x_u8.data_ptr() - lo) % row or (end - lo) // row >= 2**31 - 1:
@@ -80,7 +80,7 @@
      out_mxfp8=None,
 +    span_alloc=False,
  ):
-     """yihou (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
+     """maintainer (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
      512-wide rows (kv_lora_rank 512, qk_rope_head_dim 0), fp8 dots, no -1 in the index lists. q is [C, H, 512]
 @@ -404,4 +449,5 @@
          inv_rope_positions=inv_rope_positions,

@@ -10,7 +10,7 @@ WORK=${WORK:?set WORK}
 MODEL_DIR=${MODEL_DIR:?set MODEL_DIR}
 IMAGE=${IMAGE:?set IMAGE}
 DECODE_LOG=${DECODE_LOG:-$WORK/decode.log}       # live decode-server log at the target concurrency
-BENCH=${BENCH:-$WORK/decode-bench}                # in-process decode bench fork (handoff:tool-inprocess-step-bench)
+BENCH=${BENCH:-$WORK/decode-bench}                # in-process decode bench fork (handoff:tool-inprocess-step-bench): its Tool 3 copy + the patches of handoff:profile-decode-side-prefill-shapes + codes/decode-bench.eager-window-samples.patch
 
 # ---- step 0 (NOT done for GLM-5.2; do it first): live per-rank batch distribution -----------------------------
 python3 "$CODES/live_batch_hist.py" "$DECODE_LOG" --since 06:45:00 --until 07:45:00 --dp 4 --le 8 \

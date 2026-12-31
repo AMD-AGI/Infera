@@ -65,7 +65,7 @@ def main():
     out = {"server": server_summary(args.server_point)}
     out["server_steady_decode"] = steady_decode(args.server_point, args.local_batch)
     if args.internal:
-        result = json.loads((Path(args.internal) / "result_yihou.json").read_text())
+        result = json.loads((Path(args.internal) / "result_maintainer.json").read_text())
         internal = result["effective_token_latency_ms_per_user"]
         out["internal"] = {key: result.get(key) for key in (
             "batch_size", "input_len", "output_len", "effective_token_latency_ms_per_user",

@@ -1,7 +1,7 @@
 # Shape A top kernels: vLLM tool 3, profiled run p_v3_A_u173k_graphon (2026-11-25, GPU node GPUs 0,1)
 
 Run: `bench/profile_decode.py` through `scripts/run_profile.sh` (MAX_STEPS=40, PROFILE_START=20, PROFILE_NUM=5,
-PROFILE_RANKS=all, CAPTURE_PROFILE=1, graph ON). DP2 TP1, llying decode preset (aiter MoE, fp8_e4m3 KV, mxfp4 indexer,
+PROFILE_RANKS=all, CAPTURE_PROFILE=1, graph ON). DP2 TP1, contributor decode preset (aiter MoE, fp8_e4m3 KV, mxfp4 indexer,
 FULL_DECODE_ONLY), C448 = 224 requests per DP rank, uniform ISL 173000, DSpark K=5, synthetic acceptance 3.51,
 random KV fill. Window = measured steps 20-24 (5 steps), both ranks. A profiled run is not a performance
 measurement. The unprofiled twin is v3_A_u173k_c448: step p50 104.30 ms.
@@ -48,7 +48,7 @@ Full top-30 per rank, with exact names and both share columns: `profile_shapeA/d
   launch). The trace shows the interval overlap only. Whether the main stream waits on the lookup before continuing,
   and therefore whether the lookup lengthens the critical path, was not measured.
 - `_fused_engram_post_wkv_kernel`: 2 launches per step, about 0.034 ms each, on the main stream; no overlap.
-- Reference: llying's serving decode trace (`dsv41_vllm_pd_20261119/results/llying_repro_steplog_20261124/e2e_trace/trace-d`)
+- Reference: contributor's serving decode trace (`dsv41_vllm_pd_20261119/results/contributor_repro_steplog_20261124/e2e_trace/trace-d`)
   reports `_engram_lookup_kernel` at 4.479 ms average per call. Here it is about 6.2 ms per call. Batch, context and
   window differ between the two runs, so the numbers are not directly comparable.
 
@@ -56,7 +56,7 @@ Full top-30 per rank, with exact names and both share columns: `profile_shapeA/d
 
 target_forward (FULL graph replay) 94.18 ms/step on average (3.767 s / 40), target_sample (target sampling +
 synthetic rejection) 1.75 ms/step, draft_propose (DSpark drafter, its own FULL graph) 6.78 ms/step
-(`profile_shapeA/device_timer_rank_*_yihou.json`).
+(`profile_shapeA/device_timer_rank_*_maintainer.json`).
 
 Unexplained: kernel #5 (`at::native::elementwise_kernel_manual_unroll`, 2 calls per step, about 3 ms each) was not
 attributed to a call site.

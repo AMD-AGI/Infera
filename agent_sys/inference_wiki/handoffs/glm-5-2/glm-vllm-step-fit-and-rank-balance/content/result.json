@@ -1,0 +1,39 @@
+{
+  "run_ids": [
+    "a2-dprefix",
+    "a3-dplb",
+    "a5-dplbkv",
+    "a42-B"
+  ],
+  "result": "The a3 FULL-step fit is 26.7 ms +0.74ms×busiest rank request count +3.9ms×context M. a2 route-balanced excess 2.95ms/step (request 2.46/context 0.49), a3 engine LB excess 1.86ms (request 1.02/context 0.83); request count improves while context skew worsens. After kernel changes a42 fit across 19,067 steps 27.5+0.592×requests+0.83×M context, so recompute weighting; W=14 became too context-heavy. Such observations feed several cause candidates, throughput causality not established by balance alone.",
+  "context": "GLM-5.2 vLLM P4D4 DP4 MI355X C104; actual instrumented step log summaries and DP rank fits at successive recipes, Nov 23–26. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Compare measured busiest rank cost against mean at same step, then compare coefficient fits after kernels change. Preserve step timestamp alignment and active shape. Avoid deriving new throughput gain from a43 invalid withdrawal run.",
+  "quality_evidence": "Actual source DP/step summary files and `vpd_steplog.py`, `dp_imbalance.py`; full raw original step CSV files not in the tree, so this is a reproducible method with retained measured summary and boundaries, no independent new fit replay claimed.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "880-891,917-933,90-91",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "80-83",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "The raw per-step CSV is unavailable. The source retains per-run summaries and analysis scripts."
+  ],
+  "scope": "The context coefficient changed after kernel updates. The old W14 weight does not describe a42.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

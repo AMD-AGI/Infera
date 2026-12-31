@@ -4,7 +4,8 @@
   "published_files": [
     {
       "public_path": "items/code/README.md",
-      "public_sha256": "1730ca27018f4f2d78cf19d13618f5e1b84320927ecd14a59ab474b342b3b09d"
+      "public_sha256": "156ec6aa95fbaece5e8d3968f37fb9f0af43fc7c48181d388fc6b3715e868733",
+      "projection": "No longer points to an unmerged Infera catalog for the kernel modules it does not include."
     },
     {
       "public_path": "items/code/overlay/infera_kernels/__init__.py",
@@ -20,11 +21,13 @@
     },
     {
       "public_path": "items/env/environment.md",
-      "public_sha256": "f83c4a55c66981a3df6cec4ebd8035d880d01b1fa15707bc28a2b9e421448d58"
+      "public_sha256": "a0e51517fdecbde87d2b73ca2c1a724d8a8a62521f75066217510cfe14c55b7f",
+      "projection": "Cites Infera main's kernel-registry CLI instead of an unmerged Infera catalog."
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "b75c9fb96f6907b36811b68aee5e75a3f0d4375a0cfd86e27f8ec661941a6583"
+      "public_sha256": "640dc03a56ebafc746ff2d371564a05bee358dcbf5ea8fc795bb0f68ced8e3eb",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "public_path": "items/watchout",

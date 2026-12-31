@@ -1,0 +1,55 @@
+{
+  "run_ids": [
+    "A2-r9-epfuse",
+    "A2-r9-epall",
+    "A2-r2-ep"
+  ],
+  "result": "Actual r9 fixed EP fusion gate 196/200 and combined 197/200, versus prior EP gate 1/200; needle and long filler 32/32+31/32 (combined 32/32+32/32). Correctness restored in v0.34; measured EP step 53.40 ms remains slower than the non-EP configuration.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X DP+EP+fused-shared-experts+AG/RS, November 18. Actual r9 validation, distinct from later main J8 and DeepSeek-V3 tests.",
+  "comparator": "Old EP fusion with source-local marks versus patched localize-after-gather. r9 output actual fixed path, baseline failure as necessary minimal control. J8 report separate main implementation, later #69616 merged.",
+  "quality_evidence": "r9 actual original gate/window/check output retained. Correctness before/after as in source, comparator is the original previous broken path. No new performance gain.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-decode-trackA-20261118/README.zh-CN.md",
+      "lines": "139,153-168,184-204",
+      "sha256": "1661ae0abc330e03cb45a46638ba08957133ec2333ff2297a8570f3c893a13fb",
+      "bytes": 31668,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "203-213",
+      "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "bytes": 36772,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "389-390,444-451",
+      "sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "bytes": 59661,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-decode-trackA-20261118/results/a2-r2/gate-ep.out",
+      "lines": "1",
+      "sha256": "77f4485952cb2e6a1d64a265308333531201600d5251e55d94b0e8fa9b92c5fe",
+      "bytes": 463,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Full raw trace and original request corpus unavailable; actual r9 execution output and launch kit retained.",
+    "The broken-path control A2-r2-ep is recorded at source and not shipped: `2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-decode-trackA-20261118/results/a2-r2/gate-ep.out:77f4485952cb2e6a1d64a265308333531201600d5251e55d94b0e8fa9b92c5fe` records stock EP with fused shared experts at smoke 0/5, GSM8K probe 1/200 (27 bad starts, all 200 answers at the length cap), needle and GSM8K-after-filler 0/32 (32 runaways each) and acceptance 1.034."
+  ],
+  "scope": "The earlier EP path produced incorrect answers. The repaired EP step remained slower than non-EP.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

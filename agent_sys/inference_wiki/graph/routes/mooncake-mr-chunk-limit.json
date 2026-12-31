@@ -16,14 +16,15 @@
     "action": "Check the provider's supported memory-region size and compare the documented cap.",
     "parameters": {
       "qualified_settings": [
-        "`MC_MAX_MR_SIZE=1073741824`."
+        "`MC_MAX_MR_SIZE=1073741824`.",
+        "Verify MR-size and alignment against the actual provider; historical controlled 1 GiB cap for the failing 2 GiB registration."
       ]
     },
     "mechanism": "Oversized registrations can prevent a transport mapping even when enough physical memory remains.",
     "verification": "Prove allocator/provider selection and device-buffer capabilities on representative ranks. Measure logical and physical memory before and after registration.",
     "pitfalls": [
       "Confirmed an aligned 2 GiB DMA-BUF MR failed EINVAL and 1 GiB chunk succeeded. Other provider registration modes remained untested.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Provider max_mr and address alignment matter; peer-memory path may differ. Limit chunk size without exceeding number of available MRs. Verify actual per-rank transfers and not only connectivity."
     ]
   },
   "diagnostics": [
@@ -32,16 +33,23 @@
       "observations": [
         "KFD budget",
         "Provider registration path",
-        "Host and device-buffer tests"
+        "Host and device-buffer tests",
+        "Check actual allocator/register path, NIC/HCA mapping, provider acceptance, per-rail counters, QP resources and working transfer control."
       ],
-      "discriminate": "Separate mapping/accounting constraints from transport wire saturation."
+      "discriminate": "Separate mapping/accounting constraints from transport wire saturation. Separate registration/transport failure and receiver-side loss from scheduler backlog or compute-bound latency."
     },
     {
       "task": "trace-analysis",
       "observations": [
         "Pre/post-registration memory inventory"
       ],
-      "discriminate": "Confirm actual buffer reservation and remaining usable KV."
+      "discriminate": "Confirm actual buffer reservation and remaining usable KV.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
     }
   ],
   "tags": [
@@ -66,6 +74,11 @@
       "path": "graph/source-coverage/legacy-corpus.json",
       "locator": "kv-transfer-05",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-mr-chunk-alignment-recovery",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

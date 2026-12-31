@@ -16,7 +16,7 @@
 +
 +
 +# ---------------------------------------------------------------------------------------------------------------
-+# KF candidate (SGLANG_YIHOU_KF_V2WL=1): length-aware work list, planned on the device.
++# KF candidate (SGLANG_MAINTAINER_KF_V2WL=1): length-aware work list, planned on the device.
 +#
 +# The incumbent gives every request the same number of splits (pick_splits_v2: 32 from bs 16), so with skewed
 +# lengths the CTAs of the longest request run alone at the end of the call, and its 4-warp programs convert every
@@ -35,15 +35,15 @@
 +import os
 +
 +_logger = logging.getLogger(__name__)
-+_KF_V2WL = os.environ.get("SGLANG_YIHOU_KF_V2WL", "0") == "1"
++_KF_V2WL = os.environ.get("SGLANG_MAINTAINER_KF_V2WL", "0") == "1"
 +# (TARGET programs, MIN_CHUNK tiles [chunk plan only], BN, num_warps, num_stages, TPF, LSUM [chunk plan only],
 +#  waves_per_eu, matrix_instr_nonkdim, EXACT). Served: EXACT = the step's tiles split evenly over 1024 persistent
-+#  1-warp programs (SIKL decode_split_kv 4), BN 64, 32x32 MFMA, page-id prefetch; measured best of sweeps 7-15.
++#  1-warp programs (AKLR@9a296161 decode_split_kv 4), BN 64, 32x32 MFMA, page-id prefetch; measured best of sweeps 7-15.
 +_KF_V2WL_CONFIG = (1024, 16, 64, 1, 2, True, False, 0, 32, True)
 +# below this many requests a call stays on the incumbent (host decision on the captured batch size, graph-safe)
-+_KF_V2WL_MIN_SEQS = int(os.environ.get("SGLANG_YIHOU_KF_V2WL_MIN_SEQS", "24"))
++_KF_V2WL_MIN_SEQS = int(os.environ.get("SGLANG_MAINTAINER_KF_V2WL_MIN_SEQS", "24"))
 +# test hook: partial / max / denom scratch filled with NaN instead of left uninitialised (finds unwritten slots)
-+_KF_V2WL_POISON = os.environ.get("SGLANG_YIHOU_KF_V2WL_POISON", "0") == "1"
++_KF_V2WL_POISON = os.environ.get("SGLANG_MAINTAINER_KF_V2WL_POISON", "0") == "1"
 +_kf_v2wl_logged: set = set()
 +_kf_v2wl_failed = False
 +
@@ -464,7 +464,7 @@
 +
 +
 +def gqa_verify_splitkv_2kv(q, k, v, out, seqused_k, block_table, softmax_scale, k_descale, v_descale, **kwargs):
-+    """Full-attention verify; the incumbent unless SGLANG_YIHOU_KF_V2WL=1 (then the device-planned work list)."""
++    """Full-attention verify; the incumbent unless SGLANG_MAINTAINER_KF_V2WL=1 (then the device-planned work list)."""
 +    global _kf_v2wl_failed
 +    if not _KF_V2WL or _kf_v2wl_failed:
 +        return _gqa_verify_splitkv_2kv_incumbent(

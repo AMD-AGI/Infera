@@ -4,7 +4,7 @@
   "port": 28400,
   "image": "vllm/vllm-openai-rocm@sha256:f049ae6061c2fbc180f441146daceea2ba1b980149eb8e887998412bd227b04e",
   "image_digest": "sha256:f049ae6061c2fbc180f441146daceea2ba1b980149eb8e887998412bd227b04e",
-  "overlay": "nightly 7c3a9302f + ROCm/vllm mawong/muse-spark-rocm-preview-1117 diff bf5567a..2ce439e (patch sha256 161f9e7a...) + kit/overlays/exthost_p2only (YIHOU_EXT_P2ONLY=1: exthost part 2 only)",
+  "overlay": "nightly 7c3a9302f + ROCm/vllm mawong/muse-spark-rocm-preview-1117 diff bf5567a..2ce439e (patch sha256 161f9e7a...) + kit/overlays/exthost_p2only (MAINTAINER_EXT_P2ONLY=1: exthost part 2 only)",
   "mounts": [
     "historical-archive/artifact",
     "historical-archive/artifact"
@@ -17,7 +17,7 @@
     "VLLM_ENGINE_READY_TIMEOUT_S": "7200",
     "VLLM_HTTP_TIMEOUT_KEEP_ALIVE": "900",
     "PYTHONHASHSEED": "42",
-    "YIHOU_EXT_P2ONLY": "1"
+    "MAINTAINER_EXT_P2ONLY": "1"
   },
   "args": {
     "tensor-parallel-size": "4",

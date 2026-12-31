@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # prval session: Phase-2 validation of the upstream PR "exthost part 2" (skip chunked-context metadata in ROCM_AITER_FA
-# builders whose layers are all sliding-window). ONE historical cluster node, run ON the node via setsid nohup after
-# grant_start_cru4.sh has staged the pinned image / base overlay / weights (empty queues). Modelled on
+# builders whose layers are all sliding-window). ONE cluster A node, run ON the node via setsid nohup after
+# grant_start_cluster_a4.sh has staged the pinned image / base overlay / weights (empty queues). Modelled on
 # kit/scripts/sd2/sd2_session.sh + kit/scripts/run_point2.sh.
 #   step 0  checks + builds: pinned image present; deployed base rocm_aiter_fa.py == overlays/exthost_p2only/BASE_SHA256;
 #           build_variant exthost + exthost_p2only; variant files == NFS overlay files; variants differ from the deployed
@@ -62,7 +62,7 @@ cache_ok || { say "FATAL $LR/cache incomplete"; exit 2; }
 if [ -f "$D/models/main/.complete-${OWNER_TAG}" ]; then MOD=$D/models
 elif [ -d "${PRVAL_MODEL_DIR:-}" ]; then MOD=$PRVAL_MODEL_DIR
 else echo "Set PRVAL_MODEL_DIR to the prepared model source"; exit 2; fi
-export YIHOU_MVLLM_NFS=$LR YIHOU_MVLLM_MODELS=$MOD YIHOU_MVLLM_STOP_BY="$SB"
+export MAINTAINER_MVLLM_NFS=$LR MAINTAINER_MVLLM_MODELS=$MOD MAINTAINER_MVLLM_STOP_BY="$SB"
 say "prval session $STAMP on $(hostname), local root $LR, models $MOD, stop-by $SB, warm ${WARM_S}s, unit GPU $UGPU"
 
 # ---- step 0: checks + builds
@@ -92,9 +92,9 @@ smoke() {  # smoke <variant> <env assignment or ''> <python expr>
     ${2:+-e "$2"} --entrypoint bash "$PIN" -c "cd /tmp && python3 -c 'import vllm.v1.attention.backends.rocm_aiter_fa as m; print(\"SMOKE\", $3)'" > "$W/smoke_$1_${2:-noenv}.log" 2>&1
   grep '^SMOKE' "$W/smoke_$1_${2:-noenv}.log" | tail -1
 }
-s1=$(smoke exthost "" 'm._YIHOU_EXT_HOSTFIX'); s2=$(smoke exthost_p2only "" 'm._YIHOU_EXT_P2ONLY')
-s3=$(smoke exthost_p2only "YIHOU_EXT_P2ONLY=1" 'm._YIHOU_EXT_P2ONLY')
-say "smoke: exthost env unset -> [$s1]; p2only env unset -> [$s2]; p2only YIHOU_EXT_P2ONLY=1 -> [$s3]"
+s1=$(smoke exthost "" 'm._MAINTAINER_EXT_HOSTFIX'); s2=$(smoke exthost_p2only "" 'm._MAINTAINER_EXT_P2ONLY')
+s3=$(smoke exthost_p2only "MAINTAINER_EXT_P2ONLY=1" 'm._MAINTAINER_EXT_P2ONLY')
+say "smoke: exthost env unset -> [$s1]; p2only env unset -> [$s2]; p2only MAINTAINER_EXT_P2ONLY=1 -> [$s3]"
 [ "$s1" = "SMOKE False" ] && [ "$s2" = "SMOKE False" ] && [ "$s3" = "SMOKE True" ] || { say "FATAL import smoke; log tails: $(tail -n 3 "$W"/smoke_*.log | tr '\n' ' ')"; exit 4; }
 
 # ---- background pull of the latest nightly (for step U); restore the node tag to the pinned digest right after
@@ -124,7 +124,7 @@ report() {  # report <tag>
   python3 "$K/scripts/sd3/parse_hd3.py" "$log" > "$OUTL/$t.hd3.txt" 2>&1
   say "  $(python3 "$K/scripts/sd3/storm_detect.py" "$log" 2>&1 | tail -1)"
   say "  $(python3 "$PV/storm_metrics.py" "$OUTL/$t.prompt_samples.txt" 2>&1 | tail -1)"
-  grep -o "YIHOU_EXT_P2ONLY active: builder [0-9]* layers, all windowed=[A-Za-z]*, skip chunk metadata=[A-Za-z]*" "$log" \
+  grep -o "MAINTAINER_EXT_P2ONLY active: builder [0-9]* layers, all windowed=[A-Za-z]*, skip chunk metadata=[A-Za-z]*" "$log" \
     | sort | uniq -c > "$OUTL/$t.p2only_builders.txt" 2>/dev/null
   say "  P2ONLY builder lines: $(tr -s ' \n' ' ' < "$OUTL/$t.p2only_builders.txt" 2>/dev/null)"
   grep -E "^(window|EXPOSED_GPU_IDLE|LRU|EngineCore GC gen2|GPU gap events)" "$OUTL/$t.hd3.txt" | head -8 | while read -r x; do say "  $x"; done

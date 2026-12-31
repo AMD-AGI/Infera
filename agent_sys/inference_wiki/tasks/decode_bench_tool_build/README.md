@@ -27,7 +27,7 @@ python3 "$astk" show "${package:?export the task first}" --var infera_repo="$PWD
 Use the [task runner skill](../../../tools/skill/agent-sys-task-runner/SKILL.md)
 to prepare and execute the AI leaf. Supply the matching workload, accelerator
 allocation and pinned image. Some historical command items refer to pinned
-source branches or fixtures whose public availability varies. Use their
+source revisions or fixtures whose public availability varies. Use their
 recorded dependencies and limits when deciding whether to reproduce or
 port the method.
 

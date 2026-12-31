@@ -1,0 +1,148 @@
+# u16 overlay step 1 (build_overlay_u16.sh): the fused Q RoPE, vLLM side, against the u16 image's vLLM (vLLM 899943466
+# plus vllm-prs.txt). Derived from Infera 0462ce11e5: the source overlay's files before and after its fused-Q-RoPE
+# commit 3a1ed17873, which is not in vllm-project/vllm. vLLM code, Apache-2.0.
+--- a/vllm/_aiter_ops.py
++++ b/vllm/_aiter_ops.py
+@@ -7,2 +7,3 @@
+ import importlib
++import inspect
+ import itertools
+@@ -4416,2 +4417,10 @@
+     @functools.cache
++    def sparse_mla_fuses_q_rope() -> bool:
++        """Whether the installed aiter sparse MLA rotates and casts a raw q."""
++        from aiter.ops.triton.attention.sparse_mla import sparse_mla_fwd
++
++        return "q_rope_positions" in inspect.signature(sparse_mla_fwd).parameters
++
++    @staticmethod
++    @functools.cache
+     def _flydsl_sparse_mla_ops() -> tuple[Callable, Callable] | None:
+@@ -4537,2 +4546,4 @@
+         dot_precision: str | None = None,
++        q_rope_positions: torch.Tensor | None = None,
++        q_rope_cos_sin_cache: torch.Tensor | None = None,
+     ) -> torch.Tensor | None:
+@@ -4550,3 +4561,5 @@
+         replaces o with MXFP8 rows. dot_precision overrides the default
+-        selected from q's dtype.
++        selected from q's dtype. With q_rope_positions and q_rope_cos_sin_cache
++        (see sparse_mla_fuses_q_rope), q is the raw bf16 projection, which the
++        kernel rotates and casts to fp8 with q_scale.
+ 
+@@ -4557,2 +4570,9 @@
+         fp8_q = q.dtype == FP8_DTYPE
++        q_rope = {}
++        if q_rope_positions is not None:
++            fp8_q = True  # the kernel casts q to fp8 with q_scale
++            q_rope = dict(
++                q_rope_positions=q_rope_positions,
++                q_rope_cos_sin_cache=q_rope_cos_sin_cache,
++            )
+         if dot_precision is None:
+@@ -4567,2 +4587,3 @@
+             and inv_rope_cos_sin_cache is None
++            and not q_rope
+         )
+@@ -4614,2 +4635,3 @@
+             return_lse=return_lse,
++            **q_rope,
+         )
+--- a/vllm/envs.py
++++ b/vllm/envs.py
+@@ -173,2 +173,3 @@
+     VLLM_ROCM_AITER_FLYDSL_SPARSE_MLA_MIN_TOKENS: int = 160
++    VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS: int = 2048
+     VLLM_ROCM_USE_AITER_TRITON_ROPE: bool = False
+@@ -1509,2 +1510,10 @@
+     ),
++    # Smallest DeepSeek V4.1 step (tokens) with a per-tensor fp8 KV cache
++    # (--kv-cache-dtype fp8_e4m3) whose Q RoPE and fp8 cast run inside the aiter
++    # sparse MLA kernel rather than in a separate pass over Q. Needs an aiter
++    # whose sparse_mla_fwd takes q_rope_positions; set it above
++    # max_num_batched_tokens to always keep the separate pass.
++    "VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS": lambda: int(
++        os.getenv("VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS", "2048")
++    ),
+     # Whether to use aiter rope.
+--- a/vllm/models/deepseek_v41/amd/rocm.py
++++ b/vllm/models/deepseek_v41/amd/rocm.py
+@@ -10,2 +10,3 @@
+ 
++import vllm.envs as envs
+ from vllm.compilation.breakable_cudagraph import eager_break_during_capture
+@@ -759,2 +760,4 @@
+     def __init__(self, *args, **kwargs):
++        from vllm._aiter_ops import rocm_aiter_ops
++
+         vllm_config = args[0] if args else kwargs["vllm_config"]
+@@ -809,2 +812,12 @@
+             _register_plain_fp8_kv_scales(self, self._use_aiter_sparse_mla)
++        # Steps of at least this many tokens hand attention the raw bf16 q,
++        # which the aiter kernel rotates and casts to fp8; None: never.
++        self._fused_q_rope_min_tokens = (
++            envs.VLLM_ROCM_AITER_SPARSE_MLA_FUSED_Q_ROPE_MIN_TOKENS
++            if self._plain_fp8_kv
++            and not self.use_pcp
++            and self.n_local_heads in (8, 16, 32, 64, 128)
++            and rocm_aiter_ops.sparse_mla_fuses_q_rope()
++            else None
++        )
+         if self.indexer is not None and _indexer_shardq_enabled(vllm_config):
+@@ -1142,2 +1155,21 @@
+                 return q_fp8
++        if (
++            self._fused_q_rope_min_tokens is not None
++            and isinstance(attn_metadata, dict)
++            and q.shape[0] >= self._fused_q_rope_min_tokens
++        ):
++            # Insert the KV row only; q stays raw for _plain_fp8_sparse_mla.
++            swa_metadata = cast(
++                DeepseekSparseSWAMetadata, attn_metadata[self.swa_cache_layer.prefix]
++            )
++            torch.ops._C.fused_deepseek_v4_kv_rope_insert(
++                kv,
++                self.swa_cache_layer.kv_cache,
++                swa_metadata.slot_mapping,
++                positions,
++                self.rotary_emb.cos_sin_cache,
++                swa_metadata.block_size,
++                self._flashinfer_fp8_kv_scale,
++            )
++            return q
+         return super()._fused_qnorm_rope_kv_insert(q, kv, positions, attn_metadata)
+@@ -1331,3 +1363,4 @@
+             )
+-            # A per-tensor fp8 cache comes with an fp8 q; the output stays bf16.
++            # A per-tensor fp8 cache comes with an fp8 (or a raw bf16) q; the
++            # output stays bf16.
+             expected_dtype = (
+@@ -1563,2 +1596,3 @@
+                 and output_mxfp8 is not None
++                and q.dtype == torch.float8_e4m3fn
+                 and akr_mla.sparse_mla_decode(
+--- a/vllm/models/deepseek_v4/amd/rocm.py
++++ b/vllm/models/deepseek_v4/amd/rocm.py
+@@ -202,3 +202,4 @@
+     lives inside the 512-wide row, so it runs the rope-free geometry. Both
+-    caches share one KV scale. The store can apply inverse RoPE and MXFP8."""
++    caches share one KV scale. The store can apply inverse RoPE and MXFP8. A
++    bf16 q is the raw projection, which the kernel rotates and casts to fp8."""
+     from vllm._aiter_ops import rocm_aiter_ops
+@@ -206,2 +207,7 @@
+     assert output_mxfp8 is None or positions is not None
++    cos_sin_cache = None if positions is None else layer.rotary_emb.cos_sin_cache
++    q_rope = {}
++    if q.dtype == torch.bfloat16:
++        assert positions is not None
++        q_rope = dict(q_rope_positions=positions, q_rope_cos_sin_cache=cos_sin_cache)
+     rocm_aiter_ops.triton_sparse_mla_fwd(
+@@ -225,6 +231,5 @@
+         inv_rope_positions=positions,
+-        inv_rope_cos_sin_cache=(
+-            None if positions is None else layer.rotary_emb.cos_sin_cache
+-        ),
++        inv_rope_cos_sin_cache=cos_sin_cache,
+         out_mxfp8=output_mxfp8,
++        **q_rope,
+     )

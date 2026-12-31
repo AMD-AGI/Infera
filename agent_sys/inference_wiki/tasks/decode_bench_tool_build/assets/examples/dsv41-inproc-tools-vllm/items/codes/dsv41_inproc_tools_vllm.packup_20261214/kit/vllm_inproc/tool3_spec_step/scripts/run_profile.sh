@@ -2,11 +2,11 @@
 # Run ONE profiled internal-decode point inside the owned container, snapshotting what ran.
 # Port of the GLM-5.2 run_profile.sh (same knobs, guards and markers; delegates the launch to run_decode.sh so the
 # digest/owner assertions, no-clobber, snapshot, launch_started.json and ARG CHECK are shared). The measurement knobs
-# default to this port's reference point (llying decode leg: DP2 TP1, C448 global = 224 per DP rank, ISL 173000,
+# default to this port's reference point (contributor decode leg: DP2 TP1, C448 global = 224 per DP rank, ISL 173000,
 # OSL 1024, accept 3.51).
 #
 # A profiled run is NOT a performance measurement. TPOT / throughput from the emitted
-# result_yihou.json must not be quoted as performance; use the non-profiled runs.
+# result_maintainer.json must not be quoted as performance; use the non-profiled runs.
 #
 # Usage: bash run_profile.sh [--dry-run] ITERATION [extra benchmark args...]
 # Environment overrides (all optional):
@@ -56,6 +56,6 @@ if [[ -n "${GRAPH_PACKET_CAPTURE:-}" ]]; then
 fi
 KNOBS=$(printf '{"graph":"%s","conc":%s,"dp_size":%s,"ep_size":%s,"max_steps":%s,"profile_start":%s,"profile_num":%s,"graph_packet_capture":"%s","capture_profile":"%s"}' \
     "$GRAPH" "$CONC" "$DP_SIZE" "$EP_SIZE" "$MAX_STEPS" "$PROFILE_START" "$PROFILE_NUM" "${GRAPH_PACKET_CAPTURE:-unset}" "${CAPTURE_PROFILE:-0}")
-ARGS_FILES=${ARGS_FILES:-presets/dsv41_llying_decode.args} PREFIX="$PREFIX" KNOBS_JSON="$KNOBS" \
+ARGS_FILES=${ARGS_FILES:-presets/dsv41_contributor_decode.args} PREFIX="$PREFIX" KNOBS_JSON="$KNOBS" \
 STATUS_EXTRA=',"is_performance_measurement":false' \
     bash "$HERE/run_decode.sh" "${DRY[@]}" "$ITERATION" "${ARGS[@]}" --gpu-memory-utilization "$MEMUTIL" "$@"

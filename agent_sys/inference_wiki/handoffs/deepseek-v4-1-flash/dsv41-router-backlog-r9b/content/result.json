@@ -1,0 +1,29 @@
+{
+  "run_ids": [
+    "R9 pd1p1d-c640-r4-hipvmm-1124T1927",
+    "R9b pd1p1d-c640-r4-hipvmm-1124T2015"
+  ],
+  "result": "R9 had 58 resets at warmup phase boundary with ListenOverflows/Drops +1,427 and SyncookiesFailed +58. R9b listener backlog 4096; first-wave+pressure warmup 7,085 requests, 0 errors, all relevant counters zero.",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X. R9 and R9b used the C640 r4-hipvmm configuration with a listener-backlog change. The AgentX timing used simulated acceptance 3.51.",
+  "comparator": "Same r4-hipvmm config before/after listen() backlog LD_PRELOAD, distinct nodes. The mechanism is exact synchronized transport-counter evidence; comparison is stability at phase boundary, not total throughput.",
+  "quality_evidence": "R9 independent configuration gate GSM8K .960 and needles 32/32 all 3 lengths, kv-aware 8/8. R9b GATE=0 reuses same serving config; warmup passed. R9 failed serving arm is kept only as necessary concise counter control, never standalone positive record.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "162-178",
+      "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "bytes": 105606,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Step recorder: VPD_STEPLOG_DIR loaded instr/vpd_steplog.py. The pinned revision's version, which adds VPD_STEPLOG_FLUSH_S and VPD_STEPLOG_BEGIN, was committed on 2026-11-25, after these runs. The version committed before them is 301c5686ae6b5e6b0724aed2692e548690ba819c:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.py:441f98863f2f050b7d91697d807e0a0893c7070e80aafc41407e99da6d30febf, loaded by 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.pth:e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343."
+  ],
+  "scope": "The two nodes differed. The repeated arm reused the R9 quality gate. Its zero-error warmup qualifies the connection path.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}
