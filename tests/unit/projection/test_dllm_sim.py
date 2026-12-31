@@ -1306,6 +1306,45 @@ def test_prompt_kv_caps_sliding_window_layers():
     assert prompt_kv_bytes(swa, par, 512) == pytest.approx(prompt_kv_bytes(spec, par, 512))
 
 
+@pytest.mark.parametrize("kv_dtype", ["bf16", "fp8"])
+@pytest.mark.parametrize(
+    "tp, heads, dim, local_width, global_width",
+    [
+        # Per-rank widths for local (4 x 64) and global KV, after TP sharding.
+        (1, 2, 256, 256, 512),
+        (2, 2, 256, 128, 256),
+        (4, 2, 256, 64, 256),  # Only the global heads are replicated.
+        (8, 2, 256, 64, 256),  # Both kinds of heads are replicated.
+        (2, 2, 0, 128, 64),  # Inherit only the local head dimension.
+        (2, 0, 128, 128, 256),  # Inherit only the local KV head count.
+        (2, 0, 0, 128, 128),
+    ],
+)
+def test_hybrid_kv_memory_uses_global_head_geometry(
+    tp, heads, dim, local_width, global_width, kv_dtype
+):
+    from infera.projection.core.projection.inference_projection.dllm.disagg import prompt_kv_bytes
+
+    spec = replace(
+        _moe(),
+        num_layers=5,
+        sliding_window=1024,
+        global_layer_every=2,
+        global_head_dim=dim,
+        global_kv_heads=heads,
+        kv_cache_dtype=kv_dtype,
+    )
+    # Layers 2 and 4 are global. The last layer starts an incomplete period.
+    per_token = 2 * (3 * local_width + 2 * global_width) * dtype_bytes(kv_dtype)
+    assert spec.kv_bytes_per_token(tp) == per_token
+
+    # Compare equal lengths within the window, before transfer truncates local KV.
+    par = Parallel(tp=tp)
+    wl = DLLMWorkload(prompt_len=256, gen_len=128, cache="block")
+    report = memory_report(spec, par, HW, wl, batch=1)
+    assert report.kv_cache_gb * 1e9 == pytest.approx(prompt_kv_bytes(spec, par, wl.canvas))
+
+
 def test_pd_latency_is_prefill_plus_transfer_plus_decode():
     from infera.projection.core.projection.inference_projection.dllm.disagg import project_pd
 
