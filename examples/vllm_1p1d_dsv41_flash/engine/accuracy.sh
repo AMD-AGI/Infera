@@ -9,11 +9,17 @@
 # how : bash cluster/<your-cluster>.sh accuracy     (decode must run SPEC_MODE=block, the default)
 #       Thresholds: GSM8K_MIN (0.95), NEEDLE_MIN (32 of 32), RUNAWAY_MAX (2, GSM8K only: a thinking
 #       model at temperature 0 occasionally loops on an ambiguous question, aggregated or not).
+#       Needles allow no runaway: the probe counts a needle correct when the code appears anywhere in
+#       the answer, so one that states the code and then loops to max_tokens would otherwise pass.
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; source "$DIR/../common.sh"
 require_env PREFILL_NODE; require_env PREFILL_IP; require_env KIT_DIR
 URL="http://$PREFILL_IP:$ROUTER_PORT"
 OUT="$LOG_DIR/accuracy"; kit_dir "$OUT"
+# The probe logs tee writes from the host into the world-writable OUT, created first by kit_file (common.sh); the
+# verdict reads them back.
+logs=("$OUT/gsm8k.log"); for k in ${NEEDLE_K:-16 64 128}; do logs+=("$OUT/needle${k}k.log"); done
+kit_file "${logs[@]}"
 DLOG="$LOG_DIR/decode.log"
 grep -q "'rejection_sample_method': 'synthetic'" "$DLOG" 2>/dev/null \
   && die "decode runs synthetic (golden) acceptance; run 'golden.sh block' first — synthetic scores ~0"
@@ -29,9 +35,6 @@ for k in ${NEEDLE_K:-16 64 128}; do
     --max-tokens 8192 | tee "$OUT/needle${k}k.log" | tail -1
 done
 t1=$(grep -ac "Timeout waiting for P side ready" "$DLOG" 2>/dev/null || true)
-# The verdict reads these back.
-logs=("$OUT/gsm8k.log"); for k in ${NEEDLE_K:-16 64 128}; do logs+=("$OUT/needle${k}k.log"); done
-kit_own_files "${logs[@]}"
 
 python3 - "$OUT" "${GSM8K_MIN:-0.95}" "${NEEDLE_MIN:-32}" "${RUNAWAY_MAX:-2}" "$((t1 - t0))" ${NEEDLE_K:-16 64 128} <<'PY'
 import re, sys
@@ -46,6 +49,7 @@ if g["runaway"] > rmax: fails.append(f"GSM8K runaway {g['runaway']:.0f} > {rmax}
 for name, s in [("gsm8k", g)] + [(f"needle{k}k", stats(f"needle{k}k")) for k in ks]:
     if s["errors"]: fails.append(f"{name}: {s['errors']:.0f} errors")
     if s["garbled"]: fails.append(f"{name}: {s['garbled']:.0f} garbled")
+    if name.startswith("needle") and s["runaway"]: fails.append(f"{name}: {s['runaway']:.0f} runaway")
     if name.startswith("needle") and s["correct"] < nmin: fails.append(f"{name}: {s['correct']:.0f}/{s['n']:.0f} < {nmin}")
 if timeouts: fails.append(f"{timeouts} decode pulls timed out waiting for the prefill")
 print("ACCURACY", "PASS" if not fails else "FAIL: " + "; ".join(fails))

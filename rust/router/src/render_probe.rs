@@ -466,11 +466,19 @@ pub async fn engine_render_variant(
     None
 }
 
-/// The SGLang version a worker reports (`version` in `/server_info`, 0.5.23;
-/// its deprecated `/get_server_info` alias and older engines, 0.5.22). `None`
-/// when no endpoint answers with one.
+/// The version a worker's engine reports: SGLang's `version` in `/server_info`
+/// (0.5.23; its deprecated `/get_server_info` alias and older engines, 0.5.22),
+/// else vLLM's `/version`. `None` when no endpoint answers with one, and then
+/// an engine upgraded in place is not re-probed (`spawn_probes`).
 pub async fn engine_version(client: &reqwest::Client, base_url: &str) -> Option<String> {
-    for path in ["/server_info", "/get_server_info", "/v1/server_info"] {
+    // `/version` last: SGLang does not serve it, and vLLM's `/server_info` (dev
+    // mode only) carries no `version`, so each engine answers on its own path.
+    for path in [
+        "/server_info",
+        "/get_server_info",
+        "/v1/server_info",
+        "/version",
+    ] {
         let Ok(resp) = client.get(format!("{base_url}{path}")).send().await else {
             return None;
         };
@@ -970,6 +978,123 @@ mod version_tests {
             ("", None),
         ] {
             assert_eq!(accepts_chat_input_ids(v), want, "{v}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod engine_version_tests {
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use axum::routing::{get, post};
+    use axum::{Json, Router};
+    use serde_json::{json, Value};
+
+    use super::{engine_version, spawn_probes, Parity, ParityRegistry};
+    use crate::block_hasher::BlockHasher;
+    use crate::render_variant::VariantRegistry;
+
+    async fn serve(app: Router) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        url
+    }
+
+    fn answers(body: Value) -> axum::routing::MethodRouter {
+        get(move || async move { Json(body) })
+    }
+
+    #[tokio::test]
+    async fn a_vllm_worker_reports_its_version() {
+        let client = reqwest::Client::new();
+        let plain = Router::new().route("/version", answers(json!({"version": "0.11.1"})));
+        let url = serve(plain).await;
+        assert_eq!(
+            engine_version(&client, &url).await.as_deref(),
+            Some("0.11.1")
+        );
+        // Dev mode: `/server_info` answers, without a `version`.
+        let dev = Router::new()
+            .route("/server_info", answers(json!({"vllm_config": "..."})))
+            .route("/version", answers(json!({"version": "0.11.1"})));
+        let url = serve(dev).await;
+        assert_eq!(
+            engine_version(&client, &url).await.as_deref(),
+            Some("0.11.1")
+        );
+    }
+
+    #[tokio::test]
+    async fn sglang_server_info_still_wins_and_other_json_is_no_version() {
+        let client = reqwest::Client::new();
+        let both = Router::new()
+            .route("/server_info", answers(json!({"version": "0.5.23"})))
+            .route("/version", answers(json!({"version": "other"})));
+        let url = serve(both).await;
+        assert_eq!(
+            engine_version(&client, &url).await.as_deref(),
+            Some("0.5.23")
+        );
+        let other = Router::new().route("/version", answers(json!({"build": "x"})));
+        assert_eq!(engine_version(&client, &serve(other).await).await, None);
+        assert_eq!(
+            engine_version(&client, &serve(Router::new()).await).await,
+            None
+        );
+    }
+
+    /// A vLLM engine upgraded in place under the same registration: its version
+    /// moving is what re-probes it, so a render that changed with it is caught
+    /// instead of keeping the old engine's verdict.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_vllm_worker_upgraded_in_place_is_re_probed() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/chatml_tiny");
+        let hasher = Arc::new(BlockHasher::load(dir));
+        let version = Arc::new(Mutex::new("0.11.0"));
+        let (h, v, v2) = (
+            Arc::clone(&hasher),
+            Arc::clone(&version),
+            Arc::clone(&version),
+        );
+        let app = Router::new()
+            .route(
+                "/tokenize",
+                post(move |Json(b): Json<Value>| async move {
+                    let mut ids = h.token_ids_for(&b).unwrap_or_default();
+                    // The upgraded engine renders one token more.
+                    let upgraded = *v.lock().unwrap() != "0.11.0";
+                    if upgraded {
+                        ids.push(0);
+                    }
+                    Json(json!({"tokens": ids}))
+                }),
+            )
+            .route(
+                "/version",
+                get(move || async move { Json(json!({"version": *v2.lock().unwrap()})) }),
+            );
+        let url = serve(app).await;
+        let w = json!({"worker_id": "w", "url": url, "model_name": "m", "engine": "vllm"});
+        let w: Arc<crate::pool::Worker> = Arc::new(serde_json::from_value(w).unwrap());
+        let parity = Arc::new(ParityRegistry::default());
+        let variants = Arc::new(VariantRegistry::default());
+        for (now, want) in [("0.11.0", Parity::Confirmed), ("0.11.1", Parity::Diverged)] {
+            *version.lock().unwrap() = now;
+            let (h, p, v) = (
+                Arc::clone(&hasher),
+                Arc::clone(&parity),
+                Arc::clone(&variants),
+            );
+            spawn_probes(h, p, v, std::slice::from_ref(&w));
+            tokio::time::timeout(Duration::from_secs(10), async {
+                while parity.verdict("w") != Some(want) {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            })
+            .await
+            .unwrap_or_else(|_| panic!("{now}: still {:?}", parity.verdict("w")));
         }
     }
 }

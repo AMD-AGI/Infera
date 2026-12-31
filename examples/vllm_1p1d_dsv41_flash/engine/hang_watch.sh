@@ -11,6 +11,7 @@
 #       HANG_WATCH=1, which the crusoe wrapper sets; decode on the node agentx.sh runs on). WAIT_FILE: a file under
 #       LOG_DIR to wait for first; the default, `none`, watches the running decode now.
 set -uo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; source "$DIR/../common.sh"
 LOG_DIR=${1:?} CTR=${2:?} PORT=${3:?} WAIT_FILE=${4:-none}
 OUT=$LOG_DIR/hang-dumps
 ts() { date -u +%FT%TZ; }
@@ -25,7 +26,10 @@ base=$(grep -acF "$STALL" "$LOG_DIR/decode.log")
 echo "$(ts) watching $LOG_DIR/decode.log (baseline $base stall lines), decode serve pid $PID"
 dump() {
     local tag=$1-$(date -u +%H%M%S)
-    mkdir -p "$OUT"
+    # Under the world-writable LOG_DIR, a private directory of this user's own (only this host-side script writes
+    # there), never one someone else made first.
+    { mkdir -p "$OUT" && kit_mine dir "$OUT"; } || die "$OUT belongs to another user (or is a link someone else made)"
+    kit_file "$OUT/pyspy-$tag.txt" "$OUT/gpu-$tag.txt"
     docker exec "$CTR" bash -c "
         kids() { for c in \$(pgrep -P \$1); do echo \$c; kids \$c; done; }
         for p in \$(kids $PID); do

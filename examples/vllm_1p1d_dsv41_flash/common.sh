@@ -81,21 +81,45 @@ kit_down(){
 SSH_CMD="${SSH_CMD:-ssh -o StrictHostKeyChecking=no}"
 on(){ local h="$1"; shift; if [ "$h" = "$(hostname -s)" ] || [ "$h" = localhost ]; then bash -c "$*"; else $SSH_CMD "$h" "$*"; fi; }
 
+# what: is PATH a directory (`kit_mine dir PATH`) or a regular file, not a symlink (`kit_mine file PATH`), of this
+#       user's own? The entry itself must be this user's too (stat without -L reads a symlink, not its target), so a
+#       link someone else planted fails even when it points at this user's directory; a link the user made still works.
+# note: numeric uid only: stat's %F type names are translated in non-English locales.
+kit_mine(){
+  [ "$(stat -c %u -- "$2" 2>/dev/null)" = "$(id -u)" ] && [ -O "$2" ] || return 1
+  case "$1" in dir) [ -d "$2" ] ;; file) [ -f "$2" ] && [ ! -L "$2" ] ;; *) return 1 ;; esac
+}
 # what: create the directories the kit writes into and later reads back from (LOG_DIR and its subdirectories, UMBP_DIR).
-#       Each must be this user's own (one of that name made by anyone else stops the kit). World-writable, since the
+#       Each must be this user's own directory (one of that name made by anyone else stops the kit, and so does a link
+#       someone else planted to a directory of this user's, which would get the chmod). World-writable, since the
 #       engines and the AgentX client (root in their containers) write there too, with the sticky bit, so no one else
-#       can replace a file of ours.
+#       can replace or remove an entry of ours.
 kit_dir(){
   local d
   for d in "$@"; do
+    # A trailing slash would make stat read the link's target instead of the link.
+    while [ "$d" != / ] && [ "${d%/}" != "$d" ]; do d=${d%/}; done
     mkdir -p "$d" || die "cannot create $d"
-    [ -O "$d" ] || die "$d belongs to another user; set DEPLOYMENT (or the directory) to one of your own"
+    kit_mine dir "$d" || die "$d belongs to another user (or is a link someone else made); set DEPLOYMENT (or the directory) to one of your own"
     chmod 1777 "$d" || die "cannot chmod $d"
   done
 }
-# what: die unless every named file belongs to this user. For a file the kit wrote in a kit_dir and is about to use:
-#       another user could have created that name first, and then owns what the kit reads.
-kit_own_files(){ local f; for f in "$@"; do [ -O "$f" ] || die "$f is not $(id -un)'s; not using it"; done; }
+# what: create each named file, in a kit_dir, afresh as an empty file of this user's own; every host-side write into a
+#       kit_dir (`>`, `>>`, tee, python's open) goes to a name passed through here first.
+# why : a kit_dir is world-writable, so another user can create any of the kit's fixed names first, and a plain `>`
+#       follows a planted symlink (a `prefill.cmd` link to ~/.bashrc truncates ~/.bashrc) or writes into a planted file.
+#       mktemp creates exclusively, and mv renames over whatever holds the name without following it (the user owns
+#       the kit_dir, so the sticky bit allows that); from then on no one else can replace the entry. A planted
+#       directory fails the mv and stops the kit. (fs.protected_symlinks / protected_regular block part of this only
+#       where a host turns them on.) Not covered: the files the engines and the AgentX client write as root inside their
+#       containers; a link planted at one of those names reaches only what that container mounts.
+kit_file(){
+  local f t
+  for f in "$@"; do
+    { t=$(mktemp "$f.XXXXXX") && chmod 644 "$t" && mv -fT -- "$t" "$f" && kit_mine file "$f"; } \
+      || die "cannot create $f as a file of $(id -un)'s own"
+  done
+}
 
 # what: `VAR=value ` words for those of the named variables that are set, each value shell-quoted (printf %q).
 # why : a command string handed to `on` is parsed again by another shell (bash -c, or ssh); unquoted, a value loses its

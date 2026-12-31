@@ -18,7 +18,9 @@ require_env DECODE_NODE; require_env DECODE_IP; require_env PREFILL_NODE; requir
 require_env KIT_DIR; require_env DECODE_GPUS
 
 on "$DECODE_NODE" "CTR=$CTR bash -c 'source $KIT_DIR/common.sh; reap_leg $DECODE_PORT'"
-[ -f "$LOG_DIR/decode.log" ] && mv "$LOG_DIR/decode.log" "$LOG_DIR/decode-$(date -u +%H%M%S).log"
+# -T: the log takes the new name itself: a link planted there is replaced, not followed, and a directory planted
+# there fails the mv instead of receiving the log.
+[ -f "$LOG_DIR/decode.log" ] && mv -fT "$LOG_DIR/decode.log" "$LOG_DIR/decode-$(date -u +%H%M%S).log"
 # The decode leg's env as up.sh passes it (shell-quoted: `on` parses the string again), with the decode overrides.
 # shellcheck disable=SC2034  # ETCD_IP, GMU: read through env_q
 ETCD_IP=$PREFILL_IP READY_TIMEOUT=${READY_TIMEOUT:-3600} MR_MODE=${DECODE_MR_MODE:-$MR_MODE}

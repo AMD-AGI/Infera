@@ -34,6 +34,8 @@ spec_k="${SPEC_K:-$([ "${RECIPE:-agentx}" = c384 ] && echo 5 || echo 2)}"
 case "$spec_k" in 2) golden_al=2.43 ;; 3) golden_al=2.90 ;; 4) golden_al=3.26 ;; *) golden_al=3.51 ;; esac
 # InferenceX's client installs unpinned packages at run time. pyarrow 27 cannot read the trace file's large rows
 # ("CAPACITY: This parser can't support a document that big"), so AIPerf fails before the first request; 26 can.
+# OUT is world-writable (a kit_dir): each file written there from the host is created first by kit_file (common.sh).
+kit_file "$OUT/constraints.txt" "$OUT/runtime.env"
 echo "pyarrow<27" > "$OUT/constraints.txt" || die "cannot write $OUT/constraints.txt"
 cat > "$OUT/runtime.env" <<EOF || die "cannot write $OUT/runtime.env"
 UV_CONSTRAINT=$OUT/constraints.txt
@@ -95,16 +97,16 @@ MPLCONFIGDIR=$RUNTIME/mpl
 XDG_CACHE_HOME=$RUNTIME/xdg
 PYTHONFAULTHANDLER=1
 EOF
-kit_own_files "$OUT/constraints.txt" "$OUT/runtime.env"
 log "AgentX $([ "$FAST" = 1 ] && echo fast || echo formal) c$CONC -> $OUT (formal: ~1.3 h incl. warmup)"
 # HANG_WATCH=1 (the crusoe wrapper's default): passive decode-hang capture for the length of this point (hang_watch.sh).
 if [ "${HANG_WATCH:-0}" = 1 ]; then
+  kit_file "$OUT/hang-watch.log"
   bash "$DIR/hang_watch.sh" "$LOG_DIR" "$CTR" "$DECODE_PORT" > "$OUT/hang-watch.log" 2>&1 &
   hw=$!; trap 'kill "$hw" 2>/dev/null' EXIT
 fi
 kit_rm "${CTR}-agentx"
-# OUT is reused per CONC: only a result written after this marker is this run's.
-: > "$OUT/.run-start" || die "cannot write $OUT"; kit_own_files "$OUT/.run-start"
+# OUT is reused per CONC: only a result written after this marker (created now, by kit_file) is this run's.
+kit_file "$OUT/.run-start" "$OUT/runner.log"
 docker run --rm --name "${CTR}-agentx" "${KIT_LABELS[@]}" --network host --ipc host --shm-size 32g \
   -v "$INFERENCEX_DIR:$INFERENCEX_DIR" -v "$AGENTX_HF_HOME:$AGENTX_HF_HOME" -v "$RUNTIME:$RUNTIME" \
   -v "$LOG_DIR:$LOG_DIR" -v "$MODEL_MOUNT:$MODEL_MOUNT:ro" --env-file "$OUT/runtime.env" \

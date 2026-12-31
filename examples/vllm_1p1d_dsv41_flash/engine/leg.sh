@@ -60,6 +60,7 @@ case "$SPEC_K" in 2) GOLDEN_AL="${GOLDEN_AL:-2.43}" ;; 3) GOLDEN_AL="${GOLDEN_AL
                   4) GOLDEN_AL="${GOLDEN_AL:-3.26}" ;; *) GOLDEN_AL="${GOLDEN_AL:-3.51}" ;; esac
 DP=$(( $(tr -cd , <<<"$GPUS" | wc -c) + 1 ))
 LOG="$LOG_DIR/$ROLE.log"
+# LOG_DIR is world-writable (common.sh kit_dir): each file this script writes there from the host goes through kit_file.
 # Readiness is a /health probe of this port, so it must be free: a server already on it would pass for this leg.
 port_busy "$MY_IP" "$PORT" && die "$MY_IP:$PORT already accepts connections (not this leg's); set ${ROLE^^}_PORT"
 
@@ -109,7 +110,7 @@ esac
 # One NIC per GPU (its PCIe neighbour) when the site names them. Left unset, infera pins every GPU
 # to ONE NIC whenever the NICs span several subnets, and all KV then crosses that single NIC.
 if [ -n "${RDMA_GPU_NICS:-}" ]; then
-  topo="$LOG_DIR/mc-topo-$ROLE.json"
+  topo="$LOG_DIR/mc-topo-$ROLE.json"; kit_file "$topo"
   python3 - "$GPUS" "$RDMA_GPU_NICS" "$topo" <<'PY' || die "no Mooncake NIC map for GPUs $GPUS from RDMA_GPU_NICS=$RDMA_GPU_NICS"
 import json, sys
 gpus = [int(g) for g in sys.argv[1].split(",")]
@@ -197,6 +198,7 @@ if [ "$RECIPE" = agentx ]; then
   fi
   # aiter's fused-MoE table without the _unsorted rows, on decode also with DMOE_MAP's buckets.
   fmoe_map=""; [ "$ROLE" = decode ] && fmoe_map="${DMOE_MAP-4096=2048,512=256}"
+  kit_file "$LOG_DIR/fmoe-$ROLE.log"
   docker exec -e HIP_VISIBLE_DEVICES="$GPUS" "$CTR" python3 "$DIR/dmoe_table.py" --map "$fmoe_map" \
       --out "$LOG_DIR/fmoe-$ROLE.csv" > "$LOG_DIR/fmoe-$ROLE.log" 2>&1 \
     || { tail -5 "$LOG_DIR/fmoe-$ROLE.log"; die "dmoe_table.py failed (map '$fmoe_map')"; }
@@ -235,6 +237,7 @@ ENGINE_ENV=(HIP_VISIBLE_DEVICES="$GPUS" CUDA_VISIBLE_DEVICES="$GPUS"
 cmd=$(printf '%q ' env "${ENGINE_ENV[@]}" "${MC_ENV[@]}" "${ROLE_ENV[@]}" python3 -m infera.engine.vllm \
   "${INFERA_ARGS[@]}" --host 0.0.0.0 --port "$PORT" "${ARGS[@]}")
 # $ROLE.cmd only records the launch: what runs is $cmd, never the file read back.
+kit_file "$LOG_DIR/$ROLE.cmd"
 { echo "# $(date -u +%FT%TZ) $ROLE leg: GPUs $GPUS (DP$DP) port $PORT spec=$SPEC_MODE umbp=${UMBP:-1} mr=$MR_MODE"
   echo "$cmd"; } > "$LOG_DIR/$ROLE.cmd" || warn "could not record the launch command in $LOG_DIR/$ROLE.cmd"
 log "$ROLE on $MY_IP:$PORT — GPUs $GPUS (DP$DP) spec=$SPEC_MODE umbp=${UMBP:-1} mr=$MR_MODE -> $LOG"

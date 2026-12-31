@@ -8,7 +8,7 @@
 # how : bash cluster/<your-cluster>.sh smoke    (exit 1 if any hard check fails)
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; source "$DIR/../common.sh"
-require_env PREFILL_NODE; require_env PREFILL_IP; require_env DECODE_NODE
+require_env PREFILL_NODE; require_env PREFILL_IP; require_env DECODE_NODE; require_env DECODE_IP
 URL="http://$PREFILL_IP:$ROUTER_PORT"
 PLOG="$LOG_DIR/prefill.log" DLOG="$LOG_DIR/decode.log"
 bad=0
@@ -29,6 +29,13 @@ done | awk "{s+=\$1} END {print s+0}"'; }
 gem_procs(){ on "$1" "docker exec $CTR bash -c 'n=0; for e in /proc/[0-9]*/environ; do p=\${e%/environ}
   { tr \"\\\\0\" \"\\\\n\" < \$e; } 2>/dev/null | grep -qx \"HIP_VISIBLE_DEVICES=$2\" || continue
   grep -q libhip_gem_alloc \$p/maps 2>/dev/null && n=\$((n + 1)); done; echo \$n'"; }
+# The decode leg's DSpark counters as "drafts accepted-tokens series", off its own /metrics (from inside the node's
+# container, as wait_leg reaches a leg). vLLM exports one series per DP rank (label engine); they are summed.
+spec_ctr(){ on "$DECODE_NODE" "docker exec $CTR curl -sf -m10 http://$DECODE_IP:$DECODE_PORT/metrics" | awk '
+  {split($1, m, "{")} m[1] == "vllm:spec_decode_num_drafts_total" {d += $NF; n++}
+  m[1] == "vllm:spec_decode_num_accepted_tokens_total" {a += $NF} END {printf "%.0f %.0f %d\n", d, a, n}'; }
+# Matches in router.log, which colours its field names (worker=...): stripped first.
+rcount(){ sed 's/\x1b\[[0-9;]*m//g' "$LOG_DIR/router.log" 2>/dev/null | grep -acF -- "$1"; }
 
 echo "===== 1. router + PD pairing ====="
 # One prefill and one decode worker, each with its DP ranks. A single worker means the second leg
@@ -39,6 +46,7 @@ for x in json.load(sys.stdin).get("workers", []):
     print("  ", x.get("disagg_mode"), x.get("url"), "dp_size=%s" % x.get("dp_size"), "kv_events=%s" % bool(x.get("kv_events_endpoint")))' 2>/dev/null
 np=$(echo "$w" | grep -o '"disagg_mode": *"prefill"' | wc -l); nd=$(echo "$w" | grep -o '"disagg_mode": *"decode"' | wc -l)
 check "router sees $np prefill + $nd decode worker(s) (want 1 + 1)" "$([ "$np" -ge 1 ] && [ "$nd" -ge 1 ] && echo ok)"
+sd0=$(spec_ctr)  # before this script's own requests; block 5 compares
 
 echo; echo "===== 2. completions through the router ====="
 # max_tokens 512 on purpose: DeepSeek-V4.1 thinks first and the reasoning is billed against the
@@ -98,13 +106,42 @@ fi
 
 echo; echo "===== 5. DSpark on decode ====="
 # Block (real) verification: a healthy mean acceptance on chat traffic is ~2.5-3.8 of 6. Synthetic
-# (golden) mode reports the configured value instead — that is expected, not a measurement.
+# (golden) mode reports the configured value instead — that is expected, not a measurement. vLLM logs
+# that line only periodically, so it is shown, not checked. Checked: the engine logged the rejection
+# method the leg was launched with (leg.sh records spec= in decode.cmd; golden.sh relaunches the leg),
+# and its counters moved during this script's requests: drafts in both modes, accepted tokens in block.
 grep -aoE 'Mean acceptance length: [0-9.]+' "$DLOG" | tail -3 | sed 's/^/   /'
 grep -aoE "'rejection_sample_method': '[a-z]+'|synthetic_acceptance_length[^,}]*" "$DLOG" | head -2 | sed 's/^/   /'
+spec=$(head -1 "$LOG_DIR/decode.cmd" 2>/dev/null | grep -oE 'spec=[a-z]+' | cut -d= -f2); spec=${spec:-${SPEC_MODE:-block}}
+want=block; [ "$spec" = golden ] && want=synthetic
+check "decode (launched spec=$spec) logged rejection_sample_method '$want'" \
+  "$(grep -aq "'rejection_sample_method': '$want'" "$DLOG" && echo ok)"
+read -r d0 a0 _ <<<"$sd0"; read -r d1 a1 n1 <<<"$(spec_ctr)"
+check "decode drafted during these requests (+$((d1 - d0)) drafts, $n1 DP series)" "$([ "$d1" -gt "$d0" ] && echo ok)"
+if [ "$want" = block ]; then
+  check "block verification accepted draft tokens (+$((a1 - a0)))" "$([ "$a1" -gt "$a0" ] && echo ok)"
+fi
 
 echo; echo "===== 6. kv-aware routing inputs ====="
-r_tok=$(grep -ac 'loaded tokenizer' "$LOG_DIR/router.log"); r_sub=$(grep -aciE 'subscrib' "$LOG_DIR/router.log")
-echo "   router: tokenizer-loaded=$r_tok kv-event-subscription-lines=$r_sub"
+# kv-aware steers a prompt by its block hashes only with the router's tokenizer loaded, a KV-event subscription
+# to each prefill worker, and a render the router's probe verified against that worker: a DeepSeek-V4.1 prompt
+# is hashed only when every candidate's verdict is "verified" (rust/router/src/policy.rs). Without any of the
+# three the router routes on load alone, and every check above stays green. Decode's verdict is not checked:
+# decode keeps no prefix cache (no KV events), so the verdict does not change which decode rank the router picks.
+# The tokenizer and the subscriptions are read off the router's info-level log lines (the default RUST_LOG); the
+# verdict off its infera_router_render_parity gauge, which holds the current one (a leg restarted under the same
+# router is probed again).
+rp=$(curl -sf -m10 "$URL/metrics" 2>/dev/null | grep -a '^infera_router_render_parity{')
+r_tok=$(rcount 'kv-aware: loaded tokenizer')
+check "router loaded its tokenizer ($r_tok)" "$([ "$r_tok" -ge 1 ] && echo ok)"
+pids=$(echo "$w" | python3 -c 'import json,sys
+print(*[x.get("worker_id", "") for x in json.load(sys.stdin).get("workers", []) if x.get("disagg_mode") == "prefill"])' 2>/dev/null)
+check "router lists the prefill worker ids (${pids:-none})" "$([ -n "$pids" ] && echo ok)"
+for id in $pids; do
+  check "router subscribed to prefill $id's KV events" "$([ "$(rcount "kv events: subscribing worker=$id ")" -ge 1 ] && echo ok)"
+  v=$(grep -aF "worker_id=\"$id\"" <<<"$rp" | awk '{print $NF}' | head -1)
+  check "router's render probe verified prefill $id (render_parity ${v:-absent}, want 1)" "$([ "${v:-}" = 1 ] && echo ok)"
+done
 
 echo
 [ "$bad" = 0 ] && log "smoke PASSED" || { warn "smoke FAILED — read the blocks above"; exit 1; }
