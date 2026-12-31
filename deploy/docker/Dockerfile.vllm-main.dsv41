@@ -1,7 +1,7 @@
 # vLLM base for the DeepSeek-V4.1 kit: a vLLM ROCm nightly with its vLLM replaced by a vllm-project/vllm
 # commit plus the upstream PR commits listed in examples/vllm_1p1d_dsv41_flash/vllm-prs.txt.
 #
-# Dockerfile.vllm.dsv41 then builds the kit layer on this image (its VLLM_BASE_IMAGE).
+# Dockerfile.vllm.dsv41 then builds on this image (VLLM_BASE_IMAGE) as it does on a plain nightly.
 #   - The nightly keeps everything except vLLM: ROCm, torch, triton, aiter, MORI (UMBP), Mooncake, FlyDSL.
 #   - vLLM is a git checkout at /opt/vllm installed in editable mode, so `git -C /opt/vllm log` shows exactly
 #     the base commit and every cherry-picked PR commit the image runs (also in /opt/vllm/VLLM_PRS).
@@ -10,7 +10,7 @@
 #   - The Rust frontend (vllm-rs; the kit serves through it, VLLM_USE_RUST_FRONTEND=1) is built from VLLM_COMMIT with the
 #     toolchain copied out of the official rust image (rustup fetches the channel rust-toolchain.toml pins).
 #   - amd-kernels is pinned to the tag docker/Dockerfile.rocm pins at VLLM_COMMIT.
-# build_image.sh passes all ARGs; see examples/vllm_1p1d_dsv41_flash/README.md.
+# build_image.sh (VLLM_SOURCE=main) passes all ARGs; see examples/vllm_1p1d_dsv41_flash/README.md.
 ARG RUST_IMAGE=docker.io/library/rust:1-bookworm
 ARG NIGHTLY_IMAGE=vllm/vllm-openai-rocm:nightly-22b45754ab824e0c46dd482731087a3fb8adef4f
 
