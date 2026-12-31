@@ -159,6 +159,13 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
         "('completion'). Unset defers to $INFERA_PD_PREFILL_GUARD_RELEASE, else decode.",
     )
     parser.add_argument(
+        "--listen-backlog",
+        type=_non_negative_int,
+        default=None,
+        help="Rust backend only: accept backlog of the HTTP listener (capped by "
+        "net.core.somaxconn). Unset defers to $INFERA_ROUTER_LISTEN_BACKLOG, else 4096.",
+    )
+    parser.add_argument(
         "--vllm-mooncake-serial",
         action="store_true",
         default=None,
@@ -420,6 +427,7 @@ def parse_server_args(argv: list[str] | None = None) -> argparse.Namespace:
             ("--decode-input-demand", args.decode_input_demand),
             ("--decode-request-weight", args.decode_request_weight),
             ("--pd-prefill-guard-release", args.pd_prefill_guard_release),
+            ("--listen-backlog", args.listen_backlog),
             ("--vllm-mooncake-serial", args.vllm_mooncake_serial),
             # `off` is what the Python backend does anyway.
             ("--router-tokenize", None if args.router_tokenize == "off" else args.router_tokenize),

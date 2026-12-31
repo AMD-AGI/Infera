@@ -144,6 +144,7 @@ def exec_rust(args: argparse.Namespace) -> None:
         ("--decode-input-demand", args.decode_input_demand),
         ("--decode-request-weight", args.decode_request_weight),
         ("--pd-prefill-guard-release", args.pd_prefill_guard_release),
+        ("--listen-backlog", args.listen_backlog),
     ):
         if value is not None:
             argv += [flag, str(value)]
