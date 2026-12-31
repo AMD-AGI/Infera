@@ -68,6 +68,8 @@ typedef struct {
 
 static Pool pools[MAX_POOLS];
 static int npools;
+/* Pools being built, each holding a reserved slot: npools + nbuilding never exceeds MAX_POOLS. */
+static int nbuilding;
 static pthread_mutex_t pools_lock = PTHREAD_MUTEX_INITIALIZER;
 /* Set while this shim calls into HIP, whose own mmaps / copies must go straight through. */
 static __thread int in_hip;
@@ -368,15 +370,24 @@ void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t off)
         clock_gettime(CLOCK_MONOTONIC, &t0);
         Pool p;
         char why[256] = {0};
+        /* Reserve a slot before the (seconds-long) build, so concurrent mmaps cannot overfill the table. */
+        pthread_mutex_lock(&pools_lock);
+        int slot = npools + nbuilding < MAX_POOLS;
+        nbuilding += slot;
+        pthread_mutex_unlock(&pools_lock);
         in_hip = 1;
-        int rc = npools < MAX_POOLS ? build(len, &p, why, sizeof why) : (snprintf(why, sizeof why, "pool table full"), -1);
+        int rc = slot ? build(len, &p, why, sizeof why) : (snprintf(why, sizeof why, "pool table full"), -1);
         in_hip = 0;
         clock_gettime(CLOCK_MONOTONIC, &t1);
         double secs = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) / 1e9;
-        if (rc == 0) {
+        if (slot) {
             pthread_mutex_lock(&pools_lock);
-            pools[npools++] = p;
+            nbuilding--;
+            if (rc == 0)
+                pools[npools++] = p; /* the reserved slot */
             pthread_mutex_unlock(&pools_lock);
+        }
+        if (rc == 0) {
             note("pool of %zu MiB in HIP VMM host memory (%s): CPU %p, device %p, in %.1f s", len >> 20, why,
                  (void *)p.cpu, (void *)p.gpu, secs);
             return (void *)p.cpu;
