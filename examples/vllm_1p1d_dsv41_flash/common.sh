@@ -256,8 +256,7 @@ start_router(){
   #   this many tokens per request the rank already holds (a DP decode step waits for its busiest rank).
   # ROUTER_PRELOAD: a library (path inside the container) preloaded into the router (debugging shims). The router
   #   binary listens with a backlog of 4096 by default (~1,000 connections arrive at once at AgentX's warmup phase
-  #   switch); the kit does not change it (the binary's --listen-backlog / INFERA_ROUTER_LISTEN_BACKLOG are not
-  #   forwarded by `python3 -m infera.server`, and this container gets no such env).
+  #   switch); the kit does not change it (ROUTER_EXTRA_ARGS="--listen-backlog N" would).
   local serial=""; [ "${MOONCAKE_SERIAL:-1}" = 1 ] && serial=--vllm-mooncake-serial
   # KV_DEFAULT_THINKING (1): render a DeepSeek-V4.1 chat that does not set thinking as vLLM does. vLLM's deepseek_v41
   #   renderer defaults to thinking mode (a "Reasoning Effort: 75 ..." line opens the system prompt, <think> closes the

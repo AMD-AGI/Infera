@@ -61,6 +61,7 @@ def _args(**overrides) -> argparse.Namespace:
         decode_input_demand=None,
         decode_request_weight=None,
         pd_prefill_guard_release=None,
+        listen_backlog=None,
         vllm_mooncake_serial=None,
         router_tokenize=None,
         tokenizer_threads=None,
@@ -140,16 +141,19 @@ def test_rust_only_routing_switches_are_forwarded_only_when_given(monkeypatch):
     assert "--decode-input-demand" not in argv
     assert "--decode-request-weight" not in argv
     assert "--pd-prefill-guard-release" not in argv
+    assert "--listen-backlog" not in argv
     argv = _argv(
         monkeypatch,
         router_policy="kv-aware",
         decode_input_demand="shadow",
         decode_request_weight=0,
         pd_prefill_guard_release="completion",
+        listen_backlog=8192,
     )
     assert _value_of(argv, "--decode-input-demand") == "shadow"
     assert _value_of(argv, "--decode-request-weight") == "0"
     assert _value_of(argv, "--pd-prefill-guard-release") == "completion"
+    assert _value_of(argv, "--listen-backlog") == "8192"
 
 
 def test_vllm_mooncake_serial_is_forwarded_only_when_given(monkeypatch):
@@ -186,6 +190,7 @@ def test_python_serial_env_needs_http(monkeypatch, capsys):
         ["--decode-input-demand", "on"],
         ["--decode-request-weight", "180000"],
         ["--pd-prefill-guard-release", "completion"],
+        ["--listen-backlog", "8192"],
     ],
 )
 def test_rust_only_routing_switches_need_the_rust_backend(flags, capsys):
@@ -194,7 +199,12 @@ def test_rust_only_routing_switches_need_the_rust_backend(flags, capsys):
         parse_server_args(["--router-backend", "python", *argv])
     assert "requires --router-backend rust" in capsys.readouterr().err
     args = parse_server_args(["--router-backend", "rust", *argv])
-    given = (args.decode_input_demand, args.decode_request_weight, args.pd_prefill_guard_release)
+    given = (
+        args.decode_input_demand,
+        args.decode_request_weight,
+        args.pd_prefill_guard_release,
+        args.listen_backlog,
+    )
     assert flags[1] in [str(v) for v in given if v is not None]
 
 
