@@ -17,7 +17,7 @@
         "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-indexer/items/result/summary.json",
         "original_locator": "operator and campaign result fields",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-indexer/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-indexer/items/result/summary.json",
         "knowledge_source_sha256": "b2e50808287262333602852fa320e834e6fe493fa2bfa682883a5f8de0c45a7e"
       },
       "description": "Qualified measured operator scope only.",
@@ -48,7 +48,7 @@
         "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
         "original_locator": "operator and campaign result fields",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-sparse-mla/items/result/summary.json",
         "knowledge_source_sha256": "690312678eef08448e049996aa8f4879f26bfe109c94ec7195579147a24bb5bd"
       },
       "description": "Qualified measured operator scope only.",
@@ -79,7 +79,7 @@
         "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-moe-mxfp4/items/result/summary.json",
         "original_locator": "operator and campaign result fields",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-moe-mxfp4/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-moe-mxfp4/items/result/summary.json",
         "knowledge_source_sha256": "29246f5e415f671e5d01c575407e211bbe9915cebcdb91f5f767920ce36572d1"
       },
       "description": "Qualified measured operator scope only.",
@@ -110,7 +110,7 @@
         "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
         "original_locator": "operator and campaign result fields",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
         "knowledge_source_sha256": "c227de11f204cd947cc00d6329bd39aa7e70157c7a32e2e1584f97476350f99a"
       },
       "description": "Qualified measured operator scope only.",
@@ -141,7 +141,7 @@
         "original_source_path": "handoffs/_pd-archive/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
         "original_locator": "operator and campaign result fields",
         "knowledge_source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
-        "knowledge_source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-dcp-sparse/items/result/summary.json",
         "knowledge_source_sha256": "04a1c12927e213136441f9af285e2581713aad9c894031ed99f9e9b90d7b97ec"
       },
       "description": "Qualified measured operator scope only.",

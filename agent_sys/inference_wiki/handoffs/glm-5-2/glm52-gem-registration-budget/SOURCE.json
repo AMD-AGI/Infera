@@ -1,0 +1,151 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/repro-1113T0700.md",
+      "source_sha256": "4f432eb5f95411751aeefbd7e2991bc45ce15f20f86a9e9d1cf404317302c9ba",
+      "source_bytes": 2911,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/repro-gemfd-1113T0721.md",
+      "source_sha256": "9bb56af194f198e0bb607ee8b12dc8b2c0dc31a30cf59afdb63384432a45aead",
+      "source_bytes": 1957,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/gem-1113T0703.txt",
+      "source_sha256": "2c8fa1c1eb7d8699445372a3f845c9c76ab35d4611bebf4e7415363635ba3063",
+      "source_bytes": 13311,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Container-internal and temporary paths keep their original values. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/003-gem-1113T0703.txt",
+      "public_sha256": "773909632de0c425859505e3c0582d24ddab43e164bf92e681d2ead1ef7d4866",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/gem-preload2-1113T0754.txt",
+      "source_sha256": "63d5208ceaaa686f040b66bb3fa96ba06c85b828ff999c2a7ec64e6a9fd09c10",
+      "source_bytes": 13905,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-gem-preload2-1113T0754.txt",
+      "public_sha256": "ed2bf719bc69df73e59f6923fbf2168fa0978cd9043ff9eb0ffa4b21cfb2a22c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/rdma-bw-ab-1113T0802.txt",
+      "source_sha256": "ef59bfdda2d36c7b315bd07abfe86d9bc0f2a0d42d14f5a6d1b056c5ed8bfa0e",
+      "source_bytes": 473,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-rdma-bw-ab-1113T0802.txt",
+      "public_sha256": "5828f1f9b3881134197def2d3ada05f03f23c692c7cf4f66bf528e74bf4d23ab",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/rdma-bw-cross-1113T1054.txt",
+      "source_sha256": "2e840a10e48184547831d33ea433d8d3b014aceed955dc80992c9c398d6f3fc7",
+      "source_bytes": 1264,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-rdma-bw-cross-1113T1054.txt",
+      "public_sha256": "22eefac118df8dab10cf9014ebf4153f48097f35da82b7344e1f603dafc19ded",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/bench/kfd_pin_repro.py",
+      "source_sha256": "c37a02d312223060bec864eae41fed6535554ed79fe3da3dae3cd737f73ac168",
+      "source_bytes": 12331,
+      "projection": "Byte-identical to content/items/code/kfd_pin_repro.py in the glm52-p8d8-gem-kv Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/bench/mc_gem_test.py",
+      "source_sha256": "5890d9f1e51fc091d637a0df8018fd93d1bb09171b51bc55979eb69d1c738788",
+      "source_bytes": 5760,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Portable environment-based path parameterization preserves script syntax and original filename suffixes. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-mc_gem_test.py",
+      "public_sha256": "865a3434372befb50671976f860cec2026efa1e2183144be7e1a6fc0584434dc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/bench/gem_node.sh",
+      "source_sha256": "d500af1db87affc851e3360e740443d51474779b17ab14c9442b3778d84290f1",
+      "source_bytes": 3620,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Container-internal and temporary paths keep their original values. The site-root container mount is replaced by a mount of the aliased directory. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/009-gem_node.sh",
+      "public_sha256": "770f109e8df6ff6949d0d0ca9a28db8ffc7a6a1688eb003a16aaabdc7876d3d3",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/bench/repro_node.sh",
+      "source_sha256": "7848bc62ef3318153363b274be1517d1183e44674e30d528247e1516410531c0",
+      "source_bytes": 2110,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. The site-root container mount is replaced by a mount of the aliased directory. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/010-repro_node.sh",
+      "public_sha256": "3bfea82f6cc327ffcda20ee77e7f97e398564c95bce0e00b028952aa7cf86d30",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/delivery/mooncake-hip-gem-allocator-faae8dd4-backport.patch",
+      "source_sha256": "a116634cb9dede71c853f089c4afa524cb53e19c851fa4d01cf4e7b3854c5b68",
+      "source_bytes": 26598,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/011-mooncake-hip-gem-allocator-faae8dd4-backport.patch",
+      "public_sha256": "e5b59536527452605500fceab525baf7ec434fb174b5e423c7efbdd773982284",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/delivery/sglang-amd-gem-pool-v0.5.22-image.diff",
+      "source_sha256": "ac1b3d8220e1e72d6e5f10d37024f050fc1be3bec7e38eafda910b0197f72bea",
+      "source_bytes": 2409,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-sglang-amd-gem-pool-v0.5.22-image.diff",
+      "public_sha256": "ac1b3d8220e1e72d6e5f10d37024f050fc1be3bec7e38eafda910b0197f72bea",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/DRIVER619-20261113.zh-CN.md",
+      "source_sha256": "12060634089171cb1c047fb69caf0c7d7a0b69c0e6f3a3cf178853034434ce94",
+      "source_bytes": 52527,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/dp-graph-variant-fix-cluster-b-20261103/driver619/results/score-gemkv-pp8-score.txt",
+      "source_sha256": "24d327008f6282dbd30d725da9ff92a8abc7fa7ac5601653fec406e53500b1a4",
+      "source_bytes": 809,
+      "projection": "serving score summary retained at source; cited values and line locator in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/README.zh-CN.md",
+      "source_sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "source_bytes": 17247,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "c76084e50bc4167dbd3c889d197da220405ad33059f81782d1eb26dbc184253a",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

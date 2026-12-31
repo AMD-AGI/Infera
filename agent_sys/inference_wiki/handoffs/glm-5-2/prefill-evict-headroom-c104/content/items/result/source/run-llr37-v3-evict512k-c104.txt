@@ -1,6 +1,6 @@
 == llr37-v3-evict512k  run=<historical-path>  window 2026-10-27 21:56:07 .. 22:56:07
 -- summarize_points
-| C104 | 49,807 | 410.3 | 3.270 | 11,858 / 5 | 65.5 / 57.8 | 15.3 / 17.3 | 5.32 / 12.50 / 7.56 | 43.8 | 96.05%（96.61%） |
+| C104 | 49,807 | 410.3 | 3.270 | 11,858 / 5 | 65.5 / 57.8 | 15.3 / 17.3 | 5.32 / 12.50 / 7.56 | 43.8 | 96.05% (96.61%) |
 -- analyze_pd_logs
 prefill0: full-chunk median 328 ms (n=5685), uncached 15,624 tok/s, waiting mean 4.92, bins with a queue 78%
 decode: running total median 50, busiest rank median 17 p90 24, prealloc-wait 4.8, transfer-wait 19.6

@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "HIP same-node C104",
+    "nohip 1500s screen",
+    "arm-C-prod-ptpcfix-nohip-1105T0750",
+    "nohip full3600",
+    "nohip n0433 repeat"
+  ],
+  "result": "Loaded single-node HIP KV transfer yielded C104 40,807 tok/s/GPU, P full-chunk beat 572 ms, KV transfer 3.14s at 0.99 GB/s, D alloc 6.93s. Setting the actually supported MC_DISABLE_HIP=1 made RDMA same-NIC loopback active. Preliminary 1500s observation had beat 322ms, transfer 1.86s/1.52GB/s, alloc 2.75s. Final 3600s gated run 53,209 tok/s/GPU, versus two-node 53,666; second no-HIP node 53,057. Independent actual gate 0.970, real accept 3.62, lm-eval strict 0.9682/flexible 0.9689. Idle microbench HIP 62.7 GB/s, RDMA 30–34 GB/s, so live workload evidence drives choice.",
+  "context": "November 5 SGLang GLM-5.2 v0.5.22, single-node MI355X 4P4D GPUs 0–3→4–7, C104 K3 SIM 2.99 for measured score with independent true gates. Affected Mooncake faae8dd4 transfer route.",
+  "comparator": "Same-node HIP-priority reproduction versus configured actual RDMA loopback; verify transport with rail flow and same node/rank layout. Compare equal 3600s no-HIP run to HIP baseline and separate 1500s mechanism probe; confirm independent other node no-HIP repeat and two-node reference. Source reports node swaps and alternative kit not solving.",
+  "quality_evidence": "Surviving raw 1,319-question no-HIP production gate (1,279 correct, 0.970; 0 garbled; 17 length caps) and 16K×128/100K×32 long-context files (127/128 and 31/32 correct, 0 garbled), plus effective arm config, score text from baseline/1500s/full run/second node. The source records this production correctness suite as passed (0.970, lm-eval 0.9682/0.9689, real acceptance length 3.62). Raw detailed transfer trace may be external; final bounded run record survives.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/QA-20261105.zh-CN.md",
+      "lines": "L163-L174",
+      "sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+      "bytes": 29267,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/QA-20261105.zh-CN.md",
+      "lines": "L178-L188",
+      "sha256": "fba0dd4eb2b9770849b5a5fd12475bdd0128550b816bd5f5f0ee1784949ebe2a",
+      "bytes": 29267,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "Idle HIP copies were faster on this node. The loaded result depended on the actual same-NIC route.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

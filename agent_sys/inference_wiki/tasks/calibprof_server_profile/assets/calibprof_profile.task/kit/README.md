@@ -37,7 +37,7 @@ before selecting the equivalent workflow for a different serving image.
    Set `CALIB_ENABLE=1`, `CALIB_SDK_BUILD=<sdk-build>`,
    `CALIB_MODE=window`, `CALIB_STEPS=20` and a new writable
    `CALIB_TRACE_DIR` in each worker. Before measured load, require the
-   [startup acknowledgement](live-profiling.md#live-capture-with-the-jiejing-fork)
+   [startup acknowledgement](live-profiling.md#live-capture-with-the-calibrated-fork)
    and the intended libraries in the worker logs.
 5. Capture a stable window via the `start_window` file, stop offering load,
    drain, and create `finalize`. Preserve each expected TP × DP rank's closed

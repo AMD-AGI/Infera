@@ -1,0 +1,132 @@
+{
+  "run_ids": [
+    "production baseline TP4 profile",
+    "TP8 PP8 graph review",
+    "packet capture flag control"
+  ],
+  "result": "Historical profile audit found packet-capture mode hid verify-graph kernel events; turning DEBUG_CLR_GRAPH_PACKET_CAPTURE=0 revealed 1,937 kernels/step and all 40/40 verify steps. True post-fix inter-step idle 0.52–0.83 ms rather than earlier apparent 34–47 ms profiler-start gap. Later real-shape review counts 1,191–2,082 kernels/verify,711–925 under 6us totaling 3.2–4.3ms (10–17% verify); TP4 fitted batch intercept 21.3ms close to measured-model 140GB/6.5TB/s=21.6ms. Distinguish low-load memory bandwidth and launch overhead from actual exposed high-load critical path.",
+  "context": "November 2026 SGLang GLM-5.2 MI355X decode profiles, TP4/DPA or TP8 and actual synthetic/production captures. Analysis workflow searches bottleneck with complete kernel visibility, per-step bins, hardware bytes estimate and actual phase coverage.",
+  "comparator": "Verify profile completeness against graph steps and control packet-capture setting; remove profiler initialization artifact and separate actual graph span vs summed kernel time; fit step versus batch/context and compare intercept to measured bandwidth floor; distinguish source model estimates.",
+  "quality_evidence": "Retained kbybs actual timing outputs, original dispatch_floor and hardware bytes tables, analysis scripts including per-graph/phase classification; source documents specific controls and corrections. Only processed timings are available here. The raw traces stayed in external storage. No unrelated optimization performance assertion.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L127-L128",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L260-L262",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/prefill-opt-20261027/README.zh-CN.md",
+      "lines": "L50",
+      "sha256": "59837eb07fde2aee0919dde05abf11e6ec04de98dcd53e4d15ecbee90c6249f8",
+      "bytes": 155044,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L102-L109",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/REANALYSIS-20261112.zh-CN.md",
+      "lines": "L239-L252",
+      "sha256": "f5f32f5f1577ed0490dae3c4d0122628949895732c24fbe73d76abe2aa8b7630",
+      "bytes": 42458,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/dispatch_floor.txt",
+      "lines": "L1-L24",
+      "sha256": "d70e8fb38cc5892dd89ba6131900b971a61eb7ffc9b7ffdbc6d196242099e58e",
+      "bytes": 3079,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/REANALYSIS-20261112.zh-CN.md",
+      "lines": "L26",
+      "sha256": "f5f32f5f1577ed0490dae3c4d0122628949895732c24fbe73d76abe2aa8b7630",
+      "bytes": 42458,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/RESULT.zh-CN.md",
+      "lines": "L250-L256",
+      "sha256": "e18bae73d2245345a8b6997475da5cd72060701ced52c65ef708f9d90f41899a",
+      "bytes": 53979,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/tables/hw_bytes_tp8.txt",
+      "lines": "L12-L17",
+      "sha256": "2fc1954056530a84024a09c913aceb25aa46f502ac41c801a0015651d710852e",
+      "bytes": 2020,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/KERNEL-PROGRESS-20261109.zh-CN.md",
+      "lines": "L448-L451",
+      "sha256": "89f77eb6ebe7813feb31634015c5b62e994c99582e0e9a3b1601a313605474ed",
+      "bytes": 150167,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/WEEKLY-20261103-20261110.md",
+      "lines": "L14",
+      "sha256": "5fe598dc9af7600d1c69eae55e58c07b2449c5c0e055fc7018ec1066e4f1d3b9",
+      "bytes": 5027,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/WEEKLY-20261103-20261110.md",
+      "lines": "L49",
+      "sha256": "5fe598dc9af7600d1c69eae55e58c07b2449c5c0e055fc7018ec1066e4f1d3b9",
+      "bytes": 5027,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L18",
+      "sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "bytes": 63293,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L232",
+      "sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "bytes": 63293,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The first apparent idle gap came from capture startup. Summed short-kernel duration is not the exposed critical path.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

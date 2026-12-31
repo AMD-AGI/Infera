@@ -41,7 +41,7 @@ cd $KIT
 # SGLang ModelRunner step bench, #5034 topology (TP4 DPA4 EP4), global C=64:
 ARGS_FILES=sglang_inproc/presets/dsv41_tp4_dpa4_ep4.args \
   bash sglang_inproc/scripts/run_point.sh sgl_c64_8k step_bench --batch-size 64 --input-len 8192 --output-len 128
-# vLLM engine step bench, two GPUs (TP2; the 475 GB checkpoint does not fit one 288 GB GPU), DSpark with synthetic acceptance 3.51 (llying's decode leg):
+# vLLM engine step bench, two GPUs (TP2; the 475 GB checkpoint does not fit one 288 GB GPU), DSpark with synthetic acceptance 3.51 (contributor's decode leg):
 ARGS_FILES="vllm_inproc/presets/dsv41_tp2.args vllm_inproc/presets/dsv41_dspark_synth351.args" \
   bash vllm_inproc/scripts/run_point.sh v_c64_8k engine_step_bench --batch-size 64 --input-len 8192 --output-len 128
 # vLLM forward bench over the AgentX-like case list (real weights):

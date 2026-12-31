@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "methodology",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/methodology/items/result/summary.json",
-    "source_sha256": "dea96ee48bb10ad2fd9211e1b66a54bf6b66f03a6d3c0e50bfd32babd6dcdfea"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/methodology/items/result/summary.json",
+    "source_sha256": "dea96ee48bb10ad2fd9211e1b66a54bf6b66f03a6d3c0e50bfd32babd6dcdfea",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

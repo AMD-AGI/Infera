@@ -27,7 +27,7 @@ timeout <T> ${REMOTE} '${NODE_EXEC} <job> -- bash -c "<cmd>"' </dev/null
   per-phase table does not need it [I; verified in Step 1 check G2]. Mode `capture` (team behaviour) is the
   optional second run (Step 2b).
 - **No server_launch.py change is needed** [F]: `server_launch.py` already applies `config["env"]` as `-e` flags
-  and already mounts the NFS root at `/yihou/runtime` and the node disk at `/yihou/local`; the SDK build lives on
+  and already mounts the NFS root at `/maintainer/runtime` and the node disk at `/maintainer/local`; the SDK build lives on
   the node disk and the hook on NFS. The only new inputs are a config JSON and the files in this directory.
   `LD_LIBRARY_PATH` is set explicitly to `<sdk>/lib:/opt/rocm/lib` because `-e` replaces the image value, which is
   `/opt/rocm/lib` [F research/infx_4881/image_1106.json Env]. The image sets no PYTHONPATH [F same file].
@@ -43,12 +43,12 @@ timeout <T> ${REMOTE} '${NODE_EXEC} <job> -- bash -c "<cmd>"' </dev/null
 | `smoke/probe_torch_graph.py`, `smoke/validate_probe.py` | torch CUDA-graph probe (5 kernel nodes, 20 replays + 10 eager matmuls) and its PASS/FAIL checks |
 | `hook/sitecustomize.py` | in-server window control + step labels (no effect unless `CALIB_ENABLE=1`; chains any shadowed sitecustomize) |
 | `config/calibprof-tp4-c40-v180p1.json` | base config + profiler env (copy of iterations/infx1106-tp4-nb-c40-v117a1/config.json with `env` additions) |
-| `node/step2_profile.sh` | server + C40 load + trigger + drain + finalize + stop (modeled on scripts/prof_cru.sh) |
+| `node/step2_profile.sh` | server + C40 load + trigger + drain + finalize + stop (modeled on scripts/prof_cluster_a.sh) |
 | `analysis/calib_trace.py`, `analysis/calib_table.py` | trace loader; per-rank VERIFY/DRAFT/EXTEND table (.md + .json) with the torch reference column |
 | `analysis/selftest.py` | CPU-only self-test on synthetic json-tool documents; **ran on this host: `selftest OK`** [F] |
 
-Node-side layout: build `LCP/build` (container `/yihou/local/calib_profiler/build`); smoke outputs `LCP/out/`;
-server traces `NFS/profiles/calibprof-tp4-c40-v180p1-calib/` (container `/yihou/runtime/profiles/...-calib`).
+Node-side layout: build `LCP/build` (container `/maintainer/local/calib_profiler/build`); smoke outputs `LCP/out/`;
+server traces `NFS/profiles/calibprof-tp4-c40-v180p1-calib/` (container `/maintainer/runtime/profiles/...-calib`).
 
 ## Step 0 - toolchain (about 30-60 min, mostly build) [plan; nothing executed]
 
@@ -60,7 +60,7 @@ Branch default `diag/rocm72-capture-node-map-v35` (newest, all rocm72 fixes) [F 
 is the minimal 7.2 set. The cmake helper skips `git submodule update` when a submodule's CMakeLists.txt exists
 [F cmake/rocprofiler_utilities.cmake:158-200], so the packed tree builds offline [I].
 
-0b. Stage to NFS (leader's usual push path; ${LOGIN_HOST} mounting /shared_nfs is [I]):
+0b. Stage to NFS (leader's usual push path; ${LOGIN_HOST} mounting /shared is [I]):
 ```
 cd ${HOME_REPO}/${OWNER_DIR}/muse_agentx_opt_20261027/research
 tar --exclude=calib_profiler/repo -czf - calib_profiler | timeout 900 ssh ${LOGIN_HOST} \
@@ -112,7 +112,7 @@ timeout 120 ${REMOTE} '${NODE_EXEC} <job> -- bash -c "cd ${NFS_ROOT}/muse_agentx
 # poll:
 timeout 120 ${REMOTE} '${NODE_EXEC} <job> -- bash -c "tail -5 ${NFS_ROOT}/muse_agentx_opt_20261027/profiles/calibprof-tp4-c40-v180p1-calib.driver.log; ls ${NFS_ROOT}/muse_agentx_opt_20261027/profiles/calibprof-tp4-c40-v180p1-calib | head; cat ${NFS_ROOT}/muse_agentx_opt_20261027/profiles/calibprof-tp4-c40-v180p1-calib/calib-*.log | grep -c patched"' </dev/null
 ```
-(`grant.nodeB.json` must be the name the node scripts resolve via `YIHOU_MUSE_GRANT`, as `prof_cru.sh` does [F].)
+(`grant.nodeB.json` must be the name the node scripts resolve via `MAINTAINER_MUSE_GRANT`, as `prof_cluster_a.sh` does [F].)
 Sequence in `step2_profile.sh`: `server_launch.py` (unchanged) -> `wait_then_client.py` (gate pdi 24, mem 0.86,
 `--tp 4`, 900 s screen load, unscored) -> trigger at running >= 20 for 3 x 10 s (reference capture was bs 26
 [F ANALYSIS 7]) -> `touch start_window` -> each TP rank opens at its next forward and closes after 20 VERIFY

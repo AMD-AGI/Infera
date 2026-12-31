@@ -7,14 +7,14 @@
 
 kit_die() { echo "ERROR: $*" >&2; exit 2; }
 kit_need() { for v in "$@"; do [ -n "${!v:-}" ] || kit_die "set $v"; done; }
-kit_yihou_path() { case "$1" in *wiki-artifact*) ;; *) kit_die "$2=$1 must be under a wiki-artifact directory";; esac; }
+kit_maintainer_path() { case "$1" in *wiki-artifact*) ;; *) kit_die "$2=$1 must be under a wiki-artifact directory";; esac; }
 
 # kit_create_container NAME IMAGE [ENVFILE...]
 kit_create_container() {
   local name=$1 image=$2; shift 2
   kit_need MODEL_DIR WORK_DIR CACHE_DIR
   case "$name" in wiki-artifact-inproc-*) ;; *) kit_die "container name must start with wiki-artifact-inproc-";; esac
-  kit_yihou_path "$WORK_DIR" WORK_DIR; kit_yihou_path "$CACHE_DIR" CACHE_DIR
+  kit_maintainer_path "$WORK_DIR" WORK_DIR; kit_maintainer_path "$CACHE_DIR" CACHE_DIR
   [ -d "$MODEL_DIR" ] || kit_die "MODEL_DIR=$MODEL_DIR not found"
   if docker inspect "$name" >/dev/null 2>&1; then echo "container $name exists; reuse it"; return 0; fi
   mkdir -p "$WORK_DIR" "$CACHE_DIR/home" "$CACHE_DIR/tmp"

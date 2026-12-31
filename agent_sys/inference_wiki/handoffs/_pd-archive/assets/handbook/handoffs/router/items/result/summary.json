@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "router",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/router/items/result/summary.json",
-    "source_sha256": "2f07ea8b40efde7f7bf44ef350d477babf2e25cf769501cc3fa369b50a037635"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/router/items/result/summary.json",
+    "source_sha256": "2f07ea8b40efde7f7bf44ef350d477babf2e25cf769501cc3fa369b50a037635",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

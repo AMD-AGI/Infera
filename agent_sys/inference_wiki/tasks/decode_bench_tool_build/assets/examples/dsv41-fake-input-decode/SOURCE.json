@@ -58,14 +58,16 @@
     {
       "public_path": "items/result/sglang.jsonl",
       "public_sha256": "00c115ec8b6aee55097bda133af450903dc4b08e7023fb39738cfcd9c33dc1d5",
-      "source_path": "fast.script/.runtime/crusoe-sglang-native.log",
-      "source_sha256": "379a9a217a4d00c02e233191a91876defd33ffceac00bf0b29d2656e817df293"
+      "source_path": "fast.script/.runtime/cluster-a-sglang-native.log",
+      "source_sha256": "379a9a217a4d00c02e233191a91876defd33ffceac00bf0b29d2656e817df293",
+      "projection": "Source locator uses a deployment alias."
     },
     {
       "public_path": "items/result/vllm.jsonl",
       "public_sha256": "6c0eccba9b6da7464e9f5e1d0c80950024d10c919c4cd2b68ea567ae8cf17988",
-      "source_path": "fast.script/.runtime/crusoe-vllm-run.log",
-      "source_sha256": "152db61c211d088bae52247da7514bb3a7f2a23e9eba01d2b9651e7c74ea324d"
+      "source_path": "fast.script/.runtime/cluster-a-vllm-run.log",
+      "source_sha256": "152db61c211d088bae52247da7514bb3a7f2a23e9eba01d2b9651e7c74ea324d",
+      "projection": "Source locator uses a deployment alias."
     }
   ],
   "published_files": [

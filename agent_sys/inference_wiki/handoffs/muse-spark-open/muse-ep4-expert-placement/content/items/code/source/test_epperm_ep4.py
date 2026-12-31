@@ -1,6 +1,6 @@
 """KF2 checks of kf2-epperm-ep4-r1 (1106 image, one GPU emulating the 4 EP ranks of TP4/EP4).
 1. The image's srt/rocm_muse_spark/model.py sha256 equals the overlay base.
-2. Overlay helpers with SGLANG_YIHOU_KF2_EP_PERM=perm_ep4.json: table loads (60 permutations), the per-expert loader
+2. Overlay helpers with SGLANG_MAINTAINER_KF2_EP_PERM=perm_ep4.json: table loads (60 permutations), the per-expert loader
    mapping (_kf2_physical) and the stacked loader mapping (_kf2_logical_of_local) place the same logical expert in each
    (rank, slot).
 3. Per-(token, slot) equality, eager and CUDA-graph replay: for a permuted layer, identity placement (rank r holds
@@ -17,7 +17,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-os.environ["SGLANG_YIHOU_KF2_EP_PERM"] = os.path.join(HERE, "perm_ep4.json")
+os.environ["SGLANG_MAINTAINER_KF2_EP_PERM"] = os.path.join(HERE, "perm_ep4.json")
 import torch  # noqa: E402
 import sglang.srt.rocm_muse_spark.model as img_model  # noqa: E402
 from sglang.kernels.ops.moe.mxfp4_compact_a4_moe import compact_a4_experts  # noqa: E402

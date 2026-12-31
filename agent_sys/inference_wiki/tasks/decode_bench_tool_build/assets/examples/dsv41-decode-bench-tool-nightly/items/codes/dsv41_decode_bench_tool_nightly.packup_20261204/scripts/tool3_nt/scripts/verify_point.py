@@ -15,8 +15,8 @@ import pathlib
 import sys
 
 # Deterministic given (accept 3.51, OSL 1024, seed 1234, match-expected): measured on the first clean full run of
-# this port (tp4_ep4_dpa_on_c64_yihou, 288 iterations) and reproduced bit for bit by t3_h1_hetero and
-# tp4_noep_dpa_on_c64_yihou (VALIDATION_tool3.md). Any other OSL / accept / seed has its own value
+# this port (tp4_ep4_dpa_on_c64_maintainer, 288 iterations) and reproduced bit for bit by t3_h1_hetero and
+# tp4_noep_dpa_on_c64_maintainer (VALIDATION_tool3.md). Any other OSL / accept / seed has its own value
 # (OSL 4096: 3.520618556701031 over 1164 iterations); pass --expect-accept for those.
 EXPECTED_ACCEPT = 3.5625
 
@@ -25,10 +25,10 @@ def check(point: pathlib.Path, expect_tp: int = 4, expect_dp: int = 4, expect_ep
           expect_input_len: int = 8192, expect_output_len: int = 1024, expect_heterogeneous: bool = False,
           expect_accept=EXPECTED_ACCEPT, allow_eager: bool = False) -> tuple[str, dict]:
     problems = []
-    result_path = point / "result_yihou.json"
+    result_path = point / "result_maintainer.json"
     status_path = point / "launch_status.json"
     if not result_path.is_file():
-        return "missing", {"problems": ["result_yihou.json absent"]}
+        return "missing", {"problems": ["result_maintainer.json absent"]}
     result = json.loads(result_path.read_text())
 
     if not result.get("complete"):

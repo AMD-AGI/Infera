@@ -1,0 +1,108 @@
+{
+  "id": "router-container-nofile-limit",
+  "cause": {
+    "id": "router-file-descriptor-limit",
+    "title": "Router socket and descriptor demand exceeds its file-descriptor limit",
+    "signals": [
+      "Router accept/connect log contains Errno 24 Too many open files and HTTP 502 prefill-leg failure.",
+      "Observed peak concurrent descriptors exceeds process/container nofile soft limit.",
+      "Descriptor count reaches a stable connection-pool plateau rather than unbounded growth."
+    ],
+    "description": "Router socket and file-descriptor demand exceeds the process limit under the measured long-lived connections and load, producing repeated open-file and connection failures."
+  },
+  "solution": {
+    "task": "serving-experiment",
+    "title": "Increase the router container descriptor budget",
+    "action": "For the affected deployment, raise the router container nofile soft/hard limit within authorized host limits to cover measured peak descriptor demand (historical tested 1048576:1048576). Inspect actual process limits and rerun. Do not claim the separate standalone code change was deployed.",
+    "parameters": {
+      "qualified_settings": [
+        "For the affected deployment, raise the router container nofile soft/hard limit within authorized host limits to cover measured peak descriptor demand (historical tested 1048576:1048576). Inspect actual process limits and rerun. Do not claim the separate standalone code change was deployed."
+      ]
+    },
+    "mechanism": "Long-lived client connections and per-request P/D upstream connections exhaust a small inherited soft nofile limit, blocking socket accepts/connects; the increased limit removes the observed resource cap.",
+    "verification": "Capture actual process limits and timed FD count/types, compare prefill leg/connect/accept errno 24 counts with matched load, prove complete valid run/serving gate and exclude ongoing descriptor leak if count keeps rising.",
+    "pitfalls": [
+      "A high descriptor count may be a bounded long-connection pool rather than leak; sample `/proc/<pid>/fd` count/types and actual soft/hard limits as a time series. Fix only authorized container limits. Do not attribute standalone PR #248 or numerical model improvement to this test."
+    ]
+  },
+  "diagnostics": [
+    {
+      "task": "tooling-preflight",
+      "observations": [
+        "Effective process and container nofile soft/hard limits; sampled FD counts and types over the same load window.",
+        "Timestamped Errno 24, accept/connect and HTTP prefill-leg failures; whether FD counts stabilize at the connection-pool peak."
+      ],
+      "discriminate": "Match failure timestamps and measured descriptor demand to the effective soft limit. Verify that the observed count reaches a bounded connection peak and check for continued growth before attributing a descriptor leak."
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Client/server failure and latency cohorts aligned with the router FD-limit events and actual load."
+      ],
+      "discriminate": "Localize failed requests to router accept/connect resource exhaustion versus engine or KV transport failure."
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Actual workload, effective container ulimit, matched warm references, per-window connection errors and final score/quality evidence."
+      ],
+      "discriminate": "Confirm the higher authorized descriptor limit is active, Errno 24 disappears and the deployment completes an applicable repeat or serving validation."
+    }
+  ],
+  "tags": [
+    "attention:dsa",
+    "attention:mla",
+    "bottleneck:capacity",
+    "bottleneck:correctness",
+    "engine:vllm",
+    "goal:max-tput",
+    "hardware:mi355x",
+    "layout:pd-disaggregated",
+    "model:glm-5-2",
+    "moe:routed",
+    "scope:di",
+    "stage:router",
+    "workload:agentic"
+  ],
+  "sources": [
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-router-nofile-limit/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-router-nofile-limit",
+      "description": "Original measurements, controls, qualification and limitations."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "pr23-RT42",
+      "score": 2,
+      "description": "Actual router gzip logs: 2,048 `Too many open files` (Errno 24) in s7 warmup with old soft limit 1024; 0 in s7b after docker ulimit increase, s7b completes 1800 s at 30,091 tok/s/GPU (4593/5 requests). Source reports FD peak 1190, later 1150–1470, exceeding old limit; route prefill-leg-failure messages seven in s7-abort, zero in s7b.",
+      "context": "Infera Python router and vLLM v0.34 ROCm GLM-5.2 P4D4 C104, 1.25 TB CPU KV tier; Nov 18. Exact tested deployment workaround, FD resource stability rather than speed. These historical AgentX timings used synthetic MTP acceptance 2.99; native quality evidence is separate.",
+      "source": {
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-router-nofile-limit",
+        "description": "Original measurements, controls, qualification and limitations."
+      },
+      "tags": [
+        "attention:dsa",
+        "attention:mla",
+        "bottleneck:capacity",
+        "bottleneck:correctness",
+        "engine:vllm",
+        "goal:max-tput",
+        "hardware:mi355x",
+        "layout:pd-disaggregated",
+        "model:glm-5-2",
+        "moe:routed",
+        "scope:di",
+        "stage:router",
+        "workload:agentic"
+      ],
+      "handoff": "glm-vllm-router-nofile-limit"
+    }
+  ]
+}

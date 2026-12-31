@@ -1,0 +1,42 @@
+== profiles/B0-decode-20261205: 4 traces, 10 steps each
+  1796448460.0147238-TP-0-DP-0.trace.json.gz: 30736 kernels, GPU busy 282.5 ms over a 499097.0 ms span (0%), 28.25 ms GPU per step
+  1796448460.0147238-TP-1-DP-1.trace.json.gz: 29684 kernels, GPU busy 287.3 ms over a 428158.0 ms span (0%), 28.73 ms GPU per step
+  1796448460.0147238-TP-2-DP-2.trace.json.gz: 34866 kernels, GPU busy 276.1 ms over a 465545.4 ms span (0%), 27.61 ms GPU per step
+  1796448460.0147238-TP-3-DP-3.trace.json.gz: 36476 kernels, GPU busy 319.3 ms over a 428369.6 ms span (0%), 31.93 ms GPU per step
+  per step (mean over ranks), ms:
+    other           7.31
+    moe             6.25
+    elementwise     4.36
+    comm            4.21
+    gemm            2.87
+    sparse_mla      1.60
+    norm_rope       1.18
+    topk            0.85
+    quant           0.39
+    indexer         0.11
+  top kernels (first trace), ms per step:
+      4.016  ncclDevKernel_Generic_1(ncclDevKernelArgsStorage<4096ul>)
+      3.477  gemm1_a4w4_port_fp4_h6144_i512_ne257_bm16_iq_sep_native_scale
+      2.778  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x16x128_MI16x16x1_SN_LDSB0_AFC0_AG1_AGGSUA0_AGNTAB0_AFEM1_AF
+      1.653  gemm2_a4w4_port_hmax8192_imax512_bm16_bn128_bk256_atomic_bhoist_apf_spart4x2_bf16lds_v2_biasabi7
+      1.287  _gemm_a16_w16_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_16_BLOCK_SIZE_K_256_GROUP_SIZE_M_1_NUM_KSPLIT_1_SPLITK_BLOCK
+      1.165  alloc_extend_kernel
+      1.154  Memcpy DtoD (Device -> Device)
+      0.853  _sparse_mla_split_k_kernel
+      0.776  void aiter::add_rmsnorm_quant_kernel<std::bfloat16_t, std::bfloat16_t, 256, 24, true, false, true, 1, false>(s
+      0.576  hgemm_bf16_skinny_t4x16x128x4_w1x1x4_0
+      0.565  void aiter::lamportAllReduceTwoShotWaveSplit<std::bfloat16_t, 4>(std::bfloat16_t const*, std::bfloat16_t*, ait
+      0.542  void at::native::elementwise_kernel_manual_unroll<128, 4, at::native::gpu_kernel_impl<at::native::direct_copy_
+      0.447  void ck::kernel_moe_gemm<ck::GridwiseMoeGemm<ck::tensor_layout::gemm::RowMajor, ck::tensor_layout::gemm::Colum
+      0.444  void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_put_kernel_im
+      0.430  _batched_gemm_a8w8_a_per_token_group_prequant_w_per_batched_tensor_quant_kernel_HAS_BIAS_0_BLOCK_SIZE_M_16_BLO
+      0.393  hgemm_bf16_t16x32x128x6_kst4_w1x2x1_gm0_bias0_lnt_pft_0
+      0.387  Cijk_SB_BiasS_HAS_ScaleAlphaVec_PostGSU16_VW4
+      0.386  void at::native::vectorized_elementwise_kernel<8, at::native::FillFunctor<c10::BFloat16>, std::array<char*, 1u
+      0.379  _fused_fp8_bmm_rope_cat_and_cache_mla_kernel_BLOCK_SIZE_M_16_BLOCK_SIZE_N_64_BLOCK_SIZE_K_128_GROUP_SIZE_M_1_Q
+      0.378  _sparse_mla_reduce_kernel
+      0.372  void aiter::topk_reg_kernel<float, 4, true, false, true, false, float>(float*, float const*, float*, int*, uns
+      0.371  void aiter::fused_qk_rmsnorm_kernel<std::bfloat16_t, 256, 8, true, 1>(std::bfloat16_t*, std::bfloat16_t*, std:
+      0.368  memcpy_triton_kernel
+      0.364  void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16tofloat32_copy_kernel_cuda(at::TensorIte
+      0.364  _fused_append_shared_experts_kernel

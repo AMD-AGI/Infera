@@ -28,7 +28,7 @@
       "Safe behavior on a single regime does not establish all replay paths.",
       "Disabling the faster path can have a performance cost.",
       "Same-node controls had zero bad starts; degradation 3/387→0/599 was inconclusive, with cross-node script not launched.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Different copy-in variants and runtime versions have different correctness outcomes. The existing Handoff records the verified V1 case; the later B0 default-CAR gate is compatible with the upstream copy-in mechanism, but does not isolate #36088 or resolve rare bad-start behavior. Use the separate CAR-disable relationship on affected versions."
     ]
   },
   "diagnostics": [

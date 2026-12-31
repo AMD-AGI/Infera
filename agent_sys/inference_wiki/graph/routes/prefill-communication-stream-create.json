@@ -23,7 +23,9 @@
     "verification": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call.",
     "pitfalls": [
       "Do not attribute the regression to stream priority without separating stream creation and warm-up.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Separate regular stream creation from priority and actual hardware queue placement. Diagnostic profiler changes behavior; validate normal profile-off execution and stage ordering.",
+      "#72381 auxiliary stream high priority was closed 12/17 with no independent gain. Default HIP ignores requested priority in measured runtime. Earlier combined necessity/sufficiency direction remains valid for actual code path, but not attribution to priority. #72394 regular stream fix and queue/pipe placement are distinct.",
+      "The warmed static-queue serving comparison did not repeat the preliminary gain. Check profiler-off overlap, active queue assignment and first-round effects before attribution."
     ]
   },
   "diagnostics": [
@@ -37,9 +39,38 @@
     {
       "task": "kernel_profiling",
       "observations": [
-        "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing."
+        "Bimodal dequantization 105 vs 1,005 us and different power regimes indicate changed active stream scheduling; compare per-stream timing.",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call."
+      "discriminate": "Run warm, same-session necessity/sufficiency controls and full scored serving rounds, confirming the actual stream creation call. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -47,6 +78,7 @@
     "attention:swa",
     "bottleneck:communication",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -61,6 +93,41 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-U11",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "graph/source-coverage/new-reviews.json",
+      "locator": "pr21-U9",
+      "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-hip-hardware-queue-probe/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-prefill-critical-path-k92/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-hip-hardware-queue-probe",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-prefill-critical-path-k92",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-upstream-normal-comm-stream",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-upstream-paired-necessity",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -70,19 +137,23 @@
       "description": "The validated normal-stream configuration measured 443/442/444 ms per tested step versus the 538 ms reference. Full gated rounds measured 828,967 for the overlay and 824,140 for the official image versus 820,303 total tok/s/GPU. Scope: the verified stream-creation intervention.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope. AgentX scoring used synthetic acceptance (draft k=2, golden AL 2.43). Native quality checks are separate.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-U11",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-upstream-normal-comm-stream",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:communication",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
       ]
     }

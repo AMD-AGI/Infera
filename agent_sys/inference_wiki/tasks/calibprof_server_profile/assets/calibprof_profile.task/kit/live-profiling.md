@@ -61,7 +61,7 @@ with no files. Treat an empty capture as a failed collection.
 [ROCm process attachment and output behavior](https://rocm.docs.amd.com/projects/rocprofiler-sdk/en/latest/how-to/using-rocprofv3-process-attachment.html)
 · [Recorded attachment and graph visibility](../../../../kernel_profiling/assets/examples/profile-e2e-live-server/README.md#graph-visibility-choose-the-path)
 
-## Live capture with the Jiejing fork
+## Live capture with the calibrated fork
 
 Before the build or a topology change, check the exact worker configuration
 with `python3 -I analysis/calib_topology.py "$SERVER_CONFIG"` from the kit

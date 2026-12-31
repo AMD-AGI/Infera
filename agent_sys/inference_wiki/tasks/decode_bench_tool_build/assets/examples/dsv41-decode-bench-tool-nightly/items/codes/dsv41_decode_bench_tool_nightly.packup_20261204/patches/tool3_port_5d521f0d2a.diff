@@ -243,8 +243,8 @@ diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglan
 +            req.prefix_len = p
 +            prefixes[req.rid] = s
 +        cache = engine.tree_cache
-+        original = getattr(cache, "_yihou_prefix_device_indices", None) or cache.prefix_device_indices
-+        cache._yihou_prefix_device_indices = original
++        original = getattr(cache, "_maintainer_prefix_device_indices", None) or cache.prefix_device_indices
++        cache._maintainer_prefix_device_indices = original
 +        cache.prefix_device_indices = (
 +            lambda req, _p=prefixes, _o=original: _p[req.rid][: req.prefix_len] if req.rid in _p else _o(req))
      groups, current, tokens = [], [], 0
@@ -318,8 +318,8 @@ diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglan
  IMAGE=${IMAGE:-lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261111}
  PINNED_DIGEST=${PINNED_DIGEST:-sha256:6a0b79528f8f899365368e4f569bc3262466973a984e76ffa787dddad321dad8}
  GPUS=${GPUS:-0,1,2,3}
--[[ "$CONTAINER" =~ ^yihou-inproc-[A-Za-z0-9_-]+$ ]] || kit_die "container name must start with yihou-inproc-"
-+[[ "$CONTAINER" =~ ^yihou-(inproc|dsv41)-[A-Za-z0-9_-]+$ ]] || kit_die "container name must start with yihou-inproc-"
+-[[ "$CONTAINER" =~ ^maintainer-inproc-[A-Za-z0-9_-]+$ ]] || kit_die "container name must start with maintainer-inproc-"
++[[ "$CONTAINER" =~ ^maintainer-(inproc|dsv41)-[A-Za-z0-9_-]+$ ]] || kit_die "container name must start with maintainer-inproc-"
  [ "$(docker image inspect -f '{{.Id}}' "$IMAGE")" = "$PINNED_DIGEST" ] || kit_die "$IMAGE is not the pinned digest $PINNED_DIGEST"
  export GPUS
  kit_create_container "$CONTAINER" "$IMAGE" "$KIT_ROOT/sglang_inproc/presets/dsv41.env"
@@ -330,10 +330,10 @@ diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglan
  
  # t3_check_container: pinned image + our owner label, before anything is measured.
  t3_check_container() {
--    [[ "$CONTAINER" =~ ^yihou-inproc-[A-Za-z0-9_-]+$ ]] || t3_die "container must be yihou-inproc-*"
-+    [[ "$CONTAINER" =~ ^yihou-(inproc|dsv41)-[A-Za-z0-9_-]+$ ]] || t3_die "container must be yihou-inproc-*"
+-    [[ "$CONTAINER" =~ ^maintainer-inproc-[A-Za-z0-9_-]+$ ]] || t3_die "container must be maintainer-inproc-*"
++    [[ "$CONTAINER" =~ ^maintainer-(inproc|dsv41)-[A-Za-z0-9_-]+$ ]] || t3_die "container must be maintainer-inproc-*"
      test "$(docker inspect -f '{{.Image}}' "$CONTAINER")" = "$PINNED_DIGEST" || t3_die "$CONTAINER is not the pinned image"
-     test "$(docker inspect -f '{{index .Config.Labels "owner"}}' "$CONTAINER")" = yihou || t3_die "$CONTAINER is not ours"
+     test "$(docker inspect -f '{{index .Config.Labels "owner"}}' "$CONTAINER")" = maintainer || t3_die "$CONTAINER is not ours"
  }
 diff --color -ruN -x __pycache__ -x results_20261125 inproc_bench_20261125/sglang_inproc/tool3_spec_step/tests/test_topology.py dsv41_decode_kf_20261202/measure/tool3_nt/tests/test_topology.py
 --- inproc_bench_20261125/sglang_inproc/tool3_spec_step/tests/test_topology.py	2026-12-01 06:32:49.816163300 +0000

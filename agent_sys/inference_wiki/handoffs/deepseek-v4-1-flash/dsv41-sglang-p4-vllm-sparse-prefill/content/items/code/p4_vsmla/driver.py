@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2024-2026, Advanced Micro Devices, Inc. All rights reserved.
-# yihou vendor note (dsv41 SGLang PD P4, 2026-11-30): host driver of gfx950's per-tensor fp8 sparse MLA kernel
+# maintainer vendor note (dsv41 SGLang PD P4, 2026-11-30): host driver of gfx950's per-tensor fp8 sparse MLA kernel
 # (_sparse_mla_fp8), copied verbatim from amd-aiter 0.1.29 as installed in the vLLM image
 # infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2:
 #   aiter/ops/triton/attention/sparse_mla.py (md5 2aef733241547338fe073d83e6ae2e5a): _check_out, _mla_num_splits,
 #     _fp8_paged_map, _fp8_plan, _sparse_mla_fwd_gfx950_fp8
 #   aiter/ops/triton/attention/pa_decode_sparse.py: _launch_splits, _check_epilogue
-# Imports re-pointed at the vendored gluon kernels; sparse_mla_fp8_fwd() at the bottom is new (yihou): the
+# Imports re-pointed at the vendored gluon kernels; sparse_mla_fp8_fwd() at the bottom is new (maintainer): the
 # fp8_scalar + fp8-dots + no-invalid branch of aiter 0.1.29's sparse_mla_fwd, without its generic fallback.
 # The SGLang image's aiter (0.1.26.dev144+g285579b62) does not have _sparse_mla_fp8.
 
@@ -349,7 +349,7 @@ def sparse_mla_fp8_fwd(
     inv_rope_positions=None,
     inv_rope_cos_sin_cache=None,
 ):
-    """yihou (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
+    """maintainer (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
     512-wide rows (kv_lora_rank 512, qk_rope_head_dim 0), fp8 dots, no -1 in the index lists. q is [C, H, 512]
     bf16 (quantized per head in the kernel) or e4m3 (not supported here). kv / extra_kv are [N, 1, 512] or
     [nb, block, 512] float8_e4m3fn. Returns (out [C, H, 512] bf16, lse or None), or None when the kernel cannot

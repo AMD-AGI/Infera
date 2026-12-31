@@ -1,5 +1,5 @@
 # PORTING: tool3 / tool2 from sglang 6be0d75ae (v0.5.23 11-11 image) to the nightly 5d521f0d2a (v1.0.0-rocm10-mi35x-20261201)
-Sources: originals `yihou/inproc_bench_20261125/sglang_inproc/{tool3_spec_step,tool2_perop}` and `common/` (untouched),
+Sources: originals `maintainer/inproc_bench_20261125/sglang_inproc/{tool3_spec_step,tool2_perop}` and `common/` (untouched),
 copies here `tool3_nt/`, `tool2_nt/`, `common/`. Engine source read: `../aklr_e2e/src_5d5/python/sglang` (5d521f0d2a).
 Node layout built by `scripts/sync_kit_nt.sh` (KIT/{common,sglang_inproc/{tool3_spec_step,tool2_perop,presets}}).
 Every change below is marked in code with a `5d521f0d2a` comment. [S] = static (code read), [G] = needed after a GPU run.
@@ -25,7 +25,7 @@ Every change below is marked in code with a `5d521f0d2a` comment. [S] = static (
    `--engram-config {"placement":"cpu"}` (no spaces: args files split on whitespace), DSPARK block 5.
 10. Container: nightly image (digest pinned via PINNED_DIGEST env on the node), Engram GTT overlay
    `${NFS_ROOT_B}/dsv41_vllm_pd_20261119/overlays/e2_engram_gtt_main/engram.py` bind-mounted read-only over
-   `sglang/srt/layers/engram.py` (EXTRA_MOUNTS), as go_cb_nightly.sh does for every engine.
+   `sglang/srt/layers/engram.py` (EXTRA_MOUNTS), as go_cluster_b_nightly.sh does for every engine.
 ## Known differences vs the serving D engine (not ported, by design)
 - No `--disaggregation-mode decode`, no Mooncake, no GEM allocator LD_PRELOAD (KV pools in GEM BOs): memory placement only.
 - Graph buckets: bench captures only the local batch (server: 1-8, 10..32 step 2, 40.. step 4, ...). For B in {8,16,24,32,40}

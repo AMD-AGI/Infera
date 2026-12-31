@@ -1,0 +1,85 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/s7b/agentx_conc104.json",
+      "source_sha256": "54a416fa080a5ccfc001a0d1a1e1cc5b014760823d702ba9dab097dfecd0865d",
+      "source_bytes": 7739,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/001-agentx_conc104.json",
+      "public_sha256": "e5226359d16c8d514a45914af7324c3a7b12f1678a52fd876210227c50f519f7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/s7b/engine-config.env",
+      "source_sha256": "fceda44aa28c56c9cff082ce0a0c321e82c441f0d6306fd27fecc4b2a2e53355",
+      "source_bytes": 2921,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-engine-config.env",
+      "public_sha256": "0136cbcfd7cb4addaa28cb5c2a5f53ad1e188f6d1461aa614f940c83adda1cde",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/s7b/vpd-router.log.gz",
+      "source_sha256": "4b095a0192013c99280c217906e5740812a2df48d7201ee4f59f4e7e394f92f6",
+      "source_bytes": 319654,
+      "projection": "large source log retained at source; measured summaries, selected configs and validation evidence included. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-tools-20261117/scripts/pd1_up.sh",
+      "source_sha256": "13d719e275afa78407a5194e194ac567678a0e0da589f15336474c99f8a50d39",
+      "source_bytes": 8977,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/004-pd1_up.sh",
+      "public_sha256": "6aded296a69626a46d26b32eed2b2ec42e95ef8d7ff7e8b3038d203b4dedc1f1",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-pd-tools-20261117/scripts/pd2_drive.sh",
+      "source_sha256": "78369e04f8ca593c5e9edfb6a9a4210dbe9da53228dbb362c6419ec84963130e",
+      "source_bytes": 3259,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-pd2_drive.sh",
+      "public_sha256": "caf322ac1144ee5e0f40dc694defe4794e212fdae6b7ce155f453d8937ffaee2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "source_sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "source_bytes": 36772,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "source_sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "source_bytes": 61079,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/vllm-p4d4-cluster-a-20261117/results/s7-abort/vpd-router.log.gz",
+      "source_sha256": "60a4302f557562f78a77c4d171040f3d6ab6e077869c567a94317a0661225be5",
+      "source_bytes": 58647,
+      "projection": "failing-arm source log retained at source; its error counts are recorded in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "da2acc88a441f4870b1ca08cd6c1802b24a5362da423bdaf03ff4b3bc1171109",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

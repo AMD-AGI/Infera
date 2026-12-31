@@ -1,0 +1,261 @@
+{
+  "source_scope": "Authorized original experiment material, projected for the admitted measurement scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/arms/a08-k39-engramxleg.sh",
+      "source_sha256": "3b0abfff9047782281273e899f2930ce029d2e56938821b2bab01be56a550430",
+      "source_bytes": 1642,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/001-a08-k39-engramxleg.sh",
+      "public_sha256": "3cf25c916ac13207f94b9dce7303b26c80c7f6adafb9c81a7617f9797b3f6875",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/arms/a08b-k39-engramxleg-umbp800.sh",
+      "source_sha256": "7c5d92ac9b66ebd05301165112eadf6e232c83960fe40381af4ff0094be9fce5",
+      "source_bytes": 437,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/002-a08b-k39-engramxleg-umbp800.sh",
+      "public_sha256": "5d701529032678b511bd55c03dbb451290afedcfc2de2b14f1be1e8fd16cb630",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/accuracy/gsm8k.jsonl",
+      "source_sha256": "5f90b853e4e46a2845f6bfef32db7ece2ab88b2c14dfb3df9bb258de3bfd1c80",
+      "source_bytes": 297768,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-gsm8k.jsonl",
+      "public_sha256": "56c237041b90a75ac26bb99ff9f0663f08bdeb1fb96254a7e26e69b005702e92",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/accuracy/needle128k.jsonl",
+      "source_sha256": "5d44437c4ba2e4ec7a8a622d2bb379d058b809e9ced33d8df52b7a87a4152a61",
+      "source_bytes": 17300,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-needle128k.jsonl",
+      "public_sha256": "5598f484e9857135fae0ce631f7718b4283749cda1cc9260ce8dbe4df7dc02c6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/accuracy/needle16k.jsonl",
+      "source_sha256": "85941c76b7e2329e8f2c207155db662f174cd551be059309b31b2dace3296f87",
+      "source_bytes": 16268,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-needle16k.jsonl",
+      "public_sha256": "307b505afd6f813f38b505a126b90abe941962f66589f8c752c572659511fd43",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/accuracy/needle64k.jsonl",
+      "source_sha256": "e2bc5c919cc8905f2d08eeaf2a34b7905ae900e78eda077d7d476f2fbe44f6a3",
+      "source_bytes": 16915,
+      "projection": "selected actual correctness fields or structured measurement rows; prompt/response bodies omitted. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-needle64k.jsonl",
+      "public_sha256": "868bec81ab2a01b8f136c8246d5f0da6841da80e0bed3bcd663336a05513ee47",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/agentx/profile_export_aiperf.json",
+      "source_sha256": "0e703fb631d578d76cf240e060f09476fb8b7a65371038ad34dea5d326009deb",
+      "source_bytes": 49006,
+      "projection": "official numeric and error-count score fields; input configuration and private runtime metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/007-profile_export_aiperf.json",
+      "public_sha256": "42f86ef66cc5951da3611ef15617c8fd4e25abbd87ac503e6cf440349611d47e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/agentx/server_metrics_export.csv",
+      "source_sha256": "e96fedb65c4d5331aa6f928169b041742c0c96fcda04e17b842d5260b9a634c6",
+      "source_bytes": 163876,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-server_metrics_export.csv",
+      "public_sha256": "4532e9934491c0c913cd732338083b421707f5be2b42b99cf0087100261be975",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/analysis/arm.sh",
+      "source_sha256": "11c59163248cbaf0643eef5ac040a2b423db7b8ca6ea7c98c4bb9741888c1226",
+      "source_bytes": 2182,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/009-arm.sh",
+      "public_sha256": "e3251ca1db806292540cc3339ba593d54614ccf5da9ec3238b960e54a05685c4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h01-a08-xleg1000-c1152/host-telemetry.txt.gz",
+      "source_sha256": "6d2d99ae6eac2f6203f1fa44722fd9d2cb4df11cfbef0bd080cac72152b7f07d",
+      "source_bytes": 26404,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Parameterized site-specific tokenizer or container identity. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-host-telemetry.txt.gz",
+      "public_sha256": "a17dd3872ac0e413fd0c46b3642604fd79f5693ae620497798fa8152f926a36e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/accuracy/gsm8k.jsonl",
+      "source_sha256": "4ce3e2ee6224a0fc0f667e94343719aaf4070e46872aac885acebf5a686b0c33",
+      "source_bytes": 302024,
+      "projection": "Byte-identical to content/items/artifacts/003-gsm8k.jsonl in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/accuracy/needle128k.jsonl",
+      "source_sha256": "913aab726965d1b863473dbf8ffde25e4a34335fefbfb330c52b105e45b2b409",
+      "source_bytes": 17254,
+      "projection": "Byte-identical to content/items/artifacts/004-needle128k.jsonl in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/accuracy/needle16k.jsonl",
+      "source_sha256": "1c6fea3f835917881103a1074a317b004d2c591b75353cee8c2d95982b6e30ed",
+      "source_bytes": 16354,
+      "projection": "Byte-identical to content/items/artifacts/005-needle16k.jsonl in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/accuracy/needle64k.jsonl",
+      "source_sha256": "51aa1cc934f09a464517d1c1f658b04a2a073998ba5096f3fdedca52a931737b",
+      "source_bytes": 17371,
+      "projection": "Byte-identical to content/items/artifacts/006-needle64k.jsonl in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/agentx/profile_export_aiperf.json",
+      "source_sha256": "eb4635a8e88dd893b9c835d9fd897c1ef6e06768af183adff70f85d0afa09d25",
+      "source_bytes": 45864,
+      "projection": "Byte-identical to content/items/artifacts/008-profile_export_aiperf.json in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/agentx/server_metrics_export.csv",
+      "source_sha256": "7652b46e4e7d6ec437d0599c24d1f41e06165c4ca7a4a0a9677f74b4cd31ef18",
+      "source_bytes": 154589,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/016-server_metrics_export.csv",
+      "public_sha256": "38f12d084314228898143e2ba3a254d5251ae37236603529899956311e06d611",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/analysis/arm.sh",
+      "source_sha256": "810ef0733035c5f2b27387418c8e05129f2300bdfe26051441b13ed74a1f9309",
+      "source_bytes": 986,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/017-arm.sh",
+      "public_sha256": "c4125905475ae6d0fbc885e0182b9a0e19bb8346c6a350739c3c219a71dc6afc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/h02-a08b-xleg800-c1152/host-telemetry.txt.gz",
+      "source_sha256": "b97d7e38cb7c237c900e376ba136a3a0888496c9958ae58069a79db10ffcf5f2",
+      "source_bytes": 26408,
+      "projection": "Byte-identical to content/items/artifacts/021-host-telemetry.txt.gz in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG-CLUSTER-B-1202.zh-CN.md",
+      "source_sha256": "79b84042f6253e76e09a6ef5790ef0df28ecae6c1df5372dd7965acd6b16fea9",
+      "source_bytes": 42146,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "source_sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "source_bytes": 184466,
+      "projection": "Original report retained at source, with qualified findings and exact line locators in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/engram_xleg.pth",
+      "source_sha256": "b7d4a23762c3799e0ed08500d8e034387d885efb7fa47ef69ff1e9fe7ee89080",
+      "source_bytes": 19,
+      "projection": "Byte-identical to content/items/artifacts/001-engram_xleg.pth in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/engram_xleg.py",
+      "source_sha256": "2204237bf14aa2fb25fe51fd238a1debef10ee41379876e771703e4e3d727fce",
+      "source_bytes": 23644,
+      "projection": "Byte-identical to content/items/artifacts/002-engram_xleg.py in the dsv41-engram-cross-leg-capacity Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/vpd_steplog.pth",
+      "source_sha256": "e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343",
+      "source_bytes": 19,
+      "projection": "Byte-identical to content/items/instrumentation/vpd_steplog.pth in the dsv41-k39-trace-step-replay Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/vpd_steplog.py",
+      "source_sha256": "813aaaea7ff2b29fa705499fde37f9ec1cf804910a9f76650dd53ec8497d9d1b",
+      "source_bytes": 8435,
+      "projection": "Byte-identical to content/items/instrumentation/vpd_steplog.py in the dsv41-k39-trace-step-replay Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/aux_prio.pth",
+      "source_sha256": "70569128f3b8736ad1b17f6df64ae6fbed3ef8b37efeb413eef21afb8a9b00a9",
+      "source_bytes": 16,
+      "projection": "Byte-identical to content/items/artifacts/054-aux_prio.pth in the dsv41-decode-workspace-e06b Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/aux_prio.py",
+      "source_sha256": "117997621a8948c78206e5fec821d770dcc3361d9ad97f728e8f0ded9c950370",
+      "source_bytes": 2655,
+      "projection": "Byte-identical to content/items/artifacts/002-aux_prio.py in the dsv41-prefill-shared-expert-aux Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/uva_vmm.pth",
+      "source_sha256": "d96c7a29b8acf9842cdd1afce5a1a2d9c76d6fc14e8aaa3098b38e209f349bfe",
+      "source_bytes": 15,
+      "projection": "Byte-identical to content/items/artifacts/001-uva_vmm.pth in the dsv41-uva-vmm-r14 Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/uva_vmm.py",
+      "source_sha256": "6bab35823113705964264a5a90d8331e9fc92c8789d4142ca7aef44114cbc40f",
+      "source_bytes": 4397,
+      "projection": "Byte-identical to content/items/artifacts/002-uva_vmm.py in the dsv41-uva-vmm-r14 Handoff, which this README links instead of publishing the file again. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Source and public artifact SHA-256 digests preserve the origin and exact sanitized projection.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "dd5bf4b3a21dff73800149f7a54a1de45a44a0c714df684d5b51d58e9cea79b8",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

@@ -9,7 +9,8 @@
 ## Software
 - `${IMAGE}`: SGLang v0.5.22-based ROCm image + local patches, the same on both legs.
   - llr series: sglang `0.5.22.dev20261018+g8dee3f6bdb`, launched by a teammate's 4+4 kit (the Infera PD
-    example kit at Infera commit 06796e13 + the teammate's kit diff) plus local decode-only hooks
+    example kit, i.e. release v0.3.1 + [the kit patch of gap-analysis-vs-reference](../../../gap-analysis-vs-reference/items/code/sglang_2p1d_glm5.2.reference-kit.patch)
+    derived from Infera 06796e13, + the teammate's kit diff, which is not shipped) plus local decode-only hooks
     `DECODE_ENV_EXTRA` (space-separated K=V appended after the kit's default env, so it overrides) and
     `DECODE_MOUNT_EXTRA` (one `src:dst:ro` mount), and `DECODE_CUSTOM_AR`.
   - ppda / DCP / same-node series: SGLang DCP branch overlay commit `93034eba91` on a v0.5.22 base, our own harness

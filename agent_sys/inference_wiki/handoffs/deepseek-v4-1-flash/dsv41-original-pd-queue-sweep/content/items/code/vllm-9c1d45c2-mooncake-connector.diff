@@ -1,0 +1,46 @@
+# Mooncake connector fixes for vLLM 9c1d45c21836370104d4eb51d3b46eda20719c47 (the 2026-11-20 ROCm nightly base): send the KV of
+# a prefill that finishes STOPPED, raise libzmq MAX_SOCKETS (VLLM_MOONCAKE_ZMQ_MAX_SOCKETS, default 65536), accept ROCm's padded
+# KV backing as block-major. Same result as Infera 054985cc1e03 deploy/docker/patches/vllm-nightly/*.py; apply in site-packages with -p1.
+--- a/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
++++ b/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py
+@@ -1355,7 +1355,14 @@
+ 
+         assert not self.is_kv_consumer
+ 
+-        if request.status != RequestStatus.FINISHED_LENGTH_CAPPED:
++        # A completed prefill can also stop on its one sampled token (EOS or a
++        # stop token); the decoder never reads that token, so its KV is handed
++        # over all the same, or the decoder's pull waits for a send that never
++        # comes.
++        if request.status not in (
++            RequestStatus.FINISHED_LENGTH_CAPPED,
++            RequestStatus.FINISHED_STOPPED,
++        ):
+             # Also include the case of a P/D Prefill request with immediate
+             # block free (eg abort). Stop tracking this request.
+             self._reqs_not_processed.add(params["transfer_id"])
+@@ -1587,6 +1594,11 @@
+         )
+ 
+         self.async_zmq_ctx = zmq.asyncio.Context()
++        # One DEALER socket per pending pull and producer rank: hundreds of
++        # queued requests exceed libzmq's default of 1023 per context.
++        self.async_zmq_ctx.set(
++            zmq.MAX_SOCKETS, int(os.environ.get("VLLM_MOONCAKE_ZMQ_MAX_SOCKETS", "65536"))
++        )
+         self._encoder = msgspec.msgpack.Encoder()
+         self._xfer_meta_decoder = msgspec.msgpack.Decoder(MooncakeXferMetadata)
+         self._xfer_resp_decoder = msgspec.msgpack.Decoder(MooncakeXferResponse)
+@@ -2420,9 +2432,11 @@
+                     storage_is_block_major = False
+             else:
+                 block_stride = cache.stride(0) * cache.element_size()
++                # ROCm pads the KV backing to 4 KiB; a tail shorter than one
++                # block still leaves it block-major, as for a flat buffer above.
+                 storage_is_block_major = (
+                     tensor_blocks > 0
+-                    and tensor_blocks * block_stride == storage.nbytes()
++                    and 0 <= storage.nbytes() - tensor_blocks * block_stride < block_stride
+                 )
+                 hnc_contiguous = (
+                     cache.ndim == 4

@@ -1,0 +1,53 @@
+{
+  "run_ids": [
+    "a39-D",
+    "a41-B"
+  ],
+  "result": "With #69540 LRU heap maintenance and #68845 adjacent hit-range coalescing on the 1.9 TB prefill CPU tier, a41-B score 59,070 vs a39-D 58,901 (+0.3%, node noise). TTFT p90 4.07→3.73 s; prefill queue non-empty 37%→30%; a41-B prefill engine queue time 0.34 s, none recorded for a39-D (the source's earlier 0.56–0.70 s is not a paired control). The 54 scheduler stalls/hour (110 s) are the upstream #69540 author's 1 TiB measurement; this run recorded no stall counts.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X PP4/DPA4 P4D4 C104, Nov 26, 1.9 TB prefill CPU KV tier. Two CPU-tier metadata optimizations; distinct from host pin allocator fixes. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Historical incumbent a39-D on one node and a41-B on another (not same-node causal throughput comparison). Qualify the observed queue and TTFT change as a tentative latency observation, not e2e throughput.",
+  "quality_evidence": "Metadata-preserving patches; retained original run score/health and queue summaries. a41-B had no KFD queue eviction of 1 s or more in the scored window; its 37 evictions (1,548.7 s in total) all fell in the warmup before it (03:19–03:31 by the source host telemetry), and the long session's 103 requests completed. a39-D's retained summary shows no eviction of 1 s or more over the whole run, so none in its scored window, although its window breakdown failed on an empty window argument; its engine-log stall check read 0 log lines, so the absence of prefill stalls in that window rests on the source narrative. Subsequent recipe/eval validated combined path.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "94-98,300-303",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/REVIEW.zh-CN.md",
+      "lines": "14-15",
+      "sha256": "94492395f5ba6cb081c70f290534cdd5fb1e3233ced898ffe34e70c163440939",
+      "bytes": 59661,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-b-20261127/patches/CPU-KV-HOST-MEMORY.zh-CN.md",
+      "lines": "15-20",
+      "sha256": "b560afdb5508c2d9e68fa05a87ab9c5aae71a7bce00e2d25b5cc15bd75f2eed7",
+      "bytes": 36623,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a41/host-telemetry.txt",
+      "lines": "1-end",
+      "sha256": "674ebb00a6855ddc49c33ef3af485767c827d436cc2e5a03ee8b125c665c36bb",
+      "bytes": 1741032,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "No heap-rebuild (vpd-lru) log or other scheduler stall count exists for a39-D or a41-B; actual score, configured arms, queue and step summaries maintained."
+  ],
+  "scope": "The patches were combined. The small score difference is within node noise. Control and candidate ran once each on different nodes.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

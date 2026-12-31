@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ARG CHECK: every flag given to run_decode.sh must appear in config_yihou.json (engine_cli or benchmark args).
+"""ARG CHECK: every flag given to run_decode.sh must appear in config_maintainer.json (engine_cli or benchmark args).
 
 GLM-5.2 handoff trap #10: a multi-line argument string inside ``ssh "..."`` dropped four flags while every
 gate passed. Printing ``ARG CHECK: ok`` after each run makes that visible.
@@ -25,7 +25,7 @@ def missing_flags(config_payload, given):
 
 def main(argv):
     out, given = Path(argv[0]), argv[1:]
-    config = out / "config_yihou.json"
+    config = out / "config_maintainer.json"
     if not config.is_file():
         print(f"ARG CHECK: skipped ({config} absent)")
         return 0

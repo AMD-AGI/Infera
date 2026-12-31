@@ -15,7 +15,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/kit.env"
 DRY=""; [ "${1:-}" = "--dry-run" ] && DRY=1
 say() { echo "[launch $(date -u +%H:%M:%SZ)] $*"; }
-for p in "$FR" "$NS"; do case "$p" in *yihou*) ;; *) echo "path without yihou: $p" >&2; exit 2;; esac; done
+for p in "$FR" "$NS"; do case "$p" in *maintainer*) ;; *) echo "path without maintainer: $p" >&2; exit 2;; esac; done
 if [ -z "$DRY" ]; then
   [ -f "$FR/state/forge_sources.json" ] || { echo "setup not done on this node ($FR/state/forge_sources.json missing): run setup_node.sh" >&2; exit 2; }
   [ "$(stat -c %a "$ENVF")" = 600 ] || { echo "gateway env file must exist with mode 0600: $ENVF" >&2; exit 4; }
@@ -59,7 +59,7 @@ if [ "$KFCAP_RUN" = 1 ]; then
   else
     start "$CTR_PREFIX-kfcap" "$KFCAP_GPUS" --env-file "$FR/kit/capture/dsv41_nt_d.env" -e HF_HUB_OFFLINE=1 \
       -e HF_HOME="$KFCAP_HF_HOME" -e MODEL="$MODEL" -e MODEL_SRC="$MODEL_SRC" -e MODEL_SRC_ALT="$MODEL_SRC_ALT" -e KFCAP_HF_HOME="$KFCAP_HF_HOME" \
-      -e KFCAP_WAVES="${KFCAP_WAVES:-}" -v "$(dirname "$MODEL"):$(dirname "$MODEL")" -v /shared_nfs:/shared_nfs \
+      -e KFCAP_WAVES="${KFCAP_WAVES:-}" -v "$(dirname "$MODEL"):$(dirname "$MODEL")" -v /shared:/shared \
       -v "$ENGRAM_OVERLAY:$ENGRAM_TARGET:ro" --entrypoint bash "$IMG" "$FR/kit/node/ctr_kfcap.sh"
   fi
 fi

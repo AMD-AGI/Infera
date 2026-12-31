@@ -5,7 +5,7 @@
  
      def create_device_tensor(self):
 -        return self._param.to("cuda", non_blocking=True)
-+        # YIHOU-OFFLOAD-ATTRS (task v0521cap2): the .to() copy is a plain tensor and drops Python attributes that kernels
++        # MAINTAINER-OFFLOAD-ATTRS (task v0521cap2): the .to() copy is a plain tensor and drops Python attributes that kernels
 +        # read off the weight; aiter fused_moe selects its preshuffled MXFP4 kernels by getattr(w, "is_shuffled") and quark
 +        # apply_weights re-tags only if hasattr(layer.w13_weight, "is_shuffled"). Carry the flag over from the host param.
 +        t = self._param.to("cuda", non_blocking=True)

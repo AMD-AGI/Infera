@@ -21,7 +21,7 @@ The source main branch was checked at revision
 checked all 23 Knowledge PR heads and remote branches at their recorded
 revisions. The current main and active PR sources include 136 unique
 formal Handoff names and 15 formal Tasks (including the calibration
-capture on the PR 9 topic branch). The additional source review recovered
+capture that PR 9 merged outside main). The additional source review recovered
 selected payloads and successful experiments from earlier source packups
 and subsequent local project work.
 
@@ -29,7 +29,7 @@ and subsequent local project work.
 | --- | --- | --- |
 | Knowledge PR 21 | `b073cf851532866561f826bb8ca62884c35a6222` | 207 DeepSeek-V4.1 vLLM PD hypothesis and observation rows. |
 | Knowledge PR 23 | `304aac2b7b977c5b340b1e08a33b6ff3d4d75bb4` | 654 GLM-5.2 vLLM and SGLang PD hypothesis and observation rows. |
-| Knowledge PR 9 | `961cb6e629f5218720495052e93ced7fed6fca3d` | Calibrated profiling capture-mode Handoff on the merged topic branch. |
+| Knowledge PR 9 | `961cb6e629f5218720495052e93ced7fed6fca3d` | Calibrated profiling capture-mode Handoff at the PR 9 merge commit. |
 | Knowledge PR 22 | `3a34d35b9e25c3e924d498ea5180d4f61a4cc046` | DeepSeek-V4.1 C320 worked example for the decode kernel optimization workflow and operator evidence. |
 | Original Muse experiment packups | Recorded source file digests and run identifiers | 219 distinct SGLang and 87 distinct vLLM serving run records reviewed from the original experiment collection. |
 | Original GLM-5.2 experiments | Recorded source file digests and run identifiers | Reviewed 42 named packups and 61 teammate study directories; 224 distinct scored payloads after exact digest deduplication. |
@@ -84,12 +84,55 @@ publication transformations. Private runtime dependencies, large tensor and
 trace captures, host identity, credentials and unavailable external inputs
 are handled at their affected record.
 
+## GLM-5.2 and DeepSeek-V4.1 expert source increment
+
+The first expert expansion reviewed contributor's original experiment records,
+along with the already adopted Knowledge PRs 21 and 23.
+
+| Experiment records | Pinned original revision | Tracked experiment file entries |
+| --- | --- | ---: |
+| GLM-5.2 historical SGLang | `14e2a7a82ec858c372907bea3a447ac414954c89` | 11,599 |
+| GLM-5.2 vLLM and SGLang-main | `2c533079afd3052fae4b667cfc9515dcbc9cdd44` | 5,267 |
+| DeepSeek-V4.1 Flash vLLM | `0462ce11e53aa923bf0ff7bae19e6c140f1f1f34` | 5,105 |
+
+The `original_sources` of the current [versions.json](../../versions.json)
+entry pins the same three revisions, with these labels as `source`.
+
+The census covers 21,971 tracked `contributor/` file entries and 17,630 distinct
+Git blobs. The 207 DS and 654 GLM source-research rows were reconciled with
+their existing Wiki dispositions. The historical GLM revision supplies the
+earlier SGLang material cited by Knowledge PR 23. The two current revisions
+also supply 322 changed experiment paths after the draft review anchors.
+The source inventory identifies aliases between original test records and
+subsequent reports, and distinguishes run-directory counts from independent
+experiments. Selected positive evidence and diagnostic datasets were
+inspected against their actual original artifacts and later corrections.
+
+The follow-up review checked all 91 gain-attribution entries in the two
+Knowledge reports and each of the 189 previously excluded positive or
+partially supported source rows. Review component, capacity, latency,
+correctness and stability effects at their demonstrated scope. The specific
+admitted relationships and supporting observations are recorded in the
+current evidence ledger, together with their measurement boundaries.
+
+The [GLM-5.2](../../graph/source-coverage/glm52-expert-evidence.json) and
+[DeepSeek-V4.1 Flash](../../graph/source-coverage/dsv41-expert-evidence.json) ledgers
+contain the admitted run identities, qualified observations, exact source
+revision and digest, and links to the existing or new relationships and
+canonical Handoffs. The [recovery inventory](../../graph/missing-handoffs.json)
+tracks measured effective experiences whose complete original deployment
+or Handoff remains unavailable. Later Knowledge contributions may contain
+the same experiments. Resolve their source identities and digests before
+adding a new experience rating.
+
 ## Find new source material
 
 Start with the first entry in [versions.json](../../versions.json). Its
 `timestamp` is the latest UTC cutoff, and `knowledge_prs` lists all private
 Infera Knowledge PR numbers whose material the guide has adopted through that
-revision. An open PR can contribute selected eligible evidence.
+revision. An open PR can contribute selected eligible evidence. Its
+`original_sources` pins each adopted set of original experiment records at the
+reviewed `revision`, with a `source` label.
 
 1. Compare each source file's last Git revision date with `timestamp`.
    Use `git log -1 --format=%cI <source-ref> -- <path>` in the knowledge
@@ -103,7 +146,11 @@ revision. An open PR can contribute selected eligible evidence.
    identities already represented in Handoffs or relationship experiences.
    Classify independently validated positive experiments and necessary
    controls, verified diagnostic outputs, duplicate evidence, and
-   material requiring exclusion or further evidence.
+   material requiring exclusion or further evidence. For each pinned
+   original revision, list the newer commits of the same experiment records with
+   `git log --format='%h %cI %s' <revision>..<source-ref> -- <cited paths>`.
+   Review corrections to cited files against the records that cite them,
+   then pin the reviewed revision in the new entry.
 4. Review the excluded items as new qualifying evidence becomes available.
    After review, prepend a new UTC cutoff with the complete current set of
    adopted PR numbers. Add PRs that contributed eligible material; remove a

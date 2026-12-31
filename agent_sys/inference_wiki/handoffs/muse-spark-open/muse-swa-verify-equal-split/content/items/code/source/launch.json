@@ -2,11 +2,11 @@
   "proposed_config_stanza": {
     "gqa_verify_splitkv_override": {
       "relative_path": "source/candidates/kf2-swaverify-r1/gqa_verify_splitkv.py",
-      "sha256": "50abcdc34db1858871aaaca25638ec332dadea28ddf5b8f5359b27accd9dcdc0",
+      "sha256": "5bc2f57f8e3a8b5c6a03f478980d292f657dfcf6e4e8da4f795d951bf05d9bc1",
       "original_source_sha256": "cedf237fb7848c5e1735e7f2ec03c7f04ad851eae5393fffab5c52673fd80990"
     },
     "env": {
-      "SGLANG_YIHOU_KF2_SWA_VERIFY": "1"
+      "SGLANG_MAINTAINER_KF2_SWA_VERIFY": "1"
     }
   },
   "in_image_target": "/sgl-workspace/sglang/python/sglang/kernels/ops/attention/gqa_verify_splitkv.py",

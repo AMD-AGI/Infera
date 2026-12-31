@@ -19,7 +19,8 @@
     "verification": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end.",
     "pitfalls": [
       "A simplified decode harness may not execute the production synchronization path.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "A constant fake-KV decode harness missed the host synchronization overhead; production trace and actual end-to-end compare are required. Preserve later source note on combined sync removal and instrumentation.",
+      "The measured v0.34 overlay also dropped the synchronize after a metadata relaunch, which #66400 removed on main; its generator, CPU check, diff and overlay file are in the sync-skip Handoff. The later C152-kit port, `contributor-001-11-58710-rebased-de7cf7f8.diff` (upstream #58710 rebased onto nightly de7cf7f8), removes only the sequence-length read."
     ]
   },
   "diagnostics": [
@@ -28,7 +29,15 @@
       "observations": [
         "decode GPU busy 83-92%; py-spy 93% on that line"
       ],
-      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end."
+      "discriminate": "Capture host/device sync events and the production metadata path under graph replay, check correctness of dynamic lengths and compare end-to-end.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "kernel_profiling",
@@ -49,10 +58,12 @@
     "attention:dsa",
     "attention:mla",
     "bottleneck:cpu",
+    "bottleneck:kernel",
     "engine:vllm",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "main-kernel:sparse-mla",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -64,6 +75,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC80",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-sparse-metadata-syncskip/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-sparse-metadata-syncskip",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -71,23 +92,29 @@
       "id": "pr23-DC80",
       "score": 3,
       "description": "The active host-transfer synchronization removal reduced observed GPU idle from 4–8 to 0.15 ms/step and the historical scored combined overlay improved 45,337 → 49,476 (+9.1%). Scope: the actual measured overlay, with separate isolated attribution required. This was a single combined run and included another synchronization removed later on main; no isolated nightly A/B was available.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope. AgentX scoring used synthetic acceptance (draft k=3, golden AL 2.99). Native quality checks are separate.",
+      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope. AgentX scoring used synthetic acceptance (draft k=3, golden AL 2.99). Native quality checks are separate. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-DC80",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-sparse-metadata-syncskip",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:cpu",
+        "bottleneck:kernel",
         "engine:vllm",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:sparse-mla",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-sparse-metadata-syncskip"
     }
   ]
 }

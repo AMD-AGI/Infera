@@ -1,0 +1,151 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/analysis/aligned-accounting-audit.json",
+      "source_sha256": "1a6720087730cef71fb442cac272470b2e3459023b3ba14967b3b6f4b14cea03",
+      "source_bytes": 3322,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/001-aligned-accounting-audit.json",
+      "public_sha256": "9bd0fd30f97eb21e4e9e936ec0195cd5353bca6b89c9ce6e1aea3ec53d90046d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/analysis/aligned-comparison.json",
+      "source_sha256": "e3cd321c7518884d48e4bb377f4e9f932080fe2c361377eb8d513ad9c6c4f2ef",
+      "source_bytes": 2658,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/002-aligned-comparison.json",
+      "public_sha256": "1732fb23d0339584dc82e79f56cf5120974701d98710e6387eef86d33e7bf8e4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/analysis/aligned-config-differences.json",
+      "source_sha256": "4bbcc010532798c974e480e70decf363fd53b05b5eea8be804e8d2ebcf7eb2eb",
+      "source_bytes": 1809,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Container-internal and temporary paths keep their original values. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/003-aligned-config-differences.json",
+      "public_sha256": "25ffe5ba60d895339c7c2b27dec1b29aa5d4c4c3e659649559e11c5357250381",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/analysis/aligned-raw-artifacts-manifest.json",
+      "source_sha256": "0b2f7013c6c243ec0faa9697256b366b3b3933bc3408e61d95bd1e2dfebef64f",
+      "source_bytes": 2338,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/004-aligned-raw-artifacts-manifest.json",
+      "public_sha256": "b23b077eec4d19fa10bc1eb6e9ca597625fc9339fc7bebfb0738eb271b02571f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/results/agentx-c80-aligned/agentx_conc80.json",
+      "source_sha256": "a4b052d8eb710e5c9e0ee53919072442751c428414e16bbfd83e596e489afa38",
+      "source_bytes": 5797,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/005-agentx_conc80.json",
+      "public_sha256": "da55233302c00ed979d4aaa7baac7caaf2515db820c64658a13aefddc15c7a5e",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/results/agentx-c80-aligned/profile_export_aiperf.json",
+      "source_sha256": "8acf9678fe5618a9eddc21889e06d3c33ba887829878494aeb9e6d18ae76054b",
+      "source_bytes": 45324,
+      "projection": "official numeric and error-count score fields; input configuration and private runtime metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/006-profile_export_aiperf.json",
+      "public_sha256": "7ab9357a42796a5887043850db7b4a71c1b02f77c9ab89d7d3f6f54b1062baa3",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/results/agentx-c80-aligned/benchmark_command.txt",
+      "source_sha256": "38ba6914777d253561cbbd1ed531c6e4c7c7677fab00eeb3fc781f60b30cc434",
+      "source_bytes": 952,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-benchmark_command.txt",
+      "public_sha256": "d02a619a88aaa192611921d4e81ef25660080574f18cab94fd6dfa7b7d07f673",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/results/agentx-c80-aligned/workload_distribution_summary.txt",
+      "source_sha256": "a18fc2165c99348982a563cd7bc58ae480e024d339eff82c7ed9d284b4f8a57f",
+      "source_bytes": 456,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-workload_distribution_summary.txt",
+      "public_sha256": "a18fc2165c99348982a563cd7bc58ae480e024d339eff82c7ed9d284b4f8a57f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/scripts/config.phase-c-aligned.sh",
+      "source_sha256": "d2d274ca60c1fb7c3473cdd166e9091cb8e187930f215d88d3f6fe3b6368d7d2",
+      "source_bytes": 515,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/009-config.phase-c-aligned.sh",
+      "public_sha256": "aeac87447549f8aa2cdf86146e119b579c39128711b7bf1fec7cb3a8f9594274",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/REPRODUCE.md",
+      "source_sha256": "37b352ff5007f8be9500034e2ca182e622629a1f129e1eca884d079d76b85ebc",
+      "source_bytes": 6284,
+      "projection": "mixed historical document retained at source; canonical reproduction notes and actual launch assets supplied. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "source_sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "source_bytes": 12785,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/011-RESULT.md",
+      "public_sha256": "e7a8ea90f3b91099c3ca734f3bf68a40ade056a6191594d133819cc75932e116",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/2p1d-cluster-b-v0521-20261019/RESULT.zh-CN.md",
+      "source_sha256": "af7c3763292a9c9cec6fdde2dafdbd167ee0e5e452f00e7c2ae75e157b879008",
+      "source_bytes": 54470,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-RESULT.md",
+      "public_sha256": "59cc0ecd57772a67d5dcdc9404057ccaeba2613dcd208a7d571a55b9ab94413b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/b4-align-cluster-a-20261008/RESULT.zh-CN.md",
+      "source_path_redacted": true,
+      "source_sha256": "ac12f6b8f460f8ac719cec9f58a5979b6a08165fe4da8315642efc15f4017a2b",
+      "source_bytes": 3582,
+      "projection": "Exact cited source report output lines with local details parameterized. Source locator uses a deployment alias. Translated from Chinese into English line by line; line numbers are preserved. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/013-RESULT.md",
+      "public_sha256": "2f4e26b2d41b31edf0a7c9227c67c47fc6cdadab6de29cbcc71989401c540f57"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/glm52.1p1d.c80.cluster-b.packup_20260922/analysis/aligned-comparison.md",
+      "source_sha256": "b708b79d9c0070bca1b9bf01aae9b5ed931dab26422ab79f2a6eaff958fd818b",
+      "source_bytes": 6826,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/014-aligned-comparison.md",
+      "public_sha256": "b2a08f25953dfbe1d809ad9ac6173e8c9505ef8b52758b0191ddee72f82fec5f",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "2fa2466dbefbd7e779563fe3ffffea6e3b82e27136dc6deed5e8830d5024ccf9",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

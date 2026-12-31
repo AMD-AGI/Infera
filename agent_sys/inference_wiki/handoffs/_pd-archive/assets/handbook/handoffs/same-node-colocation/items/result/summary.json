@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "same-node-colocation",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/same-node-colocation/items/result/summary.json",
-    "source_sha256": "52ab080fc91d81d2cbf8632ec848cb108623750cd2140372f2480e7fca7c8e0d"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/same-node-colocation/items/result/summary.json",
+    "source_sha256": "52ab080fc91d81d2cbf8632ec848cb108623750cd2140372f2480e7fca7c8e0d",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

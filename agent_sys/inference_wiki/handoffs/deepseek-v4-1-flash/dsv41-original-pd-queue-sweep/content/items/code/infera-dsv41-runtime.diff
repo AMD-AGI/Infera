@@ -1,0 +1,779 @@
+# Infera engine wrapper and router delta of the DeepSeek-V4.1 image (derived from Infera 054985cc1e03; test code and the Python router backend left out).
+# Bases, as build_image.sh assembles them: main 962845a65 for the tree; release v0.3.4 for infera/engine/vllm/args.py,
+# infera/engine/vllm/gem_mooncake.py and infera/server/__main__.py (the last needs no change). Apply with patch -p1 in the context.
+--- a/infera/engine/vllm/args.py
++++ b/infera/engine/vllm/args.py
+@@ -223,6 +223,23 @@
+     return make_arg_parser(parser_cls(add_help=False, allow_abbrev=False))
+ 
+ 
++def _dp_identity(data_parallel_size, data_parallel_rank) -> tuple[int | None, int | None]:
++    """The (dp_size, dp_rank) the worker registers.
++
++    Only an actual DP deployment (dp_size > 1) records a DP identity; a
++    single-rank worker stays ``None`` so it registers like any other. With
++    ``INFERA_VLLM_DP_ENGINE_LB=1`` a DP engine also registers as one worker:
++    the router then sends no rank header and vLLM's own DP load balancer picks
++    a rank per request from the ranks' live queued / running counts. That suits
++    a PD decode without prefix caching, where the router's rank choice has no
++    cache to aim at and its input-token booking leaves ranks unevenly full.
++    """
++    size = int(data_parallel_size or 1)
++    if size <= 1 or os.environ.get("INFERA_VLLM_DP_ENGINE_LB") == "1":
++        return None, None
++    return size, data_parallel_rank
++
++
+ def parse_vllm_args(argv: list[str] | None = None) -> VllmWorkerArgs:
+     # allow_abbrev=False: vLLM flags are forwarded verbatim; prefix matching
+     # would let our flags accidentally swallow theirs.
+@@ -387,11 +404,9 @@
+         advertise_host=known.advertise_host or vllm_args.host,
+     )
+ 
+-    # Only record DP identity for an actual DP deployment (dp_size>1). A
+-    # single-rank worker stays ``None`` so it registers like any other.
+-    dp_size_raw = int(getattr(vllm_args, "data_parallel_size", 1) or 1)
+-    dp_size = dp_size_raw if dp_size_raw > 1 else None
+-    dp_rank = getattr(vllm_args, "data_parallel_rank", None) if dp_size is not None else None
++    dp_size, dp_rank = _dp_identity(
++        getattr(vllm_args, "data_parallel_size", 1), getattr(vllm_args, "data_parallel_rank", None)
++    )
+ 
+     return VllmWorkerArgs(
+         vllm_argv=_pin_engine_id_in_argv(
+--- a/infera/engine/vllm/gem_mooncake.py
++++ b/infera/engine/vllm/gem_mooncake.py
+@@ -3,22 +3,31 @@
+ #
+ # SPDX-License-Identifier: MIT
+ ###############################################################################
+-"""vLLM's MooncakeConnector with its KV cache in amdgpu GEM buffer objects.
+-
+-Some amdgpu releases charge a KFD allocation pinned by an RDMA NIC twice in the
+-KFD limit (fixed upstream in torvalds/linux 9131cc85d0de): on MI355X hosts with
+-amdgpu 6.19, through dma-buf and peer memory alike, and with 6.16 through dma-buf,
+-the only path on hosts without a peer-memory client. There a large KV cache
+-leaves the engine "out of memory" well below its utilization target. A GEM BO
+-imported into the process is charged once.
++"""vLLM's MooncakeConnector with two opt-in AMD deployment features.
+ 
+ Select it with ``"kv_connector": "MooncakeConnector"`` and
+ ``"kv_connector_module_path": "infera.engine.vllm.gem_mooncake"``; the class
+ keeps the upstream name so the router protocol (``vllm-mooncake``) is unchanged.
++With neither feature enabled it behaves exactly like upstream.
++
++KV cache in amdgpu GEM buffer objects (``INFERA_AMD_GEM_ALLOCATOR``).
++amdgpu-dkms 6.16 .. 7.1 charges a KFD allocation pinned by an RDMA NIC through
++dma-buf twice in the KFD limit (fixed upstream in torvalds/linux 9131cc85d0de),
++and hosts without a peer-memory client can only register VRAM through dma-buf.
++There a large KV cache leaves the engine "out of memory" well below its
++utilization target. A GEM BO imported into the process is charged once.
+ ``INFERA_AMD_GEM_ALLOCATOR`` names the allocator library, which must also be in
+ ``LD_PRELOAD``: it answers HIP's pointer and address-range queries and the
+-dma-buf export for its own buffers, and refuses ``ibv_reg_mr`` on them. Unset,
+-the connector behaves exactly like upstream.
++dma-buf export for its own buffers, and refuses ``ibv_reg_mr`` on them.
++
++Canonical KV (``"canonical_kv": true`` in ``kv_connector_extra_config``).
++vLLM lets attention backends keep fast paths that assume no foreign bytes
++(e.g. NaNs in unwritten slots) reach the KV cache only for connectors whose
++``only_restores_canonical_kv`` is true; upstream Mooncake does not claim it, so
++on ROCm DeepSeek-V4.1 a P/D pair loses the aiter sparse MLA kernel and, with it,
++``--kv-cache-dtype fp8_e4m3``. When prefill and decode run one model with one KV
++cache layout, every block Mooncake moves is a whole block the producer's own
++cache writer wrote, so the claim holds. Set it only for such a pair.
+ """
+ 
+ from __future__ import annotations
+@@ -35,11 +44,17 @@
+ logger = logging.getLogger(__name__)
+ 
+ ALLOCATOR_ENV = "INFERA_AMD_GEM_ALLOCATOR"
++CANONICAL_KV_KEY = "canonical_kv"
+ 
+ 
+ class MooncakeConnector(_UpstreamMooncakeConnector):
+     _gem_pool: torch.cuda.MemPool | None = None
+ 
++    @classmethod
++    def only_restores_canonical_kv(cls, kv_transfer_config) -> bool:
++        extra = getattr(kv_transfer_config, "kv_connector_extra_config", None) or {}
++        return bool(extra.get(CANONICAL_KV_KEY, False))
++
+     def get_mem_pool_context(self) -> AbstractContextManager | None:
+         so = os.environ.get(ALLOCATOR_ENV)
+         if not so:
+@@ -47,9 +62,7 @@
+         if so not in os.environ.get("LD_PRELOAD", ""):
+             raise RuntimeError(f"{ALLOCATOR_ENV}={so} must also be in LD_PRELOAD")
+         if self._gem_pool is None:
+-            allocator = torch.cuda.memory.CUDAPluggableAllocator(
+-                so, "hip_gem_alloc", "hip_gem_free"
+-            )
++            allocator = torch.cuda.memory.CUDAPluggableAllocator(so, "hip_gem_alloc", "hip_gem_free")
+             self._gem_pool = torch.cuda.MemPool(allocator.allocator())
+             logger.info("KV cache allocated from amdgpu GEM BOs (%s)", so)
+         return torch.cuda.use_mem_pool(self._gem_pool)
+--- a/rust/Cargo.lock
++++ b/rust/Cargo.lock
+@@ -672,7 +672,7 @@
+ checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+- "windows-sys 0.61.2",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -898,13 +898,12 @@
+ 
+ [[package]]
+ name = "hyper"
+-version = "1.10.1"
++version = "1.12.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "55281c53a1894c864990125767da440a4e630446785086f52523b20033b74498"
++checksum = "2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c"
+ dependencies = [
+  "atomic-waker",
+  "bytes",
+- "futures-channel",
+  "futures-core",
+  "http",
+  "http-body",
+@@ -1626,7 +1625,7 @@
+  "once_cell",
+  "socket2",
+  "tracing",
+- "windows-sys 0.61.2",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -2720,9 +2719,9 @@
+ 
+ [[package]]
+ name = "want"
+-version = "0.3.1"
++version = "0.3.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "bfa7760aed19e106de2c7c0b581b509f2f25d3dacaf737cb82ac61bc6d760b0e"
++checksum = "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
+ dependencies = [
+  "try-lock",
+ ]
+@@ -2845,7 +2844,7 @@
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+ dependencies = [
+- "windows-sys 0.61.2",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+--- a/rust/router/src/block_hasher.rs
++++ b/rust/router/src/block_hasher.rs
+@@ -141,6 +141,8 @@
+     /// This model speaks DeepSeek-V4's native chat encoding instead of a Jinja
+     /// `chat_template` (see `render_dsv4`).
+     dsv4: bool,
++    /// This model speaks DeepSeek-V4.1's chat encoding (see `crate::encoding_dsv41`).
++    dsv41: bool,
+     /// This model speaks Kimi-K3's native XTML chat encoding instead of a Jinja
+     /// `chat_template` (see `crate::encoding_k3`).
+     kimi_k3: bool,
+@@ -446,6 +448,7 @@
+             bos_token,
+             eos_token,
+             dsv4: detect_dsv4(&cfg_dir),
++            dsv41: detect_dsv41(&cfg_dir),
+             kimi_k3: detect_kimi_k3(&cfg_dir),
+         }
+     }
+@@ -459,6 +462,7 @@
+             bos_token: None,
+             eos_token: None,
+             dsv4: false,
++            dsv41: false,
+             kimi_k3: false,
+             effort_kwarg: None,
+         }
+@@ -601,6 +605,16 @@
+     fn render_text(&self, body: &Value) -> Option<Rendered> {
+         if let Some(messages) = body.get("messages") {
+             if let Some(arr) = messages.as_array() {
++                // V4.1 renders through its own encoder or not at all: the V4
++                // encoder diverges at token 1 and the model ships no template.
++                // vLLM tokenizes this prompt with add_special_tokens=False.
++                if self.dsv41 {
++                    let rendered = crate::encoding_dsv41::encode_chat(body);
++                    if rendered.is_none() {
++                        tracing::debug!("kv-aware: dsv41 encoder skipped this request");
++                    }
++                    return rendered.map(Rendered::verbatim);
++                }
+                 if self.dsv4 {
+                     if let Some(rendered) = self.render_dsv4(body, arr) {
+                         // serving_chat tokenizes the dsv4 encoder's output with a
+@@ -1167,7 +1181,15 @@
+ }
+ 
+ fn detect_dsv4(cfg_dir: &Path) -> bool {
+-    detect_encoding(cfg_dir, "dsv4", "DeepseekV4")
++    // "DeepseekV41ForCausalLM" contains "DeepseekV4"; V4.1 has its own encoder.
++    !first_architecture(cfg_dir)
++        .unwrap_or_default()
++        .contains("DeepseekV41")
++        && detect_encoding(cfg_dir, "dsv4", "DeepseekV4")
++}
++
++fn detect_dsv41(cfg_dir: &Path) -> bool {
++    detect_encoding(cfg_dir, "dsv41", "DeepseekV41")
+ }
+ 
+ fn detect_kimi_k3(cfg_dir: &Path) -> bool {
+--- a/rust/router/src/disagg.rs
++++ b/rust/router/src/disagg.rs
+@@ -175,6 +175,10 @@
+             d_body.insert("disagg_prefill_dp_rank".into(), Value::from(rank));
+         }
+ 
++        if proto == protocol::PdProtocol::VllmMooncake && vllm_mooncake_serial() {
++            return vllm_serial_pull(state, &p, &d, path, p_body, d_body, stream, guard).await;
++        }
++
+         // Both legs over NATS only when both workers registered for it. The KV
+         // transfer is engine-to-engine either way (the bootstrap_room travels in
+         // the bodies), so the delivery channel is all that changes.
+@@ -409,6 +413,107 @@
+         tracker.finish();
+         return json_error(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
+     }
++    serial_decode(state, d, path, d_body, stream, guard, tracker).await
++}
++
++/// `INFERA_VLLM_MOONCAKE_SERIAL=1`, read once: run vLLM Mooncake legs one after the other, as
++/// the Python backend does. With concurrent legs the decode reserves KV on arrival for requests
++/// the prefill has not started, while a prefill that reorders its queue (cache-aware admission,
++/// priority) holds finished KV the decode has not reserved; under memory pressure each side
++/// waits on the other.
++fn vllm_mooncake_serial() -> bool {
++    static SERIAL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *SERIAL.get_or_init(|| std::env::var("INFERA_VLLM_MOONCAKE_SERIAL").as_deref() == Ok("1"))
++}
++
++/// vLLM Mooncake, serial: POST the prefill (one token, KV kept for the decode to pull) and wait
++/// for its reply, then POST the decode. Both bodies are already annotated with the same room. A
++/// failed prefill never reaches the decode.
++#[allow(clippy::too_many_arguments)]
++async fn vllm_serial_pull(
++    state: &AppState,
++    p: &RouteTarget,
++    d: &RouteTarget,
++    path: &str,
++    p_body: Map<String, Value>,
++    d_body: Map<String, Value>,
++    stream: bool,
++    mut guard: ActiveGuard,
++) -> Response {
++    let mut tracker = crate::metrics::RequestTracker::start_disagg(
++        &d.worker.model_name,
++        &p.worker.worker_id,
++        &d.worker.worker_id,
++    );
++    let prefill_session = guard.take_prefill_session();
++    let wid = &p.worker.worker_id;
++    let p_url = format!("{}{}", p.worker.url, path);
++    let failure = match post_leg(state, &p_url, p_body, dp::header_rank(p)).await {
++        Ok(resp) => {
++            let status = resp.status();
++            match resp.bytes().await {
++                Ok(bytes) => {
++                    score_leg(&state.breaker, wid, status.as_u16());
++                    if status.is_success() {
++                        None
++                    } else {
++                        tracing::warn!("prefill {wid} returned {} in serial pull", status.as_u16());
++                        let text = String::from_utf8_lossy(&bytes);
++                        Some((
++                            status,
++                            format!(
++                                "prefill {}: {}",
++                                status.as_u16(),
++                                truncate_chars(&text, 500)
++                            ),
++                        ))
++                    }
++                }
++                Err(_) => {
++                    state.breaker.record_failure(wid);
++                    Some((
++                        StatusCode::BAD_GATEWAY,
++                        format!("prefill {wid} reply could not be read"),
++                    ))
++                }
++            }
++        }
++        Err(e) => {
++            state.breaker.record_failure(wid);
++            Some((
++                StatusCode::BAD_GATEWAY,
++                format!("prefill {wid} unreachable: {e}"),
++            ))
++        }
++    };
++    if let Some((status, msg)) = failure {
++        if let Some(lease) = &prefill_session {
++            lease.invalidate();
++        }
++        tracker.set_outcome(if status.is_client_error() {
++            "4xx"
++        } else {
++            "5xx"
++        });
++        tracker.finish();
++        return json_error(status, &msg);
++    }
++    drop(guard.take_first());
++    drop(prefill_session);
++    serial_decode(state, d, path, d_body, stream, guard, tracker).await
++}
++
++/// The decode leg of a serial pull: unary, or the decode's SSE stream with the guard released
++/// when it ends.
++async fn serial_decode(
++    state: &AppState,
++    d: &RouteTarget,
++    path: &str,
++    mut d_body: Map<String, Value>,
++    stream: bool,
++    guard: ActiveGuard,
++    mut tracker: crate::metrics::RequestTracker,
++) -> Response {
+     dp::insert_body_rank(&mut d_body, d);
+     let d_url = format!("{}{}", d.worker.url, path);
+ 
+--- /dev/null
++++ b/rust/router/src/encoding_dsv41.rs
+@@ -0,0 +1,371 @@
++///////////////////////////////////////////////////////////////////////////////
++// Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
++//
++// SPDX-License-Identifier: MIT
++///////////////////////////////////////////////////////////////////////////////
++//! DeepSeek-V4.1 chat encoding, for conversations without tools.
++//!
++//! V4.1 is not V4 with a new name: the prompt opens with `<｜System｜>` whenever
++//! the first message is a system turn or a reasoning-effort prefix is due, the
++//! engine renders in thinking mode unless asked not to, and that prefix
++//! ("Reasoning Effort: 75 ...") sits before everything else. A router that
++//! renders V4.1 with the V4 encoder diverges at token 1 on every request, and
++//! kv-aware routing silently never hits.
++//!
++//! This ports what vLLM's `tokenizer-mode deepseek_v41` does to a chat request:
++//! the template kwargs merge of `ChatCompletionRequest.build_chat_params`, the
++//! defaults and message normalization of `deepseek_v41.py`, and the plain-chat
++//! paths of `deepseek_v41_encoding.encode_messages`. The engine tokenizes the
++//! result with `add_special_tokens=False` (the BOS is already in the text).
++//!
++//! Tools, tool calls and results, images, tasks, response formats and
++//! continued final messages are refused (`None`) rather than approximated: a
++//! prefix that is one token off misses from block 0 onward without any error,
++//! and refusing costs only what load-only routing already costs.
++
++use serde_json::{Map, Value};
++
++const BOS_TOKEN: &str = "<｜begin▁of▁sentence｜>";
++const EOS_TOKEN: &str = "<｜end▁of▁sentence｜>";
++const THINKING_START_TOKEN: &str = "<think>";
++const THINKING_END_TOKEN: &str = "</think>";
++const SYSTEM_SP_TOKEN: &str = "<｜System｜>";
++const USER_SP_TOKEN: &str = "<｜User｜>";
++const ASSISTANT_SP_TOKEN: &str = "<｜Assistant｜>";
++const IMAGE_PLACEHOLDER: &str = "<｜deepseek_image｜>";
++const DEFAULT_REASONING_EFFORT: u64 = 75; // "high"
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Role {
++    System,
++    Developer,
++    User,
++    Assistant,
++}
++
++struct Msg {
++    role: Role,
++    content: Option<String>,
++    /// User turns only: consecutive user messages merge into one turn whose
++    /// text blocks render joined by a blank line.
++    blocks: Vec<String>,
++    reasoning: Option<String>,
++}
++
++struct Options {
++    thinking: bool,
++    effort: u64,
++    drop_thinking: bool,
++    add_generation_prompt: bool,
++}
++
++/// Python truthiness of a JSON value.
++fn truthy(v: Option<&Value>) -> bool {
++    match v {
++        None | Some(Value::Null) => false,
++        Some(Value::Bool(b)) => *b,
++        Some(Value::String(s)) => !s.is_empty(),
++        Some(Value::Array(a)) => !a.is_empty(),
++        Some(Value::Object(o)) => !o.is_empty(),
++        Some(Value::Number(n)) => n.as_f64().map(|f| f != 0.0).unwrap_or(true),
++    }
++}
++
++/// `merge_kwargs` value filter: `None` and `"auto"` leave the default in place.
++fn is_unset(v: &Value) -> bool {
++    v.is_null() || v.as_str() == Some("auto")
++}
++
++impl Options {
++    /// The template kwargs the engine hands the V4.1 renderer, and its defaults.
++    fn from_body(body: &Map<String, Value>) -> Option<Options> {
++        let mut kw = match body.get("chat_template_kwargs") {
++            None | Some(Value::Null) => Map::new(),
++            Some(Value::Object(o)) => o.clone(),
++            Some(_) => return None,
++        };
++        // build_chat_params: the request's own fields (pydantic defaults
++        // included) override the client's chat_template_kwargs unless unset; a
++        // requested effort, even "auto", also decides enable_thinking when the
++        // client did not.
++        let user_set_enable = kw.contains_key("enable_thinking");
++        for (key, default) in [
++            ("add_generation_prompt", true),
++            ("continue_final_message", false),
++        ] {
++            let v = body.get(key).cloned().unwrap_or(Value::Bool(default));
++            if !is_unset(&v) {
++                kw.insert(key.to_string(), v);
++            }
++        }
++        if let Some(e) = body.get("reasoning_effort").filter(|v| !v.is_null()) {
++            if !user_set_enable {
++                kw.insert(
++                    "enable_thinking".into(),
++                    Value::Bool(e.as_str() != Some("none")),
++                );
++            }
++            if !is_unset(e) {
++                kw.insert("reasoning_effort".into(), e.clone());
++            }
++        }
++        if truthy(kw.get("continue_final_message")) {
++            return None;
++        }
++        let add_generation_prompt = kw
++            .get("add_generation_prompt")
++            .map(|v| truthy(Some(v)))
++            .unwrap_or(true);
++
++        // deepseek_v41.py apply_chat_template
++        let mut thinking = truthy(kw.get("thinking")) || truthy(kw.get("enable_thinking"));
++        if !kw.contains_key("thinking") && !kw.contains_key("enable_thinking") {
++            thinking = true;
++        }
++        let mut effort = kw.get("reasoning_effort").filter(|v| !v.is_null()).cloned();
++        if effort.as_ref().and_then(Value::as_str) == Some("none") {
++            thinking = false;
++            effort = None;
++        }
++        let effort = match effort {
++            None => DEFAULT_REASONING_EFFORT,
++            Some(Value::String(s)) => match s.as_str() {
++                "low" => 50,
++                "high" | "xhigh" => 75,
++                "max" => 100,
++                _ => return None,
++            },
++            // `type(effort) is int`: an integral JSON number, not a float or bool.
++            Some(Value::Number(n)) => match n.as_u64() {
++                Some(e @ 1..=100) => e,
++                _ => return None,
++            },
++            Some(_) => return None,
++        };
++        let drop_thinking = kw
++            .get("drop_thinking")
++            .map(|v| truthy(Some(v)))
++            .unwrap_or(true);
++        Some(Options {
++            thinking,
++            effort,
++            drop_thinking,
++            add_generation_prompt,
++        })
++    }
++}
++
++/// One message's text, as `_normalize_messages` leaves it: list content joins
++/// its text parts with a blank line; any non-text part is refused.
++fn normalized_content(v: Option<&Value>) -> Option<Option<String>> {
++    let text = match v {
++        None | Some(Value::Null) => return Some(None),
++        Some(Value::String(s)) => s.clone(),
++        Some(Value::Array(parts)) => {
++            let mut out = Vec::with_capacity(parts.len());
++            for part in parts {
++                match part.get("type").and_then(Value::as_str) {
++                    // `block.get("text", "")`: absent is empty, null breaks the engine's join.
++                    Some("text" | "input_text" | "output_text") => match part.get("text") {
++                        None => out.push(String::new()),
++                        Some(Value::String(s)) => out.push(s.clone()),
++                        Some(_) => return None,
++                    },
++                    _ => return None,
++                }
++            }
++            out.join("\n\n")
++        }
++        Some(_) => return None,
++    };
++    if text.contains(IMAGE_PLACEHOLDER) {
++        return None;
++    }
++    Some(Some(text))
++}
++
++/// Normalize, refuse what this port does not model, and merge consecutive
++/// user turns (`merge_tool_messages` without tool results).
++fn conversation(messages: &[Value]) -> Option<Vec<Msg>> {
++    let mut out: Vec<Msg> = Vec::with_capacity(messages.len());
++    for m in messages {
++        let obj = m.as_object()?;
++        for key in [
++            "tool_calls",
++            "tools",
++            "task",
++            "response_format",
++            "wo_eos",
++            "content_blocks",
++            "updated_tools",
++        ] {
++            if truthy(obj.get(key)) {
++                return None;
++            }
++        }
++        let role = match obj.get("role").and_then(Value::as_str)? {
++            "system" => Role::System,
++            "developer" => Role::Developer,
++            "user" => Role::User,
++            "assistant" => Role::Assistant,
++            _ => return None,
++        };
++        let content = normalized_content(obj.get("content"))?;
++        // `if "reasoning" in message: message["reasoning_content"] = message["reasoning"]`
++        let reasoning_v = if obj.contains_key("reasoning") {
++            obj.get("reasoning")
++        } else {
++            obj.get("reasoning_content")
++        };
++        let reasoning = match reasoning_v {
++            None | Some(Value::Null) => None,
++            Some(Value::String(s)) if !s.contains(IMAGE_PLACEHOLDER) => Some(s.clone()),
++            Some(_) => return None,
++        };
++        if role == Role::User {
++            // A null user content reaches `"\n\n".join` as None in the engine.
++            let text = content?;
++            if let Some(prev) = out.last_mut().filter(|p| p.role == Role::User) {
++                prev.blocks.push(text);
++                continue;
++            }
++            out.push(Msg {
++                role,
++                content: None,
++                blocks: vec![text],
++                reasoning: None,
++            });
++            continue;
++        }
++        out.push(Msg {
++            role,
++            content,
++            blocks: Vec::new(),
++            reasoning,
++        });
++    }
++    Some(out)
++}
++
++/// V4.1's last user turn: user/developer, or a system turn past index 0.
++fn find_last_user_index(msgs: &[Msg]) -> isize {
++    for (idx, m) in msgs.iter().enumerate().rev() {
++        if matches!(m.role, Role::User | Role::Developer) || (m.role == Role::System && idx > 0) {
++            return idx as isize;
++        }
++    }
++    -1
++}
++
++/// `_drop_thinking_messages`: before the last user turn, assistants lose their
++/// reasoning and developer turns are dropped.
++fn drop_thinking_messages(msgs: Vec<Msg>) -> Vec<Msg> {
++    let last_user = find_last_user_index(&msgs);
++    msgs.into_iter()
++        .enumerate()
++        .filter_map(|(idx, mut m)| {
++            let past = idx as isize >= last_user;
++            match m.role {
++                Role::User | Role::System => Some(m),
++                _ if past => Some(m),
++                Role::Assistant => {
++                    m.reasoning = None;
++                    Some(m)
++                }
++                Role::Developer => None,
++            }
++        })
++        .collect()
++}
++
++fn render_message(index: usize, msgs: &[Msg], o: &Options) -> Option<String> {
++    let msg = &msgs[index];
++    let last_user = find_last_user_index(msgs);
++    let idx = index as isize;
++    let is_last = index + 1 == msgs.len();
++
++    let effort_prompt = if index == 0 && o.thinking {
++        format!(
++            "Reasoning Effort: {} (range 1-100, the higher the value, the more thorough the reasoning)\n\n",
++            o.effort
++        )
++    } else {
++        String::new()
++    };
++    let mut prompt = String::new();
++    if index == 0 && (!effort_prompt.is_empty() || msg.role == Role::System) {
++        prompt.push_str(SYSTEM_SP_TOKEN);
++    }
++    prompt.push_str(&effort_prompt);
++
++    match msg.role {
++        Role::System => {
++            if index > 0 {
++                prompt.push_str(SYSTEM_SP_TOKEN);
++            }
++            prompt.push_str(msg.content.as_deref().unwrap_or(""));
++        }
++        Role::Developer => {
++            // The reference asserts a non-empty developer message.
++            let content = msg.content.as_deref().filter(|c| !c.is_empty())?;
++            prompt.push_str(USER_SP_TOKEN);
++            prompt.push_str(content);
++        }
++        Role::User => {
++            prompt.push_str(USER_SP_TOKEN);
++            prompt.push_str(&msg.blocks.join("\n\n"));
++        }
++        Role::Assistant => {
++            if o.thinking && (!o.drop_thinking || idx > last_user) {
++                prompt.push_str(msg.reasoning.as_deref().unwrap_or(""));
++                prompt.push_str(THINKING_END_TOKEN);
++            }
++            prompt.push_str(msg.content.as_deref().unwrap_or(""));
++            prompt.push_str(EOS_TOKEN);
++        }
++    }
++
++    if is_last && !o.add_generation_prompt {
++        return Some(prompt);
++    }
++    if let Some(next) = msgs.get(index + 1) {
++        if next.role != Role::Assistant {
++            return Some(prompt);
++        }
++    }
++    let opens_turn = matches!(msg.role, Role::User | Role::Developer)
++        || (msg.role == Role::System && index > 0)
++        || (is_last && msg.role == Role::Assistant);
++    if opens_turn {
++        prompt.push_str(ASSISTANT_SP_TOKEN);
++        let open_thinking = o.thinking && (!o.drop_thinking || idx >= last_user);
++        prompt.push_str(if open_thinking {
++            THINKING_START_TOKEN
++        } else {
++            THINKING_END_TOKEN
++        });
++    }
++    Some(prompt)
++}
++
++/// The prompt text the engine builds for a V4.1 chat request, or `None` if
++/// this request carries something the port does not reproduce exactly.
++pub fn encode_chat(body: &Value) -> Option<String> {
++    let obj = body.as_object()?;
++    if truthy(obj.get("tools")) {
++        return None;
++    }
++    let opts = Options::from_body(obj)?;
++    let mut msgs = conversation(obj.get("messages")?.as_array()?)?;
++    if msgs.is_empty() {
++        return None;
++    }
++    if opts.thinking && opts.drop_thinking {
++        msgs = drop_thinking_messages(msgs);
++    }
++    let mut prompt = String::from(BOS_TOKEN);
++    for i in 0..msgs.len() {
++        prompt.push_str(&render_message(i, &msgs, &opts)?);
++    }
++    Some(prompt)
++}
+--- a/rust/router/src/lib.rs
++++ b/rust/router/src/lib.rs
+@@ -27,6 +27,7 @@
+ pub mod discovery_k8s;
+ pub mod dp;
+ pub mod encoding_dsv4;
++pub mod encoding_dsv41;
+ pub mod encoding_k3;
+ pub mod handlers;
+ pub mod hasher;
+--- a/rust/router/src/proxy.rs
++++ b/rust/router/src/proxy.rs
+@@ -750,16 +750,35 @@
+ /// chunk, so a generation that keeps producing tokens runs as long as it needs
+ /// while an engine that goes quiet fails the stream instead of holding the
+ /// client open. The NATS transport has always had this; this is the HTTP half.
++///
++/// Idle pooled connections are dropped before the engines' HTTP keep-alive
++/// closes them (uvicorn's default is 5 s): reusing a connection the engine is
++/// closing fails the request with "error sending request" before the engine
++/// sees it.
+ pub fn build_upstream_client(idle_timeout_s: f64) -> anyhow::Result<reqwest::Client> {
+     let mut builder = reqwest::Client::builder()
+         .connect_timeout(Duration::from_secs(60))
+-        .pool_max_idle_per_host(1024);
++        .pool_max_idle_per_host(1024)
++        .pool_idle_timeout(upstream_pool_idle());
+     if idle_timeout_s > 0.0 {
+         builder = builder.read_timeout(Duration::from_secs_f64(idle_timeout_s));
+     }
+     Ok(builder.build()?)
+ }
+ 
++/// `INFERA_UPSTREAM_POOL_IDLE_S` (seconds, default 4): how long an idle upstream
++/// connection stays in the pool; keep it below the engines' keep-alive.
++fn upstream_pool_idle() -> Duration {
++    parse_pool_idle(std::env::var("INFERA_UPSTREAM_POOL_IDLE_S").ok().as_deref())
++}
++
++fn parse_pool_idle(v: Option<&str>) -> Duration {
++    v.and_then(|s| s.trim().parse::<f64>().ok())
++        .filter(|s| s.is_finite() && *s > 0.0)
++        .map(Duration::from_secs_f64)
++        .unwrap_or(Duration::from_secs(4))
++}
++
+ pub async fn dispatch(state: &AppState, raw: Bytes, path: &'static str) -> Response {
+     dispatch_session(state, raw, path, None).await
+ }

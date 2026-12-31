@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # Reproduce dsv41-decode-kf-campaign: Forge rounds 1-2 -> sealed re-measure -> tool3 overlay A/B -> c320 AgentX e2e
-# (overlay5q on D only) -> engagement read-out. Faithful to what ran 2026-12-02..04 (UTC); every step below is a
-# pointer into the full kit plus the commands from its REPRODUCE.md files. GPU steps need one 8-GPU MI355X node each,
-# held through your own launcher / pool (cluster access, Forge gateway env file: ${SOURCE_PACKUP_DIR}/secrets.md).
+# (overlay5q on D only) -> engagement read-out. Faithful to what ran 2026-12-02..04 (UTC); the steps flatten the
+# commands of the run packup's REPRODUCE.md files onto the copies under code/. GPU steps need one 8-GPU MI355X node each,
+# held through your own launcher / pool (cluster access; a Forge gateway env file of your own for a Forge rerun).
 #
-# Variables (README "Environment"): ${WORK} ${IMAGE} ${MODEL_DIR} ${SOURCE_PACKUP_DIR} ${OWNER_TAG} ${NODE_SCRATCH} ${NFS_ROOT}.
-# NOT turnkey (README "Watch out"): t3_r5 needs NFS-staged inputs that are in neither this handoff nor the commit
-# (round2/ab_overlay5_stage, round2/ab_overlay5_topk, forge_kit stage engines, refs/aiter_main); e2e needs the client
-# venv, dataset copy and GEM allocator build of the base chain; r2_apply to the recorded base tree needs the sealed
-# worksets that exist only in the NFS forge_results.tgz files. Each step checks its prerequisites and stops if missing.
+# Variables (README "Environment"): ${WORK} ${IMAGE} ${MODEL_DIR} ${WORKSET_KIT} ${OWNER_TAG} ${NODE_SCRATCH} ${NFS_ROOT}.
+# NOT turnkey (README "Watch out"): t3_r5 needs NFS-staged inputs that this handoff does not ship
+# (round2/ab_overlay5_stage, round2/ab_overlay5_topk, forge_kit stage engines, the kit_t3.tgz Tool 3 kit, refs/aiter_main);
+# e2e needs the client venv, dataset copy and GEM allocator build of the base chain; r2_apply needs the round-2 patch
+# series, which is not shipped (code/forge_r2_patches/ROUND2_HEAD_BLOBS.md identifies its head files), and reaches the
+# recorded base tree only with the sealed worksets of the NFS forge_results.tgz files. Each step checks its
+# prerequisites and stops if missing.
 #
-# Full kit: infera commit 626535bab, path yihou/dsv41_decode_kf_20261202/dsv41_decode_kf_20261202.packup_20261204
-#   (slim subset; the full 101 MB copy is an untracked local worktree dir and ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/).
+# Derived from the run packup at Infera 626535bab (provenance only; no step reads it). The full 101 MB packup copy,
+#   including both Forge patch series, is on NFS: ${NFS_ROOT}/dsv41_decode_kf/packup_backup_20261204/.
 set -euo pipefail
 
 OWNER_TAG=${OWNER_TAG:-wiki-artifact}    # your own name tag: container prefix ${OWNER_TAG}-dsv41-*, scratch-dir guard
@@ -20,45 +22,46 @@ PINNED_DIGEST=sha256:324984b577c05cd944c0c5db085aa0893d54b6f12d24b1a86c908664793
 STEP="${1:-print}"   # print | r2_apply <op> <gate> | t3_r5 <phase> | e2e <job> <phase>
 HO=$(cd "$(dirname "$0")" && pwd)   # this handoff's items/ dir (desensitized copies under code/)
 
-PK=${SOURCE_PACKUP_DIR:-<historical-packup>}
-if [ "$STEP" != print ]; then
-  : "${SOURCE_PACKUP_DIR:?set SOURCE_PACKUP_DIR to the extracted historical packup at commit 626535bab}"
-  test -d "$PK"
-fi
-
 need() { for p in "$@"; do [ -e "$p" ] || { echo "MISSING prerequisite: $p (see README Watch out)" >&2; exit 3; }; done; }
 guard_scratch() { case "$1" in *"$OWNER_TAG"*) ;; *) echo "$1 must contain OWNER_TAG=$OWNER_TAG" >&2; exit 2;; esac; }
 
 case "$STEP" in
 print)
-  test -f "$HO/code/overlay5/node_n182/yihou_n182_src.sh"
-  test -f "$HO/code/overlay5/node_n182/yihou_n182_r5.sh"
+  test -f "$HO/code/overlay5/node_n182/maintainer_n182_src.sh"
+  test -f "$HO/code/overlay5/node_n182/maintainer_n182_r5.sh"
   cat <<EOF
-Order (top-level $PK/REPRODUCE.md):
- 1. part 1  $PK/parts/1_measure/REPRODUCE.md      tool2/tool3 port to sglang 5d521f0d2a, tool3 grid, calibrated D profile -> HOT_OPS
- 2. part 3  $PK/parts/3_forge_r1/REPRODUCE.md     kfcap capture + Forge round 1 (8 h) + tool3 A/B/C
- 3. part 4  $PK/parts/4_forge_r2/REPRODUCE.md     Forge round 2 (8 h); or apply patch series: $0 r2_apply <op> <gate>
- 4. part 5  $PK/parts/5_overlay5_ab/REPRODUCE.md  overlay5 + topk build + Tool 3: $0 t3_r5 stage|build-topk|smoke-topk|stage-overlay|smoke-overlay|measure
- 5. part 6  $PK/parts/6_e2e_c320/REPRODUCE.md     historical AgentX reintegration procedure: $0 e2e <job> control|candidate|verify
+Order (the run's five parts; Handoffs named where the Wiki holds the part's procedure):
+ 1. part 1  tool2/tool3 port to sglang 5d521f0d2a, tool3 grid, calibrated D profile -> HOT_OPS
+            (dsv41-decode-bench-tool-nightly, dsv41-calibprof-c320-decode)
+ 2. part 3  kfcap capture + worksets (dsv41-decode-worksets-kfcap) + Forge round 1 (8 h) + tool3 A/B/C
+ 3. part 4  Forge round 2 (8 h); or apply the round-2 series (external): $0 r2_apply <op> <gate>
+ 4. part 5  overlay5 + topk build + Tool 3: $0 t3_r5 stage|build-topk|smoke-topk|stage-overlay|smoke-overlay|measure
+ 5. part 6  historical AgentX reintegration procedure: $0 e2e <job> control|candidate|verify
 EOF
   ;;
 r2_apply)
-  # part 4 REPRODUCE A1. <op> in dsv41_{indexer,mhc_boundary,moe_experts,mxfp8_gemm,sparse_mla}_decode. PRINTS the
-  # steps only. Route (a) reaches the recorded base tree only with the SEALED workset of <op>, which exists only inside
-  # the NFS forge_results.tgz files (README Environment table; the worksets handoff has pre-seal copies): unverified
-  # from this handoff + commit alone. Route (b) is what overlay5 actually used on node D: apply the series onto the
-  # unsealed stage engine with workset paths excluded (items/code/overlay5/node_n182/yihou_n182_src.sh); it yields the
-  # editable sources, not the recorded commit SHAs. Bundles (${SOURCE_PACKUP_DIR}/parts/{3_forge_r1,4_forge_r2}/patches/bundles) need the exact base
-  # commit as prerequisite (bundle header) and so also need route (a).
+  # part 4 REPRODUCE A1. <op> in dsv41_{indexer,mhc_boundary,moe_experts,mxfp8_gemm,sparse_mla}_decode. Runs the kit
+  # self-test, then PRINTS the steps. The kit is your copy of the dsv41-decode-worksets-kfcap Handoff's scripts/kit
+  # (task operator_workset_extraction): its stage engines and tests/test_kit_cpu.py are byte-identical to the round-2
+  # kit_core of the run, and its node/prep_engine.sh differs only in the committer identity. The round-2 series is not
+  # shipped: set R2_SERIES to your copy (NFS forge_status_consolidated/final_r2_20261203/patches); without it the
+  # apply steps are reading only. Route (a) reaches the recorded base tree only with the SEALED workset of <op>, which
+  # exists only inside the NFS forge_results.tgz files (README Environment table; the worksets handoff has pre-seal
+  # copies): unverified from this handoff alone. Route (b) is what overlay5 actually used on node D: apply the series
+  # onto the unsealed stage engine with workset paths excluded (items/code/overlay5/node_n182/maintainer_n182_src.sh,
+  # or tools/rebuild_src.py for all five); it yields the editable sources, not the recorded commit SHAs. Bundles (not
+  # shipped) need the exact base commit as prerequisite (bundle header) and so also need route (a).
   : "${WORK:?set WORK to a node-local scratch dir}"
+  : "${WORKSET_KIT:?set WORKSET_KIT to your copy of the dsv41-decode-worksets-kfcap Handoff kit (scripts/kit)}"
   OP="${2:?op}"; GATE="${3:?gate dB: indexer 20.0 moe 30.0 smla 25.0 mhc 28.402 gemm 45.0}"
-  PART="$PK/parts/4_forge_r2"
-  cd "$PART/scripts/kit_core"
-  WSK_DEVICE=cpu python3 -P tests/test_kit_cpu.py          # kit self-test, expect "0 failure(s)"
+  SERIES="${R2_SERIES:-<round-2 series dir>}"; PT="$HO/code/forge_r2_patches"
+  cd "$WORKSET_KIT"
+  WSK_DEVICE=cpu python3 -P tests/test_kit_cpu.py          # kit self-test, expect "0 failure(s)"; its Forge dry-run checks need the AKLR KB checkout at ../src/aklr
   echo "(a) bash node/prep_engine.sh stage/engine_$OP <SEALED ws dir from forge_results.tgz> ${WORK}/eng_$OP $OP <prepare_forge_workspace.py> $GATE"
-  echo "    git -C ${WORK}/eng_$OP rev-parse HEAD^{tree}   # must equal the base tree in $PART/patches/PATCHES.md, else stop"
-  echo "    git -C ${WORK}/eng_$OP am $PART/patches/patches/$OP/*.patch"
-  echo "(b) apply with --exclude='.infera_forge_workset/*' --exclude='forge_experiments/*' onto stage/engine_$OP (see yihou_n182_src.sh)"
+  echo "    git -C ${WORK}/eng_$OP rev-parse HEAD^{tree}   # must equal the base tree in $PT/FORGE_PACK_README.md, else stop"
+  echo "    git -C ${WORK}/eng_$OP am $SERIES/$OP/*.patch"
+  echo "(b) apply $SERIES/$OP/*.patch with --exclude='.infera_forge_workset/*' --exclude='forge_experiments/*' onto stage/engine_$OP (see maintainer_n182_src.sh),"
+  echo "    or python3 -I $HO/code/overlay5/tools/rebuild_src.py $WORKSET_KIT/stage $SERIES <new out dir>; each file's git hash-object must equal $PT/ROUND2_HEAD_BLOBS.md"
   ;;
 t3_r5)
   # part 5 REPRODUCE steps 1-7 (stage, overlay5, topk build, smokes, r5 A/B + LOO). Runs the copies in
@@ -71,8 +74,8 @@ t3_r5)
   R="$NODE_SCRATCH/dsv41_decode_kf"; N="$NFS_ROOT/dsv41_decode_kf"; : "${WORK:=$R}"
   [ "$WORK" = "$R" ] || { echo "t3_r5: node scripts use $R; set WORK=$R (got $WORK)" >&2; exit 2; }
   [ "$MODEL_DIR" = "$R/models/DeepSeek-V4.1-Flash" ] || { echo "node scripts mount $R/models/DeepSeek-V4.1-Flash; set MODEL_DIR to that path" >&2; exit 2; }
-  KIT_TGZ="${KIT_TGZ:-$PK/parts/5_overlay5_ab/scripts/nfs_round2_kit/kit_t3.tgz}"   # NOT in commit 626535bab (.tgz excluded)
-  need "$KIT_TGZ" "$N/round2/ab_overlay5_stage" "$N/round2/ab_overlay5_topk" "$N/forge_kit/kit/round2/ab_seq_v2.sh" "$N/refs/aiter_main"
+  KIT_TGZ="${KIT_TGZ:-$N/round2/kit_t3.tgz}"   # external Tool 3 kit archive (in no commit)
+  need "$KIT_TGZ" "$N/round2/ab_overlay5_stage" "$N/round2/ab_overlay5_topk" "$N/refs/aiter_main"
   echo "cacdbdea962f3dd10a636f92cac4cb4e991c4b0bff27211d8058efe95a0a1085  $KIT_TGZ" | sha256sum -c -   # 239,816 B
   PHASE=${2:?choose stage, build-topk, smoke-topk, stage-overlay, smoke-overlay, or measure}
   S="$HO/code/overlay5/node_n182"; export OWNER_TAG NODE_SCRATCH NFS_ROOT
@@ -81,10 +84,13 @@ t3_r5)
   case "$PHASE" in
   stage)
     [ ! -e "$R/kit_t3" ] || { echo "refusing existing staged kit $R/kit_t3" >&2; exit 2; }
-    mkdir -p "$N/round2" "$N/node" "$MODEL_DIR"
+    mkdir -p "$N/round2" "$N/node" "$N/forge_kit/kit/round2" "$MODEL_DIR"
     [ -e "$N/round2/kit_t3.tgz" ] || cp "$KIT_TGZ" "$N/round2/kit_t3.tgz"
+    # A/B runner that maintainer_n182_stage.sh copies into kit_t3 (shipped copy)
+    [ -e "$N/forge_kit/kit/round2/ab_seq_v2.sh" ] || cp "$HO/code/tool3_ab/ab_seq_v2.sh" "$N/forge_kit/kit/round2/ab_seq_v2.sh"
+    cmp "$HO/code/tool3_ab/ab_seq_v2.sh" "$N/forge_kit/kit/round2/ab_seq_v2.sh"
     : "${SHARED_MODELS:?set SHARED_MODELS to the shared model store}"; export SHARED_MODELS
-    bash "$S/yihou_n182_stage.sh"
+    bash "$S/maintainer_n182_stage.sh"
     need "$R/kit_t3/sglang_inproc/tool3_spec_step/scripts/create_container.sh" "$R/models/DeepSeek-V4.1-Flash/config.json"
     [ "$(find "$MODEL_DIR" -maxdepth 1 -name '*.safetensors' -type f | wc -l)" -eq 48 ] || { echo "incomplete model copy" >&2; exit 2; }
     KIT_DIR=$R/kit_t3 WORK_DIR=$R/work_t3 CACHE_DIR=$R/cache_t3 CONTAINER=${OWNER_TAG}-dsv41-t3n182 GPUS=0,1,2,3 PIDHOST=0 \
@@ -94,7 +100,7 @@ t3_r5)
   build-topk)
     mkdir -p "$R/kit_t3/ab_overlay5_topk"
     cp "$N/round2/ab_overlay5_topk/"* "$R/kit_t3/ab_overlay5_topk/"
-    bash "$S/yihou_n182_topk2.sh"
+    bash "$S/maintainer_n182_topk2.sh"
     echo "Build launched. Wait for its exact container to exit; inspect $N/node/n182_topk_build2.out before smoke-topk."
     ;;
   smoke-topk)
@@ -102,21 +108,21 @@ t3_r5)
     if docker inspect "${OWNER_TAG}-dsv41-topkbuild2" >/dev/null 2>&1; then
       echo "top-k build container still exists; wait for completion" >&2; exit 2
     fi
-    bash "$S/yihou_n182_topk3.sh"
+    bash "$S/maintainer_n182_topk3.sh"
     need "$R/work_t3/topk_main_build2/smoke_topk_main.json"
     echo "Inspect the top-k smoke's numerical results before stage-overlay."
     ;;
   stage-overlay)
     need "$R/work_t3/topk_main_build2/smoke_topk_main.json"
-    bash "$S/yihou_n182_ov5.sh"
+    bash "$S/maintainer_n182_ov5.sh"
     echo "Overlay smoke and A control launched. Wait for both logs to finish and check their outcomes before smoke-overlay."
     ;;
   smoke-overlay)
     if docker inspect "${OWNER_TAG}-dsv41-smoke5" >/dev/null 2>&1; then
       echo "overlay unit smoke container still exists; wait for completion" >&2; exit 2
     fi
-    need "$N/node/n182_smoke5.log" "$R/work_t3/iterations/abn182d_b32_1_A/result_yihou.json"
-    bash "$S/yihou_n182_sm5.sh"
+    need "$N/node/n182_smoke5.log" "$R/work_t3/iterations/abn182d_b32_1_A/result_maintainer.json"
+    bash "$S/maintainer_n182_sm5.sh"
     echo "Review all three engagement check_hits.json files before measure."
     ;;
   measure)
@@ -125,8 +131,8 @@ t3_r5)
       need "$F"
       python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])).get("ok") is not True)' "$F"
     done
-    bash "$S/yihou_n182_r5.sh"
-    python3 "$PK/parts/5_overlay5_ab/scripts/t3_abc/ab_table.py" "$R/work_t3/iterations" r5
+    bash "$S/maintainer_n182_r5.sh"
+    python3 "$HO/code/tool3_ab/ab_table.py" "$R/work_t3/iterations" r5
     ;;
   *) echo "unknown Tool 3 phase $PHASE" >&2; exit 2 ;;
   esac
@@ -143,9 +149,9 @@ e2e)
   JOB="${2:?scheduler job id}"; PHASE="${3:?control, candidate, or verify}"
   : "${CONTROL_TAG:?fresh control tag, at most six characters}" "${CANDIDATE_TAG:?fresh candidate tag, at most six characters}"
   [[ "$CONTROL_TAG" =~ ^[a-zA-Z0-9]{1,6}$ && "$CANDIDATE_TAG" =~ ^[a-zA-Z0-9]{1,6}$ && "$CONTROL_TAG" != "$CANDIDATE_TAG" ]] || exit 2
-  need "$CH/runs/chain" "$CH/ws/scripts/kit/cru_env.sh" "$CH/ws/scripts/sgl/s3_pd_lib8_kfov5.sh" \
+  need "$CH/runs/chain" "$CH/ws/scripts/kit/cluster_a_env.sh" "$CH/ws/scripts/sgl/s3_pd_lib8_kfov5.sh" \
        "$CH/ws/scripts/sgl/s3_pd_2p1d4_8_kfov5.sh" "$CH/venv-agentx" \
-       "$KF/launch_kfov5_e2e.sh" "$KF/launch_kfov5q_e2e.sh" "$KF/go_cru_nightly_kfov5.sh"
+       "$KF/launch_kfov5_e2e.sh" "$KF/launch_kfov5q_e2e.sh" "$KF/go_cluster_a_nightly_kfov5.sh"
   export OWNER_TAG NFS_ROOT NODE_SCRATCH
   finished() {
     need "$KF/launch_$1.log"
@@ -176,8 +182,8 @@ e2e)
     A="$CH/runs/s16-$CONTROL_TAG-2p1d4-stickyp2-mr1024-m085d084"
     X="$CH/runs/s16-$CANDIDATE_TAG-2p1d4-stickyp2-mr1024-m085d084"
     need "$X/d0/kfov" "$A" "$X"
-    python3 "$PK/parts/6_e2e_c320/scripts/kfov_hits_summary.py" "$X/d0/kfov"
-    python3 "$PK/parts/6_e2e_c320/scripts/node_tools/decode_steps_b20.py" "$A" "$X"
+    python3 "$HO/code/e2e_readout/kfov_hits_summary.py" "$X/d0/kfov"
+    python3 "$HO/code/e2e_readout/decode_steps_b20.py" "$A" "$X"
     echo "Qualify every scheduler rank, matched client metrics and the independent native serving output gate."
     ;;
   *) echo "unknown serving phase $PHASE" >&2; exit 2 ;;

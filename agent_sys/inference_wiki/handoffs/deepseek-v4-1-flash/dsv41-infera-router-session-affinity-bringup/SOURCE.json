@@ -2,7 +2,7 @@
   "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
   "source_files": [
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
       "source_sha256": "fb7cdb491e8056be130bc5cfb66fd10093ee87f77920146b39d3395e97c2533b",
       "source_bytes": 3385,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
@@ -13,69 +13,131 @@
         ]
       ],
       "public_path": "content/items/result/source-router.md",
-      "public_sha256": "b95beaa032b634c4027d8ec9004cb2c180c1682295b101f03ea23aea9bfeeb10",
-      "disposition": "Selected source evidence; local runtime identifiers redacted.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "public_sha256": "d7e6f9e9b8a7a3dcdf648980311005ec523043716466dd2a267b927ce96ccba2",
+      "disposition": "Selected source evidence; local runtime identifiers redacted. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/ledger_rows.csv",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/ledger_rows.csv",
       "source_sha256": "ebe33d158a93d6ce9d9ec2c32e0fdf60d70bd78cedff23a7daef3bf15c622bb9",
       "source_bytes": 1836,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/environment.md",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/environment.md",
       "source_sha256": "615ff134fb7b54108fd05ee545ab3553f24b195e75f4f78d34900641f04a0faa",
       "source_bytes": 1816,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/REPRODUCE.md",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/REPRODUCE.md",
       "source_sha256": "fde4a194dd5ee25b9dac785d710177829674529b0ef9c3b96c398b289f9dd62f",
       "source_bytes": 3886,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/s3_pd_lib7rt.sh",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/s3_pd_lib7rt.sh",
       "source_sha256": "8af57638235ac75f1b2651921105ee7f99f21f76fa152d68cf7a7bfb1b75487c",
       "source_bytes": 25836,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
       "locator": "Lines 116-117, 157 and 188: pd_envs sets SGLANG_SIMULATE_ACC_LEN=3.51, SGLANG_SIMULATE_ACC_METHOD=match-expected and SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token; pd_start passes that env list to every engine container.",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary and for content/items/code/inf1b-launch.sh, which resolves this launcher for the inf1b arm. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/go_rt.sh",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/go_rt.sh",
       "source_sha256": "4b911da7d19d48675cf2db338e3ee1628cd053b1bb8ac8606f934e608e778488",
       "source_bytes": 5542,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
       "locator": "Lines 7 and 49: both router arms use engine config E1b with SIM acc 3.51 and start s3_pd_2p1d4_7rt.sh.",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary and for content/items/code/inf1b-launch.sh, which resolves this launcher for the inf1b arm. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/s3_pd_2p1d4_7rt.sh",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/s3_pd_2p1d4_7rt.sh",
       "source_sha256": "13259c086e2dbdd3dcd3e417a7f5b0714aa39b576a3fe787f0af18b0a16da140",
       "source_bytes": 2311,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
       "locator": "Line 6: the 2P1D launcher sources s3_pd_lib7rt.sh.",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary and for content/items/code/inf1b-launch.sh, which resolves this launcher for the inf1b arm. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/README.md",
       "source_sha256": "fb7cdb491e8056be130bc5cfb66fd10093ee87f77920146b39d3395e97c2533b",
       "source_bytes": 3385,
       "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
       "locator": "Lines 3-4: the project goal was about the old-gateway best (E1b 339,481.3 tok/s/GPU) with --router-tokenize on and the #262 token prefix cache; >= ~300k was the bar for a new InferenceX PR. Lines 9-14: inf1b 325,578.5 vs the same-node old gateway 337,706.9 (-3.6%). Lines 26-27: both features are inert.",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original DeepSeek-V4.1 study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/inf1b/cfg/cmd_p0.txt",
+      "source_sha256": "f92d4a7e349d900c33912aa655aee74fcda6c66b90a5ea480b498748c9074fd8",
+      "source_bytes": 1583,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Recorded P0 engine command of the inf1b run; content/items/code/inf1b-launch.sh carries it with the advertised address as ${NODE_IP} and the container run directory as /maintainer/run. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/inf1b/cfg/cmd_p1.txt",
+      "source_sha256": "bef7a02ac15d7e933e04264a813a7ca2c4996b9f03c3a0954964182b1eff919f",
+      "source_bytes": 1583,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Recorded P1 engine command of the inf1b run; content/items/code/inf1b-launch.sh carries it with the advertised address as ${NODE_IP} and the container run directory as /maintainer/run. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/inf1b/cfg/cmd_d0.txt",
+      "source_sha256": "cda41f3a5a7b6f123311b1d6837ba97529c304f25b802bc95baf34b54315cc5c",
+      "source_bytes": 1394,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Recorded D0 engine command of the inf1b run; content/items/code/inf1b-launch.sh carries it with the advertised address as ${NODE_IP} and the container run directory as /maintainer/run. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/inf1b/cfg/router_cmd.txt",
+      "source_sha256": "00473f8f504e6505028818bc93c3a14cce41c3c3ebc33c8c94ef7618d511b802",
+      "source_bytes": 462,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Recorded router command of the inf1b run; content/items/code/inf1b-launch.sh carries it unchanged. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/scripts/launch_arm.sh",
+      "source_sha256": "147a58c74db6a5e4a7d78ce2295332994ec10156b6dcfc3327df3c09ee0f3e9c",
+      "source_bytes": 1538,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "Arm launcher: inf1b sets only ROUTER=infera, an empty router env and the router flags, so the other launcher values are their defaults. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "maintainer/dsv41_router_infera_20261210/dsv41_router_infera.packup_20261210/results/wheel_sha256.txt",
+      "source_sha256": "85867182986b4ef81aa08d9dd664d9937607e3d8a56598e6404e9430670ae806",
+      "source_bytes": 376,
+      "source_revision": "0d6a85acf994437407f674becdf9854c4797c3c3",
+      "disposition": "SHA-256 of the amd-infera 0.3.4 and nats-py 2.16.0 wheels that the derived image installs. Source locator uses a deployment alias.",
+      "source_repository": "Infera original DeepSeek-V4.1 study repository",
+      "source_path_redacted": true
     }
   ],
   "published_files": [
@@ -89,7 +151,13 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "d629c69deea8f5e069bacfa53e3851ea493da0d75d907cfe410c7395f3183a46"
+      "public_sha256": "2dff357e67a773eecc734a5f9793ddfc4ce8d33d8189cced3203626858a8784a",
+      "projection": "References to code on Infera development branches are replaced by copies shipped in the Wiki."
+    },
+    {
+      "public_path": "content/items/code/inf1b-launch.sh",
+      "public_sha256": "cc69afc919ee5b15c5afe28ff0bb9dfd5af42f199b7c78eb416e14f3342cdba7",
+      "projection": "Resolved launch derived from Infera 0d6a85acf: the recorded inf1b engine and router command lines (results/inf1b/cfg) with the advertised address as ${NODE_IP} and the container run directory as /maintainer/run, plus the etcd container, engine env and docker flags of scripts/s3_pd_lib7rt.sh, s3_pd_2p1d4_7rt.sh and go_rt.sh resolved with the inf1b values; container names shortened, labels dropped, host paths as variables, and the base image and wheel digests of environment.md and results/wheel_sha256.txt. Checked by running both with docker stubbed: the launcher resolved this way reproduces the four recorded lines, and this file issues the same docker run arguments apart from those names, labels and paths."
     }
   ]
 }

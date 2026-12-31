@@ -1,0 +1,52 @@
+{
+  "run_ids": [
+    "J1-u26-hostmem",
+    "J3",
+    "main-repeat"
+  ],
+  "result": "Two 20-GB buffer test: ordinary torch pin requested 37.25 GiB but committed 64.0 GiB/13.5 s; exact pin committed 37.25 GiB/7.8 s with correct GPU round-trip. J3 1.9 TB CPU tier allocated PP0–3=474.85/474.53/474.53/474.51 GB (1,898.4 GB), no OOM; stable Shmem 1,805 GiB; 3600 s score 43,269 (bundled/non-attributable).",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X PP4 prefill, private CPUOffloadingSpec; Nov 19 2026. Exact-size hipHostAlloc path in final J3, earlier mmap+hostRegister overlay was different. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Two-buffer microtest compares ordinary pin and exact pin. Earlier oversized torch allocation provides only memory-bound context. J3 actual final implementation uses exact hipHostAlloc.",
+  "quality_evidence": "U26 main CPU offload tests 254 vs 251 and v0.34 tests 226 vs 223, no new failures; test data GPU round-trip correct. J3 prefill exact allocation log and actual successful deployment; source explicitly scopes memory improvement.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/PR-U26-rocm-exact-pinned-cpu-offload.md",
+      "lines": "18-33",
+      "sha256": "5c12cbfab1ca40ea2a3a4641d1f245e89b801a8dc23bccdaf33339e913b2314a",
+      "bytes": 9558,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "244-258",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/results/pr-J3/pr-checks.txt",
+      "path_redacted": true,
+      "lines": "1-15"
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "lines": "297-301",
+      "sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+      "bytes": 37526,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Exact raw terminal log of J1 single microtest unavailable (measured table and test script retained); J3/main run configuration and actual pinned allocation output remain."
+  ],
+  "scope": "The earlier mmap implementation differs from the final hipHostAlloc allocator. The 1.9 TB deployment is a memory test outside a smaller evaluation budget. After J3's forced teardown (`docker rm -f`), the retained `010-meminfo-after.txt` still showed 1,547 GiB of Shmem 30 s later, the last reading; the source left the release unverified. It reports that after an earlier OOM about 1.3 TB of Shmem drained to 8 GB within 2.5 min, and that in a separate Track B run about 1.27 TB stayed pinned after a crash, so the next run was OOM-killed. Check Shmem in /proc/meminfo before redeploying a large pinned tier.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

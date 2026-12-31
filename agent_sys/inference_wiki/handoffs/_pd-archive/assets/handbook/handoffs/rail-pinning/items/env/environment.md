@@ -31,6 +31,7 @@
   with PR #4340).
 - Teammate rows: Mooncake `faae8dd4` + the teammate's destination-local-rail / pinned-HCA / IB-timeout patches.
 - Host RDMA provider `libionic.so` bind-mounted into every engine container (without it: `Found 0 HCAs`).
-- Router: Infera router with the PD DP-rank affinity change (Infera commit `99fa0406`) and the bench wiring that
-  passes `INFERA_PD_DP_RANK_AFFINITY` into the router container.
+- Router: Infera router with the PD DP-rank affinity change ([the router Handoff's patch](../../../router/items/code/pd-dp-rank-affinity.patch) on
+  release v0.2.11, derived from Infera `99fa0406`) and the bench wiring that passes `INFERA_PD_DP_RANK_AFFINITY` into the
+  router container.
 - Model under test: GLM-5.2 MXFP4 (${MODEL_DIR}), fp8_e4m3 KV cache; irrelevant to the lever itself.

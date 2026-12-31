@@ -30,7 +30,7 @@ prefill outbound queue.
 | `agent_sys_type`, `main_propose` | Agent System entry type and task or handoff purpose | `agent_sys_type:task`, `agent_sys_type:handoff`, `main_propose:analysis`, `main_propose:e2e`, `main_propose:inprocess`, `main_propose:auxiliary`, `main_propose:kernel-forge` |
 | `role` | Reusable Task capability | `role:diagnostic` |
 | `quality` | Validated evidence scope | `quality:operator-validated` |
-| `evidence` | Evidence packaging or explicit measurement limit | `evidence:bundled-packup`, `evidence:historical`, `evidence:e2e-unverified` |
+| `evidence` | Evidence packaging or explicit measurement limit | `evidence:bundled-packup`, `evidence:historical`, `evidence:handoff-missing`, `evidence:e2e-unverified` |
 | `cause` | Stable cause ID, generated for each relationship | `cause:kernel-hotspot-cost` |
 | `stage` | Leg or control boundary | `stage:p`, `stage:d`, `stage:kv`, `stage:router`, `stage:all` |
 | `bottleneck` | Resource or behavior suggested by evidence | `bottleneck:capacity`, `bottleneck:cpu`, `bottleneck:kernel`, `bottleneck:load-balance`, `bottleneck:kv-transfer`, `bottleneck:communication`, `bottleneck:scheduling`, `bottleneck:correctness` |
@@ -71,6 +71,14 @@ The public Graph contains verified effective solutions. Keep untested
 proposals and their source context in the private review. Each admitted
 positive experience can include its own context tags and links to
 original evidence. Overall ranking is a consumer operation.
+
+Use `evidence:handoff-missing` for an admitted, experimentally demonstrated
+experience whose original deployment record or full Handoff is unavailable.
+The relationship carries the tag whenever any of its experiences does.
+The [recovery inventory](graph/missing-handoffs.json) identifies the missing
+material and available source. `unverified_by_experiment` indicates an
+untested or experimentally unverified idea in the private review collection.
+The two labels express independent evidence properties.
 
 ## Evidence labels
 

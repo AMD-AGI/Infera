@@ -32,16 +32,16 @@ here = os.path.dirname(os.path.abspath(__file__))
 if not a.real:
     sys.path.insert(0, os.path.join(here, "stub"))
     sys.path.insert(0, here)
-os.environ.pop("YIHOU_LRU_SPLIT", None)
+os.environ.pop("MAINTAINER_LRU_SPLIT", None)
 import importlib  # noqa: E402
 L = importlib.import_module("vllm.v1.kv_offload.cpu.policies.lru")
 ChunkStatus = importlib.import_module("vllm.v1.kv_offload.cpu.policies.base").ChunkStatus
 try:
-    S = importlib.import_module("vllm.yihou_lru_split")
+    S = importlib.import_module("vllm.maintainer_lru_split")
 except ImportError:
     S = importlib.import_module("archive_lru_split")
-Orig = getattr(L, "_YIHOU_ORIG_LRU", L.LRUCachePolicy)
-assert not getattr(Orig, "yihou_lru_split", False), "original class expected"
+Orig = getattr(L, "_MAINTAINER_ORIG_LRU", L.LRUCachePolicy)
+assert not getattr(Orig, "maintainer_lru_split", False), "original class expected"
 Split = S.make_split_class(Orig)
 _MUT = os.environ.get("DIFF_LRU_MUTANT", "")  # self-test of the harness: a deliberately broken Split must fail
 if _MUT == "drop_sl":

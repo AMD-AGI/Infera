@@ -26,8 +26,8 @@ def good_result(iterations=300):
 
 class VerifyPointTests(unittest.TestCase):
     def write(self, result, status=0):
-        directory = pathlib.Path(tempfile.mkdtemp(prefix="yihou_v3_test_"))
-        (directory / "result_yihou.json").write_text(json.dumps(result))
+        directory = pathlib.Path(tempfile.mkdtemp(prefix="maintainer_v3_test_"))
+        (directory / "result_maintainer.json").write_text(json.dumps(result))
         (directory / "launch_status.json").write_text(json.dumps({"exit_code": status}))
         return directory
 
@@ -104,7 +104,7 @@ class CompareServerTests(unittest.TestCase):
 
 class ProfilingTests(unittest.TestCase):
     def test_report_accumulates(self):
-        from profiling_yihou import _DeviceTimerReport
+        from profiling_maintainer import _DeviceTimerReport
         report = _DeviceTimerReport()
         fn = report.reporter_for("draft_propose")
         fn(0.5, category="draft_propose")

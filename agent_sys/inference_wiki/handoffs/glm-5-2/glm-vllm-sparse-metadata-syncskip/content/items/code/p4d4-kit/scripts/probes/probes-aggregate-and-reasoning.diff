@@ -1,0 +1,42 @@
+--- a/smoke.py
++++ b/smoke.py
+@@ -79,10 +79,12 @@
+ 
+     try:
+         # PREFILL_NUM_WORKERS prefills and one decode; a "mixed" prefill would bypass PD.
+-        body, elapsed = request(f"{router}/v1/workers")
+-        modes = sorted(str(w.get("disagg_mode")) for w in json.loads(body)["workers"])
+-        expected = " ".join(["decode"] + ["prefill"] * int(os.getenv("PREFILL_NUM_WORKERS", "1")))
+-        record("workers", body, elapsed, " ".join(modes), expected, exact=True)
++        # PREFILL_NUM_WORKERS=0: an engine without a router in front (aggregated), no registration check.
++        if int(os.getenv("PREFILL_NUM_WORKERS", "1")) > 0:
++            body, elapsed = request(f"{router}/v1/workers")
++            modes = sorted(str(w.get("disagg_mode")) for w in json.loads(body)["workers"])
++            expected = " ".join(["decode"] + ["prefill"] * int(os.getenv("PREFILL_NUM_WORKERS", "1")))
++            record("workers", body, elapsed, " ".join(modes), expected, exact=True)
+ 
+         body, elapsed = request(
+             f"{router}/v1/completions",
+--- a/gsm8k_probe.py
++++ b/gsm8k_probe.py
+@@ -38,7 +38,8 @@
+     msg = choice["message"]
+     return {"finish_reason": choice.get("finish_reason"),
+             "completion_tokens": out.get("usage", {}).get("completion_tokens"),
+-            "reasoning": msg.get("reasoning_content") or "", "content": msg.get("content") or "",
++            "reasoning": msg.get("reasoning_content") or msg.get("reasoning") or "",
++            "content": msg.get("content") or "",
+             "seconds": round(time.time() - t0, 1)}
+ 
+ 
+--- a/longctx_probe.py
++++ b/longctx_probe.py
+@@ -77,7 +77,7 @@
+     choice, usage = out["choices"][0], out.get("usage", {})
+     return {"finish_reason": choice.get("finish_reason"), "prompt_tokens": usage.get("prompt_tokens"),
+             "completion_tokens": usage.get("completion_tokens"),
+-            "reasoning": choice["message"].get("reasoning_content") or "",
++            "reasoning": choice["message"].get("reasoning_content") or choice["message"].get("reasoning") or "",
+             "content": choice["message"].get("content") or "", "seconds": round(time.time() - t0, 1)}
+ 
+ 

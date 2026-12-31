@@ -4,7 +4,7 @@ vs the current V4 decode path (V4 584-B rows; _fold_lengths_into_index_lists + a
 pa_decode_sparse, what DeepseekV4HipRadixBackend._forward_attention runs for 64 heads) and vs an fp32 reference over
 the bf16 rows before quantization. Plus a CUDA-graph check of _p6_forward_generic.
 
-yihou, dsv41 SGLang PD, 2026-11-30. Run inside a task-owned-runtime* container (P7 overlay mounted):
+maintainer, dsv41 SGLang PD, 2026-11-30. Run inside a task-owned-runtime* container (P7 overlay mounted):
   python /kvfmt_decode/op_test_p7.py [--iters 50] [--out x.json]
 
 Shapes (per rank, DSv4.1-Flash: 64 heads, head 512, SWA window 128, index_topk 512): T query rows in {64, 128, 640}

@@ -1,0 +1,134 @@
+{
+  "source_scope": "Diagnostic replay of an actual original measurement",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/f05-k39-c1152/agentx/requests.csv.gz",
+      "source_sha256": "295669a5b70f8a3e65e130c8e415b15b65db37386ee7c37eae8f20ebda4fef2b",
+      "source_bytes": 9888842,
+      "projection": "All profiling rows projected to request timing, lengths, cancellation and error category; no conversation/session identities or payloads. Original successful cohort contains 95475 rows. Concatenate the listed gzip members in order to read the projected stream. Source locator uses a deployment alias.",
+      "logical_path": "content/profiled-requests.jsonl.gz",
+      "gzip_parts": [
+        "content/profiled-requests.jsonl.part001-of-007.gz",
+        "content/profiled-requests.jsonl.part002-of-007.gz",
+        "content/profiled-requests.jsonl.part003-of-007.gz",
+        "content/profiled-requests.jsonl.part004-of-007.gz",
+        "content/profiled-requests.jsonl.part005-of-007.gz",
+        "content/profiled-requests.jsonl.part006-of-007.gz",
+        "content/profiled-requests.jsonl.part007-of-007.gz"
+      ],
+      "uncompressed_sha256": "e3ab0385b104c0c4d969226e342ddc3101c2d1a8aca87e5ee4c281564b5ce185",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/f05-k39-c1152/agentx/profile_export_aiperf.json",
+      "source_sha256": "a23c73bd121f6e4fc8e3c912d3a2640ae20e91fbf03f629418eaa4dcc5448db1",
+      "source_bytes": 45825,
+      "projection": "Official numeric score denominator and total lengths with recorded server-window boundaries from AIPerf log source. Shared output: content/score-boundary.json. Check its digest in published_files. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/vpd_steplog.py",
+      "source_sha256": "813aaaea7ff2b29fa705499fde37f9ec1cf804910a9f76650dd53ec8497d9d1b",
+      "source_bytes": 8435,
+      "projection": "Original vLLM V2 Model Runner instrumentation source; reviewed historical source, not executed by this CPU replay. Source locator uses a deployment alias.",
+      "public_path": "content/items/instrumentation/vpd_steplog.py",
+      "public_sha256": "813aaaea7ff2b29fa705499fde37f9ec1cf804910a9f76650dd53ec8497d9d1b",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/instr/vpd_steplog.pth",
+      "source_sha256": "e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343",
+      "source_bytes": 19,
+      "projection": "Original vLLM V2 Model Runner instrumentation source; reviewed historical source, not executed by this CPU replay. Source locator uses a deployment alias.",
+      "public_path": "content/items/instrumentation/vpd_steplog.pth",
+      "public_sha256": "e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/raw/f05-k39-c1152/agentx/aiperf.log.gz",
+      "source_sha256": "59809fd245dbaa19441ca5e75c13e30b5619cec1eb3ca7ecb1e1d23c7824f72e",
+      "source_bytes": 87576,
+      "projection": "Exact original profiling start and final server capture boundary; official scoring duration from the client summary. Shared output: content/score-boundary.json. Check its digest in published_files. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "published_files": [
+    {
+      "public_path": "content/d-step-observations.json",
+      "public_sha256": "fd00914a3854716bf798615c5164e996fd6d49b65ca611982c34ee43f11a1b27",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/metric-mapping.json",
+      "public_sha256": "ca9e81f7339cd5b37e49b5f56e873b533b9ce72ca4349630cbc7d7321d6061cb"
+    },
+    {
+      "public_path": "content/p-step-observations.json",
+      "public_sha256": "19532ca5f43a007650a74c28470d425e49e7ee3cc3e3cb525f939db0920b39b1",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/queue-observations.json",
+      "public_sha256": "3af4d2acda5e9db4d1c1bd687a6359f8ff2027cb6036575b4fe0df84240efa22",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/replay.py",
+      "public_sha256": "7d2c961d8c0a7101cc325c4492fe741c4aa2ede5d62a241231c9deaa1dd66617",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/replay.sh",
+      "public_sha256": "d63a10427b615ce5315791e250b03f16b66929aa4c584ec20eae674dc7caa67a"
+    },
+    {
+      "public_path": "content/replay_score.py",
+      "public_sha256": "2317d0900d39c87c86b877b4ac491663b0bc72b81192fbe708c14cf393ce7c76"
+    },
+    {
+      "public_path": "content/score-boundary.json",
+      "public_sha256": "6fb505bd23ec88271c5365369c69b01af62b678e204a277eb7fe22848e560673"
+    },
+    {
+      "public_path": "content/score-replay.json",
+      "public_sha256": "bb099a3e8e7d1a4ed153122b47dd895f440d0873241aa86d65a5413c3f0d5a84"
+    },
+    {
+      "public_path": "content/trace-observations.json",
+      "public_sha256": "092b99768b191d6d17e788e1bd27b4e0ca56d7c86ef004082abbec38d82157c0"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part001-of-007.gz",
+      "public_sha256": "a8a54263e237580fdb8bef7a7cd67756fc4ad485c86c628f845426a75077a706"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part002-of-007.gz",
+      "public_sha256": "ec874be36c274bba8b9cc309132ce4eb4bcd6e7cbff067b6628b36fcb61e3ca0"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part003-of-007.gz",
+      "public_sha256": "b40b9ab534b03badfdbfb62ef67293bc7274058ad84af4948ca6674752c9eec7"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part004-of-007.gz",
+      "public_sha256": "94e06a8b1e568d755eb69cd684a1672ebe4c90e020f351842d69b613dcb6f9d2"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part005-of-007.gz",
+      "public_sha256": "f0385ba5fa273d1badaa256bebf9f90cfd7376bf705fbce92256517feb76bb07"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part006-of-007.gz",
+      "public_sha256": "4b8ff9c992e3a00eb8ea858f21db8c560e831f67d8011e532657b5134c11edd3"
+    },
+    {
+      "public_path": "content/profiled-requests.jsonl.part007-of-007.gz",
+      "public_sha256": "e948eab5e9978624207098d4eb5979eb55bb320a8f524a5053ee1fc480a32f0f"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 """Collect a sweep into a CSV, gating every point.
 
 Port of the GLM-5.2 collect_sweep.py. Reuses verify_point.check() (the GLM-5.2 copy imported the
-pre-rename module name verify_point_yihou, handoff trap #17; fixed here), so a row is `pass` only
+pre-rename module name verify_point_maintainer, handoff trap #17; fixed here), so a row is `pass` only
 if it satisfies the same assertions. Exit code is non-zero if any collected point fails or none
 was collected: this is a gate, not a formatter.
 """

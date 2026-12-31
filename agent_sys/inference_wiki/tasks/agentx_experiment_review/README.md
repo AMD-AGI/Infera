@@ -21,6 +21,33 @@ package=$(python3 "$wiki/utils/export_package.py" agentx_experiment_review "${WI
 python3 "$astk" inspect "$package" --var evidence_dir="$EVIDENCE_DIR" --var experiment_question="$EXPERIMENT_QUESTION"
 ```
 
+For historical or new small-effect comparisons, recover the actual job/node
+and GPU identities, run order, effective configuration, workload and score
+window. Mark the first run after allocation or preemption and preserve its
+warmup status. Establish the local A/A repeat spread. Use same-node A/B or
+A/B/A controls, preferably order-balanced repetitions. A bracket of warmed
+controls supports an average or time-interpolated reference; separate the
+observed control drift and the treatment delta. Split a mixed change into
+additional arms and keep each control distinct.
+
+The [portable comparison replay](../../utils/compare_measurements.py) reads
+one JSON object. Its nonempty `boundary` object records the score `unit`,
+changed dimensions, workload and qualification boundary. Each `cohorts`
+entry is one declared homogeneous cohort with a unique `id`, a `context`
+and its `arms` in measured order. Each arm has a physical run `id`, an
+`arm` of `A` (control) or `B` (candidate), a positive measured `score`,
+`prewarmed` and `valid` flags and an optional measured `midpoint`. The
+[warmed MoE A/B/A comparison replay](../../handoffs/deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md)
+retains a complete input in `content/items/comparisons.json`. With `wiki`
+set as in the export commands above, run
+`python3 -I "$wiki/utils/compare_measurements.py" comparisons.json --json observations.json`.
+The output preserves the control spread, excluded arms, bracket estimate,
+relative gain range and any available midpoint-based drift. Use component
+measurements and independent correctness to judge the recorded comparison.
+A comparison interpolates in time only when the candidate and both
+bracketing controls have midpoints; otherwise it averages the bracket and
+lists the missing midpoints.
+
 ## Outputs and validation
 
 The `agentx_experiment_evidence` handoff records dated sources, arms, comparisons and replay instructions. Its validator checks the replay kit against trusted inputs, checks source and run references, and recomputes means and deltas. The generic validator checks command syntax and artifact hygiene.
@@ -45,6 +72,16 @@ contract and source-specific validation limits.
 - [Muse TP8 SDMA setting removes observed VERIFY slow mode](../../handoffs/muse-spark-open/pdx-muse-tp8-sdma-baseline/README.md)
 - [Muse vLLM exact host metadata optimizations](../../handoffs/muse-spark-open/pdx-muse-vllm-exact-prefill/README.md)
 - [Muse exact host cache LRU index removes compaction cost](../../handoffs/muse-spark-open/pdx-muse-vllm-host-tier-stalls/README.md)
+
+### Original expert experiment examples
+
+- [DeepSeek-V4.1 Flash warmed MoE A/B/A comparison replay](../../handoffs/deepseek-v4-1-flash/dsv41-moe-aba-comparison-replay/README.md)
+- [DeepSeek-V4.1 Flash vLLM PD concurrency sweep with queue and cache accounting](../../handoffs/deepseek-v4-1-flash/dsv41-original-pd-queue-sweep/README.md)
+- [DeepSeek-V4.1 Flash vLLM side-by-side same-config A/A spread](../../handoffs/deepseek-v4-1-flash/dsv41-same-config-aa-control/README.md)
+- [vLLM P4D4 C152 repeated deployment reproduction](../../handoffs/glm-5-2/vllm-p4d4-c152-reproduction/README.md)
+- [GLM-5.2 vLLM acceptance variation across identical quality gates](../../handoffs/glm-5-2/glm-vllm-sorted-exact-decode-topk/README.md#acceptance-variation-across-identical-gates) (a section of the sorted exact Triton decode top-k Handoff)
+- [GLM-5.2 SGLang effective concurrency audit of nominal C80 runs](../../handoffs/glm-5-2/glm52-effective-concurrency-alignment/README.md)
+- [GLM-5.2 SGLang native GSM8K error attribution against stock controls](../../handoffs/glm-5-2/glm52-native-quality-error-attribution/README.md)
 
 ## Similar tasks
 

@@ -4,7 +4,7 @@
 A fake package tree under kit/local_test/ provides CPU stand-ins with the production module names
 (aiter.fused_moe.fused_moe; sglang ... low_ratio_backend_hip with aiter_fp4_paged_mqa_logits, topk_transform_paged_hip,
 select_candidate_blocks_hip, topk_within_candidate_blocks_hip(_page8); CandidateBlocks / workspace NamedTuples).
-A child process runs with capture/ first on PYTHONPATH and YIHOU_KFCAP_DIR set, calls them like the engine does,
+A child process runs with capture/ first on PYTHONPATH and MAINTAINER_KFCAP_DIR set, calls them like the engine does,
 and the test then checks: route_convert -> routing.pt -> MoE cases (refresh) per bucket; indexer chain files ->
 op_idx cases, replay through the real baseline_idx.py entry == the recorded outputs (200 dB), a corrupted top-k drops
 the recall score below the 20 dB gate, cold copies get distinct pool buffers and per-copy output buffers.
@@ -151,7 +151,7 @@ def main():
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(src)
     cap = T / "cap"
-    env = dict(os.environ, YIHOU_KFCAP_DIR=str(cap), YIHOU_KFCAP_IDX_N="2",
+    env = dict(os.environ, MAINTAINER_KFCAP_DIR=str(cap), MAINTAINER_KFCAP_IDX_N="2",
                PYTHONPATH=f"{KIT / 'capture'}:{fake}")
     r = subprocess.run([sys.executable, "-c", CHILD], env=env, capture_output=True, text=True)
     check(r.returncode == 0, f"capture child ran ({r.stderr.strip()[-300:]})")

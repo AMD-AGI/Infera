@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "decode-step-anatomy",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/decode-step-anatomy/items/result/summary.json",
-    "source_sha256": "03ce42b026c40f29bc18766858bd8e2e709ac04c3c0fbf05969dd7fe6d5abcc3"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/decode-step-anatomy/items/result/summary.json",
+    "source_sha256": "03ce42b026c40f29bc18766858bd8e2e709ac04c3c0fbf05969dd7fe6d5abcc3",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "sim-acceptance-waiver",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sim-acceptance-waiver/items/result/summary.json",
-    "source_sha256": "76e5f3e1253fb62e6add76247f4ad25359429ed54e871de4fa20594956a859f0"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sim-acceptance-waiver/items/result/summary.json",
+    "source_sha256": "76e5f3e1253fb62e6add76247f4ad25359429ed54e871de4fa20594956a859f0",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

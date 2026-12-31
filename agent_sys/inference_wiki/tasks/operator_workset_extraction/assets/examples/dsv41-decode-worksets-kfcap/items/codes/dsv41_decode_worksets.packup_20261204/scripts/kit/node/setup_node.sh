@@ -11,7 +11,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 DRY=""; [ "${1:-}" = "--dry-run" ] && DRY=1
 say() { echo "[setup $(date -u +%H:%M:%SZ)] $*"; }
 run() { if [ -n "$DRY" ]; then echo "DRY: $*"; else "$@"; fi; }
-for p in "$FR" "$NS" "$NK"; do case "$p" in *yihou*) ;; *) echo "path without yihou: $p" >&2; exit 2;; esac; done
+for p in "$FR" "$NS" "$NK"; do case "$p" in *maintainer*) ;; *) echo "path without maintainer: $p" >&2; exit 2;; esac; done
 
 say "host $(hostname) uid $(id -u) FR=$FR NK=$NK NS=$NS image=$IMG KB_OPTION=$KB_OPTION"
 for f in kit/node/kit.env kit/node/ctr_setup.sh kit/node/ctr_role.sh kit/stage src/aklr/.git src/hyperloom/.git \

@@ -1,7 +1,7 @@
 #!/bin/bash
 # s3_pd_2p1d4_8 (2026-12-01 12:00Z) = s3_pd_2p1d4_7.sh for SGLang 1.0 (nightly): --enable-dp-attention was removed (server_args.py REMOVED_FLAGS) -> "--attn-dp-size N" replaces "--data-parallel-size N --enable-dp-attention" (same DP-attention layout; dp-size stays 1).
 # s3_pd_2p1d4_7 (2026-12-01) = s3_pd_2p1d4_6.sh sourcing lib7 (PD_ROUTER_KIND=sglrouter for nightly images).
-# s3_pd_2p1d4_6 (2026-12-01 03:55Z, user main line "2P1D p2d4" on openai) = s3_pd_npnd6.sh 2755bf1c with ND fixed to one decode engine
+# s3_pd_2p1d4_6 (2026-12-01 03:55Z, user main line "2P1D p2d4" on cluster B) = s3_pd_npnd6.sh 2755bf1c with ND fixed to one decode engine
 # on 4 GPUs: P0 TP2 DPA2 on 0,1 / P1 TP2 DPA2 on 2,3 / D0 TP4 DPA4 EP4 on 4,5,6,7 (D layout as s3_pd_c_2p2d4.sh). lib6 (PD_RT_ENV).
 # Score denominator PD_GPUS = 8. Usage (on the node): s3_pd_2p1d4_6.sh <tag> <conc-for-sizing>; PD_POINTS="a b c" for several points.
 source "$(dirname "$0")/s3_pd_lib8.sh"

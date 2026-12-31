@@ -3,10 +3,10 @@ Owner: a teammate's team repo; we did not author or run it (second-hand, code-re
 
 | item | value |
 |---|---|
-| repo | GitHub `AMD-AGI/SIKL` (renamed **AKLR** on 2026-10-28, PR #117; the old name still resolves) |
+| repo | GitHub `AMD-AGI/AKLR` (public). Its commit `9a296161` holds the `aklr/benchmarks/models/` tree of `33689332` byte for byte; the other commits in both tables come from an internal predecessor repository |
 | newest read | commit `33689332` (2026-10-30, "#120 ship AKLR inside amd-aiter"), path `aklr/benchmarks/models/` |
-| main at clone time | `82dd439d` (2026-09-09), path `sikl/benchmarks/models/glm52/` (single-model `common.py` era) |
-| remote main check | `gh api repos/AMD-AGI/SIKL/contents/aklr/benchmarks/models?ref=main` lists `glm52`, `kimi_k3`, `deepseekv4`, `muse_spark`; old `sikl/benchmarks/models/glm52` returns 404 |
+| main at clone time | `82dd439d` (2026-09-09), path `benchmarks/models/glm52/` under the package directory later renamed `aklr/` (single-model `common.py` era) |
+| public check (2026-12-29) | `gh api repos/AMD-AGI/AKLR/contents/aklr/benchmarks/models?ref=9a296161` lists `glm52`, `kimi_k3`, `deepseekv4`, `muse_spark`; AKLR `main` no longer has this path (404) |
 | deleted on the remote | the teammate feature branches that first carried the tool (decode bench, real weights, EP, harness); stale `origin/*` refs remain in an older clone |
 ## Version history (commit, date, change)
 | commit | date | change |
@@ -21,7 +21,7 @@ Owner: a teammate's team repo; we did not author or run it (second-hand, code-re
 | a3887a35 (#31) / 9ad06e64 (#34) | 2026-09-15/16 | MTP; SGLang initializer compat |
 | 65b2f2925 / f8e51bedd / d40a303a7 | 2026-10-17..19 | proxy SGLang routed entry points for export; DeepSeek-V4-Pro decode sweep + top-kernel ranking; V4-Flash top-5 definitions |
 | 79c421825 | 2026-10-21 | `--export-only` (one eager forward per CONC) |
-| 0cef4f2e3 (#117) | 2026-10-28 | rename SIKL -> AKLR |
+| 0cef4f2e3 (#117) | 2026-10-28 | rename to AKLR |
 ## Files in this directory
 | file | what | provenance |
 |---|---|---|
@@ -30,7 +30,7 @@ Owner: a teammate's team repo; we did not author or run it (second-hand, code-re
 | `kernel_breakdown.key.py` | Kineto per-row calibration and top-5 target ranking (`TimedRow`, `Ranking`) | verbatim excerpt of `aklr/benchmarks/models/kernel_breakdown.py` @33689332 |
 | `new_model_bench_skeleton.py` | the per-model parts to write for a new model | **ours, not run**; derived from the glm52 and deepseekv4 ports |
 
-The excerpts are for reading the mechanism; to run the tool, check out the repo at the commit above (the excerpts
+The excerpts are for reading the mechanism; to run the tool, check out AMD-AGI/AKLR at `9a296161` (the excerpts
 import siblings that are not copied). Files over 1 MB and data dumps were not copied.
 
 License provenance: the historical AKLR repository LICENSE and file headers at

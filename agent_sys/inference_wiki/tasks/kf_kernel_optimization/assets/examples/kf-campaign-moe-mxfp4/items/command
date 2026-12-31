@@ -3,11 +3,12 @@
 # Shows: (1) byte-roofline pre-check, (2) task dir + pristine validation, (3) campaign launch / resume,
 # (4) operator steering (structural review, roofline first), (5) reading the result, (6) kernel A/B in the serving
 # image, (7) overlay activation + engagement grep for the e2e A/B.
-# Placeholders: ${IMAGE_KF} ${IMAGE} ${MODEL_DIR} ${KF_WORK} ${NODE_LOCAL} ${OVERLAY_DIR} ${CT} ${GPU}.
+# Placeholders: ${HANDOFF_DIR} (this Handoff) ${IMAGE_KF} ${IMAGE} ${MODEL_DIR} ${KF_WORK} ${NODE_LOCAL} ${OVERLAY_DIR}
+# ${CT} ${GPU} ${WORKSET_GEN} (gen_workset.py of handoff workset-glm52-decode).
 # For a new model: change the shapes in step 1, the production call path and cases in the task files
 # (items/code/task/), the fellow (backend family of the production kernel) and the SNR gate (calibrate it).
 set -euo pipefail
-: "${IMAGE_KF:?}" "${KF_WORK:?}" "${NODE_LOCAL:?}" "${CT:=kf-campaign}" "${GPU:=0}"
+: "${HANDOFF_DIR:?set to this Handoff directory}" "${IMAGE_KF:?}" "${KF_WORK:?}" "${NODE_LOCAL:?}" "${CT:=kf-campaign}" "${GPU:=0}"
 NAME=moe_mxfp4
 T="${KF_WORK}/tasks/${NAME}"
 W="${KF_WORK}/campaigns/${NAME}"
@@ -26,6 +27,15 @@ for name, bw in (("spec 8 TB/s", 8.0e12), ("measured stream ceiling 6.74 TB/s", 
 PY
 
 # ---- 2. Container + pristine validation of the task (driver must reproduce production) ----------------------
+# Task dir ${T}: the files of items/code/task/ (program.md, driver.py, campaign.env, the pristine kernel),
+# graph_harness.py (handoff kf-campaign-indexer items/code/task/) and data/ (the four workset routing blobs).
+# The routing blobs are not shipped: handoff workset-glm52-decode items/codes/gen_workset.py, default arguments,
+# writes byte-identical copies (sha256 in items/code/candidate/POINTER.md; ~2 s, 91 MB workset). driver.py loads
+# them in every mode, so without them the pristine kernel is reading only.
+mkdir -p "${T}/data"
+cp "${HANDOFF_DIR}/items/code/task/moe_mxfp4_kernel.py" "${T}/"   # pristine = KF campaign base commit a88280ad
+python3 "${WORKSET_GEN:?gen_workset.py of handoff workset-glm52-decode}" --out "${KF_WORK}/workset"
+cp "${KF_WORK}/workset/blob/workloads/moe/moe_mxfp4_routed_topk9_e257_h6144_i512/"*_verify.safetensors "${T}/data/"
 docker run -d --name "${CT}" --network host --ipc=host --device=/dev/kfd --device=/dev/dri \
   --group-add video --security-opt seccomp=unconfined \
   -v "${KF_WORK}:${KF_WORK}" -v "${NODE_LOCAL}:${NODE_LOCAL}" "${IMAGE_KF}" sleep infinity
@@ -101,6 +111,9 @@ ls "${E}"/roofline_operator_report.md 2>/dev/null || true
 
 # ---- 6. Kernel A/B inside the serving image (graph replay, FORCE_ORIG toggle in one process) ---------------
 : "${IMAGE:?}" "${OVERLAY_DIR:?}"
+# Reading only: the iter-14 kernel (the overlay's infera_kernels/kf_moe.py, sha256 8df42081...) is not shipped, so
+# this step and the e2e overlay cannot be rerun from this Handoff. Its design notes:
+# items/code/candidate/iter14_excerpts.md. Derived from Infera 7b1c28bf8, an unmerged kernel-catalog commit.
 docker run --rm --network host --ipc=host --device=/dev/kfd --device=/dev/dri --group-add video \
   -v "${KF_WORK}:${KF_WORK}" -v "${OVERLAY_DIR}:${OVERLAY_DIR}" \
   -e HIP_VISIBLE_DEVICES="${GPU}" -e INFERA_KERNEL_MOE=1 -e AITER_USE_FLYDSL_MOE_SORTING=1 \

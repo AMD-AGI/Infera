@@ -6,24 +6,24 @@
       "source_sha256": "c83ecb9b2208ebbd064b54c382187cb09cf2f66f5959b0b9d3a5a3745c99b2f2",
       "source_bytes": 31055,
       "public_path": "content/items/code/source/0001-KV-Offload-Remove-O-n-heap-compaction-stalls-in-CPU-.patch",
-      "public_sha256": "c83ecb9b2208ebbd064b54c382187cb09cf2f66f5959b0b9d3a5a3745c99b2f2",
-      "disposition": "Verbatim patch associated with public vLLM PR #69540."
+      "public_sha256": "0bc59060c8f719cb76935a0ca60cf3b98a0b6317431a4b179d074d28c42c45ed",
+      "disposition": "Patch associated with public vLLM PR #69540. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/lru_split__replace_O_E__heap_compaction_in_v1_kv_offload_cpu_policies_lru.py_LRUCachePolicy_with_an_exact-order_OrderedDict___sorted-list_index/scratch_difftest/diff_lru.py",
       "source_sha256": "5689e4aaf4f90980c37e5d0c11669bbef9ebb3745b84a29d8b461c989dc5c0d7",
       "source_bytes": 11552,
       "public_path": "content/items/code/source/diff_lru.py",
-      "public_sha256": "7661087ebfa28a324b98190a0318e155480e3e8c1a3f0472f4115502fa293732",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "952f230f9b60843fa2aba672de3f610e44f9044af7e5067954b85f38ce91686b",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
-      "source_path": "muse_vllm_20261118/deliverables_1123/prs/lru_split__replace_O_E__heap_compaction_in_v1_kv_offload_cpu_policies_lru.py_LRUCachePolicy_with_an_exact-order_OrderedDict___sorted-list_index/scratch_difftest/yihou_lru_split.py",
+      "source_path": "muse_vllm_20261118/deliverables_1123/prs/lru_split__replace_O_E__heap_compaction_in_v1_kv_offload_cpu_policies_lru.py_LRUCachePolicy_with_an_exact-order_OrderedDict___sorted-list_index/scratch_difftest/maintainer_lru_split.py",
       "source_sha256": "0bc2949377af2990e5fe2be55fe17e0b197e7ee3f09339bc2e39749fbafb4af7",
       "source_bytes": 7613,
       "public_path": "content/items/code/source/archive_lru_split.py",
-      "public_sha256": "99cf7ee4985aa1e9cb3657439ba4fef9e4ff8918caa19773fcfbb91cefb888c8",
-      "disposition": "public hygiene projection; modified for public release"
+      "public_sha256": "6e74eb8f1e986d16b54f404e8841709eff429ba47e6332b6286a18142099c09c",
+      "disposition": "public hygiene projection; modified for public release. Contributor, maintainer and site names are replaced with neutral aliases. Source locator uses a deployment alias."
     },
     {
       "source_path": "muse_vllm_20261118/deliverables_1123/prs/lru_split__replace_O_E__heap_compaction_in_v1_kv_offload_cpu_policies_lru.py_LRUCachePolicy_with_an_exact-order_OrderedDict___sorted-list_index/bench/bench_lru_stream.py",

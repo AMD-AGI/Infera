@@ -2,13 +2,13 @@
 """Step-time table for tool3 points (reconstructed 2026-12-04; the original generator of
 results/t3_grid_steptime.md was not saved).
 
-Metric: step ms = per-iteration `seconds` from steps_yihou.jsonl, excluding iterations
+Metric: step ms = per-iteration `seconds` from steps_maintainer.jsonl, excluding iterations
 1..--skip-first and the profiled window --prof-lo..--prof-hi (inclusive, 1-based), then
-p50 (statistics.median) and mean; accept = result_yihou.json realized_accept_length;
+p50 (statistics.median) and mean; accept = result_maintainer.json realized_accept_length;
 TPOT ms = step p50 / accept.
 
 Usage: python3 -I step_table.py <point_dir> [<point_dir> ...]
-       (point_dir holds steps_yihou.jsonl and result_yihou.json)
+       (point_dir holds steps_maintainer.jsonl and result_maintainer.json)
 """
 import argparse
 import json
@@ -18,7 +18,7 @@ import statistics
 
 def row(d, skip_first, lo, hi):
     secs = []
-    with open(os.path.join(d, "steps_yihou.jsonl")) as f:
+    with open(os.path.join(d, "steps_maintainer.jsonl")) as f:
         for line in f:
             if not line.strip():
                 continue
@@ -27,7 +27,7 @@ def row(d, skip_first, lo, hi):
             if it <= skip_first or lo <= it <= hi:
                 continue
             secs.append(float(r["seconds"]) * 1e3)
-    res = json.load(open(os.path.join(d, "result_yihou.json")))
+    res = json.load(open(os.path.join(d, "result_maintainer.json")))
     acc = float(res["realized_accept_length"])
     p50 = statistics.median(secs)
     mean = statistics.fmean(secs)

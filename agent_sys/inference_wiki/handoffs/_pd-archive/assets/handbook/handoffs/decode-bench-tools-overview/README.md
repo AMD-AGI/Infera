@@ -7,7 +7,7 @@ Three families of decode tools were built or studied for GLM-5.2 (MoE + DSA spar
 | depth | tool | question it answers | handoff |
 |---|---|---|---|
 | outermost: whole serving stack, no prefill | **tool 1, fake-input decode server** (`--disaggregation-transfer-backend fake` + client `--fake-prefill`) | "what decode throughput / TPOT does the real decode server deliver at an exactly controlled ISL / OSL / concurrency, and does the batch fit?" | handoff:tool-fake-input-decode |
-| innermost: one module at a time | **tool 2, per-operator micro-bench** (a teammate's, AKLR (formerly SIKL) repo; second-hand, code-read only) | "where inside a layer does the decode step go, per operator, with weights read cold, and which operator shapes should a kernel author get?" | handoff:tool-perop-microbench |
+| innermost: one module at a time | **tool 2, per-operator micro-bench** (a teammate's, AKLR repo; second-hand, code-read only) | "where inside a layer does the decode step go, per operator, with weights read cold, and which operator shapes should a kernel author get?" | handoff:tool-perop-microbench |
 | middle: whole engine step, no scheduler | **tool 3, in-process whole-step bench** (ours; `TpModelWorker` + `EAGLEWorkerV2`, synthetic KV, simulated acceptance) | "what does one full speculative decode iteration (draft -> target verify -> draft extend) cost at batch C and context L on this topology, and which kernels make it up?" | handoff:tool-inprocess-step-bench |
 
 ## Source and conditions

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "workload-concurrency",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/workload-concurrency/items/result/summary.json",
-    "source_sha256": "4a53d636edeb5217134b184569e1e0bcde0b571778c12518276a2ffdb53e264a"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/workload-concurrency/items/result/summary.json",
+    "source_sha256": "4a53d636edeb5217134b184569e1e0bcde0b571778c12518276a2ffdb53e264a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

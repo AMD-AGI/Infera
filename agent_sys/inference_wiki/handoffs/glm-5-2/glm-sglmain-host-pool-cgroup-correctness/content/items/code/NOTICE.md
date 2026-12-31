@@ -1,0 +1,3 @@
+Original Infera source contribution, Copyright © 2026 Advanced Micro Devices, Inc. MIT terms are retained in the Wiki NOTICE; original source SHA and attribution in SOURCE.json. `kit/sglang_2p1d_glm5.2-to-kit.diff` changes Infera's MIT-licensed `examples/sglang_2p1d_glm5.2` into the experiment's deployment kit; `kit/config/site.env`, `kit/scripts/stage_model.sh` and `image/Dockerfile.main` are experiment files whose site, host and path names use the Wiki's deployment aliases. The image build's SGLang PR #50938 changes (Apache-2.0) and Mooncake PR #5584 (Apache-2.0) are fetched from their upstream repositories and are not shipped.
+
+SOURCE.json records the original source paths and digests. See Wiki LICENSE and NOTICE.

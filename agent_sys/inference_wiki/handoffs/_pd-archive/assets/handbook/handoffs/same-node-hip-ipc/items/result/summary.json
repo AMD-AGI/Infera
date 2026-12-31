@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "same-node-hip-ipc",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/same-node-hip-ipc/items/result/summary.json",
-    "source_sha256": "08ed0afebec216c552cc687305e2a84e9e4bbc89781d40c1de7f8bdad7de3f48"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/same-node-hip-ipc/items/result/summary.json",
+    "source_sha256": "08ed0afebec216c552cc687305e2a84e9e4bbc89781d40c1de7f8bdad7de3f48",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

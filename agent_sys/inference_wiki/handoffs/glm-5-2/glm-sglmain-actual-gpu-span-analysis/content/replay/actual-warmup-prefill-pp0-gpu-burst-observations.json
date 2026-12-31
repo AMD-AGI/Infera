@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "task": "kernel_profiling",
+  "boundary": {
+    "scope": "warmup",
+    "device_pids": [
+      "device0"
+    ],
+    "trace_windows": [
+      {
+        "id": "actual-warmup-prefill-pp0-gpu-burst",
+        "start": 0.0,
+        "end": 421231.269531
+      }
+    ],
+    "timestamp_unit": "us",
+    "stream_field": "tid",
+    "main_streams": [
+      "6"
+    ]
+  },
+  "sources": [
+    "content/replay/actual-warmup-prefill-pp0-gpu-burst.trace.json",
+    "content/replay/actual-warmup-prefill-pp0-gpu-burst-config.json"
+  ],
+  "coverage": {
+    "selected_device_events": 1230
+  },
+  "observations": [
+    {
+      "signal": "profile.device_span_attribution",
+      "method": "sweep elementary device intervals; main stream and category precedence as declared",
+      "unit": "us",
+      "window": {
+        "id": "actual-warmup-prefill-pp0-gpu-burst",
+        "start": 0.0,
+        "end": 421231.269531
+      },
+      "device_union_busy": 420901.16212199983,
+      "device_union_idle": 330.1074090001639,
+      "communication_only_elapsed": 106257.29784999999,
+      "unknown_stream_elapsed": 0.0,
+      "summed_device_spans": {
+        "communication": 152727.416016,
+        "compute": 257253.85353499997,
+        "host-kv-copy": 56951.31250199999,
+        "memory-copy": 1436.9335989999859
+      },
+      "category_union_spans": {
+        "communication": 152727.41601599997,
+        "compute": 256912.0166109999,
+        "host-kv-copy": 56951.31250199999,
+        "memory-copy": 1436.9335989999859
+      },
+      "exclusive_attribution": {
+        "communication": 106257.29784999999,
+        "compute": 256912.0166109999,
+        "host-kv-copy": 56951.31250199999,
+        "idle": 330.1074090001655,
+        "memory-copy": 780.5351589999377
+      },
+      "duration_closure_residual": 0.0
+    }
+  ],
+  "limitations": [
+    "A selected trace window may be a warmup capture, a graph step, or a steady serving interval. Its recorded boundary determines the supported claim.",
+    "Device events are attributed once for elapsed accounting. Summed kernel spans and per-category unions can overlap; the exclusive attribution closes to window length.",
+    "Communication-only elapsed time measures observed intervals with no selected noncommunication span. True dependency-critical exposure requires aligned host/device and synchronization evidence.",
+    "Stream fields may represent logical streams or hardware queues. Missing kernel events, profiler overhead, graph interception and capture-phase changes constrain the attribution."
+  ]
+}

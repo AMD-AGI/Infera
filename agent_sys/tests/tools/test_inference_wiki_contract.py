@@ -28,13 +28,24 @@ ARCHIVE_ENTRY = "handoffs/_pd-archive/assets/handbook/handoffs/sample"
 EXAMPLE_ENTRY = "tasks/sample/assets/examples/run"
 
 
+def check_wiki_timeout(wiki: Path) -> float:
+    """Bound check_wiki by the number of files it reads, not by a fixed wall clock.
+
+    check_wiki opens every Wiki file, so its run time grows with the Wiki and with
+    the file system's per-file latency. On a network file system it took about 5 ms
+    per file and passed a fixed 20 s once the published artifacts doubled. 60 s plus
+    20 ms per file keeps several times that margin and still stops a hang.
+    """
+    return 60 + 0.02 * sum(len(files) for _, _, files in os.walk(wiki))
+
+
 def test_published_wiki_matches_templates_and_indexes_all_task_examples():
     wiki = Path(__file__).resolve().parents[2] / "inference_wiki"
     result = subprocess.run(
         [sys.executable, "-B", str(wiki / "utils/check_wiki.py")],
         capture_output=True,
         text=True,
-        timeout=20,
+        timeout=check_wiki_timeout(wiki),
     )
     assert result.returncode == 0, result.stdout + result.stderr
 

@@ -35,7 +35,9 @@ transport and request-stability result within the recorded scope.
 Inspect the [retained procedure](../../_pd-archive/assets/handbook/handoffs/router/items/command).
 Use its rank-affinity and configuration verification branches with the
 compatible rail-pinning setup. The historical wrapper translates
-`PD_DP_RANK_AFFINITY=1` to `INFERA_PD_DP_RANK_AFFINITY=true`. Confirm the
+`PD_DP_RANK_AFFINITY=1` to `INFERA_PD_DP_RANK_AFFINITY=true`. The flag is
+not in Infera main or a release; build the router from a release v0.2.11
+tree with the [shipped patch](../../_pd-archive/assets/handbook/handoffs/router/items/code/pd-dp-rank-affinity.patch). Confirm the
 active startup Config, matching rank pairs and effective NIC mapping
 before comparing transfer failures.
 

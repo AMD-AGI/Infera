@@ -1,0 +1,49 @@
+{
+  "run_ids": [
+    "dcp4-c80",
+    "dcp4-c80-mem090",
+    "dcp4a-hc-correct",
+    "dcp4a-c80 c80-1023T0508"
+  ],
+  "result": "Before at memory .92 and .90, DCP4 aborts with HSA out-of-resources after sudden KV occupancy .19→.96/.16→.98; postcapture headroom 5.42/11.02GB. Plan A raises postcapture headroom 17.45GB (10,864,128 KV tokens), keeps decode allocator stable 274.4–274.9GiB, completes full C80 with 8,012 successful and 5 client invalid, no abort or guard trigger. Independent native quality and stage transport pass. Throughput 30,903 vs DPA4 37,310 (−17.2%), so not a max-tput alternative absent a DCP requirement.",
+  "context": "GLM-5.2 SGLang v0.5.22 PP4 prefill + DCP4 decode, 4+4 MI355X, C80. Production experiment Plan A bundle versus earlier DCP attempts aborting ~6 min into score. Scope is stable DCP deployment enablement and measured memory headroom, not superiority to DPA4. The AgentX timing used simulated acceptance 3.61.",
+  "comparator": "Two earlier aborted DCP4 C80 arms, then four-change Plan A bundle: conditional cache reclaim, cross-node pack/queue repair, max running 128 equal graph coverage, split indexer. No individual contribution isolated. DPA4 score supplied for cost boundary only.",
+  "quality_evidence": "Raw DCP4A GSM8K JSON strict .969674, flexible .971190, smoke 6/6 including repeated long prefix, actual acceptance median 4.53; raw startup text and full benchmark metrics retained. Gate exercised PP cached-prefix transfer path explicitly.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dcp4-improve-20261023/README.zh-CN.md",
+      "lines": "L11-L33",
+      "sha256": "88661ecc2a3bf0fbc5fac1b91cc5f922c5aad358ad515614b00e9a8f1db03a40",
+      "bytes": 15653,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dcp4-improve-20261023/README.zh-CN.md",
+      "lines": "L76-L80",
+      "sha256": "88661ecc2a3bf0fbc5fac1b91cc5f922c5aad358ad515614b00e9a8f1db03a40",
+      "bytes": 15653,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L825-L846",
+      "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "bytes": 117378,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Individual A bundle effect not isolated; an ablation is a future experiment, not evidence of a missing source Handoff.",
+    "The deployment kit 2p1d-kit v6-pp4 is not retained. 001-kit-v8-dcp4a.diff lines 1-79 patch its engine/worker.sh, which starts each engine container, is called by the kit's up.sh and takes its site values from the kit's env.sh. The source records the kit only as a diff, 14e2a7a82ec858c372907bea3a447ac414954c89:contributor/2p1d-v0522-20261020/config/kit-v6-pp4.diff (sha256 3649ba1e741e85f100c0b90fbdca768e5d1d29eb5db90a64ec96b8b71ae38013), against an Infera checkout of examples/sglang_2p1d_glm5.2 whose revision it does not record. The engine launch therefore cannot be rebuilt from the Wiki alone.",
+    "The container image infera-sglang:v0522-fdbafb60 that both legs ran is not published (14e2a7a82ec858c372907bea3a447ac414954c89:contributor/2p1d-v0522-20261020/results/dcp4a-c80/engine-config.env, sha256 8437e64266c453e41bc297813da58a45ceb2b28c815537e2c9c7e0f11d49d76e, line 6; projected as 008-engine-config.env)."
+  ],
+  "scope": "The four changes have no independent attribution. DPA4 delivered better throughput in the historical comparison.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

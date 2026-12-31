@@ -1,0 +1,145 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/rb/agentx_conc80.json",
+      "source_sha256": "2213e7df2e5e903efaf2d28c13ec1fd1341d3d14ada865af2be751fc1f6c02c4",
+      "source_bytes": 5789,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/001-agentx_conc80.json",
+      "public_sha256": "f38ebe340a1f4469e9aa4ceac41e71c1d351aa9adf50a72cd60d0707ca3d19c0",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4/agentx_conc80.json",
+      "source_sha256": "f125ddeeffdc0a74e6956924426e3657cf98b67f1bc399889f741712665ecb5e",
+      "source_bytes": 5788,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/002-agentx_conc80.json",
+      "public_sha256": "5f379deed6d7465f621dd1b8bddc6b2fb6ed37a5cb988149f16f8aa8c8af1337",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/rb/config.sh",
+      "source_sha256": "bf28934117ce337e825e3fdeee35a5e45fbb17a2245fa557627812c24f6fb0f4",
+      "source_bytes": 414,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/003-config.sh",
+      "public_sha256": "f2cc34d61a31eba60db79939da1b62904469b46b0c75909fe9b0ef837ae78bd9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4/config.sh",
+      "source_sha256": "06a7cb1f40209934f283f3bcbcc4eb447c7a37f6ddfebb3f05fd403f1b49435e",
+      "source_bytes": 406,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/004-config.sh",
+      "public_sha256": "f88c1d175b6713930f3df1da25ceab339725751454fa19459ad04d028b4f29a7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/rb/REVIEW.json",
+      "source_sha256": "d3f5738c3a30198e11ce4a0a1b6dcc448fd118b529577cb6045058cbf09d44f1",
+      "source_bytes": 4595,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/005-REVIEW.json",
+      "public_sha256": "36187eaddf3422b96c79a762bdf386b2ac4d4157f7afdad5a9811a0bb5676d4d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4/REVIEW.json",
+      "source_sha256": "db3cdeb77d2540696d512437cc093d179691b585352fe41c709c9d6f3747d342",
+      "source_bytes": 4589,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/006-REVIEW.json",
+      "public_sha256": "c540c6d6035e82fa3539655ef44912e32f661e09c10b9b9a93fdcd8845abd627",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4/matched-requests.json",
+      "source_sha256": "34420b287aa032c1d6f36f45bbb817c970b5f1d75f8d84d0e4175944da29e11d",
+      "source_bytes": 80056,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/007-matched-requests.json",
+      "public_sha256": "8b276346cb72a2b973d9669b41d0d43769ef2528c2a3238055be35aecc7bc761",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4/comparison-baseline.json",
+      "source_sha256": "d1214794804603c3738ca6e82f3ab3ce33ff7ca23a813e36c330d071714bd7c2",
+      "source_bytes": 123619,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/008-comparison-baseline.json",
+      "public_sha256": "c2762373989db4fd44ca87c0bb5b5d91e48a64ef33860ce26fed39e3bce1c9fc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/rb-gate/placement-answer-probe.json",
+      "source_sha256": "63bc793ad53b0483fd6ec4543eb9b5b016faa3672a8682a42dfffa9b44c0a025",
+      "source_bytes": 20840,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/009-placement-answer-probe.json",
+      "public_sha256": "d05d4421b29351b42b62db40d927d5f7baa86944ef1d1d73c0a7e7a58b9aa0cd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4-gate/placement-answer-probe.json",
+      "source_sha256": "927b447eaf3a42c84abaf9efebe236c856a8cff41fdba037dbc8f388e74eb46a",
+      "source_bytes": 20521,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/items/artifacts/010-placement-answer-probe.json",
+      "public_sha256": "98e8cf5eaf89151cb849e6bce5950a797e79ef75cc2e246b3561f7b9c2edd479",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/b4/RESULT.zh-CN.md",
+      "source_sha256": "9a653fa33890e2500e1ff6b99242df2a7171079c96cee02af930bbefdefcebec",
+      "source_bytes": 1814,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/router-capacity-campaign-20260928/rb/RESULT.zh-CN.md",
+      "source_sha256": "758dafbe9364f703be8f8e1f76e895326b764da356e8f357e0adc74e5c595ec9",
+      "source_bytes": 1922,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/experiment-summary-20261008/ANALYSIS.zh-CN.md",
+      "source_sha256": "a5e0202cde995e2b8ad2ab66e88c8758823a30e5797dba2f38b9e368a647752e",
+      "source_bytes": 12385,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/experiment-summary-20261008/REPORT.zh-CN.md",
+      "source_sha256": "8c2818253c3bbf7d6f82e9d0845b36d23858c4f5927d399ac662c3dd8599c416",
+      "source_bytes": 34909,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "be021042f358dcfd04b81d0f597b434c9b0908cc0e2f4307896131a01673078d",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

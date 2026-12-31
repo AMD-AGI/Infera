@@ -4,7 +4,7 @@ Completed diagnostic/reproduction procedure and selected observed outputs.
 
 This node is a **method**, not a knob. When someone else's kit (a teammate, a vendor recipe, a published CI number) beats your stack on the same workload, do not argue about configs. Do three things in order:
 
-1. **Align the measurement** (duration, warm-up, scheduler caps, client version, scoring denominator) so the two numbers are comparable at all. 2. **Reproduce the reference verbatim on your own nodes** (same kit, same image recipe, image IDs checked on both nodes). If you land within noise, the reference becomes your differential reference ("对拍" baseline): every later change is one variable against it, and hardware/cluster effects are separated from config effects. 3. **Gap-analyze stage by stage**: compare completed requests, TTFT split by request-lifecycle stage and by decode DP rank, per-rank request counts, step time (TPOT/ITL), transfer stage, and prefill queue/forward. Find the ONE stage that differs; everything that is equal is ruled out with data, not with reasoning.
+1. **Align the measurement** (duration, warm-up, scheduler caps, client version, scoring denominator) so the two numbers are comparable at all. 2. **Reproduce the reference verbatim on your own nodes** (same kit, same image recipe, image IDs checked on both nodes). If you land within noise, the reference becomes your differential reference (differential-testing baseline): every later change is one variable against it, and hardware/cluster effects are separated from config effects. 3. **Gap-analyze stage by stage**: compare completed requests, TTFT split by request-lifecycle stage and by decode DP rank, per-rank request counts, step time (TPOT/ITL), transfer stage, and prefill queue/forward. Find the ONE stage that differs; everything that is equal is ruled out with data, not with reasoning.
 
 - **Bottleneck it targets:** any; it is how you find which stage differs from a faster reference. It is a sub-method of bottleneck localization. - **Transferability:** [agnostic]. Stage names below are SGLang PD names; any engine that exports per-stage request latency histograms per DP rank supports the same procedure.
 
@@ -27,7 +27,8 @@ Original recorded handoff: `gap-analysis-vs-reference`. The selected records are
 
 ## Procedure
 
-`items/command` holds the commands; `items/code/` holds the three analysis scripts.
+`items/command` holds the commands; `items/code/` holds the three analysis scripts and the reference kit as a patch
+on Infera release v0.3.1 (`items/code/README.md`).
 
 **Knobs / inputs (no engine knob; these are the measurement settings worth matching between the two sides; the table is
 guidance from GLM-5.2, align what can move the score and skip the rest):**

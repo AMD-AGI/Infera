@@ -4,7 +4,7 @@
  # a uint8 view spanning both (from the lower base) is made over the raw device range (__cuda_array_interface__,
  # no copy, no access by torch; the kernel only reads rows the index lists name). Falls back to the two-loop
  # kernel when the bases are not whole rows apart or the span exceeds int32 rows.
-+# yihou P7 (2026-11-30): sparse_mla_fp8_fwd() also takes e4m3 q + per-tensor q_scale (DSpark draft q on uniform pools).
++# maintainer P7 (2026-11-30): sparse_mla_fp8_fwd() also takes e4m3 q + per-tensor q_scale (DSpark draft q on uniform pools).
  
  import math
  
@@ -14,14 +14,14 @@
      span_alloc=False,
 +    q_scale=None,
  ):
-     """yihou (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
+     """maintainer (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
      512-wide rows (kv_lora_rank 512, qk_rope_head_dim 0), fp8 dots, no -1 in the index lists. q is [C, H, 512]
 @@ -405,7 +407,15 @@
      ([C] int) + inv_rope_cos_sin_cache (fp32 [P, 64] = cos 32 | sin 32) the store epilogue applies the inverse GPT-J
      RoPE to the last 64 lanes of every head and quantizes per 32 lanes (vLLM's prefill epilogue). Returns
      (out_mxfp8[0] viewed [C, H, 512], lse or None) then."""
 -    assert q.dtype == torch.bfloat16 and q.ndim == 3 and q.shape[2] == 512, (q.dtype, q.shape)
-+    # yihou P7 (2026-11-30): e4m3 q with a per-tensor fp32 q_scale [1] (vLLM's decode q; the kernel's fp8-q branch,
++    # maintainer P7 (2026-11-30): e4m3 q with a per-tensor fp32 q_scale [1] (vLLM's decode q; the kernel's fp8-q branch,
 +    # no per-head re-quantization) is accepted too; bf16 q is quantized per head in the kernel.
 +    assert q.ndim == 3 and q.shape[2] == 512, (q.dtype, q.shape)
 +    if q.dtype == torch.float8_e4m3fn:

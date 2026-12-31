@@ -1,0 +1,89 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/results/ibverbs-glibc-node-001.txt",
+      "source_path_redacted": true,
+      "source_sha256": "f91837fa0dd7491c6268e8560f0c1edd7b3f6e716b90ceb0d1616a0be0027df2",
+      "source_bytes": 1553,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. NIC node GUIDs are replaced with documentation EUI-64 values. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-ibverbs-glibc-node-001.txt",
+      "public_sha256": "c0b4d22d3b6f677e5c24697d3f0de9a6e940187867ef2323e9359b80b5e8399b"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/results/mooncake-loopback-TCP-node-001.txt",
+      "source_path_redacted": true,
+      "source_sha256": "548d3096ed9bc236469963e68d0db00215d19578f2beca908ec46cda1344ee42",
+      "source_bytes": 2686,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-mooncake-loopback-TCP-node-001.txt",
+      "public_sha256": "548d3096ed9bc236469963e68d0db00215d19578f2beca908ec46cda1344ee42"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/results/mooncake-loopback-RDMA-node-001.txt",
+      "source_path_redacted": true,
+      "source_sha256": "76bd62c3ddc3fb3de573fe878ab89b75f716e4cd7aa2b3dc24f05e65f1e07ea0",
+      "source_bytes": 1397,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-mooncake-loopback-RDMA-node-001.txt",
+      "public_sha256": "3ac5fa7f22933b3b5e7e11f152659b325a76ff3ece51a89009b5ce6ac6490587"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/results/ib_write_bw-loopback-node-001.txt",
+      "source_path_redacted": true,
+      "source_sha256": "b283f4cfc0d6f3453ce1a63af48c38f99a17f9be247908077c10a922f3cdfdf1",
+      "source_bytes": 530,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-ib_write_bw-loopback-node-001.txt",
+      "public_sha256": "a5adaffe376fa4240d173ec516b3c3a40eab7258ecfd3c33e7e356e232dcd90a"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/patches/kit-no-host-libionic.diff",
+      "source_sha256": "d4e67fabcb5b8103fc0f2dc53d8c2e2870c772c10232b249c871e392581457d3",
+      "source_bytes": 2831,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/005-kit-no-host-libionic.diff",
+      "public_sha256": "0109d6372e666cea0d61d155a650070ef0a16e848a0ce00e027abb2fb1fe5afc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/results/diag-node-002-vm-nic.txt",
+      "source_path_redacted": true,
+      "source_sha256": "dec5309574537063751bbd04ce1b9124c70a15dc6a238e5ea07138aec6bb1bea",
+      "source_bytes": 15899,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Additional cluster prefix, device GID and MAC aliases were normalized where present. Site identifiers and local scheduler details parameterized. NIC node GUIDs are replaced with documentation EUI-64 values. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "public_path": "content/items/artifacts/006-diag-node-002-vm-nic.txt",
+      "public_sha256": "3aa9af97f8f6ded25ed9047bdce53671dd684b2a77ec06c38a63309e7a5387e0"
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/hicache-min-evict-ab-20261111/README.zh-CN.md",
+      "source_sha256": "88acd360ad1f5f9ae05f62ccacc249033c539428a99b1eb0fc48d76a6ff53bb7",
+      "source_bytes": 12972,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "source_path": "contributor/pd-repro-cluster-a-20261116/README.zh-CN.md",
+      "source_sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "source_bytes": 17247,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "bfdfc6c28d1fada565f4ead4d66570c7c344ceb281cba4762751643d75f1fb81",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    }
+  ]
+}

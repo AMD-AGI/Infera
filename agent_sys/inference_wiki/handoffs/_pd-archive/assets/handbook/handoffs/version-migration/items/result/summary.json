@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "version-migration",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/version-migration/items/result/summary.json",
-    "source_sha256": "321714eb1c56280628f85dc9792a34bbc72e19247d846a51c204e9d04148a51a"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/version-migration/items/result/summary.json",
+    "source_sha256": "321714eb1c56280628f85dc9792a34bbc72e19247d846a51c204e9d04148a51a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

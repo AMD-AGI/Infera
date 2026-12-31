@@ -12,7 +12,7 @@ from topology import (DecodeTopology, aggregate_rank_summaries, compare_resolved
 
 
 class TopologyTests(unittest.TestCase):
-    def test_llying_decode_leg(self):
+    def test_contributor_decode_leg(self):
         topo = DecodeTopology(1, 2, 1, 448)
         self.assertEqual((topo.world_size, topo.local_batch_size), (2, 224))
         self.assertEqual(topo.representative_ranks, [0, 1])

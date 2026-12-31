@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "runtime-patch-delivery",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/runtime-patch-delivery/items/result/summary.json",
-    "source_sha256": "2f16eac9609cb46cad01d7d69a4c69f59a2dc146c743e633219f50e3101aa000"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/runtime-patch-delivery/items/result/summary.json",
+    "source_sha256": "2f16eac9609cb46cad01d7d69a4c69f59a2dc146c743e633219f50e3101aa000",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -39,7 +39,7 @@ from isl_spec import parse_isl_spec
 
 # Opt-in profiling. This module is stdlib-only at import time (torch and SGLang are
 # imported lazily inside it) and nothing it owns is constructed unless --profile.
-from profiling_yihou import (
+from profiling_maintainer import (
     ProfileSession,
     add_profile_cli_args,
     configure_profile_env,
@@ -486,8 +486,8 @@ def bootstrap(engine, rank):
             req.prefix_len = p
             prefixes[req.rid] = s
         cache = engine.tree_cache
-        original = getattr(cache, "_yihou_prefix_device_indices", None) or cache.prefix_device_indices
-        cache._yihou_prefix_device_indices = original
+        original = getattr(cache, "_maintainer_prefix_device_indices", None) or cache.prefix_device_indices
+        cache._maintainer_prefix_device_indices = original
         cache.prefix_device_indices = (
             lambda req, _p=prefixes, _o=original: _p[req.rid][: req.prefix_len] if req.rid in _p else _o(req))
     groups, current, tokens = [], [], 0
@@ -765,14 +765,14 @@ def run_rank(rank, gpu_id, server_args, port_args, args):
                 "topology": topology.summary(),
                 "result_dir": args.result_dir,
             })
-        (result_dir / f"rank_{rank}_yihou.json").write_text(json.dumps(summary, indent=2) + "\n")
-        (result_dir / f"steps_rank_{rank}_yihou.jsonl").write_text("".join(json.dumps(step) + "\n" for step in steps))
+        (result_dir / f"rank_{rank}_maintainer.json").write_text(json.dumps(summary, indent=2) + "\n")
+        (result_dir / f"steps_rank_{rank}_maintainer.jsonl").write_text("".join(json.dumps(step) + "\n" for step in steps))
         reports = [None] * args.tp_size
         dist.all_gather_object(reports, summary)
         aggregate = aggregate_rank_summaries(reports, topology)
         if rank == 0:
-            (result_dir / "result_yihou.json").write_text(json.dumps(aggregate, indent=2) + "\n")
-            (result_dir / "steps_yihou.jsonl").write_text("".join(json.dumps(step) + "\n" for step in steps))
+            (result_dir / "result_maintainer.json").write_text(json.dumps(aggregate, indent=2) + "\n")
+            (result_dir / "steps_maintainer.jsonl").write_text("".join(json.dumps(step) + "\n" for step in steps))
             log(rank, json.dumps({key: aggregate[key] for key in (
                 "complete", "batch_size", "input_len", "output_len", "verify_iterations",
                 "realized_accept_length", "effective_token_latency_ms_per_user", "output_tokens_per_second",
@@ -830,7 +830,7 @@ def main():
     check_server_args(cfg, topology)
     if args.prefill_tokens is None:
         # A single 131072-token extend overflowed an int32 kernel argument in the FlyDSL MXFP8 GEMM
-        # (tp4_ep4_dpa_on_c64_yihou, first attempt); the server never runs one larger than this.
+        # (tp4_ep4_dpa_on_c64_maintainer, first attempt); the server never runs one larger than this.
         args.prefill_tokens = int(cfg.chunked_prefill_size)
     args.resolved = {name: str(getattr(cfg, name, None)) for name in (
         "moe_a2a_backend", "moe_runner_backend", "attention_backend", "kv_cache_dtype",
@@ -853,7 +853,7 @@ def main():
     if heterogeneous:
         payload["input_len_spec_resolved"] = isl_spec.describe()
         payload["input_lens_realized"] = list(args.input_lens)
-    (result_dir / "config_yihou.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+    (result_dir / "config_maintainer.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     _set_envs_and_config(server_args)
     port_args = PortArgs.init_new(server_args)
     if args.tp_size == 1:

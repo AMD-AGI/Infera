@@ -23,7 +23,8 @@
     "mechanism": "Avoiding the interfering queue interposition can eliminate a reproducible deadlock while retaining faster graph execution.",
     "verification": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run.",
     "pitfalls": [
-      "Confirm the actual loader/interception setting, graph progress and output quality. Profiler-enabled measurements require their own timing contract."
+      "Confirm the actual loader/interception setting, graph progress and output quality. Profiler-enabled measurements require their own timing contract.",
+      "Do not confuse GPU spin/KFD/graph-executor stall families. Disabling registration removes profiler trace capability. Region coverage and confidence are finite."
     ]
   },
   "diagnostics": [
@@ -31,9 +32,18 @@
       "task": "trace-analysis",
       "observations": [
         "rocgdb: stuck in `GraphExecSegmented::Run`.",
-        "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
+        "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round.",
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
       ],
-      "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run."
+      "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run. Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     },
     {
       "task": "tooling-preflight",
@@ -42,6 +52,16 @@
         "Hung stack goes through the rocprofiler `graph_launch` wrapper; ~800 dummy launches of 90-130 ms per round."
       ],
       "discriminate": "Run the controlled multi-rank graph reproducer, confirm actual env flags, queue progress, correctness and the normal profiler-off scored run."
+    },
+    {
+      "task": "kernel_profiling",
+      "observations": [
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
+      ],
+      "discriminate": "Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
     }
   ],
   "tags": [
@@ -49,6 +69,7 @@
     "attention:swa",
     "bottleneck:runtime",
     "engine:vllm",
+    "evidence:handoff-missing",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
@@ -63,6 +84,21 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr21-G17",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/deepseek-v4-1-flash/dsv41-profiling-intercept-disabled-e01/README.md",
+      "locator": "Results",
+      "description": "Actual diagnostic or supporting execution within its recorded scope."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-decode-interceptqueue-repro",
+      "description": "Original measurements, controls, qualification and limitations."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "dsv41-profiling-intercept-disabled-e01",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -72,19 +108,23 @@
       "description": "With profiler registration disabled, the reproducer completed about 59k steps without a hang and the source recorded six clean e01–e06b service observations. Scope: the verified trigger-specific stability fix. Residual segmented-executor failure was not excluded and production frequency was not established.",
       "context": "DeepSeek-V4.1 Flash, vLLM, DI on MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the reviewed DeepSeek-V4.1 workflow documents pre-score smoke, GSM8K and needle checks; retain only the qualified arm and its measured scope.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr21-G17",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/dsv41-expert-evidence.json",
+        "locator": "contributor-dsv41-decode-interceptqueue-repro",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:csa2",
         "attention:swa",
+        "bottleneck:runtime",
         "engine:vllm",
+        "evidence:handoff-missing",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
         "model:deepseek-v4-1-flash",
         "moe:routed",
         "scope:di",
+        "stage:d",
         "workload:agentic"
       ]
     }

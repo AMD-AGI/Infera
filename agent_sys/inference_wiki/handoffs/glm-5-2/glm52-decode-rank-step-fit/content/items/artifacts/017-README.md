@@ -1,0 +1,1 @@
+101: - **decode time per step**: for ATOM, estimated as ITL × 2.99, C72 / C96 / C112 come to about 50 / 59 / 63 ms. The same method gives 73 ms for our C80, matching the 71–78 ms measured in the logs, which shows the estimation method is usable.

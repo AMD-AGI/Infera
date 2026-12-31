@@ -1,0 +1,1 @@
+35:    (+4.1% on the same pair, new high)**, decode step time @17 45 → 42 ms. E10 unmodified on the same pair 50,797 (fix +1.3%, E11 + fix +5.5%). The remaining wrong answers of the fix group were confirmed by stock sglang (MXFP4 / official FP8) controls to be the model itself.

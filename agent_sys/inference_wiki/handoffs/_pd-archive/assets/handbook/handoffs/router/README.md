@@ -26,7 +26,9 @@ transfer setup on the historical rail-isolated fabric.
 Use the original procedure's `affinity` branch with
 `PD_DP_RANK_AFFINITY=1`, which translates to
 `INFERA_PD_DP_RANK_AFFINITY=true`, and the documented same-rail NIC
-pinning. Verify the effective router startup configuration, matching DP
+pinning. The flag is not in Infera main or a release: build the Infera
+Rust router from a release v0.2.11 tree with [the shipped patch](items/code/pd-dp-rank-affinity.patch)
+(derived from Infera 99fa0406). Verify the effective router startup configuration, matching DP
 ranks and NIC registration. Recollect the request and KV-transfer errors
 at a matched operating point.
 

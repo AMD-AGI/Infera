@@ -1,0 +1,35 @@
+{
+  "run_ids": [
+    "d04-c17-k4-c832-n04",
+    "d05-c15-p4pass-c832-n04-r2"
+  ],
+  "result": "Same-node C832 k=4 vs k=5: 626,934 vs 599,242 (+4.6%); D decode slope .258 vs .304 ms/request, cadence 84.9 vs 98.0 ms, interactivity 33.0 vs 31.1. k=4 golden acceptance 3.26 vs k=5 3.51.",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X, C832. The d04 and d05-r2 arms used the same node and different draft lengths.",
+  "comparator": "d04 k4 then warm d05 k5 re-run (first d05 warmup deadlocked). Both P slow relative to typical but comparable on same node.",
+  "quality_evidence": "d04 raw GSM8K 195/200; needle 16k,64k,128k each 32/32 and source gate verified. d05 GATE=0 uses prior c15 validated gate (d03 GSM8K 196/200, each needle 32/32). Both final JSON exports error_summary empty. Simulated acceptance is a historical measurement contract.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "186",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "165-190",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The initial d05 warmup deadlocked. The successful rerun inherited its gate from d03. A simulation cannot establish native acceptance.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

@@ -1,0 +1,47 @@
+{
+  "run_ids": [
+    "a25",
+    "a27",
+    "a28-A",
+    "a28-B",
+    "a49",
+    "a53-B"
+  ],
+  "result": "D utilization 0.95→0.97: C104 GPU KV per rank 3,140,480→3,268,224 (+4.07%) in a27 and paired a28; C104 decode engine queue time 0.62→0.56 s (a25→a27) and 0.60→0.53 s (a28 pair). TTFT p90 fell 5.56→5.22 s in the first pair but rose 5.22→5.33 s in the a28 repeat. Two same-node A/B pairs mean score 56,395→56,517 (+0.22%, repeat variation ~0.19%); the source saw no visible score or TTFT effect and kept 0.95 for lower OOM risk. C152 a53 capacity 3,490,880→3,622,272 (+3.76%), mean D wait-for-KV requests 14.9→11.9; P wait 20→24, offloading queue pressure to P, score 71,061→71,314 (+0.36%) within noise, which the source did not count as a gain. Direct capacity effect repeated, no net E2E gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, C104 and C152, Nov 24–27. Original a25 and a49 stacks use D utilization 0.95; actual higher budget 0.97. Conditional tested capacity action only. The C104 and C152 AgentX runs used simulated acceptance 2.99 and 3.33 respectively. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "Same-node a25→a27 and a28 repeated paired controls; a53 vs a49 single C152 configuration-only comparison. Independent measured token pool size. Prior gate on a25 shadow baseline; capacity setting changes no numerical computation.",
+  "quality_evidence": "a25-S original real gate clean: smoke 6/6 GSM8K 197/200 needle 32/32, real AL 3.481. Higher-memory actual completed 3600s a27/a28, no OOM and zero KFD queue eviction in retained health. a53 also full score and no OOM/eviction. No separate exact higher-GMU gate; source config-only scoring policy. Do not imply complete stress qualification beyond tested runs.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "308-329,32-39",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a27/B/score-a27-B.env",
+      "lines": "1-12",
+      "sha256": "a6809fe947acc47d5df856e5c608304b141694ba2a4397fbcc68c311bdeb7dc6",
+      "bytes": 779,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a53/B/score-a53-B.env",
+      "lines": "1-11",
+      "sha256": "5f90fd10b1770961476df58a19b2c69544d0f8423dbfd48a1d12cd763b34c924",
+      "bytes": 895,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The larger budget moves waiting toward prefill at C152. There is no separately gated model-quality comparison at the higher budget.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

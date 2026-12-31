@@ -6,7 +6,7 @@ Reproduce the known qualified high-concurrency recipe and keep exact deployment 
 
 ## Run and environment
 
-2026-12-14–17 source, MI355X P2/D2 GPUs DP2 TP1, AgentX C1152 ~105 minutes; image `infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1`, vLLM main 899943466 plus PR stack, fused Q RoPE, corrected FP8 combine and decode MoE overlap. Source build reference Infera 3e836a927; exact registry image digest not recorded in selected source. Scored workload uses connector-injected synthetic DSpark golden acceptance (K2, 2.43); separate real-input smoke and accuracy gates.
+2026-12-14–17 source, MI355X P2/D2 GPUs DP2 TP1, AgentX C1152 ~105 minutes; image `infera-vllm-dsv41:3e836a927fe5-nc0e35334-m89994346-p2d4969d1`, vLLM main 899943466 plus PR stack, fused Q RoPE, corrected FP8 combine and decode MoE overlap. [Image recipe and resolved arm configuration](items/code/README.md), derived from Infera 3e836a927; exact registry image digest not recorded in selected source. Scored workload uses connector-injected synthetic DSpark golden acceptance (K2, 2.43); separate real-input smoke and accuracy gates.
 
 ## Results
 
@@ -16,7 +16,7 @@ Six qualifying non-first formal u16 runs on three nodes measured 842,331–853,3
 
 ## Reproduction
 
-Start from the engine and patch stack identified in the source recipe table; replay compatible 1P1D with DP2 per leg, UMBP and Mooncake, P split AG/RS, D-only FP8 combine overlap, agreed workload and golden acceptance. Reproduce with a task-owned environment and exact upstream versions, check both roles and native gates, discard first allocation warm-up, then repeat official scored runs.
+Build the engine image and apply the resolved u16 arm as the [shipped recipe](items/code/README.md) describes; replay compatible 1P1D with DP2 per leg, UMBP and Mooncake, P split AG/RS, D-only FP8 combine overlap, agreed workload and golden acceptance. Reproduce with a task-owned environment and exact upstream versions, check both roles and native gates, discard first allocation warm-up, then repeat official scored runs.
 
 ## Limitations
 

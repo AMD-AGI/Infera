@@ -1,0 +1,30 @@
+{
+  "run_ids": [
+    "R10b pd1p1d-c704-r4-hipvmm-1124T2201",
+    "R14 pd1p1d-c704-r4-hipvmm-1125T1617"
+  ],
+  "result": "Engine worker UvaBuffer switched to HIP VMM, 4.4 GB ->12–146 MB userptr. In R14 scored window 0 own engine evictions despite co-tenant 2.2M page migrations; score 503,150 vs R10b 494,398 (within variability, stable). UMBP unavailable 0s.",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X, R10b and R14 at C704. The worker UvaBuffer changed to a HIP VMM allocation. The AgentX timing used simulated acceptance 3.51.",
+  "comparator": "R10b reference and R14 run; direct host registration/event observations; no isolated throughput claim.",
+  "quality_evidence": "Same earlier qualified r4-hipvmm recipe and VMM allocation fix; recorded GATE=0 carried prior gate. Original R14 summary, comparison, score JSON and KFD analysis retained. Userptr reduction itself is from source report.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-a-20261123/EXPERIMENT.zh-CN.md",
+      "lines": "531-536,550-551,576-581",
+      "sha256": "96ee747693570027951b890d8ed48d2d98bc5e6531dcf57e4e701400edb4e21d",
+      "bytes": 105606,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "R14 all raw hostalloc traces and per-rank command files not retained; source summary and earlier launch arm references establish stability evidence.",
+    "Step recorder of the R10b run: VPD_STEPLOG_DIR loaded instr/vpd_steplog.py. The pinned revision's version, which adds VPD_STEPLOG_FLUSH_S and VPD_STEPLOG_BEGIN, was committed on 2026-11-25, after that run. The version committed before it is 301c5686ae6b5e6b0724aed2692e548690ba819c:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.py:441f98863f2f050b7d91697d807e0a0893c7070e80aafc41407e99da6d30febf, loaded by 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-a-20261123/instr/vpd_steplog.pth:e061f0eb5f39dad0cd72d6d76809ecc637a5073afa9954a738326f2a8a517343."
+  ],
+  "scope": "R14 used a prior gate. Its host allocation and eviction observations do not establish a throughput improvement.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

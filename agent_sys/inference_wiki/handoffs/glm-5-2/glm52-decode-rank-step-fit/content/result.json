@@ -1,0 +1,125 @@
+{
+  "run_ids": [
+    "a5-pmtp C176 step fit",
+    "a4-spf2 C176 fit",
+    "ka9-pmtp-w0",
+    "ka9-pmtp-w1m"
+  ],
+  "result": "Original 2P1D C176 a5/a4-spf2 step-fit regressions yielded R² 0.934/0.941 with busiest-rank request and context predictors. In same-deployment C88 W=0 versus W=1M, busiest-rank median/p90 running 8/11→6/8, step median 44.4→41.2 ms, client ITL p90 18.0→12.6 ms, while mean TTFT 8.29→9.50 s. The route-weight estimate changed from ~180k to ~1M on a different stack, showing need re-fit. This is diagnostic example of distinct KV vs step-load imbalance; no standalone serving rating for the short timing-only arms.",
+  "context": "October 21/23 historical GLM-5.2 SGLang TP8/DPA C176 diagnostic and same pair 1P1D C88 1800-second weight study, MI355X. Exported reports, equal-busiest-rank fit and per-request timing summaries. The AgentX timing used simulated acceptance 3.61.",
+  "comparator": "Fit step time at fixed window using per-rank running request and token count; compare by active load, then same-environment router weight arms. Source quotes candidate versus baseline at same deployment but only short window, TTFT tradeoff.",
+  "quality_evidence": "Raw processed decode_fit.txt, records_summary.txt, benchmark metrics, flush checks, and source fit implementation retained. Reproducible diagnostic statistics demonstrate why mean balance and busiest rank differ; actual output-quality qualification for an isolated weight change unavailable, so no performance admission.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/session-affinity-20260928/ITL-AND-NEXT-STEPS.zh-CN.md",
+      "lines": "L5",
+      "sha256": "ba2066b69fd5ce48c1b45040cf2948e03de1e350001a746b2cc3ce99b9880d35",
+      "bytes": 7233,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/session-affinity-20260928/ITL-AND-NEXT-STEPS.zh-CN.md",
+      "lines": "L28-L45",
+      "sha256": "ba2066b69fd5ce48c1b45040cf2948e03de1e350001a746b2cc3ce99b9880d35",
+      "bytes": 7233,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/atom-pr209-analysis-20261023/README.zh-CN.md",
+      "lines": "L101",
+      "sha256": "62d215a660180f351bb65b5f73bdee86044a2d13bfd89ed76c30a45c76840b44",
+      "bytes": 12421,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L26-L49",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L54",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L1003-L1004",
+      "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "bytes": 117378,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L70-L73",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/2p1d-v0522-20261020/README.zh-CN.md",
+      "lines": "L1000-L1013",
+      "sha256": "34901c974a4e08ef32c658741ff47a3eb448b560f8573ca6a1f721cdc57a718a",
+      "bytes": 117378,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L21-L22",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L110-L111",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L18",
+      "sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "bytes": 63293,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/dp-graph-variant-fix-cluster-b-20261103/kreview-20261112/BATCH-DIST.md",
+      "lines": "L232",
+      "sha256": "ea6d4eb23970cf6dd8084d04fa7987bc1a52bbc0800bc8b8b0637294b4d6a3fa",
+      "bytes": 63293,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/1p1d-decode-balance-cluster-b-20261021/RESULT.zh-CN.md",
+      "lines": "L26-L73",
+      "sha256": "8f07d599c040651bfd44b61b7b069fb4e69d3130150ff51fe3ab2fbc4f78a0b1",
+      "bytes": 12785,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The weight was calibrated on a different stack. Lower ITL coincided with higher mean TTFT in the shorter timing window.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

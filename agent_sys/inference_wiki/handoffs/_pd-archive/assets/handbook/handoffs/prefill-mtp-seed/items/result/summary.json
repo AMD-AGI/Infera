@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "prefill-mtp-seed",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/prefill-mtp-seed/items/result/summary.json",
-    "source_sha256": "117e24ec5ec9b6f5a45dec4ea23a526e9f831cd81fbbbd0d729c1ada1d12dabb"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/prefill-mtp-seed/items/result/summary.json",
+    "source_sha256": "117e24ec5ec9b6f5a45dec4ea23a526e9f831cd81fbbbd0d729c1ada1d12dabb",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "image-provenance",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/image-provenance/items/result/summary.json",
-    "source_sha256": "4c4f57c6e9bbff488444030caf33840fd1b23d6e63243cbccbc4bea1137c8b8f"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/image-provenance/items/result/summary.json",
+    "source_sha256": "4c4f57c6e9bbff488444030caf33840fd1b23d6e63243cbccbc4bea1137c8b8f",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

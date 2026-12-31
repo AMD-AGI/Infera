@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "custom-ar-garble",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/custom-ar-garble/items/result/summary.json",
-    "source_sha256": "0fab796c34fe523c7b632104f86093d8ffe171eee50866f24b98bfe9d786de19"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/custom-ar-garble/items/result/summary.json",
+    "source_sha256": "0fab796c34fe523c7b632104f86093d8ffe171eee50866f24b98bfe9d786de19",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

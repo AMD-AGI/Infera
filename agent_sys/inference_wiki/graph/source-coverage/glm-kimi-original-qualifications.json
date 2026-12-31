@@ -82,7 +82,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/decode-radix-mtp-gate/SOURCE.json",
         "original_handoff_id": "decode-radix-mtp-gate",
-        "public_file_sha256": "0d5feefdb969d66cd91902ef713ae9b2bcfdaaa59e51b1d0da5e79ffc61647a9"
+        "public_file_sha256": "87d9846e41ab8a864c24344e30db421caa0b631be353a1cdfc9b9b4495b4cca3"
       }
     },
     {
@@ -110,7 +110,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/decode-hicache-mtp-restore/SOURCE.json",
         "original_handoff_id": "decode-hicache-mtp-restore",
-        "public_file_sha256": "c26b72172eae24764a45dff38dbc1d3ebebdbda5a504ab2284f9a2d0887dca57"
+        "public_file_sha256": "43f23315e069777ccd89740e338525083de17d8522fcde9a11bb44a0a14ba585"
       }
     },
     {
@@ -194,7 +194,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/hicache-backup-quota-c104/SOURCE.json",
         "original_handoff_id": "hicache-backup-quota-c104",
-        "public_file_sha256": "cc549c51a1e43ddade94c20fd906fc63e9e32c77e8b40d5a26f09a5df7c618a6"
+        "public_file_sha256": "7fb3411fabb937b9e359b48f6ad13a400f3c0eac3aa05cd14fbd5b918a30a1b0"
       }
     },
     {
@@ -222,7 +222,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/sglang-dense-fp8-capacity/SOURCE.json",
         "original_handoff_id": "sglang-dense-fp8-capacity",
-        "public_file_sha256": "020643af08718b0f0b86fefdf647994733dead78ce3895e728a5598c0106d9f7"
+        "public_file_sha256": "4dd87553236ad6a480d367f846c413e3194ca038ef81655decc05dc57bf518e5"
       }
     },
     {
@@ -296,7 +296,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/vllm-p4d4-c152-reproduction/SOURCE.json",
         "original_handoff_id": "vllm-p4d4-c152-reproduction",
-        "public_file_sha256": "27af2c1906d84e506b81df97c60c3fe0996a85a4a312bd4919202dbda2feeb5a"
+        "public_file_sha256": "b174e0d378031a977d64dabe68dc0bd0725b63bf5cd57e8f7d368dbc7f4c1fd2"
       }
     },
     {
@@ -454,7 +454,7 @@
       "provenance": {
         "source_manifest": "handoffs/deepseek-v3-2/dsa-padded-row-mtp-gate/SOURCE.json",
         "original_handoff_id": "dsa-padded-row-mtp-gate",
-        "public_file_sha256": "f0c5ef04e3018d2efcc67a40ff0cbe41b1f0db9deb5669f2c61fc2cbfc203daa"
+        "public_file_sha256": "1fac7f3e7dc263e17b7b53d62c2cfec1883278121cae4da1b67e4edebe5da960"
       }
     },
     {
@@ -474,7 +474,7 @@
       "provenance": {
         "source_manifest": "handoffs/glm-5-2/mooncake-qp-timeout-validation/SOURCE.json",
         "original_handoff_id": "mooncake-qp-timeout-validation",
-        "public_file_sha256": "07e55f47df152f3dd74d08cf5bc1027aecabf1618975ed5a2e5b970b6ed0614e"
+        "public_file_sha256": "4738889c367d0ef134f20e5939baee3b423f774ae0b17795b2f92d2a7978c468"
       }
     },
     {

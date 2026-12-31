@@ -1,0 +1,43 @@
+{
+  "run_ids": [
+    "B0bestix-prefill-20261205-PP0",
+    "R-decode-20261205-DP0"
+  ],
+  "result": "Actual prefill PP0 warmup contiguous burst:421.231 ms span, summed event durations 468.370 ms, union 420.901 ms; communication union 152.727 ms, exclusive 106.257 ms and overlap 46.470 ms. Actual early decode R DP0 verify-marker interval 16.821 ms, sum 16.607 ms, union 16.599 ms, 1728 events. Source correction D63 establishes capture phase; these projections validate measurement arithmetic and observed path, not steady-state bottlenecks.",
+  "context": "GLM-5.2 source SGLang-main December 5 original raw Chrome traces, P PP0 and D DP0; early/warmup boundaries determined by source capture timing. Projected events include original relative timestamps/durations, stream/category and source event index.",
+  "comparator": "No end-to-end comparison. PP0 300us-gap contiguous burst index 10; decode target verify marker indexes 1→2. Exclusive category span computed via union(all)-union(other), not causal critical path.",
+  "quality_evidence": "Original trace source immutable Git blob and SHA256; all selected actual event intervals projected and arithmetic recomputed. Full trace completeness reports unmatched correlations (33/18503 P,42/8048 R), so do not assert complete trace; later D64 raw missing.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "lines": "79-80",
+      "sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "bytes": 145484,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/scripts/trace_validate.py",
+      "lines": "1-46",
+      "sha256": "1d46b956a721cedb38b07d84f62785f98c1ae62b12838a3b70e129781994e389",
+      "bytes": 2630,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/sglang-main-rebaseline-20261203/scripts/step_breakdown.py",
+      "lines": "1-75",
+      "sha256": "fd5c0a9d913eefd5fbeb2cee57353f2c4a3b7fefe343febbe9a1fbfdbe194947",
+      "bytes": 4046,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "The P capture is warmup and D is early decode. Unmatched correlations prevent a complete steady-state profile.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

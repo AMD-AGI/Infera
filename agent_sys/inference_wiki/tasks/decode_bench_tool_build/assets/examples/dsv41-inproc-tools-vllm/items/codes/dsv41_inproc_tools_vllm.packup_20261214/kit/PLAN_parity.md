@@ -29,9 +29,9 @@ the GLM-5.2 ones, for DeepSeek-V4.1-Flash on MI355X, on the SGLang image already
 
 ## Order
 1. Research inventories (feature lists of both GLM-5.2 tools; DSv4.1 model + DSPARK worker + KV pools + one_batch API on
-   the pinned image).  2. Port tool 3, then tool 2 (parallel teammates).  3. GPU validation on openai GPU node
+   the pinned image).  2. Port tool 3, then tool 2 (parallel teammates).  3. GPU validation on cluster B GPU node
    (GPUs 0-3 / 4-7 split), incl. the equivalence check against the real #5034 server at the same shape (median ITL),
-   as both GLM-5.2 tools did.  4. PARITY.md, VALIDATION.md, push to origin/dev/yihou/inproc_bench.
+   as both GLM-5.2 tools did.  4. PARITY.md, VALIDATION.md, commit and push.
 
 ## Open with the user
 - Does "tools 2 and 3" also cover the vLLM kit (a vLLM per-op micro-bench and a vLLM whole-step spec bench), or SGLang only?

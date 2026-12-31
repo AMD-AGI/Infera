@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "tool-perop-microbench",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/tool-perop-microbench/items/result/summary.json",
-    "source_sha256": "d7434969fab686c453c153ec0e39bfba6cf545dfdd7d2a2388278c6d284132ae"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/tool-perop-microbench/items/result/summary.json",
+    "source_sha256": "d7434969fab686c453c153ec0e39bfba6cf545dfdd7d2a2388278c6d284132ae",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

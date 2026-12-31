@@ -1,0 +1,559 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc-small-cold/engine-config.env",
+      "source_sha256": "d4675e2ea5d484a8ffd39bfe4b875bbc0972eeeb5270f65e3b51344588928f38",
+      "source_bytes": 1776,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-engine-config.env",
+      "public_sha256": "787b5f8291cb87a0b7ac7a139db7c25edd6fea05a12cd0c56b1c5ecdd4247d1c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc-small-cold/summary.txt",
+      "source_sha256": "e8a1adc442e43676c0cd17d6778197035ab2820e40f3a6b2bb10938681051612",
+      "source_bytes": 944,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-summary.txt",
+      "public_sha256": "35e5a18df4b4b2739524a665ef37788516a2aea4aa43a39f6b32846e68d8366f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc-small-cold/kfd_evictions.txt",
+      "source_sha256": "4b7cd7c08a3ce69b75b982f1d471364d2067f34bac3467e7b62b016e673d2e19",
+      "source_bytes": 133,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-kfd_evictions.txt",
+      "public_sha256": "4b7cd7c08a3ce69b75b982f1d471364d2067f34bac3467e7b62b016e673d2e19",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc100-cold/engine-config.env",
+      "source_sha256": "21dc051961578fa3a031f8339a96f2f7256474a630ad862a3105112ddba3ded2",
+      "source_bytes": 1777,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-engine-config.env",
+      "public_sha256": "0a55d959e920658c10243c8f6f4ece57a6733100163cbaccb942615467116dac",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc100-cold/summary.txt",
+      "source_sha256": "f70f62c1ebcb1f0ef0fd2d6dc0e9ea31a2c27ce4425688c57d0a2dbccf3cf739",
+      "source_bytes": 924,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-summary.txt",
+      "public_sha256": "d999caee2026990454e54b9d21ea80f99cb74b5884d83e302c87fc8778327d61",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc100-cold/kfd_evictions.txt",
+      "source_sha256": "4d93d7ba43ace097108b4d66d452de9892197f8649f7b84151e6576d349c3585",
+      "source_bytes": 133,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-kfd_evictions.txt",
+      "public_sha256": "4d93d7ba43ace097108b4d66d452de9892197f8649f7b84151e6576d349c3585",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc150-cold/engine-config.env",
+      "source_sha256": "07a2a88c9c6c80e051887126a92a0b5a5d739158bae243981cf216abc27a23f3",
+      "source_bytes": 1777,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-engine-config.env",
+      "public_sha256": "2b0b2b19011788e7cade8ffb765dc8176118acf273be7a921c463ce07d079630",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc150-cold/summary.txt",
+      "source_sha256": "0b5bfd5952e37b4f0b4e7912f9e8bd9709498b35574dbb8e4d0e15a9da0760ba",
+      "source_bytes": 924,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/008-summary.txt",
+      "public_sha256": "0bf1f1947f73a55ac3bdcf26382b841ee75c33a8aaf492387572edd3481771ca",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc150-cold/kfd_evictions.txt",
+      "source_sha256": "43527beea14a6c81be3a5a65bf411e37ab2f50298a6dd81a4d7cc30907e84a14",
+      "source_bytes": 133,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/009-kfd_evictions.txt",
+      "public_sha256": "43527beea14a6c81be3a5a65bf411e37ab2f50298a6dd81a4d7cc30907e84a14",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc200-cold/engine-config.env",
+      "source_sha256": "83571b055d69647ec3fc66f95a4892c95a6dde33eabe535e5ec0253d042b7622",
+      "source_bytes": 1777,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/010-engine-config.env",
+      "public_sha256": "db8c6462cbd913b26d159c58b7a5a8bb491d0b2884737f1f9955a13e4cac6191",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc200-cold/summary.txt",
+      "source_sha256": "8fe18e2d86f1f1d4a229de7cc45ab224f8d06e6a5267e5dc9e4ca91456fefcdb",
+      "source_bytes": 924,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/011-summary.txt",
+      "public_sha256": "b5345eb177292dbed854fb51b68a397275cc8c269605e9915efea216b00be1e7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc200-cold/kfd_evictions.txt",
+      "source_sha256": "839f3e55fee4f1f62969cf7a43fe6605601c37611b66d7fe2209b319a5dff649",
+      "source_bytes": 133,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/012-kfd_evictions.txt",
+      "public_sha256": "839f3e55fee4f1f62969cf7a43fe6605601c37611b66d7fe2209b319a5dff649",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc200-cold-rep/engine-config.env",
+      "source_sha256": "30ab1d6ab00129ca0a60dad00ffa63f9ac73b5c26af933f6ce21a721217546f1",
+      "source_bytes": 1775,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/013-engine-config.env",
+      "public_sha256": "b04b744681982f8e9f368b881ad515f2ad02b497cf9343df3deaee047c8d7a14",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc200-cold-rep/summary.txt",
+      "source_sha256": "2472de45d25a169866e0eb563aa6a71275fd6126daea4e09ce2f7cc2969f6fc9",
+      "source_bytes": 952,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/014-summary.txt",
+      "public_sha256": "b8e5ab5dbaa8ddc9f112331755d57e190226b6459a320c1da7245200d4b07e8a",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc200-cold-rep/kfd_evictions.txt",
+      "source_sha256": "08223401e6f9286d5d308a078451affccd6b5fe93d55b6f62cbb8b49c2f7e2fb",
+      "source_bytes": 133,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/015-kfd_evictions.txt",
+      "public_sha256": "08223401e6f9286d5d308a078451affccd6b5fe93d55b6f62cbb8b49c2f7e2fb",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc225-cold-r2/engine-config.env",
+      "source_sha256": "16b1a4cd4a58d48a83bf21b40e1f79491c730db182de92f3f32fd3f7a06ad993",
+      "source_bytes": 1775,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/016-engine-config.env",
+      "public_sha256": "92af237ac1180195fc51ed444afa4fd1db6b6a1131078104dfb584a4d3ff0459",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc225-cold-r2/summary.txt",
+      "source_sha256": "23c8b2ddba2f3438dc7eef121c48093499df9869bbfc2c78b7800f7e25463af7",
+      "source_bytes": 1065,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/017-summary.txt",
+      "public_sha256": "e8f3958dece70f028091ae9afddb6c4d5ff8d8519d482a8c11d30b8d1ae5cc1c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc225-cold-r2/kfd_evictions.txt",
+      "source_sha256": "f2d44d58927925793dbf314b5fadb1f7a0f8de2729bf3df6b0e1e03f5bbecd2f",
+      "source_bytes": 498,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/018-kfd_evictions.txt",
+      "public_sha256": "f2d44d58927925793dbf314b5fadb1f7a0f8de2729bf3df6b0e1e03f5bbecd2f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/config/B0.env",
+      "source_sha256": "e948716537c28a81292acbb477c7ba4d629112c1e77b300d2b2919c819d9dcb4",
+      "source_bytes": 2212,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized; line 3 carries an appended, labeled Wiki note that the per-role memory cap is a local test setting (source RUNLOG.zh-CN.md D28, lines 44 and 436-437). Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases. Informal branch names are removed.",
+      "public_path": "content/items/artifacts/019-B0.env",
+      "public_sha256": "6ca45cddc284b379d574b243768220119c06a15a79f8e8ec68c69c8cffabf230",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/item_v2.sh",
+      "source_sha256": "9040ef197ace10c5295cc5fba5e304acac437caa276bf3550bd2c32960236132",
+      "source_bytes": 8816,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Portable environment-based path parameterization preserves script syntax and original filename suffixes. Container-internal and temporary paths keep their original values. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/021-item_v2.sh",
+      "public_sha256": "9d75f405cde7bfcc20bd7e7df8b0af2e5818d8e00c8da50c4001ed28b729d2dd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/guard_gate.sh",
+      "source_sha256": "682ece23a39325b399f588d28677c95c6c4b992c1f9563b7a580f4d7de0b827f",
+      "source_bytes": 1081,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/022-guard_gate.sh",
+      "public_sha256": "9bded2837f2e9101b7c31b7ea0c94ae0e2bf45854aa9f505cb0500eaff597f48",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/cold.sh",
+      "source_sha256": "2a429ad0a8b097becd57ff242f7abbf8150cb2743dbadb2d3adec22ee031b408",
+      "source_bytes": 425,
+      "projection": "original text, byte-identical. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/023-cold.sh",
+      "public_sha256": "2a429ad0a8b097becd57ff242f7abbf8150cb2743dbadb2d3adec22ee031b408",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/cold_prefix.py",
+      "source_sha256": "59e8ac30f251249c71f954bb44c930ddc232bd035ec475847329dc9ad2a7989a",
+      "source_bytes": 3950,
+      "projection": "original text, byte-identical; the file's AMD copyright and SPDX MIT license header are retained. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/024-cold_prefix.py",
+      "public_sha256": "59e8ac30f251249c71f954bb44c930ddc232bd035ec475847329dc9ad2a7989a",
+      "upstream_license": "MIT",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-cold/engine-config.env",
+      "source_sha256": "befd700c71c0fc587a8d6dadaa755ae6e678fc6015a199c167a1232d49f98ee1",
+      "source_bytes": 1777,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/025-engine-config.env",
+      "public_sha256": "b20bda1a74956f63ad14866ed53165b20ae67593b27c7f0f0464ee2e3c09254c",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-cold/summary.txt",
+      "source_sha256": "e2aa465b256b5dac0683a9771e24380ec589fc2a6ad51d4384f14593c1a21343",
+      "source_bytes": 863,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/026-summary.txt",
+      "public_sha256": "011b26bec9b1800e43e7ff01e47b77dbb399c85d7e3cdec69e79ddd7d16d9ec7",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-cold/kfd_evictions.txt",
+      "source_sha256": "348fc876ae6f0e9527a13731877ee7b4402dea5a205d833385df8ef58628b6ba",
+      "source_bytes": 588,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/027-kfd_evictions.txt",
+      "public_sha256": "348fc876ae6f0e9527a13731877ee7b4402dea5a205d833385df8ef58628b6ba",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc250-ctl-cold/engine-config.env",
+      "source_sha256": "800706096454000d2c1692edf1cbdb490036341366c757590f4857004eb7b533",
+      "source_bytes": 1775,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/028-engine-config.env",
+      "public_sha256": "6a9d3f1d9ddf99a2fa98d4dc94cf3e07ac9229a4eed4a4549d5a40646282d00d",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc250-ctl-cold/summary.txt",
+      "source_sha256": "6c234ea6a347eed5874fbbf99118c389674036a28f29b2d8c9abdf199b2eee6a",
+      "source_bytes": 933,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/029-summary.txt",
+      "public_sha256": "cbef58b96fd2f305000b48f9c6f1d0bc6ce7c05ec133604dbaf73aa7c6988ab4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-hc250-ctl-cold/kfd_evictions.txt",
+      "source_sha256": "537871bd068b17d806d37320d6af37542a348043c581b6591f282718e23462de",
+      "source_bytes": 588,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/030-kfd_evictions.txt",
+      "public_sha256": "537871bd068b17d806d37320d6af37542a348043c581b6591f282718e23462de",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-nocap-cold/engine-config.env",
+      "source_sha256": "24384f6426bfa17420912e78c4e5258d93eaaf14a05778712d2736b6fc1c6904",
+      "source_bytes": 1765,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/031-engine-config.env",
+      "public_sha256": "0049c3a7e8792a84f994ce7aa175b2ad5a04d8c7764fd901892048c731bc41be",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-nocap-cold/summary.txt",
+      "source_sha256": "72562f400831086b10fc772811a89743da81299fc912f4d4aa60b3c6b411279e",
+      "source_bytes": 937,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/032-summary.txt",
+      "public_sha256": "205455a0adb76c8a39cc3c9ec5ccba96984ec563b83443af2f0b95587f9d8a7f",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/B0-nocap-cold/kfd_evictions.txt",
+      "source_sha256": "7199b7f3e90730787f96e91f4ab9e8b7ec258037b53d8f1c30d50733f59edcc6",
+      "source_bytes": 133,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/033-kfd_evictions.txt",
+      "public_sha256": "7199b7f3e90730787f96e91f4ab9e8b7ec258037b53d8f1c30d50733f59edcc6",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/results/summary.txt",
+      "source_sha256": "2cb66d6bf5c280a475add460f7fe0bd020615ac495c4da10924425d74b0cede7",
+      "source_bytes": 178752,
+      "projection": "aggregate campaign log retained privately; cited lines (no-cap arm, 200 GB reference score and its same-node baseline) recorded in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "source_sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "source_bytes": 145484,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/env.sh",
+      "source_sha256": "2e640cada0e6c705c557153bcecf55759be53f83f7b8faaa61bbb5f99d2d5b6d",
+      "source_bytes": 7373,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/env.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte except one comment line, where a site name is aliased. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/common.sh",
+      "source_sha256": "2547f624abe69dfe631da5431b62afe58a0b36ba02a69d187c2ea7906625bb41",
+      "source_bytes": 5568,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/common.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/up.sh",
+      "source_sha256": "8ffc30aa218e3cd7363bb685dfb25d31b6b6735a1154e2c4942cdd78f9b02b21",
+      "source_bytes": 4145,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/up.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/worker.sh",
+      "source_sha256": "444dc426945293f7bfebb9448b732cf80cfddfdb25b9a1bf02c8c1a01dffdab5",
+      "source_bytes": 12523,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/worker.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte except one line on the RECIPE=pr235 path (never taken by the RECIPE=main runs), where three KF switch names with a personal prefix are aliased. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/down.sh",
+      "source_sha256": "4518a71b0cf1641e71e7dd552b43ca96122918144881745712e7111a173c0cd3",
+      "source_bytes": 1716,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/down.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/smoke.sh",
+      "source_sha256": "34f77e01cfaeeafb224e8f92d0392a51be6fcd2127eec9a6d066bfc3d34a8654",
+      "source_bytes": 813,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/smoke.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/smoke.py",
+      "source_sha256": "1cd7ef304b63cdbde4166cad7c7557808fdd27b57eab63c85ed02d8fbcd6d2eb",
+      "source_bytes": 5377,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/smoke.py with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/agentx/agentx.sh",
+      "source_sha256": "81358acaadd8240e60225a0247ea5a21234cd45b3be59ae65dce82532309ec5a",
+      "source_bytes": 3801,
+      "projection": "Not shipped as a file: Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2/engine/agentx/agentx.sh with content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff applied (patch -p1) reproduces it, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/agentx/summarize.py",
+      "source_sha256": "4e6fd1bd454faf6a33bb4f644ba247b23c5c1776a4890b7223150b5eb14f4eac",
+      "source_bytes": 1926,
+      "projection": "Not shipped as a file: content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff adds it as a new file, byte for byte. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/eval.sh",
+      "source_sha256": "90d2b8f0607957f08680cce986d94cd5cac2ca55cf33d4128c661da3b4627b99",
+      "source_bytes": 1642,
+      "upstream_repository": "https://github.com/AMD-AGI/Infera",
+      "upstream_revision": "63d03de9ee50ab39e12f006a161002cf008b40cb",
+      "upstream_path": "examples/sglang_2p1d_glm5.2/engine/eval.sh",
+      "disposition": "Not shipped: unchanged Infera main file (the same on main through 62b540553 and in release tags v0.3.3 and v0.3.4). Fetch upstream_path at upstream_revision; source_sha256 is its SHA-256. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/kit/engine/agentx/constraints.txt",
+      "source_sha256": "0981b8b14c7799b4b14b6a28d07929095f98e3ba8413f21a3fb1c016f8ff2345",
+      "source_bytes": 2525,
+      "upstream_repository": "https://github.com/AMD-AGI/Infera",
+      "upstream_revision": "63d03de9ee50ab39e12f006a161002cf008b40cb",
+      "upstream_path": "examples/sglang_2p1d_glm5.2/engine/agentx/constraints.txt",
+      "disposition": "Not shipped: unchanged Infera main file (the same on main through 62b540553 and in release tags v0.3.3 and v0.3.4). Fetch upstream_path at upstream_revision; source_sha256 is its SHA-256. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/host_telemetry.sh",
+      "source_sha256": "013d36e103915497b2671e5cdcb351ad1d84aaad84d0d65601a4a68d4aa0e4d7",
+      "source_bytes": 4767,
+      "projection": "Not shipped here: a source copy with the same SHA-256 is published, with one comment line aliased, as content/items/artifacts/004-host_telemetry.sh of the glm-vllm-kfd-eviction-event-diagnosis Handoff. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/kfd_evict_summary.py",
+      "source_sha256": "5777d12bb3469db3bd323e0a6f185885801cabdfb80e77ab93040c40f7d2b8b1",
+      "source_bytes": 2949,
+      "projection": "Not shipped here: a source copy with the same SHA-256 is published, with one comment line aliased, as content/items/artifacts/003-kfd_evict_summary.py of the glm-vllm-kfd-eviction-event-diagnosis Handoff. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/stage_model.sh",
+      "source_sha256": "092510deaded74e026c7fc003dcc80557f0c8fa4852fe39c8dc5beb614ed632a",
+      "source_bytes": 1255,
+      "projection": "original text with the site path, node and site names of the comments and of the SRC and DST defaults replaced by deployment aliases. Source locator uses a deployment alias.",
+      "public_path": "content/items/code/kit/scripts/stage_model.sh",
+      "public_sha256": "5a6b771a9040f7dbf60d07460d0ef332218b966245d8cd86e3d0bf0cf56ccca7",
+      "disposition": "Called by item_v2.sh to copy the weights to node-local disk.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/config/site.env",
+      "source_sha256": "9e70d6685a80e30f02f01cf9f5042a2bfb5dedc57e510e93c3af35ce5e2f1f32",
+      "source_bytes": 933,
+      "projection": "original text with the site and host names of the first comment and the MODEL_SRC, MODEL and WORK_DIR paths replaced by deployment aliases. Source locator uses a deployment alias.",
+      "public_path": "content/items/code/kit/config/site.env",
+      "public_sha256": "ad44d459cead775149a486fd66a1d2413fec8b71f5fd9082bdd412ff0bdb7d7e",
+      "disposition": "Site settings that item_v2.sh sources before the variant file.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/config/topo-prefill.json",
+      "source_sha256": "b4340557785c9ecd5f5720f44c30a75d70b32220cb7f18500f12abde916ef60c",
+      "source_bytes": 344,
+      "projection": "Not shipped: README Reproduction (Deployment kit) gives its GPU-to-NIC map. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/config/topo-decode.json",
+      "source_sha256": "b1804e8f9c00de86dc0a58d91efc68c74ba81c96978685dfa80d7fd09d95b72b",
+      "source_bytes": 344,
+      "projection": "Not shipped: README Reproduction (Deployment kit) gives its GPU-to-NIC map. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/image/Dockerfile.main",
+      "source_sha256": "4da30fd70a53aa84ed02a9636d188cefb5d84562d5e12fb7385e30aee30f141d",
+      "source_bytes": 4786,
+      "projection": "original text with two comment lines aliased: a site name, and the fork and branch of Mooncake PR #5584. Source locator uses a deployment alias.",
+      "public_path": "content/items/code/image/Dockerfile.main",
+      "public_sha256": "740a139f74d41f29e733c2e916feeed1ba1517ce70a71e807ec650965bd45886",
+      "disposition": "Engine image recipe; README Reproduction (Engine image) lists its build inputs.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/image/build_image_main.sh",
+      "source_sha256": "18aa7fbec7883bcadeb51ba18884bb18b7b90a6ec619372030a2d58c8ab328f9",
+      "source_bytes": 2352,
+      "projection": "Not shipped: README Reproduction (Engine image) gives the build context, the docker build argument and the tag rule of this script, whose own paths are site-local. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/image/sglang-50938.python.diff",
+      "source_sha256": "da29116f9297cf5ed41a898c695f47fe0a08bcbc538c728e9bb503a8bde3944b",
+      "source_bytes": 3703,
+      "upstream_repository": "https://github.com/sgl-project/sglang",
+      "upstream_revision": "1baeba176c6342a56475989bb11b5606c267d509",
+      "upstream_base_revision": "fbb46d0fab56dee88e37ee31adda5572c81ed38c",
+      "upstream_paths": [
+        "python/sglang/srt/arg_groups/validation_hook.py",
+        "python/sglang/srt/disaggregation/mooncake/conn.py",
+        "python/sglang/srt/disaggregation/mooncake/utils.py"
+      ],
+      "disposition": "Not shipped: the unchanged diff of PR #50938 at its head, `git diff fbb46d0fab56dee88e37ee31adda5572c81ed38c 1baeba176c6342a56475989bb11b5606c267d509` limited to upstream_paths, the PR's python changes. Its pre- and post-image blobs and hunks equal upstream; only the index abbreviations and the function labels after the hunk ranges differ. Dockerfile.main applies it with patch -p2 to the image's SGLang. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/mooncake-5584-test/build_mc.sh",
+      "source_sha256": "0f0344ac7a46e174439c49e2e13f5f56a328bed40c55302234390df49b24c677",
+      "source_bytes": 3674,
+      "projection": "Not shipped: README Reproduction (Engine image) records the cmake options and ninja targets of its tests mode, which built the image's Mooncake package; the rest of the script builds and collects test binaries. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/mooncake-5584-test/builds/v1.0.0-rocm10-mi35x-20261203/image.txt",
+      "source_sha256": "95b7719fd3bb724d822b5319eb38ff4b383bdc30a3fc00a2d085fbf997c508a3",
+      "source_bytes": 143,
+      "projection": "Not shipped: the base image tag and digest, quoted in README Reproduction (Engine image). Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "205c225232f5cc2dba0f209bac493997528c13627e625d2b5b1d8b3680d6ca14",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases. Informal branch names are removed. The missing list keeps what is not retained; the kit, helper and image locators moved to SOURCE.json rows of the shipped copies."
+    },
+    {
+      "public_path": "content/items/code/kit/sglang_2p1d_glm5.2-to-kit.diff",
+      "public_sha256": "e849299da6366cb0f559263b01f79a4ab5c70fd7ff33c27d4a492f91e47414ed",
+      "projection": "Derived diff (git diff, 3 context lines) from Infera main 63d03de9ee50ab39e12f006a161002cf008b40cb examples/sglang_2p1d_glm5.2, which is the same on main through 62b540553 and in release tags v0.3.3 and v0.3.4, to the deployment kit at source revision 2c533079afd3052fae4b667cfc9515dcbc9cdd44 (contributor/sglang-main-rebaseline-20261203/kit/, a deployment alias): the eight files that differ and engine/agentx/summarize.py, which main lacks, among the files that item_v2.sh runs. Applied with patch -p1 it reproduces the kit files that the source_files rows list, byte for byte, except one line each in env.sh and engine/worker.sh, which use deployment aliases. File modes are not recorded; the kit runs each script with bash. The kit's README.md and engine/agentx/sweep.sh, which item_v2.sh does not run, are left out."
+    },
+    {
+      "public_path": "content/items/code/NOTICE.md",
+      "public_sha256": "47ec307e9a96b0c5e380207746d6c4be2996e8d0e5195fe44ee0b009339f8bec",
+      "description": "Authored attribution and license notice for the retained Infera-derived code."
+    }
+  ]
+}

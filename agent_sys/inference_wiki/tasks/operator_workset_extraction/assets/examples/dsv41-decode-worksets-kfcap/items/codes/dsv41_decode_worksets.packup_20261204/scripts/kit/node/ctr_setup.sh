@@ -22,7 +22,7 @@ say "python $(command -v python3) $(python3 -c 'import sys; print(sys.version.sp
 # site.addsitedir on the image's site-packages (which also processes ITS .pth files: editable aiter/sglang installs)
 [ -x "$FR/venv/bin/python" ] || "$IMG_PY" -m venv --system-site-packages "$FR/venv" || { say "venv failed"; exit 3; }
 "$IMG_PY" -c 'import site; print("import site; " + "; ".join(f"site.addsitedir({p!r})" for p in site.getsitepackages()))' \
-  > "$("$FR/venv/bin/python" -c 'import site; print(site.getsitepackages()[0])')/yihou_image_site.pth"
+  > "$("$FR/venv/bin/python" -c 'import site; print(site.getsitepackages()[0])')/maintainer_image_site.pth"
 "$FR/venv/bin/python" -c 'import aiter, sglang, torch; print("venv sees", aiter.__file__, sglang.__file__)' 2>&1 | tail -1
 MARK=$FR/state/venv_$HL_SHA.ok
 if [ ! -f "$MARK" ]; then

@@ -22,7 +22,9 @@
       "Respect actual global and per-device host-memory registration limits.",
       "Reviewed recipe retains exact hipHostMalloc; main-line shared-host registration route remains untested.",
       "Two clean runs insufficient to attribute earlier crashes to reserve; later 0.95 runs and 3,600 s controls completed. Alternative exact-pin path and weight activation confounded.",
-      "Remain within the qualified settings and measurement boundary in the attached successful experiences. Check native quality after any material runtime, layout, shape or operator change."
+      "Torch pin allocator rounds buffers to powers of two; compare actual host Shmem/AnonPages, worker allocation and GPU round-trip. Exact-size hipHostMalloc still uses KFD userptr and can suffer queue eviction under page migration; do not claim HIP VMM equivalent or a speedup.",
+      "Latest CPU KV report separates bookkeeping fixes #69540/#68845 from allocation mechanisms #60909/#69254 and warns main #60909 no longer covers private KV.",
+      "After a forced teardown of the 1.9 TB exact-pinned J3 tier, Shmem still read 1,547 GiB 30 s later and the release was not verified. An earlier OOM residue of about 1.3 TB drained within 2.5 min, but a separate run kept about 1.27 TB pinned after a crash and the next run was OOM-killed. Check Shmem in /proc/meminfo before redeploying a large pinned tier."
     ]
   },
   "diagnostics": [
@@ -36,9 +38,33 @@
     {
       "task": "queue-residence",
       "observations": [
-        "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding."
+        "Large CPU-tier activation ends in host OOM; the recorded 1.6 TB configuration pinned 2,481 GiB due to per-rank allocation rounding.",
+        "Use actual P/D rank occupancy, worker crossing rates and histogram closure; retain separate prompt token source counters and rank KV occupancy."
       ],
-      "discriminate": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch."
+      "discriminate": "Measure committed host memory, pinned bytes, per-stage slot count and restore correctness; do a controlled serving comparison after successful launch. Discriminate queue accumulation, cache capacity and a compute/transport service limit using matched windows and Little's-law residuals.",
+      "signal_keys": [
+        "p.waiting_residence",
+        "d.running_residence",
+        "p.prompt_tokens_by_source",
+        "d.prompt_tokens_by_source",
+        "prefill.num_requests_waiting",
+        "decode.num_requests_running"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context",
+        "p.step_cadence_by_rank",
+        "d.step_cadence_by_rank"
+      ]
     }
   ],
   "tags": [
@@ -46,9 +72,11 @@
     "attention:mla",
     "bottleneck:capacity",
     "engine:vllm",
+    "evidence:e2e-unverified",
     "goal:max-tput",
     "hardware:mi355x",
     "layout:pd-disaggregated",
+    "main-kernel:kv-cache",
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
@@ -60,6 +88,16 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-CA59",
       "description": "Qualified positive source observation; see the retained source locator and scope."
+    },
+    {
+      "path": "handoffs/glm-5-2/glm-vllm-exact-size-host-pinning/README.md",
+      "locator": "Results",
+      "description": "Original executed evidence and retained controls for the scoped experience."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "glm-vllm-exact-size-host-pinning",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [
@@ -67,23 +105,29 @@
       "id": "pr23-CA59",
       "score": 2,
       "description": "The exact-size pinning arm measured +37.25 GiB committed over 7.8 s in the two-buffer test; the tested P4D4 1,898.4 GB host region completed allocation without OOM across four workers. Scope: actual host allocation behavior.",
-      "context": "GLM-5.2, VLLM, MI355X under AgentX; Reviewed historical evidence. Match the stated run and comparison boundaries. Applicable source scope: the vLLM era records native GSM8K and acceptance gates before scoring. Numeric-changing interventions remain subject to their checked operator or explicit quality scope.",
+      "context": "GLM-5.2 vLLM v0.34 ROCm MI355X PP4 prefill, private CPUOffloadingSpec; Nov 19 2026. Exact-size hipHostAlloc path in final J3, earlier mmap+hostRegister overlay was different.",
       "source": {
-        "path": "graph/source-coverage/new-reviews.json",
-        "locator": "pr23-CA59",
-        "description": "Qualified positive source observation; see the retained source locator and scope."
+        "path": "graph/source-coverage/glm52-expert-evidence.json",
+        "locator": "glm-vllm-exact-size-host-pinning",
+        "description": "Original measurements, controls, qualification and limitations."
       },
       "tags": [
         "attention:dsa",
         "attention:mla",
+        "bottleneck:capacity",
         "engine:vllm",
+        "evidence:e2e-unverified",
+        "goal:max-tput",
         "hardware:mi355x",
         "layout:pd-disaggregated",
+        "main-kernel:kv-cache",
         "model:glm-5-2",
         "moe:routed",
         "scope:di",
+        "stage:p",
         "workload:agentic"
-      ]
+      ],
+      "handoff": "glm-vllm-exact-size-host-pinning"
     }
   ]
 }

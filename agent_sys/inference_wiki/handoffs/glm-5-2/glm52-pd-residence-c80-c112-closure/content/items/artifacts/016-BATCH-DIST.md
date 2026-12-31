@@ -1,0 +1,1 @@
+17: * In the kopt-pp8 run each rank's KV pool is 92% full at the median (99% at p90) while the rank runs 6.3 requests and holds 11.2 more in the transfer queue; 9% of engine ticks have at least one rank with nothing running. In the two 60-minute 2P1D runs the pool is 71% full at the median with 4.8-6.8 requests in transfer.

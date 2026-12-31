@@ -4,7 +4,7 @@ Reference: AKLR @ 33689332 `aklr/benchmarks/models/glm52/{model_bench,profile_de
 shared `sglang_bench.py`, `kernel_breakdown.py`, `main.py`, and the deepseekv4 port (copies in
 `../../research/aklr_src/`); row structure mirrors `../../sglang_inproc/tool2_perop/PARITY_tool2.md`.
 Target: vLLM 0.34.0rc1.dev897+g9c1d45c21, image `infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2`
-(the llying decode engine lineage, infera 240c72a4f / nightly 9c1d45c2), DeepSeek-V4.1-Flash, MI355X (gfx950).
+(the contributor decode engine lineage, infera 240c72a4f / nightly 9c1d45c2), DeepSeek-V4.1-Flash, MI355X (gfx950).
 Model code read: `vllm/models/deepseek_v41/amd/{model,rocm,mhc}.py`, `deepseek_v41/{attention,common/engram}.py`,
 `deepseek_v4/amd/model.py` (MoE), `model_executor/layers/fused_moe/runner/moe_runner.py`, `v1/worker/gpu/model_runner.py`,
 `vllm/benchmarks/forward/*` (extracted from the image to `/local-disk/wiki-artifact/inproc_bench_20261125/src_v2/` on GPU node).
@@ -104,7 +104,7 @@ container inspect/runtime log/launch status.
 Cross-checks:
 - Step time vs vllm-tool3 at shape A: tool3 104.3 ms (in-process) / 104.27 ms (vllm serve); tool 2 `--full-step` 103.38 (uniform) /
   104.70 (list) ms, within 1%. The per-op reference (96.6 ms) excludes sampling and the runner's CPU work, as in glm52.
-- The e2e decode trace of the same engine (llying run) ranks MoE stage1 a8w4, NCCL, MoE gemm2, engram lookup, sparse MLA, mega_mhc on top;
+- The e2e decode trace of the same engine (contributor run) ranks MoE stage1 a8w4, NCCL, MoE gemm2, engram lookup, sparse MLA, mega_mhc on top;
   tool 2's Top kernels at shape A: fused_moe 30.9%, NCCL reduce-scatter 13.1% + group-end 12.6%, mxfp8 GEMMs 6.5%, sparse MLA 4.7%,
   mega_mhc 4.3%, indexer logits 4.0%.
 

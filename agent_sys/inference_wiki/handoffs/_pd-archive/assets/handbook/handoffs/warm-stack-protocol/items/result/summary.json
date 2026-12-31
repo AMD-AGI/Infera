@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "warm-stack-protocol",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/warm-stack-protocol/items/result/summary.json",
-    "source_sha256": "462c422f8d1ce6f2b277259fcae251c2bc449bf409879203f501ee1d83688fd5"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/warm-stack-protocol/items/result/summary.json",
+    "source_sha256": "462c422f8d1ce6f2b277259fcae251c2bc449bf409879203f501ee1d83688fd5",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

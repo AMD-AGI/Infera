@@ -1,0 +1,45 @@
+{
+  "run_ids": [
+    "B/020 cr-020-k01-spfla-c896-1202T1105",
+    "B/040 baseline rerun"
+  ],
+  "result": "B/020 k01 661,359 tok/s/GPU, TTFT p50/p90 2.21/5.03 s versus B/040 658,755 tok/s/GPU, 2.43/9.73 s (p90 −48.3%).",
+  "context": "DeepSeek-V4.1 Flash vLLM on MI355X, same-node C896 B/020 and B/040. The reported timing used simulated acceptance 3.26. The k01 native gate was separate.",
+  "comparator": "Same-node B/020 vs B/040. The Handoff covers the retained B-series comparison.",
+  "quality_evidence": "Separate k01 GATE reported GSM8K .975, needles all correct and lookahead known=128–228 (LOG lines 306). B/020 GATE=0 carried prior qualified configuration; actual run rc=0.",
+  "source_locators": [
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "241,397",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    },
+    {
+      "revision": "abe4ecd4c5d20b70a6bb4556774ea00f3d4747f4",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/analysis/backports.zh-CN.md",
+      "lines": "134-197",
+      "sha256": "371ae358c3e95529197f35ebf08788890861373381904fcc20704dec947e262a",
+      "bytes": 25387,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "292-309,393-399,431-438",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Detailed A/050 raw directory and separate burst gate result file are absent; B/020 and B/040 original run summaries/compare/step metrics survive. Reconstruct B comparison only and retain A/050 as source-qualified corroboration."
+  ],
+  "scope": "The score difference is small relative to historical variability. The observed change is in tail latency.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

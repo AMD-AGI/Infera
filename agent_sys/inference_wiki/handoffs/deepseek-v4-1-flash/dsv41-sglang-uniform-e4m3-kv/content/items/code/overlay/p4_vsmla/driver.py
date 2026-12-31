@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2024-2026, Advanced Micro Devices, Inc. All rights reserved.
-# yihou vendor note (dsv41 SGLang PD P4, 2026-11-30): host driver of gfx950's per-tensor fp8 sparse MLA kernel
+# maintainer vendor note (dsv41 SGLang PD P4, 2026-11-30): host driver of gfx950's per-tensor fp8 sparse MLA kernel
 # (_sparse_mla_fp8), copied verbatim from amd-aiter 0.1.29 as installed in the vLLM image
 # infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2:
 #   aiter/ops/triton/attention/sparse_mla.py (md5 2aef733241547338fe073d83e6ae2e5a): _check_out, _mla_num_splits,
 #     _fp8_paged_map, _fp8_plan, _sparse_mla_fwd_gfx950_fp8
 #   aiter/ops/triton/attention/pa_decode_sparse.py: _launch_splits, _check_epilogue
-# Imports re-pointed at the vendored gluon kernels; sparse_mla_fp8_fwd() at the bottom is new (yihou): the
+# Imports re-pointed at the vendored gluon kernels; sparse_mla_fp8_fwd() at the bottom is new (maintainer): the
 # fp8_scalar + fp8-dots + no-invalid branch of aiter 0.1.29's sparse_mla_fwd, without its generic fallback.
 # The SGLang image's aiter (0.1.26.dev144+g285579b62) does not have _sparse_mla_fp8.
-# yihou P5 (2026-11-30): sparse_mla_fp8_fwd() also forwards out_mxfp8 (vendored code unchanged).
-# yihou P6 (2026-11-30): span_alloc=True lets two caches in DIFFERENT allocations (SGLang's per-layer SWA and
+# maintainer P5 (2026-11-30): sparse_mla_fp8_fwd() also forwards out_mxfp8 (vendored code unchanged).
+# maintainer P6 (2026-11-30): span_alloc=True lets two caches in DIFFERENT allocations (SGLang's per-layer SWA and
 # compressed pool buffers) be read as one list in one loop, like vLLM's one-allocation SWA + compressed cache:
 # a uint8 view spanning both (from the lower base) is made over the raw device range (__cuda_array_interface__,
 # no copy, no access by torch; the kernel only reads rows the index lists name). Falls back to the two-loop
 # kernel when the bases are not whole rows apart or the span exceeds int32 rows.
-# yihou P7 (2026-11-30): sparse_mla_fp8_fwd() also takes e4m3 q + per-tensor q_scale (DSpark draft q on uniform pools).
+# maintainer P7 (2026-11-30): sparse_mla_fp8_fwd() also takes e4m3 q + per-tensor q_scale (DSpark draft q on uniform pools).
 
 import math
 
@@ -100,7 +100,7 @@ def _check_epilogue(
 
 
 class _RawSpan:
-    """yihou P6: a [nbytes] uint8 device range for torch.as_tensor (no copy)."""
+    """maintainer P6: a [nbytes] uint8 device range for torch.as_tensor (no copy)."""
 
     def __init__(self, ptr, nbytes):
         self.__cuda_array_interface__ = {
@@ -115,7 +115,7 @@ _SPAN_CACHE = {}
 
 
 def _span_view(main_u8, x_u8, row):
-    """yihou P6: uint8 tensor covering [min base, max end) of two caches, or None."""
+    """maintainer P6: uint8 tensor covering [min base, max end) of two caches, or None."""
     lo = min(main_u8.data_ptr(), x_u8.data_ptr())
     end = max(t.data_ptr() + max_addressable_bytes(t) for t in (main_u8, x_u8))
     if (main_u8.data_ptr() - lo) % row or (x_u8.data_ptr() - lo) % row or (end - lo) // row >= 2**31 - 1:
@@ -398,16 +398,16 @@ def sparse_mla_fp8_fwd(
     span_alloc=False,
     q_scale=None,
 ):
-    """yihou (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
+    """maintainer (new): aiter 0.1.29 sparse_mla_fwd's gfx950 fp8 branch for a flat or paged per-tensor e4m3 cache of
     512-wide rows (kv_lora_rank 512, qk_rope_head_dim 0), fp8 dots, no -1 in the index lists. q is [C, H, 512]
     bf16 (quantized per head in the kernel) or e4m3 (not supported here). kv / extra_kv are [N, 1, 512] or
     [nb, block, 512] float8_e4m3fn. Returns (out [C, H, 512] bf16, lse or None), or None when the kernel cannot
     address the caches (the caller then falls back).
-    yihou P5 (2026-11-30): out_mxfp8=(e4m3 [C, H*512], uint8 E8M0 [C, H*16]) replaces out; with inv_rope_positions
+    maintainer P5 (2026-11-30): out_mxfp8=(e4m3 [C, H*512], uint8 E8M0 [C, H*16]) replaces out; with inv_rope_positions
     ([C] int) + inv_rope_cos_sin_cache (fp32 [P, 64] = cos 32 | sin 32) the store epilogue applies the inverse GPT-J
     RoPE to the last 64 lanes of every head and quantizes per 32 lanes (vLLM's prefill epilogue). Returns
     (out_mxfp8[0] viewed [C, H, 512], lse or None) then."""
-    # yihou P7 (2026-11-30): e4m3 q with a per-tensor fp32 q_scale [1] (vLLM's decode q; the kernel's fp8-q branch,
+    # maintainer P7 (2026-11-30): e4m3 q with a per-tensor fp32 q_scale [1] (vLLM's decode q; the kernel's fp8-q branch,
     # no per-head re-quantization) is accepted too; bf16 q is quantized per head in the kernel.
     assert q.ndim == 3 and q.shape[2] == 512, (q.dtype, q.shape)
     if q.dtype == torch.float8_e4m3fn:

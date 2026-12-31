@@ -2,7 +2,7 @@
   "source_scope": "Historical public evidence projection. Original source locators and measurement boundaries are retained in the entry evidence and source-coverage ledger.",
   "source_files": [
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/b542b8c7ce1bca06.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/aiter/provider/fused_moe/impls/flydsl/fused_moe_interleave_has_expert_mask_has_swiglu_limit_gate_up_interleaved_model_dim5120_n_experts96_topk6_inter_dim2304_global_experts384/b542b8c7ce1bca06.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "bd1516686c271c5bd3ff66eb1493661a9377106e883053354c8a56f3c57af221",
       "source_bytes": 13803,
@@ -12,11 +12,12 @@
         0,
         14
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16452_topk512/782fb2cc9cfcc702.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_plain_verify_n_heads32_table_columns16452_topk512/782fb2cc9cfcc702.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "466f1676bf5ffa197351e44dd2586b78ec1ae81b804d8a2f5825e046bb1f05b5",
       "source_bytes": 10153,
@@ -45,11 +46,12 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_reindex_verify_n_heads32_topk512_topk_blocks2048/4078538e35038768.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "8ffd94ec3afa9f5aba6f77443e40e77877752307842a389a6d72d076c3aa1dc3",
       "source_bytes": 11573,
@@ -78,11 +80,12 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16452_topk512_topk_blocks2048/fa1395da92cdb60e.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/dsv4_low_ratio_indexer/impls/flydsl/dsv4_indexer_source_verify_n_heads32_table_columns16452_topk512_topk_blocks2048/fa1395da92cdb60e.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "6b5288e1207ee84e22375452835e3fc75a2348d6820d43379b5971015cc599ba",
       "source_bytes": 10808,
@@ -111,11 +114,12 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/8356fa1a82d26774.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n1792_k5120/8356fa1a82d26774.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "2f6a14a05445cbd37581765093dd223e6dd2293ef172fc57289d10ca5e4f2c85",
       "source_bytes": 5051,
@@ -135,11 +139,12 @@
         10,
         11
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/b0b94d7eec571672.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n32768_k1280/b0b94d7eec571672.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "946cc22d961830959244d971211786b31ef155c12f1fe92ed9fbabe5ce73cf63",
       "source_bytes": 7189,
@@ -178,11 +183,12 @@
         30,
         31
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/5913ea7a3f13edcf.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n4608_k5120/5913ea7a3f13edcf.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "03a36ecfcd2d196f86fc27e7bf84dcebcb50465c67704484e91330733dcca61c",
       "source_bytes": 6382,
@@ -215,11 +221,12 @@
         24,
         25
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/e61be5db35c23b64.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k2304/e61be5db35c23b64.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "b0a07f0e07e282a79291dcfb3ca1f26a55225697c1819aa2b2c70d5e3d444d27",
       "source_bytes": 7982,
@@ -265,11 +272,12 @@
         36,
         37
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/285e5c7c15dbbc69.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/mxfp8_linear/impls/triton/mxfp8_linear_n5120_k8192/285e5c7c15dbbc69.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "9c04f3233534354584fdd980d60ecad3db6af78b99711684961a9ce206ba5700",
       "source_bytes": 3725,
@@ -283,11 +291,12 @@
         4,
         5
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/0372613dd3fb8c54.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/0372613dd3fb8c54.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "429c4c8a9973a75a18c8f213f647aa2fbe7695f14519d77dd654da50284c7a3a",
       "source_bytes": 12242,
@@ -315,11 +324,12 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/9a6be1d75d3e8611.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_inv_rope_pos_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/9a6be1d75d3e8611.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "714dbb1c57ff917399feae18776a261bd4488ea27e578f5eb3d357083404690c",
       "source_bytes": 12267,
@@ -348,11 +358,12 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/a49a554b9c8399d3.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size128_n_extra_indices512/a49a554b9c8399d3.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "6a9082b67757ba16f0aaa6ee22407ffb37dc8ff4843c5bf48f0a84feb3c0007f",
       "source_bytes": 10913,
@@ -381,11 +392,12 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/113dd8a9cf96c5c9.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/layers/sparse_mla/impls/triton/dsv4_sparse_decode_padded_pages_n_heads64_page_size256_n_indices128_extra_page_size256_n_extra_indices512/113dd8a9cf96c5c9.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "b6ccc1de79629f483af9df8c2fe66d1c2df254046c5ec530587cd5f14aa5926d",
       "source_bytes": 10891,
@@ -414,16 +426,17 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "yihou/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/c422fca7236c2788.json",
+      "source_path": "maintainer/draft/handoffs/dsv41-aklr-integration/content/items/result/measured_stripped/aklr/plugins/sglang/models/deepseek_v4_hc_boundary_norm/impls/triton/deepseek_v4_hc_boundary_norm_mxfp8_hc_mult4_hidden_size5120_n_mix24/c422fca7236c2788.json",
       "source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
       "source_sha256": "4d6010660f2a05ceb6f3bef7731f39b4f68e89bfe01f5772be79b9e5cd34fc7c",
       "source_bytes": 12269,
       "public_path": "content/items/result/qualified-points/c422fca7236c2788.json",
-      "public_sha256": "12d22638375382854813837d3601234c30285c908dc1b38db4a8664c979a97d1",
+      "public_sha256": "4627a2fde3ded0a4776af8d21580281a4df0229716af9d0b813f1a10775501ea",
       "source_rows": [
         0,
         1,
@@ -447,8 +460,9 @@
         19,
         20
       ],
-      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count.",
-      "source_repository": "Infera Knowledge repository"
+      "disposition": "Selected source accuracy-passed Points at 1.05× or higher; source already stripped candidate code to SHA-256 and byte count. Source locator uses a deployment alias. Contributor, maintainer and site names are replaced with neutral aliases.",
+      "source_repository": "Infera Knowledge repository",
+      "source_path_redacted": true
     }
   ],
   "published_files": [

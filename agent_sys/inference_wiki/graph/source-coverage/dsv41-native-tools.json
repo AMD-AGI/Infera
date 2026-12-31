@@ -21,9 +21,9 @@
         "pr": 22,
         "original_handoff_id": "dsv41-inproc-tools-vllm",
         "knowledge_source_revision": "3a34d35b9e25c3e924d498ea5180d4f61a4cc046",
-        "knowledge_source_path": "yihou/draft/handoffs/dsv41-inproc-tools-vllm/content/items/result/summary.json",
+        "knowledge_source_path": "maintainer/draft/handoffs/dsv41-inproc-tools-vllm/content/items/result/summary.json",
         "knowledge_source_sha256": "7351a06fea994281da8e056eba06fa94200dad60e5fca4d30844d2920e8c9d79",
-        "public_file_sha256": "a3f4511c071f91a18c0cd41cef150e2409b7a3ee185e423bbb2c8ddc618c8b02"
+        "public_file_sha256": "9b571d9dcef7b3c8666f38de2a25c0d8c2691ea6df5945bb3c9712913ec4a646"
       }
     },
     {
@@ -32,13 +32,13 @@
       "routes": [],
       "source": {
         "path": "tasks/decode_bench_tool_build/assets/examples/dsv41-fake-input-decode/items/result/vllm.jsonl",
-        "locator": "fast.script/.runtime/crusoe-vllm-run.log",
+        "locator": "fast.script/.runtime/cluster-a-vllm-run.log",
         "description": "Successful measurement tool output at the stated scope."
       },
       "description": "Native vLLM fake-input decode C16/C32 request length, exact cached-token counts, and preemption gates.",
       "provenance": {
-        "run_id": "fast.script/.runtime/crusoe-vllm-run.log",
-        "source_path": "fast.script/.runtime/crusoe-vllm-run.log",
+        "run_id": "fast.script/.runtime/cluster-a-vllm-run.log",
+        "source_path": "fast.script/.runtime/cluster-a-vllm-run.log",
         "source_sha256": "152db61c211d088bae52247da7514bb3a7f2a23e9eba01d2b9651e7c74ea324d",
         "packup": "fast.script",
         "role": "diagnostic",
@@ -51,13 +51,13 @@
       "routes": [],
       "source": {
         "path": "tasks/decode_bench_tool_build/assets/examples/dsv41-fake-input-decode/items/result/sglang.jsonl",
-        "locator": "fast.script/.runtime/crusoe-sglang-native.log",
+        "locator": "fast.script/.runtime/cluster-a-sglang-native.log",
         "description": "Successful measurement tool output at the stated scope."
       },
       "description": "Native SGLang fake-input decode C16/C32 request-length validation, speculation disabled.",
       "provenance": {
-        "run_id": "fast.script/.runtime/crusoe-sglang-native.log",
-        "source_path": "fast.script/.runtime/crusoe-sglang-native.log",
+        "run_id": "fast.script/.runtime/cluster-a-sglang-native.log",
+        "source_path": "fast.script/.runtime/cluster-a-sglang-native.log",
         "source_sha256": "379a9a217a4d00c02e233191a91876defd33ffceac00bf0b29d2656e817df293",
         "packup": "fast.script",
         "role": "diagnostic",

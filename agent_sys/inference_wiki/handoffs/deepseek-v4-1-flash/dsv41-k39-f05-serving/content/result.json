@@ -1,0 +1,37 @@
+{
+  "run_ids": [
+    "f05-k39-c1152"
+  ],
+  "result": "Independent cluster B reproduction k39 @C1152 scored 820,846 tok/s/GPU; 95,475 completed requests, 11,829,343,212 input and 89,164,446 output tokens, benchmark duration 3629.945160192s over 4 GPUs; raw score arithmetic 820,846.3. P waits/rank 64.134/62.702, D running 381.228/380.746; server histogram count 95,920. Compare client and server windows.",
+  "context": "1P1D on 4 MI355X (P DP2 + D DP2, TP1), k39 includes D A4W4 with FP4 dispatch and P32k step/GMU .93; C1152; relevant runtime fixes inherited. The AgentX timing used simulated acceptance 2.43.",
+  "comparator": "The f05 reproduction was on another cluster. The earlier measurements were 827,487 (F/060) and 828,090 (H/030) tok/s/GPU.",
+  "quality_evidence": "The f05 native gate had 194/200 correct GSM8K answers and 32/32 needles at each of 16k, 64k and 128k. The score export had an empty error summary.",
+  "source_locators": [
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG-CLUSTER-B-1202.zh-CN.md",
+      "lines": "54,61-65",
+      "sha256": "79b84042f6253e76e09a6ef5790ef0df28ecae6c1df5372dd7965acd6b16fea9",
+      "bytes": 42146,
+      "path_redacted": true
+    },
+    {
+      "revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "lines": "882-892,909",
+      "sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "bytes": 184466,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "The decode leg's AITER_CONFIG_FMOE table that ran, tune/dmoe/a4map4096to2048s/tuned_fmoe.csv generated on cluster B, was not retained. content/items/code/decode-fmoe-a4map4096to2048s-rows.csv holds its CSV header and the three decode a4w4 rows that the source generator make_dmoe_csv.py --act fp4 --map 4096=2048,512=256,8=2 (not shipped) replaced, taken from the table of the same name generated on cluster A (derived from Infera 0462ce11e; not verified identical); the other rows are the engine image's merged aiter table.",
+    "The retained k39 arm (010-arm.sh, 016-arm.sh) sources the source's k38 arm and 29 earlier arm files (derived from Infera 0462ce11e); resolved at that revision they set exactly the environment and trailing engine arguments recorded in 017-decode.cmd and 020-prefill.cmd and add only the container inputs that the README lists. That arm chain is not in the Wiki; handoffs/deepseek-v4-1-flash/dsv41-original-pd-queue-sweep/content/items/code/README.md rebuilds the engine image, and launch_1p1d.sh next to it starts the deployment from the two commands."
+  ],
+  "scope": "The server histogram covers a different window from the client score. Earlier K39 deployments used a different allocation.",
+  "source_revisions": [
+    "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

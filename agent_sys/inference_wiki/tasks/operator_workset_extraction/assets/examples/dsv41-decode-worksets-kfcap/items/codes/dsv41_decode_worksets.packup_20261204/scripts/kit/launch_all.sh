@@ -34,7 +34,7 @@ ENVSTR="NODE_ROLE=$NODE_ROLE MAX_HOURS=$MAX_HOURS FORGE_MODEL='$FORGE_MODEL' KB_
 # round 2: BEST_FROM=<the scheduler cluster NFS pack dir> launch_all.sh <job>  -> every campaign starts from its round-1 best (node/kit.env)
 
 if [ -n "$DRY" ]; then
-  MIRROR=$KIT/local_test/nfs_mirror/yihou_forge_kit
+  MIRROR=$KIT/local_test/nfs_mirror/maintainer_forge_kit
   DEST=$MIRROR
 else
   DEST="$LOGIN:$NK"
@@ -67,7 +67,7 @@ fi
 if want setup; then
   if [ -n "$DRY" ]; then
     say "setup (dry): NK=$MIRROR bash $MIRROR/kit/node/setup_node.sh --dry-run"
-    NK=$MIRROR FR=$KIT/local_test/node_fr_yihou NS=$KIT/local_test/nfs_mirror/yihou_status \
+    NK=$MIRROR FR=$KIT/local_test/node_fr_maintainer NS=$KIT/local_test/nfs_mirror/maintainer_status \
       bash "$MIRROR/kit/node/setup_node.sh" --dry-run 2>&1 | tee -a "$LOG" | tail -30
   else
     say "setup on job $JOB (first run: venv + Forge + Claude CLI, a few minutes; image pull adds 10-20 min if absent)"
@@ -79,7 +79,7 @@ fi
 
 if want launch; then
   if [ -n "$DRY" ]; then
-    NK=$MIRROR FR=$KIT/local_test/node_fr_yihou NS=$KIT/local_test/nfs_mirror/yihou_status \
+    NK=$MIRROR FR=$KIT/local_test/node_fr_maintainer NS=$KIT/local_test/nfs_mirror/maintainer_status \
       bash "$MIRROR/kit/node/launch_node.sh" --dry-run 2>&1 | tee -a "$LOG"
   else
     "$RUN_REMOTE" "${NODE_EXEC:?set the scheduler execution command} $JOB env $ENVSTR bash $FR/kit/node/launch_node.sh" 2>&1 | tee -a "$LOG" | tail -20

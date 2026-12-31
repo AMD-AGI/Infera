@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "profile-ep8-c256-decode",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-ep8-c256-decode/items/result/summary.json",
-    "source_sha256": "3080204c69942eb99d95f03f7eb84157f8e71ffdaedd520a588c4dc30301dc9d"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/profile-ep8-c256-decode/items/result/summary.json",
+    "source_sha256": "3080204c69942eb99d95f03f7eb84157f8e71ffdaedd520a588c4dc30301dc9d",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

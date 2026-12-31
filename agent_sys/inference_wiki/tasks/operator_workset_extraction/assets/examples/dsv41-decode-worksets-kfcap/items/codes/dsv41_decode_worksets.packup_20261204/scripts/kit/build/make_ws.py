@@ -165,7 +165,7 @@ def build(out: pathlib.Path, img: pathlib.Path):
         (od / "forge_program.md").write_text(prog + "\n" + brief)
         doc = {
             "schema_version": 1, "workset_id": f"{op}.gfx950", "image": IMAGE,
-            "produced_by": "yihou/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py",
+            "produced_by": "maintainer/dsv41_decode_kf_20261202/forge/kit/build/make_ws.py",
             "timing": "one CUDA graph of N calls on N rotated copies of every cold tensor; N = clamp(2 x 288 MiB / "
                       "cold bytes, 4, 512); 5 groups x >= 10 replays; ms per call = median group",
             "gate": {"ceiling_db": m.GATE_CEILING_DB, "rule": "min(ceiling, incumbent worst SNR - 3 dB)",

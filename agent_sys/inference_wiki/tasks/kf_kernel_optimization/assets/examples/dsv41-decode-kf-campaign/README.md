@@ -22,7 +22,10 @@ The historical AgentX reintegration procedure requires the actual external PD la
 
 See the [recorded environment](items/env/environment.md) for pinned software, image and hardware conditions.
 
-Set `SOURCE_PACKUP_DIR` to the extracted packup root at Infera `626535bab`.
+The steps run the copies under `items/code/`, derived from the run packup at Infera `626535bab`. For `r2_apply`, set
+`WORKSET_KIT` to a copy of the [worksets Handoff's kit](../../../../operator_workset_extraction/assets/examples/dsv41-decode-worksets-kfcap/items/codes/dsv41_decode_worksets.packup_20261204/scripts/kit)
+and `R2_SERIES` to a copy of the round-2 Forge patch series. The series is not shipped;
+[its head file blobs](items/code/forge_r2_patches/ROUND2_HEAD_BLOBS.md) check a rebuilt or obtained copy.
 Use `WORK` and `NODE_SCRATCH` for owned local scratch and `NFS_ROOT` for shared staging.
 `OWNER_TAG` identifies the scratch paths and containers. `IMAGE` pins the serving
 image and `MODEL_DIR` supplies local weights. Read `items/command` for the
@@ -45,7 +48,8 @@ The historical `forge_results.tgz` archives are external. Verify the sealed base
 
 ## Watch out
 
-- `r2_apply` prints instructions. The unsealed workset can reproduce editable sources only. Exact commits require the sealed bases in the external archives.
+- `r2_apply` runs the kit self-test and prints instructions. Without `R2_SERIES` its apply steps are reading only. The unsealed workset can reproduce editable sources only. Exact commits require the sealed bases in the external archives.
+- The round-2 kernels are not in this Wiki. The `t3_r5` overlay phases and the `e2e` candidate load them from the staged overlay; without that stage or the series they are reading only.
 - `t3_r5` requires staged `round2/ab_overlay5_stage`, `round2/ab_overlay5_topk`, Forge stage engines, the Tool 3 kit archive and AITER references.
 - `e2e` depends on the client environment, dataset, allocator build, separate overlay and external PD launch chain. Check these inputs before reserving a node.
 

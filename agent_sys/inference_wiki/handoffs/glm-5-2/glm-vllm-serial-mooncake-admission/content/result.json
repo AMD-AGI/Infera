@@ -1,0 +1,48 @@
+{
+  "run_ids": [
+    "s2b",
+    "s4",
+    "s10",
+    "s13",
+    "J3"
+  ],
+  "result": "Concurrent two-leg dispatch with cache-aware prefill admission stalled s2b: 0 running, 76 queued, 99.7% P KV, zero prompt throughput and client responses frozen >1 min. s4 and subsequent series used ordered dispatch plus admission 128/0 with no repeat of that stall; s10 36,265, s13 42,724 and J3 43,269 total tok/s/GPU completed. This is an observed stability result with a bundle of controls and tested dispatch semantics, not an isolated throughput gain.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4, cache-aware prefill scheduling, vLLM Mooncake, Nov 17–19 2026. Serial setting adopted for Python and later Rust router. The AgentX timing used simulated acceptance 2.99.",
+  "comparator": "Failed s2b concurrent dispatch vs stable s4 ordered dispatch with same cache-aware policy family, while s4 also changed copy descriptor cap and API-server count. Later s10 Rust serial path and J3 stable. No isolated device-level measurement of the hypothesized circular wait.",
+  "quality_evidence": "Source U16 functional CI 3055 Python and 370 Rust tests vs baselines 3054 and 369. New Rust test checks decode is never posted before prefill reply and never after failed prefill; Python checks topology/transfer IDs. J3 score and health retained, s9 smoke and s4 score retained. Adopted in successful full deployments with independently tested real model acceptance.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "95-124,503-514,418-420",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/PR-U16-infera-vllm-mooncake-serial.md",
+      "lines": "9-21,29-61",
+      "sha256": "7c5cdc7e084f95f4bc647b928c791b9142c7cb63acc61db4e8fdd80ed1d95889",
+      "bytes": 5144,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "194",
+      "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "bytes": 36772,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Original s2b full raw failing run not tracked; source report gives exact observed stall. Successful s4, s10 and J3 artifacts and tested U16 semantics survive."
+  ],
+  "scope": "Several safeguards changed together. The distinct router and host-tier stacks are not matched score controls.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

@@ -3,7 +3,7 @@
 # owner=wiki-artifact, model read-only at /models/<name>, kit read-only at /kit, work dir at /out, caches at /cache,
 # --pid host for a 2nd RCCL container on the node, ROCR_VISIBLE_DEVICES). Idempotent; deletes nothing.
 # Port note: the GLM-5.2 script's four host fixes (uid/gid for NFS root_squash, aiter_configs copy, synthesized passwd,
-# explicit PATH) are replaced by running as root with the kit copied to a local yihou dir (the docker daemon cannot
+# explicit PATH) are replaced by running as root with the kit copied to a local maintainer dir (the docker daemon cannot
 # read the root-squashed NFS home) and all caches under /cache.
 # Env: MODEL_DIR WORK_DIR CACHE_DIR KIT_DIR (host paths; WORK/CACHE under a wiki-artifact dir), CONTAINER, IMAGE, GPUS.
 set -euo pipefail

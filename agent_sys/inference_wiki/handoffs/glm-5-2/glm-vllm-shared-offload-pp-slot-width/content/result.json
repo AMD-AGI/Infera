@@ -1,0 +1,38 @@
+{
+  "run_ids": [
+    "B2-agg-fix",
+    "B2-agg-cpuspec",
+    "b2-r1-TieringOffloadingSpec"
+  ],
+  "result": "PP-stage worker bytes per block 796,416 / 779,520 / 779,520 / 742,656. Unifying slot width to maximum stage allows shared region consistent size and readback 9/9; PP4 workers attach one 1,250 GB shared region at +2–7% memory overhead.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm, PP>1 TieringOffloadingSpec, direct shared layout, Nov 18–19. Upstream U11, later duplicate overlap #50653/#69348.",
+  "comparator": "Original stage-dependent shared-region sizing versus uniform max-width config; regular CPUOffloadingSpec readback control. Filesystem tier path only a mechanism test and is excluded from AgentX eligible performance recipes.",
+  "quality_evidence": "Actual b2 agg fix and cpuspec `probe.jsonl` results + `metrics.txt` retained; U11 source documents 9/9 readback and successful 4 PP worker region join.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-prefill-trackB-20261118/README.zh-CN.md",
+      "lines": "135-157",
+      "sha256": "93f506f5ab907385c3a9c5e84e2ebdf649af9a925e2c3d4317b025e791c0ba38",
+      "bytes": 37526,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/PR-U11-offload-pp-worker-bytes.md",
+      "lines": "99-115",
+      "sha256": "7910bbff57716b731d00106be65da8397bd5ed445fc9a5fd367f2f4528456520",
+      "bytes": 10912,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "The full b2-r1 multi-PP logs are unavailable. The focused test configurations and readback outputs survive."
+  ],
+  "scope": "A correct single-stage layout does not imply compatible offsets across unequal PP stages. The measured benefit is working shared storage.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

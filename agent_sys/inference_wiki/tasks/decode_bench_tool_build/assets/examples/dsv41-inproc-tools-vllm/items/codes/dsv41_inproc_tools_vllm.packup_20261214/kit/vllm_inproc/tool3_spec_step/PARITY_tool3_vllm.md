@@ -3,7 +3,7 @@
 Reference: `GLM-5.2 Tool 3 reference kit`
 (GLM-5.2-MXFP4, sglang 402df1e1, EAGLE 5/6/1) and KB handoff `kbk-tool-inprocess-step-bench`. Structure follows the
 SGLang DSv4.1 port's `PARITY_tool3.md`. Port: this directory (DeepSeek-V4.1-Flash, vLLM 0.34.0rc1.dev897+g9c1d45c21 in
-`infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2`, DSpark K=5, synthetic acceptance 3.51, llying decode leg DP2 TP1).
+`infera-vllm-dsv41:0007cd8087f1-nightly-9c1d45c2`, DSpark K=5, synthetic acceptance 3.51, contributor decode leg DP2 TP1).
 Status: **implemented** (same behaviour), **adapted** (same function, changed where vLLM/the model forces it; how +
 why, first-hand), **N.A.** (why), **added**. GPU evidence: iteration names under
 `GPU node:/local-disk/wiki-artifact/inproc_bench_20261125/work_v3/iterations/` (section "GPU validation" below).
@@ -29,7 +29,7 @@ Engine facts the adaptations rest on (code read of the pinned image source, copi
   `DFlashSpeculator.query_cudagraph_manager.run_fullgraph` (`spec_decode/dflash/speculator.py:631-690`).
 - V6 `distributed/kv_transfer/kv_connector/v1/decode_bench_connector.py`: vLLM's own fake-KV decode benchmark connector
   (fills each new request's first ISL-1 tokens of KV; packed uint8 layouts and circular buffers are zero-filled).
-- V7 decode leg command `dsv41_vllm_pd_20261119/results/llying_repro_steplog_20261124/e2e_trace/decode.cmd`: DP2 TP1,
+- V7 decode leg command `dsv41_vllm_pd_20261119/results/contributor_repro_steplog_20261124/e2e_trace/decode.cmd`: DP2 TP1,
   no `--enable-expert-parallel` (MoE experts sharded across the DP x TP group), FULL_DECODE_ONLY graphs.
 
 ## bench/profile_decode.py — CLI flags
@@ -51,10 +51,10 @@ Engine facts the adaptations rest on (code read of the pinned image source, copi
 | `--warmup-steps` (3) | implemented | then finish + re-admit (exact ISL) | all |
 | `--seed` | implemented | prompts, ISL generator, KV fill, engine `--seed`, sampler seed stream (np.random reseeded before each admission) | all |
 | `--log-interval` | implemented | | all |
-| profiling flags | implemented | `profiling_yihou.py`; ranks are DP x TP world ranks | profile point |
+| profiling flags | implemented | `profiling_maintainer.py`; ranks are DP x TP world ranks | profile point |
 | `--enable-profile-cuda-graph` (ServerArgs) + `--profile-graph-capture-trace` | adapted | vLLM has no such flag; `--profile-graph-capture-trace` wraps `GPUModelRunner.capture_model` in torch.profiler (inventory) | profile point (CAPTURE_PROFILE=1) |
-| pass-through ServerArgs | implemented | `parse_known_args` -> EngineArgs CLI; `presets/dsv41_llying_decode.args` | all |
-| (new) `--num-speculative-tokens`, `--spec-method`, `--draft-sample-method` | added | build the owned `--speculative-config` (DSpark 5, probabilistic, synthetic, adaptive verification off as in V7) | config_yihou.json |
+| pass-through ServerArgs | implemented | `parse_known_args` -> EngineArgs CLI; `presets/dsv41_contributor_decode.args` | all |
+| (new) `--num-speculative-tokens`, `--spec-method`, `--draft-sample-method` | added | build the owned `--speculative-config` (DSpark 5, probabilistic, synthetic, adaptive verification off as in V7) | config_maintainer.json |
 | (new) `--kv-init random/decode-bench/zeros` | added | see initialize_kv | GPU table |
 | (new) `--graph-sizes engine/local` | added | engine (default): the served capture list; local: exactly local x (1+K) (GLM's "one graph = local batch") | |
 | (new) `--master-port` | added | torch.distributed rendezvous of the spawned ranks | |
@@ -67,11 +67,11 @@ Engine facts the adaptations rest on (code read of the pinned image source, copi
 | `validate_args` | implemented / adapted | accept bound K+1; rates validation | CPU |
 | `resolve_input_lens` once in parent (Plan 1) | implemented | | CPU + hetero point |
 | `server_cli`: bench owns topology + graph flags | adapted | `engine_cli` owns TP/DP/EP/PP/DCP/PCP sizes, launcher, speculative config, seed, model; graph sizes are NOT owned by default (served list, see `--graph-sizes`) | `tests/test_topology.py::CliTests` |
-| injected defaults (EAGLE 5/6/1, fp8 KV, DSA backends, graph bs, radix off, ...) | adapted | speculative config built by the bench; `--no-enable-prefix-caching`, `--trust-remote-code` injected; KV dtype / attention / MoE backends come from the llying preset, not hard-coded | config_yihou.json, engine_resolved_yihou.json |
-| `configure_acceptance` (env before import) | adapted | vLLM's synthetic mode is an engine config field (`rejection_sample_method=synthetic`), not an env; the bench asserts the RESOLVED config (synthetic, rates, adaptive verification off) before running | engine_resolved_yihou.json |
+| injected defaults (EAGLE 5/6/1, fp8 KV, DSA backends, graph bs, radix off, ...) | adapted | speculative config built by the bench; `--no-enable-prefix-caching`, `--trust-remote-code` injected; KV dtype / attention / MoE backends come from the contributor preset, not hard-coded | config_maintainer.json, engine_resolved_maintainer.json |
+| `configure_acceptance` (env before import) | adapted | vLLM's synthetic mode is an engine config field (`rejection_sample_method=synthetic`), not an env; the bench asserts the RESOLVED config (synthetic, rates, adaptive verification off) before running | engine_resolved_maintainer.json |
 | `create_workers` in scheduler order | adapted | `LLMEngine.from_engine_args(usage_context=OPENAI_API_SERVER)`: the engine's own construction (load, KV sizing, capture), identical to `vllm serve`; the worker is `engine.model_executor.driver_worker.worker` | all GPU points |
 | ParallelState from the topology | adapted | engine derives it (V3); `compare_resolved_parallel` raises on any mismatch | all |
-| `initialize_kv` + `validate_kv_layout` | adapted | fills every KV cache group's reserved blocks through `runner.kv_caches_by_layer` (the per-layer, block-indexed tensors the KV connectors see): `random` = GLM rule generalized (1-byte storage: bytes in [0, 0x7C), finite under every fp8/e8m0/fp4/bf16-high-byte reading; wider floats uniform[-1, 1]); circular buffers (compressor-state rings) zeroed as vLLM's DecodeBenchConnector does (V6); unknown dtypes raise; a tensor whose first dim is not num_blocks raises. Inventory in `memory.kv_init_inventory`, groups in `engine_resolved_yihou.json` | all |
+| `initialize_kv` + `validate_kv_layout` | adapted | fills every KV cache group's reserved blocks through `runner.kv_caches_by_layer` (the per-layer, block-indexed tensors the KV connectors see): `random` = GLM rule generalized (1-byte storage: bytes in [0, 0x7C), finite under every fp8/e8m0/fp4/bf16-high-byte reading; wider floats uniform[-1, 1]); circular buffers (compressor-state rings) zeroed as vLLM's DecodeBenchConnector does (V6); unknown dtypes raise; a tensor whose first dim is not num_blocks raises. Inventory in `memory.kv_init_inventory`, groups in `engine_resolved_maintainer.json` | all |
 | `allocate_batch` (reserve once; capacity, row width, context checks) | adapted | `BatchPlan`: per request and per KV group block lists sized for ISL + max_accept x ceil(OSL/min_accept) + 2(1+K) (requests progress independently, V2); SWA groups get null blocks before the window, rings 1 block; checks num_blocks, `max_num_seqs`, `max_num_batched_tokens`, `max_model_len` before allocating | memory.* in every result |
 | string request ids offset by DP rank | implemented | `bench-<epoch>-<offset+i>` | all |
 | `bootstrap` (one-token untimed target+draft forward) | adapted | one-token admission SchedulerOutput (V5: runs as a decode row); asserts 1 token emitted and device context == ISL. The serving padded 1+K admission is not used (V4: zeroed draft slots would be accepted synthetically and the loop would not start at ISL) | all |
@@ -84,11 +84,11 @@ Engine facts the adaptations rest on (code read of the pinned image source, copi
 | `count_graph_executions` (target / draft / draft_extend) | adapted | wraps `run_fullgraph` of the target `CudaGraphManager` and the DSpark `query_cudagraph_manager`; `draft_extend` null (DSpark has none, V5) | GPU table |
 | `target_graph` per step, `target_graph_iterations` | implemented | + `draft_graph` / `draft_graph_iterations` | all |
 | terminal policy | adapted | per request (V2): a request that reached OSL keeps decoding in the fixed batch, tokens paid not counted; run ends when all are done; `request_completion_iteration_min/max` | all |
-| per-rank JSON, steps JSONL, all_gather aggregate, rank-0 result | implemented | + `engine_resolved_yihou.json` | all |
-| result fields | implemented / adapted | all GLM fields; `pinned_vllm`, `pinned_image`; added step percentiles, host execute/sample p50, acceptance rates/bounds, kv_init, cudagraph_mode | result_yihou.json |
+| per-rank JSON, steps JSONL, all_gather aggregate, rank-0 result | implemented | + `engine_resolved_maintainer.json` | all |
+| result fields | implemented / adapted | all GLM fields; `pinned_vllm`, `pinned_image`; added step percentiles, host execute/sample p50, acceptance rates/bounds, kv_init, cudagraph_mode | result_maintainer.json |
 | `module_source_paths` | adapted | model_runner, rejection_sampler, speculator module | all |
 | `main()` asserts (topology, PP1/CP1/DCP1/MoEDP1, a2a none, spec, no dummy) | adapted | PP/DCP/PCP owned (=1), dummy load refused, synthetic + no adaptive verification asserted on the resolved config; a2a backend: N.A. (vLLM all2all is chosen by the engine from the topology; not overridden) | all |
-| config_yihou.json byte-compatible when features off | implemented | same omission rule; engine CLI redacted | equivalence smoke |
+| config_maintainer.json byte-compatible when features off | implemented | same omission rule; engine CLI redacted | equivalence smoke |
 | `--profile` env in parent before spawn | implemented | | profile point |
 | rank spawning `mp.spawn` | implemented | `torch.multiprocessing.spawn`, rank env (RANK/LOCAL_RANK/WORLD_SIZE/MASTER_*) set per child for the external launcher; ranks `os._exit(0)` after results (engine teardown skipped) | all |
 
@@ -104,7 +104,7 @@ Engine facts the adaptations rest on (code read of the pinned image source, copi
 | `lens_digest`, `rank_progress_signature`, `validate_rank_progress`, `aggregate_rank_summaries` | implemented / adapted | accept vector digested |
 | `isl_spec.py` | implemented | verbatim copy |
 
-## bench/profiling_yihou.py
+## bench/profiling_maintainer.py
 
 | GLM-5.2 feature | status | note |
 |---|---|---|
@@ -145,19 +145,19 @@ Engine facts the adaptations rest on (code read of the pinned image source, copi
 
 | GLM-5.2 test file | status | port |
 |---|---|---|
-| `test_isl_spec_yihou.py` | implemented | `tests/test_isl_spec.py` verbatim |
-| `test_batch_state_yihou.py` | adapted | per-request terminal policy, acceptance rates/bounds, block sizing, fill rules, help import test |
-| `test_topology_yihou.py` | adapted | vLLM topology, accept-vector signature, aggregate, CLI ownership |
-| `test_comparison_yihou.py` | adapted | in `tests/test_scripts.py` (waves, budget) |
+| `test_isl_spec_maintainer.py` | implemented | `tests/test_isl_spec.py` verbatim |
+| `test_batch_state_maintainer.py` | adapted | per-request terminal policy, acceptance rates/bounds, block sizing, fill rules, help import test |
+| `test_topology_maintainer.py` | adapted | vLLM topology, accept-vector signature, aggregate, CLI ownership |
+| `test_comparison_maintainer.py` | adapted | in `tests/test_scripts.py` (waves, budget) |
 | (new) `tests/test_scripts.py` | added | gates, collect import, ARG CHECK, run_profile guard, stage timer report, secret scan |
 
 ## GPU validation (GPU node, 2026-11-25; bench GPUs 0,1 in `wiki-artifact-inproc-v3`, server GPUs 2,3)
 
 All points under `/local-disk/wiki-artifact/inproc_bench_20261125/work_v3/iterations/`. Engine: DP2 TP1, preset
-`dsv41_llying_decode.args` (aiter MoE, fp8_e4m3 KV, mxfp4 indexer, block 128, FULL_DECODE_ONLY, max capture 1728,
+`dsv41_contributor_decode.args` (aiter MoE, fp8_e4m3 KV, mxfp4 indexer, block 128, FULL_DECODE_ONLY, max capture 1728,
 max-model-len 1048576, gpu-memory-utilization 0.95, engram CPU offload), DSpark K=5 synthetic 3.51 (rates
 [1, 1, 0.51, 0, 0]). Resolved KV: 450,560 blocks per rank with graphs (486,276 eager), 6 groups (4 SWA, window 128,
-32-token blocks; 1 compressed MLA + indexer, 128-token blocks; 1 compressor-state ring) — `engine_resolved_yihou.json`.
+32-token blocks; 1 compressed MLA + indexer, 128-token blocks; 1 compressor-state ring) — `engine_resolved_maintainer.json`.
 
 | point | what | result | gate |
 |---|---|---|---|
@@ -167,10 +167,10 @@ max-model-len 1048576, gpu-memory-utilization 0.95, engram CPU offload), DSpark 
 | v3_A_list_c448 | shape A ISL list (presets/isl_shapeA_per_dp_rank.txt: mean 174,338, 106,822..829,824) | step p50 104.80 ms; one 20,837 ms step at iteration 128 on both ranks (inside the output sync), so TPOT 50.96 ms; accept 3.508011664261664 | PASS |
 | v3_A_list_c448_r2 | repeat of the list point | step p50 104.51 ms; slow steps 191 ms + 1049 ms at iterations 74/75 (not 128); TPOT 31.33 ms, 7151 tok/s/GPU; accept 3.508011664261664 (bit-identical to run 1) | PASS |
 | v3_A_u173k_dbfill | shape A uniform with `--kv-init decode-bench` (vLLM DecodeBenchConnector contents) | step p50 108.14 ms (+3.7 % vs random fill), TPOT 31.60 ms, accept 3.514781414237936 (identical to random fill) | PASS |
-| p_v3_A_u173k_graphon | profile, graph on, 40 steps, window 20-25, all ranks, capture trace | stage timer per step: target_forward 94.9 ms, target_sample 1.75 ms, draft_propose 6.9 ms; 127 distinct kernels; top: nccl 25.9 ms/step, mfma_moe1 afp8_wfp4 20.6, _engram_lookup 12.3, gemm2_a4w4 11.9, _sparse_mla_fp8 4.5 (same kernel families as llying's trace-d); capture inventory written | profiled (gate rejects it, as intended) |
+| p_v3_A_u173k_graphon | profile, graph on, 40 steps, window 20-25, all ranks, capture trace | stage timer per step: target_forward 94.9 ms, target_sample 1.75 ms, draft_propose 6.9 ms; 127 distinct kernels; top: nccl 25.9 ms/step, mfma_moe1 afp8_wfp4 20.6, _engram_lookup 12.3, gemm2_a4w4 11.9, _sparse_mla_fp8 4.5 (same kernel families as contributor's trace-d); capture inventory written | profiled (gate rejects it, as intended) |
 | v3_paths_c64_8k | check_compare_paths C64 ISL 8192, 2 steps | accept + committed context identical in graph / graph_repeat / eager / eager_repeat; sampled ids and drafts differ already between graph and graph_repeat; eager modes 0 graph replays | info |
 | v3_cmp_A_u173k_serverlike | compare_server, 448 requests in one wave, server-like (decode-bench fill, token 1 from admission) | decode TPOT 31.51 ms, accept 3.5148, 298 steps | info |
-| eqsmoke_noprofile_{patched,pristine}_yihou | equivalence_smoke vs bench_snapshot of v3_A_u173k_c448 | EQUIVALENCE ok (no differences in iterations, accept, histogram, tokens, graph counts); TPOT 7.909 vs 7.946 ms. The snapshot is the same code, so this shows repeatability, not a feature-off comparison | ok |
+| eqsmoke_noprofile_{patched,pristine}_maintainer | equivalence_smoke vs bench_snapshot of v3_A_u173k_c448 | EQUIVALENCE ok (no differences in iterations, accept, histogram, tokens, graph counts); TPOT 7.909 vs 7.946 ms. The snapshot is the same code, so this shows repeatability, not a feature-off comparison | ok |
 | collect_sweep | prefix v3_A_u173k | 2 points pass, exit 0 | ok |
 
 ### Equivalence against the real engine (v3_srv3_A_u173k_o16k)
@@ -178,7 +178,7 @@ max-model-len 1048576, gpu-memory-utilization 0.95, engram CPU offload), DSpark 
 `vllm serve` with the same preset, DP2 TP1, the same speculative config, `CanonicalDecodeBenchConnector`
 (`connector/canonical_decode_bench.py`: the stock DecodeBenchConnector makes this image refuse fp8_e4m3 KV — run
 v3_srv_shapeA_u173k failed with `ValueError: --kv-cache-dtype fp8_e4m3 needs gfx950 and the aiter sparse MLA kernel
-..., which is off with a KV connector`; llying's Mooncake passes the same check through `canonical_kv`),
+..., which is off with a KV connector`; contributor's Mooncake passes the same check through `canonical_kv`),
 `--api-server-count 1 --enable-logging-iteration-details`; client `vllm bench serve` random ISL 173000, OSL 16384,
 448 requests at max concurrency 448, ignore_eos. (OSL 1024 in v3_srv2 never had 224 requests running at once:
 admission took ~110 s.)

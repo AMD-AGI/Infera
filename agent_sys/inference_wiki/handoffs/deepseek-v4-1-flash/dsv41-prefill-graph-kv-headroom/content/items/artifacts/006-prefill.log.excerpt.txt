@@ -1,0 +1,4 @@
+419: (Worker_DP0 pid=530) INFO 11-29 07:46:51 [model_runner.py:1241] Graph capturing finished in 85 secs, took 12.20 GiB
+456: (Worker_DP0 pid=530) INFO 11-29 07:46:56 [gpu_worker.py:847] Available KV cache memory: 75.94 GiB
+462: (EngineCore_DP0 pid=416) INFO 11-29 07:46:56 [kv_cache_utils.py:1134] GPU KV cache size: 37,269,384 tokens, Maximum concurrency for 1,048,576 tokens per request: 35.54x
+594: (Worker_DP0 pid=530) INFO 11-29 07:47:50 [model_runner.py:1241] Graph capturing finished in 34 secs, took 11.52 GiB

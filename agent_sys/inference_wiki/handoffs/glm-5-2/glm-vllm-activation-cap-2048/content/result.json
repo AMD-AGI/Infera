@@ -1,0 +1,80 @@
+{
+  "run_ids": [
+    "a5",
+    "a6",
+    "a37-A1",
+    "a49-B"
+  ],
+  "result": "Original a5/a6 D batching 8192 to 2048 increased measured usable KV per rank from 2,955,712 to 3,141,120 tokens (+6.27%). The source reports 47% to 35% KV-full samples and an unchanged matched FULL-step time. The independent a37/a49 gate retained this cap. Scope: device capacity and workload headroom; single-run throughput variation does not establish an isolated speedup.",
+  "context": "GLM-5.2 vLLM v0.34 MI355X P4D4 DP4 C104, decode activation reserve, Nov 24. Scope direct capacity improvement; tested final a25/a37/a49 retain D2048. The a5 and a6 timing runs used simulated acceptance 2.99. The later C152 reference used 3.33. The base m10/a-series stack ran a 1.9 TB (1.73 TiB) prefill CPU KV tier, above the later-identified InferenceX per-role cap of about 1.47 TiB for the 4-GPU prefill; absolute scores and prefill-side deltas are not validated under that cap.",
+  "comparator": "a6 only caps D workspace on same a5 node/config. a37 A1 actual final configuration contains D2048 and independent full correctness; no direct a6 separate gate. The prior 1024 cap failure had an ambiguous cause and does not qualify 1024.",
+  "quality_evidence": "a37 actual A1 config retained D --max-num-batched-tokens 2048 and P4096; full GSM8K 1273/1319, needle 32/32, filler 31/32, gate acceptance 3.513, or 3.414 with runaway answers removed (`results/gate-accept/fit-1125-1900.txt`). The retained a37 gate file ends with `gate clean: no` because the source `scripts/gate_ok.py` reads only a 200-question probe count (`correct=N/200`, at least 190); this full 1319-question gate meets its other criteria: smoke 6/6, garbled 0, bad_start 1 (at most 1), acceptance 3.513 (at least 3.0). Later a49/C1 recipe with D2048 full eval. Capacity directly observed in a6 and exact tested final cap validated; scope quality to final matched knob.",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/README.zh-CN.md",
+      "lines": "785-803,131-142",
+      "sha256": "b34fc294521d5139c506aff2de8bfeea1868451ad9f977b03ba964cf3541fb63",
+      "bytes": 144313,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a6/decode-kv-size.txt",
+      "lines": "1-4",
+      "sha256": "29df9b1c5634a99ad379dd270342ba6f015f9eb057e5263ac316280bd8603a01",
+      "bytes": 670,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a37/A1/config.txt",
+      "lines": "1-1",
+      "sha256": "ef4e8f3963d0d312b3e2d8df2f49b6e16788408e9067479c7bc424a1af2ea214",
+      "bytes": 517,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/a5/lb-kv-active.txt",
+      "lines": "1",
+      "sha256": "f3ce17292a894311fe47b70a88668be3b8008440aa22d8a91d67f2ee1a9175fc",
+      "bytes": 46,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/results/gate-accept/fit-1125-1900.txt",
+      "lines": "1-end",
+      "sha256": "9bacd38a1b6af95b611ff4b3b743b6bdd3512baed328a1f9c1c654ed67faba4f",
+      "bytes": 2658,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-pd-opt-20261123/scripts/gate_ok.py",
+      "lines": "1-end",
+      "sha256": "1a7be370200e5cad5817f37a4e5ea9e76fd40586434f5ada6a830cc6f83aecaf",
+      "bytes": 821,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-p4d4-cluster-a-20261117/README.zh-CN.md",
+      "lines": "128,236",
+      "sha256": "2611c665c611a9cb3d0140ef390e71383f851b9d55cd841da96b40033817c4c1",
+      "bytes": 61079,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "a6 no directly separate full model gate; exact cap later used in independently validated a37/a49 final config. Original a6 deployment and capacity result present.",
+    "The a5 control's 2,955,712 tokens per rank has no engine log line in the source results: a5's run script did not capture the KV size, a capture that a6's script added (`012-decode-kv-size.txt`). The value comes from the source comparison table, which matches the earlier m-series value at decode utilization 0.95. The retained `048-lb-kv-active.txt` shows a5's decode load balancer configured with that capacity; a6 kept the same setting, so it is configuration, not a measurement."
+  ],
+  "scope": "Later independent gates cover the adopted configuration. They do not isolate a6 as a throughput or model-quality test.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

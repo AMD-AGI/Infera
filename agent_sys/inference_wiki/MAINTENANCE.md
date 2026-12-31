@@ -20,11 +20,33 @@ measurement scope, active configuration, repeat coverage and uncertainty.
 
 An exact operator improvement is qualified at the operator boundary. A
 serving claim requires qualifying serving evidence. An intervention with
-a validated stability or correctness benefit can qualify for that target.
+a validated capacity, component latency, stability or correctness benefit
+can qualify for that target. Review the measured component and the binding
+stage independently of the whole-serving score. A neutral serving score
+can accompany a useful component or capacity improvement at a different
+bottleneck. Admit the demonstrated effect at its verified scope, preserve
+the actual serving result as context, and retain the conditions for its use.
 A simulated-acceptance result retains its actual acceptance contract and
 applicable independent correctness evidence. Record known measurement
 limitations shared by the baseline and candidate, and admit the comparison
 only within its original qualified scope.
+
+An experimentally demonstrated effective result can remain useful when its
+original deployment record or complete Handoff is unavailable. Qualify the
+surviving measured evidence, comparator, context and applicable correctness
+before admission. Tag that individual experience `evidence:handoff-missing`,
+add the same tag to its relationship, and record the original run identity,
+source, missing artifacts and search in
+[the recovery inventory](graph/missing-handoffs.json). Recover the original
+material when it becomes available, link the validated Handoff, and update
+both the tags and inventory. Every public experience requires either its
+direct Handoff reference or a matching entry in this inventory. If the
+cited source record declares a Handoff, link it; keep the inventory entry
+only when that Handoff lacks the rated comparison, and name it with the
+reason in the entry's `declared_handoff`.
+`unverified_by_experiment` identifies the
+separate case of an idea lacking experimental verification, which remains
+in the private review collection.
 
 Keep proven diagnostic, profiling, tool, reporting and auxiliary executions
 that demonstrate their intended output. Preserve controls needed for an
@@ -58,10 +80,20 @@ complete list of currently adopted Infera Knowledge PRs. Apply the
 3. Revisit previously held or partially adopted material when new
    qualifying evidence becomes available. Keep the source identity and
    disposition reasons available for subsequent review.
+   For source rows classified as confirmed, supported, partial or
+   confirmed with no overall gain, check the individual measured scopes,
+   successful diagnostic operations and applicable correctness evidence.
+   Identify the corresponding existing solution or establish the new
+   cause/solution binding for each qualifying action. Record explicit
+   source-specific reasons for excluded scopes and canonical references
+   for duplicated evidence. A missing original Handoff follows the
+   recovery protocol above.
 4. Inventory the changed source records and their stable identities,
    evidence coverage, validation and publication boundaries. For authorized
    original experiment packups, compare original run identities and source
-   file digests against the already published evidence.
+   file digests against the already published evidence. For the original
+   experiment records pinned in the adoption ledger, review the commits after
+   each pinned revision, including corrections to files the ledgers cite.
 5. Decide which records extend a canonical entry, justify a new entry, or
    require exclusion or unresolved review. Record their dispositions.
    Update the adoption ledger after completing and validating the source
@@ -111,6 +143,27 @@ Distinguish its retained experiments and their individual evidence.
 Split a source bundle only when complete independent records and their
 attribution are available.
 
+Keep imported evidence projections under the Handoff's `content/items/`
+directory. The repository's archive exclusions preserve the reviewed
+bytes and patch context in that directory. Use the Handoff's `SOURCE.json`
+to record original and published checksums, and reference the assets from
+the canonical Handoff page.
+
+When another Handoff already publishes the same bytes, link that copy
+instead of publishing the file again. Keep this Handoff's `SOURCE.json`
+row as a provenance row: its `source_*` fields and a `projection` that
+names the publishing Handoff and file, without `public_path` or
+`public_sha256`. The publishing Handoff's row carries the canonical
+checksum, and its alias table explains the file's path aliases.
+
+Keep each new file within the repository size limit. For a large gzip
+stream, record its `logical_path`, the ordered `gzip_parts` list and the
+complete `uncompressed_sha256` in one source row. Give each physical
+member its own `public_path` and `public_sha256` in `published_files`.
+Use names such as `trace.part001-of-003.gz` for `trace.gz`. Concatenate
+members in order and verify the decompressed bytes against the reviewed
+projection. A single gzip file may also pin its uncompressed digest.
+
 In an analysis Handoff, preserve the observations, intermediate artifacts
 and outcome of that particular operation. Place reusable decisions about
 causes and optimization actions in the Graph or Workflow. The Handoff
@@ -143,6 +196,46 @@ experimental conditions and uncertainty. Label transformed evidence and
 record affected dependencies or omissions. Distinguish native acceptance,
 forced acceptance, synthetic inputs, CPU archive checks and measured
 serving results.
+
+### Multi-file experiment records
+
+For an experiment documented across several files, keep the original
+`provenance.run_ids`, `source_records` (Knowledge aliases) and a nonempty
+`source_files` array. Record each repository-relative `path`, Git `revision`,
+`lines` or field selector, original file `sha256` and, for an unredacted
+path, `path_sha256` of the UTF-8 path. A Knowledge alias names the PR and
+its row, such as `pr23-DC9`; keep prose about related rows in the
+description or comparator. Use an empty `source_records` list if no
+Knowledge alias exists. In the recovery inventory, list the source's
+`run_ids` in order, joined with a comma and a space, in the `run` field.
+For an identifying path, publish a portable alias, set `path_redacted: true`
+and omit `path_sha256`: a digest of a short host, cluster or job name is
+reversed by enumerating candidates. Mark the same alias in a Handoff
+`SOURCE.json` row with `source_path_redacted: true` and no
+`source_path_sha256`, and in a `content/result.json` source locator with
+`path_redacted: true`. Keep the original path in the private source review.
+Contributor, maintainer and site names in source paths are published as the
+neutral aliases `contributor`, `maintainer`, `cluster-a` and `cluster-b`
+(`cluster_a` and `cluster_b` next to an underscore), and site mount points as
+`/shared`, `/mnt/scratch` and `/apps`. Such a path does not resolve at its
+revision, including in `knowledge_source_path` and `original_source_path`
+provenance, digest-only `SOURCE.json` rows and `revision:path` citations in
+prose: identify the original by its recorded content digest.
+Before publication, run `python3 utils/check_wiki.py --sources <checkout>`
+against the authorized checkout. It checks each unredacted path, content
+digest and line selector and resolves each alias by its content digest at
+the recorded revision. The public validator checks formats and redaction
+markers only.
+
+Record the comparator, scope and quality evidence. Use `handoff_status`
+of `canonical` for a reused Handoff, `reconstructable` for an original
+execution projected into the Wiki, or `missing` if no public projection
+exists. A projection alone does not promise a runnable deployment.
+A report may describe several arms. Bind each accepted observation to
+the Handoff for that specific comparison, or use the recovery inventory
+if only a different arm or diagnostic is available. Reuse the existing
+experience ID for the same practice across ledgers. A second citation
+does not earn another rating.
 
 ## 4. Reuse and extend Tasks and Workflows
 
@@ -300,15 +393,20 @@ entry catalogs.
 python3 utils/route.py build-index
 python3 utils/route.py check
 python3 utils/check_wiki.py
+python3 -m pytest -q utils/tests
 ```
+
+With the authorized source checkout at hand, run `check_wiki.py` with
+`--sources <checkout>` as well (see
+[Multi-file experiment records](#multi-file-experiment-records)).
 
 The builder regenerates `graph/index.json`, `graph/coverage.md` and
 `handoffs/INDEX.md`. Tag lookup through `utils/find.py` reads the current
 authored pages and Graph records at query time. Update the authored Task
 and Workflow catalogs, model navigation pages, source disposition ledgers
 and each Workflow's `task-links.json` when their underlying entries change.
-During PR review, assess the exclusion table. Refresh the overview diagrams
-with `python3 overview/render.py` and verify them with
+During PR review, assess the exclusion table. Refresh the overview diagram
+with `python3 overview/render.py` and verify it with
 `python3 overview/render.py --check`. Use `graph/coverage.md` for the
 canonical counts. Remove the temporary exclusion table before publication.
 
@@ -316,7 +414,10 @@ The required lint job runs `check_wiki.py` whenever it runs: for code,
 Agent System files including documentation, and `examples/`. A change
 limited to other documentation (`manual/`, other Markdown files, the root
 `LICENSE`) skips lint, so a Wiki link into it is checked by the next run.
-The separate Agent System suite covers execution and export.
+The separate Agent System suite covers execution and export. CI runs it as
+`python -m pytest tests` from `agent_sys`, and it also collects the
+Wiki-local `utils/tests` diagnostic and ledger suite through
+`tests/tools/test_inference_wiki_utils_suite.py`.
 The documentation check follows relative Markdown links, references and images
 in authored Wiki pages, including bundled example READMEs. Use Markdown links
 inside the repository. It skips symlinked pages and the payload files under
@@ -353,7 +454,11 @@ Conduct semantic review alongside structural validation:
 After the source review is complete, prepend a new UTC cutoff to
 [versions.json](versions.json) with the complete set of currently adopted PR
 numbers. Add PRs that contributed selected material and retire a PR number
-only when its adopted material has been withdrawn. Keep the adopted PRs
+only when its adopted material has been withdrawn. The entry's `original_sources`
+pins each adopted set of original experiment records at the reviewed
+revision, as a `source` label and a `revision`; the checker requires the current entry to pin
+exactly the revisions that the ledgers' `source_files` cite. Entries
+without the field predate Git-pinned original sources. Keep the adopted PRs
 in the ledgers' `source_reviews` or record provenance. When withdrawing one,
 remove its active citations and add a `retirements` row to the relevant
 source ledger with `pr`, the new snapshot's `timestamp`, the PR's reviewed
@@ -363,3 +468,15 @@ still cites that revision or names that PR. Preserve earlier
 entries as history. Documentation-only updates keep the last completed
 source-review cutoff so that a later incremental extraction can still
 find new source changes.
+
+## 9. Explicit requirements
+
+Every contribution must meet these requirements; review checks each one.
+
+1. **Descriptive Handoff titles.** The H1 title of a Handoff README says in
+   plain words what the Handoff shows: the model, the engine or component,
+   and the operation, measurement or diagnosis, as stated in its own Purpose
+   and Results. Do not use the directory slug, a run code or an arm label as
+   the title; keep such identifiers in the body. For example, write "DeepSeek-V4.1
+   Flash vLLM K39 C1152 serving score and native output checks", not
+   "dsv41 k39 f05 serving".

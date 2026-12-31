@@ -5,7 +5,7 @@
 # default to this port's reference point (#5034 shape TP4/DPA4/EP4, C64, ISL 8192, OSL 1024, accept 3.51).
 #
 # A profiled run is NOT a performance measurement. TPOT / throughput from the emitted
-# result_yihou.json must not be quoted as performance; use the non-profiled runs.
+# result_maintainer.json must not be quoted as performance; use the non-profiled runs.
 #
 # Usage: bash run_profile.sh [--dry-run] ITERATION [extra benchmark args...]
 # Environment overrides (all optional):

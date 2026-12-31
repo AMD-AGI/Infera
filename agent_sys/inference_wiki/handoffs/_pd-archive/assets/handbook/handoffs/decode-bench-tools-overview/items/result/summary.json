@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "decode-bench-tools-overview",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/decode-bench-tools-overview/items/result/summary.json",
-    "source_sha256": "56da79484016b79e9528f9f7c968d5642c55185c209619a85f290064db160235"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/decode-bench-tools-overview/items/result/summary.json",
+    "source_sha256": "56da79484016b79e9528f9f7c968d5642c55185c209619a85f290064db160235",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

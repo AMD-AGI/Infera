@@ -1,7 +1,7 @@
 # Pointer: in-process whole-step decode bench (tool 3)
 
 ## Origin
-- Repository: an internal SGLang bench-script repository (personal development branch), tool
+- Repository: an internal SGLang bench-script repository, tool
   directory `sglang_decode_internal_bench_and_profiling/`.
 - Commits: `4d982fa0` (code first in git, 2026-09-10), `23f472d2` (profiling), `fd063cab`
   (consolidation of three divergent copies into one tool dir, 2026-09-15), `bce29162` (heterogeneous

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "sweep-heterogeneous-isl-batch",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sweep-heterogeneous-isl-batch/items/result/summary.json",
-    "source_sha256": "b8fb5a33dc2cdec8fdff05672d3377a15db006d034601dc11b8a668db86f74d4"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/sweep-heterogeneous-isl-batch/items/result/summary.json",
+    "source_sha256": "b8fb5a33dc2cdec8fdff05672d3377a15db006d034601dc11b8a668db86f74d4",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

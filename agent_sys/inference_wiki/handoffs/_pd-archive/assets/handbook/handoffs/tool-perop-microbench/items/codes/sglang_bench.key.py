@@ -6,7 +6,7 @@
 # Copyright (c) 2025-2026, Advanced Micro Devices, Inc. All rights reserved.
 ###############################################################################
 # EXCERPT (verbatim functions) of aklr/benchmarks/models/sglang_bench.py @ 33689332
-# (AMD-AGI/SIKL, renamed AKLR). Omitted: publish_once, moe_parallel, versions, table,
+# (byte-identical in AMD-AGI/AKLR @ 9a296161). Omitted: publish_once, moe_parallel, versions, table,
 # trace_step and other report helpers. Not runnable alone.
 
 """Shared bench plumbing: sglang forward setup, batch prep, graph/eager timing, MoE layouts, versions and tables."""

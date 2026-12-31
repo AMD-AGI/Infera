@@ -12,6 +12,6 @@
   "source_artifacts": [
     "content/items/result/source/gpu-validation.txt",
     "content/items/result/source/PR33059-validation.md",
-    "content/items/code/test_dsv32_dp_mtp_yihou.py.txt"
+    "content/items/code/test_dsv32_dp_mtp_maintainer.py.txt"
   ]
 }

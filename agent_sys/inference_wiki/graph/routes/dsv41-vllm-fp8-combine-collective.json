@@ -29,14 +29,19 @@
     {
       "task": "trace-analysis",
       "observations": [
-        "BF16 AG/RS communication dominates qualifying large token collectives."
+        "BF16 AG/RS communication dominates qualifying large token collectives.",
+        "Align the relevant process, request or rank event with matched request/context/active-batch cohorts and actual stage cadence."
       ],
-      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits."
+      "discriminate": "Compare the matched workload phase, queue residence and actual active dispatch; exclude changes in workload or upstream waits. Check that the measured interval is exposed and changes consistently with the proposed cause, controlling for load, graph dispatch, cache and acceptance."
     },
     {
       "task": "kernel_profiling",
       "observations": [
-        "BF16 AG/RS communication dominates qualifying large token collectives."
+        "BF16 AG/RS communication dominates qualifying large token collectives.",
+        "Exposed BF16 reduce-scatter/combine in D graph profile.",
+        "Actual graph replay and hidden size meet tested implementation support.",
+        "Measured FP8 peer exchange faster at relevant aggregate token count, with eager fallback crossing measured.",
+        "Measure the exposed device time and actual backend, shape and rank for the relevant operator or collective."
       ],
       "discriminate": "Check the active kernel and collective spans using the same measured phase and shapes."
     }
@@ -64,6 +69,11 @@
       "path": "handoffs/deepseek-v4-1-flash/dsv41-vllm-fp8-combine-collective/README.md",
       "locator": "Results",
       "description": "Selected qualified source experiment, measured scope and applicable validation."
+    },
+    {
+      "path": "graph/source-coverage/dsv41-expert-evidence.json",
+      "locator": "contributor-dsv41-decode-fp8-combine-graph",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

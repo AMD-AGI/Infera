@@ -1,0 +1,6 @@
+{
+  "missing": [
+    "Decode routed-MoE table that content/items/code/u16-arm-config.sh sets as AITER_CONFIG_FMOE, the tune/dmoe/a4map4096to2048s/tuned_fmoe.csv of the run's work tree. The cluster A work tree took it from cluster A's earlier work tree, whose table is 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34:contributor/vllm-1p1d-dsv41-cluster-a-20261202/w/tune/dmoe/a4map4096to2048s/tuned_fmoe.csv:44061dcb3c9e2417cd6fc8424ffc572ed2d6f54cd36002ec93d2b76401b65514. A cluster B copy is not in the source tree.",
+    "The deployment kit whose leg script sources the arm configuration."
+  ]
+}

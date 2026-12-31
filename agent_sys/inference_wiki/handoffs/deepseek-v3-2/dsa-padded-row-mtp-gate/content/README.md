@@ -24,6 +24,6 @@ Functional DSA support/correctness proof for aggregated DP/MTP. No DI serving sp
 
 - [gpu-validation.txt](items/result/source/gpu-validation.txt)
 - [PR33059-validation.md](items/result/source/PR33059-validation.md)
-- [test_dsv32_dp_mtp_yihou.py.txt](items/code/test_dsv32_dp_mtp_yihou.py.txt)
+- [test_dsv32_dp_mtp_maintainer.py.txt](items/code/test_dsv32_dp_mtp_maintainer.py.txt)
 
 [Source manifest](../SOURCE.json)

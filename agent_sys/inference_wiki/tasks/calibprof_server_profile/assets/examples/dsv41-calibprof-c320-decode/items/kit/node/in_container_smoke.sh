@@ -4,9 +4,9 @@
 #   1b torch CUDA-graph probe, mode capture (capture attribution after stop/start)       (informative)
 #   1c team native HIP probes (hipcc module + memcpy graph probes, run_native.sh)       (informative)
 set -uo pipefail
-SDK=/yihou/local/calib_profiler/build
-CP=/yihou/runtime/calib_profiler
-SRC=$(ls -d /yihou/local/calib_profiler/src-*/projects/rocprofiler-sdk | head -1)  # build extracts into src-<digest16>
+SDK=/maintainer/local/calib_profiler/build
+CP=/maintainer/runtime/calib_profiler
+SRC=$(ls -d /maintainer/local/calib_profiler/src-*/projects/rocprofiler-sdk | head -1)  # build extracts into src-<digest16>
 export LD_LIBRARY_PATH=$SDK/lib:/opt/venv/lib/python3.12/site-packages/_rocm_sdk_devel/lib  # nightly image: ROCm 10 from TheRock wheels
 # ROCPROFILER_REGISTER_LIBRARY unset: the fork SDK is mounted over the wheel SDK (env.sh)
 export ROCP_TOOL_LIBRARIES=$SDK/lib/rocprofiler-sdk/librocprofiler-sdk-json-tool.so

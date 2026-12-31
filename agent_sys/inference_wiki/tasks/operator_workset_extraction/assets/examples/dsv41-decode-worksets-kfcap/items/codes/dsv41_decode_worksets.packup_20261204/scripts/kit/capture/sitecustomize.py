@@ -1,11 +1,11 @@
 """Routing / indexer call capture for the dsv41 decode KF worksets (forge2, 2026-12-03). Active only when
-YIHOU_KFCAP_DIR is set; put this directory first on PYTHONPATH of the SGLang (tool3 or D engine) process.
+MAINTAINER_KFCAP_DIR is set; put this directory first on PYTHONPATH of the SGLang (tool3 or D engine) process.
 Pattern: measure/capture/sitecustomize.py (patch the module attribute where callers resolve it, chain the image's
 sitecustomize).
 
 MoE routing: wraps aiter.fused_moe.fused_moe (SGLang moe_runner/aiter.py imports it lazily, so the patched attribute
 is what it calls). For the TARGET model only (w1 with 96 local experts; the draft has 32) it keeps, per row count R,
-every call (up to YIHOU_KFCAP_MOE_MAX, default 30000): rows, topk_ids int16, topk_weight fp16 (host copies; run with CUDA
+every call (up to MAINTAINER_KFCAP_MOE_MAX, default 30000): rows, topk_ids int16, topk_weight fp16 (host copies; run with CUDA
 graphs DISABLED - under graph replay the Python wrapper only sees capture-time dummies), flushed every 200 calls to
 route.pid<pid>.<seq>.pt (eager row counts vary step to step: 06:20Z node-A run 1 wrote none with a per-row quota).
 Convert with route_convert.py.
@@ -16,19 +16,19 @@ the same layer (topk_transform_paged_hip, select_candidate_blocks_hip, topk_with
 argument that IS the logits tensor is stored as the marker "__LOGITS__", so a replay may fuse logits + top-k. The
 fused page8 reindex path (topk_within_candidate_blocks_page8) is a one-call chain. Per call: arguments before (host
 copies; the index-K pools are per layer, sized by the KV capacity: check disk) and after (mutated outputs) and the
-return value. First YIHOU_KFCAP_IDX_N (default 2) chains per (kind, rows, power-of-2 bucket of the max compressed
+return value. First MAINTAINER_KFCAP_IDX_N (default 2) chains per (kind, rows, power-of-2 bucket of the max compressed
 length) -> idx.<kind>.pid<pid>.R<rows>.L<maxlen>.<n>.pt. Decode calls only (is_decode False = prefill: skipped);
-YIHOU_KFCAP_IDX_ROWS (comma list of row counts T) limits which batch sizes are recorded. Never records weights.
+MAINTAINER_KFCAP_IDX_ROWS (comma list of row counts T) limits which batch sizes are recorded. Never records weights.
 """
 import os
 import sys
 
-_OWNER_TAG = os.environ.get("OWNER_TAG", "yihou")  # log tag only; configurable
+_OWNER_TAG = os.environ.get("OWNER_TAG", "maintainer")  # log tag only; configurable
 
-_OUT = os.environ.get("YIHOU_KFCAP_DIR")
-_MOE_MAX = int(os.environ.get("YIHOU_KFCAP_MOE_MAX", "30000"))
-_IDX_N = int(os.environ.get("YIHOU_KFCAP_IDX_N", "2"))
-_IDX_ROWS = {int(x) for x in os.environ.get("YIHOU_KFCAP_IDX_ROWS", "").split(",") if x.strip()}
+_OUT = os.environ.get("MAINTAINER_KFCAP_DIR")
+_MOE_MAX = int(os.environ.get("MAINTAINER_KFCAP_MOE_MAX", "30000"))
+_IDX_N = int(os.environ.get("MAINTAINER_KFCAP_IDX_N", "2"))
+_IDX_ROWS = {int(x) for x in os.environ.get("MAINTAINER_KFCAP_IDX_ROWS", "").split(",") if x.strip()}
 _IDX_FNS = ["aiter_fp4_paged_mqa_logits", "topk_transform_paged_hip", "select_candidate_blocks_hip",
             "topk_within_candidate_blocks_hip", "topk_within_candidate_blocks_page8"]
 _SITES = {"aiter.fused_moe": ["fused_moe"],

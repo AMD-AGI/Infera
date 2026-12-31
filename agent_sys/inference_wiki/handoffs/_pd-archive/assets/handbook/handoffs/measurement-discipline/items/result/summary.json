@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "measurement-discipline",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/measurement-discipline/items/result/summary.json",
-    "source_sha256": "d06ace6d81a70a48304ebbc2cb87ed71d65758d1c825cd6128b7a9be0ab9879b"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/measurement-discipline/items/result/summary.json",
+    "source_sha256": "d06ace6d81a70a48304ebbc2cb87ed71d65758d1c825cd6128b7a9be0ab9879b",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -1,0 +1,53 @@
+{
+  "run_ids": [
+    "11-16 Mooncake TCP/RDMA loopback",
+    "pd-repro-cluster-a-20261116"
+  ],
+  "result": "A Mooncake transport sweep initially touched TCP, not RDMA: the mounted host ionic provider required GLIBC_2.38 while the container had 2.35 and HCA discovery returned zero. Using the image's own provider (libionic 54.0-187) restored HCA discovery. Same-node Mooncake RDMA writes into a GEM target (GPU1 to GPU5 through ionic_5) then ran at 12.9–29.1 GB/s for 64 MiB transfers (28.8–29.1 GB/s for 19 of 20 buffers) and 14.8–15.5 GB/s for 64 KiB transfers. On TCP before the fix, large GEM-to-GEM writes (GPU0 to GPU4) ran at 2.2–3.8 GB/s and large host-to-GEM writes at 2.9–3.8 GB/s across the NIC and knob sweeps. A separate cluster had the reverse ABI mismatch.",
+  "context": "November 16 GLM-5.2 SGLang MI355X reproduction, stock image and GEM-backed allocation. Specific loopback microbench and active transport validation.",
+  "comparator": "Host-injected provider failing dlopen (Mooncake on TCP: per-NIC host-to-GEM GPU4 and GEM-to-GEM GPU0 to GPU4 writes, knob sweep and size scaling) versus the image's own provider (Mooncake on RDMA: GEM GPU1 to GPU5 writes through ionic_5 over 20 buffers). The GPU pairs differ between the two sweeps; compare provider discovery, active transport and the order of magnitude of loopback bandwidth.",
+  "quality_evidence": "Surviving output includes ibverbs/glibc diagnosis, explicit Found 1 HCAs under RDMA, TCP and RDMA transfer data, and deployment patch. Claims limited to transport visibility and functional bandwidth, not isolated serving gain.",
+  "source_locators": [
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/README.zh-CN.md",
+      "lines": "L110-L120",
+      "sha256": "cffbcc6ccca0b37d5b92e27d4b26f3037609c2de3b13b40794a13ca1e1023ebb",
+      "bytes": 17247,
+      "path_redacted": true
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/results/mooncake-loopback-TCP-node-001.txt",
+      "path_redacted": true,
+      "lines": "L19-L29"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/results/mooncake-loopback-TCP-node-001.txt",
+      "path_redacted": true,
+      "lines": "L2-L18"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/pd-repro-cluster-a-20261116/results/mooncake-loopback-RDMA-node-001.txt",
+      "path_redacted": true,
+      "lines": "L1-L21"
+    },
+    {
+      "revision": "14e2a7a82ec858c372907bea3a447ac414954c89",
+      "path": "contributor/hicache-min-evict-ab-20261111/README.zh-CN.md",
+      "lines": "L126-L130",
+      "sha256": "88acd360ad1f5f9ae05f62ccacc249033c539428a99b1eb0fc48d76a6ff53bb7",
+      "bytes": 12972,
+      "path_redacted": true
+    }
+  ],
+  "missing": [],
+  "scope": "A functioning transfer can silently use TCP. The other tested image had the reverse ABI mismatch.",
+  "source_revisions": [
+    "14e2a7a82ec858c372907bea3a447ac414954c89"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

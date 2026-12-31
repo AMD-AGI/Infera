@@ -1,0 +1,59 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/cr-A-020-c30-c928-1202T1145/summary.txt",
+      "source_sha256": "83a72d7a574957521da642637a1a57b8d2bdbb8ddfaffa343ca9859bd2243c02",
+      "source_bytes": 5237,
+      "projection": "original text with node identifiers parameterized. Site identifiers and local scheduler details parameterized: the host name on lines 1 and 19 is node-001, the scheduler job ID on lines 1 and 19 is <allocation>, and each of the three co-tenant job ID and user name pairs on line 2 is run:worker for this run's allocation or other:tenant for another allocation. All other bytes are unchanged. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/001-summary.txt",
+      "public_sha256": "e4db3b5550b8cd5f9434cf84f0835ba896a202808e2bb0092b3498c0ca2850f9",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/cr-A-020-c30-c928-1202T1145/steplog.txt",
+      "source_sha256": "a5d0babcbfe15a60825a71516fda118573a8cb7a6417a55c6604c4c153e9a5e2",
+      "source_bytes": 1335,
+      "projection": "original text, byte-identical. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/002-steplog.txt",
+      "public_sha256": "a5d0babcbfe15a60825a71516fda118573a8cb7a6417a55c6604c4c153e9a5e2",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/cr-A-040-c30-c896-base-rerun/summary.txt",
+      "source_sha256": "bb70f6eb6d344d8e3436106e0b50de59975c882b0ac60aaa36b06d540409b548",
+      "source_bytes": 5464,
+      "projection": "original text with node identifiers parameterized. Site identifiers and local scheduler details parameterized: the host name on lines 1 and 19 is node-001, the scheduler job ID on lines 1 and 19 is <allocation>, and each of the two co-tenant job ID and user name pairs on line 2 is run:worker for this run's allocation or other:tenant for another allocation. All other bytes are unchanged. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-summary.txt",
+      "public_sha256": "77bfc134ae78e66aa0d8e8c34d381789b6b060d809e4b2901e91768b843c9210",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-a-20261202/raw/cr-001-c30-gate-summary.txt",
+      "source_sha256": "e1ed8204152b691307ae896a5cd9db809785ebfa9ef676114a93998287477076",
+      "source_bytes": 3720,
+      "projection": "Native gate summary of the c30 arm, published as 008-cr-001-c30-gate-summary.txt in the dsv41-prefill-shared-expert-aux Handoff and cited here by line locator in content/result.json. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-cluster-b-20261129/LOG.zh-CN.md",
+      "source_sha256": "dd56a05a0ef5733a475782078a4aa7b93d4eff1f8559b933208df1c347e9baaf",
+      "source_bytes": 184466,
+      "projection": "source analysis or mixed experiment narrative retained privately; qualified result and source locator recorded. Source locator uses a deployment alias.",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original host names, scheduler job IDs and co-tenant job and user names are parameterized. SOURCE.json retains the original content digests, sizes and version locators under deployment aliases; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "ba2819cf746ed673e230780fa24101b21ddfd8d0c3d8094d7f4fd85d379ba4ab",
+      "projection": "Authored record of the retained runs. Source locators use deployment aliases."
+    }
+  ]
+}

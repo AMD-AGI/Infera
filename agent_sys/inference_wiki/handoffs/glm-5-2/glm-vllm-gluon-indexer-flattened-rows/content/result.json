@@ -1,0 +1,74 @@
+{
+  "run_ids": [
+    "A1-aggK",
+    "A1-aggR",
+    "A2-r6-v3",
+    "A2-r7-v3",
+    "A3-1-operator"
+  ],
+  "result": "Actual vLLM flattened FP8 paged MQA operator at 104 rows 247.9→110.8 us (2.24×), 16–128 rows 2.24–2.54×; corrected v3 trace 68.0–68.3 us against native 138–146 us. A1 matched pure decode windows p50 52.93→50.89 ms (-3.9%); r6 v3 51.45 ms (-2.7%), r7 v3 51.04 ms.",
+  "context": "GLM-5.2 vLLM v0.34 ROCm MI355X DP4 MTP3 synthetic 64k/4k decode, aggregate A/B, not DI throughput. vLLM actual flattening next_n=1, group width 4. U12/sglang#47897 port later duplicated by vLLM #68596.",
+  "comparator": "Active-path A1 explicit group width and v3 metadata-derived group width; opposite GPU halves matched; compare original baseline with corrected v3, avoid earlier inactive A/A tests.",
+  "quality_evidence": "A1 smoke 5/5, GSM8K 196 vs 197/200, long needle 32/32 and filler 31/32 vs 32/32; v3 197/200 and 32/32+31/32. Function tests maximum difference 7.6e-6 and CUDA graph swap-content replay pass (`results/a3-1/overlay-v3-test.txt`).",
+  "source_locators": [
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-kf-port-20261117/README.zh-CN.md",
+      "lines": "60-64,69-90",
+      "sha256": "81a02eb4eab2218fcc01acfa8a32e76ce908feb77a98554a0d94b01da3809e0b",
+      "bytes": 11646,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-decode-trackA-20261118/README.zh-CN.md",
+      "lines": "57-106",
+      "sha256": "1661ae0abc330e03cb45a46638ba08957133ec2333ff2297a8570f3c893a13fb",
+      "bytes": 31668,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/upstream-vllm-20261117/REPORT-upstream.zh-CN.md",
+      "lines": "219-223",
+      "sha256": "5a0e6b934c7c343832e7724d3d3d97a8da6f1e5815abef9b2299aab034646ca1",
+      "bytes": 36772,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-kf-port-20261117/HANDOFF-trackA.zh-CN.md",
+      "lines": "28-29",
+      "sha256": "5e2825feaf5594c8691f18a180869a2549f84fa34a4ddee11cc956a7464a1db7",
+      "bytes": 5647,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-kf-port-20261117/scripts/upstream-src/README.txt",
+      "lines": "1",
+      "sha256": "451d63820fe36273808b022fac561eda0044c93f306ad3fe94696981d3cbcebb",
+      "bytes": 236,
+      "path_redacted": true
+    },
+    {
+      "revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "path": "contributor/vllm-kf-port-20261117/scripts/upstream-src/sglang-pr-heads.txt",
+      "lines": "2",
+      "sha256": "ed54ec609c1055d48618e00c333a3ddc65ee28596625820e650e96bbf2216af1",
+      "bytes": 141,
+      "path_redacted": true
+    }
+  ],
+  "missing": [
+    "Raw trace files not retained; graph replay tests and summary per-step/bench/gate outputs are retained. A1 deployment launch scripts present.",
+    "The benchmark module `sgl47897_gluon_paged_mqa_logits.py` is absent from the pinned sources: the source fetched the sglang PR #47897 kernel file at head 8a9f215cb422ab507f00537c695ecccf1cfbe329 at run time and did not keep it (2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-kf-port-20261117/scripts/upstream-src/README.txt:451d63820fe36273808b022fac561eda0044c93f306ad3fe94696981d3cbcebb, 2c533079afd3052fae4b667cfc9515dcbc9cdd44:contributor/vllm-kf-port-20261117/scripts/upstream-src/sglang-pr-heads.txt:ed54ec609c1055d48618e00c333a3ddc65ee28596625820e650e96bbf2216af1). 019-rocm_gluon_paged_mqa_logits.py is the vLLM port of that file with NG2 32 and the group size as a call parameter, so a benchmark run with it does not rebuild 001-paged_logits.txt.",
+    "Deployment scripts: the A1 launchers run track A's `scripts/agg_up.sh`, `scripts/vllm_up.sh`, `scripts/gate.sh`, `scripts/decode_bench.sh` and `scripts/trace_cat.py` from the run directory. content/items/code/track-a-scripts/ ships `agg_up.sh` (excerpt: the stock, gluon, gluon3, comm and commv modes), `decode_bench.sh` with its `trace_when_decoding.sh`, and `trace_cat.py`, which printed the breakdowns 009 and 010. They derive from the source's copies of track A's scripts, whose first committed revisions, made after A1, differ only in that `agg_up.sh` lacked `commv` and `decode_bench.sh` called `scripts/decode_window.py` (015) without `--trace` and `--bins`. `scripts/vllm_up.sh` and `scripts/gate.sh` are the P4D4 kit's copies in handoffs/glm-5-2/glm-vllm-sparse-metadata-syncskip (content/items/code/p4d4-kit/, which also lists the gate's probes); track A's `vllm_up.sh` differs only in the `vta-` prefix of its container volumes and lock file. The gate's GSM8K samples are not shipped."
+  ],
+  "scope": "The v3 overlay differs from the initial kernel. These aggregate decode timings do not measure DI throughput. The operator benchmark and the aggregate decode runs are a historical record that cannot be rebuilt from the Wiki alone.",
+  "source_revisions": [
+    "2c533079afd3052fae4b667cfc9515dcbc9cdd44"
+  ],
+  "record_kind": "historical evidence projection",
+  "source_author": "contributor"
+}

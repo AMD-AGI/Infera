@@ -30,8 +30,8 @@
 - Infera router:
   - PR #185 (R1 guard release); PR #186 then #188 (session affinity; #188 binds by `x-session-id` and adds
     `--decode-input-demand`); PR #213 (decode request weight);
-  - commits 99fa0406 (DP-rank affinity), 850d555 (failed-session probe); code-reads on 19a6c1d2 (legacy decode cost)
-    and 68f06e29 (`disagg.rs` affinity path).
+  - commits 99fa0406 (DP-rank affinity; shipped as [a patch on release v0.2.11](../code/pd-dp-rank-affinity.patch)), 850d555 (failed-session
+    probe); code-reads on 19a6c1d2 (legacy decode cost) and 68f06e29 (`disagg.rs` affinity path).
 - Dynamo source read: 71eb001e, ff3ac59e (no Dynamo deployment on this hardware).
 - SGLang v0.5.19 / v0.5.21 / v0.5.22 (ROCm builds); Mooncake transfer engine (with the teammate's cross-rank patches in
   the later stacks).

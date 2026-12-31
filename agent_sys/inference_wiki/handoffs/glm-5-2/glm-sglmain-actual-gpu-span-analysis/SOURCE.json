@@ -1,0 +1,182 @@
+{
+  "source_scope": "Authorized original experiment material. Public projection retains executed evidence and necessary controls of the admitted scope.",
+  "source_files": [
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/profiles/B0bestix-prefill-20261205/1796479663.114434-TP-0-PP-0.trace.json.gz",
+      "source_sha256": "b7ba19149ab3a42226b8bb5ae665efaeb9184126940e9aa80af2094e5ec2673a",
+      "source_bytes": 2378429,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Concatenate the listed gzip members in order to read the projected stream. Source locator uses a deployment alias.",
+      "logical_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.gz",
+      "gzip_parts": [
+        "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part001-of-006.gz",
+        "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part002-of-006.gz",
+        "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part003-of-006.gz",
+        "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part004-of-006.gz",
+        "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part005-of-006.gz",
+        "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part006-of-006.gz"
+      ],
+      "uncompressed_sha256": "697acd90d6be5b7d30c82a15a79a41053087ed7956ac36a98d10f7b9fb5c5856",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/profiles/R-decode-20261205/1796452249.3710055-TP-0-DP-0.trace.json.gz",
+      "source_sha256": "15347c334478705ecc20bad90bcac34a79d3cd56637252dfa932114172dee534",
+      "source_bytes": 1062844,
+      "projection": "structured source data projection; prompt/response and credential-bearing metadata omitted. Concatenate the listed gzip members in order to read the projected stream. Source locator uses a deployment alias.",
+      "logical_path": "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.gz",
+      "gzip_parts": [
+        "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.part001-of-003.gz",
+        "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.part002-of-003.gz",
+        "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.part003-of-003.gz"
+      ],
+      "uncompressed_sha256": "b9eec2f9ad6d55adc5309e269ed57ca3157d71c8eb8823c3fc4a8d4f69e270a4",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/trace_validate.py",
+      "source_sha256": "1d46b956a721cedb38b07d84f62785f98c1ae62b12838a3b70e129781994e389",
+      "source_bytes": 2630,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/003-trace_validate.py",
+      "public_sha256": "1d46b956a721cedb38b07d84f62785f98c1ae62b12838a3b70e129781994e389",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/scripts/step_breakdown.py",
+      "source_sha256": "fd5c0a9d913eefd5fbeb2cee57353f2c4a3b7fefe343febbe9a1fbfdbe194947",
+      "source_bytes": 4046,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/004-step_breakdown.py",
+      "public_sha256": "fd5c0a9d913eefd5fbeb2cee57353f2c4a3b7fefe343febbe9a1fbfdbe194947",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/profiles/split_steps.py",
+      "source_sha256": "8aa607f4abee4f9519d60a0a698bacea6a8cc04caf0b86626e7bf0220070d3ad",
+      "source_bytes": 1398,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/005-split_steps.py",
+      "public_sha256": "8aa607f4abee4f9519d60a0a698bacea6a8cc04caf0b86626e7bf0220070d3ad",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/profiles/B0-decode-20261205.analysis.txt",
+      "source_sha256": "dc8775327706791fd5d2fb915d3813f9d3ff1379eac072271593985014f85bce",
+      "source_bytes": 3193,
+      "projection": "original text with site-local paths, node identifiers, network addresses and credential values parameterized. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/006-B0-decode-20261205.analysis.txt",
+      "public_sha256": "dc8775327706791fd5d2fb915d3813f9d3ff1379eac072271593985014f85bce",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/RUNLOG.zh-CN.md",
+      "source_sha256": "12dd9706e8e6d77a19cabeb463d5c9070f6a7a468f24e60985c9c0b653db924c",
+      "source_bytes": 145484,
+      "projection": "Exact cited source report output lines with local details parameterized. Translated from Chinese into English line by line; line numbers are preserved. Source locator uses a deployment alias.",
+      "public_path": "content/items/artifacts/007-RUNLOG.md",
+      "public_sha256": "c765633f01521e165ab1bcda4ee1473d6cc2415434eea340dd3416d1737cc4cd",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/profiles/B0bestix-prefill-20261205/1796479663.114434-TP-0-PP-0.trace.json.gz",
+      "source_sha256": "b7ba19149ab3a42226b8bb5ae665efaeb9184126940e9aa80af2094e5ec2673a",
+      "source_bytes": 2378429,
+      "projection": "Actual selected device events projected to relative microseconds, stream and classified operation category. Source event indices and expected independent span arithmetic recorded in reference JSON. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/replay/actual-warmup-prefill-pp0-gpu-burst.trace.json",
+      "public_sha256": "cc964dfb4cb6fa5efa270353157c88124314398db2162d511aa19399ed702dbc",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "2c533079afd3052fae4b667cfc9515dcbc9cdd44",
+      "source_path": "contributor/sglang-main-rebaseline-20261203/profiles/R-decode-20261205/1796452249.3710055-TP-0-DP-0.trace.json.gz",
+      "source_sha256": "15347c334478705ecc20bad90bcac34a79d3cd56637252dfa932114172dee534",
+      "source_bytes": 1062844,
+      "projection": "Actual selected device events projected to relative microseconds, stream and classified operation category. Source event indices and expected independent span arithmetic recorded in reference JSON. Source locator uses a deployment alias. Re-serialized in a compact JSON layout: whitespace only, every value unchanged.",
+      "public_path": "content/replay/actual-early-decode-dp0-verify-step.trace.json",
+      "public_sha256": "d4543d908a3eadb5486c15877bced2c4f84b718c839203a218755b06e1f9ca99",
+      "source_path_redacted": true
+    }
+  ],
+  "publication_note": "Original source paths, hosts and addresses are parameterized. SOURCE.json retains original path and content digests and version locators; public artifact checksums identify the exact public projections.",
+  "published_files": [
+    {
+      "public_path": "content/replay/actual-early-decode-dp0-verify-step-config.json",
+      "public_sha256": "451ec9d9ed3d1082aa52fcb59506da1797ee7d5990f34b9df7225443a0b3b12a"
+    },
+    {
+      "public_path": "content/replay/actual-early-decode-dp0-verify-step-observations.json",
+      "public_sha256": "7778de71bc32ac39c7fbe55e84c977b3fdd04c00151cf6b29d18676441c20173"
+    },
+    {
+      "public_path": "content/replay/actual-early-decode-dp0-verify-step-reference.json",
+      "public_sha256": "d0b21c714d0b77ce55ea352f47e5517ea7632e73a6ee7a5f83500c7df0904b9f",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/replay/actual-warmup-prefill-pp0-gpu-burst-config.json",
+      "public_sha256": "33d7d23418518bd087b35bde5fdc6180074c247a851cb2f03b1e35e826f8c17b"
+    },
+    {
+      "public_path": "content/replay/actual-warmup-prefill-pp0-gpu-burst-observations.json",
+      "public_sha256": "6b2ae839663a48d5a80b1e514147b16e35f917491252ee8cdfcb79b035fb5440"
+    },
+    {
+      "public_path": "content/replay/actual-warmup-prefill-pp0-gpu-burst-reference.json",
+      "public_sha256": "1fd00142fa9b461c496deb5a1bbcfcf95eac02363fc93b4ccb6bfadc317b794c",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/replay/replay.sh",
+      "public_sha256": "87ab2bac64e15e15ff8b0b9073f388758977f64d8918cf35914a6e2baec79656"
+    },
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "acae67529e16ef97f5767d512ee846b31fddfd3cabad2e0dffdc133be3a964bd",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
+    },
+    {
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part001-of-006.gz",
+      "public_sha256": "6cb045978bfe60bc7e24b7d4402fdae1c380716d35374733a60e442a5ffc4e6d"
+    },
+    {
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part002-of-006.gz",
+      "public_sha256": "ec91c40e647b0d723414dcfec0253899cf2055be675a5c51b5618303ae623e73"
+    },
+    {
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part003-of-006.gz",
+      "public_sha256": "d1b4e90d7978d92cd34d5431d270191015bd04d36dd9267bbfb9c6715832ac5b"
+    },
+    {
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part004-of-006.gz",
+      "public_sha256": "34645ce2c4a8216fd63b2488fe390a069c8da7ba5b50aebe36ad28150c02dbc4"
+    },
+    {
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part005-of-006.gz",
+      "public_sha256": "e44da03b7c56e6a32b60a4fa1a14877f6f697715229b12086f2e49d52ce4ab77"
+    },
+    {
+      "public_path": "content/items/artifacts/001-1796479663.114434-TP-0-PP-0.trace.json.part006-of-006.gz",
+      "public_sha256": "c2bf411ed0550faab31f40160c17d7758b92008dc318a9e56886e8197f69ed84"
+    },
+    {
+      "public_path": "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.part001-of-003.gz",
+      "public_sha256": "c2d120df50d18d218d64bdef22249cd3f64362e69d6f40489549c91411e0280e"
+    },
+    {
+      "public_path": "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.part002-of-003.gz",
+      "public_sha256": "1d6b02950cf4e6002907b19d2fd9d5655ecc78faee53a14095d56262e6539a3c"
+    },
+    {
+      "public_path": "content/items/artifacts/002-1796452249.3710055-TP-0-DP-0.trace.json.part003-of-003.gz",
+      "public_sha256": "74f6e06a4f9f2e94b69b9cbea4765c4a88e1830398062dc95fc8cb5dae3e5c51"
+    }
+  ]
+}

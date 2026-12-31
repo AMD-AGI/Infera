@@ -4,11 +4,17 @@
   "published_files": [
     {
       "public_path": "items/codes/POINTER.md",
-      "public_sha256": "75fed9d0cb2d908b2a358c01353baa78d7b02cf8a8fbd85aff88c72d27c7d24a"
+      "public_sha256": "6f2d1c6eff8796be40ec5aa57727d96324537e99c0efa092398def12a5391a36",
+      "projection": "Informal branch names are removed. Development-branch code references replaced by shipped copies."
     },
     {
       "public_path": "items/codes/analyze_sweep.py",
       "public_sha256": "baa773eae2d7cd3b4ec3180ae8b432bc3000c6aed087cf20f884dc10af1dc015"
+    },
+    {
+      "public_path": "items/codes/decode-bench.eager-window-samples.patch",
+      "public_sha256": "e26d89e9dc1b8094322d77c020c89639b7a807530790a5081245a076e3e076fa",
+      "projection": "Derived from Infera 9701acfa: hunks (e) and (f) of its phase-2 bench-fork diff, rebased onto the shipped Tool 3 copy (from bce29162, with that copy's module and output-suffix renames) after profile_decode.port-and-shapes.patch; a header is added. Identical to the archive copy."
     },
     {
       "public_path": "items/codes/example_definition_sparse_mla.json",
@@ -44,7 +50,8 @@
     },
     {
       "public_path": "items/command",
-      "public_sha256": "f395d65ef2c2ca7947f45dd2d418a64c9b3d59956309b221200d8145b6659df4"
+      "public_sha256": "ac6cecf3ed9cb6bac6373eb3fadef44e1a1f64b2d9fa471f7911c3c82c0c7b71",
+      "projection": "Development-branch code references replaced by shipped copies."
     },
     {
       "public_path": "items/env/environment.md",
@@ -56,7 +63,8 @@
     },
     {
       "public_path": "items/result/summary.json",
-      "public_sha256": "c2faa3782ca2fdd5b21a9b8f55b99088e090149e56c194e4dd03432e46093c4a"
+      "public_sha256": "712c06db9ac9e72c769b8dbf7de81808d50d9d366a4799abd09e11c834965168",
+      "projection": "Contributor, maintainer and site names are replaced with neutral aliases."
     }
   ]
 }

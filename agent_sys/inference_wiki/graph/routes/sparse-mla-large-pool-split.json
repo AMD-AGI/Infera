@@ -31,16 +31,47 @@
     {
       "task": "operator_workset_extraction",
       "observations": [
-        "Actual pool size, addresses, masks and active rows"
+        "Actual pool size, addresses, masks and active rows",
+        "Record the actual workset shape, precision, MTP rows, grouping and backend selected in the historical engine."
       ],
-      "discriminate": "Preserve production addressing and reference outputs."
+      "discriminate": "Preserve production addressing and reference outputs. Compare output and measured operator latency at the same exercised shape before extrapolating to a serving score."
     },
     {
       "task": "kernel_profiling",
       "observations": [
-        "Same-shape large/compact pool operator timing"
+        "Same-shape large/compact pool operator timing",
+        "Matched shapes slow down as KV backing pool crosses 2 GiB",
+        "Generated ISA switches buffer to masked global loads with exec mask branches",
+        "Actual memory access and batch distribution match benchmark",
+        "Compare exposed device spans on matched graph, shape and rank; check the selected backend, with actual device time separated from host cadence."
       ],
-      "discriminate": "Separate address slow path from other sparse MLA costs."
+      "discriminate": "Separate address slow path from other sparse MLA costs. Check that the candidate kernel executes and reduces its exposed elapsed time rather than only changing load, profiler mode or overlapping kernel sums.",
+      "signal_keys": [
+        "profile.device_span_attribution"
+      ]
+    },
+    {
+      "task": "trace-analysis",
+      "observations": [
+        "Compare role/rank-local step cadence and active graph modes in equal running-request and context bins; check actual successful request and token cohorts."
+      ],
+      "discriminate": "Distinguish an actual per-step efficiency change from a batch, context, acceptance, concurrency or cache-state change.",
+      "signal_keys": [
+        "client.ends",
+        "client.in_flight",
+        "client.decode_concurrency",
+        "client.decode_context"
+      ]
+    },
+    {
+      "task": "agentx_experiment_review",
+      "observations": [
+        "Check the actual same-node warmed control bracket, component gates and score arithmetic; preserve window/cohort and control spread."
+      ],
+      "discriminate": "Use qualified controls and active component observations to isolate the action from drift, first-round bias and simultaneous changes.",
+      "signal_keys": [
+        "experiment.matched_score_comparison"
+      ]
     }
   ],
   "tags": [
@@ -70,6 +101,11 @@
       "path": "graph/source-coverage/new-reviews.json",
       "locator": "pr23-DC46",
       "description": "Pinned private knowledge review row; applicable scope backed by original local source artifacts."
+    },
+    {
+      "path": "graph/source-coverage/glm52-expert-evidence.json",
+      "locator": "contributor-glm52-sparse-mla-split-pool-decode",
+      "description": "Original measurements, controls, qualification and limitations."
     }
   ],
   "experiences": [

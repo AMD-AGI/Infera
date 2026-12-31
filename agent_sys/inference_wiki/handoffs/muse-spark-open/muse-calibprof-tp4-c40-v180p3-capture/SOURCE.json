@@ -47,8 +47,8 @@
       "sha256": "1ed5701716419c7f3a23a1a8c870771f19e59d1f23af45570a915fedca31ffed",
       "bytes": 3243,
       "public_path": "content/items/env/environment.md",
-      "published_sha256": "b07120c5821689187b191657cfade6aee87f2358553914352ac1ddebc680c6ac",
-      "disposition": "site-redacted source projection; public hygiene projection"
+      "published_sha256": "549635c495f1915722bbf0cd0c02a470a74d9065f2770e63e6ebe9c4481d1928",
+      "disposition": "site-redacted source projection; public hygiene projection. Contributor, maintainer and site names are replaced with neutral aliases."
     },
     {
       "source_path": "content/items/kit/RUNPLAN.md",

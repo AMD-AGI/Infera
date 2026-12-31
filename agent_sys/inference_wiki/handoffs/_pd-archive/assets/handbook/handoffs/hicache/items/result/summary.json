@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "hicache",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/hicache/items/result/summary.json",
-    "source_sha256": "17a8a60fa5ffba4425acea1cb631456fa6becf256c1a14d878f11169d683d580"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/hicache/items/result/summary.json",
+    "source_sha256": "17a8a60fa5ffba4425acea1cb631456fa6becf256c1a14d878f11169d683d580",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

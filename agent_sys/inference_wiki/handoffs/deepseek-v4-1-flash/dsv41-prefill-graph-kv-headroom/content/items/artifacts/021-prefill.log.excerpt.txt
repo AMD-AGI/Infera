@@ -1,0 +1,5 @@
+375: (Worker_DP0 pid=481) INFO 12-05 11:26:39 [gpu_worker.py:847] Available KV cache memory: 90.62 GiB
+376: (EngineCore_DP1 pid=367) INFO 12-05 11:26:39 [kv_cache_utils.py:1134] GPU KV cache size: 33,371,114 tokens, Maximum concurrency for 1,048,576 tokens per request: 31.83x
+377: (EngineCore_DP1 pid=367) INFO 12-05 11:26:39 [kv_cache_utils.py:850] kv cache group sizes (32, 32, 32, 32, 128, 8)
+378: (EngineCore_DP1 pid=367) INFO 12-05 11:26:39 [kv_cache_utils.py:851] kv lcm block sizes 128
+379: (EngineCore_DP0 pid=366) INFO 12-05 11:26:39 [kv_cache_utils.py:1134] GPU KV cache size: 33,371,114 tokens, Maximum concurrency for 1,048,576 tokens per request: 31.83x

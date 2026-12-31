@@ -7,14 +7,14 @@
 # Run ON THE NODE (via ${NODE_EXEC}). Usage:
 #   launch_k3.sh etcd|engine|router|up|stop|status
 # Knobs (env): MODEL NAME PORT SPEC(none|dspark) DRAFT EXTRA_ARGS EXTRA_MOUNTS EXTRA_ENV A8W4 DCP ATTN IMAGE TAG
-# Containers: yihou-sgl-etcd, $NAME (default yihou-sgl-k3), yihou-sgl-router; all --rm.
+# Containers: maintainer-sgl-etcd, $NAME (default maintainer-sgl-k3), maintainer-sgl-router; all --rm.
 # Files: logs under <historical-path> only.
 set -euo pipefail
 
 IMAGE="${IMAGE:-lmsysorg/sglang-rocm:v0.5.23-rocm10-mi35x-20261102}"
 # Node-local copy (user decision 2026-11-04; r1 itself loaded from <historical-path>).
 MODEL="${MODEL:-<historical-path>"
-NAME="${NAME:-yihou-sgl-k3}"
+NAME="${NAME:-maintainer-sgl-k3}"
 PORT="${PORT:-30000}"
 SPEC="${SPEC:-dspark}"
 DRAFT="${DRAFT:-<historical-path>"
@@ -28,7 +28,7 @@ ETCD_IMAGE=quay.io/coreos/etcd:v3.5.14
 ETCD_PORT=32379
 ETCD_PEER_PORT=32380
 ROUTER_PORT="${ROUTER_PORT:-38000}"
-ETCD_PREFIX="${ETCD_PREFIX:-/infera/yihou-sgl-k3-$(hostname -s)/}"
+ETCD_PREFIX="${ETCD_PREFIX:-/infera/maintainer-sgl-k3-$(hostname -s)/}"
 NODE_IP="${NODE_IP:-$(ip -o -4 addr show ens3 | awk '{split($4,a,"/"); print a[1]; exit}')}"
 
 env_list=(
@@ -83,12 +83,12 @@ cache_vols() {
     # rustup volume: sglang/rust/rust-toolchain.toml pins 1.92, which the image lacks; without a
     # persisted install 7 of 8 ranks fail the `cargo --version` probe while one rank installs it and
     # fall back to the Python radix TreeCore (r1: TP1 Rust, TP0/2-7 Python). Prewarmed 2026-11-04.
-    echo "-v yihou-sgl-cache-${id:7:12}:<historical-path> -v yihou-sgl-aiterjit-${id:7:12}:/sgl-workspace/aiter/aiter/jit -v yihou-sgl-rustup-${id:7:12}:<historical-path>"
+    echo "-v maintainer-sgl-cache-${id:7:12}:<historical-path> -v maintainer-sgl-aiterjit-${id:7:12}:/sgl-workspace/aiter/aiter/jit -v maintainer-sgl-rustup-${id:7:12}:<historical-path>"
 }
 
 start_etcd() {
-    docker ps --format '{{.Names}}' | grep -qx yihou-sgl-etcd && { echo "etcd already up"; return; }
-    docker run -d --rm --ulimit core=0 --name yihou-sgl-etcd --network host --entrypoint /usr/local/bin/etcd "$ETCD_IMAGE" \
+    docker ps --format '{{.Names}}' | grep -qx maintainer-sgl-etcd && { echo "etcd already up"; return; }
+    docker run -d --rm --ulimit core=0 --name maintainer-sgl-etcd --network host --entrypoint /usr/local/bin/etcd "$ETCD_IMAGE" \
         --advertise-client-urls "http://$NODE_IP:$ETCD_PORT" --listen-client-urls "http://0.0.0.0:$ETCD_PORT" \
         --listen-peer-urls "http://127.0.0.1:$ETCD_PEER_PORT" \
         --initial-advertise-peer-urls "http://127.0.0.1:$ETCD_PEER_PORT" \
@@ -117,10 +117,10 @@ start_engine() {
 }
 
 start_router() {
-    docker ps --format '{{.Names}}' | grep -qx yihou-sgl-router && { echo "router already up"; return; }
+    docker ps --format '{{.Names}}' | grep -qx maintainer-sgl-router && { echo "router already up"; return; }
     mkdir -p "$LOGDIR"
-    local log="$LOGDIR/yihou-sgl-router.$TAG.log"
-    docker run -d --rm --init --ulimit core=0 --name yihou-sgl-router --network host -v "$INFERA_SRC:/infera_src:ro" -v "$MODEL:$MODEL:ro" $EXTRA_MOUNTS \
+    local log="$LOGDIR/maintainer-sgl-router.$TAG.log"
+    docker run -d --rm --init --ulimit core=0 --name maintainer-sgl-router --network host -v "$INFERA_SRC:/infera_src:ro" -v "$MODEL:$MODEL:ro" $EXTRA_MOUNTS \
         -v "$SGL:$SGL" -e PYTHONPATH=/infera_src "$IMAGE" \
         bash -c 'exec "$@" > >(tee -a "'"$log"'") 2>&1' _ \
         python3 -m infera.server --host 0.0.0.0 --port "$ROUTER_PORT" --router-backend python \
@@ -135,7 +135,7 @@ etcd) start_etcd ;;
 engine) start_engine ;;
 router) start_router ;;
 up) start_etcd; start_engine; start_router ;;
-stop) for c in yihou-sgl-router "$NAME" yihou-sgl-etcd; do docker stop -t 30 "$c" 2>/dev/null || true; done ;;
-status) docker ps --filter name=yihou-sgl --format '{{.Names}} {{.Status}}' ;;
+stop) for c in maintainer-sgl-router "$NAME" maintainer-sgl-etcd; do docker stop -t 30 "$c" 2>/dev/null || true; done ;;
+status) docker ps --filter name=maintainer-sgl --format '{{.Names}} {{.Status}}' ;;
 *) echo "usage: $0 etcd|engine|router|up|stop|status" >&2; exit 2 ;;
 esac

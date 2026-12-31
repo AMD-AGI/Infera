@@ -8,7 +8,7 @@
 # Copyright (c) 2025-2026, Advanced Micro Devices, Inc. All rights reserved.
 ###############################################################################
 # EXCERPT (verbatim functions) of aklr/benchmarks/models/glm52/model_bench.py @ 33689332
-# (AMD-AGI/SIKL, renamed AKLR). These are the PER-MODEL parts a port rewrites:
+# (byte-identical in AMD-AGI/AKLR @ 9a296161). These are the PER-MODEL parts a port rewrites:
 # op capture, cold-weight ring, layer kinds, op tree, roll-up. Omitted: setup/run,
 # MTP spec worker, batch and fake-KV builders, memory and report sections.
 # Not runnable alone (imports sibling sglang_bench).

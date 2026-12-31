@@ -65,8 +65,7 @@
     "model:glm-5-2",
     "moe:routed",
     "scope:di",
-    "stage:p",
-    "workload:agentic"
+    "stage:p"
   ],
   "sources": [
     {

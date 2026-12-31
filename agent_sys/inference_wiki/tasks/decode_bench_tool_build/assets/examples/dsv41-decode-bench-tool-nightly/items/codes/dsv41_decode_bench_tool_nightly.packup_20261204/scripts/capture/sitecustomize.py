@@ -1,5 +1,5 @@
 """Call-site arg capture for sparse MLA decode and the mHC chain (dsv41 decode measure, 2026-12-02; pattern from
-prep/workset_template/capture/sgl_capture_hooks.py). Active only when YIHOU_CAP_DIR is set. Records arg metadata
+prep/workset_template/capture/sgl_capture_hooks.py). Active only when MAINTAINER_CAP_DIR is set. Records arg metadata
 (shape/dtype/stride, scalars) once per (site, rows) per process; never tensors. Wraps the names where the CALLER resolves them:
   hip_flash_mla.aiter_sparse_decode_fwd        -> pa_decode_sparse (_sparse_mla + decode reduce)
   deepseek_v4_fused_mhc.hc_boundary_fused_deferred -> _hc_boundary_partial chain
@@ -8,7 +8,7 @@ prep/workset_template/capture/sgl_capture_hooks.py). Active only when YIHOU_CAP_
 import os
 import sys
 
-_OUT = os.environ.get("YIHOU_CAP_DIR")
+_OUT = os.environ.get("MAINTAINER_CAP_DIR")
 _SITES = {
     "sglang.srt.layers.attention.hip_flash_mla": ["aiter_sparse_decode_fwd"],
     "sglang.srt.models.deepseek_common.amd.deepseek_v4_fused_mhc": ["hc_boundary_fused_deferred"],
@@ -62,7 +62,7 @@ def _setup():
                     with open(out / f"cap.pid{os.getpid()}.jsonl", "a") as f:
                         f.write(json.dumps(rec) + "\n")
             except Exception as exc:
-                sys.stderr.write(f"[yihou-cap] record failed {exc!r}\n")
+                sys.stderr.write(f"[maintainer-cap] record failed {exc!r}\n")
             return fn(*args, **kwargs)
         wrapped.__wrapped__ = fn
         return wrapped
@@ -103,7 +103,7 @@ if _OUT:
     try:
         _setup()
     except Exception as _e:
-        sys.stderr.write(f"[yihou-cap] setup failed {_e!r}\n")
+        sys.stderr.write(f"[maintainer-cap] setup failed {_e!r}\n")
 
 # chain the image's sitecustomize (/usr/lib/python3.12/sitecustomize.py)
 try:
@@ -111,4 +111,4 @@ try:
     if os.path.isfile("/usr/lib/python3.12/sitecustomize.py"):
         runpy.run_path("/usr/lib/python3.12/sitecustomize.py", run_name="sitecustomize_chained")
 except Exception as _e:
-    sys.stderr.write(f"[yihou-cap] chained sitecustomize failed {_e!r}\n")
+    sys.stderr.write(f"[maintainer-cap] chained sitecustomize failed {_e!r}\n")

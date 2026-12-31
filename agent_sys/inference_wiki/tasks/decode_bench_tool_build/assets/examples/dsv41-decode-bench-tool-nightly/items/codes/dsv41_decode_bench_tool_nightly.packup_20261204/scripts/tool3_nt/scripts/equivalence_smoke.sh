@@ -5,7 +5,7 @@
 # common/ for a snapshot that cannot reach it relative to itself):
 #   PRISTINE=/out/iterations/<old point>/bench_snapshot bash equivalence_smoke.sh
 # Then compares the deterministic fields (verify_iterations, realized_accept_length, accept_histogram,
-# useful_output_tokens, graph counts) and the config_yihou.json key sets; prints EQUIVALENCE: ok|FAILED.
+# useful_output_tokens, graph counts) and the config_maintainer.json key sets; prints EQUIVALENCE: ok|FAILED.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/lib_t3.sh"
@@ -23,12 +23,12 @@ run() {  # run <tag> <entrypoint dir>
         "PYTHONPATH=/kit/common python3 $2/profile_decode.py --model-path $MODEL --result-dir $ctr ${PRESET[*]} ${ARGS[*]} > $ctr/runtime.log 2>&1"
     echo "$1 exit=$?"
 }
-run "${TAG}_noprofile_patched_yihou" "$TOOL_IN/bench"
-run "${TAG}_noprofile_pristine_yihou" "$PRISTINE"
-python3 - "$WORK_DIR/iterations/${TAG}_noprofile_patched_yihou" "$WORK_DIR/iterations/${TAG}_noprofile_pristine_yihou" <<'EOF'
+run "${TAG}_noprofile_patched_maintainer" "$TOOL_IN/bench"
+run "${TAG}_noprofile_pristine_maintainer" "$PRISTINE"
+python3 - "$WORK_DIR/iterations/${TAG}_noprofile_patched_maintainer" "$WORK_DIR/iterations/${TAG}_noprofile_pristine_maintainer" <<'EOF'
 import json, sys
-a, b = (json.load(open(f"{p}/result_yihou.json")) for p in sys.argv[1:3])
-ca, cb = (json.load(open(f"{p}/config_yihou.json")) for p in sys.argv[1:3])
+a, b = (json.load(open(f"{p}/result_maintainer.json")) for p in sys.argv[1:3])
+ca, cb = (json.load(open(f"{p}/config_maintainer.json")) for p in sys.argv[1:3])
 keys = ("verify_iterations", "realized_accept_length", "accept_histogram", "useful_output_tokens",
         "raw_accept_tokens", "graph_execution_counts", "target_graph_iterations")
 diff = {k: (a.get(k), b.get(k)) for k in keys if a.get(k) != b.get(k)}

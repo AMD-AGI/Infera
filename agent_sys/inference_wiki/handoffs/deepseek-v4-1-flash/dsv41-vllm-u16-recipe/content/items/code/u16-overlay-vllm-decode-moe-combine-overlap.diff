@@ -1,0 +1,711 @@
+# u16 overlay step 3 (build_overlay_u16.sh): the decode MoE combine overlap (VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS)
+# against step 2 (the u16 image's vLLM, step 1, then vLLM 6e4f92e571's fp8_combine.py and pynccl.py). Derived from
+# Infera 0462ce11e5: the source's port of vLLM #74895's commit bb36068041 to the image. vLLM code, Apache-2.0.
+--- a/vllm/_aiter_ops.py
++++ b/vllm/_aiter_ops.py
+@@ -417,12 +417,5 @@
+ 
+-    extra_kwargs: dict = {}
+-    if gate_mode and rocm_aiter_ops.fused_moe_supports_gate_mode():
+-        extra_kwargs["gate_mode"] = gate_mode
+-    if (
+-        getattr(ActivationType, "Situv2", None) is not None
+-        and activation == ActivationType.Situv2
+-    ):
+-        extra_kwargs["beta"] = beta
+-        extra_kwargs["linear_beta"] = linear_beta
+-
++    extra_kwargs = _rocm_aiter_fused_moe_extra_kwargs(
++        activation_method, gate_mode, beta, linear_beta, q_dtype_a
++    )
+     if has_shared_expert:
+@@ -435,10 +428,2 @@
+         )
+-    if q_dtype_a is not None:
+-        # DeepSeek V4.1 a4w4 override (use_mxfp4_w4a4_dsv4 in
+-        # rocm_aiter_moe.py) or an MXFP8 deferred_activation_key (oracle/mxfp4.py).
+-        # rocm_aiter_ops.fused_moe_supports_quant_dtype_a() is checked at config
+-        # time for both, so this is only reached on an AITER build new enough to
+-        # accept it.
+-        extra_kwargs["quant_dtype_a"] = q_dtype_a
+-
+     return fused_moe(
+@@ -469,2 +454,93 @@
+ 
++def _rocm_aiter_fused_moe_extra_kwargs(
++    activation_method: int,
++    gate_mode: str,
++    beta: float | None,
++    linear_beta: float | None,
++    q_dtype_a: torch.dtype | None,
++) -> dict:
++    from aiter import ActivationType
++
++    extra_kwargs: dict = {}
++    if gate_mode and rocm_aiter_ops.fused_moe_supports_gate_mode():
++        extra_kwargs["gate_mode"] = gate_mode
++    if (
++        getattr(ActivationType, "Situv2", None) is not None
++        and ActivationType(activation_method) == ActivationType.Situv2
++    ):
++        extra_kwargs["beta"] = beta
++        extra_kwargs["linear_beta"] = linear_beta
++    if q_dtype_a is not None:
++        # DeepSeek V4.1 a4w4 override (use_mxfp4_w4a4_dsv4 in
++        # rocm_aiter_moe.py) or an MXFP8 deferred_activation_key (oracle/mxfp4.py).
++        # rocm_aiter_ops.fused_moe_supports_quant_dtype_a() is checked at config
++        # time for both, so this is only reached on an AITER build new enough to
++        # accept it.
++        extra_kwargs["quant_dtype_a"] = q_dtype_a
++    return extra_kwargs
++
++
++def _rocm_aiter_fused_moe_stage2_override(
++    stage2_override: Callable,
++    hidden_states: torch.Tensor,
++    w1: torch.Tensor,
++    w2: torch.Tensor,
++    topk_weight: torch.Tensor,
++    topk_ids: torch.Tensor,
++    expert_mask: torch.Tensor | None,
++    activation_method: int,
++    quant_method: int,
++    doweight_stage1: bool,
++    w1_scale: torch.Tensor | None,
++    w2_scale: torch.Tensor | None,
++    a1_scale: torch.Tensor | None,
++    a2_scale: torch.Tensor | None,
++    num_local_tokens: torch.Tensor | None,
++    output_dtype: torch.dtype | None,
++    hidden_pad: int,
++    intermediate_pad: int,
++    gate_mode: str,
++    bias1: torch.Tensor | None,
++    bias2: torch.Tensor | None,
++    moe_sorting_dispatch_policy: int,
++    swiglu_limit: float,
++    beta: float | None,
++    linear_beta: float | None,
++    q_dtype_a: torch.dtype | None,
++) -> torch.Tensor:
++    """`_rocm_aiter_fused_moe_impl` without shared experts, with AITER's
++    two-stage GEMM2 call replaced by `stage2_override` (see
++    `rocm_aiter_ops.fused_moe_supports_stage2_override`). Not a custom op, as
++    those cannot take a callable: the caller must already run inside one."""
++    from aiter.fused_moe import _fused_moe_impl
++
++    return _fused_moe_impl(
++        hidden_states,
++        w1,
++        w2,
++        topk_weight,
++        topk_ids,
++        expert_mask=expert_mask,
++        activation=activation_method,
++        quant_type=quant_method,
++        doweight_stage1=doweight_stage1,
++        w1_scale=w1_scale,
++        w2_scale=w2_scale,
++        a1_scale=a1_scale,
++        a2_scale=a2_scale,
++        num_local_tokens=num_local_tokens,
++        moe_sorting_dispatch_policy=moe_sorting_dispatch_policy,
++        dtype=output_dtype,
++        hidden_pad=hidden_pad,
++        intermediate_pad=intermediate_pad,
++        bias1=bias1,
++        bias2=bias2,
++        swiglu_limit=swiglu_limit,
++        _stage2_override=stage2_override,
++        **_rocm_aiter_fused_moe_extra_kwargs(
++            activation_method, gate_mode, beta, linear_beta, q_dtype_a
++        ),
++    )
++
++
+ def _rocm_aiter_fused_moe_fake(
+@@ -3394,2 +3470,17 @@
+     @functools.cache
++    def fused_moe_supports_stage2_override(cls) -> bool:
++        """Probe whether AITER's `_fused_moe_impl` takes `_stage2_override`,
++        a callable run in place of its two-stage GEMM2 call (see
++        `fused_moe(stage2_override=...)`). Older AITER does not have it."""
++        import inspect
++
++        try:
++            from aiter.fused_moe import _fused_moe_impl
++        except ImportError:
++            return False
++        return "_stage2_override" in inspect.signature(_fused_moe_impl).parameters
++
++    @classmethod
++    @if_aiter_supported
++    @functools.cache
+     def fused_moe_fp8_applies_swiglu_limit(cls) -> bool:
+@@ -4208,3 +4299,39 @@
+         q_dtype_a: torch.dtype | None = None,
++        stage2_override: Callable | None = None,
+     ) -> torch.Tensor:
++        """AITER fused MoE. Given `stage2_override` (only where
++        `fused_moe_supports_stage2_override()`), AITER calls
++        `stage2_override(ordinary_stage2=, stage2_args=, stage2_kwargs=)` in
++        place of its two-stage GEMM2 and returns what it returns. Such calls do
++        not go through a custom op, so make them from inside one."""
++        if stage2_override is not None:
++            assert shared_expert_id == -1 and shared_w1 is None
++            return _rocm_aiter_fused_moe_stage2_override(
++                stage2_override,
++                hidden_states,
++                w1,
++                w2,
++                topk_weight,
++                topk_ids,
++                expert_mask,
++                activation_method,
++                quant_method,
++                doweight_stage1,
++                w1_scale,
++                w2_scale,
++                a1_scale,
++                a2_scale,
++                num_local_tokens,
++                output_dtype,
++                hidden_pad,
++                intermediate_pad,
++                gate_mode,
++                bias1,
++                bias2,
++                moe_sorting_dispatch_policy,
++                swiglu_limit,
++                beta,
++                linear_beta,
++                q_dtype_a,
++            )
+         return torch.ops.vllm.rocm_aiter_fused_moe(
+--- a/vllm/envs.py
++++ b/vllm/envs.py
+@@ -164,2 +164,4 @@
+     VLLM_ROCM_AITER_MOE_DISPATCH_POLICY: int = 0
++    VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS: int = 0
++    VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_MIN_TOKENS: int = 1024
+     VLLM_ROCM_USE_AITER_MOE_A4W4_DSV4: bool | None = None
+@@ -1461,2 +1463,20 @@
+     ),
++    # DeepSeek-V4.1 a4w4 AITER MoE with data parallelism and no expert
++    # parallelism, with VLLM_MOE_AG_RS_FP8_COMBINE=1: compute GEMM2 as this many
++    # blocks of output columns (2 or 4; 0 = off) and FP8-combine each block
++    # while the next one is computed. Uses the FP8 combine also where the
++    # ROCm AITER custom reduce-scatter would run. Needs an AITER whose
++    # _fused_moe_impl takes _stage2_override.
++    "VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS": lambda: int(
++        env_with_choices(
++            "VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS", "0", ["0", "2", "4"]
++        )()
++        or 0
++    ),
++    # With VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS, overlap steps of at least
++    # this many tokens summed over the ranks; smaller steps combine all the
++    # blocks with one exchange.
++    "VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_MIN_TOKENS": lambda: int(
++        os.getenv("VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_MIN_TOKENS", "1024")
++    ),
+     # use aiter rms norm op if aiter ops are enabled.
+--- a/vllm/distributed/device_communicators/all2all.py
++++ b/vllm/distributed/device_communicators/all2all.py
+@@ -33,2 +33,3 @@
+ from .base_device_communicator import All2AllManagerBase, Cache
++from .fp8_combine import Fp8ColumnCombine
+ 
+@@ -194,2 +195,27 @@
+ 
++    def fp8_column_combine(
++        self,
++        output: torch.Tensor,
++        num_tokens: int,
++        num_blocks: int,
++        is_sequence_parallel: bool = False,
++    ) -> Fp8ColumnCombine | None:
++        """`combine_into_output` of `num_tokens` dispatched rows as an
++        `Fp8ColumnCombine`, or None where `moe_combine` would not use the FP8
++        combine (the ROCm AITER custom reduce-scatter aside)."""
++        if (
++            not envs.VLLM_MOE_AG_RS_FP8_COMBINE
++            or envs.VLLM_BATCH_INVARIANT
++            or num_tokens < envs.VLLM_MOE_AG_RS_FP8_COMBINE_MIN_TOKENS
++        ):
++            return None
++        dist_group = self._get_comm_group(is_sequence_parallel)
++        pynccl_comm = getattr(dist_group.device_communicator, "pynccl_comm", None)
++        if pynccl_comm is None or pynccl_comm.disabled:
++            return None
++        sizes = self._get_sizes(num_tokens // dist_group.world_size, dist_group)
++        assert sum(sizes) == num_tokens
++        assert sizes[dist_group.rank_in_group] == output.shape[0]
++        return Fp8ColumnCombine(pynccl_comm, sizes, output, num_blocks)
++
+     def destroy(self):
+--- a/vllm/distributed/device_communicators/fp8_combine.py
++++ b/vllm/distributed/device_communicators/fp8_combine.py
+@@ -10,5 +10,6 @@
+ capturable. Used by `CudaCommunicator.moe_combine`, after the batch-invariant
+-and the ROCm AITER custom reduce-scatter paths.
++and the ROCm AITER custom reduce-scatter paths, and by `Fp8ColumnCombine`.
+ """
+ 
++from functools import cache
+ from typing import TYPE_CHECKING
+@@ -20,2 +21,3 @@
+ from vllm.triton_utils import tl, triton
++from vllm.utils.torch_utils import current_stream
+ 
+@@ -180,2 +182,20 @@
+ 
++def exchange_rows(
++    pynccl_comm: "PyNcclCommunicator",
++    packed: torch.Tensor,
++    sizes: list[int],
++    stream: torch.cuda.Stream | None = None,
++) -> torch.Tensor:
++    """Send each other rank its rows of `packed` (`quantize_rows` of rows split
++    by `sizes`, without this rank's) and receive this rank's rows from every
++    other rank, in rank order."""
++    rank, world_size = pynccl_comm.rank, pynccl_comm.world_size
++    num_rows = sizes[rank]
++    received = packed.new_empty(((world_size - 1) * num_rows, packed.shape[1]))
++    recv_sizes = [0 if peer == rank else num_rows for peer in range(world_size)]
++    send_sizes = [0 if peer == rank else size for peer, size in enumerate(sizes)]
++    pynccl_comm.all_to_all_single(received, packed, recv_sizes, send_sizes, stream)
++    return received
++
++
+ def fp8_combine(
+@@ -191,7 +211,92 @@
+     packed = quantize_rows(hidden_states, start, num_rows)
+-    received = packed.new_empty(((world_size - 1) * num_rows, packed.shape[1]))
+-    recv_sizes = [0 if peer == rank else num_rows for peer in range(world_size)]
+-    send_sizes = [0 if peer == rank else size for peer, size in enumerate(sizes)]
+-    pynccl_comm.all_to_all_single(received, packed, recv_sizes, send_sizes)
++    received = exchange_rows(pynccl_comm, packed, sizes)
+     own = hidden_states.narrow(0, start, num_rows)
+     return dequant_sum(own, received, world_size, rank, output)
++
++
++@cache
++def column_combine_stream(device: torch.device) -> torch.cuda.Stream:
++    """The stream to overlap `Fp8ColumnCombine` blocks on, one per device.
++    Create it before CUDA graph capture."""
++    _, greatest = torch.cuda.Stream.priority_range()
++    return torch.cuda.Stream(device=device, priority=greatest)
++
++
++class Fp8ColumnCombine:
++    """`fp8_combine` into `output` of expert outputs computed one block of
++    columns at a time. Block `i` is a contiguous [rows, width] tensor with
++    columns `i * width:(i + 1) * width` of all the rows (rows split by `sizes`),
++    where `width = output.shape[1] // num_blocks` is a multiple of `GROUP_SIZE`:
++    the result and the bytes exchanged are those of `fp8_combine` of the whole
++    tensor.
++
++    `add` with a stream combines the block on that stream right away,
++    overlapping the computation of the next block; that computation first waits
++    for the block to be quantized, so that the all-to-all is not held up behind
++    it. The stream shares the communicator of the current stream, which issues
++    no collectives until `finish`. `finish` combines the other blocks with one
++    all-to-all on the current stream, then has the current stream wait for the
++    overlapped blocks. CUDA graph capturable.
++    """
++
++    def __init__(
++        self,
++        pynccl_comm: "PyNcclCommunicator",
++        sizes: list[int],
++        output: torch.Tensor,
++        num_blocks: int,
++    ) -> None:
++        assert output.shape[1] % (num_blocks * GROUP_SIZE) == 0
++        self.pynccl_comm = pynccl_comm
++        self.sizes = sizes
++        self.output = output
++        self.width = output.shape[1] // num_blocks
++        self._start = sum(sizes[: pynccl_comm.rank])
++        self._pending: list[tuple[int, torch.Tensor]] = []
++        # Tensors read or written on `_stream`, kept until `finish` joins it.
++        self._in_use: list[torch.Tensor] = []
++        self._stream: torch.cuda.Stream | None = None
++
++    def _quantize(self, block: torch.Tensor) -> torch.Tensor:
++        return quantize_rows(block, self._start, self.sizes[self.pynccl_comm.rank])
++
++    def _dequant_sum(
++        self, index: int, block: torch.Tensor, received: torch.Tensor
++    ) -> None:
++        rank, world_size = self.pynccl_comm.rank, self.pynccl_comm.world_size
++        own = block.narrow(0, self._start, self.sizes[rank])
++        output = self.output.narrow(1, index * self.width, self.width)
++        dequant_sum(own, received, world_size, rank, output)
++
++    def add(
++        self,
++        index: int,
++        block: torch.Tensor,
++        stream: torch.cuda.Stream | None = None,
++    ) -> None:
++        if stream is None:
++            self._pending.append((index, block))
++            return
++        compute = current_stream()
++        stream.wait_stream(compute)
++        with torch.cuda.stream(stream):
++            packed = self._quantize(block)
++            compute.wait_stream(stream)
++            received = exchange_rows(self.pynccl_comm, packed, self.sizes, stream)
++            self._dequant_sum(index, block, received)
++        self._in_use += (block, packed, received)
++        self._stream = stream
++
++    def finish(self) -> None:
++        if self._pending:
++            packed = [self._quantize(block) for _, block in self._pending]
++            self.pynccl_comm.group_start()
++            received = [exchange_rows(self.pynccl_comm, p, self.sizes) for p in packed]
++            self.pynccl_comm.group_end()
++            for (index, block), r in zip(self._pending, received):
++                self._dequant_sum(index, block, r)
++            self._pending.clear()
++        if self._stream is not None:
++            current_stream().wait_stream(self._stream)
++            self._in_use.clear()
++            self._stream = None
+--- a/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
++++ b/vllm/model_executor/layers/fused_moe/experts/rocm_aiter_moe.py
+@@ -2,4 +2,5 @@
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++from collections.abc import Callable
+ from enum import IntEnum
+-from functools import lru_cache
++from functools import cache, lru_cache, partial
+ from typing import TYPE_CHECKING
+@@ -8,4 +9,9 @@
+ 
++import vllm.envs as envs
+ import vllm.model_executor.layers.fused_moe.modular_kernel as mk
+ from vllm._aiter_ops import rocm_aiter_ops
++from vllm.distributed.device_communicators.fp8_combine import (
++    GROUP_SIZE,
++    column_combine_stream,
++)
+ from vllm.logger import init_logger
+@@ -38,2 +44,3 @@
+ 
++    from vllm.distributed.device_communicators.fp8_combine import Fp8ColumnCombine
+     from vllm.model_executor.layers.fused_moe.routed_experts import RoutedExperts
+@@ -403,2 +410,4 @@
+ def _write_moe_output(output: torch.Tensor, result: torch.Tensor) -> None:
++    if result is output:
++        return
+     # avoid redundant copy when output is a view of the result
+@@ -487,2 +496,3 @@
+     shared_expert_id: int = -1,
++    stage2_override: Callable | None = None,
+ ) -> torch.Tensor:
+@@ -592,3 +602,109 @@
+         q_dtype_a=q_dtype_a,
++        stage2_override=stage2_override,
++    )
++
++
++def rearrange_column_blocks_(
++    t: torch.Tensor, num_experts: int, num_blocks: int
++) -> None:
++    """Reorder the bytes of `t`, viewed as [num_experts, num_blocks, B], to
++    [num_blocks, num_experts, B] in place, with one B-byte row of scratch."""
++    rows = t.detach().view(torch.uint8).view(num_experts * num_blocks, -1)
++
++    def source(row: int) -> int:
++        """The row that moves to `row`: block `row // E` of expert `row % E`."""
++        return (row % num_experts) * num_blocks + row // num_experts
++
++    moved = [False] * rows.shape[0]
++    scratch = torch.empty_like(rows[0])
++    for start in range(rows.shape[0]):
++        if moved[start] or source(start) == start:
++            continue
++        scratch.copy_(rows[start])
++        row = start
++        while (src := source(row)) != start:
++            rows[row].copy_(rows[src])
++            moved[row] = True
++            row = src
++        rows[row].copy_(scratch)
++        moved[row] = True
++
++
++def column_blocks(t: torch.Tensor, num_blocks: int) -> list[torch.Tensor]:
++    """Views of the blocks of a shuffled w2 [E, H, I / 2] or of its scale
++    [E * H, S] after `rearrange_column_blocks_(t, E, num_blocks)`: the block of
++    output columns `i * H / num_blocks:(i + 1) * H / num_blocks` of every
++    expert, as AITER's shuffle lays out those columns of the unshuffled tensor."""
++    if t.dim() == 3:
++        shape = (t.shape[0], t.shape[1] // num_blocks, *t.shape[2:])
++    else:
++        shape = (t.shape[0] // num_blocks, *t.shape[1:])
++    flat = t.view(torch.uint8).view(num_blocks, -1)
++    blocks = [flat[i].view(t.dtype).view(shape) for i in range(num_blocks)]
++    for name in ("is_shuffled", "inter_real"):
++        if hasattr(t, name):
++            for block in blocks:
++                setattr(block, name, getattr(t, name))
++    return blocks
++
++
++@cache
++def _takes_model_dim(func: Callable) -> bool:
++    import inspect
++
++    try:
++        return "model_dim" in inspect.signature(func).parameters
++    except (TypeError, ValueError):
++        return True
++
++
++def _gemm2_in_column_blocks(
++    ordinary_stage2: Callable,
++    stage2_args: tuple,
++    stage2_kwargs: dict,
++    *,
++    num_blocks: int,
++    output: torch.Tensor,
++    combine: "Fp8ColumnCombine | None",
++    stream: torch.cuda.Stream | None,
++) -> torch.Tensor:
++    """AITER `_stage2_override` for w2 and its scale rearranged into column
++    blocks: GEMM2 one block of output columns at a time, each into its own
++    contiguous [M, H / num_blocks] slice of AITER's output. Each block goes to
++    `combine` (overlapped on `stream`, if given) as soon as it is computed;
++    without `combine` the blocks are copied into `output` [M, H]. Returns
++    `output`."""
++    a2, w1, w2, sorted_ids, sorted_expert_ids, num_valid_ids, moe_out, topk = (
++        stage2_args
+     )
++    assert moe_out.is_contiguous() and stage2_kwargs.get("bias2") is None
++    num_rows, hidden = moe_out.shape
++    width = hidden // num_blocks
++    blocks = moe_out.view(num_blocks, num_rows, width)
++    kwargs = dict(stage2_kwargs)
++    # AITER may bind the full hidden size as `model_dim`.
++    if "model_dim" in getattr(ordinary_stage2, "keywords", {}) or _takes_model_dim(
++        getattr(ordinary_stage2, "func", ordinary_stage2)
++    ):
++        kwargs["model_dim"] = width
++    w2_blocks = column_blocks(w2, num_blocks)
++    scale_blocks = column_blocks(stage2_kwargs["w2_scale"], num_blocks)
++    for i in range(num_blocks):
++        kwargs["w2_scale"] = scale_blocks[i]
++        ordinary_stage2(
++            a2,
++            w1,
++            w2_blocks[i],
++            sorted_ids,
++            sorted_expert_ids,
++            num_valid_ids,
++            blocks[i],
++            topk,
++            **kwargs,
++        )
++        if combine is not None:
++            combine.add(i, blocks[i], stream)
++    if combine is None:
++        output.view(num_rows, num_blocks, width).copy_(blocks.transpose(0, 1))
++    return output
+ 
+@@ -620,2 +736,6 @@
+ 
++    def _stage2_override(self, output: torch.Tensor) -> Callable | None:
++        """AITER `_stage2_override` for one `apply` into `output`, if any."""
++        return None
++
+     @property
+@@ -768,2 +888,3 @@
+             moe_sorting_dispatch_policy=rocm_aiter_ops.get_moe_dispatch_policy(),
++            stage2_override=self._stage2_override(output),
+             **self._extra_fused_moe_kwargs(),
+@@ -920,2 +1041,4 @@
+ 
++    _overlap_stream: torch.cuda.Stream | None = None
++
+     _AITER_QUANT_TYPE = AiterQuantType.BLOCK_1X32
+@@ -940,2 +1063,84 @@
+ 
++    def _gemm2_column_blocks_unsupported(
++        self, w2: torch.Tensor, w2_scale: torch.Tensor | None, num_blocks: int
++    ) -> str | None:
++        moe_config = self.moe_config
++        parallel_config = moe_config.moe_parallel_config
++        if not moe_config.use_mxfp4_w4a4_dsv4 or (
++            moe_config.activation == MoEActivation.SITU
++        ):
++            return "only DeepSeek-V4.1 a4w4 experts are supported"
++        if (
++            parallel_config.dp_size == 1
++            or parallel_config.use_ep
++            or moe_config.is_lora_enabled
++            or moe_config.is_fused_shared_expert_requested
++            or self.quant_config.w2_bias is not None
++        ):
++            return (
++                "needs data parallelism without expert parallelism, LoRA, "
++                "fused shared experts or w2 bias"
++            )
++        if not envs.VLLM_MOE_AG_RS_FP8_COMBINE or envs.VLLM_BATCH_INVARIANT:
++            return "needs VLLM_MOE_AG_RS_FP8_COMBINE=1"
++        num_experts, hidden = w2.shape[:2]
++        if (
++            w2_scale is None
++            or not (w2.is_contiguous() and w2_scale.is_contiguous())
++            or hidden != moe_config.hidden_dim_unpadded
++            or hidden % (num_blocks * GROUP_SIZE) != 0
++            or w2_scale.dim() != 2
++            or w2_scale.shape[0] != num_experts * hidden
++            # AITER's shuffle_scale pads the scale rows to a multiple of 256.
++            or num_experts * (hidden // num_blocks) % 256 != 0
++        ):
++            return (
++                f"w2 {tuple(w2.shape)} with scale "
++                f"{None if w2_scale is None else tuple(w2_scale.shape)} does not "
++                f"split into {num_blocks} blocks"
++            )
++        if not rocm_aiter_ops.fused_moe_supports_stage2_override():
++            return "needs an AITER whose _fused_moe_impl takes _stage2_override"
++        return None
++
++    def process_weights_after_loading(self, layer: torch.nn.Module) -> None:
++        """Rearrange w2 and its scale into blocks of output columns for
++        `_gemm2_in_column_blocks` (VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS).
++        The layer then computes GEMM2 by column blocks on every call."""
++        num_blocks = envs.VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS
++        if not num_blocks:
++            return
++        w2, w2_scale = layer.w2_weight, self.quant_config.w2_scale
++        reason = self._gemm2_column_blocks_unsupported(w2, w2_scale, num_blocks)
++        if reason is not None:
++            logger.warning_once(
++                "VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_PARTS=%d is not used for "
++                "an MoE layer: %s.",
++                num_blocks,
++                reason,
++            )
++            return
++        assert w2_scale is not None
++        rearrange_column_blocks_(w2, w2.shape[0], num_blocks)
++        rearrange_column_blocks_(w2_scale, w2.shape[0], num_blocks)
++        self.gemm2_column_blocks = num_blocks
++        self._overlap_stream = column_combine_stream(w2.device)
++        logger.info_once(
++            "AITER MoE computes GEMM2 in %d blocks of output columns and "
++            "FP8-combines each block as soon as it is computed.",
++            num_blocks,
++        )
++
++    def _stage2_override(self, output: torch.Tensor) -> Callable | None:
++        if not self.gemm2_column_blocks:
++            return None
++        overlap = output.shape[0] >= envs.VLLM_ROCM_AITER_MOE_COMBINE_OVERLAP_MIN_TOKENS
++        return partial(
++            _gemm2_in_column_blocks,
++            num_blocks=self.gemm2_column_blocks,
++            output=output,
++            combine=self.column_combine,
++            stream=self._overlap_stream if overlap else None,
++        )
++
+ 
+--- a/vllm/model_executor/layers/fused_moe/modular_kernel.py
++++ b/vllm/model_executor/layers/fused_moe/modular_kernel.py
+@@ -50,3 +50,3 @@
+ if TYPE_CHECKING:
+-    pass
++    from vllm.distributed.device_communicators.fp8_combine import Fp8ColumnCombine
+ 
+@@ -494,2 +494,12 @@
+ 
++    def column_combine(
++        self, output: torch.Tensor, num_tokens: int, num_blocks: int
++    ) -> "Fp8ColumnCombine | None":
++        """A combine into `output` of the expert outputs for `num_tokens`
++        dispatched rows, fed one block of columns at a time by experts with
++        `gemm2_column_blocks == num_blocks`, in place of `finalize` (not
++        `finalize_async`); or None to run `finalize`. Must decide the same on
++        every rank."""
++        return None
++
+ 
+@@ -932,2 +942,11 @@
+ 
++    # Experts that compute GEMM2 in this many blocks of output columns can
++    # combine each block as soon as it is computed (see
++    # `FusedMoEPrepareAndFinalizeModular.column_combine`). Their output must be
++    # reduced over top-k by GEMM2 (`TopKWeightAndReduceNoOP`).
++    gemm2_column_blocks: int = 0
++    # Set by the modular kernel for one `apply`: the experts `add` each block
++    # to it and leave `output` unwritten.
++    column_combine: "Fp8ColumnCombine | None" = None
++
+     @staticmethod
+@@ -1751,2 +1770,10 @@
+ 
++        column_combine = None
++        num_blocks = self.fused_experts.gemm2_column_blocks
++        if num_blocks and a1q.shape[0] > 0:
++            column_combine = self.prepare_finalize.column_combine(
++                output, a1q.shape[0], num_blocks
++            )
++        self.fused_experts.column_combine = column_combine
++
+         fused_out = self._fused_experts(
+@@ -1765,3 +1792,4 @@
+             expert_tokens_meta=expert_tokens_meta,
+-            output_alias=output,
++            # The combine writes `output` while the experts run.
++            output_alias=output if column_combine is None else None,
+         )
+@@ -1770,2 +1798,7 @@
+             lora_ctx.original_hidden_states = None
++        self.fused_experts.column_combine = None
++
++        if column_combine is not None:
++            column_combine.finish()
++            return output
+ 
+--- a/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
++++ b/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py
+@@ -4,2 +4,3 @@
+ from contextlib import contextmanager
++from typing import TYPE_CHECKING
+ 
+@@ -27,2 +28,5 @@
+ 
++if TYPE_CHECKING:
++    from vllm.distributed.device_communicators.fp8_combine import Fp8ColumnCombine
++
+ 
+@@ -349,2 +353,20 @@
+ 
++    def column_combine(
++        self, output: torch.Tensor, num_tokens: int, num_blocks: int
++    ) -> "Fp8ColumnCombine | None":
++        from vllm.distributed.device_communicators.all2all import (
++            AgRsAll2AllManager,
++        )
++
++        if dbo_enabled():
++            return None
++        all2all_manager = getattr(
++            get_ep_group().device_communicator, "all2all_manager", None
++        )
++        if not isinstance(all2all_manager, AgRsAll2AllManager):
++            return None
++        return all2all_manager.fp8_column_combine(
++            output, num_tokens, num_blocks, self.is_sequence_parallel
++        )
++
+ 

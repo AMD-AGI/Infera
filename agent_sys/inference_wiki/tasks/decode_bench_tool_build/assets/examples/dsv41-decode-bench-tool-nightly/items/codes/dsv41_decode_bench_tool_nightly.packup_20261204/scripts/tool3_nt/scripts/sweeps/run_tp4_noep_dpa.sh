@@ -6,7 +6,7 @@
 set -euo pipefail
 TOOL_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 for concurrency in "${@:-64}"; do
-    ARGS_FILES=presets/dsv41_ix5034.args bash "$TOOL_ROOT/scripts/run_decode.sh" "tp4_noep_dpa_on_c${concurrency}_yihou" \
+    ARGS_FILES=presets/dsv41_ix5034.args bash "$TOOL_ROOT/scripts/run_decode.sh" "tp4_noep_dpa_on_c${concurrency}_maintainer" \
         --tp-size 4 --ep-size 1 --enable-dp-attention --batch-size "$concurrency" \
         --max-running-requests "$concurrency" \
         --input-len 8192 --output-len 1024 --accept-length 3.51 \

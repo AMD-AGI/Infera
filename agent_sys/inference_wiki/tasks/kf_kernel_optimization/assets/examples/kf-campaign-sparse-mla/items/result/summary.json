@@ -6,9 +6,11 @@
   "historical_provenance": {
     "original_node_id": "kf-campaign-sparse-mla",
     "source_description": "Infera Knowledge handoff `kf-campaign-sparse-mla` from the original `kf_kernel_optimization` task package (draft, historical).",
-    "source_path": "yihou/draft/handoffs/kbk-kf-campaign-sparse-mla/content/items/result/summary.json",
+    "source_path": "maintainer/draft/handoffs/kbk-kf-campaign-sparse-mla/content/items/result/summary.json",
     "source_sha256": "690312678eef08448e049996aa8f4879f26bfe109c94ec7195579147a24bb5bd",
-    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a"
+    "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

@@ -1,7 +1,7 @@
 #!/bin/bash
 # INSIDE the image (detached container `wiki-artifact-dsv41kf-kfcap`, GPUs 4-7, started by launch_node.sh): capture job #1 for
 # the MoE routing + indexer worksets. 1) stage the model to node-local disk (same rule/path as stage_model.sh of the
-# llying repro kit: skip when .complete matches), 2) real-text DSPARK decode with the D engine's flags and CUDA graphs
+# contributor repro kit: skip when .complete matches), 2) real-text DSPARK decode with the D engine's flags and CUDA graphs
 # off (capture/kfcap_engine.py, hooks capture/sitecustomize.py), 3) mark DONE (node-local + NFS) for the chained MoE /
 # indexer campaigns and the burn waiter. Writes only under $FR, $MODEL and $NS. Deletes nothing.
 set -uo pipefail
@@ -47,8 +47,8 @@ ENG=(--model-path "$MODEL" --trust-remote-code --speculative-algorithm DSPARK --
      --attn-dp-size 4 --expert-parallel-size 4 --enable-dp-lm-head --enable-dp-attention-local-control-broadcast
      --mem-fraction-static 0.84 --swa-prefix-tails 0 --max-running-requests 1024 --chunked-prefill-size 65536
      --disable-decode-cuda-graph --watchdog-timeout 3600)
-PYTHONPATH=$K/capture${PYTHONPATH:+:$PYTHONPATH} YIHOU_KFCAP_DIR=$KFCAP \
-  YIHOU_KFCAP_IDX_ROWS=${KFCAP_IDX_ROWS:-6,12,24,48,72,96,120,144,192,240} YIHOU_KFCAP_IDX_N=${KFCAP_IDX_N:-1} \
+PYTHONPATH=$K/capture${PYTHONPATH:+:$PYTHONPATH} MAINTAINER_KFCAP_DIR=$KFCAP \
+  MAINTAINER_KFCAP_IDX_ROWS=${KFCAP_IDX_ROWS:-6,12,24,48,72,96,120,144,192,240} MAINTAINER_KFCAP_IDX_N=${KFCAP_IDX_N:-1} \
   python3 -P "$K/capture/kfcap_engine.py" --out "$KFCAP" --hf-home "$KFCAP_HF_HOME" ${KFCAP_WAVES:+--waves $KFCAP_WAVES} \
   -- "${ENG[@]}" >> "$KFCAP/kfcap.log" 2>&1
 rc=$?

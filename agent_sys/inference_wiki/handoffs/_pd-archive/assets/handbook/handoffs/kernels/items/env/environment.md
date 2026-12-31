@@ -12,8 +12,9 @@
 - `${IMAGE}` (SGLang ROCm image + local patches), generations used in this branch:
   - v0.5.19 nightly `0.5.19.dev20260917+ga9fb1c3238` (backend substitution, triton + index_share C40, decode bench).
   - v0.5.21 (absorb-bmm LLVM abort; grouped-topk JIT garble).
-  - v0.5.22 `0.5.22.dev20261018+g8dee3f6bdb` (llr series on a teammate's 4+4 kit: the Infera PD example kit
-    at Infera commit 06796e13 + the teammate's kit diff) and the SGLang DCP overlay commit `93034eba91` on a v0.5.22 base
+  - v0.5.22 `0.5.22.dev20261018+g8dee3f6bdb` (llr series on a teammate's 4+4 kit: the Infera PD example kit,
+    release v0.3.1 + [the kit patch of gap-analysis-vs-reference](../../../gap-analysis-vs-reference/items/code/sglang_2p1d_glm5.2.reference-kit.patch),
+    derived from Infera 06796e13, + the teammate's kit diff) and the SGLang DCP overlay commit `93034eba91` on a v0.5.22 base
     (ppda / DCP / same-node rounds).
 - ROCm 7.2; Triton 3.7.0 (AMD backend); aiter, hipBLASLt and FlyDSL as built into the image; rocprofiler-sdk 1.1.0;
   torch.profiler (kineto); py-spy.

@@ -6,8 +6,10 @@
   "historical_provenance": {
     "source_revision": "c38dd47afad7525dd14956b0181523c95e7a507a",
     "original_node_id": "kf-campaign-fused-indexer",
-    "source_path": "yihou/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
-    "source_sha256": "c227de11f204cd947cc00d6329bd39aa7e70157c7a32e2e1584f97476350f99a"
+    "source_path": "maintainer/draft/tasks/pd_agentx_tuning/assets/handbook/handoffs/kf-campaign-fused-indexer/items/result/summary.json",
+    "source_sha256": "c227de11f204cd947cc00d6329bd39aa7e70157c7a32e2e1584f97476350f99a",
+    "source_path_redacted": true,
+    "projection": "Source locator uses a deployment alias."
   },
   "runs": [
     {

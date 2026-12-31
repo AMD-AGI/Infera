@@ -2,47 +2,81 @@
   "source_scope": "Pinned original experiment or Knowledge source; selected successful observations and necessary controls.",
   "source_files": [
     {
-      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/RECIPE-PR-TABLE-1217.zh-CN.md",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/RECIPE-PR-TABLE-1217.zh-CN.md",
       "source_sha256": "9983cbfc77972bccb891c6ed9a7f403dea85cc4c4927363851d2ac7dddaea083",
       "source_bytes": 20848,
       "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original vLLM study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/PLAN-1214-crusoe.zh-CN.md",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/PLAN-1214-cluster-a.zh-CN.md",
       "source_sha256": "aa98e80a20a094fe54c9b8b7812d47112e777de1e94a7924222cf0ca635ed24d",
       "source_bytes": 19079,
       "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original vLLM study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/STATUS.zh-CN.md",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/STATUS.zh-CN.md",
       "source_sha256": "a901faca1e448af6fc18738db29deaa32dc91bc557cfa471df1588326ad5fa30",
       "source_bytes": 9257,
       "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original vLLM study repository"
+      "disposition": "Original source provenance for the authored scoped summary. Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true
     },
     {
-      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/arms/u16-dmo.sh",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/arms/u16-dmo.sh",
       "source_sha256": "b24d25f96e1c059d97d38bef864b44dab17250d35e58d04707a9d79610c729a3",
       "source_bytes": 2232,
       "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original vLLM study repository"
+      "disposition": "Lines 6-28, the u16 arm's overlay mounts and decode combine-overlap switch, are merged into content/items/code/u16-arm-config.sh; see the u12-full.sh row. Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true,
+      "source_line_ranges": [
+        [
+          6,
+          28
+        ]
+      ]
     },
     {
-      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/arms/u12-full.sh",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/arms/u13-lpt.sh",
+      "source_sha256": "e63cd3e6aa98c760423bb78c3772f65d60673d0cbdcbce3e26945890901cdea4",
+      "source_bytes": 416,
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_line_ranges": [
+        [
+          5,
+          5
+        ]
+      ],
+      "disposition": "Line 5, the u13 arm's prefill flag, is merged into content/items/code/u16-arm-config.sh; see the u12-full.sh row. Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/arms/u12-full.sh",
       "source_sha256": "139dde87d728810e6bd23e617de47481bd8d86d88308dae8c1bbe8c1152973af",
       "source_bytes": 2730,
       "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
-      "disposition": "Original source provenance for the authored scoped summary.",
-      "source_repository": "Infera original vLLM study repository"
+      "disposition": "Excerpt shipped as the resolved u16 arm: lines 15-30 (the u12 arm's settings), then u13-lpt.sh line 5 and u16-dmo.sh lines 6-28 (their rows), in the order the chain sources them. The site paths of the decode MoE table and the two overlay directories become DMOE_DIR, OVERLAY_U16 and OVERLAY_ROPE; the overlay loop lists the ten mount targets instead of the overlay directory; comments are rewritten. Sourcing it gives the same arguments, environment, exports and mount targets as sourcing the u16 arm (checked 2026-12-30). Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true,
+      "source_line_ranges": [
+        [
+          15,
+          30
+        ]
+      ],
+      "public_path": "content/items/code/u16-arm-config.sh",
+      "public_sha256": "5a25d8c56ea5d6b03532f1947df04ae2e6fd874eeb487640ea98cf0627cd450a"
     },
     {
-      "source_path": "llying/vllm-1p1d-dsv41-upstream-20261207/crusoe-w-up/pr-bodies/72394-after-1217.md",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-w-up/pr-bodies/72394-after-1217.md",
       "source_sha256": "28a98cddc0a63ad31ea011d3da4038797f4f2c1b394b0e0dff8cda39d42197f6",
       "source_bytes": 20472,
       "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
@@ -54,14 +88,95 @@
       ],
       "public_path": "content/items/result/source-pd-repeat.md",
       "public_sha256": "9774ce6bfe3a3eacb5e45a388c2aec2da252af232bf3fda02629229e31ee5ce4",
-      "disposition": "Selected source evidence; local runtime identifiers redacted.",
-      "source_repository": "Infera original vLLM study repository"
+      "disposition": "Selected source evidence; local runtime identifiers redacted. Source locator uses a deployment alias.",
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true
+    },
+    {
+      "source_revision": "3e836a927fe5d3a2772775b6be229af47e00f279",
+      "source_path": "deploy/docker/Dockerfile.vllm-main.dsv41",
+      "source_sha256": "3984c189b0ab2b22ad866263cac220c79380a76ff7a1b577676e033a33404ae1",
+      "source_bytes": 5518,
+      "public_path": "content/items/code/Dockerfile.vllm-main.dsv41",
+      "public_sha256": "d4b7f7ccff601d927464fd3a97a8bcc267c0ff4ae2594d66ea871a642f757e1f",
+      "source_repository": "AMD-AGI/Infera",
+      "projection": "Verbatim except the comment that pointed to the source kit's README, which now names build_image_u16.sh, and step 2, which also applies a `<pr> <name>.diff` line of vllm-prs.txt with git apply and fetches nothing for it (one COPY, one case branch and one comment line added)."
+    },
+    {
+      "source_revision": "3e836a927fe5d3a2772775b6be229af47e00f279",
+      "source_path": "examples/vllm_1p1d_dsv41_flash/vllm-prs.txt",
+      "source_sha256": "88d22f46311e2495f3814e1082cb60ca792257a10b5627a03cb9338ee18ecd30",
+      "source_bytes": 3059,
+      "public_path": "content/items/code/vllm-prs.txt",
+      "public_sha256": "c2235fd87035d9f38294abbd9fe8d7a0e147f96cdda70f15f136a2574c621ba2",
+      "source_repository": "AMD-AGI/Infera",
+      "projection": "The fork-branch line (two commits) is replaced by #72394's commit e2af0ab6c930542d798d04cc5e50779c99820594, whose diff equals the two commits' combined diff (GitHub API, 2026-12-30). The #69230 line, its merge commit 2425179f8fe1f7abd5230ff1bf3628c16f62d073@m2, is replaced by `69230 vllm-pr69230-net.diff`, that merge's net change shipped next to the list, because the merge is no longer on #69230's head (2026-12-30). Comments note both replacements and the diff line format."
+    },
+    {
+      "source_revision": "3e836a927fe5d3a2772775b6be229af47e00f279",
+      "source_path": "examples/vllm_1p1d_dsv41_flash/build_image.sh",
+      "source_sha256": "7a0e743033fd4ec08af63c02195330933703e5ed377af3e41f2e00881cbc9f80",
+      "source_bytes": 5472,
+      "source_repository": "AMD-AGI/Infera",
+      "public_path": "content/items/code/build_image_u16.sh",
+      "public_sha256": "f13c419d68cf81f1e7aa76a418a3deb687486c6587030d66555c9b74c8df2eb3",
+      "projection": "Rewritten for VLLM_SOURCE=main: the values the source computed (vLLM version, amd-kernels tag, image tags) are written out from the recorded build; the context comes from the shared recipe's build script, and vllm-pr69230-net.diff is copied next to vllm-prs.txt."
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-pack/overlay/pr72385-main/pr/vllm_distributed_device_communicators_fp8_combine.py",
+      "source_sha256": "fb18e7df2364fb2ca345c404ae913ab99399417dc59998faec5fcda6bd8b0187",
+      "source_bytes": 6652,
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true,
+      "upstream_repository": "https://github.com/vllm-project/vllm",
+      "upstream_revision": "6e4f92e5717dd71a2fa8cdbf17f361145023d7c6",
+      "upstream_path": "vllm/distributed/device_communicators/fp8_combine.py",
+      "upstream_license": "Apache-2.0",
+      "disposition": "Not shipped: unchanged upstream file (vLLM PR #72385's commit 6e4f92e571, the u16 overlay's FP8 combine follow-up; the source's copy is #72385 with its follow-up commit bef7f914f1). Step 2 of content/items/code/build_overlay_u16.sh takes it from upstream; the overlay's fp8_combine.py is this file with step 3's fp8_combine.py section applied. Source locator uses a deployment alias."
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-pack/overlay/u16/vllm/vllm_distributed_device_communicators_pynccl.py",
+      "source_sha256": "84ed53596a2b3a6926f807022119462dd2183c933b4b0c9ee2f228b826aef4d4",
+      "source_bytes": 25812,
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true,
+      "upstream_repository": "https://github.com/vllm-project/vllm",
+      "upstream_revision": "6e4f92e5717dd71a2fa8cdbf17f361145023d7c6",
+      "upstream_path": "vllm/distributed/device_communicators/pynccl.py",
+      "upstream_license": "Apache-2.0",
+      "disposition": "Not shipped: unchanged upstream file (vLLM PR #72385's commit 6e4f92e571), the pynccl.py that the u16 overlay mounts. Step 2 of content/items/code/build_overlay_u16.sh takes it from upstream. Source locator uses a deployment alias."
+    },
+    {
+      "source_revision": "0462ce11e53aa923bf0ff7bae19e6c140f1f1f34",
+      "source_path": "contributor/vllm-1p1d-dsv41-upstream-20261207/cluster-a-pack/overlay/rope/aiter/sparse_mla_fp8.py",
+      "source_sha256": "7783e921514e5df85dc7233a6a85d8efbeecaf8a7e400ef14b0c880a0b9c7df9",
+      "source_bytes": 47311,
+      "source_repository": "Infera original vLLM study repository",
+      "source_path_redacted": true,
+      "upstream_repository": "https://github.com/ROCm/aiter",
+      "upstream_revision": "b7c8a1ccde9d161fe38e4da68a28e88defdc9ee7",
+      "upstream_path": "aiter/ops/triton/_gluon_kernels/gfx950/attention/sparse_mla_fp8.py",
+      "upstream_license": "MIT",
+      "disposition": "Not shipped: unchanged upstream file (ROCm/aiter PR #7997 head), the sparse_mla_fp8.py that the u16 arm mounts. The source's rebase of #7997 onto aiter v0.1.30.post2 left it unchanged: v0.1.30.post2 has the file of #7997's parent. content/items/code/build_overlay_u16.sh takes it from upstream. Source locator uses a deployment alias."
     }
   ],
   "published_files": [
     {
+      "public_path": "content/items/code/README.md",
+      "public_sha256": "b83f256e1de85a47594fdd2aece066d43da355c919c73ced51bc7a04443a3837",
+      "projection": "Authored notes of the u16 image, its overlay and the arm configuration."
+    },
+    {
+      "public_path": "content/items/code/u16-infera.diff",
+      "public_sha256": "4a46333dcee05f8bb385c35e17c4e271105651fb9dd44e36824061fe62b059f5",
+      "projection": "Derived diff: Infera main 962845a65c03e1195dab41ae9a2d97940a415a63 -> Infera 3e836a927fe5d3a2772775b6be229af47e00f279 for infera/engine/vllm/worker.py, rust/router/src/config.rs and rust/router/src/main.rs (no test code in these hunks)."
+    },
+    {
       "public_path": "content/items/env/environment.md",
-      "public_sha256": "8a7417f62cbe98844460c48e91d2f4ad646997b60346a8ddb22b69e049a277f5"
+      "public_sha256": "643d91b3996f9d2200872f85e73a25620e54e34f17d61b33065be669e7a02c4c",
+      "projection": "The engine-image text links the shipped DSv4.1 vLLM image recipe."
     },
     {
       "public_path": "content/items/result/summary.json",
@@ -69,7 +184,58 @@
     },
     {
       "public_path": "content/README.md",
-      "public_sha256": "181fe0bfe65297eb8fd78293d8829506d8648ce79c3237469df6ff1dd5dae839"
+      "public_sha256": "2ecbfd48f672f43a16e6187122294e5fd7587812ea4acddd336bc2118c518bf4",
+      "projection": "The engine-image text links the shipped DSv4.1 vLLM image recipe."
+    },
+    {
+      "public_path": "content/result.json",
+      "public_sha256": "be3e9cbc58a051437f5c657575a5a23709664783b383004b7b5efed67fe91bf2",
+      "projection": "Authored record of the inputs that the shipped u16 arm configuration needs and the Wiki does not ship. Source locators use deployment aliases."
+    },
+    {
+      "public_path": "content/items/code/vllm-pr69230-net.diff",
+      "public_sha256": "80b5ff4117c8c3bf8e9268bc8b43ffd3cc73eff9987a3bac94a948ff40d8bf92",
+      "upstream_repository": "https://github.com/vllm-project/vllm",
+      "upstream_base_revision": "25a9c567e1ba65cc3375db184b7c527556bfd4d2",
+      "upstream_revision": "2425179f8fe1f7abd5230ff1bf3628c16f62d073",
+      "upstream_paths": [
+        "tests/v1/worker/test_gpu_input_batch_v2.py",
+        "tests/v1/worker/test_gpu_model_runner_v2.py",
+        "vllm/v1/worker/gpu/input_batch.py",
+        "vllm/v1/worker/gpu/model_runner.py"
+      ],
+      "upstream_license": "Apache-2.0",
+      "projection": "Verbatim GitHub compare diff 25a9c567e1ba65cc3375db184b7c527556bfd4d2...2425179f8fe1f7abd5230ff1bf3628c16f62d073 (2026-12-30): the net change of PR #69230's merge of main 2425179f8f against the main it merged, which the source (Infera 3e836a927fe5 vllm-prs.txt) cherry-picked with -m 2 and which is no longer on #69230's head. On vLLM 899943466's four files it gives the three-way merge of 899943466, 25a9c567e1 and 2425179f8f (GNU patch --fuzz=0, git apply, diff3 -m and git merge-file agree); no other commit of vllm-prs.txt touches them."
+    },
+    {
+      "public_path": "content/items/code/u16-overlay-vllm-fused-q-rope.diff",
+      "public_sha256": "c5331465d9cf1eb49aba5f903096b24bdda2b2a919cb62f46f11f7a55a18c3d6",
+      "upstream_repository": "https://github.com/vllm-project/vllm",
+      "upstream_revision": "899943466f2da961fc8b31da38a951547966b749",
+      "upstream_license": "Apache-2.0",
+      "projection": "Derived diff, GNU diff -U1 with a comment header (2026-12-30): the u16 image's vLLM files (vLLM 899943466 plus the vllm-prs.txt commits, equal to the source overlay's image files) -> the same four files after the source's fused-Q-RoPE commit 3a1ed17873, which is not in vllm-project/vllm (source overlay files at Infera 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34)."
+    },
+    {
+      "public_path": "content/items/code/u16-overlay-vllm-decode-moe-combine-overlap.diff",
+      "public_sha256": "eab027f218d0086fa783bf15fec08c2abe147dedbc50803ce3ee4f38403a6324",
+      "upstream_repository": "https://github.com/vllm-project/vllm",
+      "upstream_revision": "899943466f2da961fc8b31da38a951547966b749",
+      "upstream_license": "Apache-2.0",
+      "projection": "Derived diff, GNU diff -U1 with a comment header (2026-12-30): step 2 of build_overlay_u16.sh (the image's vLLM files, u16-overlay-vllm-fused-q-rope.diff, then vLLM 6e4f92e571's fp8_combine.py and pynccl.py) -> the u16 overlay's files (Infera 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34), seven of which change: the source commit a7fbaaad98, a port of vLLM PR #74895's commit bb36068041618949ae914ded83a0d9cf6dd9e21a. Against bb36068041's patch of the same files: all2all.py, envs.py, modular_kernel.py and naive_dp_ep.py add and remove the same lines in the same order and rocm_aiter_moe.py the same lines aligned differently; _aiter_ops.py moves the image's five-line comment where bb36068041 moves main's one-line comment, and removes one more blank line; the fp8_combine.py docstring line extends the image's text rather than 938ddf9691's. The port's unit test is not shipped."
+    },
+    {
+      "public_path": "content/items/code/u16-overlay-aiter-sparse-mla.diff",
+      "public_sha256": "5be10ec26c7ca617d0ee67cb24b852dd13a28a44997fd13affc18f6131ae6cb6",
+      "upstream_repository": "https://github.com/ROCm/aiter",
+      "upstream_revision": "1bba3f6fa03caf95ebc0001ecc570151de82b412",
+      "upstream_path": "aiter/ops/triton/attention/sparse_mla.py",
+      "upstream_license": "MIT",
+      "projection": "Derived diff, GNU diff -U1 with a comment header (2026-12-30): aiter v0.1.30.post2 (tag commit 1bba3f6fa03c, git blob 07c8741b983b) aiter/ops/triton/attention/sparse_mla.py -> the sparse_mla.py that the u16 arm mounts (Infera 0462ce11e53aa923bf0ff7bae19e6c140f1f1f34, sha256 d1daf7e97f7f433898209016b82e599792d2e7f5b7fdd1bc3eeaef55ed15b301): ROCm/aiter PR #7997's b7c8a1ccde9d change rebased by the source onto v0.1.30.post2 (the rebased commit b8f515608 is not on GitHub)."
+    },
+    {
+      "public_path": "content/items/code/build_overlay_u16.sh",
+      "public_sha256": "5d84a66565bf16e1e1da45b60b9788a5c6a9feec5846752a9fe85ec35ae47775",
+      "projection": "Authored for the Wiki (2026-12-30): writes the u16 overlay from the shipped diffs and the registered upstream files in a container of the u16 image and checks the twelve files against the sha256 of the source overlay's files (Infera 0462ce11e5). Not run for the Wiki; its steps were checked with git apply on the files."
     }
   ]
 }
