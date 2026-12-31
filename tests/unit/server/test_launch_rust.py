@@ -165,6 +165,21 @@ def test_vllm_mooncake_serial_needs_the_rust_backend(capsys):
     assert parse_server_args(["--router-backend", "rust", *argv]).vllm_mooncake_serial
 
 
+def test_python_serial_env_needs_http(monkeypatch, capsys):
+    # The Python router's serial dispatcher only posts over HTTP; NATS workers would lose
+    # their admission limits, so the env twin of --vllm-mooncake-serial is refused with NATS.
+    tok = ["--router-tokenizer-path", "tokenizer"]
+    monkeypatch.setenv("INFERA_VLLM_MOONCAKE_SERIAL", "1")
+    with pytest.raises(SystemExit):
+        parse_server_args(["--router-backend", "python", "--request-transport", "nats", *tok])
+    assert "requires --request-transport http" in capsys.readouterr().err
+    assert parse_server_args(["--router-backend", "python", "--request-transport", "http", *tok])
+    # The Rust backend does not read the variable.
+    assert parse_server_args(["--router-backend", "rust", "--request-transport", "nats", *tok])
+    monkeypatch.delenv("INFERA_VLLM_MOONCAKE_SERIAL")
+    assert parse_server_args(["--router-backend", "python", "--request-transport", "nats", *tok])
+
+
 @pytest.mark.parametrize(
     "flags",
     [

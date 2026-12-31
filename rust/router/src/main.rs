@@ -259,7 +259,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     let addr = format!("{}:{}", cfg.host, cfg.port);
-    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    let listener = bind_listener(&addr, cfg.listen_backlog).await?;
     tracing::info!("infera-router listening on http://{}", addr);
 
     axum::serve(listener, app(state))
@@ -268,7 +268,54 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Binds the HTTP listener with an explicit accept backlog. `TcpListener::bind`
+/// listens with a backlog of 128 (mio's default), so a burst of new client
+/// connections (an agentic benchmark opening hundreds at once) overflows the
+/// SYN/accept queue and clients see connect timeouts or resets; the kernel
+/// still caps the value at net.core.somaxconn. Like `TcpListener::bind`, any
+/// failure on one resolved address (socket, option, bind or listen) moves on
+/// to the next.
+async fn bind_listener(addr: &str, backlog: u32) -> std::io::Result<tokio::net::TcpListener> {
+    let bind_one = |sock_addr: std::net::SocketAddr| {
+        let socket = if sock_addr.is_ipv4() {
+            tokio::net::TcpSocket::new_v4()?
+        } else {
+            tokio::net::TcpSocket::new_v6()?
+        };
+        socket.set_reuseaddr(true)?;
+        socket.bind(sock_addr)?;
+        socket.listen(backlog)
+    };
+    let mut last_err = None;
+    for sock_addr in tokio::net::lookup_host(addr).await? {
+        match bind_one(sock_addr) {
+            Ok(listener) => return Ok(listener),
+            Err(e) => last_err = Some(e),
+        }
+    }
+    Err(last_err.unwrap_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::AddrNotAvailable,
+            format!("no address for {addr}"),
+        )
+    }))
+}
+
 async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
     tracing::info!("shutdown signal received; draining");
+}
+
+#[cfg(test)]
+mod bind_tests {
+    use super::bind_listener;
+
+    #[tokio::test]
+    async fn binds_and_reports_a_taken_port() {
+        let first = bind_listener("127.0.0.1:0", 16).await.expect("bind");
+        let addr = first.local_addr().unwrap();
+        // SO_REUSEADDR does not let a second listener take a port that is listening.
+        let err = bind_listener(&addr.to_string(), 16).await.unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::AddrInUse);
+    }
 }

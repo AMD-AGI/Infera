@@ -466,11 +466,19 @@ pub async fn engine_render_variant(
     None
 }
 
-/// The SGLang version a worker reports (`version` in `/server_info`, 0.5.23;
-/// its deprecated `/get_server_info` alias and older engines, 0.5.22). `None`
-/// when no endpoint answers with one.
+/// The version a worker's engine reports: SGLang's `version` in `/server_info`
+/// (0.5.23; its deprecated `/get_server_info` alias and older engines, 0.5.22),
+/// else vLLM's `/version`. `None` when no endpoint answers with one, and then
+/// an engine upgraded in place is not re-probed (`spawn_probes`).
 pub async fn engine_version(client: &reqwest::Client, base_url: &str) -> Option<String> {
-    for path in ["/server_info", "/get_server_info", "/v1/server_info"] {
+    // `/version` last: SGLang does not serve it, and vLLM's `/server_info` (dev
+    // mode only) carries no `version`, so each engine answers on its own path.
+    for path in [
+        "/server_info",
+        "/get_server_info",
+        "/v1/server_info",
+        "/version",
+    ] {
         let Ok(resp) = client.get(format!("{base_url}{path}")).send().await else {
             return None;
         };
@@ -530,12 +538,14 @@ pub fn dsv41_recipe_path(version: &str) -> bool {
     }
 }
 
-/// The verdict for a DeepSeek-V4.1 worker off the recipe path, which is never
-/// probed (so never Confirmed, so never hashed): Diverged, or Unknown when its
-/// version cannot be read. `None`: probe it.
-pub fn dsv41_gate(is_dsv41: bool, version: Option<&str>) -> Option<Parity> {
+/// The verdict for a DeepSeek-V4.1 SGLang worker off the recipe path, which is
+/// never probed (so never Confirmed, so never hashed): Diverged, or Unknown when
+/// its version cannot be read. `None`: probe it -- a recipe-path SGLang, or a
+/// vLLM worker, whose version says nothing about its render and whose ids the
+/// probe compares directly.
+pub fn dsv41_gate(is_dsv41: bool, engine: &str, version: Option<&str>) -> Option<Parity> {
     match version {
-        _ if !is_dsv41 => None,
+        _ if !is_dsv41 || !engine.eq_ignore_ascii_case("sglang") => None,
         Some(v) if dsv41_recipe_path(v) => None,
         Some(_) => Some(Parity::Diverged),
         None => Some(Parity::Unknown),
@@ -703,10 +713,13 @@ pub fn spawn_probes(
     let mut recheck: Vec<(Arc<Worker>, String)> = Vec::new();
     let todo: Vec<(Arc<Worker>, u64)> = workers
         .iter()
-        // `/v1/tokenize` is sglang's. vLLM's equivalent differs in both path
-        // and payload, so probing it blindly would only produce 404 noise --
-        // and an `Unknown` we never asked an honest question to earn.
-        .filter(|w| w.engine.eq_ignore_ascii_case("sglang"))
+        // sglang (`/v1/tokenize`) and vLLM (`/tokenize`) both answer a `messages`
+        // body with the prompt's ids in `tokens`; any other engine would only
+        // produce 404 noise -- and an `Unknown` we never asked an honest
+        // question to earn.
+        .filter(|w| {
+            w.engine.eq_ignore_ascii_case("sglang") || w.engine.eq_ignore_ascii_case("vllm")
+        })
         .filter_map(|w| {
             let identity = format!(
                 "{}|{:?}|{:?}|{:?}",
@@ -770,7 +783,11 @@ pub fn spawn_probes(
             if let Some(v) = &version {
                 registry.note_version(&w.worker_id, v);
             }
-            let accepts = version.as_deref().and_then(accepts_chat_input_ids);
+            // An SGLang version: another engine's says nothing about `input_ids`.
+            let accepts = version
+                .as_deref()
+                .filter(|_| w.engine.eq_ignore_ascii_case("sglang"))
+                .and_then(accepts_chat_input_ids);
             tracing::info!(
                 worker = %w.worker_id,
                 version = version.as_deref().unwrap_or("unknown"),
@@ -793,7 +810,7 @@ pub fn spawn_probes(
             } else {
                 variants.for_worker(&w.worker_id)
             };
-            let gate = dsv41_gate(hasher.is_dsv41(), version.as_deref());
+            let gate = dsv41_gate(hasher.is_dsv41(), &w.engine, version.as_deref());
             let (mut verdict, mut detail) = match gate {
                 Some(verdict) => (verdict, format!("SGLang version {version:?}")),
                 None => probe_worker(&hasher, &client, &w, &variant).await,
@@ -827,13 +844,17 @@ pub fn spawn_probes(
                     variant = alt;
                 }
             }
+            // Whether `variant` came from the worker itself (SGLang's server info) or
+            // is the router's own configuration (e.g. any vLLM worker).
+            let read_back = learned.is_some();
             match verdict {
                 _ if gate.is_some() => tracing::warn!(
                     worker = %w.worker_id, model = %w.model_name, detail,
-                    "kv-aware: DeepSeek-V4.1 is hashed only on SGLang with deepseek-recipe \
-                     (0.5.23+); routing this worker on load"
+                    "kv-aware: an SGLang worker's DeepSeek-V4.1 render is hashed only from \
+                     deepseek-recipe (0.5.23+), and this one is older or its version unreadable; \
+                     routing it on load"
                 ),
-                Parity::Diverged => tracing::error!(
+                Parity::Diverged if read_back => tracing::error!(
                     worker = %w.worker_id, model = %w.model_name,
                     variant = %variant.label(), detail,
                     "kv-aware: this worker does NOT render prompts the way the router does, so \
@@ -843,6 +864,18 @@ pub fn spawn_probes(
                      something it cannot read: most likely this worker's model directory has a \
                      different chat template than --kv-tokenizer-path, or it was started with \
                      --chat-template"
+                ),
+                Parity::Diverged => tracing::error!(
+                    worker = %w.worker_id, model = %w.model_name,
+                    variant = %variant.label(), detail,
+                    "kv-aware: this worker does NOT render prompts the way the router does, so \
+                     cache lookups for it will always miss and it will be routed on load only. \
+                     The router could not read this worker's server-side render defaults, so the \
+                     `variant` field is the router's own configuration: compare it with the \
+                     engine's (e.g. vLLM's --default-chat-template-kwargs, or a renderer default \
+                     such as DeepSeek-V4.1's thinking mode; router side: --kv-default-thinking, \
+                     --kv-default-chat-template-kwargs), then the chat template \
+                     (--kv-tokenizer-path, --chat-template)"
                 ),
                 Parity::Unknown => tracing::info!(
                     worker = %w.worker_id, model = %w.model_name, detail,
@@ -874,11 +907,18 @@ mod version_tests {
     #[test]
     fn dsv41_workers_off_the_recipe_path_are_never_probed() {
         let old = Some("0.5.22.dev20261018+g8dee3f6bdb");
-        assert_eq!(dsv41_gate(true, old), Some(Parity::Diverged));
-        assert_eq!(dsv41_gate(true, None), Some(Parity::Unknown));
-        assert_eq!(dsv41_gate(true, Some("0.5.23")), None);
-        assert_eq!(dsv41_gate(false, old), None);
-        assert_eq!(dsv41_gate(false, None), None);
+        assert_eq!(dsv41_gate(true, "sglang", old), Some(Parity::Diverged));
+        assert_eq!(dsv41_gate(true, "sglang", None), Some(Parity::Unknown));
+        assert_eq!(dsv41_gate(true, "sglang", Some("0.5.23")), None);
+        assert_eq!(dsv41_gate(false, "sglang", old), None);
+        assert_eq!(dsv41_gate(false, "sglang", None), None);
+        // vLLM: the probe decides, whatever its version reads as.
+        assert_eq!(dsv41_gate(true, "vllm", old), None);
+        assert_eq!(dsv41_gate(true, "vllm", None), None);
+        assert_eq!(
+            dsv41_gate(true, "vllm", Some("0.35.0rc1.dev928+g44d15cc43")),
+            None
+        );
         // Every V4.1 probe body is a chat body the router hashes.
         let bodies = super::probe_bodies(true);
         assert!(bodies.iter().all(|(_, b)| b.get("messages").is_some()));
@@ -938,6 +978,123 @@ mod version_tests {
             ("", None),
         ] {
             assert_eq!(accepts_chat_input_ids(v), want, "{v}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod engine_version_tests {
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use axum::routing::{get, post};
+    use axum::{Json, Router};
+    use serde_json::{json, Value};
+
+    use super::{engine_version, spawn_probes, Parity, ParityRegistry};
+    use crate::block_hasher::BlockHasher;
+    use crate::render_variant::VariantRegistry;
+
+    async fn serve(app: Router) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        url
+    }
+
+    fn answers(body: Value) -> axum::routing::MethodRouter {
+        get(move || async move { Json(body) })
+    }
+
+    #[tokio::test]
+    async fn a_vllm_worker_reports_its_version() {
+        let client = reqwest::Client::new();
+        let plain = Router::new().route("/version", answers(json!({"version": "0.11.1"})));
+        let url = serve(plain).await;
+        assert_eq!(
+            engine_version(&client, &url).await.as_deref(),
+            Some("0.11.1")
+        );
+        // Dev mode: `/server_info` answers, without a `version`.
+        let dev = Router::new()
+            .route("/server_info", answers(json!({"vllm_config": "..."})))
+            .route("/version", answers(json!({"version": "0.11.1"})));
+        let url = serve(dev).await;
+        assert_eq!(
+            engine_version(&client, &url).await.as_deref(),
+            Some("0.11.1")
+        );
+    }
+
+    #[tokio::test]
+    async fn sglang_server_info_still_wins_and_other_json_is_no_version() {
+        let client = reqwest::Client::new();
+        let both = Router::new()
+            .route("/server_info", answers(json!({"version": "0.5.23"})))
+            .route("/version", answers(json!({"version": "other"})));
+        let url = serve(both).await;
+        assert_eq!(
+            engine_version(&client, &url).await.as_deref(),
+            Some("0.5.23")
+        );
+        let other = Router::new().route("/version", answers(json!({"build": "x"})));
+        assert_eq!(engine_version(&client, &serve(other).await).await, None);
+        assert_eq!(
+            engine_version(&client, &serve(Router::new()).await).await,
+            None
+        );
+    }
+
+    /// A vLLM engine upgraded in place under the same registration: its version
+    /// moving is what re-probes it, so a render that changed with it is caught
+    /// instead of keeping the old engine's verdict.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_vllm_worker_upgraded_in_place_is_re_probed() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/chatml_tiny");
+        let hasher = Arc::new(BlockHasher::load(dir));
+        let version = Arc::new(Mutex::new("0.11.0"));
+        let (h, v, v2) = (
+            Arc::clone(&hasher),
+            Arc::clone(&version),
+            Arc::clone(&version),
+        );
+        let app = Router::new()
+            .route(
+                "/tokenize",
+                post(move |Json(b): Json<Value>| async move {
+                    let mut ids = h.token_ids_for(&b).unwrap_or_default();
+                    // The upgraded engine renders one token more.
+                    let upgraded = *v.lock().unwrap() != "0.11.0";
+                    if upgraded {
+                        ids.push(0);
+                    }
+                    Json(json!({"tokens": ids}))
+                }),
+            )
+            .route(
+                "/version",
+                get(move || async move { Json(json!({"version": *v2.lock().unwrap()})) }),
+            );
+        let url = serve(app).await;
+        let w = json!({"worker_id": "w", "url": url, "model_name": "m", "engine": "vllm"});
+        let w: Arc<crate::pool::Worker> = Arc::new(serde_json::from_value(w).unwrap());
+        let parity = Arc::new(ParityRegistry::default());
+        let variants = Arc::new(VariantRegistry::default());
+        for (now, want) in [("0.11.0", Parity::Confirmed), ("0.11.1", Parity::Diverged)] {
+            *version.lock().unwrap() = now;
+            let (h, p, v) = (
+                Arc::clone(&hasher),
+                Arc::clone(&parity),
+                Arc::clone(&variants),
+            );
+            spawn_probes(h, p, v, std::slice::from_ref(&w));
+            tokio::time::timeout(Duration::from_secs(10), async {
+                while parity.verdict("w") != Some(want) {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            })
+            .await
+            .unwrap_or_else(|_| panic!("{now}: still {:?}", parity.verdict("w")));
         }
     }
 }
