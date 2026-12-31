@@ -87,6 +87,9 @@ pub struct Config {
     #[arg(long, default_value_t = 0, env = "INFERA_DECODE_REQUEST_WEIGHT")]
     pub decode_request_weight: u64,
 
+    /// Accept backlog of the HTTP listener (capped by net.core.somaxconn).
+    #[arg(long, default_value_t = 4096, env = "INFERA_ROUTER_LISTEN_BACKLOG")]
+    pub listen_backlog: u32,
     /// vLLM Mooncake PD: post the decode leg only after the prefill has answered,
     /// instead of both legs at once. With concurrent legs the decode reserves KV
     /// on arrival for requests the prefill has not started, while a prefill that

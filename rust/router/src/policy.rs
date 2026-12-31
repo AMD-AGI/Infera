@@ -763,10 +763,10 @@ impl Policy for KvEventAwarePolicy {
         };
         let mut hashes_for: HashMap<(i64, u64), Vec<u64>> = HashMap::new();
         let mut key_of: Vec<Option<(i64, u64)>> = Vec::with_capacity(targets.len());
-        // DeepSeek-V4.1 rendered ids are the engine's only on SGLang's
-        // deepseek-recipe path, which the render probe confirms per worker (it
-        // never confirms an older engine, see `render_probe::dsv41_recipe_path`);
-        // other targets get no blocks and are routed on load.
+        // DeepSeek-V4.1 rendered ids are the engine's only where the render
+        // probe confirms them per worker: SGLang's deepseek-recipe path (it
+        // never confirms an older SGLang, see `render_probe::dsv41_recipe_path`)
+        // and vLLM; other targets get no blocks and are routed on load.
         let hashed = |id: &str| {
             !self.hasher.renders_dsv41(request)
                 || self.parity.verdict(id) == Some(crate::render_probe::Parity::Confirmed)
